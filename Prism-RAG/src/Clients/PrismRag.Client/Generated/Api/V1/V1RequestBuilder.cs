@@ -46,6 +46,7 @@ using PrismRag.Client.Generated.Api.V1.SearchApps;
 using PrismRag.Client.Generated.Api.V1.Speech;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.ToolCredentials;
+using PrismRag.Client.Generated.Api.V1.Uploads;
 using PrismRag.Client.Generated.Api.V1.WebSearchProviders;
 using PrismRag.Client.Generated.Api.V1.WebhookSubscriptions;
 using PrismRag.Client.Generated.Api.V1.Workspaces;
@@ -280,6 +281,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder ToolCredentials
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The uploads property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Uploads.UploadsRequestBuilder Uploads
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Uploads.UploadsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The webhookSubscriptions property</summary>
         public global::PrismRag.Client.Generated.Api.V1.WebhookSubscriptions.WebhookSubscriptionsRequestBuilder WebhookSubscriptions

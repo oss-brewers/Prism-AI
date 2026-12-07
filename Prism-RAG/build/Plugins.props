@@ -83,6 +83,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
+    <!-- The reference content scanner over the clamd protocol (WP-9.10, FR-FILE-008): it scans nothing until it is enabled. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj" />
     <!-- The storage and web connectors (WP-8.3). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Storage/PrismRag.Plugins.Connectors.Storage.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />

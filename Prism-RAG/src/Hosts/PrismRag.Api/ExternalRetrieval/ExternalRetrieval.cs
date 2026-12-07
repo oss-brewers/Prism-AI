@@ -107,7 +107,7 @@ internal static class ExternalRetrievalEndpoints
         // The contract is the third-party platforms'; the route is left out of the platform's own description.
         var group = endpoints.MapGroup(BasePath).ExcludeFromDescription().Protected();
         group.AddEndpointFilter<RouteGroupBuilder, ExternalErrorFilter>();
-        group.MapPost("/retrieval", RetrieveAsync).WithName("ExternalRetrieval").RequirePermission(Permission.Read, Scope);
+        group.MapPost("/retrieval", RetrieveAsync).WithName("ExternalRetrieval").RequirePermission(Permission.Read, Scope).InClass(EndpointClass.Inference);
         group.MapGet("/retrieval/health", () => Results.Ok(new { status = "ok" })).WithName("ExternalRetrievalHealth").RequirePermission(Permission.Read, Scope);
         return endpoints;
     }

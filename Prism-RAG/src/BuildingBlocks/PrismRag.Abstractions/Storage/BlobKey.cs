@@ -114,6 +114,16 @@ public readonly record struct BlobKey
         return ForWorkspace(workspace, "preview", $"{sha256}.{extension}");
     }
 
+    /// <summary>
+    /// An upload a content scanner flagged (FR-FILE-008), kept apart from every other content of the workspace and never
+    /// parsed or served: <c>ws/{workspace}/quarantine/{id}</c>.
+    /// </summary>
+    public static BlobKey Quarantine(WorkspaceId workspace, string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        return ForWorkspace(workspace, "quarantine", id);
+    }
+
     /// <summary>A short-lived file, removed after a day: <c>ws/{workspace}/tmp/{id}</c>.</summary>
     public static BlobKey Temporary(WorkspaceId workspace, string id)
     {

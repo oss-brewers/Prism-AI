@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Operations;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
@@ -1323,11 +1324,28 @@ internal sealed class QuotaCounterSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>An upload a content scanner flagged in the workspace (Knowledge, FR-FILE-008); its file name is the secret, written as the table's owner.</summary>
+internal sealed class QuarantinedUploadSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.QuarantinedUpload, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"quarantined-{IdFactory.System.NewGuid():N}.pdf";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO quarantined_uploads (id, workspace_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) "
+            + "VALUES (@id, @workspace, @secret, 'application/pdf', repeat('a', 64), 1, 'Seeded.Threat', 'seeded', 'upload', @owner, 'ws/seeded/quarantine/seeded', now())",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder(), new QuarantinedUploadSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>
@@ -1402,20 +1420,40 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
         // Every route that names a workspace, or a resource a seeder made in B.
         var routes = _host.Routes.Where(route => RouteValue().Matches(route.Pattern).Any(match => match.Groups["name"].Value == "workspaceId" || (ids.ContainsKey(match.Groups["name"].Value) && match.Groups["name"].Value is not ("userId" or "invitationId")))).ToList();
         routes.Should().NotBeEmpty();
-        foreach (var route in routes)
-        {
-            foreach (var method in route.Methods)
-            {
-                var path = RouteValue().Replace(route.Pattern, match => ids.TryGetValue(match.Groups["name"].Value, out var id) ? id : "x");
-                using var response = await alice.SendAsync(new HttpMethod(method), path);
-                var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-                if (response.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Forbidden))
-                {
-                    failures.Add($"{method} {route.Pattern}: answered {(int)response.StatusCode}");
-                }
 
-                failures.AddRange(secrets.Where(secret => body.Contains(secret, StringComparison.OrdinalIgnoreCase)).Select(secret => $"{method} {route.Pattern}: the answer holds '{secret}'"));
+        // Alice asks with her session, and with a key of her own workspace that holds every scope (WP-9.10): a key is
+        // bound to its workspace, and no route reaches past it.
+        var alphaKey = await _host.KeyAsync(alice, await SecurityHost.PersonalWorkspaceOfAsync(alice, "Alpha"), "datasets:read", "datasets:write", "chat:use", "agents:run", "admin");
+        foreach (var caller in new[] { alice, alphaKey })
+        {
+            foreach (var route in routes)
+            {
+                foreach (var method in route.Methods)
+                {
+                    var path = RouteValue().Replace(route.Pattern, match => ids.TryGetValue(match.Groups["name"].Value, out var id) ? id : "x");
+                    using var response = await caller.SendAsync(new HttpMethod(method), path);
+                    var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+                    if (response.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Forbidden))
+                    {
+                        failures.Add($"{method} {route.Pattern} as {caller}: answered {(int)response.StatusCode}");
+                    }
+
+                    failures.AddRange(secrets.Where(secret => body.Contains(secret, StringComparison.OrdinalIgnoreCase)).Select(secret => $"{method} {route.Pattern} as {caller}: the answer holds '{secret}'"));
+                }
             }
+        }
+
+        // The key names B in the header, on every route that acts in the workspace of the request: refused, and nothing of B.
+        foreach (var route in _host.Routes.Where(route => route.Methods.Contains("GET") && !route.Pattern.Contains('{', StringComparison.Ordinal) && route.Pattern.StartsWith("/api/v1/", StringComparison.Ordinal) && route.Security is PermissionEndpoint))
+        {
+            using var response = await alphaKey.SendAsync(HttpMethod.Get, route.Pattern, workspace: bravo);
+            var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            if (response.IsSuccessStatusCode)
+            {
+                failures.Add($"GET {route.Pattern} by a key of A naming B: answered {(int)response.StatusCode}");
+            }
+
+            failures.AddRange(secrets.Where(secret => body.Contains(secret, StringComparison.OrdinalIgnoreCase)).Select(secret => $"GET {route.Pattern} by a key of A naming B: the answer holds '{secret}'"));
         }
 
         failures.Should().BeEmpty();

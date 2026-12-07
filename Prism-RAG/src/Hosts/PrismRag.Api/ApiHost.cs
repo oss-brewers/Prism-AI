@@ -63,6 +63,7 @@ internal static partial class ApiHost
         builder.Services.AddChannelsModule(builder.Configuration);
         builder.Services.AddPrismRagMcpServer(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
+        builder.Services.AddPrismRagWebSecurity(builder.Configuration);
         if (ProxyHeaders.IsConfigured(builder.Configuration))
         {
             ProxyHeaders.Configure(builder.Services, builder.Configuration);
@@ -119,6 +120,9 @@ internal static partial class ApiHost
             LogPlainHttp(app.Logger, RequestProtection.AllowPlainHttpSetting);
         }
 
+        // First, so that every response carries the security headers, an error's and a static file's included (WP-9.10).
+        app.UsePrismRagSecurityHeaders();
+
         // Behind a reverse proxy, the client's address and scheme are the proxy's to say, and only a known proxy's.
         if (ProxyHeaders.IsConfigured(app.Configuration))
         {
@@ -132,12 +136,18 @@ internal static partial class ApiHost
         // A deprecated operation says so in every answer, an error included (NFR-COMP-001).
         app.UseDeprecationHeaders();
 
+        // Another origin's page may read an answer only when the deployment lists it, and never with the session cookie.
+        app.UsePrismRagCors();
+
         // The workspace is resolved from the credential, so authentication comes first, and authorization after it.
         app.UseAuthentication();
 
         // Rate limits are per credential, so they come after authentication.
         app.UsePrismRagRequestLimits();
         app.UseMiddleware<WorkspaceResolutionMiddleware>();
+
+        // Concurrency per workspace for inference and uploads needs the workspace, so it comes after its resolution.
+        app.UsePrismRagWorkspaceConcurrency();
         app.UseAuthorization();
 
         app.MapDefaultEndpoints();

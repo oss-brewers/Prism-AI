@@ -20,7 +20,7 @@ internal sealed class RetrievalEndpointModule : IEndpointModule
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var retrieval = endpoints.MapApiGroup("retrieval", "Retrieval").Protected();
-        retrieval.MapPost("/", RetrieveAsync).WithName("Retrieve").Produces<RetrievalResponse>().RequirePermission(Permission.Read, ReadScope);
+        retrieval.MapPost("/", RetrieveAsync).WithName("Retrieve").Produces<RetrievalResponse>().RequirePermission(Permission.Read, ReadScope).InClass(EndpointClass.Inference);
     }
 
     private static async Task<IResult> RetrieveAsync(RetrievalRequest request, IRetrievalService retrieval, HttpContext context) =>

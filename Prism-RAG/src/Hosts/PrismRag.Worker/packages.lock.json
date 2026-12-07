@@ -1139,6 +1139,12 @@
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.scanning.clamd": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.sdk": {
         "type": "Project",
         "dependencies": {

@@ -111,7 +111,7 @@ A workspace-level store of folders and files, independent of datasets, so that o
 | FR-FILE-005 | Batch move and batch delete; breadcrumb navigation; search by name. | P1 | Batch delete removes all selected items or reports each failure. |
 | FR-FILE-006 | Deleting a file unlinks and deletes its documents; a blob is removed only when no file or document references it. | P1 | Blob persists while another file references it. |
 | FR-FILE-007 | In-browser preview for PDF, images, text, Markdown, HTML (sanitised), Office documents (converted), audio and video. | P1 | Preview renders without downloading the original for supported types. |
-| FR-FILE-008 | Uploaded content is scanned by an optional malware-scanning hook before it becomes available. | P2 | A flagged upload is quarantined and reported. |
+| FR-FILE-008 | Uploaded content is scanned by an optional malware-scanning hook before it becomes available, whichever way it arrives (upload, file manager, URL import, connector). | P2 | A flagged upload is quarantined, reported to the workspace's owners and admins and in the audit log, and never parsed; when the scanner cannot answer, the deployment's choice applies: refuse the upload (the default) or keep it unscanned and audit that. |
 
 ---
 

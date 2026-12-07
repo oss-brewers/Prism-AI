@@ -64,7 +64,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-DS-015 | 8.2 | `SyncSchedulerTests`, `DataSourceEndpointsTests` (a dataset's links from its side) |
 | FR-FILE-001, 003…007 | 5.12 | `FileManagerTests`, `PreviewTests`, `FileBrowserPageTests` |
 | FR-FILE-002 | 3.2 | `UploadDocumentsTests`, `StreamingUploadMemoryTests`, `ResumableUploadTests` |
-| FR-FILE-008 | 9.10 | `ContentScannerTests` |
+| FR-FILE-008 | 9.10 | `ContentScannerTests`, `ClamdScannerTests` |
 
 ### 1.4 Documents, parsing, chunking, enrichment, indexing
 
@@ -222,27 +222,27 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-AVAIL-005 | 0.10, 9.9 | `GracefulShutdownTests`, `PlatformChaosTests` (a worker stopped) |
 | NFR-AVAIL-006, 009 | 2.8, 1.4, 9.2, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, `DeadLetterTests` (with a payload that is not a job envelope), `DeadLetterSummaryTests`, `PlatformChaosTests` |
 | NFR-AVAIL-008 | 0.10, 9.9 | `SkeletonTests`, `RelationalReadinessTests` (a database that does not answer makes the host not ready within two seconds), `PlatformChaosTests` (the database paused) |
-| NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests`, `ScopeEnforcementTests` |
+| NFR-SEC-001 | 1.2, 1.10, 9.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests` (sessions and keys), `SurfaceIsolationTests` (MCP tools, compatible APIs, public paths), `ScopeEnforcementTests` |
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
 | NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `IsolationSuiteTests`, `EndpointSecurityTests`, `SkeletonHostTests` |
 | NFR-SEC-004 | 1.6, 2.1 | `DataProtectionSecretStoreTests`, `SecretRedactorTests`, `ModelsSecretLeakTests` |
 | NFR-SEC-005 | 1.9, 9.10 | `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests`, `EmbedTokenTests`, `StolenDatabaseTests` |
 | NFR-SEC-006, 015 | 1.7, 9.7, 9.10 | `AuthEndpointsTests`, `ComposeFilesTests`, `SecurityHeadersTests` |
-| NFR-SEC-007 | 3.2, 9.10 | `MediaTypeSnifferTests`, upload-abuse fixture set |
-| NFR-SEC-008 | 4.10 | `MarkdownViewTests` |
-| NFR-SEC-009 | 4.8, 6.8 | `PromptInjectionBaselineTests`, `PromptInjectionToolTests` |
-| NFR-SEC-010 | 2.8, 6.8, 8.11 | `SsrfGuardHandlerTests`, `SsrfToolSetTests`, `SsrfConnectorSetTests`, `SsrfWebhookTargetTests` |
-| NFR-SEC-011 | 6.10 | `SandboxEscapeTests` |
-| NFR-SEC-012 | 1.11 | `RateLimitingTests` |
-| NFR-SEC-013 | 0.2, 9.7 | `scan` target, `ImageTests` |
-| NFR-SEC-014 | 0.5 | `DynamicPluginLoaderTests` |
+| NFR-SEC-007 | 3.2, 9.10 | `MediaTypeSnifferTests`, `UploadAbuseTests` |
+| NFR-SEC-008 | 4.10, 9.10 | `MarkdownViewTests` (the XSS fixture set), `SecurityHeadersTests` |
+| NFR-SEC-009 | 4.8, 6.8, 9.10 | `PromptInjectionBaselineTests` (the fixture set), `PromptInjectionToolTests` |
+| NFR-SEC-010 | 2.8, 6.8, 8.11, 9.10 | `SsrfGuardHandlerTests`, `SsrfToolSetTests`, `SsrfConnectorSetTests`, `SsrfWebhookTargetTests`, `SsrfFixtureTests` |
+| NFR-SEC-011 | 6.10, 9.10 | `SandboxEscapeTests` (with the escape fixture set) |
+| NFR-SEC-012 | 1.11, 9.10 | `RateLimitingTests`, `RateLimitHardeningTests` |
+| NFR-SEC-013 | 0.2, 9.7, 9.10 | `scan` and `scan-history` targets, `ImageTests` |
+| NFR-SEC-014 | 0.5, 9.10 | `DynamicPluginLoaderTests` (every file of the plugin's folder) |
 | NFR-SEC-016 | 1.11 | `AuditLogTests`, `AuditTrailTests` |
 | NFR-SEC-017 | 9.10 | Penetration test report |
 | NFR-PRIV-001, 006 | 9.10 | `EgressInventoryTests` |
 | NFR-PRIV-002 | 2.3, 9.8 | `TelemetryShapeTests`, `TelemetryContentTests` |
 | NFR-PRIV-003 | 9.3 | `DeletionCompletenessTests` |
 | NFR-PRIV-004 | 9.3 | `WorkspaceExportTests` |
-| NFR-PRIV-005 | 2.3, 9.10 | Redaction cases in `ChatClientPipelineOrderTests`; redactor reference tests |
+| NFR-PRIV-005 | 2.3, 9.10 | Redaction cases in `ChatClientPipelineOrderTests`; `RedactionTests` |
 | NFR-OBS-001…005, 007 | 0.10, 9.8 | `SkeletonTests`, `TraceShapeTests`, `MetricsInventoryTests`, `TelemetryContentTests`, `TelemetryProcessorsTests`, `ObservabilityAssetsTests` |
 | NFR-OBS-006 | 3.10, 6.4 | `IngestionLogTests`, `TraceTests` |
 | NFR-QUAL-001…006, 008 | 4.11 | `RetrievalMetricsTests`, `AnswerEvaluatorsTests`, `BaselineComparerTests`, `EvaluationRunnerTests`; the MVP and full suites under `tests/eval` with the `BaselineComparer` gate (`./build.ps1 test-eval`, the `pr-eval` job) |

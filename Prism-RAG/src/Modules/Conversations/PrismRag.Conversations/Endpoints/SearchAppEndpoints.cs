@@ -46,7 +46,7 @@ internal sealed class SearchAppEndpointModule : IEndpointModule
             .WithName("DeleteSearchApp").Produces(StatusCodes.Status204NoContent).RequirePermission(Permission.Delete, scope, Kind).Audited("search_app.delete", Kind, RouteValue);
         apps.MapPost("/{searchAppId:guid}/search", async (Guid searchAppId, SearchQueryRequest request, SearchApps searchApps, SearchService search, IOptions<CompletionOptions> options, HttpContext context) =>
                 await SearchAsync(await searchApps.FindAsync(searchAppId, context.RequestAborted).ConfigureAwait(false), request, search, options.Value, context).ConfigureAwait(false))
-            .WithName("Search").ProducesAlternate<RouteHandlerBuilder, SearchEvent>(StatusCodes.Status200OK, "text/event-stream").RequirePermission(Permission.Read, scope, Kind);
+            .WithName("Search").ProducesAlternate<RouteHandlerBuilder, SearchEvent>(StatusCodes.Status200OK, "text/event-stream").RequirePermission(Permission.Read, scope, Kind).InClass(EndpointClass.Inference);
 
         apps.MapGet("/{searchAppId:guid}/publishing", async (Guid searchAppId, SearchApps searchApps, HttpContext context) =>
                 (await searchApps.PublishingAsync(searchAppId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())

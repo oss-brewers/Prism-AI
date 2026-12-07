@@ -2905,6 +2905,7 @@ static PrismRag.Abstractions.Plugins.PortId.BlobStore.get -> PrismRag.Abstractio
 static PrismRag.Abstractions.Plugins.PortId.Channel.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Chunker.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Connector.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.ContentScanner.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ContextProvider.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.DocumentParser.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Enricher.get -> PrismRag.Abstractions.Plugins.PortId
@@ -3084,6 +3085,7 @@ static PrismRag.Abstractions.Storage.BlobKey.Parse(string! value) -> PrismRag.Ab
 static PrismRag.Abstractions.Storage.BlobKey.Preview(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! sha256, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Run(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Quarantine(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.TryParse(string? value, out PrismRag.Abstractions.Storage.BlobKey key) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.operator !=(PrismRag.Abstractions.Storage.BlobKey left, PrismRag.Abstractions.Storage.BlobKey right) -> bool

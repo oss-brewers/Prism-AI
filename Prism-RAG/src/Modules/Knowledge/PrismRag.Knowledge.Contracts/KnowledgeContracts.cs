@@ -445,7 +445,35 @@ public static class UploadErrorCodes
 
     /// <summary>The content the parts compose has another SHA-256 than the one given.</summary>
     public const string HashMismatch = "upload.hash_mismatch";
+
+    /// <summary>A container (a Word, Excel or PowerPoint document, an e-book) expands beyond the deployment's limits, nests too deeply, or cannot be read (WP-9.10).</summary>
+    public const string ArchiveRejected = "upload.archive_rejected";
+
+    /// <summary>An image declares more pixels than the deployment decodes (WP-9.10).</summary>
+    public const string ImageTooLarge = "upload.image_too_large";
+
+    /// <summary>A content scanner flagged the upload: it was quarantined, not kept (FR-FILE-008).</summary>
+    public const string Quarantined = "upload.quarantined";
+
+    /// <summary>The content scanner could not be reached and the deployment refuses uploads it cannot scan (FR-FILE-008).</summary>
+    public const string ScanUnavailable = "upload.scan_unavailable";
 }
+
+/// <summary>
+/// An upload a content scanner flagged (FR-FILE-008): kept apart, never parsed or served, and listed for the workspace's
+/// owners and admins until the retention removes it.
+/// </summary>
+/// <param name="Id">Its id, which the refused upload's problem names as <c>quarantineId</c>.</param>
+/// <param name="FileName">The name it was uploaded under.</param>
+/// <param name="MediaType">The media type the platform detected.</param>
+/// <param name="Sha256">The SHA-256 of its content.</param>
+/// <param name="SizeBytes">Its size.</param>
+/// <param name="Threat">What the scanner found.</param>
+/// <param name="Scanner">The scanner that found it.</param>
+/// <param name="Source">How it arrived: <c>upload</c>, <c>file</c>, <c>import</c> or <c>connector</c>.</param>
+/// <param name="UploadedBy">Who uploaded it, when a person did.</param>
+/// <param name="QuarantinedAt">When it was quarantined.</param>
+public sealed record QuarantinedUploadDto(Guid Id, string FileName, string MediaType, string Sha256, long SizeBytes, string Threat, string? Scanner, string Source, UserId? UploadedBy, DateTimeOffset QuarantinedAt);
 
 /// <summary>A resumable upload of one file to a dataset (design document 07, section 1.5).</summary>
 /// <param name="FileName">The file's name, which decides whether its type is allowed.</param>

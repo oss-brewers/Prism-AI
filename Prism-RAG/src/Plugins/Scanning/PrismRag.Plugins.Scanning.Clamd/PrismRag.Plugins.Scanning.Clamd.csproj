@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The reference content scanner (plugin scanning.clamd, FR-FILE-008, WP-9.10): an adapter of our own for a scanning
+    daemon that speaks the clamd protocol over TCP or a Unix socket. No code of the daemon is linked or shipped; the
+    daemon runs beside the platform as a service of its own.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

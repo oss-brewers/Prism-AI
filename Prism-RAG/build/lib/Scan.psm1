@@ -142,5 +142,25 @@ function Find-SecretInText {
     return $findings.ToArray()
 }
 
+<#
+    The findings of a Gitleaks JSON report (the history scan, WP-9.10): each one's rule, file, short commit and line, and
+    never its value, which the redacted report holds as REDACTED anyway. An empty report or "null" has none.
+#>
+function Get-GitleaksFinding {
+    param([AllowEmptyString()][string]$Report)
+
+    if ([string]::IsNullOrWhiteSpace($Report)) { return @() }
+    $parsed = $Report | ConvertFrom-Json -AsHashtable
+    if ($null -eq $parsed) { return @() }
+    return @($parsed | ForEach-Object {
+            [pscustomobject]@{
+                Rule   = [string](Get-Value $_ 'RuleID' '')
+                File   = [string](Get-Value $_ 'File' '')
+                Commit = ([string](Get-Value $_ 'Commit' '')).Substring(0, [Math]::Min(10, ([string](Get-Value $_ 'Commit' '')).Length))
+                Line   = [int](Get-Value $_ 'StartLine' 0)
+            }
+        })
+}
+
 Export-ModuleMember -Function Get-NuGetVulnerabilities, Get-NpmVulnerabilities, Select-BlockingFinding, Test-LicenceExpression,
-    Get-NpmLicenceViolation, Find-SecretInText
+    Get-NpmLicenceViolation, Find-SecretInText, Get-GitleaksFinding

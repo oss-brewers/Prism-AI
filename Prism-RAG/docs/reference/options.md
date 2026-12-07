@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-529 keys.
+552 keys.
 
 ## Environment variables
 
@@ -204,8 +204,13 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Knowledge:Blobs:Interval` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How often the collector runs. |
 | `PrismRag:Knowledge:TransitionSet:CacheLifetime` | a duration, `[d.]hh:mm:ss` | `00:00:02` | How long a transition set is kept before it is read again; the indexer's guard delay is longer. |
 | `PrismRag:Knowledge:Uploads:AllowedExtensions:*` | a list of text | none | The extensions a file may have, with their dot; every type the sniffer knows when empty. |
+| `PrismRag:Knowledge:Uploads:MaxArchiveDepth` | a whole number | `3` | How deeply containers may nest: a document is 1, a workbook embedded in it 2. |
+| `PrismRag:Knowledge:Uploads:MaxArchiveEntries` | a whole number | `10000` | The most entries a container (a Word, Excel or PowerPoint document, an e-book) and the containers nested in it may hold together (WP-9.10, archive bombs). |
+| `PrismRag:Knowledge:Uploads:MaxArchiveExpandedBytes` | a whole number | `2147483648` | The most bytes a container and the containers nested in it may expand to: 2 GiB. |
+| `PrismRag:Knowledge:Uploads:MaxCompressionRatio` | a whole number | `200` | How many times its compressed size an entry of a container, or the container whole, may expand to, once past 1 MiB. |
 | `PrismRag:Knowledge:Uploads:MaxFileBytes` | a whole number | `1073741824` | The largest file: 1 GiB. |
 | `PrismRag:Knowledge:Uploads:MaxFilesPerRequest` | a whole number | `32` | The most files one request may hold. |
+| `PrismRag:Knowledge:Uploads:MaxImagePixels` | a whole number | `100000000` | The most pixels an uploaded image may declare in its header, read before anything decodes it: 100 million (image bombs). |
 | `PrismRag:Knowledge:UrlImport:AllowedHosts:*` | a list of text | none | Hosts that may be fetched although they resolve to a private address. |
 | `PrismRag:Knowledge:UrlImport:AllowPrivateNetworks` | `true` or `false` | `false` | Whether private addresses may be fetched; off, as an import must not reach the deployment's own network. |
 | `PrismRag:Knowledge:UrlImport:MaxRedirects` | a whole number | `5` | The most redirects a fetch follows; each lands on an address the guard checks. |
@@ -461,6 +466,17 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:sandbox.remote:TimeoutSeconds` | a whole number | `30` | How long a run may take unless its request says less. |
 | `PrismRag:Plugins:Catalogue:sandbox.remote:Token` | text | none | The bearer token the executor expects, if any. |
 | `PrismRag:Plugins:Catalogue:sandbox.remote:Url` | a URI | none | The executor's address; `POST {address}/execute` runs code. |
+
+## `PrismRag:Plugins:Catalogue:scanning.clamd`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:scanning.clamd:ChunkBytes` | a whole number | `65536` | The size of each chunk of the stream. |
+| `PrismRag:Plugins:Catalogue:scanning.clamd:ConnectTimeout` | a duration, `[d.]hh:mm:ss` | `00:00:05` | How long connecting may take. |
+| `PrismRag:Plugins:Catalogue:scanning.clamd:Host` | text | `localhost` | The daemon's host name or address, for TCP; ignored when `UnixSocket` is set. |
+| `PrismRag:Plugins:Catalogue:scanning.clamd:MaxStreamBytes` | a whole number | `26214400` | The most bytes of one file the daemon is sent: its `StreamMaxLength`, 25 MiB by default, to be set together. A larger file is not scanned, which counts as a failure of the scanner and follows the deployment's failure mode. |
+| `PrismRag:Plugins:Catalogue:scanning.clamd:Port` | a whole number | `3310` | The daemon's TCP port. |
+| `PrismRag:Plugins:Catalogue:scanning.clamd:UnixSocket` | text | none | The path of the daemon's Unix socket, when it is reached by one instead of TCP. |
 
 ## `PrismRag:Plugins:Catalogue:search.postgres`
 
@@ -733,6 +749,15 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 |---|---|---|---|
 | `PrismRag:PublicUrl` | text | — | The address users reach the deployment at. |
 
+## `PrismRag:Redaction`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Redaction:Enabled` | `true` or `false` | `false` | Whether the redactor is on. Off by default: nothing is masked. |
+| `PrismRag:Redaction:Patterns:*` | a list of text | none | Patterns of the deployment's own, as .NET regular expressions by name; a match is masked as `[REDACTED:name]`. |
+| `PrismRag:Redaction:PatternSets:*` | a list of text | none | The built-in pattern sets to apply, by name (`SetNames`); when none is named, the default sets: `email`, `payment-card`, `iban` and `credentials`. |
+| `PrismRag:Redaction:RedactLogs` | `true` or `false` | `true` | Whether log entries are redacted too, besides what is sent to a model. |
+
 ## `PrismRag:Retrieval`
 
 | Key | Values | Default | Description |
@@ -805,6 +830,14 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 |---|---|---|---|
 | `PrismRag:Security:AllowPlainHttp` | text | — | The setting that lets credentials travel over plain HTTP outside development: for a deployment reached on this machine only, such as the Minimal profile's quick start at `http://localhost:8080`. Never for one reached over a network: put TLS in front of it instead. |
 | `PrismRag:Security:BootstrapTokenFile` | text | — | The file of the bootstrap code, which creates the first administrator. |
+| `PrismRag:Security:ContentScanning:FailureMode` | one of `Closed`, `Open` | `Closed` | What an upload meets when a scanner cannot be reached, times out or fails: `Closed` refuses it, `Open` keeps it unscanned. |
+| `PrismRag:Security:ContentScanning:QuarantineRetention` | a duration, `[d.]hh:mm:ss` | `30.00:00:00` | How long a quarantined upload and its record are kept before the blob collector removes them. |
+| `PrismRag:Security:ContentScanning:Timeout` | a duration, `[d.]hh:mm:ss` | `00:02:00` | How long one scanner may take over one upload before it counts as failed. |
+| `PrismRag:Security:Cors:AllowedOrigins:*` | a list of text | none | The origins, such as `https://portal.example.com`, whose pages may call the API with a key; none by default. |
+| `PrismRag:Security:Cors:PreflightMaxAge` | a duration, `[d.]hh:mm:ss` | `00:10:00` | How long a browser may keep the answer to a preflight request. |
+| `PrismRag:Security:Headers:HstsIncludeSubDomains` | `true` or `false` | `true` | Whether the HTTPS rule covers the host's subdomains too (`includeSubDomains`). |
+| `PrismRag:Security:Headers:HstsMaxAgeDays` | a whole number | `365` | How long a browser keeps to HTTPS for the host after a response over HTTPS, in days (`Strict-Transport-Security`, NFR-SEC-006). Sent outside development only; 0 sends no such header, for a deployment whose proxy sends its own. |
+| `PrismRag:Security:Headers:HstsPreload` | `true` or `false` | `false` | Whether the header asks to be preloaded into browsers (`preload`); only for a domain submitted to the preload list. |
 | `PrismRag:Security:KeyEncryptionKeyFile` | text | — | The file of the secret store's key-encryption key: 32 bytes, base64-encoded. |
 
 ## `PrismRag:Telemetry`

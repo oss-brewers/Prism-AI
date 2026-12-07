@@ -1,113 +1,250 @@
 # Security hardening
 
-**Level:** Beginner → Advanced · **Status:** Partly available — HTTPS enforcement on credential routes, secure cookies, anti-forgery, local accounts with lockout, hashed API keys, the encrypted secret store, log redaction, rate limits, a content security policy for the web client and the plugin allow-list exist; trusted-proxy handling, a shared web key ring, the SSRF guard, the code sandbox, external sign-in and the full hardening pass arrive with later work packages (listed in the checklist)
+**Level:** Beginner → Advanced · **Status:** Available now — the hardening review of WP-9.10 is done: security headers and content security policy on every response, HTTPS and HSTS, secure cookies, a deny-by-default cross-origin policy, rate limits and concurrency limits, upload limits against archive and image bombs, content scanning, the SSRF guard, the plugin allow-list, the redaction hook, the encrypted secret store and log redaction. Open: the API host's own Data Protection keys are per machine (item 3), and the independent penetration test has not been run
 
 ## In short
 
-Prism-RAG is built to refuse unsafe set-ups rather than warn about them: outside development it will not accept credentials over plain HTTP, and in `Production` it will not store secrets under an unencrypted key ring. A production deployment still needs an operator to supply TLS, a key-encryption key, sensible registration settings and a tight network. This page is that checklist, with each item marked as something you can do today or something the product does not have yet. Production deployment as a whole is not possible yet (see [Deployment profiles](deployment-profiles.md)), so treat this page as preparation.
+Prism-RAG is built to refuse unsafe set-ups rather than warn about them: outside development it will not accept
+credentials over plain HTTP, and in `Production` it will not store secrets under an unencrypted key ring. A production
+deployment still needs an operator to supply TLS, a key-encryption key, sensible registration settings and a tight
+network. This page is that checklist. The threats it answers, and the review that checked each module against them, are
+in the [threat-model review](../architecture/threat-model-review.md); where data goes is in the
+[data-flow inventory](data-flow-inventory.md); how to report a vulnerability is in the [security policy](../../SECURITY.md).
 
 ## Fundamentals
 
-The threat model is in design document 07, section 5: fifteen threats from cross-workspace access (T1) to supply-chain compromise (T15), each with its mitigations. The ones an operator influences most are:
-
-| Threat | What you control |
+| Threat (design document 07, section 5) | What you control |
 |---|---|
 | T2 — a stolen database yields working credentials | Keep the key-encryption key out of the database and out of its backups |
-| T4 — server-side request forgery | Network egress rules; the guard itself is product code (designed) |
-| T8 — cross-site request forgery and session theft | TLS everywhere, one origin for the web client |
-| T9 — credential stuffing | Rate limits and lockout settings; registration closed |
-| T11 — a malicious plugin | Leave dynamic loading off, or allow-list by hash |
+| T4 — server-side request forgery | Keep the allow-lists short; add network egress rules |
+| T6 — malicious uploads | The upload limits; a content scanner |
+| T8 — cross-site request forgery and session theft | TLS everywhere, one origin for the web client, the CORS list empty unless needed |
+| T9, T10 — credential stuffing, floods | Rate limits and lockout; registration closed; trusted proxies set |
+| T11 — a malicious plugin | Leave dynamic loading off, or allow-list every file by hash |
 | T13 — tampering with audit history | Database role separation; export the audit log |
+| T14 — content in telemetry | Content capture off; the redaction hook on where personal data is processed |
 
 ## Production checklist
 
-### 1. TLS
+### 1. TLS and HSTS
 
-| | |
-|---|---|
-| **Available** | Outside `Development`, every route group that accepts credentials refuses plain HTTP with `auth.https_required` ("Use HTTPS: credentials are not accepted over plain HTTP."). Session and anti-forgery cookies are always `Secure`. |
-| **You do** | Serve the API host over HTTPS. Kestrel can terminate TLS itself with the framework's `Kestrel:Certificates:…` or `Kestrel:Endpoints:…` settings. |
-| **Not yet** | Trusted-proxy handling. The API host does not register the forwarded-headers middleware, so behind a reverse proxy that terminates TLS the host sees plain HTTP and refuses credentials. The design puts forwarded headers first in the pipeline, "only from configured trusted proxies" (design document 07, section 1.2); the Compose proxy overlay and `PrismRag:ForwardedHeaders:KnownProxies` arrive with WP-8.11 (R4). The framework's own switch `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` trusts *any* sender of `X-Forwarded-*` headers and has not been tested with Prism-RAG; use it only if the host can be reached through the proxy alone. |
-| **Not yet** | HSTS, an HTTP-to-HTTPS redirect and the full set of security headers: WP-9.10 (R3). |
+- **The product:** outside `Development`, every route group that accepts credentials refuses plain HTTP with
+  `auth.https_required`. Every response over HTTPS outside development carries `Strict-Transport-Security:
+  max-age=31536000; includeSubDomains` (NFR-SEC-006).
+- **You do:** terminate TLS at a reverse proxy (see [TLS and reverse proxy](../deploy/tls-and-reverse-proxy.md)) and
+  name it in `PrismRag:ForwardedHeaders:KnownProxies` or `KnownNetworks`, so that the host sees the request's scheme and
+  client address. Without it every user shares the proxy's address in the rate limits.
+- **Settings:** `PrismRag:Security:Headers:HstsMaxAgeDays` (365; 0 sends no header, for a proxy that sends its own),
+  `HstsIncludeSubDomains` (true), `HstsPreload` (false; only for a domain on the preload list).
+- `PrismRag:Security:AllowPlainHttp` lets credentials travel over plain HTTP outside development: only for a deployment
+  reached on `localhost`, such as the Minimal quick start.
 
 ### 2. Secrets and the key ring
 
-Secrets *inside* the product — model-provider keys, connector credentials — are kept by the secret store port. The provider that exists is `secrets.dataprotection`: each secret is encrypted with ASP.NET Core Data Protection under a purpose that includes its workspace, and the key ring is stored in the database table `data_protection_keys`. The key ring itself must be encrypted, or a database dump would hold both the ciphertexts and the keys to them.
+Secrets inside the product (model provider keys, connector credentials, tool credentials) are kept by the secret store.
+With `secrets.dataprotection` each secret is encrypted with Data Protection under a purpose that names its workspace,
+and the key ring is stored in the database encrypted with a key-encryption key that is not.
 
 | `KeyEncryption` | Protects the key ring with | Settings |
 |---|---|---|
-| `None` | Nothing | Development only |
-| `Key` | A 256-bit key supplied from outside the database | `Key`: 32 bytes, base64-encoded |
-| `Certificate` | An X.509 certificate with its private key | `CertificatePath` (PKCS #12 file), `CertificatePassword` |
+| `None` | Nothing | Development only; refused in `Production` |
+| `Key` | A 256-bit key from outside the database | `Key` (32 bytes, base64), or the file `PrismRag:Security:KeyEncryptionKeyFile` |
+| `Certificate` | An X.509 certificate with its private key | `CertificatePath`, `CertificatePassword` |
 
-The settings sit under `PrismRag:Plugins:SecretStore:Options` (or `PrismRag:Plugins:Catalogue:secrets.dataprotection`), with `ConnectionString` required. For example:
+- **You do:** generate the key from a cryptographic random source, keep it in your orchestrator's secret mechanism, and
+  back it up apart from the database ([Backup and restore](backup-and-restore.md)).
+- **Rotation:** `prismrag admin secrets rotate` makes a new key active and re-encrypts every secret.
+- **Checked by:** `StolenDatabaseTests`: a dump of every table holds no API key, embed token, session key, password,
+  provider key or key-encryption key, and every key of the key ring is encrypted.
 
-```text
-PrismRag__Plugins__SecretStore__Provider=dataprotection
-PrismRag__Plugins__SecretStore__Options__ConnectionString=Host=…
-PrismRag__Plugins__SecretStore__Options__KeyEncryption=Key
-PrismRag__Plugins__SecretStore__Options__Key=<32 random bytes, base64>
-```
+### 3. The API host's own Data Protection keys (open)
 
-- **Available:** in the `Production` environment the plugin refuses `None` and the host does not start (see [Troubleshooting](troubleshooting.md)). Keys of the ring are used for 90 days (`KeyLifetime`) before a new one takes over; old keys stay to read old secrets.
-- **Watch out:** the check is for the environment named `Production`. A host run as, say, `Staging` is not refused; set `KeyEncryption` there too.
-- **You do:** generate the key from a cryptographic random source, store it in your orchestrator's secret mechanism, and back it up apart from the database. Without it, stored secrets are unreadable after a restore.
-- **Designed:** the key from a mounted file (`PrismRag:Security:KeyEncryptionKeyFile`, WP-4.12), key-vault plugins (the projects `PrismRag.Plugins.Secrets.AzureKeyVault` and `PrismRag.Plugins.Secrets.Vault` of the solution plan, not yet started).
-- **Rotation:** `prismrag admin secrets rotate` (WP-9.4, awaiting review; `POST /api/v1/admin/secrets/rotate`) makes a new key active at once, retires the older ones and encrypts every stored secret again with the new key. Back up the key ring afterwards.
-
-### 3. The API host's own Data Protection keys
-
-Separate from the secret store, the API host uses ASP.NET Core Data Protection for its session cookie, its anti-forgery tokens and the seal of embed tokens. **No shared or persistent key ring is configured for it in code today**, so the framework's default key storage applies, which is local to the machine or the container. Consequences: with more than one API host behind a load balancer, a cookie or token issued by one may be rejected by another; and a container without persistent key storage issues new keys on every restart, which signs everyone out and invalidates embed tokens. Run a single API host until this is addressed; no work package in the plan names it yet.
+Separate from the secret store, the API host uses Data Protection for its session cookie, its anti-forgery tokens, the
+seal of embed tokens and the external sign-in state, with the framework's default key storage: per machine, and lost
+when a container restarts. With several API replicas, an embed token sealed by one is refused by another, and a restart
+signs everyone out. This is open (finding F12 of the review): run one API replica or sticky sessions, and expect the
+sign-outs, until the host's key ring is stored and encrypted as the secret store's is.
 
 ### 4. Authentication and accounts
 
 | Item | State |
 |---|---|
-| Registration | **Available.** `PrismRag:Identity:Registration` defaults to `Closed`. Keep it closed or `InvitationOnly` unless you mean to let anyone in. |
-| First administrator | **Available.** No account exists until bootstrap. Each API host prints a one-time code to its log at start-up while no user exists (`No user exists yet. Create the first administrator with the bootstrap code … at POST /api/v1/auth/bootstrap. The code works once.`). Use it with `prismrag admin bootstrap` or the web client's bootstrap page. The code is held in that process's memory: with several API hosts, each has its own code, so bootstrap against one host, or set `PrismRag:Identity:BootstrapCode` for an automated install and remove it afterwards. Treat the start-up log as sensitive until bootstrap is done. |
-| Passwords | **Available.** Hashed with the framework's PBKDF2 hasher; at least 12 characters by default (`MinimumPasswordLength`), at most 128, never the email address. |
-| Lockout | **Available.** After 5 failed sign-ins for 15 minutes (`MaximumFailedSignIns`, `LockoutDuration`); every failed sign-in gets the same answer. |
-| Sessions | **Available.** Cookie sessions kept on the server, 8 hours sliding and 7 days absolute; sign-out and a password reset end them at once. |
-| API keys | **Available.** `prismrag_<prefix>_<secret>`; only a SHA-256 hash of the secret is stored; created and revoked from a signed-in session only; scoped, bound to one workspace, optionally expiring. |
-| Email | **Available.** Without `PrismRag:Identity:Smtp:Host` no email is sent, so password reset and email confirmation do not reach users. |
-| External sign-in (OIDC), OAuth access tokens, MFA | **Designed.** External sign-in and the account lifecycle arrive with WP-9.1 (R3); TOTP and passkeys are optional features of design document 07, section 2. |
+| Registration | `PrismRag:Identity:Registration` defaults to `Closed`. Keep it closed or `InvitationOnly` |
+| First administrator | No account exists until bootstrap with the one-time code from the host log or `PrismRag:Identity:BootstrapCode`; remove the setting afterwards |
+| Passwords | PBKDF2 (210,000 iterations), at least 12 characters; lockout after 5 failures for 15 minutes; one answer for every failed sign-in |
+| Sessions | Server-side, 8 hours sliding, 7 days absolute; sign-out and a password reset end them at once |
+| Cookies | `prismrag_session`: `HttpOnly`, `Secure`, `SameSite=Lax`, path `/`; `prismrag_antiforgery`: `HttpOnly`, `Secure`, `SameSite=Strict`; the external sign-in state: `HttpOnly`, `SameSite=Lax`, on its own path. `Secure` is relaxed only where plain HTTP is allowed. The `__Host-` prefix is not used (finding F13): it is refused over plain HTTP, which the Minimal quick start needs |
+| API keys | `prismrag_<prefix>_<secret>`; only the SHA-256 of the secret is stored; scoped, bound to one workspace, optionally expiring |
+| External sign-in | OIDC with PKCE; see [Workspaces and accounts](../guide/workspaces-and-accounts.md) |
 
-### 5. Rate limits and request sizes
+### 5. Response headers and the content security policy
 
-**Available.** Fixed one-minute windows, answered with 429 and `Retry-After`: authentication routes 10 per minute per client address, management API 600 per minute per credential, public embed routes 30 per minute per token and address. The management API's body limit is 1 MiB; the authentication routes' is 64 KiB. All but the last are runtime settings ([Configuration](configuration.md)).
+Every response, whatever answered it (an endpoint, the static files, an error), carries:
 
-**Watch out:** without trusted-proxy handling, the "client address" behind a reverse proxy is the proxy's, so every user shares one authentication limit.
+| Header | Value |
+|---|---|
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Permissions-Policy` | Every powerful feature off but the microphone, for dictation in chat |
+| `X-Frame-Options` | `DENY`, except on a public page, whose policy names who may frame it |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` on everything that is not a page of the web client or a script |
+| `Cache-Control` | `no-store` on `/api`, `/openai` and `/mcp` (a stream sends its own `no-cache`) |
 
-**Designed:** limits for inference, uploads and webhooks, and quotas (WP-9.3, R3).
+A page of the web client has a policy of its own: scripts from the host only, never inline or evaluated; styles from the
+host or with the response's nonce; `img-src`, `media-src` and `frame-src` also take `blob:`, which the client uses for
+what it fetched with the session (avatars, audio, previews, a document opened in a tab); the PDF viewer's worker from the
+host (`worker-src 'self'`); `object-src 'none'`; `frame-ancestors 'none'`, or the origins an embed token allows on a
+public page. If a browser extension or a reverse proxy injects inline script, the policy blocks it: that is intended.
+`SecurityHeadersTests` checks every response class.
 
-### 6. Web client
+### 6. Cross-origin requests
 
-**Available.** When the API host serves the built web client, the entry page carries a strict content security policy (`default-src 'self'`, scripts from the same origin only, a fresh style nonce per response, `object-src 'none'`, `frame-ancestors 'none'`) and `X-Content-Type-Options: nosniff`. Unknown API routes are answered as API errors, never with the entry page.
+Denied by default (NFR-SEC-015): no response says another origin may read it. To let a portal of your own call the API
+from the browser with an API key, list its origin in `PrismRag:Security:Cors:AllowedOrigins` (`https://portal.example.com`:
+a scheme and a host, no path, no wildcard; a wrong value stops the host at start-up). A listed origin may send
+`Authorization` and the platform's headers but never the session cookie: credentials are not allowed across origins.
 
-### 7. Outbound requests (SSRF)
+### 7. Rate limits and concurrency
 
-**Designed.** One guarded HTTP handler that resolves addresses, rejects private, loopback, link-local and metadata ranges, pins the resolved address and re-validates redirects, with an operator allow-list. It arrives with WP-2.8 (R1) for user-supplied model endpoints and WP-6.8 (R3) for tools, nodes and connectors. Today no feature fetches user-supplied URLs. Until the guard exists, restrict the hosts' egress at the network.
+| Class | Partition | Default | Setting |
+|---|---|---|---|
+| Authentication | Client address | 10 a minute | `ratelimit.authentication_per_minute` |
+| Management API | Credential | 600 a minute | `ratelimit.management_per_minute` |
+| Inference: completions, agent runs, retrieval, search apps, the external retrieval API, `/openai`, `/mcp` | Credential and workspace | 60 a minute | `ratelimit.inference_per_minute` |
+| Inference in flight | Workspace | 20 at once (a stream counts until it ends) | `ratelimit.inference_concurrency_per_workspace` |
+| Uploads in flight | Workspace | 8 at once | `ratelimit.upload_concurrency_per_workspace` |
+| Public embed routes | The accepted embed token and the address (an invalid token counts against the address) | 30 a minute | `ratelimit.public_embed_per_minute` |
+| Agent webhooks | Webhook and address | 120 a minute | `ratelimit.webhook_per_minute` |
 
-### 8. Plugins
+All are runtime settings ([Configuration](configuration.md)), answered with 429 `rate_limit.exceeded` and `Retry-After`. Body
+limits: 1 MiB for the management API (`requests.management_body_bytes`), 64 KiB for authentication; uploads stream
+under their own limit. Quotas per workspace come on top ([Administration](../guide/administration.md)).
+
+### 8. Uploads
+
+| Limit | Default | Setting under `PrismRag:Knowledge:Uploads` |
+|---|---|---|
+| File size | 1 GiB | `MaxFileBytes` |
+| Files a request | 32 | `MaxFilesPerRequest` |
+| Types | Every type the sniffer knows; executables and scripts never | `AllowedExtensions` |
+| Entries of a container (Word, Excel, PowerPoint, e-book) and the containers in it | 10,000 | `MaxArchiveEntries` |
+| What a container expands to | 2 GiB | `MaxArchiveExpandedBytes` |
+| Compression ratio of an entry or of the whole, past 1 MiB | 200 | `MaxCompressionRatio` |
+| Depth of containers in containers | 3 | `MaxArchiveDepth` |
+| Pixels an image declares | 100 million | `MaxImagePixels` |
+
+Every entry of a container is expanded once at upload, counting what comes out, and an entry whose data is longer than
+the size it declares is refused, so a container that lies about its sizes is caught too (`upload.archive_rejected`). An
+image is measured from its header before anything decodes it (`upload.image_too_large`), and the image parser checks the
+decoder's bounds again. The type comes from the content, not the name. The parser host decodes with memory and time
+limits on top. `UploadAbuseTests` sends the fixture set through the upload route.
+
+### 9. Content scanning
+
+An upload can be scanned for malware before it becomes available (FR-FILE-008): after it is stored under a temporary key
+and before it becomes a document, a file or a parser's input. Documents, the file manager, URL imports, resumable
+uploads and connector syncs all pass the same point. The reference adapter `scanning.clamd` speaks the clamd protocol
+to a scanning daemon you run beside the platform (for example ClamAV's `clamd`, under its own licence: none of its code
+is shipped or linked).
+
+```text
+PrismRag__Plugins__Load__Enabled__1=scanning.clamd
+PrismRag__Plugins__Catalogue__scanning.clamd__Host=clamd
+PrismRag__Plugins__Catalogue__scanning.clamd__Port=3310
+PrismRag__Plugins__Catalogue__scanning.clamd__MaxStreamBytes=26214400
+PrismRag__Security__ContentScanning__FailureMode=Closed
+```
+
+- **Flagged:** the upload is refused with 422 `upload.quarantined`; its content is moved to `ws/{workspace}/quarantine/`,
+  never parsed or served; a record (name, type, SHA-256, size, threat, scanner, uploader) is listed for the workspace's
+  owners and admins at `GET /api/v1/uploads/quarantine`; the event is audited as `upload.quarantined` and logged. Both
+  go after `PrismRag:Security:ContentScanning:QuarantineRetention` (30 days).
+- **Scanner down or too slow** (`Timeout`, 2 minutes): `Closed`, the default, refuses the upload with 503
+  `upload.scan_unavailable`; `Open` keeps it unscanned, logs a warning and audits `upload.scan_skipped`.
+- A file larger than `MaxStreamBytes` is not sent and counts as a failure of the scanner: set it to the daemon's own
+  `StreamMaxLength`.
+- **Checked by:** `ContentScannerTests` (security tier) and `ClamdScannerTests` (against a fake daemon of the tests).
+
+### 10. Outbound requests (SSRF)
+
+Every outbound request a user can aim (URL import, model endpoints, HTTP nodes, tools, MCP servers, webhooks,
+connectors) goes through the guard: it resolves the name itself, refuses loopback, private, carrier-grade, link-local
+(the metadata address among them), unique-local and multicast addresses in every IPv4 and IPv6 form (IPv4-mapped,
+IPv4-compatible, NAT64), connects to the address it checked, and checks every redirect again. Allow an internal target
+by name only: `PrismRag:Http:Outbound:AllowedHosts`, `PrismRag:Knowledge:UrlImport:AllowedHosts`, and the providers'
+`AllowedHosts`; avoid `AllowPrivateNetworks`. Add network egress rules as well: the
+[data-flow inventory](data-flow-inventory.md) lists the destinations to admit. `SsrfFixtureTests` holds the fixture set.
+
+### 11. Plugins
 
 | Item | State |
 |---|---|
-| Compiled-in plugins only | **Available, the default.** Dynamic loading is off unless `PrismRag:Plugins:Load:DynamicDirectory` is set. |
-| Allow-list | **Available.** A dynamically loaded plugin assembly must have its SHA-256 listed in `PrismRag:Plugins:Load:AllowList`; otherwise it is refused, and the message tells you its hash. Add a hash only for a plugin you trust. |
-| Test plugin | The in-memory test plugin `testing.memory` is compiled into the hosts while real providers are missing. Build production binaries with `-p:PrismRagIncludeTestPlugins=false`, and never list `testing.memory` outside development. |
-| Licence and dependency checks | Build-time: `./build.ps1 scan` (see [Quality gates](../contributing/quality-gates.md)). |
+| Compiled-in plugins only | The default: dynamic loading is off unless `PrismRag:Plugins:Load:DynamicDirectory` is set |
+| Allow-list | Every file a dynamic plugin loads from its folder (its entry assembly, each dependency's assembly, each native library) must have its SHA-256 in `PrismRag:Plugins:Load:AllowList`. An assembly the host has is taken from the host and needs no hash. A refusal names the file and its hash |
+| Test plugin | Build production binaries with `-p:PrismRagIncludeTestPlugins=false`; never enable `testing.memory` outside development |
 
-### 9. Code sandbox
+To allow-list a plugin, check where it came from, then compute the hash of every assembly and native library in its
+folder:
 
-**Designed.** Code nodes run only through the sandbox port, in a container or remote executor with no host mounts, network or secrets (threat T5). The sandbox arrives with WP-6.10 (R3). `Sandbox` is an optional port: without a provider, code tools are unavailable.
+```text
+sha256sum plugins/acme.search/*.dll plugins/acme.search/runtimes/*/native/*
+Get-FileHash -Algorithm SHA256 plugins\acme.search\*.dll
+```
 
-### 10. Database
+and list each hash, in lower or upper case:
 
-**Available.** The hosts take the role `prismrag_app` on every connection, which can read and write rows but not change the schema, write `schema_info` or turn off row-level security. **You do:** give the hosts a login that is a member of `prismrag_app` and is not the owner; keep the owner login for the migrator alone. See [Database and migrations](database-and-migrations.md).
+```text
+PrismRag__Plugins__Load__AllowList__0=<SHA-256 of the entry assembly>
+PrismRag__Plugins__Load__AllowList__1=<SHA-256 of a dependency>
+```
 
-### 11. Logs and telemetry
+Keep the plugin folder read-only to the hosts' user, so that a file cannot change between its check and its load (a
+native library is loaded from its file). A new version of a plugin has new hashes: replace them.
 
-**Available.** Every log entry passes a redacting logger before any provider sees it: properties whose names look secret (password, secret, token, API key, credential, private key, connection string, authorization, cookie) and every value the secret store has stored or revealed in the process are replaced with `***`. **Designed:** the content policy that keeps prompts and document text out of telemetry (WP-9.8, R3).
+### 12. Code sandbox
+
+Code nodes run only through the sandbox port, in a container with no host mounts, no network, no secrets, a read-only
+root, no capabilities, user `nobody`, and limits on time, memory, processes and output (threat T5). `SandboxEscapeTests`
+tries the escapes: host files, the network, the metadata address, the Docker API, mount, ptrace, chroot, user namespaces,
+raw sockets, `setuid`, the kernel's interfaces, fork and memory bombs.
+
+### 13. Database
+
+The hosts take the role `prismrag_app` on every connection, which reads and writes rows but cannot change the schema or
+turn off row-level security. Give the hosts a login that is a member of `prismrag_app` and not the owner; keep the owner
+login for the migrator ([Database and migrations](database-and-migrations.md)).
+
+### 14. Logs, telemetry and the redaction hook
+
+- Every log entry passes a redacting logger: properties with secret-like names, and every value the secret store has
+  stored or revealed, become `***`.
+- No prompt, completion or document text is recorded in telemetry unless the deployment and the workspace both opt in
+  ([Telemetry](telemetry.md)).
+- **The redaction hook** (NFR-PRIV-005) masks patterns in what is sent to a model and, by default, in logs. It is off by
+  default:
+
+  ```text
+  PrismRag__Redaction__Enabled=true
+  PrismRag__Redaction__PatternSets__0=email
+  PrismRag__Redaction__PatternSets__1=payment-card
+  PrismRag__Redaction__Patterns__employee-id=\bEMP-\d{6}\b
+  PrismRag__Redaction__RedactLogs=true
+  ```
+
+  The sets are `email`, `phone`, `payment-card`, `iban`, `ip-address`, `us-ssn`, `uk-nino` and `credentials`; with none
+  named, `email`, `payment-card`, `iban` and `credentials` apply. A match becomes `[REDACTED:<set>]`. Card numbers are
+  masked only when they pass the Luhn check, IBANs only when their check digits hold. Each expression has a 250 ms limit;
+  a text that runs past it is masked whole. A wrong set or pattern stops the host at start-up. Masking what is sent to a
+  model changes what the model sees: try answers with it on.
+
+### 15. Supply chain
+
+- `./build.ps1 scan`: vulnerable NuGet and npm packages (high and critical fail), the licences of shipped npm packages,
+  and secrets in tracked files.
+- `./build.ps1 scan-history`: the whole git history with Gitleaks (MIT) in its pinned image, from a bare mirror (never the
+  working files), values redacted; reviewed fixtures are listed by fingerprint in `build/gitleaks-ignore.txt`.
+- Images are built from a pinned base, scanned, given an SBOM and signed when released ([Images](../deploy/images.md)).
 
 ## Reference
 
@@ -117,21 +254,27 @@ Separate from the secret store, the API host uses ASP.NET Core Data Protection f
 | `PrismRag:Identity:Registration` | `Closed` or `InvitationOnly` |
 | `PrismRag:Identity:BootstrapCode` | Unset after bootstrap |
 | `PrismRag:Plugins:SecretStore:Options:KeyEncryption` | `Key` or `Certificate` |
+| `PrismRag:Security:AllowPlainHttp` | Unset |
+| `PrismRag:Security:Cors:AllowedOrigins` | Empty, unless a portal of yours needs it |
+| `PrismRag:Security:ContentScanning:FailureMode` | `Closed` |
 | `PrismRag:Plugins:Load:DynamicDirectory` | Unset, unless you need dynamic plugins |
+| `PrismRag:Redaction:Enabled` | `true` where personal data is processed |
 | Build property `PrismRagIncludeTestPlugins` | `false` |
 
 | Error code | Meaning |
 |---|---|
 | `auth.https_required` | A credential was sent over plain HTTP outside development |
-| `auth.antiforgery_failed` | A state-changing request lacked the anti-forgery token; fetch it from `GET /api/v1/auth/antiforgery` and send it in `X-CSRF-TOKEN` |
-| `auth.bootstrap_unavailable` | Bootstrap was attempted when users already exist |
-| `auth.bootstrap_code_invalid` | The bootstrap code is wrong |
-| `auth.registration_closed` | Registration is not open |
+| `auth.antiforgery_failed` | A state-changing request lacked the anti-forgery token |
+| `rate_limit.exceeded` | Too many requests, or too many in flight in the workspace; wait for `Retry-After` |
+| `upload.archive_rejected` | A container expands beyond the limits, nests too deeply or lies about its sizes |
+| `upload.image_too_large` | An image declares more pixels than the limit |
+| `upload.quarantined` | A content scanner flagged the upload |
+| `upload.scan_unavailable` | The scanner failed and the deployment keeps nothing unscanned |
 
 ## Related
 
+- [Threat-model review](../architecture/threat-model-review.md) · [Data-flow inventory](data-flow-inventory.md) · [Penetration test](penetration-test.md) · [Security policy](../../SECURITY.md)
 - [Configuration](configuration.md) · [Troubleshooting](troubleshooting.md) · [Database and migrations](database-and-migrations.md)
 - [Architecture: security model](../architecture/security-model.md)
-- [Guide: workspaces and accounts](../guide/workspaces-and-accounts.md) · [Guide: tools, MCP and sandbox](../guide/tools-mcp-and-sandbox.md)
 - Design document 07, [sections 2 to 6](../../../design/07-api-security-operations.md)
 - [Phase 9, WP-9.10](../../../implementation/10-phase-9-general-availability.md)

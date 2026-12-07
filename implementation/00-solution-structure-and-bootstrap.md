@@ -123,6 +123,7 @@ PrismRag.<Name>/
 | Processing | `PrismRag.Plugins.Chunking`, `.Enrichment`, `.Compilation`, `.Analysis.Standard`, `.Analysis.Cjk` |
 | Agents | `PrismRag.Plugins.Nodes`, `.Tools.Retrieval`, `.Tools.Web`, `.Tools.Http`, `.Tools.Sql`, `.Tools.Code`, `.Tools.Scholar`, `.Tools.Email`, `.Tools.Mcp`, `.WebSearch.<Provider>` |
 | Sandbox | `PrismRag.Plugins.Sandbox.Container`, `.Remote` |
+| Scanning | `PrismRag.Plugins.Scanning.Clamd` (the content scanner over the clamd protocol, WP-9.10) |
 | Workflow host | `PrismRag.Plugins.WorkflowHost.Flowline` (the built-in host is part of `PrismRag.AI`; ADR-028) |
 | Connectors | `PrismRag.Plugins.Connectors.<Source>` |
 | Channels | `PrismRag.Plugins.Channels.<Platform>` |
@@ -158,7 +159,7 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstract
 | `PrismRag.IntegrationTests` | Integration | Cross-module flows on real infrastructure |
 | `PrismRag.E2E.Tests` | E2E | Journeys through the public API on the Aspire test host; the Compose deployments, the images and a Kubernetes cluster in Docker (WP-9.7) |
 | `PrismRag.Deployment.Tests` | Unit | The Compose files and the Kubernetes manifests against the options catalogue, built from the hosts' assemblies (WP-9.7) |
-| `PrismRag.Security.Tests` | Security | Isolation suite, authorization matrix, SSRF, XSS, sandbox, injection fixtures |
+| `PrismRag.Security.Tests` | Security | Isolation suites (sessions, keys, MCP tools, compatible APIs, public paths), authorization matrix, security headers, stolen database, egress inventory, content scanning, upload abuse, SSRF, rate limits, redaction (WP-9.10) |
 | `PrismRag.ArchitectureTests` | Unit | Dependency and convention rules |
 | `PrismRag.FrameworkProbe` | Unit | Compiles against every Agent Framework member the product uses |
 | `PrismRag.Evaluation` + `.Tests` | Eval | Evaluation runner and its own tests |
@@ -371,6 +372,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `mutation` | Runs Stryker.NET on core projects (`-Changed` limits to files changed since the merge base) |
 | `bench` | Runs the `Perf` tests whose class ends in `Bench`, without coverage, and compares their figures with the runner's baseline in `tests/perf/baselines` (15 % regression fails; `-Update` records one) (WP-9.9) |
 | `scan` | Vulnerable-package check for NuGet and npm (`npm audit --omit=dev` fails on high or critical), secret scan |
+| `scan-history` | Secret scan of the whole git history with Gitleaks (MIT) in its pinned image, from a bare mirror of the committed history; values redacted; reviewed fixtures listed by fingerprint in `build/gitleaks-ignore.txt` (WP-9.10) |
 | `pack` | Builds the NuGet packages of every project that sets `IsPackable` (`SharedKernel`, `Abstractions`, `Abstractions.Agents`, `Plugins.Sdk`, `Testing`, `Conformance`, `Client`, and `Cli` as a .NET tool), the CLI as a self-contained single-file binary for each runtime of `PRISMRAG_CLI_RUNTIMES` (this machine's by default), archived in `artifacts/packages/cli`, and the npm package `@prismrag/client` in `artifacts/packages/npm`; runs in `ci-pr` (WP-0.7, completed by WP-9.4) |
 | `python-client` | Generates the Python client from an OpenAPI 3.0 copy of `openapi/v1.json` with the pinned OpenAPI Generator image (Docker), adds the hand-written stream reader, and builds its wheel into `artifacts/packages/python` (Python 3.9 or later; WP-9.4) |
 | `images` | Builds the container images (API with the built web client, worker, migrator, CLI, sandbox executor) into the local Docker for each platform of `PRISMRAG_IMAGE_PLATFORMS` (linux-x64, linux-arm64); writes an SPDX bill of materials and a vulnerability report for each (WP-9.7) |

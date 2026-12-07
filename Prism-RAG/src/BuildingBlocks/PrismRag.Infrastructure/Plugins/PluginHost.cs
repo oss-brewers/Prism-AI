@@ -28,6 +28,9 @@ public static class PluginHost
         ["PrismRag.AI.Agents.IMcpToolSource"] = PortId.AgentTool,
         ["PrismRag.Abstractions.Agents.IWorkflowNodeFactory"] = PortId.WorkflowNode,
         ["PrismRag.Abstractions.Agents.IContextProviderFactory"] = PortId.ContextProvider,
+
+        // A content scanner (FR-FILE-008, WP-9.10) is a service of the plugin's; every one enabled scans each upload.
+        ["PrismRag.Abstractions.Security.IContentScanner"] = PortId.ContentScanner,
     };
 
     /// <summary>Loads the enabled plugins into the service collection and returns the registry that describes them.</summary>

@@ -88,7 +88,7 @@ internal sealed class UrlImporter(KnowledgeDbContext context, IHttpClientFactory
             await using (content.ConfigureAwait(false))
             {
                 var ids = new IdFactory(timeProvider);
-                var stored = await store.StoreAsync(workspace.Current!.Value, new UploadedFile(name, content), limits, ids, written, null, timeout.Token).ConfigureAwait(false);
+                var stored = await store.StoreAsync(workspace.Current!.Value, new UploadedFile(name, content), limits, ids, written, null, "import", timeout.Token).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error.Code == DocumentErrorCodes.TypeNotAllowed ? Refused($"The URL's content, {response.Content.Headers.ContentType?.MediaType ?? "of no type"}, is not a type of file the deployment accepts.") : stored.Error;

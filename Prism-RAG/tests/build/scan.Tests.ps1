@@ -130,3 +130,27 @@ Authorization: Bearer prismrag_<prefix>_<secret>
         @(Find-SecretInText -Path 'fixture.txt' -Text 'password = "correct-horse-battery" # secret-scan:ignore').Count | Should -Be 0
     }
 }
+
+Describe 'Gitleaks findings' {
+    It 'reads the rule, file, commit and line of each finding, and nothing of its value' {
+        $report = @'
+[ { "RuleID": "generic-api-key", "File": "src/a.cs", "Commit": "0123456789abcdef0123", "StartLine": 12, "Secret": "REDACTED", "Match": "key = REDACTED" },
+  { "RuleID": "aws-access-token", "File": "b.ps1", "Commit": "fedcba9876543210", "StartLine": 3, "Secret": "REDACTED" } ]
+'@
+
+        $findings = @(Get-GitleaksFinding -Report $report)
+
+        $findings.Count | Should -Be 2
+        $findings[0].Rule | Should -Be 'generic-api-key'
+        $findings[0].File | Should -Be 'src/a.cs'
+        $findings[0].Commit | Should -Be '0123456789'
+        $findings[0].Line | Should -Be 12
+        ($findings[0].PSObject.Properties.Name -join ',') | Should -Be 'Rule,File,Commit,Line'
+    }
+
+    It 'an empty report has no findings' {
+        @(Get-GitleaksFinding -Report '[]').Count | Should -Be 0
+        @(Get-GitleaksFinding -Report 'null').Count | Should -Be 0
+        @(Get-GitleaksFinding -Report '').Count | Should -Be 0
+    }
+}

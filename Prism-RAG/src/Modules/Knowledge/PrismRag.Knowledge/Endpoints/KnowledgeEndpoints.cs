@@ -142,7 +142,15 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .AllowAnonymousBecause("An embed token opens it; the handler serves only the images of the datasets of the resource the token opens.");
         datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+
+        // The uploads a content scanner flagged (FR-FILE-008), for the workspace's owners and admins, as its usage is.
+        var uploads = endpoints.MapApiGroup("uploads", "Knowledge").Protected();
+        uploads.MapGet("/quarantine", QuarantineAsync).WithName("ListQuarantinedUploads").Produces<IReadOnlyList<QuarantinedUploadDto>>()
+            .RequirePermission(Permission.ViewUsage);
     }
+
+    private static async Task<IResult> QuarantineAsync(QuarantineQueries queries, HttpContext context) =>
+        Results.Ok(await queries.ListAsync(context.RequestAborted).ConfigureAwait(false));
 
     /// <summary>The largest upload body: the files a request may hold at their largest, with room for the parts' headers.</summary>
     public static long UploadLimit(UploadOptions options) => (options.MaxFileBytes * options.MaxFilesPerRequest) + (64L * 1024 * options.MaxFilesPerRequest);

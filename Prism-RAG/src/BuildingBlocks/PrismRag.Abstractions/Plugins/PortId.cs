@@ -89,6 +89,9 @@ public readonly record struct PortId(string Value)
     /// <summary>Context provider factories.</summary>
     public static PortId ContextProvider { get; } = new("ContextProvider");
 
+    /// <summary>Scanners of uploaded content (FR-FILE-008): every one the deployment enables scans each upload before it is kept.</summary>
+    public static PortId ContentScanner { get; } = new("ContentScanner");
+
     /// <summary>The infrastructure ports, in the order the host checks them at start-up.</summary>
     public static IReadOnlyList<PortId> Infrastructure { get; } =
         [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink, WorkflowHost, Cache];

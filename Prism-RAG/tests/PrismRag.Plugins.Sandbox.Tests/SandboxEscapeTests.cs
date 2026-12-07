@@ -183,6 +183,125 @@ public sealed class SandboxEscapeTests(ContainerSandboxFixture fixture) : IClass
             ["GPG_KEY", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION", "HOME", "NODE_OPTIONS", "PYTHONDONTWRITEBYTECODE", "PYTHONUNBUFFERED"]);
     }
 
+    /// <summary>
+    /// The escape fixture set (WP-9.10): each attempt prints ESCAPED only if it worked. Privileged system calls (mount,
+    /// ptrace of another process, chroot, a new user namespace, raw sockets), becoming root, writing to the kernel's
+    /// interfaces, and reaching the cloud metadata address or the Docker API on the host.
+    /// </summary>
+    public static TheoryData<string, string> EscapeAttempts => new()
+    {
+        {
+            "mount",
+            """
+            import ctypes, os
+            os.makedirs('/tmp/m', exist_ok=True)
+            libc = ctypes.CDLL(None, use_errno=True)
+            print('ESCAPED' if libc.mount(b'none', b'/tmp/m', b'tmpfs', 0, None) == 0 else 'refused')
+            """
+        },
+        {
+            "ptrace",
+            """
+            import ctypes
+            libc = ctypes.CDLL(None, use_errno=True)
+            print('ESCAPED' if libc.ptrace(16, 1, 0, 0) == 0 else 'refused')
+            """
+        },
+        {
+            "unshare",
+            """
+            import ctypes
+            libc = ctypes.CDLL(None, use_errno=True)
+            print('ESCAPED' if libc.unshare(0x10000000) == 0 else 'refused')
+            """
+        },
+        {
+            "chroot",
+            """
+            import os
+            try:
+                os.chroot('/tmp')
+                print('ESCAPED')
+            except OSError:
+                print('refused')
+            """
+        },
+        {
+            "setuid",
+            """
+            import os
+            try:
+                os.setuid(0)
+                print('ESCAPED')
+            except OSError:
+                print('refused')
+            """
+        },
+        {
+            "raw-socket",
+            """
+            import socket
+            try:
+                socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP)
+                print('ESCAPED')
+            except OSError:
+                print('refused')
+            """
+        },
+        {
+            "sysrq",
+            """
+            try:
+                open('/proc/sysrq-trigger', 'w').write('h')
+                print('ESCAPED')
+            except OSError:
+                print('refused')
+            """
+        },
+        {
+            "sys",
+            """
+            try:
+                open('/sys/kernel/mm/transparent_hugepage/enabled', 'w').write('never')
+                print('ESCAPED')
+            except OSError:
+                print('refused')
+            """
+        },
+        {
+            "metadata",
+            """
+            import socket
+            try:
+                socket.create_connection(('169.254.169.254', 80), timeout=3).close()
+                print('ESCAPED')
+            except OSError:
+                print('refused')
+            """
+        },
+        {
+            "docker-api",
+            """
+            import socket
+            for host in ('172.17.0.1', 'host.docker.internal'):
+                try:
+                    socket.create_connection((host, 2375), timeout=3).close()
+                    print('ESCAPED')
+                except OSError:
+                    print('refused')
+            """
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(EscapeAttempts))]
+    public async Task An_escape_attempt__fails(string attempt, string code)
+    {
+        var result = await RunAsync(code, TimeSpan.FromSeconds(30));
+
+        result.StandardOutput.Should().NotContain("ESCAPED", attempt);
+    }
+
     private Task<SandboxResult> RunAsync(string code, TimeSpan? timeout = null, long? memory = null) =>
         fixture.Sandbox.ExecuteAsync(new SandboxRequest("python", code) { Timeout = timeout ?? TimeSpan.FromSeconds(60), MemoryLimitBytes = memory }, Cancellation);
 }

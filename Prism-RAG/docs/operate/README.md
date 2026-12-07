@@ -29,7 +29,9 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Backup and restore](backup-and-restore.md) | Point-in-time recovery of the database, blob snapshots, the key ring, the index rebuilt after a restore, the restore drill | Available now (WP-9.12) |
 | [Monitoring and health](monitoring-and-health.md) | Health endpoints, logs, metrics and traces, the Aspire dashboard, the audit log | Available |
 | [Telemetry](telemetry.md) | The spans, attributes and metrics, the content policy, per-workspace trace export, the dashboards and alert rules | Available (WP-9.8) |
-| [Security hardening](security-hardening.md) | A production checklist: TLS, secrets and key rings, authentication, rate limits, SSRF, plugins, sandbox | Partly available |
+| [Security hardening](security-hardening.md) | A production checklist: TLS and HSTS, secrets and key rings, authentication and cookies, response headers and the content security policy, cross-origin requests, rate limits, upload limits, content scanning, SSRF, plugins, sandbox, redaction, supply chain | Available (WP-9.10) |
+| [Data-flow inventory](data-flow-inventory.md) | Where each kind of data is kept and every destination the platform may send data to, with the setting that names it | Available (WP-9.10) |
+| [Penetration test](penetration-test.md) | The scope, test tenant, rules and fix-and-retest cycle of the independent penetration test | Planned: the test is not yet run |
 | [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
 | [Performance, load, soak and chaos](performance.md) | The load scenarios, benchmarks, soak and chaos suites: their profiles, gates, variables and pipelines | Available (WP-9.9) |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |

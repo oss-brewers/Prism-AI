@@ -116,7 +116,10 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         await base.InitializeAsync();
         _services = new ServiceCollection().AddHttpClient().BuildServiceProvider();
         var administrator = await Journey.AdministratorAsync(this);
-        await Journey.SendAsync(administrator, HttpMethod.Put, "api/v1/admin/settings/ratelimit.management_per_minute", new { value = 1_000_000 });
+        foreach (var setting in new[] { "ratelimit.management_per_minute", "ratelimit.inference_per_minute", "ratelimit.inference_concurrency_per_workspace", "ratelimit.upload_concurrency_per_workspace" })
+        {
+            await Journey.SendAsync(administrator, HttpMethod.Put, $"api/v1/admin/settings/{setting}", new { value = 1_000_000 });
+        }
         await Journey.ModelsAsync(administrator, this);
         var key = await Journey.SendAsync(administrator, HttpMethod.Post, "api/v1/api-keys", new { name = "chaos", scopes = new[] { "datasets:read", "datasets:write", "chat:use" } });
         Key = key.GetProperty("secret").GetString()!;

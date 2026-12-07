@@ -121,6 +121,10 @@
     <Project Path="src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
     <Project Path="tests/PrismRag.Plugins.Sandbox.Tests/PrismRag.Plugins.Sandbox.Tests.csproj" />
   </Folder>
+  <Folder Name="/src/Plugins/Scanning/">
+    <Project Path="src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Scanning.Clamd.Tests/PrismRag.Plugins.Scanning.Clamd.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Plugins/WebSearch/">
     <Project Path="src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
     <Project Path="src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />

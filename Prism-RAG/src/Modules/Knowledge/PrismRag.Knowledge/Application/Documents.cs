@@ -36,6 +36,24 @@ internal sealed class UploadOptions
     /// <summary>The extensions a file may have, with their dot; every type the sniffer knows when empty.</summary>
     public List<string> AllowedExtensions { get; } = [];
 
+    /// <summary>
+    /// The most entries a container (a Word, Excel or PowerPoint document, an e-book) and the containers nested in it may
+    /// hold together (WP-9.10, archive bombs).
+    /// </summary>
+    public int MaxArchiveEntries { get; set; } = 10_000;
+
+    /// <summary>The most bytes a container and the containers nested in it may expand to: 2 GiB.</summary>
+    public long MaxArchiveExpandedBytes { get; set; } = 2L << 30;
+
+    /// <summary>How many times its compressed size an entry of a container, or the container whole, may expand to, once past 1 MiB.</summary>
+    public int MaxCompressionRatio { get; set; } = 200;
+
+    /// <summary>How deeply containers may nest: a document is 1, a workbook embedded in it 2.</summary>
+    public int MaxArchiveDepth { get; set; } = 3;
+
+    /// <summary>The most pixels an uploaded image may declare in its header, read before anything decodes it: 100 million (image bombs).</summary>
+    public long MaxImagePixels { get; set; } = 100_000_000;
+
     public bool Allows(string fileName)
     {
         var extension = Path.GetExtension(fileName);
@@ -82,7 +100,7 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                     return new ValidationError([new("files", $"Upload at most {limits.MaxFilesPerRequest} files at a time.")], DocumentErrorCodes.TooManyFiles);
                 }
 
-                var stored = await store.StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, cancellationToken).ConfigureAwait(false);
+                var stored = await store.StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, ContentStore.UploadSource, cancellationToken).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error;
@@ -504,7 +522,7 @@ internal sealed class DocumentBatchHandler(KnowledgeDbContext context, DocumentR
 }
 
 /// <summary>Deletes the blobs nothing has referred to for the grace period, across workspaces (FR-FILE-004).</summary>
-internal sealed class BlobCollector(IServiceScopeFactory scopes, SystemScope system, IBlobStore blobs, IOptions<BlobCollectorOptions> options, TimeProvider timeProvider)
+internal sealed class BlobCollector(IServiceScopeFactory scopes, SystemScope system, IBlobStore blobs, IOptions<BlobCollectorOptions> options, TimeProvider timeProvider, QuarantinePurger? quarantine = null)
 {
     public async Task<int> CollectAsync(CancellationToken cancellationToken)
     {
@@ -535,7 +553,10 @@ internal sealed class BlobCollector(IServiceScopeFactory scopes, SystemScope sys
 
         context.UploadSessions.RemoveRange(expired);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return unreferenced.Count + expired.Count;
+
+        // Quarantined uploads go with their content once their retention has passed (FR-FILE-008).
+        var purged = quarantine is null ? 0 : await quarantine.PurgeAsync(options.Value.BatchSize, cancellationToken).ConfigureAwait(false);
+        return unreferenced.Count + expired.Count + purged;
     }
 }
 

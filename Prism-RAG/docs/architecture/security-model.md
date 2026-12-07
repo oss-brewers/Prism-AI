@@ -1,6 +1,6 @@
 # Security model
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — local accounts, bootstrap, server-side cookie sessions, workspaces and invitations, hashed API keys and embed tokens, the authorization service with its matrix tests, two-layer tenancy enforcement, the Data Protection secret store, secret redaction in logs, problem details and rate-limit classes exist (WP-1.6 to WP-1.11, complete and in review). External sign-in (WP-9.1), multi-factor authentication (WP-10.1), the SSRF guard for outbound calls (WP-2.8, WP-6.8), the sandbox (WP-6.10) and the hardening review (WP-9.10) are designed
+**Level:** Intermediate → Advanced · **Status:** Available — local accounts, bootstrap, server-side cookie sessions, workspaces and invitations, hashed API keys and embed tokens, external sign-in, the authorization service with its matrix tests, two-layer tenancy enforcement, the Data Protection secret store, secret redaction in logs, problem details, rate-limit classes, the SSRF guard and the sandbox exist; the hardening review (WP-9.10) added security headers and the content security policy on every response, the cross-origin policy, upload limits and content scanning, the plugin allow-list for every file and the redaction hook ([threat-model review](threat-model-review.md)). Multi-factor authentication (WP-10.1) is designed
 
 ## In short
 
@@ -86,7 +86,7 @@ Order on the API host ([design 07 §1.2](../../../design/07-api-security-operati
 
 ## Threat model highlights
 
-The baseline from [design 07 §5](../../../design/07-api-security-operations.md#5-threat-model-summary); a full threat-modelling session per module is WP-9.10.
+The baseline from [design 07 §5](../../../design/07-api-security-operations.md#5-threat-model-summary); the review of every module against it (WP-9.10), with its findings, is the [threat-model review](threat-model-review.md).
 
 | # | Threat | Mitigations | Status of the main mitigation |
 |---|---|---|---|

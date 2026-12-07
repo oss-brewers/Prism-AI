@@ -101,6 +101,31 @@ internal sealed class Caller(HttpClient client, string name)
     public override string ToString() => Name;
 }
 
+/// <summary>What a suite changes in the host it starts (WP-9.10).</summary>
+internal sealed class SecurityHostOptions
+{
+    /// <summary>The text a setting's value holds where the host's own database is to be named.</summary>
+    public const string DatabasePlaceholder = "{database}";
+
+    /// <summary>Settings added after the suite's own; <see cref="DatabasePlaceholder"/> stands for the host's database.</summary>
+    public IReadOnlyDictionary<string, string?> Settings { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>Plugin assemblies compiled in beside the in-memory plugin.</summary>
+    public IReadOnlyList<System.Reflection.Assembly> Plugins { get; init; } = [];
+
+    /// <summary>A web root with a built client, so that the host serves its entry page and files; none by default.</summary>
+    public string? WebRoot { get; init; }
+
+    /// <summary>Services the suite adds or replaces.</summary>
+    public Action<IServiceCollection>? Services { get; init; }
+
+    /// <summary>Routes the suite adds before the host's own pipeline is closed.</summary>
+    public Action<WebApplication>? Endpoints { get; init; }
+
+    /// <summary>Statements run on the migrated database before the host starts, such as a plugin's own schema.</summary>
+    public IReadOnlyList<string> Schema { get; init; } = [];
+}
+
 /// <summary>
 /// The API host as production builds it, on a test server, with the in-memory plugin and its own PostgreSQL
 /// database, migrated as the migrator migrates it. Registration is open and no email is sent, so that an invitation
@@ -133,8 +158,9 @@ internal sealed class SecurityHost : IAsyncDisposable
 
     public IEnumerable<EndpointDataSource> DataSources => ((IEndpointRouteBuilder)App).DataSources;
 
-    public static async Task<SecurityHost> StartAsync(PostgresFixture server)
+    public static async Task<SecurityHost> StartAsync(PostgresFixture server, SecurityHostOptions? options = null)
     {
+        options ??= new SecurityHostOptions();
         var cancellation = TestContext.Current.CancellationToken;
         var database = await server.CreateDatabaseAsync(cancellationToken: cancellation);
         await using (var infrastructure = new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(database, MigrationsAssembly.Name).Options))
@@ -213,9 +239,14 @@ internal sealed class SecurityHost : IAsyncDisposable
             await using var record = new NpgsqlCommand("INSERT INTO schema_info VALUES ('relational', @version, now())", connection);
             record.Parameters.AddWithValue("version", RelationalSchema.Current.ToString());
             await record.ExecuteNonQueryAsync(cancellation);
+            foreach (var statement in options.Schema)
+            {
+                await using var schema = new NpgsqlCommand(statement, connection);
+                await schema.ExecuteNonQueryAsync(cancellation);
+            }
         }
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test", WebRootPath = options.WebRoot });
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(InMemoryPlugin.Settings);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -224,21 +255,46 @@ internal sealed class SecurityHost : IAsyncDisposable
             ["PrismRag:Identity:Registration"] = "Open",
             ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
         });
-        builder.AddPrismRagApi(PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        builder.Configuration.AddInMemoryCollection(options.Settings.ToDictionary(setting => setting.Key, setting => setting.Value?.Replace(SecurityHostOptions.DatabasePlaceholder, database, StringComparison.Ordinal)));
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));
         builder.Services.AddSetting(WorkspaceNote);
+        options.Services?.Invoke(builder.Services);
         var app = builder.Build();
+        options.Endpoints?.Invoke(app);
         app.UsePrismRagApi();
         await app.StartAsync(cancellation);
 
         // The suites sign many users in from one address: the limits are raised as an operator would, at run time.
         var settings = app.Services.GetRequiredService<ISettings>();
-        foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute })
+        foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute, ApiSettings.InferencePerMinute })
         {
             var raised = await settings.SetAsync(limit, 1_000_000, null, cancellation);
             raised.IsSuccess.Should().BeTrue(raised.IsFailure ? $"{raised.Error.Code}: {raised.Error.Message}" : string.Empty);
         }
         return new SecurityHost(app, database);
     }
+
+    /// <summary>The first column of the first row of a query, run as the database's owner, past row-level security.</summary>
+    public async Task<T> ScalarAsync<T>(string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        return (T)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+    }
+
+    /// <summary>The personal workspace of a caller who has no other.</summary>
+    public static async Task<WorkspaceId> PersonalWorkspaceAsync(Caller caller) =>
+        (await ReadAsync<List<WorkspaceResponse>>(await caller.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).Single().Id;
+
+    /// <summary>The workspace of a caller's of the name given.</summary>
+    public static async Task<WorkspaceId> PersonalWorkspaceOfAsync(Caller caller, string name) =>
+        (await ReadAsync<List<WorkspaceResponse>>(await caller.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).First(workspace => workspace.Name == name).Id;
 
     /// <summary>A caller without a credential.</summary>
     public async Task<Caller> AnonymousAsync()

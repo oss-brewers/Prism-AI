@@ -41,6 +41,8 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<Folder> Folders => Set<Folder>();
 
     public DbSet<StoredFile> Files => Set<StoredFile>();
+
+    public DbSet<QuarantinedUpload> QuarantinedUploads => Set<QuarantinedUpload>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -171,6 +173,25 @@ internal sealed class UploadSessionConfiguration : IEntityTypeConfiguration<Appl
         builder.Property(session => session.Parts).AsJson();
         builder.HasOne<Dataset>().WithMany().HasForeignKey(session => session.DatasetId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(session => session.ExpiresAt);
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class QuarantinedUploadConfiguration : IEntityTypeConfiguration<QuarantinedUpload>
+{
+    public void Configure(EntityTypeBuilder<QuarantinedUpload> builder)
+    {
+        builder.ToTable("quarantined_uploads");
+        builder.HasKey(record => record.Id);
+        builder.Property(record => record.Id).ValueGeneratedNever();
+        builder.Property(record => record.FileName).HasMaxLength(Document.MaximumNameLength);
+        builder.Property(record => record.MediaType).HasMaxLength(200);
+        builder.Property(record => record.Sha256).HasMaxLength(64);
+        builder.Property(record => record.Threat).HasMaxLength(QuarantinedUpload.MaximumThreatLength);
+        builder.Property(record => record.Scanner).HasMaxLength(100);
+        builder.Property(record => record.Source).HasMaxLength(20);
+        builder.Property(record => record.StorageKey).HasMaxLength(1024);
+        builder.HasIndex(record => new { record.WorkspaceId, record.QuarantinedAt });
     }
 }
 

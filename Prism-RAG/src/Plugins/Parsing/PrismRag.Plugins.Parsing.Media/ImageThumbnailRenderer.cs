@@ -39,10 +39,13 @@ public sealed class ImageThumbnailRenderer : IThumbnailRenderer
         var bytes = buffer.ToArray();
 
         // The decoder throws, rather than answering null, on bytes it does not know; their bounds tell first.
-        if (SKBitmap.DecodeBounds(bytes).Width <= 0)
+        var bounds = SKBitmap.DecodeBounds(bytes);
+        if (bounds.Width <= 0)
         {
             throw new PermanentPortException($"The file {request.File.FileName} is not an image that can be read.");
         }
+
+        ImageParser.EnsureDecodable(bounds.Width, bounds.Height);
 
         using var bitmap = SKBitmap.Decode(bytes) ?? throw new PermanentPortException($"The file {request.File.FileName} is not an image that can be read.");
         return Shrink(bitmap, request.MaximumEdge);

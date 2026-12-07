@@ -53,7 +53,7 @@ flowchart LR
 | Kind | Meaning | Selection | Examples |
 |---|---|---|---|
 | **Infrastructure port** | One named provider serves the deployment (named instances allow more than one where useful) | `PrismRag:Plugins:<Port>:Provider` | Search index, blob store, job queue, cache, lease provider, secret store, sandbox, usage sink, workflow host |
-| **Catalogue port** | Many implementations are active together; the platform lists them and resources refer to one by id | Enabled list; resources store the plugin id | Model providers, parsers, chunkers, enrichers, compilers, connectors, channels, tools, workflow nodes, web search, text analysers, retrieval steps, fusion strategies |
+| **Catalogue port** | Many implementations are active together; the platform lists them and resources refer to one by id | Enabled list; resources store the plugin id | Model providers, parsers, chunkers, enrichers, compilers, connectors, channels, tools, workflow nodes, web search, text analysers, retrieval steps, fusion strategies, content scanners |
 
 ## 4. Plugin entry point and manifest
 
@@ -611,7 +611,7 @@ public interface ISecretStore
     Task RotateKeysAsync(CancellationToken ct);
 }
 
-public interface IContentScanner            // optional upload scanning hook
+public interface IContentScanner            // catalogue port ContentScanner: every one enabled scans each upload (FR-FILE-008)
 { Task<ScanVerdict> ScanAsync(Stream content, ScanContext context, CancellationToken ct); }
 
 public interface IRedactor                  // optional redaction before model calls and logging
@@ -622,6 +622,12 @@ namespace PrismRag.Abstractions.Operations;
 public interface IUsageSink
 { Task WriteAsync(IReadOnlyList<UsageRecord> batch, CancellationToken ct); }
 ```
+
+A plugin implements the content scanner by registering `IContentScanner` in its builder's services and declaring the
+port `ContentScanner`; the host records the registration as it does the agent ports. The Knowledge module's
+`ContentScanning` calls every registered scanner between storing an upload under a temporary key and keeping it, and
+quarantines what one flags (WP-9.10). The reference redactor, `PatternRedactor`, is part of the platform
+(`PrismRag:Redaction`), not a plugin; a plugin may register another `IRedactor`, and the last registered serves.
 
 Authentication providers use the standard ASP.NET Core authentication handler model and need no Prism-RAG-specific port.
 
@@ -715,6 +721,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | Tools | `tools.retrieval` | `tools.web`, `tools.http`, `tools.sql`, `tools.code`, `tools.scholar`, `tools.email`, `tools.mcp` | R3 |
 | Workflow nodes | — | `nodes.builtin` | R3 |
 | Sandbox | `none` | `sandbox.container`, `sandbox.remote`, hosted services | R3 |
+| Content scanners | — | `scanning.clamd` (our own client of the clamd protocol, for a scanning daemon the operator runs; no daemon code shipped) | R3 |
 | Workflow host | `workflowhost.inprocess` | `workflowhost.flowline` (Prism Flowline, with its stores on PostgreSQL; ADR-028), `workflowhost.memory` (tests) | R1 / R3 |
 | Connectors | — | Tiers in FR-CON-010 | R4–R5 |
 | Channels | — | Teams, Slack, Discord, Telegram, WhatsApp; others optional | R4–R5 |

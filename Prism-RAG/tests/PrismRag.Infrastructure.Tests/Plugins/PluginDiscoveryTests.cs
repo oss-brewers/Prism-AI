@@ -210,7 +210,14 @@ public sealed class DynamicPluginLoaderTests : IDisposable
     private readonly string _fixture = Path.Combine(AppContext.BaseDirectory, "fixtures", AssemblyFile);
     private readonly string _hash;
 
-    public DynamicPluginLoaderTests() => _hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(_fixture)));
+    public DynamicPluginLoaderTests()
+    {
+        _hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(_fixture)));
+        _dependencyHash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fixtures", DependencyFile))));
+    }
+
+    // The library the plugin loads from its folder, which the allow-list must name too (WP-9.10).
+    private readonly string _dependencyHash;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -275,7 +282,8 @@ public sealed class DynamicPluginLoaderTests : IDisposable
         var configuration = Config.From(
             ("PrismRag:Plugins:Load:Enabled:0", PluginId),
             ("PrismRag:Plugins:Load:DynamicDirectory", "plugins"),
-            ("PrismRag:Plugins:Load:AllowList:0", _hash));
+            ("PrismRag:Plugins:Load:AllowList:0", _hash),
+            ("PrismRag:Plugins:Load:AllowList:1", _dependencyHash));
 
         var registry = PluginHost.Load(
             services,
@@ -290,6 +298,43 @@ public sealed class DynamicPluginLoaderTests : IDisposable
         strategy.Id.Should().Be("fixture-empty", "the id comes from a library that lies in the folder of the plugin");
         AppDomain.CurrentDomain.GetAssemblies().Where(assembly => assembly.GetName().Name == "PrismRag.Fixtures.DynamicDependency")
             .Should().OnlyContain(assembly => AssemblyLoadContext.GetLoadContext(assembly) != AssemblyLoadContext.Default, "the host never loads a plugin's own library itself");
+    }
+
+    [Fact]
+    public void Load__a_library_of_the_plugins_folder_whose_hash_is_not_on_the_list__is_refused_when_the_plugin_reaches_for_it()
+    {
+        Install("plugins");
+        var services = new ServiceCollection();
+        var configuration = Config.From(
+            ("PrismRag:Plugins:Load:Enabled:0", PluginId),
+            ("PrismRag:Plugins:Load:DynamicDirectory", "plugins"),
+            ("PrismRag:Plugins:Load:AllowList:0", _hash));
+        PluginHost.Load(services, configuration, new FakeHostEnvironment { ContentRootPath = _root }, PluginCatalog.Empty, PluginLoadOptions.FromConfiguration(configuration));
+        using var provider = services.BuildServiceProvider();
+
+        var reaching = () => provider.GetServices<IFusionStrategy>().Single().Id;
+
+        var refusal = reaching.Should().Throw<Exception>().Which;
+        var chain = new List<Exception>();
+        for (var exception = refusal; exception is not null; exception = exception.InnerException)
+        {
+            chain.Add(exception);
+        }
+
+        chain.OfType<PluginLoadException>().Should().ContainSingle().Which.Message.Should().Contain(DependencyFile).And.Contain(_dependencyHash).And.Contain("allow-list");
+    }
+
+    [Fact]
+    public void EnsureAllowed__names_the_file_and_its_hash__and_lets_a_listed_one_through()
+    {
+        var bytes = "a plugin's native library"u8.ToArray();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+        var refused = () => DynamicPluginLoader.EnsureAllowed(PluginId, "/plugins/fixture.dynamic/libnative.so", bytes, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { _hash });
+        var allowed = () => DynamicPluginLoader.EnsureAllowed(PluginId, "/plugins/fixture.dynamic/libnative.so", bytes, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { hash.ToUpperInvariant() });
+
+        refused.Should().Throw<PluginLoadException>().WithMessage($"*libnative.so*allow-list*{hash}*").Which.Setting.Should().Be("PrismRag:Plugins:Load:AllowList");
+        allowed.Should().NotThrow();
     }
 
     [Theory]

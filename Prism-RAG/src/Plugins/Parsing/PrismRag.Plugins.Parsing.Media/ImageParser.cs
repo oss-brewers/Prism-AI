@@ -23,6 +23,13 @@ public sealed class ImageParser(IEnumerable<ILayoutAnalyzer> analyzers, IBlobSto
     /// <summary>The largest image the parser reads.</summary>
     public const long MaximumBytes = 64L * 1024 * 1024;
 
+    /// <summary>
+    /// The most pixels an image may have for the parser to decode it (WP-9.10, image bombs): a small file may declare a
+    /// size whose decoding would take gigabytes. The upload refuses such an image before it is kept; this guards the
+    /// images that arrive another way.
+    /// </summary>
+    public const long MaximumPixels = 100_000_000;
+
     /// <summary>The code of the warning for an image whose text was not recognised.</summary>
     public const string OcrSkipped = "parse.ocr-skipped";
 
@@ -159,8 +166,22 @@ public sealed class ImageParser(IEnumerable<ILayoutAnalyzer> analyzers, IBlobSto
         }
 
         var info = SKBitmap.DecodeBounds(bytes);
-        return info.Width <= 0 || info.Height <= 0
-            ? throw new PermanentPortException(string.Create(CultureInfo.InvariantCulture, $"The file is not a .{extension} image that can be read."))
-            : (info.Width, info.Height, true);
+        if (info.Width <= 0 || info.Height <= 0)
+        {
+            throw new PermanentPortException(string.Create(CultureInfo.InvariantCulture, $"The file is not a .{extension} image that can be read."));
+        }
+
+        EnsureDecodable(info.Width, info.Height);
+        return (info.Width, info.Height, true);
+    }
+
+    /// <summary>Refuses an image of more pixels than <see cref="MaximumPixels"/>, before anything decodes it.</summary>
+    /// <exception cref="PermanentPortException">The image has too many pixels.</exception>
+    public static void EnsureDecodable(int width, int height)
+    {
+        if ((long)width * height > MaximumPixels)
+        {
+            throw new PermanentPortException(string.Create(CultureInfo.InvariantCulture, $"The image has {width} × {height} pixels, more than the {MaximumPixels:N0} the parser decodes."));
+        }
     }
 }

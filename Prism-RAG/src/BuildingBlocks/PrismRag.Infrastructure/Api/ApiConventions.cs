@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
@@ -29,6 +28,22 @@ public enum EndpointClass
 
     /// <summary>The agent webhooks (WP-6.11): limited per client address and webhook path.</summary>
     Webhook,
+
+    /// <summary>
+    /// Inference: completions, agent runs, retrieval, the OpenAI-compatible API and the MCP server (WP-9.10). Limited per
+    /// credential and workspace, and in how many run at once in a workspace.
+    /// </summary>
+    Inference,
+}
+
+/// <summary>What a request counts against in its workspace's limits of requests in flight (WP-9.10).</summary>
+public enum ConcurrencyClass
+{
+    /// <summary>An inference request: a completion, an agent run, a retrieval, a call of the compatible APIs.</summary>
+    Inference,
+
+    /// <summary>An upload: a route whose body is streamed.</summary>
+    Upload,
 }
 
 /// <summary>The class a route belongs to, when it is not the management API's.</summary>
@@ -78,6 +93,15 @@ public static class ApiSettings
     /// <summary>Requests a minute per client address and webhook on the agent webhooks.</summary>
     public static readonly SettingKey<int> WebhookPerMinute = new("ratelimit.webhook_per_minute", 120, SettingScope.Platform, "Requests a minute per client address and webhook on the agent webhooks.", PositiveLimit);
 
+    /// <summary>Requests a minute per credential and workspace on the inference routes (design document 07, section 6).</summary>
+    public static readonly SettingKey<int> InferencePerMinute = new("ratelimit.inference_per_minute", 60, SettingScope.Platform, "Requests a minute per credential and workspace on the inference routes: completions, agent runs, retrieval, the OpenAI-compatible API and MCP.", PositiveLimit);
+
+    /// <summary>Inference requests one workspace may have in flight at once, a stream counting until it ends.</summary>
+    public static readonly SettingKey<int> InferenceConcurrencyPerWorkspace = new("ratelimit.inference_concurrency_per_workspace", 20, SettingScope.Platform, "Inference requests one workspace may have in flight at once; a stream counts until it ends.", PositiveLimit);
+
+    /// <summary>Uploads one workspace may have in flight at once.</summary>
+    public static readonly SettingKey<int> UploadConcurrencyPerWorkspace = new("ratelimit.upload_concurrency_per_workspace", 8, SettingScope.Platform, "Uploads one workspace may have in flight at once.", PositiveLimit);
+
     /// <summary>The largest request body of the management API, in bytes.</summary>
     public static readonly SettingKey<long> ManagementBodyLimit = new("requests.management_body_bytes", 1024 * 1024, SettingScope.Platform, "The largest request body of the management API, in bytes.", value => value is >= 1024 and <= 100 * 1024 * 1024 ? null : "Choose from 1 KiB to 100 MiB.");
 
@@ -90,22 +114,30 @@ public static class ApiSettings
 /// <summary>
 /// The rate limits of the API (design document 07, section 6): a fixed window of a minute per route class and
 /// partition (credential, client address, or embed token and address), with the limit read from the runtime
-/// settings, so that a change takes effect at once. A refusal is 429 with <c>Retry-After</c>.
+/// settings, so that a change takes effect at once. A refusal is 429 with <c>Retry-After</c>. The API, the
+/// OpenAI-compatible API and the MCP server are all limited (WP-9.10). The partitions are kept by a partitioned
+/// limiter that lets go of idle ones, so that many callers never reset the windows of the others.
 /// </summary>
-public sealed class RateLimitingMiddleware : IMiddleware
+public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
 {
     /// <summary>The code of a refused request.</summary>
     public const string Code = ApiErrorCodes.RateLimitExceeded;
 
+    /// <summary>The address prefixes the limits apply to.</summary>
+    public static IReadOnlyList<string> LimitedPrefixes { get; } = ["/api", "/openai", "/mcp"];
+
     private static readonly TimeSpan _window = TimeSpan.FromMinutes(1);
-    private readonly ConcurrentDictionary<string, FixedWindowRateLimiter> _limiters = new(StringComparer.Ordinal);
+
+    // The limit is part of the partition's key: when the setting changes, a new window with the new limit starts.
+    private readonly PartitionedRateLimiter<(string Key, int Limit)> _limiter = PartitionedRateLimiter.Create<(string Key, int Limit), string>(
+        resource => RateLimitPartition.GetFixedWindowLimiter(resource.Key, _ => new FixedWindowRateLimiterOptions { PermitLimit = resource.Limit, Window = _window, QueueLimit = 0, AutoReplenishment = true }));
 
     /// <summary>Admits the request, or answers 429.</summary>
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        if (!context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        if (!IsLimited(context.Request.Path))
         {
             await next(context).ConfigureAwait(false);
             return;
@@ -115,31 +147,40 @@ public sealed class RateLimitingMiddleware : IMiddleware
         var settings = context.RequestServices.GetService<ISettings>();
         var limit = settings is null ? Default(endpointClass) : await settings.GetAsync(Key(endpointClass), null, context.RequestAborted).ConfigureAwait(false);
         var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var credential = context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.UserId);
         var partition = endpointClass switch
         {
             EndpointClass.Authentication => address,
-            EndpointClass.PublicEmbed => context.Request.Headers.Authorization.ToString().GetHashCode(StringComparison.Ordinal).ToString(CultureInfo.InvariantCulture) + "@" + address,
+
+            // The token the authentication accepted, never the header as sent: a caller who varies an invalid header
+            // stays in the window of its address.
+            EndpointClass.PublicEmbed => (context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? "anonymous") + "@" + address,
             EndpointClass.Webhook => context.Request.Path.Value + "@" + address,
-            _ => context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.UserId) ?? address,
+            EndpointClass.Inference => (credential ?? address) + "|" + (context.User.FindFirstValue(PrismRagClaimTypes.Workspace) ?? context.Request.Headers[WorkspaceHeaders.WorkspaceId].ToString()),
+            _ => credential ?? address,
         };
 
-        // The limit is part of the partition: when the setting changes, a new window with the new limit starts.
-        var limiter = _limiters.GetOrAdd($"{endpointClass}|{limit}|{partition}", _ => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = _window, QueueLimit = 0, AutoReplenishment = true }));
-        if (_limiters.Count > 100_000)
-        {
-            _limiters.Clear();
-        }
-
-        using var lease = limiter.AttemptAcquire();
+        using var lease = _limiter.AttemptAcquire(($"{endpointClass}|{limit}|{partition}", limit));
         if (!lease.IsAcquired)
         {
             var retry = lease.TryGetMetadata(MetadataName.RetryAfter, out var after) ? after : _window;
-            context.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retry.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-            await Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many requests", detail: "Wait for the time Retry-After gives.", extensions: new Dictionary<string, object?> { ["code"] = Code }).ExecuteAsync(context).ConfigureAwait(false);
+            await RefuseAsync(context, retry, "Wait for the time Retry-After gives.", context.RequestAborted).ConfigureAwait(false);
             return;
         }
 
         await next(context).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether the limits apply to an address.</summary>
+    public static bool IsLimited(PathString path) => LimitedPrefixes.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Answers 429 with <c>Retry-After</c> and the code of a refused request.</summary>
+    public static Task RefuseAsync(HttpContext context, TimeSpan retry, string detail, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
+        context.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retry.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many requests", detail: detail, extensions: new Dictionary<string, object?> { ["code"] = Code }).ExecuteAsync(context);
     }
 
     /// <summary>The class of the request's route: declared on it, else by its path.</summary>
@@ -155,18 +196,89 @@ public sealed class RateLimitingMiddleware : IMiddleware
         return path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
             : path.StartsWithSegments("/api/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
             : path.StartsWithSegments("/api/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
+            : path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
             : EndpointClass.Management;
     }
+
+    /// <inheritdoc />
+    public void Dispose() => _limiter.Dispose();
 
     private static SettingKey<int> Key(EndpointClass endpointClass) => endpointClass switch
     {
         EndpointClass.Authentication => ApiSettings.AuthenticationPerMinute,
         EndpointClass.PublicEmbed => ApiSettings.PublicEmbedPerMinute,
         EndpointClass.Webhook => ApiSettings.WebhookPerMinute,
+        EndpointClass.Inference => ApiSettings.InferencePerMinute,
         _ => ApiSettings.ManagementPerMinute,
     };
 
     private static int Default(EndpointClass endpointClass) => Key(endpointClass).Default;
+}
+
+/// <summary>
+/// How many inference requests and uploads one workspace may have in flight at once (design document 07, section 6;
+/// WP-9.10): inference 20 and uploads 8 by default, runtime settings both. A stream holds its place until it ends. A
+/// request over the limit is answered 429 at once, not queued. It runs after the workspace is resolved.
+/// </summary>
+public sealed class WorkspaceConcurrencyMiddleware : IMiddleware, IDisposable
+{
+    private readonly PartitionedRateLimiter<(string Key, int Limit)> _limiter = PartitionedRateLimiter.Create<(string Key, int Limit), string>(
+        resource => RateLimitPartition.GetConcurrencyLimiter(resource.Key, _ => new ConcurrencyLimiterOptions { PermitLimit = resource.Limit, QueueLimit = 0 }));
+
+    /// <summary>Admits the request, or answers 429.</summary>
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+        var key = KindOf(context) switch
+        {
+            ConcurrencyClass.Inference => ApiSettings.InferenceConcurrencyPerWorkspace,
+            ConcurrencyClass.Upload => ApiSettings.UploadConcurrencyPerWorkspace,
+            _ => null,
+        };
+        if (key is null || context.RequestServices.GetService<IWorkspaceContext>()?.Current is not { } workspace)
+        {
+            await next(context).ConfigureAwait(false);
+            return;
+        }
+
+        var settings = context.RequestServices.GetService<ISettings>();
+        var limit = settings is null ? key.Default : await settings.GetAsync(key, null, context.RequestAborted).ConfigureAwait(false);
+        using var lease = _limiter.AttemptAcquire(($"{key.Name}|{limit}|{workspace}", limit));
+        if (!lease.IsAcquired)
+        {
+            await RateLimitingMiddleware.RefuseAsync(context, TimeSpan.FromSeconds(1), $"The workspace has {limit} such requests in flight; try again when one has ended.", context.RequestAborted).ConfigureAwait(false);
+            return;
+        }
+
+        await next(context).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// What a request counts against: inference for an inference route (on the compatible surfaces only their posts,
+    /// whose gets are listings and the MCP server's notification stream), an upload for a route with a streamed body,
+    /// and nothing for the rest.
+    /// </summary>
+    public static ConcurrencyClass? KindOf(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var metadata = context.GetEndpoint()?.Metadata;
+        if (metadata?.GetMetadata<EndpointClassMetadata>() is { Class: EndpointClass.Inference })
+        {
+            return ConcurrencyClass.Inference;
+        }
+
+        var path = context.Request.Path;
+        if ((path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase)) && HttpMethods.IsPost(context.Request.Method))
+        {
+            return ConcurrencyClass.Inference;
+        }
+
+        return metadata?.GetMetadata<StreamedBodyMetadata>() is not null ? ConcurrencyClass.Upload : null;
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _limiter.Dispose();
 }
 
 /// <summary>
@@ -252,9 +364,13 @@ public static class ApiConventionExtensions
         services.AddSetting(ApiSettings.PublicEmbedPerMinute);
         services.AddSetting(ApiSettings.WebhookPerMinute);
         services.AddSetting(ApiSettings.ManagementBodyLimit);
+        services.AddSetting(ApiSettings.InferencePerMinute);
+        services.AddSetting(ApiSettings.InferenceConcurrencyPerWorkspace);
+        services.AddSetting(ApiSettings.UploadConcurrencyPerWorkspace);
         services.TryAddSingleton<IdempotencyEndpointFilter>();
         services.TryAddSingleton<RateLimitingMiddleware>();
         services.TryAddSingleton<RequestLimitsMiddleware>();
+        services.TryAddSingleton<WorkspaceConcurrencyMiddleware>();
         services.TryAddSingleton<IfMatchEndpointFilter>();
         if (services.Any(descriptor => descriptor.ServiceType == typeof(PersistenceOptions)))
         {
@@ -282,6 +398,13 @@ public static class ApiConventionExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
         return app.UseMiddleware<RateLimitingMiddleware>().UseMiddleware<RequestLimitsMiddleware>();
+    }
+
+    /// <summary>The concurrency limits per workspace, after the workspace is resolved.</summary>
+    public static IApplicationBuilder UsePrismRagWorkspaceConcurrency(this IApplicationBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return app.UseMiddleware<WorkspaceConcurrencyMiddleware>();
     }
 
     /// <summary>The route takes <c>Idempotency-Key</c>.</summary>

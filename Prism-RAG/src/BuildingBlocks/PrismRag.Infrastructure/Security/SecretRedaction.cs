@@ -97,11 +97,12 @@ public sealed partial class SecretRedactor(TimeProvider timeProvider)
 
 /// <summary>A logger factory that hands out loggers which redact before any provider sees an entry.</summary>
 /// <param name="inner">The factory that holds the providers.</param>
-/// <param name="redactor">The redactor.</param>
-public sealed class RedactingLoggerFactory(ILoggerFactory inner, SecretRedactor redactor) : ILoggerFactory
+/// <param name="redactor">The redactor of secrets.</param>
+/// <param name="patterns">The deployment's redaction hook for logs (NFR-PRIV-005), when it is on for them.</param>
+public sealed class RedactingLoggerFactory(ILoggerFactory inner, SecretRedactor redactor, IRedactor? patterns = null) : ILoggerFactory
 {
     /// <inheritdoc />
-    public ILogger CreateLogger(string categoryName) => new RedactingLogger(inner.CreateLogger(categoryName), redactor);
+    public ILogger CreateLogger(string categoryName) => new RedactingLogger(inner.CreateLogger(categoryName), redactor, patterns);
 
     /// <inheritdoc />
     public void AddProvider(ILoggerProvider provider) => inner.AddProvider(provider);
@@ -110,9 +111,14 @@ public sealed class RedactingLoggerFactory(ILoggerFactory inner, SecretRedactor 
     public void Dispose() => inner.Dispose();
 }
 
-/// <summary>A logger that masks secrets in an entry's properties, message and exception, then passes it on.</summary>
-internal sealed class RedactingLogger(ILogger inner, SecretRedactor redactor) : ILogger
+/// <summary>
+/// A logger that masks secrets in an entry's properties, message and exception, then the patterns of the redaction hook
+/// in its message and text properties when it is on for logs, and passes it on.
+/// </summary>
+internal sealed class RedactingLogger(ILogger inner, SecretRedactor redactor, IRedactor? patterns = null) : ILogger
 {
+    private static readonly RedactionContext _logging = new(RedactionPurpose.Logging);
+
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull => inner.BeginScope(state);
 
@@ -150,16 +156,18 @@ internal sealed class RedactingLogger(ILogger inner, SecretRedactor redactor) : 
                     continue;
                 }
 
-                properties.Add(new(name, value is string text2 ? redactor.Redact(text2) : value));
+                properties.Add(new(name, value is string text2 ? Patterns(redactor.Redact(text2)) : value));
             }
         }
 
-        message = redactor.Redact(message);
+        message = Patterns(redactor.Redact(message));
         var safeException = exception is not null && redactor.Holds(exception.ToString())
             ? new RedactedException(exception.GetType().FullName ?? "Exception", redactor.Redact(exception.ToString()))
             : exception;
         inner.Log(logLevel, eventId, new RedactedState(properties, message), safeException, static (state, _) => state.Message);
     }
+
+    private string Patterns(string text) => patterns is null ? text : patterns.Redact(text, _logging);
 
     /// <summary>The entry as it is passed on: the masked properties, and the masked message as its text.</summary>
     private sealed class RedactedState(IReadOnlyList<KeyValuePair<string, object?>> properties, string message) : IReadOnlyList<KeyValuePair<string, object?>>
@@ -261,7 +269,8 @@ public static class SecretRedactionServiceCollectionExtensions
         services.AddLogging();
         services.Replace(ServiceDescriptor.Singleton<ILoggerFactory>(provider => new RedactingLoggerFactory(
             ActivatorUtilities.CreateInstance<LoggerFactory>(provider),
-            provider.GetRequiredService<SecretRedactor>())));
+            provider.GetRequiredService<SecretRedactor>(),
+            provider.GetService<RedactionOptions>() is { Enabled: true, RedactLogs: true } ? provider.GetServices<IRedactor>().LastOrDefault() : null)));
         return services;
     }
 }

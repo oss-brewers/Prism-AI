@@ -35,7 +35,8 @@ internal sealed class RunEndpointModule : IEndpointModule
         var agents = endpoints.MapApiGroup("agents/{agentId}", "Agents").Protected();
         agents.MapPost("/runs", StartAsync).WithName("StartAgentRun")
             .Produces<RunDto>().ProducesAlternate<RouteHandlerBuilder, RunEventDto>(StatusCodes.Status200OK, EventStream)
-            .RequirePermission(Permission.Read, read, Kind);
+            .RequirePermission(Permission.Read, read, Kind)
+            .InClass(EndpointClass.Inference);
         agents.MapGet("/runs", ListAsync).WithName("ListAgentRuns").Produces<Page<RunDto>>().RequirePermission(Permission.Read, read, Kind);
         agents.MapGet("/runs/{runId}", GetAsync).WithName("GetAgentRun").Produces<RunDto>().RequirePermission(Permission.Read, read, Kind);
         agents.MapGet("/runs/{runId}/events", EventsAsync).WithName("ObserveAgentRun")

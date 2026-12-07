@@ -1,0 +1,14 @@
+# The matches of the history secret scan (./build.ps1 scan-history, WP-9.10) that were reviewed and are not secrets,
+# one Gitleaks fingerprint (commit:file:rule:line) a line. Each is a made-up value in a test, never a credential:
+# - StorageConnectorTests.cs: the example key pair the S3 documentation publishes for its signing example.
+# - SecretHandlingTests.cs, ModelsDomainTests.cs, ModelsComponentTests.cs: model keys made up for the tests.
+# - scan.Tests.ps1: the test data of the tracked-file secret scan's own rules.
+# A new match fails the scan: remove the secret from the history's future (rotate it first), or, for a fixture, build
+# the value from parts at run time instead of adding a line here.
+6486516e175f2ea21a08f3cd7e78ff596da0b9ea:Prism-RAG/tests/PrismRag.Plugins.Connectors.Storage.Tests/StorageConnectorTests.cs:generic-api-key:144
+1d102c1420ee29833abe8ccd31fa1177e05a12c0:Prism-RAG/tests/PrismRag.Plugins.Connectors.Storage.Tests/StorageConnectorTests.cs:generic-api-key:144
+1fe6a47b659b7548f21163e80a9a130f7017998a:Prism-RAG/tests/PrismRag.AI.Tests/Canvas/SecretHandlingTests.cs:generic-api-key:17
+19e9bd6886a11b46092263de4055aa992e543377:Prism-RAG/tests/PrismRag.AI.Tests/Canvas/SecretHandlingTests.cs:generic-api-key:17
+501806b689c93f1d4080167cf71e54919fcb9b3a:Prism-RAG/tests/PrismRag.Models.Tests/ModelsDomainTests.cs:generic-api-key:115
+501806b689c93f1d4080167cf71e54919fcb9b3a:Prism-RAG/tests/PrismRag.Models.Tests/ModelsComponentTests.cs:generic-api-key:143
+bcb2f352d7509f5e99d23b0f3b6c6ffd495c7482:Prism-RAG/tests/build/scan.Tests.ps1:aws-access-token:106

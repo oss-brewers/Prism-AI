@@ -13314,6 +13314,79 @@
         }
       }
     },
+    "/api/v1/uploads/quarantine": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "ListQuarantinedUploads",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuarantinedUploadDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/files": {
       "get": {
         "tags": [
@@ -45024,6 +45097,75 @@
         "additionalProperties": false,
         "description": "How an agent is published for the public (FR-AGT-053)."
       },
+      "QuarantinedUploadDto": {
+        "required": [
+          "id",
+          "fileName",
+          "mediaType",
+          "sha256",
+          "sizeBytes",
+          "threat",
+          "scanner",
+          "source",
+          "uploadedBy",
+          "quarantinedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id, which the refused upload\u0027s problem names as \u0060quarantineId\u0060.",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name it was uploaded under."
+          },
+          "mediaType": {
+            "type": "string",
+            "description": "The media type the platform detected."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "The SHA-256 of its content."
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its size.",
+            "format": "int64"
+          },
+          "threat": {
+            "type": "string",
+            "description": "What the scanner found."
+          },
+          "scanner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The scanner that found it."
+          },
+          "source": {
+            "type": "string",
+            "description": "How it arrived: \u0060upload\u0060, \u0060file\u0060, \u0060import\u0060 or \u0060connector\u0060."
+          },
+          "uploadedBy": {
+            "type": "string",
+            "description": "Who uploaded it, when a person did."
+          },
+          "quarantinedAt": {
+            "type": "string",
+            "description": "When it was quarantined.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An upload a content scanner flagged (FR-FILE-008): kept apart, never parsed or served, and listed for the workspace\u0027s\nowners and admins until the retention removes it."
+      },
       "QueueStatus": {
         "required": [
           "queue",
@@ -50388,10 +50530,14 @@
     "trace_export.invalid",
     "trace_export.not_found",
     "trace_export.workspace_mismatch",
+    "upload.archive_rejected",
     "upload.hash_mismatch",
+    "upload.image_too_large",
     "upload.no_files",
     "upload.not_found",
     "upload.part_invalid",
+    "upload.quarantined",
+    "upload.scan_unavailable",
     "upload.too_large",
     "upload.too_many_files",
     "upload.type_not_allowed",

@@ -2009,6 +2009,7 @@
           "PrismRag.Plugins.Queue.RabbitMq": "[0.1.0, )",
           "PrismRag.Plugins.Sandbox.Container": "[0.1.0, )",
           "PrismRag.Plugins.Sandbox.Remote": "[0.1.0, )",
+          "PrismRag.Plugins.Scanning.Clamd": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
@@ -2521,6 +2522,12 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.scanning.clamd": {
+        "type": "Project",
+        "dependencies": {
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },

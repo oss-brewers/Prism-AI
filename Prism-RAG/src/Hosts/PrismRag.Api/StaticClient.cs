@@ -93,24 +93,37 @@ internal static partial class StaticClient
     private static Task WriteEntryPageAsync(HttpContext context, string template, string frameAncestors = "'none'")
     {
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        context.Response.Headers.ContentSecurityPolicy = ContentSecurityPolicy(nonce, frameAncestors);
         var headers = context.Response.Headers;
-        headers.ContentSecurityPolicy = string.Join(
-            "; ",
-            "default-src 'self'",
-            "script-src 'self'",
-            $"style-src 'self' 'nonce-{nonce}'",
-            "img-src 'self' data:",
-            "font-src 'self'",
-            "connect-src 'self'",
-            "object-src 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-            $"frame-ancestors {frameAncestors}");
         headers.CacheControl = "no-cache";
         headers[HeaderNames.XContentTypeOptions] = "nosniff";
         context.Response.ContentType = "text/html; charset=utf-8";
         return context.Response.WriteAsync(template.Replace(NoncePlaceholder, nonce, StringComparison.Ordinal), context.RequestAborted);
     }
+
+    /// <summary>
+    /// The content security policy of a page of the web client (threat T7). Scripts come from the host alone, never inline
+    /// and never evaluated; styles from the host or with the response's nonce, which the design system's style elements carry.
+    /// The client shows what it fetched with the session as <c>blob:</c> addresses: images and avatars, audio and video, the
+    /// file preview's sandboxed frame and the document opened in a tab, so those directives take <c>blob:</c> too (WP-9.10).
+    /// The PDF viewer's worker is a file of the host. Plugins (<c>object-src</c>) are refused.
+    /// </summary>
+    public static string ContentSecurityPolicy(string nonce, string frameAncestors) => string.Join(
+        "; ",
+        "default-src 'self'",
+        "script-src 'self'",
+        $"style-src 'self' 'nonce-{nonce}'",
+        "img-src 'self' data: blob:",
+        "media-src 'self' blob:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "worker-src 'self'",
+        "frame-src 'self' blob:",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        $"frame-ancestors {frameAncestors}");
 
     // Vite names a built file <name>-<hash>.<extension>, with a hash of eight characters or more.
     [GeneratedRegex(@"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]

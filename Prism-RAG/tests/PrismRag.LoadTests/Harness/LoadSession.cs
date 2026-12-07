@@ -72,10 +72,16 @@ public sealed class LoadSession : IAsyncDisposable
         return session;
     }
 
-    /// <summary>Sets the management API's rate limit, a minute per credential.</summary>
+    /// <summary>
+    /// Sets the management API's and the inference routes' rate limits, a minute per credential, and the inference
+    /// requests and uploads a workspace may have in flight (WP-9.10) to the same, so that the load is not refused.
+    /// </summary>
     public async Task SetRateLimitAsync(int perMinute, CancellationToken cancellationToken)
     {
-        await AdministerAsync(HttpMethod.Put, "api/v1/admin/settings/ratelimit.management_per_minute", null, new { value = perMinute }, cancellationToken).ConfigureAwait(false);
+        foreach (var setting in new[] { "ratelimit.management_per_minute", "ratelimit.inference_per_minute", "ratelimit.inference_concurrency_per_workspace", "ratelimit.upload_concurrency_per_workspace" })
+        {
+            await AdministerAsync(HttpMethod.Put, $"api/v1/admin/settings/{setting}", null, new { value = perMinute }, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

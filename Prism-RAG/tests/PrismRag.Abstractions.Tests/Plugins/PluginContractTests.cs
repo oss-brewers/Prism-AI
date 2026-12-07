@@ -138,7 +138,7 @@ public sealed class PluginManifestTests
             .Select(property => (Name: property.Name, Port: (PortId)property.GetValue(null)!))
             .ToArray();
 
-        ports.Should().HaveCount(25);
+        ports.Should().HaveCount(26, "the content scanner joined the catalogue ports with WP-9.10");
         ports.Should().OnlyContain(entry => entry.Port.Value == entry.Name);
     }
 

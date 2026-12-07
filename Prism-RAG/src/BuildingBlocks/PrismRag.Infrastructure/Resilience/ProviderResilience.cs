@@ -133,7 +133,18 @@ public sealed class SsrfGuard(ProviderHttpOptions options, string reaching = "a 
             };
         }
 
-        return address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast;
+        // An IPv6 address that carries an IPv4 one is judged by it (WP-9.10): the deprecated IPv4-compatible form
+        // (::a.b.c.d) and the NAT64 prefixes (64:ff9b::/96, 64:ff9b:1::/48), through which a gateway would reach the
+        // embedded address, such as the cloud metadata address, on the network behind it.
+        var v6 = address.GetAddressBytes();
+        if (v6.AsSpan(0, 12).IndexOfAnyExcept((byte)0) < 0 || (v6[0] == 0x00 && v6[1] == 0x64 && v6[2] == 0xFF && v6[3] == 0x9B && (v6.AsSpan(4, 8).IndexOfAnyExcept((byte)0) < 0 || (v6[4] == 0x00 && v6[5] == 0x01))))
+        {
+            return IsPrivate(new IPAddress(v6.AsSpan(12, 4)));
+        }
+
+        // The discard-only prefix (100::/64) reaches nothing on purpose.
+        return address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast
+            || (v6[0] == 0x01 && v6.AsSpan(1, 7).IndexOfAnyExcept((byte)0) < 0);
     }
 
     /// <summary>Whether the guard lets a host be reached at an address.</summary>
@@ -159,7 +170,9 @@ public sealed class SsrfGuard(ProviderHttpOptions options, string reaching = "a 
         }
 
         SocketException? last = null;
-        foreach (var address in allowed)
+
+        // An IPv4 address written in its IPv6 form is reached over IPv4, which a socket of the IPv6 family alone cannot do.
+        foreach (var address in allowed.Select(address => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address))
         {
             var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             var connected = false;

@@ -36,7 +36,13 @@ public static class KnowledgeModule
         services.AddSingleton<IIntegrationEventMapper, KnowledgeEventMapper>();
         services.AddJobHandler<DatasetPurgeJob, DatasetPurgeJobHandler>();
         services.AddOptions<UploadOptions>().Bind(configuration.GetSection(UploadOptions.Section))
-            .Validate(options => options.MaxFileBytes > 0 && options.MaxFilesPerRequest > 0, $"{UploadOptions.Section}: a file and a request hold at least one byte and one file.").ValidateOnStart();
+            .Validate(options => options.MaxFileBytes > 0 && options.MaxFilesPerRequest > 0, $"{UploadOptions.Section}: a file and a request hold at least one byte and one file.")
+            .Validate(options => options.MaxArchiveEntries > 0 && options.MaxArchiveExpandedBytes > 0 && options.MaxCompressionRatio > 0 && options.MaxArchiveDepth > 0 && options.MaxImagePixels > 0, $"{UploadOptions.Section}: the limits of containers and images are more than zero.")
+            .ValidateOnStart();
+        services.AddOptions<ContentScanningOptions>().Bind(configuration.GetSection(ContentScanningOptions.Section))
+            .Validate(options => options.Timeout > TimeSpan.Zero && options.QuarantineRetention > TimeSpan.Zero, $"{ContentScanningOptions.Section}: the timeout and the retention are more than zero.").ValidateOnStart();
+        services.AddScoped<UploadInspector>();
+        services.AddScoped<ContentScanning>();
         services.AddOptions<BlobCollectorOptions>().Bind(configuration.GetSection(BlobCollectorOptions.Section))
             .Validate(options => options.GracePeriod >= TimeSpan.Zero && options.Interval > TimeSpan.Zero && options.BatchSize > 0, $"{BlobCollectorOptions.Section}: the grace period is not negative, and the interval and batch are more than zero.").ValidateOnStart();
         services.AddScoped<ContentStore>();
@@ -80,6 +86,8 @@ public static class KnowledgeModule
         services.AddScoped<TagSetService>();
         services.TryAddScoped<IDatasetRowQueries, DatasetRowQueries>();
         services.AddScoped<ResumableUploadService>();
+        services.AddScoped<QuarantineQueries>();
+        services.AddSingleton<QuarantinePurger>();
         services.AddSingleton<BlobCollector>();
         services.AddHostedService<BlobCollectorService>();
         services.AddPrismRagEndpointSecurity();

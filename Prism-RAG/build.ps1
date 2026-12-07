@@ -78,6 +78,7 @@ $targets = [ordered]@{
     'mutation'         = @{ Does = 'Mutation testing of the core projects'; From = 'WP-0.2' }
     'bench'            = @{ Does = 'Benchmarks compared with stored baselines'; From = 'WP-9.9' }
     'scan'             = @{ Does = 'Vulnerable-package, licence and secret scans'; From = 'WP-0.2' }
+    'scan-history'     = @{ Does = 'Secret scan of the whole git history with Gitleaks in Docker (values redacted)'; From = 'WP-9.10' }
     'deps-check'       = @{ Does = 'Fail when a project outside build/PreviewAdapters.txt resolves a pre-release package'; From = 'WP-0.1' }
     'notices'          = @{ Does = 'Regenerate THIRD-PARTY-NOTICES.md from the lock files (-Check verifies it)'; From = 'WP-0.1' }
     'status'           = @{ Does = 'Regenerate the summary of implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }

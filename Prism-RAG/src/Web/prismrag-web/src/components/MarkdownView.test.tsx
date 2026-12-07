@@ -18,10 +18,34 @@ const xss = [
   '![img](javascript:alert(1))',
   '<object data="x.swf"></object>',
   '<form action="https://evil.example.com"><input></form>',
+  // The fuller set of the security review (WP-9.10): other schemes, encodings, mutation and markup that loads or redirects.
+  '[click](vbscript:msgbox(1))',
+  '[click](&#106;avascript:alert(1))',
+  '[click](java\tscript:alert(1))',
+  '[click](  javascript:alert(1))',
+  '[click][ref]\n\n[ref]: javascript:alert(1)',
+  '<javascript:alert(1)>',
+  '<a href="javas&#99;ript:alert(1)">x</a>',
+  '<a href="data:text/html,<script>alert(1)</script>">x</a>',
+  '![img](data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+)',
+  '![img](https://example.com/x.png" onerror="alert(1))',
+  '<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>',
+  '<noscript><p title="</noscript><img src=x onerror=alert(1)>">',
+  '<details open ontoggle=alert(1)>x</details>',
+  '<base href="javascript:/">',
+  '<meta http-equiv="refresh" content="0;url=javascript:alert(1)">',
+  '<link rel="stylesheet" href="https://evil.example.com/x.css">',
+  '<template><script>alert(1)</script></template>',
+  '<embed src="https://evil.example.com/x.swf">',
+  '```html\n<script>alert(1)</script>\n```',
 ];
 
 function inert(container: HTMLElement) {
-  expect(container.querySelector('script, iframe, object, embed, form, input, svg, style')).toBeNull();
+  expect(
+    container.querySelector(
+      'script, iframe, object, embed, form, input, svg, style, base, meta, link, template, math, details',
+    ),
+  ).toBeNull();
   for (const element of container.querySelectorAll('*')) {
     for (const attribute of element.attributes) {
       expect(attribute.name.startsWith('on'), `${element.tagName} ${attribute.name}`).toBe(false);

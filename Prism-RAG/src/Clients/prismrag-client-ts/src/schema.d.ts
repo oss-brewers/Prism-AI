@@ -1923,6 +1923,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/quarantine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListQuarantinedUploads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files": {
         parameters: {
             query?: never;
@@ -8847,6 +8863,41 @@ export interface components {
             public: boolean;
             /** @description Whether the page shows Begin's input form. */
             exposeInputs: boolean;
+        };
+        /**
+         * @description An upload a content scanner flagged (FR-FILE-008): kept apart, never parsed or served, and listed for the workspace's
+         *     owners and admins until the retention removes it.
+         */
+        QuarantinedUploadDto: {
+            /**
+             * Format: uuid
+             * @description Its id, which the refused upload's problem names as `quarantineId`.
+             */
+            id: string;
+            /** @description The name it was uploaded under. */
+            fileName: string;
+            /** @description The media type the platform detected. */
+            mediaType: string;
+            /** @description The SHA-256 of its content. */
+            sha256: string;
+            /**
+             * Format: int64
+             * @description Its size.
+             */
+            sizeBytes: number | string;
+            /** @description What the scanner found. */
+            threat: string;
+            /** @description The scanner that found it. */
+            scanner: null | string;
+            /** @description How it arrived: `upload`, `file`, `import` or `connector`. */
+            source: string;
+            /** @description Who uploaded it, when a person did. */
+            uploadedBy: string;
+            /**
+             * Format: date-time
+             * @description When it was quarantined.
+             */
+            quarantinedAt: string;
         };
         QueueStatus: {
             queue: string;
@@ -21659,6 +21710,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListQuarantinedUploads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuarantinedUploadDto"][];
+                };
             };
             /** @description Bad Request */
             400: {

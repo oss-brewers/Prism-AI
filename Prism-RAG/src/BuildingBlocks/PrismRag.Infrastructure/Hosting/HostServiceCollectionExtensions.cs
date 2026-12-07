@@ -41,6 +41,9 @@ public static class HostServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddPrismRagSecretRedaction();
+
+        // The redaction hook of model calls and logs (NFR-PRIV-005), when the deployment turns it on.
+        services.AddPrismRagRedaction(configuration);
         services.AddPrismRagTelemetry(configuration);
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration);

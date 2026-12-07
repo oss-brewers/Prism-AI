@@ -21,18 +21,21 @@ The product-level surface (resources, events, conventions) is fixed in the produ
 Order of middleware and filters on the API host:
 
 0. Language of the request's texts, from `Accept-Language` (user-interface culture only; WP-9.11)
-1. Forwarded headers (only from configured trusted proxies)
-2. Request id and trace context
-3. Exception handler → problem details
-4. Authentication (cookie, API key, bearer token, embed token)
-5. Rate limiter (partitioned by credential and endpoint class, so after authentication; the limits are runtime settings)
-6. Request size limits (per endpoint class)
-7. Workspace resolution → `IWorkspaceContext`: the credential's workspace (an API key belongs to one, and a header naming another is refused), else the `X-Workspace-Id` header with the caller's membership checked (a non-member is answered 404), else the signed-in user's personal workspace
-8. Authorization (policy and resource handlers)
-9. Idempotency filter (POST with `Idempotency-Key`)
-10. Validation filter
-11. Endpoint handler
-12. Audit filter (for endpoints marked auditable)
+1. Security headers, set on every response as it starts, whatever answers it (WP-9.10): `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`, a `Permissions-Policy` that allows only the microphone, `X-Frame-Options: DENY` unless the response's own policy names who may frame it, the content security policy `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` on every response that is not a page of the web client or a script, `Cache-Control: no-store` on `/api`, `/openai` and `/mcp`, and HSTS over HTTPS outside development (`PrismRag:Security:Headers`). The web client's pages carry their own policy (section 5, T7)
+2. Forwarded headers (only from configured trusted proxies)
+3. Request id and trace context
+4. Exception handler → problem details
+5. Cross-origin policy: deny by default; the origins of `PrismRag:Security:Cors:AllowedOrigins` may call with a key, never with credentials (cookies)
+6. Authentication (cookie, API key, bearer token, embed token)
+7. Rate limiter (partitioned by credential and endpoint class, so after authentication; the limits are runtime settings), on `/api`, `/openai` and `/mcp`
+8. Request size limits (per endpoint class)
+9. Workspace resolution → `IWorkspaceContext`: the credential's workspace (an API key belongs to one, and a header naming another is refused), else the `X-Workspace-Id` header with the caller's membership checked (a non-member is answered 404), else the signed-in user's personal workspace
+10. Concurrency per workspace for inference and uploads (section 6), after the workspace is known
+11. Authorization (policy and resource handlers)
+12. Idempotency filter (POST with `Idempotency-Key`)
+13. Validation filter
+14. Endpoint handler
+15. Audit filter (for endpoints marked auditable)
 
 ### 1.3 Errors
 
@@ -65,7 +68,9 @@ Streaming endpoints return `text/event-stream` using the framework's server-sent
 
 ### 1.5 Uploads and downloads
 
-Small uploads use multipart streamed directly to `IBlobStore` while hashing. Large uploads use a resumable protocol: create an upload session, send parts (each stored as a temporary blob), complete (parts are concatenated or composed by the store, the hash verified, the blob registered). Downloads stream from the blob store with range support, or redirect to a short-lived signed URL when the store supports it and the deployment allows it. Content type is set from the stored media type; `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff` are always sent for user content.
+Small uploads use multipart streamed directly to `IBlobStore` while hashing.
+
+Before stored content is kept under its hash, whatever brought it (an upload, the file manager, a URL import, a resumable upload, a connector), it is inspected and scanned under its temporary key (WP-9.10, threat T6, FR-FILE-008): a container (OOXML, EPUB) is expanded once, entry by entry, against limits on entries, expanded bytes, compression ratio and nesting, and an entry whose data outgrows the size it declares is refused (`upload.archive_rejected`); an image's header is read for its size before anything decodes it (`upload.image_too_large`); then every enabled `IContentScanner` scans it. A flagged upload is moved to `ws/{workspace}/quarantine/`, recorded in `quarantined_uploads` on its own (the request's other changes are not saved), audited and refused with 422 `upload.quarantined`; the workspace's owners and admins list the records at `GET /api/v1/uploads/quarantine`, and the retention removes them. A scanner that fails refuses the upload with 503 `upload.scan_unavailable`, or with `FailureMode=Open` lets it through and audits `upload.scan_skipped` (`PrismRag:Security:ContentScanning`). Large uploads use a resumable protocol: create an upload session, send parts (each stored as a temporary blob), complete (parts are concatenated or composed by the store, the hash verified, the blob registered). Downloads stream from the blob store with range support, or redirect to a short-lived signed URL when the store supports it and the deployment allows it. Content type is set from the stored media type; `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff` are always sent for user content.
 
 ### 1.6 Long-running operations
 
@@ -162,18 +167,18 @@ Assistants and conversations are private to their creator (FR-ID-023). A documen
 | T3 | Prompt injection in documents or tool results steers an agent to exfiltrate data or act | Retrieved and tool content delimited as data with standing instructions; side-effect tools need explicit configuration and can require approval; tools receive least-privilege credentials; no tool can read secrets or other workspaces; outbound destinations restricted |
 | T4 | Server-side request forgery via URL ingestion, HTTP nodes, tools, connectors, MCP, webhooks | One guarded HTTP handler: resolve, reject private/loopback/link-local/metadata ranges, pin the resolved address for the connection, re-validate redirects, cap response size and time; operator allow-list for internal targets |
 | T5 | Arbitrary code execution through Code nodes | Sandbox port only; container or remote isolation; no host mounts, network or secrets; resource limits; non-root |
-| T6 | Malicious upload (malware, decompression bomb, parser exploit) | Content sniffing; size and page limits; archive and image bomb limits; optional scanning hook; native parsing in a child process with memory and time limits |
-| T7 | Cross-site scripting from model output or documents | Markdown rendered through a sanitising pipeline with an element and attribute allow-list; no raw HTML; strict content security policy; user content served with `nosniff` and attachment disposition |
+| T6 | Malicious upload (malware, decompression bomb, parser exploit) | Content sniffing; size and page limits; archive and image bomb limits checked before the content is kept; optional scanning hook with quarantine (section 1.5); native parsing in a child process with memory and time limits |
+| T7 | Cross-site scripting from model output or documents | Markdown rendered through a sanitising pipeline with an element and attribute allow-list; no raw HTML; strict content security policy (the web client's pages: scripts from the host only, styles with a nonce per response, `blob:` only for images, media and frames, `object-src 'none'`; every other response: `default-src 'none'`); user content served with `nosniff` and attachment disposition |
 | T8 | Cross-site request forgery and session theft | Same-site, HTTP-only cookies; anti-forgery tokens; CORS deny-by-default; embed endpoints accept only embed tokens with origin checks |
 | T9 | Credential stuffing and enumeration | Rate limits and lockout; uniform responses for unknown users; optional MFA |
 | T10 | Denial of service by expensive requests | Per-identity and per-workspace rate limits and quotas; bounded queues; request, token and step limits; backpressure |
-| T11 | Malicious or vulnerable plugin | Compiled-in by default; dynamic loading off unless enabled and allow-listed by hash; dependency scanning; plugin licences and native dependencies declared |
+| T11 | Malicious or vulnerable plugin | Compiled-in by default; dynamic loading off unless enabled, and every file loaded from the plugin's folder (entry assembly, dependencies, native libraries) allow-listed by hash; dependency scanning; plugin licences and native dependencies declared |
 | T12 | Webhook spoofing and replay | Signature with timestamp tolerance; constant-time comparison; optional IP allow-list via trusted proxies only |
 | T13 | Tampering with audit history | Append-only table, hash chain, restricted database role, export to external storage |
-| T14 | Sensitive content leaking into telemetry | Content capture off by default; redaction hook; log scrubbing test |
-| T15 | Supply-chain compromise | Locked package versions, vulnerability scanning, SBOM, signed images, pinned base image digests |
+| T14 | Sensitive content leaking into telemetry | Content capture off by default; redaction hook (`PatternRedactor`, pattern sets, applied to model calls and logs); log scrubbing test |
+| T15 | Supply-chain compromise | Locked package versions, vulnerability scanning, secret scanning of tracked files and of the whole history, SBOM, signed images, pinned base image digests |
 
-A full threat-modelling session per module is a work package in the hardening phase; this table is the baseline it starts from.
+This table is the baseline. The threat-modelling review of every module (WP-9.10) is in `Prism-RAG/docs/architecture/threat-model-review.md`: each module's entry points, assets, threats, mitigations and tests, and the findings, fixed or open with their reason.
 
 ## 6. Rate limiting and quotas
 
@@ -181,12 +186,12 @@ A full threat-modelling session per module is a work package in the hardening ph
 |---|---|---|
 | Authentication endpoints | Client address | 10 / minute |
 | Management API | Credential | 600 / minute |
-| Inference (chat, runs, retrieval) | Credential and workspace | 60 / minute per credential; concurrency 20 per workspace |
-| Uploads | Workspace | Concurrency 8 |
-| Public embed endpoints | Embed token and client address | 30 / minute |
+| Inference (completions, agent runs, retrieval, search apps, the external retrieval API, `/openai`, `/mcp`) | Credential and workspace | 60 / minute per credential and workspace; concurrency 20 per workspace, a stream holding its place until it ends |
+| Uploads (routes with a streamed body) | Workspace | Concurrency 8 |
+| Public embed endpoints | The embed token the authentication accepted, and the client address (an invalid token counts against the address) | 30 / minute |
 | Webhooks | Webhook | 120 / minute |
 
-Limits are runtime settings. Quotas (FR-ADM-007) are checked by `IQuotaService` (Platform contracts) at admission of new work against period counters and measured use:
+Limits are runtime settings (`ratelimit.*`). A partitioned limiter keeps the windows and lets idle ones go one by one, so that many callers cannot reset the others' windows. Quotas (FR-ADM-007) are checked by `IQuotaService` (Platform contracts) at admission of new work against period counters and measured use:
 
 | Admission point | Where | Quotas |
 |---|---|---|

@@ -1578,3 +1578,37 @@ override PrismRag.Knowledge.Contracts.KnowledgePage<T>.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.KnowledgePage<T>.ToString() -> string!
 static PrismRag.Knowledge.Contracts.KnowledgePage<T>.operator !=(PrismRag.Knowledge.Contracts.KnowledgePage<T>? left, PrismRag.Knowledge.Contracts.KnowledgePage<T>? right) -> bool
 static PrismRag.Knowledge.Contracts.KnowledgePage<T>.operator ==(PrismRag.Knowledge.Contracts.KnowledgePage<T>? left, PrismRag.Knowledge.Contracts.KnowledgePage<T>? right) -> bool
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.<Clone>$() -> PrismRag.Knowledge.Contracts.QuarantinedUploadDto!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Deconstruct(out System.Guid Id, out string! FileName, out string! MediaType, out string! Sha256, out long SizeBytes, out string! Threat, out string? Scanner, out string! Source, out PrismRag.SharedKernel.Ids.UserId? UploadedBy, out System.DateTimeOffset QuarantinedAt) -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Equals(PrismRag.Knowledge.Contracts.QuarantinedUploadDto? other) -> bool
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.FileName.get -> string!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.FileName.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Id.get -> System.Guid
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Id.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.MediaType.get -> string!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.MediaType.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedAt.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Scanner.get -> string?
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Scanner.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Sha256.get -> string!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Sha256.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.SizeBytes.get -> long
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.SizeBytes.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Source.get -> string!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Source.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Threat.get -> string!
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Threat.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.UploadedBy.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.UploadedBy.init -> void
+PrismRag.Knowledge.Contracts.QuarantinedUploadDto.QuarantinedUploadDto(System.Guid Id, string! FileName, string! MediaType, string! Sha256, long SizeBytes, string! Threat, string? Scanner, string! Source, PrismRag.SharedKernel.Ids.UserId? UploadedBy, System.DateTimeOffset QuarantinedAt) -> void
+override PrismRag.Knowledge.Contracts.QuarantinedUploadDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.QuarantinedUploadDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.QuarantinedUploadDto.ToString() -> string!
+static PrismRag.Knowledge.Contracts.QuarantinedUploadDto.operator !=(PrismRag.Knowledge.Contracts.QuarantinedUploadDto? left, PrismRag.Knowledge.Contracts.QuarantinedUploadDto? right) -> bool
+static PrismRag.Knowledge.Contracts.QuarantinedUploadDto.operator ==(PrismRag.Knowledge.Contracts.QuarantinedUploadDto? left, PrismRag.Knowledge.Contracts.QuarantinedUploadDto? right) -> bool
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.ArchiveRejected = "upload.archive_rejected" -> string!
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.ImageTooLarge = "upload.image_too_large" -> string!
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.Quarantined = "upload.quarantined" -> string!
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.ScanUnavailable = "upload.scan_unavailable" -> string!

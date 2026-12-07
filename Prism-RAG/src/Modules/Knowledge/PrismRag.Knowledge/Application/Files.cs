@@ -181,7 +181,7 @@ internal sealed class FileManager(
                     folder = made.Value;
                 }
 
-                var stored = await store.StoreAsync(Workspace, item.File, limits, ids, written, null, cancellationToken).ConfigureAwait(false);
+                var stored = await store.StoreAsync(Workspace, item.File, limits, ids, written, null, "file", cancellationToken).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error;

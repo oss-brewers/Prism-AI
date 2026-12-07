@@ -8,7 +8,9 @@ namespace PrismRag.Infrastructure.Plugins;
 /// <summary>
 /// Loads a plugin from the dynamic plugin folder. The folder holds one sub-folder per plugin id, with a
 /// <c>plugin.json</c> that names the entry assembly. The assembly is loaded only when its SHA-256 is on the
-/// allow-list, because a plugin runs with the full trust of the host.
+/// allow-list, because a plugin runs with the full trust of the host; so is every other file the plugin loads from its
+/// folder, a dependency's assembly or a native library (WP-9.10, NFR-SEC-014). An assembly the host has is taken from the
+/// host and needs no hash.
 /// </summary>
 public sealed class DynamicPluginLoader
 {
@@ -74,7 +76,7 @@ public sealed class DynamicPluginLoader
         try
         {
             using var stream = new MemoryStream(bytes, writable: false);
-            assembly = new PluginLoadContext(pluginId, assemblyPath).LoadFromStream(stream);
+            assembly = new PluginLoadContext(pluginId, assemblyPath, _allowList).LoadFromStream(stream);
         }
         catch (BadImageFormatException exception)
         {
@@ -151,11 +153,31 @@ public sealed class DynamicPluginLoader
             : throw new PluginLoadException($"The file '{manifestPath}' names the assembly '{assemblyFile}', which is not in that folder.") { PluginId = pluginId };
     }
 
+    /// <summary>Refuses a file of a plugin's folder whose SHA-256 is not on the allow-list, naming the file and its hash.</summary>
+    /// <exception cref="PluginLoadException">The file is not on the allow-list.</exception>
+    public static void EnsureAllowed(string pluginId, string path, byte[] bytes, IReadOnlySet<string> allowList)
+    {
+        ArgumentNullException.ThrowIfNull(bytes);
+        ArgumentNullException.ThrowIfNull(allowList);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        if (!allowList.Contains(hash))
+        {
+            throw new PluginLoadException(
+                $"The plugin '{pluginId}' loads {Path.GetFileName(path)} from its folder, which is not on the allow-list, so it was not loaded. " +
+                $"Its SHA-256 is {hash}; add that to '{AllowListSetting}' only if you trust the file.")
+            {
+                PluginId = pluginId,
+                Setting = AllowListSetting,
+            };
+        }
+    }
+
     /// <summary>
     /// The load context of one dynamically loaded plugin. An assembly the host has is taken from the host, so
-    /// that the contract types are the same types on both sides; anything else comes from the plugin's folder.
+    /// that the contract types are the same types on both sides; anything else comes from the plugin's folder, and only
+    /// when its hash is on the allow-list.
     /// </summary>
-    private sealed class PluginLoadContext(string pluginId, string entryAssemblyPath)
+    private sealed class PluginLoadContext(string pluginId, string entryAssemblyPath, HashSet<string> allowList)
         : AssemblyLoadContext($"PrismRag.Plugin.{pluginId}", isCollectible: false)
     {
         private readonly AssemblyDependencyResolver _resolver = new(entryAssemblyPath);
@@ -174,8 +196,11 @@ public sealed class DynamicPluginLoader
                     return null;
                 }
 
-                // Read into memory, like the entry assembly, so that the files of a plugin are never held open.
-                using var stream = new MemoryStream(File.ReadAllBytes(path), writable: false);
+                // Read into memory, like the entry assembly, so that the bytes hashed are the bytes loaded and the files of
+                // a plugin are never held open.
+                var bytes = File.ReadAllBytes(path);
+                EnsureAllowed(pluginId, path, bytes, allowList);
+                using var stream = new MemoryStream(bytes, writable: false);
                 return LoadFromStream(stream);
             }
         }
@@ -183,7 +208,15 @@ public sealed class DynamicPluginLoader
         protected override nint LoadUnmanagedDll(string unmanagedDllName)
         {
             var path = _resolver.ResolveUnmanagedDllToPath(unmanagedDllName);
-            return path is null ? nint.Zero : LoadUnmanagedDllFromPath(path);
+            if (path is null)
+            {
+                return nint.Zero;
+            }
+
+            // A native library is loaded from its file, which the operator keeps read-only to the host (see the hardening
+            // guide), so that the file hashed is the file loaded.
+            EnsureAllowed(pluginId, path, File.ReadAllBytes(path), allowList);
+            return LoadUnmanagedDllFromPath(path);
         }
     }
 }

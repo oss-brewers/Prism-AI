@@ -16,6 +16,7 @@ This section explains how Prism-RAG is built and why. It summarises the design s
 | [Retrieval pipeline and chat](retrieval-pipeline.md) | The step pipeline, query analysis, hybrid recall, fusion and ranking formulas, citations, the chat completion, agentic retrieval | Designed (search port and kit available) |
 | [AI runtime](ai-runtime.md) | Model gateway, agents and context providers, canvas compilation, runs, checkpoints and human-in-the-loop, the workflow host port, tools, MCP, sandbox | Designed (framework probe and contracts available) |
 | [Security model](security-model.md) | Authentication, authorization, tenancy enforcement, secrets, the request pipeline, threat-model highlights | Partly available |
+| [Threat-model review](threat-model-review.md) | The review of every module against the threat model (WP-9.10): entry points, assets, threats, mitigations, tests, and the findings, fixed or open | Available now |
 | [Decisions](decisions.md) | A digest of all 28 architecture decision records, with where each stands in code | Reference |
 
 For extension points (ports, plugins, conformance kits) see [Extending Prism-RAG](../extending/README.md).

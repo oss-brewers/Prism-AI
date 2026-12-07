@@ -104,6 +104,7 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 | `scan` | `dotnet list package --vulnerable --include-transitive` | A high or critical vulnerability in a NuGet package |
 | `scan` | `npm audit --omit=dev` | A high or critical vulnerability in a shipped npm package |
 | `scan` | Licences of shipped npm packages against `build/permitted-licences.txt` (MIT, MIT-0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, PostgreSQL, BlueOak-1.0.0, CC0-1.0, Unlicense) | A shipped package with another licence; development-only packages are not checked |
+| `scan-history` | Gitleaks over every commit of the history (pinned image, redacted report) | A match that `build/gitleaks-ignore.txt` does not list as a reviewed fixture |
 | `scan` | Every tracked file (except lock files, notices and binaries) for things that look like secrets | Any finding |
 | `deps-check` | Every `packages.lock.json` | A pre-release package in a project not listed in `build/PreviewAdapters.txt` |
 | `restore` | Locked-mode restore | A changed version without an updated lock file (NU1004) |

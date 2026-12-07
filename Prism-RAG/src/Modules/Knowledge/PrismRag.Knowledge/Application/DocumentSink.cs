@@ -31,7 +31,7 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
         var written = new List<BlobKey>();
         try
         {
-            var stored = await store.StoreAsync(dataset.WorkspaceId, new UploadedFile(item.Name, item.Content), options.Value, ids, written, null, cancellationToken).ConfigureAwait(false);
+            var stored = await store.StoreAsync(dataset.WorkspaceId, new UploadedFile(item.Name, item.Content), options.Value, ids, written, null, "connector", cancellationToken).ConfigureAwait(false);
             if (stored.IsFailure)
             {
                 return stored.Error;

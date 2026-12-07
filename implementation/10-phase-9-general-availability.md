@@ -352,30 +352,32 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 ### WP-9.10 — Security hardening and threat-model review
 
-**Requirements:** NFR-SEC-001…017; NFR-PRIV · **Size:** L
+**Requirements:** NFR-SEC-001…017; NFR-PRIV-001, 005, 006; FR-FILE-008 · **Size:** L
 
 | Item | Content |
 |---|---|
-| Threat-model sessions per module | Starting from design 07 §5; findings tracked to closure |
-| Hardening | Security headers and content security policy; cookie flags; CORS policy; upload abuse limits (archive and image bombs); rate-limit tuning; dependency updates; secret scanning in history |
-| Upload scanning hook (FR-FILE-008) | `IContentScanner` invoked before an upload becomes available; quarantine state and report; reference adapter for a scanning daemon |
-| Plugin allow-list verification | Dynamic loader hash checks and operator documentation |
-| Redaction hook | `IRedactor` reference implementation with pattern sets |
-| External penetration test | Scope, test tenant, fix-and-retest cycle |
-| Security documentation | Hardening guide, data-flow inventory, responsible-disclosure policy |
+| Threat-model sessions per module | Starting from design 07 §5, every module and host reviewed for its entry points, assets, threats, mitigations and tests; findings fixed in code or recorded open in `STATUS.md` with a reason. The review is `docs/architecture/threat-model-review.md` |
+| Hardening | `SecurityHeadersMiddleware` on every response class (content security policy, `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-*`, `Permissions-Policy`, HSTS outside development, `Cache-Control: no-store` on the API surfaces; options `PrismRag:Security:Headers`); the web client's own policy with `blob:` where the client needs it; cookie flags checked; an explicit cross-origin policy, empty by default and never with credentials (`PrismRag:Security:Cors`); upload abuse limits in `UploadInspector` (container entries, expanded bytes, compression ratio, nesting depth, entries that lie about their size; image pixels from the header for PNG, GIF, BMP, WebP, JPEG and TIFF; `PrismRag:Knowledge:Uploads`) and a pixel check before decoding in the image parser; rate-limit tuning (the inference class at 60 a minute per credential and workspace, `/openai` and `/mcp` limited, `WorkspaceConcurrencyMiddleware` for 20 inference requests and 8 uploads in flight per workspace, embed routes partitioned by the accepted credential, a partitioned limiter that evicts idle windows); the SSRF guard's IPv4-compatible and NAT64 forms; dependency updates where `scan` finds a vulnerability; the history secret scan `scan-history` (Gitleaks, MIT, pinned image, a bare mirror of the history, values redacted, reviewed fixtures in `build/gitleaks-ignore.txt`) |
+| Upload scanning hook (FR-FILE-008) | `ContentScanning` runs every `IContentScanner` (catalogue port `ContentScanner`) after the content is stored under a temporary key and before it is kept: a flagged upload is moved to `ws/{workspace}/quarantine/`, recorded in `quarantined_uploads`, audited (`upload.quarantined`), refused with 422 `upload.quarantined` and listed at `GET /api/v1/uploads/quarantine`; a failed scanner refuses the upload (503 `upload.scan_unavailable`) or, with `FailureMode=Open`, keeps it and audits `upload.scan_skipped` (`PrismRag:Security:ContentScanning`); the retention removes records and content. Reference adapter `scanning.clamd` (`PrismRag.Plugins.Scanning.Clamd`): our own client of the clamd protocol (`zINSTREAM`, `zPING`) over TCP or a Unix socket |
+| Plugin allow-list verification | `DynamicPluginLoader` checks the SHA-256 of every file a plugin loads from its folder (entry assembly, dependencies, native libraries); operator documentation in the hardening guide |
+| Redaction hook | `PatternRedactor` (`PrismRag:Redaction`): the sets `email`, `phone`, `payment-card` (Luhn), `iban` (checksum), `ip-address`, `us-ssn`, `uk-nino`, `credentials`, and the deployment's own patterns; applied to model calls and, by default, to logs |
+| External penetration test | Scope, test tenant, rules, severity gate and fix-and-retest cycle in `docs/operate/penetration-test.md`; the test itself is run by an independent party before GA |
+| Security documentation | Hardening guide (`docs/operate/security-hardening.md`), data-flow inventory (`docs/operate/data-flow-inventory.md`), responsible-disclosure policy (`SECURITY.md` at the solution root) |
 
-**Tests** — `PrismRag.Security.Tests`
+**Tests** — `PrismRag.Security.Tests` (tier `Security`) unless named otherwise
 
 | Suite | Cases |
 |---|---|
-| Isolation and authorization | Generated across all GA endpoints, MCP tools and public paths |
-| SSRF, XSS, sandbox escape, prompt injection, upload abuse | Full fixture sets |
-| `SecurityHeadersTests` | Headers and content security policy on every response class |
-| `StolenDatabaseTests` | No usable credential derivable from a database dump fixture |
-| `EgressInventoryTests` | The only outbound destinations during the end-to-end suite are configured endpoints |
-| `ContentScannerTests` | A flagged upload is quarantined, reported and never parsed; a clean upload proceeds; scanner outage follows the configured fail-open or fail-closed policy |
+| Isolation and authorization | `AuthorizationMatrixTests` and `ViewerEditorMatrixTests` over every route; `IsolationSuiteTests` with a session and with a key of every scope, and a key naming another workspace in the header; `SurfaceIsolationTests`: every MCP tool, the OpenAI-compatible API, the external retrieval API and every public path asked for another workspace's resources |
+| SSRF, XSS, sandbox escape, prompt injection, upload abuse | `SsrfFixtureTests` (every range and form, literal tricks through the guarded client, a redirect, the URL import); `MarkdownView` XSS set (Vitest); `SandboxEscapeTests` escape set (`PrismRag.Plugins.Sandbox.Tests`); `PromptInjectionBaselineTests` payload set (`PrismRag.Conversations.Tests`); `UploadAbuseTests` (decompression bombs by ratio, size, entries, nesting and forged sizes; image bombs in six formats; disguised executables and containers; counts, sizes and names) |
+| `SecurityHeadersTests` | Headers and content security policy on every response class: JSON, problem documents, an unhandled error, 413, a stream, a download, health, the API description, `/openai`, `/mcp`, a preflight, the entry page, the client's files and a public page; HSTS; cookie flags; the cross-origin policy |
+| `StolenDatabaseTests` | With the Data Protection secret store and a key-encryption key: no API key, embed token, session key, password, provider key or key-encryption key in a dump of every table, in any form; the key ring encrypted; a stored hash is no key |
+| `EgressInventoryTests` | The only destinations the in-process API host resolves or connects to during a journey through its public surfaces are the configured ones |
+| `ContentScannerTests` | A flagged upload is quarantined, reported and never parsed; a clean upload proceeds; the file manager is scanned; scanner outage follows the configured fail-open or fail-closed policy |
+| `RateLimitHardeningTests`, `RedactionTests` | The tuned limits; the pattern sets, the deployment's patterns, the time limit, the host's registration and the logs |
+| `ClamdScannerTests` (Unit, `PrismRag.Plugins.Scanning.Clamd.Tests`), `DynamicPluginLoaderTests` (Unit) | The adapter against a fake daemon of the test kit (`FakeScanningDaemon`); the allow-list for dependencies and native libraries |
 
-**Verify:** `test-security`; penetration test report
+**Verify:** `test-security`; `scan`; `scan-history`; penetration test report
 
 ---
 

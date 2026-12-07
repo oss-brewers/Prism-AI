@@ -27,7 +27,8 @@ internal sealed class CompletionEndpointModule : IEndpointModule
         assistants.MapPost("/{assistantId}/completions", CompleteAsync).WithName("CreateCompletion")
             .Produces<CompletionResponse>().ProducesAlternate<RouteHandlerBuilder, CompletionEvent>(StatusCodes.Status200OK, "text/event-stream")
             .RequirePermission(Permission.Read, ConversationsEndpointModule.ChatScope, ConversationsResources.Assistant)
-            .RequireQuota(QuotaAdmissionPoint.CompletionStart);
+            .RequireQuota(QuotaAdmissionPoint.CompletionStart)
+            .InClass(EndpointClass.Inference);
         assistants.MapPost("/{assistantId}/completions:cancel", CancelAsync).WithName("CancelCompletion").Produces(StatusCodes.Status202Accepted)
             .RequirePermission(Permission.Read, ConversationsEndpointModule.ChatScope, ConversationsResources.Assistant);
     }
