@@ -19,7 +19,7 @@ Please include:
 - whether you have shared the finding with anyone else.
 
 Never include real personal data, or a credential of a deployment you do not own. Use a test tenant (see
-[Penetration test](docs/operate/penetration-test.md) for how we set one up).
+[Penetration test](Prism-RAG/docs/operate/penetration-test.md) for how we set one up).
 
 ## What happens next
 
@@ -49,7 +49,7 @@ us first.
 | The minor release before it | Critical and high fixes for six months after its successor ships |
 | Older releases, pre-releases and builds from a branch | No |
 
-The compatibility policy in [docs/deploy/upgrade.md](docs/deploy/upgrade.md) says how long a release is supported.
+The compatibility policy in [Prism-RAG/docs/deploy/upgrade.md](Prism-RAG/docs/deploy/upgrade.md) says how long a release is supported.
 
 ## In scope
 
@@ -65,6 +65,6 @@ limits, and findings that need an administrator of the platform to act against t
 
 ## How the product is hardened
 
-The threat model and its review are in [docs/architecture/threat-model-review.md](docs/architecture/threat-model-review.md);
-what an operator does to run Prism-RAG safely is in [docs/operate/security-hardening.md](docs/operate/security-hardening.md);
-where data goes is in [docs/operate/data-flow-inventory.md](docs/operate/data-flow-inventory.md).
+The threat model and its review are in [Prism-RAG/docs/architecture/threat-model-review.md](Prism-RAG/docs/architecture/threat-model-review.md);
+what an operator does to run Prism-RAG safely is in [Prism-RAG/docs/operate/security-hardening.md](Prism-RAG/docs/operate/security-hardening.md);
+where data goes is in [Prism-RAG/docs/operate/data-flow-inventory.md](Prism-RAG/docs/operate/data-flow-inventory.md).

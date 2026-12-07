@@ -9,7 +9,7 @@ credentials over plain HTTP, and in `Production` it will not store secrets under
 deployment still needs an operator to supply TLS, a key-encryption key, sensible registration settings and a tight
 network. This page is that checklist. The threats it answers, and the review that checked each module against them, are
 in the [threat-model review](../architecture/threat-model-review.md); where data goes is in the
-[data-flow inventory](data-flow-inventory.md); how to report a vulnerability is in the [security policy](../../SECURITY.md).
+[data-flow inventory](data-flow-inventory.md); how to report a vulnerability is in the [security policy](../../../SECURITY.md).
 
 ## Fundamentals
 
@@ -274,7 +274,7 @@ login for the migrator ([Database and migrations](database-and-migrations.md)).
 
 ## Related
 
-- [Threat-model review](../architecture/threat-model-review.md) · [Data-flow inventory](data-flow-inventory.md) · [Penetration test](penetration-test.md) · [Security policy](../../SECURITY.md)
+- [Threat-model review](../architecture/threat-model-review.md) · [Data-flow inventory](data-flow-inventory.md) · [Penetration test](penetration-test.md) · [Security policy](../../../SECURITY.md)
 - [Configuration](configuration.md) · [Troubleshooting](troubleshooting.md) · [Database and migrations](database-and-migrations.md)
 - [Architecture: security model](../architecture/security-model.md)
 - Design document 07, [sections 2 to 6](../../../design/07-api-security-operations.md)

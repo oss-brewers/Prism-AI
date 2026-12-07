@@ -150,4 +150,4 @@ Severity follows the usual scale: **high** (one workspace's data or a credential
 
 - Design document 07, [section 5](../../../design/07-api-security-operations.md)
 - [Security model](security-model.md) · [Security hardening](../operate/security-hardening.md) · [Data-flow inventory](../operate/data-flow-inventory.md) · [Penetration test](../operate/penetration-test.md)
-- [Security policy](../../SECURITY.md)
+- [Security policy](../../../SECURITY.md)

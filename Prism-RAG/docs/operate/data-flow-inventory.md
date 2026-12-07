@@ -63,4 +63,4 @@ client is served by the API host with `connect-src 'self'`).
 ## Related
 
 - [Security hardening](security-hardening.md) · [Telemetry](telemetry.md) · [Backup and restore](backup-and-restore.md)
-- [Threat-model review](../architecture/threat-model-review.md) · [Security policy](../../SECURITY.md)
+- [Threat-model review](../architecture/threat-model-review.md) · [Security policy](../../../SECURITY.md)

@@ -362,7 +362,7 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 | Plugin allow-list verification | `DynamicPluginLoader` checks the SHA-256 of every file a plugin loads from its folder (entry assembly, dependencies, native libraries); operator documentation in the hardening guide |
 | Redaction hook | `PatternRedactor` (`PrismRag:Redaction`): the sets `email`, `phone`, `payment-card` (Luhn), `iban` (checksum), `ip-address`, `us-ssn`, `uk-nino`, `credentials`, and the deployment's own patterns; applied to model calls and, by default, to logs |
 | External penetration test | Scope, test tenant, rules, severity gate and fix-and-retest cycle in `docs/operate/penetration-test.md`; the test itself is run by an independent party before GA |
-| Security documentation | Hardening guide (`docs/operate/security-hardening.md`), data-flow inventory (`docs/operate/data-flow-inventory.md`), responsible-disclosure policy (`SECURITY.md` at the solution root) |
+| Security documentation | Hardening guide (`docs/operate/security-hardening.md`), data-flow inventory (`docs/operate/data-flow-inventory.md`), responsible-disclosure policy (`SECURITY.md` at the repository root, where GitHub reads a security policy) |
 
 **Tests** — `PrismRag.Security.Tests` (tier `Security`) unless named otherwise
 

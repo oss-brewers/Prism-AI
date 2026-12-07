@@ -1187,7 +1187,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Plugin allow-list for every file of the plugin's folder (`DynamicPluginLoader.EnsureAllowed`) | `src/BuildingBlocks/PrismRag.Infrastructure/Plugins` |
 | `PatternRedactor` with eight pattern sets and the deployment's own patterns (`PrismRag:Redaction`), registered by every host when on, applied to logs through `RedactingLoggerFactory` | `src/BuildingBlocks/PrismRag.Infrastructure/Security` |
 | `scan-history` (Gitleaks 8.30.1, MIT, pinned by digest in `build/tools.json`; `build/gitleaks-ignore.txt`; `Get-GitleaksFinding`) | `build/` |
-| Security documentation: the hardening guide rewritten, the data-flow inventory, the penetration-test brief, `SECURITY.md`; the options reference regenerated | `docs/`, `SECURITY.md` |
+| Security documentation: the hardening guide rewritten, the data-flow inventory, the penetration-test brief, `SECURITY.md`; the options reference regenerated | `docs/`, `SECURITY.md` (now at the repository root) |
 | Product (FR-FILE-008), design 03 §3, §7.8, §11 and 07 §1.2, §1.5, §5, §6; the plan (WP-9.10) and document 00; the traceability matrix | `product/`, `design/`, `implementation/` |
 
 | Check | Result |
@@ -1209,7 +1209,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 6. The quarantine has no page in the web client and no CLI command (the route and the audit trail report it), and no release of a false positive.
 7. The content scanner port has no conformance kit (see the deviations).
 8. The content security policy was checked by the headers suite and the web client's Vitest suite, not in a browser: the Playwright journeys (`test-ui`) were not run.
-9. `SECURITY.md` is at the solution root, where the staging rule of this work package put it; GitHub reads a security policy from the repository's root, `.github/` or `docs/`, so a pointer there, and private vulnerability reporting on the repository, are for the owner.
+9. `SECURITY.md` was written at the solution root, where the staging rule of this work package put it; the owner had it moved to the repository root on 2026-12-07, where GitHub reads a security policy (see the deviations log). Turning on private vulnerability reporting, which the policy names as the channel, is for the owner.
 10. The Kubernetes network policies restrict ingress only; egress policies for the data-flow inventory's destinations are not shipped.
 
 ### WP-9.11 — Localisation and accessibility
@@ -3853,3 +3853,4 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-07 | 9.10 | Isolation and authorization "across all GA endpoints, MCP tools and public paths"; the fixture sets in `PrismRag.Security.Tests` | The generated isolation walk runs with a session and with a key of every scope, and a key naming another workspace; `SurfaceIsolationTests` covers the MCP tools, the compatible APIs and every public path; the prompt-injection and sandbox escape sets are extended in `PrismRag.Conversations.Tests` and `PrismRag.Plugins.Sandbox.Tests`, the XSS set in the web client's Vitest suite | Those sets need their projects' hosts (scripted completions, the container sandbox, jsdom); they carry the `Security` trait, so `test-security` runs them |
 | 2026-12-07 | 9.10 | Rate limits of design 07 §6 (WP-1.11 built authentication, management, embed and webhooks) | The inference class (60 a minute per credential and workspace) and the concurrency per workspace (inference 20, uploads 8) are built here; `/openai` and `/mcp` are limited | Found by the review (F1, F2); the test hosts, the load session and the chaos fixture raise the new limits |
 | 2026-12-07 | 9.10 | (not in the plan) | `GET /api/v1/uploads/quarantine` (owners and admins, `ViewUsage`), the history scan as a target of its own (`scan-history`), and the SSRF guard's IPv4-compatible and NAT64 forms | The report FR-FILE-008 asks for needs a reader; the history scan takes some 16 minutes and is not for every run of `scan`; F17 of the review |
+| 2026-12-07 | 9.10 | Responsible-disclosure policy "`SECURITY.md` at the solution root" | `SECURITY.md` is at the repository root, one level above the solution; its links into `Prism-RAG/docs/` and the four documents that link back are corrected | GitHub reads a security policy only from the repository's root, `.github/` or `docs/`, so the policy did not show on the Security tab; moved at the owner's request |

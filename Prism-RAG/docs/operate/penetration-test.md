@@ -64,7 +64,7 @@ recorded in `implementation/STATUS.md` with an owner and a date.
 3. **Verify** with `./build.ps1 test-security` and the suites of the area, then deploy the fix to the test tenant.
 4. **Retest** by the tester, who confirms the finding is closed; the retest is part of the contract.
 5. **Close** the row with the commit and the retest's date; publish an advisory when a released version was affected
-   (see the [security policy](../../SECURITY.md)).
+   (see the [security policy](../../../SECURITY.md)).
 
 ## Deliverables
 
