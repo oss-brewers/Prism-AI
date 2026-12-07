@@ -1,4 +1,4 @@
-import { Badge, Button, Text, Title3, makeStyles, tokens } from '@fluentui/react-components';
+import { Badge, Button, Spinner, Text, Title3, makeStyles, tokens } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -112,6 +112,7 @@ export function StatusPage() {
           {t('status.refresh')}
         </Button>
       </div>
+      {status.isLoading ? <Spinner label={t('loading')} /> : null}
       {status.error ? <ErrorState title={t('status.error')} error={status.error} /> : null}
       {data ? (
         <>
