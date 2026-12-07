@@ -108,7 +108,8 @@ describe('SecuritySectionTests', () => {
       expect(removed).toHaveLength(1);
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Make new recovery codes' }));
+    // The page is hidden from assistive technology while the dialog is open, and shown again a moment after it closes.
+    await userEvent.click(await screen.findByRole('button', { name: 'Make new recovery codes' }));
     expect(await screen.findByRole('list', { name: 'Recovery codes' })).toBeInTheDocument();
   });
 });
