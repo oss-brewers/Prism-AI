@@ -25,6 +25,11 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
     {
         ["POST /api/v1/retrieval/"] = "Searching shared datasets is using them.",
         ["POST /api/v1/retrieval/comparison"] = "Comparing retrieval settings on shared datasets reads them and changes nothing.",
+        ["POST /api/v1/agents/{agentId}/a2a/"] = "An A2A message runs the shared agent's published version as the caller's own run.",
+        ["POST /api/v1/agents/{agentId}/ag-ui/"] = "An AG-UI run is the caller's own run of the shared agent's published version.",
+        ["POST /openai/v1/responses"] = "A response from a shared agent is using it, as a chat completion is.",
+        ["POST /api/v1/agents/declarative:import"] = "Converting the declarative workflow in the request to a canvas stores nothing; it reads only the request.",
+        ["POST /api/v1/agents/declarative:export"] = "Converting the canvas in the request to a declarative workflow stores nothing; it reads only the request.",
         ["POST /api/v1/external/retrieval"] = "The external retrieval contract searches shared datasets.",
         ["POST /openai/v1/chat/completions"] = "Chatting with a shared assistant or agent is using it.",
         ["POST /openai/v1/embeddings"] = "Embedding text with the workspace's model is using it.",

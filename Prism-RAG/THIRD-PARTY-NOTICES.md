@@ -6,11 +6,15 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (301)
+### NuGet packages (321)
 
 | Package | Version | Licence |
 |---|---|---|
+| A2A | 1.0.0-preview4 | Apache-2.0 |
+| A2A.AspNetCore | 1.0.0-preview4 | Apache-2.0 |
 | Acornima | 1.9.1 | BSD-3-Clause |
+| AGUI.Abstractions | 1.0.0 | MIT |
+| AGUI.Server | 1.0.0 | MIT |
 | AngleSharp | 1.10.5 | MIT |
 | Anthropic | 13.13.0 | Apache-2.0 |
 | Apache.Arrow | 22.1.0 | see LICENSE.txt in the package |
@@ -96,7 +100,16 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | MessagePack.Annotations | 2.5.307 | MIT |
 | Microsoft.Agents.AI | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Abstractions | 1.28.0 | MIT |
+| Microsoft.Agents.AI.Hosting | 1.28.0-preview.261106.1 | MIT |
+| Microsoft.Agents.AI.Hosting.A2A | 1.28.0-preview.261106.1 | MIT |
+| Microsoft.Agents.AI.Hosting.A2A.AspNetCore | 1.28.0-preview.261106.1 | MIT |
+| Microsoft.Agents.AI.Hosting.AGUI.AspNetCore | 1.28.0-preview.261106.1 | MIT |
+| Microsoft.Agents.AI.Hosting.AspNetCore | 1.28.0-preview.261106.1 | MIT |
 | Microsoft.Agents.AI.Workflows | 1.28.0 | MIT |
+| Microsoft.Agents.AI.Workflows.Declarative | 1.28.0 | MIT |
+| Microsoft.Agents.ObjectModel | 2026.5.5 | https://github.com/microsoft/agent-framework/blob/main/LICENSE |
+| Microsoft.Agents.ObjectModel.Json | 2026.5.5 | https://github.com/microsoft/agent-framework/blob/main/LICENSE |
+| Microsoft.Agents.ObjectModel.PowerFx | 2026.5.5 | https://github.com/microsoft/agent-framework/blob/main/LICENSE |
 | Microsoft.AspNetCore.Cryptography.Internal | 10.0.15 | MIT |
 | Microsoft.AspNetCore.DataProtection | 10.0.15 | MIT |
 | Microsoft.AspNetCore.DataProtection.Abstractions | 10.0.15 | MIT |
@@ -107,6 +120,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Bcl.AsyncInterfaces | 10.0.9 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 11.0.0 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
+| Microsoft.Bcl.HashCode | 6.0.0 | MIT |
 | Microsoft.Build.Framework | 18.0.2 | MIT |
 | Microsoft.CodeAnalysis.Analyzers | 3.11.0 | MIT |
 | Microsoft.CodeAnalysis.BannedApiAnalyzers | 5.6.0 | MIT |
@@ -206,6 +220,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.ML.Tokenizers.Data.O200kBase | 3.0.0 | MIT |
 | Microsoft.NET.StringTools | 18.4.0 | MIT |
 | Microsoft.OpenApi | 2.13.0 | MIT |
+| Microsoft.PowerFx.Core | 1.8.1 | MIT |
+| Microsoft.PowerFx.Interpreter | 1.8.1 | MIT |
+| Microsoft.PowerFx.Json | 1.8.1 | MIT |
+| Microsoft.PowerFx.LanguageServerProtocol | 1.8.1 | MIT |
+| Microsoft.PowerFx.Transport.Attributes | 1.8.1 | MIT |
 | Microsoft.VisualStudio.SolutionPersistence | 1.0.52 | MIT |
 | Microsoft.VisualStudio.Threading.Only | 17.14.15 | MIT |
 | Microsoft.VisualStudio.Validation | 17.13.22 | MIT |
@@ -277,6 +296,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.ClientModel | 1.14.0 | MIT |
 | System.ClientModel | 1.15.0 | MIT |
 | System.ClientModel | 1.16.0 | MIT |
+| System.CodeDom | 10.0.12 | MIT |
 | System.CodeDom | 6.0.0 | MIT |
 | System.CodeDom | 7.0.0 | MIT |
 | System.CommandLine | 3.0.0 | MIT |
@@ -586,7 +606,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (136)
+### NuGet packages (148)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -670,7 +690,18 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Microsoft.AspNetCore.TestHost | 10.0.15 | MIT |
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 11.0.1 | MIT |
+| Microsoft.Extensions.Configuration.CommandLine | 10.0.12 | MIT |
+| Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.12 | MIT |
+| Microsoft.Extensions.Configuration.FileExtensions | 10.0.12 | MIT |
+| Microsoft.Extensions.Configuration.Json | 10.0.12 | MIT |
+| Microsoft.Extensions.Configuration.UserSecrets | 10.0.12 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
+| Microsoft.Extensions.FileProviders.Physical | 10.0.12 | MIT |
+| Microsoft.Extensions.Hosting | 10.0.12 | MIT |
+| Microsoft.Extensions.Logging.Console | 10.0.12 | MIT |
+| Microsoft.Extensions.Logging.Debug | 10.0.12 | MIT |
+| Microsoft.Extensions.Logging.EventLog | 10.0.12 | MIT |
+| Microsoft.Extensions.Logging.EventSource | 10.0.12 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.IdentityModel.Abstractions | 6.34.0 | MIT |
 | Microsoft.IdentityModel.JsonWebTokens | 6.34.0 | MIT |
@@ -702,6 +733,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | SimMetrics.Net | 1.0.5 | https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE |
 | Stef.Validation | 0.3.0 | MIT |
 | System.ComponentModel.Annotations | 5.0.0 | MIT |
+| System.Diagnostics.EventLog | 10.0.12 | MIT |
 | System.Diagnostics.EventLog | 6.0.0 | MIT |
 | System.IdentityModel.Tokens.Jwt | 6.34.0 | MIT |
 | System.IO.Abstractions | 17.0.24 | MIT |

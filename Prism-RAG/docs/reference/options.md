@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-635 keys.
+636 keys.
 
 ## Environment variables
 
@@ -31,6 +31,12 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `Logging:LogLevel:*` | `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical` or `None` | `Information` | The least level logged, by category; the runtime setting `logging.level` overrides it while the hosts run. |
+
+## `PrismRag:Adapters`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Adapters:Responses:Enabled` | `true` or `false` | `false` | Whether `POST /openai/v1/responses` is served; off by default (WP-10.6). |
 
 ## `PrismRag:Agents`
 
