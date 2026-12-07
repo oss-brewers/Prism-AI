@@ -74,6 +74,12 @@
     "server": "Todas las herramientas de {{name}}",
     "noServers": "El espacio de trabajo no tiene ningún servidor MCP registrado."
   },
+  "skills": {
+    "title": "Espacios de habilidades",
+    "none": "El espacio de trabajo aún no tiene ningún espacio de habilidades. Cree uno en Habilidades.",
+    "space": "{{name}} (habilidades: {{total}})",
+    "missing": "Un espacio de habilidades marcado antes ya no está en el espacio de trabajo; se ignora."
+  },
   "output": {
     "title": "Salida estructurada",
     "hint": "Un JSON Schema que la respuesta debe seguir; déjelo vacío para obtener texto.",

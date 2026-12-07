@@ -111,8 +111,8 @@ public sealed class ModuleBoundaryTests
     [Fact]
     public void Every_project_under_src__is_checked_by_these_tests()
     {
-        // A new module or plugin must be referenced by this test project, or no rule would ever see it.
-        var projects = new[] { "BuildingBlocks", "Modules", "Plugins", "Clients" }
+        // A new module, plugin or adapter must be referenced by this test project, or no rule would ever see it.
+        var projects = new[] { "BuildingBlocks", "Modules", "Plugins", "Adapters", "Clients" }
             .Select(folder => Path.Combine(Product.SolutionRoot, "src", folder))
             .Where(Directory.Exists)
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.csproj", SearchOption.AllDirectories))

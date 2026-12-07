@@ -6,7 +6,14 @@ import { SchemaForm, type FormSchema } from '@/components/SchemaForm';
 
 import { useCanvas, useCanvasStoreApi } from './canvasStore';
 import type { NodeType } from './document';
-import { CommitInput, ConditionBuilder, HeadingRuleEditor, StructuredOutputEditor, ToolSelector } from './panels';
+import {
+  CommitInput,
+  ConditionBuilder,
+  HeadingRuleEditor,
+  SkillSpaceSelector,
+  StructuredOutputEditor,
+  ToolSelector,
+} from './panels';
 import { VariablePicker } from './VariablePicker';
 
 const useStyles = makeStyles({
@@ -34,7 +41,7 @@ export function customFields(typeId: string): readonly string[] {
     case 'switch':
       return ['cases'];
     case 'agent':
-      return ['tools', 'mcpTools', 'outputSchema'];
+      return ['tools', 'mcpTools', 'outputSchema', 'skillSpaces'];
     case 'chunker.title':
       return ['ruleSets', 'customRuleSets'];
     default:
@@ -164,6 +171,12 @@ export function NodeConfigPanel({ onClose }: { readonly onClose?: () => void }) 
                 tools: next.tools.length > 0 ? next.tools : undefined,
                 mcpTools: next.mcpTools.length > 0 ? next.mcpTools : undefined,
               });
+            }}
+          />
+          <SkillSpaceSelector
+            value={config.skillSpaces}
+            onChange={(skillSpaces) => {
+              update({ skillSpaces: skillSpaces.length > 0 ? skillSpaces : undefined });
             }}
           />
           <StructuredOutputEditor

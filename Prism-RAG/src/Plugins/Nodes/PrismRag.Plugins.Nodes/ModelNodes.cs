@@ -11,10 +11,12 @@ using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Sandbox;
 using PrismRag.AI.Agents;
 using PrismRag.AI.Canvas;
 using PrismRag.AI.Context;
 using PrismRag.AI.Runs;
+using PrismRag.AI.Skills;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Memory.Contracts;
@@ -192,6 +194,7 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
           "memory":{"type":"array","title":"Memories","items":{"type":"string"},"x-prismrag-resource":"memory"},
           "memoryTopN":{"type":"integer","minimum":1,"maximum":50,"title":"Memories recalled"},
           "memorySave":{"type":"boolean","title":"Save the exchange to the memories"},
+          "skillSpaces":{"type":"array","title":"Skill spaces","items":{"type":"string"},"x-prismrag-resource":"skill_space"},
           "history":{"type":"boolean","title":"Include the conversation"},
           "compaction":{"type":"string","enum":["automatic","window","off"]},
           "windowSize":{"type":"integer","minimum":1,"title":"Message window"},
@@ -241,6 +244,12 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
 
     /// <inheritdoc />
     protected override NodeExecutor Create(string executorId, NodeDefinition node, IServiceProvider services) => new Executor(executorId, node, services);
+
+    /// <summary>The skill spaces of a configuration (FR-TOOL-030): the ids it names that are ids, each once.</summary>
+    public static IReadOnlyList<Guid> SkillSpaces(JsonElement config) =>
+        config.ValueKind == JsonValueKind.Object && config.TryGetProperty("skillSpaces", out var spaces) && spaces.ValueKind == JsonValueKind.Array
+            ? [.. spaces.EnumerateArray().Select(space => space.ValueKind == JsonValueKind.String && Guid.TryParse(space.GetString(), out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct()]
+            : [];
 
     /// <summary>The generation settings of a configuration.</summary>
     public static AgentGeneration Generation(JsonElement config)
@@ -336,13 +345,18 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
                 ? new MemoryContextProvider(MemoryCalls.Service(provider), memorySettings)
                 : null;
             var compaction = CompactionSelector.ProviderFor(compacting, window, answerBudget, client, provider.GetService<ILoggerFactory>());
+
+            // The skill spaces (FR-TOOL-030): the model sees each skill's name and description, and loads one when the task needs it.
+            using var skills = SkillSpaces(config) is { Count: > 0 } spaces && provider.GetService<ISkillSpaceReader>() is { } reader
+                ? FileManagerSkillsSource.ProviderFor(spaces, reader, provider.GetService<ISandboxAccess>(), provider.GetService<ILoggerFactory>())
+                : null;
             var structured = config.TryGetProperty("outputSchema", out var schema) && schema.ValueKind == JsonValueKind.Object ? new StructuredOutputHandler(schema) : null;
             var spec = new AgentSpec(NodeId)
             {
                 Instructions = Text(config, "systemPrompt") is { Length: > 0 } instructions ? instructions : null,
                 Generation = generation,
                 Tools = ToolTimeouts.Apply(tools, TimeSpan.FromMilliseconds(ModelCalls.Integer(config, "toolTimeoutMs", 0)), _time),
-                ContextProviders = [.. new AIContextProvider?[] { knowledge, remembering, compaction }.OfType<AIContextProvider>()],
+                ContextProviders = [.. new AIContextProvider?[] { knowledge, remembering, skills, compaction }.OfType<AIContextProvider>()],
                 MaximumIterations = ModelCalls.Integer(config, "maxReflectionRounds", AgentSpec.DefaultMaximumIterations),
                 ResponseFormat = structured?.Format,
             };

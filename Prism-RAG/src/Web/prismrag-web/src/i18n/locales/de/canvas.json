@@ -72,6 +72,12 @@
     "server": "Alle Tools von {{name}}",
     "noServers": "Im Arbeitsbereich ist kein MCP-Server registriert."
   },
+  "skills": {
+    "title": "Skill-Bereiche",
+    "none": "Der Arbeitsbereich hat noch keinen Skill-Bereich. Legen Sie unter Skills einen an.",
+    "space": "{{name}} (Skills: {{total}})",
+    "missing": "Ein früher gewählter Skill-Bereich ist nicht mehr im Arbeitsbereich; er wird übergangen."
+  },
   "output": {
     "title": "Strukturierte Ausgabe",
     "hint": "Ein JSON Schema, dem die Antwort folgen muss; leer lassen für Text.",

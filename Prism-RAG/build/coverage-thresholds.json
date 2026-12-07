@@ -36,6 +36,11 @@
       "branch": 70,
       "assemblies": ["PrismRag.Plugins.*"]
     },
+    "adapters": {
+      "line": 80,
+      "branch": 70,
+      "assemblies": ["PrismRag.Adapters.*"]
+    },
     "web": {
       "line": 80,
       "branch": 70,

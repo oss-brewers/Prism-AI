@@ -1612,3 +1612,27 @@ const PrismRag.Knowledge.Contracts.UploadErrorCodes.ArchiveRejected = "upload.ar
 const PrismRag.Knowledge.Contracts.UploadErrorCodes.ImageTooLarge = "upload.image_too_large" -> string!
 const PrismRag.Knowledge.Contracts.UploadErrorCodes.Quarantined = "upload.quarantined" -> string!
 const PrismRag.Knowledge.Contracts.UploadErrorCodes.ScanUnavailable = "upload.scan_unavailable" -> string!
+PrismRag.Knowledge.Contracts.FileTreeEntry
+PrismRag.Knowledge.Contracts.FileTreeEntry.<Clone>$() -> PrismRag.Knowledge.Contracts.FileTreeEntry!
+PrismRag.Knowledge.Contracts.FileTreeEntry.Deconstruct(out System.Guid FileId, out string! Path, out long SizeBytes, out string! MediaType, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.FileTreeEntry.Equals(PrismRag.Knowledge.Contracts.FileTreeEntry? other) -> bool
+PrismRag.Knowledge.Contracts.FileTreeEntry.FileId.get -> System.Guid
+PrismRag.Knowledge.Contracts.FileTreeEntry.FileId.init -> void
+PrismRag.Knowledge.Contracts.FileTreeEntry.FileTreeEntry(System.Guid FileId, string! Path, long SizeBytes, string! MediaType, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.FileTreeEntry.MediaType.get -> string!
+PrismRag.Knowledge.Contracts.FileTreeEntry.MediaType.init -> void
+PrismRag.Knowledge.Contracts.FileTreeEntry.Path.get -> string!
+PrismRag.Knowledge.Contracts.FileTreeEntry.Path.init -> void
+PrismRag.Knowledge.Contracts.FileTreeEntry.SizeBytes.get -> long
+PrismRag.Knowledge.Contracts.FileTreeEntry.SizeBytes.init -> void
+PrismRag.Knowledge.Contracts.FileTreeEntry.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.FileTreeEntry.UpdatedAt.init -> void
+PrismRag.Knowledge.Contracts.IFileTree
+PrismRag.Knowledge.Contracts.IFileTree.FilesAsync(System.Guid folder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileTreeEntry!>!>>!
+PrismRag.Knowledge.Contracts.IFileTree.FolderAsync(System.Guid folder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Knowledge.Contracts.FolderDto!>>!
+PrismRag.Knowledge.Contracts.IFileTree.OpenAsync(System.Guid file, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.IO.Stream!>>!
+override PrismRag.Knowledge.Contracts.FileTreeEntry.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.FileTreeEntry.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.FileTreeEntry.ToString() -> string!
+static PrismRag.Knowledge.Contracts.FileTreeEntry.operator !=(PrismRag.Knowledge.Contracts.FileTreeEntry? left, PrismRag.Knowledge.Contracts.FileTreeEntry? right) -> bool
+static PrismRag.Knowledge.Contracts.FileTreeEntry.operator ==(PrismRag.Knowledge.Contracts.FileTreeEntry? left, PrismRag.Knowledge.Contracts.FileTreeEntry? right) -> bool

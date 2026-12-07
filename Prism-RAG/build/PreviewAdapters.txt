@@ -5,3 +5,9 @@ PrismRag.Plugins.Parsing.MarkItDown
 PrismRag.Plugins.Parsing.MarkItDown.Tests
 # The architecture tests reference every product project, the adapters among them.
 PrismRag.ArchitectureTests
+# The protocol adapters on the Agent Framework's preview hosting (WP-10.6), and their tests.
+PrismRag.Adapters.A2A
+PrismRag.Adapters.AgUi
+PrismRag.Adapters.Tests
+# The security suites load the adapters into the API host, so that their routes are in the matrix and the isolation suites.
+PrismRag.Security.Tests

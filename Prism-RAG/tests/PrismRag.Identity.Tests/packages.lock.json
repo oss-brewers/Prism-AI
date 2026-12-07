@@ -277,6 +277,34 @@
           "Grpc.Core.Api": "2.71.0"
         }
       },
+      "Microsoft.Agents.ObjectModel": {
+        "type": "Transitive",
+        "resolved": "2026.5.5",
+        "contentHash": "H3eeGiyLdlfJ5kjDWFy3L/jLhUHM0gheY8qti+TVa95oQhXD68qAP48vKFPKhj0ADptHArbwy61BwlKBFDn21Q==",
+        "dependencies": {
+          "Microsoft.Bcl.HashCode": "1.1.0"
+        }
+      },
+      "Microsoft.Agents.ObjectModel.Json": {
+        "type": "Transitive",
+        "resolved": "2026.5.5",
+        "contentHash": "7bEBfvyUT3kE2bbb4ElxxPQpHsiI2VeQMXQ2RX5PO1/0inxkAlckCV+4VkuOAs9HyzlpU0ieQ1RQr/sKSQ2kCg==",
+        "dependencies": {
+          "Microsoft.Agents.ObjectModel": "2026.5.5"
+        }
+      },
+      "Microsoft.Agents.ObjectModel.PowerFx": {
+        "type": "Transitive",
+        "resolved": "2026.5.5",
+        "contentHash": "EAVZleMDcVz914UcdupMW6CJNzHS6TMeOA7TV5r7lmQnjKWvmElrLy1uAO3uATNJTvDKiCZOlK0dBc5OO69ajQ==",
+        "dependencies": {
+          "Microsoft.Agents.ObjectModel": "2026.5.5",
+          "Microsoft.Agents.ObjectModel.Json": "2026.5.5",
+          "Microsoft.PowerFx.Interpreter": "1.8.1",
+          "Microsoft.PowerFx.Json": "1.8.1",
+          "Microsoft.PowerFx.LanguageServerProtocol": "1.8.1"
+        }
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -296,6 +324,11 @@
         "type": "Transitive",
         "resolved": "11.0.0",
         "contentHash": "Uw3pD0oeX6kNS+pa8U9VaqUh3tcdQeY/cUILF89zDLeYgvfat0pzIi9kjK1nkA9u+3R7ZtAY9GsU1cgqVS+u4A=="
+      },
+      "Microsoft.Bcl.HashCode": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "GI4jcoi6eC9ZhNOQylIBaWOQjyGaR8T6N3tC1u8p3EXfndLCVNNWa+Zp+ocjvvS3kNBN09Zma2HXL0ezO0dRfw=="
       },
       "Microsoft.DiaSymReader": {
         "type": "Transitive",
@@ -462,6 +495,45 @@
         "type": "Transitive",
         "resolved": "2.13.0",
         "contentHash": "wavlgBYnn7uU/ZGhFHNl0UlDOlwz+6KRduKkqdCCbfxxANaQ1rmBpETVGdwXanAM6twQOxsvI3CBEGF4OScbeQ=="
+      },
+      "Microsoft.PowerFx.Core": {
+        "type": "Transitive",
+        "resolved": "1.8.1",
+        "contentHash": "+pLraSpOL9u29pWI8wWoGXwJEmr79wzEuf2grnPrAHj06vz/958A7jwBAY0sFc9UOmz89U3WsWgGCONPj+xn/A==",
+        "dependencies": {
+          "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
+          "Microsoft.PowerFx.Transport.Attributes": "1.8.1"
+        }
+      },
+      "Microsoft.PowerFx.Interpreter": {
+        "type": "Transitive",
+        "resolved": "1.8.1",
+        "contentHash": "lVAvqvZ4JCvccAgFHnH9QfBoBx1MaZok5quhlCSJsYZbbcNOGMMGBcnGCiRr1Jrfs5SvHNuunV69+Vj/Kp8BNQ==",
+        "dependencies": {
+          "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
+          "Microsoft.PowerFx.Core": "1.8.1"
+        }
+      },
+      "Microsoft.PowerFx.Json": {
+        "type": "Transitive",
+        "resolved": "1.8.1",
+        "contentHash": "F37MImYfLC9MeTDDn7nMnvUWM53vDyuZL6zYNGJUEV8fvI5qc6+1EbyC7/IZbXREJbWd0uFb9mUnorcMG3M0ug==",
+        "dependencies": {
+          "Microsoft.PowerFx.Core": "1.8.1"
+        }
+      },
+      "Microsoft.PowerFx.LanguageServerProtocol": {
+        "type": "Transitive",
+        "resolved": "1.8.1",
+        "contentHash": "JFV1cdCv3sDZ66uxIW3qLpkxrf5PdJk3mGsnGGh3Mlvb9U0PiHsGg8Xho/XnYAWHs14z1D6gNQGECugpokdKGg==",
+        "dependencies": {
+          "Microsoft.PowerFx.Core": "1.8.1"
+        }
+      },
+      "Microsoft.PowerFx.Transport.Attributes": {
+        "type": "Transitive",
+        "resolved": "1.8.1",
+        "contentHash": "74zMpGpT+pSbSgRDbRf85sZT2v04XzpF5tDAEN/P8rlEndk7eZFhTJCzQIkpZ8GQauHXR97uQ+1DgC471XjpmA=="
       },
       "Microsoft.Testing.Extensions.Telemetry": {
         "type": "Transitive",
@@ -700,8 +772,8 @@
       },
       "System.CodeDom": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
+        "resolved": "10.0.12",
+        "contentHash": "Kk3yEavoGHXCAFTLLegxztgSdj24JrkAHelwgWnu+YMFxezcU2DbABEOOIMdy04PExUtKQtlazaKqo0qSa1X6A=="
       },
       "System.Diagnostics.DiagnosticSource": {
         "type": "Transitive",
@@ -815,6 +887,22 @@
           "PrismRag.Abstractions": "[0.1.0, )"
         }
       },
+      "prismrag.adapters.common": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Agents.Contracts": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.adapters.declarative": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Agents.AI.Workflows.Declarative": "[1.28.0, )",
+          "PrismRag.Adapters.Common": "[0.1.0, )"
+        }
+      },
       "prismrag.agents": {
         "type": "Project",
         "dependencies": {
@@ -822,6 +910,7 @@
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",
           "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
@@ -849,6 +938,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Adapters.Declarative": "[0.1.0, )",
           "PrismRag.Agents": "[0.1.0, )",
           "PrismRag.Channels": "[0.1.0, )",
           "PrismRag.Compilation": "[0.1.0, )",
@@ -1868,6 +1958,29 @@
           "Microsoft.Extensions.VectorData.Abstractions": "10.10.0",
           "Microsoft.ML.Tokenizers": "2.0.0",
           "OpenTelemetry.Api": "1.18.0"
+        }
+      },
+      "Microsoft.Agents.AI.Workflows.Declarative": {
+        "type": "CentralTransitive",
+        "requested": "[1.28.0, )",
+        "resolved": "1.28.0",
+        "contentHash": "15v3Jr5iUqyKWcY2M8+P1b48bTgofZJ359wHIX5izC9TXgfPVYCg1wsEYUv94e3WNHGVyT5lAF5qDs9/vYrFcg==",
+        "dependencies": {
+          "Microsoft.Agents.AI.Workflows": "1.28.0",
+          "Microsoft.Agents.ObjectModel": "2026.5.5",
+          "Microsoft.Agents.ObjectModel.Json": "2026.5.5",
+          "Microsoft.Agents.ObjectModel.PowerFx": "2026.5.5",
+          "Microsoft.Bcl.AsyncInterfaces": "10.0.13",
+          "Microsoft.Bcl.HashCode": "6.0.0",
+          "Microsoft.Extensions.AI": "10.11.0",
+          "Microsoft.Extensions.AI.Abstractions": "10.11.0",
+          "Microsoft.Extensions.AI.Evaluation": "10.11.0",
+          "Microsoft.Extensions.Compliance.Abstractions": "10.10.0",
+          "Microsoft.Extensions.VectorData.Abstractions": "10.10.0",
+          "Microsoft.ML.Tokenizers": "2.0.0",
+          "Microsoft.PowerFx.Interpreter": "1.8.1",
+          "OpenTelemetry.Api": "1.18.0",
+          "System.CodeDom": "10.0.12"
         }
       },
       "Microsoft.AspNetCore.OpenApi": {

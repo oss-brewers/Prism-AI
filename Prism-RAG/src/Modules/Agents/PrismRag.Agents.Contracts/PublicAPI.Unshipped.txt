@@ -1138,6 +1138,8 @@ PrismRag.Agents.Contracts.IAgentCompletions.RecordAsync(PrismRag.SharedKernel.Id
 PrismRag.Agents.Contracts.IAgentCompletions.StartAsync(PrismRag.SharedKernel.Ids.AgentId agent, string! query, System.Guid? session, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Agents.Contracts.AgentCompletionRun!>>!
 PrismRag.Agents.Contracts.RunnableAgentDto
 PrismRag.Agents.Contracts.RunnableAgentDto.<Clone>$() -> PrismRag.Agents.Contracts.RunnableAgentDto!
+PrismRag.Agents.Contracts.RunnableAgentDto.Description.get -> string?
+PrismRag.Agents.Contracts.RunnableAgentDto.Description.init -> void
 PrismRag.Agents.Contracts.RunnableAgentDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Agents.Contracts.RunnableAgentDto.CreatedAt.init -> void
 PrismRag.Agents.Contracts.RunnableAgentDto.Deconstruct(out PrismRag.SharedKernel.Ids.AgentId Id, out string! Name, out System.DateTimeOffset CreatedAt) -> void
@@ -1244,3 +1246,126 @@ static PrismRag.Agents.Contracts.AgentScheduleDto.operator !=(PrismRag.Agents.Co
 static PrismRag.Agents.Contracts.AgentScheduleDto.operator ==(PrismRag.Agents.Contracts.AgentScheduleDto? left, PrismRag.Agents.Contracts.AgentScheduleDto? right) -> bool
 static PrismRag.Agents.Contracts.AgentScheduleRequest.operator !=(PrismRag.Agents.Contracts.AgentScheduleRequest? left, PrismRag.Agents.Contracts.AgentScheduleRequest? right) -> bool
 static PrismRag.Agents.Contracts.AgentScheduleRequest.operator ==(PrismRag.Agents.Contracts.AgentScheduleRequest? left, PrismRag.Agents.Contracts.AgentScheduleRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateSkillSpaceRequest!
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.CreateSkillSpaceRequest(string! Name, System.Guid FolderId) -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Deconstruct(out string! Name, out System.Guid FolderId) -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Description.get -> string?
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Description.init -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Equals(PrismRag.Agents.Contracts.CreateSkillSpaceRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.FolderId.get -> System.Guid
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.FolderId.init -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Name.init -> void
+PrismRag.Agents.Contracts.SkillDto
+PrismRag.Agents.Contracts.SkillDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillDto!
+PrismRag.Agents.Contracts.SkillDto.Compatibility.get -> string?
+PrismRag.Agents.Contracts.SkillDto.Compatibility.init -> void
+PrismRag.Agents.Contracts.SkillDto.Deconstruct(out System.Guid SpaceId, out string! Name, out string! Description, out string! Folder, out System.Collections.Generic.IReadOnlyList<string!>! Resources, out System.Collections.Generic.IReadOnlyList<string!>! Scripts) -> void
+PrismRag.Agents.Contracts.SkillDto.Description.get -> string!
+PrismRag.Agents.Contracts.SkillDto.Description.init -> void
+PrismRag.Agents.Contracts.SkillDto.Equals(PrismRag.Agents.Contracts.SkillDto? other) -> bool
+PrismRag.Agents.Contracts.SkillDto.Folder.get -> string!
+PrismRag.Agents.Contracts.SkillDto.Folder.init -> void
+PrismRag.Agents.Contracts.SkillDto.Instructions.get -> string?
+PrismRag.Agents.Contracts.SkillDto.Instructions.init -> void
+PrismRag.Agents.Contracts.SkillDto.License.get -> string?
+PrismRag.Agents.Contracts.SkillDto.License.init -> void
+PrismRag.Agents.Contracts.SkillDto.Name.get -> string!
+PrismRag.Agents.Contracts.SkillDto.Name.init -> void
+PrismRag.Agents.Contracts.SkillDto.Resources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.SkillDto.Resources.init -> void
+PrismRag.Agents.Contracts.SkillDto.Scripts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.SkillDto.Scripts.init -> void
+PrismRag.Agents.Contracts.SkillDto.SkillDto(System.Guid SpaceId, string! Name, string! Description, string! Folder, System.Collections.Generic.IReadOnlyList<string!>! Resources, System.Collections.Generic.IReadOnlyList<string!>! Scripts) -> void
+PrismRag.Agents.Contracts.SkillDto.SpaceId.get -> System.Guid
+PrismRag.Agents.Contracts.SkillDto.SpaceId.init -> void
+PrismRag.Agents.Contracts.SkillHitDto
+PrismRag.Agents.Contracts.SkillHitDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillHitDto!
+PrismRag.Agents.Contracts.SkillHitDto.Deconstruct(out System.Guid SpaceId, out string! SpaceName, out string! Name, out string! Description, out double Score) -> void
+PrismRag.Agents.Contracts.SkillHitDto.Description.get -> string!
+PrismRag.Agents.Contracts.SkillHitDto.Description.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.Equals(PrismRag.Agents.Contracts.SkillHitDto? other) -> bool
+PrismRag.Agents.Contracts.SkillHitDto.Name.get -> string!
+PrismRag.Agents.Contracts.SkillHitDto.Name.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.Score.get -> double
+PrismRag.Agents.Contracts.SkillHitDto.Score.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.SkillHitDto(System.Guid SpaceId, string! SpaceName, string! Name, string! Description, double Score) -> void
+PrismRag.Agents.Contracts.SkillHitDto.SpaceId.get -> System.Guid
+PrismRag.Agents.Contracts.SkillHitDto.SpaceId.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.SpaceName.get -> string!
+PrismRag.Agents.Contracts.SkillHitDto.SpaceName.init -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto
+PrismRag.Agents.Contracts.SkillIndexIssueDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillIndexIssueDto!
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Deconstruct(out string! Path, out string! Message) -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Equals(PrismRag.Agents.Contracts.SkillIndexIssueDto? other) -> bool
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Message.get -> string!
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Message.init -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Path.get -> string!
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Path.init -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto.SkillIndexIssueDto(string! Path, string! Message) -> void
+PrismRag.Agents.Contracts.SkillSpaceDto
+PrismRag.Agents.Contracts.SkillSpaceDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillSpaceDto!
+PrismRag.Agents.Contracts.SkillSpaceDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SkillSpaceDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Deconstruct(out System.Guid Id, out string! Name, out System.Guid FolderId, out int SkillCount, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Description.get -> string?
+PrismRag.Agents.Contracts.SkillSpaceDto.Description.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Equals(PrismRag.Agents.Contracts.SkillSpaceDto? other) -> bool
+PrismRag.Agents.Contracts.SkillSpaceDto.FolderId.get -> System.Guid
+PrismRag.Agents.Contracts.SkillSpaceDto.FolderId.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.SkillSpaceDto.Id.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.IndexedAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.SkillSpaceDto.IndexedAt.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Issues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.SkillIndexIssueDto!>!
+PrismRag.Agents.Contracts.SkillSpaceDto.Issues.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Name.get -> string!
+PrismRag.Agents.Contracts.SkillSpaceDto.Name.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.SkillCount.get -> int
+PrismRag.Agents.Contracts.SkillSpaceDto.SkillCount.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.SkillSpaceDto(System.Guid Id, string! Name, System.Guid FolderId, int SkillCount, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SkillSpaceDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateSkillSpaceRequest!
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Description.get -> string?
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Description.init -> void
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Equals(PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.UpdateSkillSpaceRequest() -> void
+const PrismRag.Agents.Contracts.AgentsErrors.SkillNotFound = "skill.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SkillSpaceInvalid = "skill_space.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SkillSpaceNameTaken = "skill_space.name_taken" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SkillSpaceNotFound = "skill_space.not_found" -> string!
+override PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateSkillSpaceRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateSkillSpaceRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillHitDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillHitDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillHitDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillIndexIssueDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillIndexIssueDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillIndexIssueDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillSpaceDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillSpaceDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillSpaceDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateSkillSpaceRequest.operator !=(PrismRag.Agents.Contracts.CreateSkillSpaceRequest? left, PrismRag.Agents.Contracts.CreateSkillSpaceRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateSkillSpaceRequest.operator ==(PrismRag.Agents.Contracts.CreateSkillSpaceRequest? left, PrismRag.Agents.Contracts.CreateSkillSpaceRequest? right) -> bool
+static PrismRag.Agents.Contracts.SkillDto.operator !=(PrismRag.Agents.Contracts.SkillDto? left, PrismRag.Agents.Contracts.SkillDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillDto.operator ==(PrismRag.Agents.Contracts.SkillDto? left, PrismRag.Agents.Contracts.SkillDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillHitDto.operator !=(PrismRag.Agents.Contracts.SkillHitDto? left, PrismRag.Agents.Contracts.SkillHitDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillHitDto.operator ==(PrismRag.Agents.Contracts.SkillHitDto? left, PrismRag.Agents.Contracts.SkillHitDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillIndexIssueDto.operator !=(PrismRag.Agents.Contracts.SkillIndexIssueDto? left, PrismRag.Agents.Contracts.SkillIndexIssueDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillIndexIssueDto.operator ==(PrismRag.Agents.Contracts.SkillIndexIssueDto? left, PrismRag.Agents.Contracts.SkillIndexIssueDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillSpaceDto.operator !=(PrismRag.Agents.Contracts.SkillSpaceDto? left, PrismRag.Agents.Contracts.SkillSpaceDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillSpaceDto.operator ==(PrismRag.Agents.Contracts.SkillSpaceDto? left, PrismRag.Agents.Contracts.SkillSpaceDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.operator !=(PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? left, PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.operator ==(PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? left, PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? right) -> bool

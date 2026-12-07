@@ -33,7 +33,7 @@ internal static class ArchitectureRules
     public static readonly IReadOnlyDictionary<string, string[]> AllowedModuleDependencies = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["Conversations"] = ["Retrieval", "Models"],
-        ["Agents"] = ["Retrieval", "Models", "Memory"],
+        ["Agents"] = ["Retrieval", "Models", "Memory", "Knowledge"],
         ["Retrieval"] = ["Knowledge", "Models"],
         ["Ingestion"] = ["Knowledge", "Models"],
         ["Compilation"] = ["Knowledge", "Models"],

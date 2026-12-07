@@ -72,6 +72,12 @@
     "server": "All tools of {{name}}",
     "noServers": "The workspace registers no MCP server."
   },
+  "skills": {
+    "title": "Skill spaces",
+    "none": "The workspace has no skill space yet. Make one under Skills.",
+    "space": "{{name}} (skills: {{total}})",
+    "missing": "A skill space ticked before is no longer in the workspace; it is ignored."
+  },
   "output": {
     "title": "Structured output",
     "hint": "A JSON Schema the answer must follow; leave it empty for text.",

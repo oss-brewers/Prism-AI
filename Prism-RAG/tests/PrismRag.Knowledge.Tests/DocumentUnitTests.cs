@@ -148,6 +148,13 @@ public sealed class MediaTypeSnifferTests
         { "talk.flac", Encoding.ASCII.GetBytes("fLaC\u0000..."), "audio/flac" },
         { "talk.m4a", Encoding.ASCII.GetBytes("....ftypM4A "), "audio/mp4" },
         { "bmw.txt", Encoding.ASCII.GetBytes("BMW cars are made in Munich."), "text/plain" },
+
+        // The resources and scripts of skills (WP-10.6).
+        { "fill.py", Encoding.UTF8.GetBytes("import sys\nprint(sys.argv)"), "text/x-python" },
+        { "check.js", Encoding.UTF8.GetBytes("console.log(1);"), "text/javascript" },
+        { "module.mjs", Encoding.UTF8.GetBytes("export const a = 1;"), "text/javascript" },
+        { "config.yaml", Encoding.UTF8.GetBytes("name: skill"), "application/yaml" },
+        { "config.yml", Encoding.UTF8.GetBytes("name: skill"), "application/yaml" },
     };
 
     [Theory]
@@ -167,6 +174,7 @@ public sealed class MediaTypeSnifferTests
     [InlineData("invoice.pdf", new byte[] { 0x4D, 0x5A, 0x90, 0x00 })]
     [InlineData("tool.docx", new byte[] { 0x7F, 0x45, 0x4C, 0x46, 0x02 })]
     [InlineData("script.txt", new byte[] { 0x23, 0x21, 0x2F, 0x62, 0x69, 0x6E })]
+    [InlineData("script.py", new byte[] { 0x23, 0x21, 0x2F, 0x75, 0x73, 0x72 })]
     [InlineData("archive.pdf", new byte[] { 0x50, 0x4B, 0x03, 0x04 })]
     [InlineData("legacy.pdf", new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 })]
     [InlineData("binary.bin", new byte[] { 0x00, 0x01, 0x02, 0x03 })]

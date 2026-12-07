@@ -70,6 +70,7 @@ internal sealed class StubAgentNodeFactory : IWorkflowNodeFactory
               "datasets":{"type":"array","items":{"type":"string"},"x-prismrag-resource":"dataset"},
               "tools":{"type":"array","items":{"type":"string"},"x-prismrag-resource":"tool"},
               "credential":{"type":"string","x-prismrag-resource":"credential"},
+              "skillSpaces":{"type":"array","items":{"type":"string"},"x-prismrag-resource":"skill_space"},
               "prompt":{"type":"string"}
             }}
             """),

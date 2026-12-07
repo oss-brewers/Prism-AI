@@ -112,7 +112,7 @@ a scheme and a host, no path, no wildcard; a wrong value stops the host at start
 |---|---|---|---|
 | Authentication | Client address | 10 a minute | `ratelimit.authentication_per_minute` |
 | Management API | Credential | 600 a minute | `ratelimit.management_per_minute` |
-| Inference: completions, agent runs, retrieval, search apps, the external retrieval API, `/openai`, `/mcp` | Credential and workspace | 60 a minute | `ratelimit.inference_per_minute` |
+| Inference: completions, agent runs (the A2A and AG-UI adapters' runs too, WP-10.6), retrieval, search apps, the external retrieval API, `/openai` (the Responses-style endpoint too), `/mcp` | Credential and workspace | 60 a minute | `ratelimit.inference_per_minute` |
 | Inference in flight | Workspace | 20 at once (a stream counts until it ends) | `ratelimit.inference_concurrency_per_workspace` |
 | Uploads in flight | Workspace | 8 at once | `ratelimit.upload_concurrency_per_workspace` |
 | Public embed routes | The accepted embed token and the address (an invalid token counts against the address) | 30 a minute | `ratelimit.public_embed_per_minute` |

@@ -117,6 +117,7 @@ Streaming responses are `text/event-stream`. Each event has an `id` (monotonic w
 | `GET /openai/v1/models` | Lists configured chat and embedding models (`model@instance@provider`), plus `assistant/{id}` and `agent/{id}` entries the key can use. A key without `agents:run` sees no agents. |
 | `POST /openai/v1/chat/completions` | `model` selects a raw model (`model@instance@provider`), an assistant (`assistant/{id}`) or a published agent (`agent/{id}`). Supports `stream`, `messages`, `temperature`, `top_p`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `seed`, `stop`, `tools`, `tool_choice` and `parallel_tool_calls` (raw models only), `response_format`. An agent takes the last user message as its query and needs the scope `agents:run` as well as `chat:use`. |
 | `POST /openai/v1/embeddings` | Embeds one text or an array of texts with a configured embedding model, as floats or with `encoding_format: "base64"`. Scope `chat:use`. |
+| `POST /openai/v1/responses` | A Responses-style endpoint for published agents (FR-API-011), when the deployment enables it: `model` is `agent/{id}`, `input` the question or input items whose last is the user's message; the response's `output` holds `reasoning`, `function_call`, `function_call_output` and `message` items, or with `stream` the Responses event stream. Scopes `chat:use` and `agents:run`; `conversation_id` and `run_id` as for chat completions. |
 
 **Extensions** (request, under `extra_body` in OpenAI clients):
 
@@ -130,6 +131,8 @@ Streaming responses are `text/event-stream`. Each event has an `id` (monotonic w
 | `variables` | Values for the assistant's prompt variables. |
 
 **Extensions** (response): `reference` on the final message or final stream chunk, with the citation structure of section 4.1. From an agent, `conversation_id` (the session, which a later request continues) and `run_id`; and, when the run waits for a person, `pending_request` (`run_id`, `request_id`, `kind` `input` or `approval`, `node_id`, `data`), with a final message that says what it waits for and `finish_reason: "stop"`. The run's own routes answer the request. Unknown request extension fields are rejected with a list of valid ones.
+
+**Protocol adapters** (FR-API-021, optional, enabled by the deployment): every published agent is an Agent-to-Agent agent at `/api/v1/agents/{id}/a2a`, its card at `…/a2a/.well-known/agent-card.json`, each message a task; an AG-UI endpoint at `/api/v1/agents/{id}/ag-ui`; and `POST /api/v1/agents/declarative:import` and `:export` convert between a canvas and the Agent Framework's declarative workflow format, reporting what they leave out. All need the scope `agents:run`.
 
 ## 6. MCP server tools
 

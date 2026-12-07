@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMcpServers, useMcpServerTools, useToolCatalogue } from '@/api/agents';
+import { useSkillSpaces } from '@/api/skills';
 import { validation } from '@/components/validation';
 
 const useStyles = makeStyles({
@@ -397,6 +398,44 @@ export function ToolSelector({
           }}
         />
       ))}
+    </section>
+  );
+}
+
+/**
+ * The skill spaces of an Agent node (FR-TOOL-030): the model is told the skills of the spaces ticked, and loads one when
+ * the task needs it.
+ */
+export function SkillSpaceSelector({
+  value,
+  onChange,
+}: {
+  readonly value: unknown;
+  readonly onChange: (spaces: string[]) => void;
+}) {
+  const styles = useStyles();
+  const { t } = useTranslation('canvas');
+  const spaces = useSkillSpaces();
+  const chosen = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+  const known = new Set((spaces.data ?? []).map((space) => space.id));
+
+  return (
+    <section className={styles.stack} aria-label={t('skills.title')}>
+      <Text weight="semibold">{t('skills.title')}</Text>
+      {(spaces.data ?? []).length === 0 ? <Text className={styles.hint}>{t('skills.none')}</Text> : null}
+      {(spaces.data ?? []).map((space) => (
+        <Checkbox
+          key={space.id}
+          label={t('skills.space', { name: space.name, total: space.skillCount })}
+          checked={chosen.includes(space.id)}
+          onChange={(_, data) => {
+            onChange(data.checked === true ? [...chosen, space.id] : chosen.filter((id) => id !== space.id));
+          }}
+        />
+      ))}
+      {spaces.data && chosen.some((id) => !known.has(id)) ? (
+        <Text className={styles.hint}>{t('skills.missing')}</Text>
+      ) : null}
     </section>
   );
 }

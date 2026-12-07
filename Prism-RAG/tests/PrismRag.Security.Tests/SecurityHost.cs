@@ -254,9 +254,15 @@ internal sealed class SecurityHost : IAsyncDisposable
             ["ConnectionStrings:prismrag"] = database,
             ["PrismRag:Identity:Registration"] = "Open",
             ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
+
+            // The optional protocol adapters (WP-10.6), so that the suites cover their routes as the other surfaces.
+            ["PrismRag:Plugins:Load:Enabled:7"] = PrismRag.Adapters.A2A.A2AAdapterPlugin.PluginId,
+            ["PrismRag:Plugins:Load:Enabled:8"] = PrismRag.Adapters.AgUi.AgUiAdapterPlugin.PluginId,
+            ["PrismRag:Plugins:Load:Enabled:9"] = PrismRag.Adapters.Declarative.DeclarativeAdapterPlugin.PluginId,
+            ["PrismRag:Adapters:Responses:Enabled"] = "true",
         });
         builder.Configuration.AddInMemoryCollection(options.Settings.ToDictionary(setting => setting.Key, setting => setting.Value?.Replace(SecurityHostOptions.DatabasePlaceholder, database, StringComparison.Ordinal)));
-        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, typeof(PrismRag.Adapters.A2A.A2AAdapterPlugin).Assembly, typeof(PrismRag.Adapters.AgUi.AgUiAdapterPlugin).Assembly, typeof(PrismRag.Adapters.Declarative.DeclarativeAdapterPlugin).Assembly, .. options.Plugins]));
         builder.Services.AddSetting(WorkspaceNote);
         options.Services?.Invoke(builder.Services);
         var app = builder.Build();

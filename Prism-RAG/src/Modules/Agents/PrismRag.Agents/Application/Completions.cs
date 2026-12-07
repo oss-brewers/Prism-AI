@@ -27,7 +27,7 @@ internal sealed class AgentCompletions(AgentsDbContext context, AgentRuns runs, 
 
         return await permissions.FilterReadable(context.Agents.Live().AsNoTracking()).Where(agent => agent.PublishedVersion != null)
             .OrderBy(agent => agent.Name).ThenBy(agent => agent.Id)
-            .Select(agent => new RunnableAgentDto(agent.Id, agent.Name, agent.CreatedAt))
+            .Select(agent => new RunnableAgentDto(agent.Id, agent.Name, agent.CreatedAt) { Description = agent.Description })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 

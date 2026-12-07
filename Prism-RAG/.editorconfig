@@ -319,11 +319,25 @@ dotnet_diagnostic.CA1814.severity = none
 [tests/PrismRag.Plugins.Parsing.{DocumentIntelligence,Docling}.Tests/*.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-# MAAI001: the agent framework marks its compaction strategies and provider, and its to-do provider, for evaluation;
+# MAAI001: the agent framework marks its compaction strategies and provider, its to-do provider, and the invocation context the skills tests call a provider with, for evaluation;
 # design document 04 sections 3.4 and 11 choose them, and section 14 lists them among the framework surface to re-verify
 # at each pinned version.
-[{src/BuildingBlocks/PrismRag.AI/Agents/Compaction.cs,src/BuildingBlocks/PrismRag.AI/Agents/AgenticRetrieval.cs,tests/PrismRag.AI.Tests/Agents/*.cs}]
+[{src/BuildingBlocks/PrismRag.AI/Agents/Compaction.cs,src/BuildingBlocks/PrismRag.AI/Agents/AgenticRetrieval.cs,tests/PrismRag.AI.Tests/Agents/*.cs,tests/PrismRag.AI.Tests/Skills/*.cs}]
 dotnet_diagnostic.MAAI001.severity = none
+
+# MAAI001, MEAI001: the protocol adapters (WP-10.6) are built on the framework's preview hosting, whose session stores
+# and A2A types are marked for evaluation; the adapters are optional, and confined by build/PreviewAdapters.txt.
+[{src/Adapters/**.cs,tests/PrismRag.Adapters.Tests/**.cs}]
+dotnet_diagnostic.MAAI001.severity = none
+dotnet_diagnostic.MEAI001.severity = none
+
+# CA2000: the A2A adapter hands the server of a request to the result that writes the answer, which disposes of it once written.
+[src/Adapters/PrismRag.Adapters.A2A/A2AAdapter.cs]
+dotnet_diagnostic.CA2000.severity = none
+
+# CA2000: the skills provider of an Agent node owns the skills source it is given (ownsSource), and disposes of it with itself.
+[src/BuildingBlocks/PrismRag.AI/Skills/FileManagerSkills.cs]
+dotnet_diagnostic.CA2000.severity = none
 
 # CA2000: the MCP client takes the transport it is created with and closes it with its session, when the pool disposes the client.
 [src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/McpTools.cs]

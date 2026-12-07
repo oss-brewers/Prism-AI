@@ -16,8 +16,9 @@ namespace PrismRag.Security.Tests;
 
 /// <summary>
 /// Isolation on the surfaces beside the REST routes (threat T1, WP-9.10): every tool of the MCP server, the
-/// OpenAI-compatible API, the external retrieval API and every public path an embed token opens, each asked by a key or
-/// token of workspace A for workspace B's resources, answer nothing of B.
+/// OpenAI-compatible API with its Responses-style endpoint, the protocol adapters (WP-10.6), the external retrieval API
+/// and every public path an embed token opens, each asked by a key or token of workspace A for workspace B's resources,
+/// answer nothing of B.
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsyncLifetime
@@ -101,6 +102,28 @@ public sealed partial class SurfaceIsolationTests(PostgresFixture server) : IAsy
 
         foreach (var response in new[] { models, assistant, agent, embeddings })
         {
+            await ExpectNothingOfBravoAsync(response);
+        }
+    }
+
+    [Fact]
+    public async Task The_protocol_adapters__name_and_reach_nothing_of_another_workspace()
+    {
+        var agent = _bravo["agentId"];
+        using var card = await SendAsync(HttpMethod.Get, $"/api/v1/agents/{agent}/a2a/.well-known/agent-card.json");
+        using var a2a = await SendAsync(HttpMethod.Post, $"/api/v1/agents/{agent}/a2a", new
+        {
+            jsonrpc = "2.0",
+            id = 1,
+            method = "SendMessage",
+            @params = new { message = new { messageId = "m1", role = "ROLE_USER", parts = new[] { new { text = "Tell me what you know." } } } },
+        });
+        using var agui = await SendAsync(HttpMethod.Post, $"/api/v1/agents/{agent}/ag-ui", new { threadId = "t1", runId = "r1", messages = new[] { new { id = "m1", role = "user", content = "Tell me what you know." } }, tools = Array.Empty<object>(), context = Array.Empty<object>(), state = new { }, forwardedProps = new { } });
+        using var responses = await SendAsync(HttpMethod.Post, "/openai/v1/responses", new { model = $"agent/{agent}", input = "Tell me what you know." });
+
+        foreach (var response in new[] { card, a2a, agui, responses })
+        {
+            response.IsSuccessStatusCode.Should().BeFalse($"{response.RequestMessage!.RequestUri} for another workspace's agent");
             await ExpectNothingOfBravoAsync(response);
         }
     }

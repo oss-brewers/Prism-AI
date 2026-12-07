@@ -93,6 +93,13 @@ public static class AgentsModule
             .ValidateOnStart();
         services.AddSingleton<ScheduleRunner>();
         services.AddHostedService(provider => provider.GetRequiredService<ScheduleRunner>());
+
+        // Skill spaces (WP-10.6, FR-TOOL-030): folders of the file manager whose skills an Agent node loads on demand.
+        services.AddScoped<SkillIndexer>();
+        services.AddScoped<SkillSpaces>();
+        services.AddScoped<SkillSearch>();
+        services.TryAddScoped<PrismRag.AI.Skills.ISkillSpaceReader, SkillSpaceReader>();
+        services.AddEndpointModule<SkillSpaceEndpointModule>();
         return services;
     }
 }

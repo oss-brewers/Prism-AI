@@ -609,6 +609,74 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                     b.ToTable("attachments", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Agents.Domain.IndexedSkill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Compatibility")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("compatibility");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Folder")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("folder");
+
+                    b.Property<string>("License")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("license");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.PrimitiveCollection<List<string>>("Resources")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("resources");
+
+                    b.PrimitiveCollection<List<string>>("Scripts")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("scripts");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_skills");
+
+                    b.HasIndex("SpaceId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_skills_space_id_name");
+
+                    b.ToTable("skills", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Agents.Domain.McpServer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -745,6 +813,72 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                         .HasDatabaseName("ix_session_messages_session_id_seq");
 
                     b.ToTable("session_messages", (string)null);
+                });
+
+            modelBuilder.Entity("PrismRag.Agents.Domain.SkillSpace", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("FolderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("folder_id");
+
+                    b.Property<string>("IndexIssues")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("index_issues");
+
+                    b.Property<DateTimeOffset?>("IndexedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("indexed_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SkillCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("skill_count");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_skill_spaces");
+
+                    b.HasIndex("WorkspaceId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_skill_spaces_workspace_id_name");
+
+                    b.ToTable("skill_spaces", (string)null);
                 });
 
             modelBuilder.Entity("PrismRag.Agents.Domain.ToolCredential", b =>
@@ -998,6 +1132,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_agent_webhooks_agents_agent_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Agents.Domain.IndexedSkill", b =>
+                {
+                    b.HasOne("PrismRag.Agents.Domain.SkillSpace", null)
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_skills_skill_spaces_space_id");
                 });
 
             modelBuilder.Entity("PrismRag.Agents.Domain.SessionMessage", b =>

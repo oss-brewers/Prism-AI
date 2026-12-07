@@ -48,6 +48,7 @@ Provider ids and release targets come from the provider matrix in [design 03 §1
 | `AgentTool` | Catalogue | `IAgentToolProvider` | `AddToolProvider<T>()` (extension) | `TCK-TOOL` (WP-6.8) | Contract only |
 | `WorkflowNode` | Catalogue | `IWorkflowNodeFactory` | `AddNodeFactory<T>()` (extension) | `TCK-NODE` (WP-3.11) | Contract only |
 | `ContextProvider` | Catalogue | `IContextProviderFactory` | `AddContextProviderFactory<T>()` (extension) | — | Contract only |
+| `ProtocolAdapter` | Catalogue | `IEndpointModule` (`PrismRag.Infrastructure.Api`) | `Services.AddEndpointModule<T>()` | — | `adapters.a2a`, `adapters.agui` (dynamic plugins on preview packages) and `adapters.declarative` (compiled in), WP-10.6; each maps nothing until it is enabled |
 | `WorkflowHost` | Infrastructure (required once it exists) | `IWorkflowHost` | `AddWorkflowHost` (planned) | `TCK-WORKFLOWHOST` (WP-3.15) | **Designed — not in code**; arrives with WP-3.15 (R1) |
 
 The three `(extension)` methods live in `PluginBuilderAgentExtensions` in `PrismRag.Abstractions.Agents`, so that a plugin unrelated to agents never loads Agent Framework assemblies. They add the implementation with `TryAddEnumerable`; the loader recognises the service type afterwards and records the registration ([`PluginHost.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginHost.cs)). They are covered in [Agent tools, nodes and context providers](agent-tools-nodes-and-context-providers.md).
@@ -305,6 +306,10 @@ The same class implements only the factories for what its models do: `IChatModel
 ### AgentTool, WorkflowNode, ContextProvider
 
 `IAgentToolProvider`, `IWorkflowNodeFactory` and `IContextProviderFactory` in `PrismRag.Abstractions.Agents`. Covered in full in [Agent tools, nodes and context providers](agent-tools-nodes-and-context-providers.md). **Status:** contract only. Tools arrive with WP-6.8 (built-in tools), WP-6.9 (MCP) and WP-7.1; pipeline nodes with WP-3.11 and agent nodes with WP-6.5 to WP-6.7.
+
+### ProtocolAdapter — `IEndpointModule`
+
+An optional surface of the API host that exposes published agents through another protocol (FR-API-021, WP-10.6). The plugin registers an endpoint module with `builder.Services.AddEndpointModule<T>()`; the loader records it under this port, and the API host maps its routes with the modules' own. Such a plugin references `PrismRag.Infrastructure` and the contracts of the module it exposes, which a plugin of another port does not. **Status:** three adapters, described in [Protocol adapters](protocol-adapters.md).
 
 ## Contracts without a port id
 

@@ -74,6 +74,12 @@
     "server": "Tous les outils de {{name}}",
     "noServers": "L'espace de travail n'a enregistré aucun serveur MCP."
   },
+  "skills": {
+    "title": "Espaces de compétences",
+    "none": "L'espace de travail n'a encore aucun espace de compétences. Créez-en un sous Compétences.",
+    "space": "{{name}} (compétences : {{total}})",
+    "missing": "Un espace de compétences coché auparavant n'est plus dans l'espace de travail ; il est ignoré."
+  },
   "output": {
     "title": "Sortie structurée",
     "hint": "Un JSON Schema que la réponse doit respecter ; laissez vide pour du texte.",

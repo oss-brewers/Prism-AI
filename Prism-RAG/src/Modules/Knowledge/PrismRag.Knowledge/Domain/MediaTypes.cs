@@ -31,6 +31,14 @@ internal static class MediaTypeSniffer
         [".htm"] = "text/html",
         [".json"] = "application/json",
         [".xml"] = "application/xml",
+
+        // The resources and scripts of skills (WP-10.6, FR-TOOL-030): text, which an agent reads or runs only in the code
+        // sandbox; a script that starts with a shebang is still refused, as every executable is.
+        [".yaml"] = "application/yaml",
+        [".yml"] = "application/yaml",
+        [".py"] = "text/x-python",
+        [".js"] = "text/javascript",
+        [".mjs"] = "text/javascript",
         [".eml"] = "message/rfc822",
         [".png"] = "image/png",
         [".jpg"] = "image/jpeg",
@@ -150,7 +158,7 @@ internal static class MediaTypeSniffer
     }
 
     // Text decides by its name among the text types, and is plain text otherwise.
-    private static string TextType(string? named) => named is not null && (named.StartsWith("text/", StringComparison.Ordinal) || named is "application/json" or "application/xml" or "message/rfc822") ? named : "text/plain";
+    private static string TextType(string? named) => named is not null && (named.StartsWith("text/", StringComparison.Ordinal) || named is "application/json" or "application/xml" or "application/yaml" or "message/rfc822") ? named : "text/plain";
 
     private static bool IsText(ReadOnlySpan<byte> header)
     {

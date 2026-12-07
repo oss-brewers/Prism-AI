@@ -629,6 +629,12 @@ port `ContentScanner`; the host records the registration as it does the agent po
 quarantines what one flags (WP-9.10). The reference redactor, `PatternRedactor`, is part of the platform
 (`PrismRag:Redaction`), not a plugin; a plugin may register another `IRedactor`, and the last registered serves.
 
+A **protocol adapter** (catalogue port `ProtocolAdapter`, WP-10.6) is an optional surface of the API host that exposes
+published agents through another protocol: Agent-to-Agent, AG-UI, or the declarative-workflow conversion. It registers an
+`IEndpointModule` (`PrismRag.Infrastructure.Api`) in its builder's services; the host records it under the port and maps
+its routes with the modules' own. An adapter on a preview package is loaded dynamically, since no host may resolve one
+(`build/PreviewAdapters.txt`).
+
 Authentication providers use the standard ASP.NET Core authentication handler model and need no Prism-RAG-specific port.
 
 ## 8. Discovery and loading

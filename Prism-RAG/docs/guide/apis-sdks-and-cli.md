@@ -352,7 +352,7 @@ stream = client.chat.completions.create(
 )
 ```
 
-A **Responses-style** endpoint for agents (FR-API-011) and the Agent-to-Agent protocol (FR-API-021) are P3, planned for WP-10.6 (R5).
+A **Responses-style** endpoint for agents (FR-API-011, `POST /openai/v1/responses`, on when `PrismRag:Adapters:Responses:Enabled` is true), the Agent-to-Agent protocol (FR-API-021) and AG-UI are optional adapters delivered by WP-10.6 (R5): see [Protocol adapters](../extending/protocol-adapters.md).
 
 ## Embedding widgets
 

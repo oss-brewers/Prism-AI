@@ -1129,3 +1129,29 @@ public interface IKnowledgeBrowser
     /// <summary>The dataset of a document the caller may read, or null.</summary>
     Task<DatasetId?> DatasetOfAsync(DocumentId document, CancellationToken cancellationToken);
 }
+
+/// <summary>A file of a folder's tree in the file manager, named by its path under the folder (FR-TOOL-030).</summary>
+/// <param name="FileId">The file.</param>
+/// <param name="Path">Its path under the folder, the names of the folders between and its own, joined by <c>/</c>.</param>
+/// <param name="SizeBytes">Its size.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record FileTreeEntry(Guid FileId, string Path, long SizeBytes, string MediaType, DateTimeOffset UpdatedAt);
+
+/// <summary>
+/// The file manager's folders as other modules read them (WP-10.6): a folder, every file below it with its path, and a
+/// file's content; the skill spaces of the Agents module read their folders through it. Every read is confined to the
+/// current workspace; a folder or file of another is answered as one that does not exist.
+/// </summary>
+public interface IFileTree
+{
+    /// <summary>The folder, or <c>file.folder_not_found</c>.</summary>
+    Task<Result<FolderDto>> FolderAsync(Guid folder, CancellationToken cancellationToken);
+
+    /// <summary>The files below the folder, at any depth, ordered by path, or <c>file.folder_not_found</c>.</summary>
+    Task<Result<IReadOnlyList<FileTreeEntry>>> FilesAsync(Guid folder, CancellationToken cancellationToken);
+
+    /// <summary>The content of a file, which the caller disposes of, or <c>file.not_found</c>.</summary>
+    Task<Result<Stream>> OpenAsync(Guid file, CancellationToken cancellationToken);
+}

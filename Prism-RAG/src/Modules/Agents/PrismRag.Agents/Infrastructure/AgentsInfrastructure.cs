@@ -40,6 +40,10 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<WebhookCall> WebhookCalls => Set<WebhookCall>();
 
     public DbSet<AgentSchedule> Schedules => Set<AgentSchedule>();
+
+    public DbSet<SkillSpace> SkillSpaces => Set<SkillSpace>();
+
+    public DbSet<IndexedSkill> Skills => Set<IndexedSkill>();
 }
 
 /// <summary>The agents, and the sessions, that are not deleted.</summary>
@@ -215,6 +219,41 @@ internal sealed class AgentScheduleConfiguration : IEntityTypeConfiguration<Agen
         // The runner's look: the enabled schedules that are due, across workspaces.
         builder.HasIndex(schedule => schedule.NextRunAt).HasFilter("enabled");
         builder.HasOne<Agent>().WithMany().HasForeignKey(schedule => schedule.AgentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class SkillSpaceConfiguration : IEntityTypeConfiguration<SkillSpace>
+{
+    public void Configure(EntityTypeBuilder<SkillSpace> builder)
+    {
+        builder.ToTable("skill_spaces");
+        builder.HasKey(space => space.Id);
+        builder.Property(space => space.Id).ValueGeneratedNever();
+        builder.Property(space => space.Name).HasMaxLength(SkillSpace.MaximumNameLength);
+        builder.Property(space => space.Description).HasMaxLength(SkillSpace.MaximumDescriptionLength);
+        builder.Property(space => space.IndexIssues).HasColumnType("jsonb");
+        builder.HasIndex(space => new { space.WorkspaceId, space.Name }).IsUnique();
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class IndexedSkillConfiguration : IEntityTypeConfiguration<IndexedSkill>
+{
+    public void Configure(EntityTypeBuilder<IndexedSkill> builder)
+    {
+        builder.ToTable("skills");
+        builder.HasKey(skill => skill.Id);
+        builder.Property(skill => skill.Id).ValueGeneratedNever();
+        builder.Property(skill => skill.Name).HasMaxLength(IndexedSkill.MaximumNameLength);
+        builder.Property(skill => skill.Description).HasMaxLength(IndexedSkill.MaximumDescriptionLength);
+        builder.Property(skill => skill.Folder).HasMaxLength(2000);
+        builder.Property(skill => skill.Resources).HasColumnType("text[]");
+        builder.Property(skill => skill.Scripts).HasColumnType("text[]");
+        builder.Property(skill => skill.License).HasMaxLength(200);
+        builder.Property(skill => skill.Compatibility).HasMaxLength(500);
+        builder.HasIndex(skill => new { skill.SpaceId, skill.Name }).IsUnique();
+        builder.HasOne<SkillSpace>().WithMany().HasForeignKey(skill => skill.SpaceId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

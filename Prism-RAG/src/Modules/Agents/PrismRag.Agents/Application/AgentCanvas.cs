@@ -85,6 +85,9 @@ internal static class CanvasResources
     /// <summary>A node whose type runs code in the sandbox; its value is the type.</summary>
     public const string Sandbox = "sandbox";
 
+    /// <summary>A skill space (FR-TOOL-030).</summary>
+    public const string SkillSpace = "skill_space";
+
     /// <summary>One reference: the node, the kind of resource, and the value.</summary>
     public sealed record Reference(string NodeId, string Kind, string Value);
 
@@ -239,7 +242,7 @@ internal static class CanvasResources
 /// workspace, every dataset exists and the caller may read it, and every tool is in the catalogue. Credentials are the
 /// tool credentials of WP-6.8, which checks them.
 /// </summary>
-internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver models, IDatasetDirectory datasets, IEnumerable<IAgentToolProvider> tools, ISandboxAccess? sandboxes = null) : ICanvasResourceChecker
+internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver models, IDatasetDirectory datasets, IEnumerable<IAgentToolProvider> tools, ISandboxAccess? sandboxes = null, AgentsDbContext? context = null) : ICanvasResourceChecker
 {
     /// <summary>A reference the workspace cannot satisfy, and why.</summary>
     public sealed record Problem(CanvasResources.Reference Reference, string Code, string Message);
@@ -270,6 +273,16 @@ internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver 
         var known = KnownTools();
         problems.AddRange(references.Where(reference => reference.Kind == CanvasResources.Tool && !known.ContainsKey(reference.Value))
             .Select(reference => new Problem(reference, CanvasIssueCodes.ToolMissing, $"The tool '{reference.Value}' is not in the catalogue; enable the plugin that provides it.")));
+
+        // Every skill space a node names is one of the workspace's (FR-TOOL-030).
+        var spaces = references.Where(reference => reference.Kind == CanvasResources.SkillSpace).ToList();
+        if (spaces.Count > 0 && context is not null)
+        {
+            var spaceIds = spaces.Select(reference => Guid.TryParse(reference.Value, out var id) ? id : Guid.Empty).Distinct().ToList();
+            var existing = (await context.SkillSpaces.AsNoTracking().Where(space => spaceIds.Contains(space.Id)).Select(space => space.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
+            problems.AddRange(spaces.Where(reference => !Guid.TryParse(reference.Value, out var id) || !existing.Contains(id))
+                .Select(reference => new Problem(reference, CanvasIssueCodes.SkillSpaceMissing, $"The skill space '{reference.Value}' is not in the workspace.")));
+        }
 
         // A node or a tool that runs code needs the operator's sandbox (FR-TOOL-022).
         var coded = references.Where(reference => reference.Kind == CanvasResources.Sandbox

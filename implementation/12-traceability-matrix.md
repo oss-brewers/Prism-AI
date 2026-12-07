@@ -163,7 +163,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-TOOL-003 | Unscheduled | — |
 | FR-TOOL-010, 011 | 6.9, 6.16 | `McpServerTests`, `McpToolProviderTests`, `McpConnectionPoolTests`, `McpImportExportTests`, `McpToolConformance`; `McpServersPageTests` |
 | FR-TOOL-020…022 | 6.10, 8.11 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests`, `SandboxRequirementTests`, `CodeNodeTests`, `ExecutorSandboxConformance`, `ExecutorTests` |
-| FR-TOOL-030 | 10.6 | `FileManagerSkillsSourceTests`, `SkillSearchTests` |
+| FR-TOOL-030 | 10.6 | `FileManagerSkillsSourceTests`, `SkillIndexerTests`, `SkillSearchTests`, `AgentNodeSkillsTests` |
 | FR-MEM-001…009 | 7.8 | `MemoryTests`, `MemoryExtractionTests`, `ForgettingPolicyTests`, `MemorySearchTests`, `MemoryContextProviderTests`, `MemoryEndpointsTests`, `MemoryCrossSessionE2E` |
 
 ### 1.7 Data sources, channels, APIs, administration, extensibility, migration
@@ -180,7 +180,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-API-001 | 1.12 | `WebUsesPublicApiTests` |
 | FR-API-002…006 | 1.11 | `OpenApiDocumentTests`, `ProblemDetailsMapperTests`, `ValidationFilterTests`, `CursorPaginationTests`, `IdempotencyFilterTests`, `ETagTests`, `EventStreamTests`, `OperationTrackerTests`; SSE: `CompletionEndpointTests` |
 | FR-API-010 | 4.9, 6.12 | `ChatCompletionsEndpointTests`, `ModelsEndpointTests`, `MarkerRewriterTests`, `OpenAIClientCompatibilityTests`, `AgentCompletionAdapterTests`, `RawModelCompletionTests`, `EmbeddingsEndpointTests`, `OpenAIClientAgentCompatibilityTests` |
-| FR-API-011, 021 | 10.6 | `A2AAdapterTests`, `AgUiAdapterTests` |
+| FR-API-011, 021 | 10.6 | `ResponsesEndpointTests`, `ResponsesWriterTests`, `A2AAdapterTests`, `AgUiAdapterTests`, `DeclarativeInteropTests`, `SurfaceIsolationTests` |
 | FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests`, `SyncRunEventTests` |
 | FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests`, `McpSchemaTests` |
 | FR-API-030, 031 | 1.12, 9.4 | `CommandTreeTests`, `CliEndToEndTests`, `CliCommandCoverageTests`, `CliJourneyTests`; .NET client: `ServerSentEventReaderTests`, `ClientAuthTests`, the drift check of `openapi-check` (`Compare-GeneratedClient`), `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests`, `TypeScriptClientHelpersTests`; the packed npm package and the Python client: `GeneratedClientSmokeTests` (release tier) |

@@ -99,6 +99,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
     <!-- The chat channel adapters (WP-8.7). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Channels/PrismRag.Plugins.Channels/PrismRag.Plugins.Channels.csproj" />
+    <!-- The declarative-workflow adapter (WP-10.6): it maps its routes once it is enabled. The A2A and AG-UI adapters, on preview packages, are not compiled in: a deployment adds them as dynamic plugins. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
     <!-- The built-in workflow host (workflowhost.inprocess) is part of the AI runtime. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
   </ItemGroup>

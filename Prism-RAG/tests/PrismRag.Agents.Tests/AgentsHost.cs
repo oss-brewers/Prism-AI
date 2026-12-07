@@ -58,6 +58,9 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
                     // One stdio command is allowed, so that a stdio server can be registered; no test starts it.
                     ["PrismRag:Agents:Mcp:AllowStdio"] = "true",
                     ["PrismRag:Agents:Mcp:StdioCommands:0"] = "npx",
+
+                    // The Responses-style endpoint (WP-10.6) is off by default.
+                    ["PrismRag:Adapters:Responses:Enabled"] = "true",
                 },
             },
             TestContext.Current.CancellationToken);

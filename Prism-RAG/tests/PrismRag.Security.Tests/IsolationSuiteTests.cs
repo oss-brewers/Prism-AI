@@ -1235,6 +1235,54 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A skill space of the workspace (Agents, FR-TOOL-030), over a folder with one skill, reached at <c>/api/v1/skill-spaces/{skillSpaceId}</c>.</summary>
+internal sealed class SkillSpaceSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.SkillSpace, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name, _) = await SkillSeeds.SpaceAsync(owner, workspace);
+        return new IsolationSeed(name, "skillSpaceId", id);
+    }
+}
+
+/// <summary>A skill a skill space's indexing found (Agents, FR-TOOL-030); its description is the secret.</summary>
+internal sealed class IndexedSkillSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.IndexedSkill, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (_, _, description) = await SkillSeeds.SpaceAsync(owner, workspace);
+        return new IsolationSeed(description);
+    }
+}
+
+/// <summary>Skill spaces the suites make: a folder of the file manager with one skill, and a space over it.</summary>
+internal static class SkillSeeds
+{
+    public static async Task<(string Id, string Name, string Description)> SpaceAsync(Caller owner, WorkspaceId workspace)
+    {
+        var marker = IdFactory.System.NewGuid().ToString("N");
+        using var folder = await owner.SendAsync(HttpMethod.Post, "/api/v1/folders", new { name = $"skills-{marker}" }, workspace);
+        folder.StatusCode.Should().Be(HttpStatusCode.Created, await folder.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var folderId = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(folder)).GetProperty("id").GetString()!;
+        var description = $"Skill description {marker}";
+        using var body = new MultipartFormDataContent();
+        body.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes($"---\nname: skill-{marker[..8]}\ndescription: {description}\n---\nSteps.\n")), "files", "skill/SKILL.md");
+        using var uploaded = await owner.SendAsync(HttpMethod.Post, $"/api/v1/files?folderId={folderId}", body, workspace);
+        uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var name = $"skill-space-{marker}";
+        using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/skill-spaces", new { name, folderId }, workspace);
+        var text = await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, text);
+        var space = System.Text.Json.JsonDocument.Parse(text).RootElement;
+        space.GetProperty("skillCount").GetInt32().Should().Be(1, text);
+        return (space.GetProperty("id").GetString()!, name, description);
+    }
+}
+
 /// <summary>A schedule of an agent of the workspace (Agents); its question is the secret, written as the table's owner.</summary>
 internal sealed class AgentScheduleSeeder : IIsolationSeeder
 {
@@ -1345,7 +1393,7 @@ internal sealed class QuarantinedUploadSeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder(), new QuarantinedUploadSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new SkillSpaceSeeder(), new IndexedSkillSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder(), new QuarantinedUploadSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The AG-UI adapter (plugin adapters.agui, WP-10.6): an AG-UI endpoint for published agents, on the Agent Framework's
+    AG-UI hosting. The hosting package is a preview, confined to this project (build/PreviewAdapters.txt), so the hosts
+    do not compile it in: a deployment adds it as a dynamic plugin.
+  -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="PrismRag.Adapters.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Label="Preview">
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
+  </ItemGroup>
+
+</Project>

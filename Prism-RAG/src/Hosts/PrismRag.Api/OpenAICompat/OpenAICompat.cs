@@ -18,7 +18,8 @@ namespace PrismRag.Api.OpenAICompat;
 /// <summary>
 /// The OpenAI-compatible API (FR-API-010, ADR-017) at <c>/openai/v1</c>: chat completions whose <c>model</c> names an
 /// assistant as <c>assistant/{id}</c>, a published agent as <c>agent/{id}</c>, or a model of the workspace as
-/// <c>model@instance@provider</c>; embeddings; and the list of the models the caller may use. The official OpenAI clients
+/// <c>model@instance@provider</c>; embeddings; the list of the models the caller may use; and, when it is enabled, the
+/// Responses-style endpoint for published agents (<see cref="ResponsesEndpoint"/>). The official OpenAI clients
 /// work against it unchanged; what the platform adds is carried in extension fields (product document 05, section 5).
 /// </summary>
 internal static class OpenAICompatEndpoints
@@ -41,6 +42,13 @@ internal static class OpenAICompatEndpoints
         group.MapPost("/chat/completions", ChatCompletionsEndpoint.HandleAsync).WithName("OpenAIChatCompletions").RequirePermission(Permission.Read, "chat:use");
         group.MapGet("/models", ModelsEndpoint.HandleAsync).WithName("OpenAIListModels").RequirePermission(Permission.Read, "chat:use");
         group.MapPost("/embeddings", EmbeddingsEndpoint.HandleAsync).WithName("OpenAIEmbeddings").RequirePermission(Permission.Read, "chat:use");
+
+        // The Responses-style endpoint for agents (FR-API-011, WP-10.6), when the deployment enables it.
+        if (ResponsesSettings.Of(endpoints.ServiceProvider.GetRequiredService<IConfiguration>()).Enabled)
+        {
+            group.MapPost("/responses", ResponsesEndpoint.HandleAsync).WithName("OpenAIResponses").RequirePermission(Permission.Read, "chat:use");
+        }
+
         return endpoints;
     }
 }

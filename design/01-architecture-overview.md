@@ -175,6 +175,7 @@ flowchart TB
     Agents --> Retrieval
     Agents --> Models
     Agents --> Memory
+    Agents --> Knowledge
     Retrieval --> Knowledge
     Retrieval --> Models
     Ingestion --> Knowledge
@@ -205,7 +206,7 @@ flowchart TB
 | **Compilation** | Compilation templates and groups, artifacts, compilation backlog and scheduler | Artifact queries, navigation and claim queries, compile commands |
 | **Retrieval** | Query analysis, retrieval pipeline, ranking, citation attribution, evaluation sets | `IRetrievalService`, `ICitationService` |
 | **Conversations** | Chat assistants, conversations, messages, feedback, search apps, completion orchestration | Completion commands, conversation queries |
-| **Agents** | Agent definitions and versions, node and tool catalogue, runs, run events, sessions, triggers, MCP registrations, tool credentials | Run commands, run event stream, catalogue queries |
+| **Agents** | Agent definitions and versions, node and tool catalogue, runs, run events, sessions, triggers, MCP registrations, tool credentials, skill spaces and their index (WP-10.6) | Run commands, run event stream, catalogue queries |
 | **Memory** | Memories, messages, extracted items, forgetting | `IMemoryService` (write, search) |
 | **Connectors** | Data sources, credentials, links, sync runs and checkpoints | Sync commands, sync events |
 | **Channels** | Channel configuration, platform sessions, runtime status | Channel events |
@@ -371,7 +372,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Agent presets | `Microsoft.Agents.AI.Harness` | 1.28.0 | Stable — used for agentic retrieval and deep agents |
 | Provider bridges | `Microsoft.Agents.AI.OpenAI`, `.Anthropic` | 1.28.0 | Stable. The model plugins make the `IChatClient` the bridges wrap, from the provider SDKs' own `Microsoft.Extensions.AI` clients (WP-9.5), and reference no bridge |
 | Declarative workflows | `Microsoft.Agents.AI.Workflows.Declarative` | 1.28.0 | Stable — optional import/export adapter |
-| Hosting, A2A, AG-UI, DevUI, MCP skills, shell tools, Hyperlight | `Microsoft.Agents.AI.Hosting.*`, `.A2A`, `.Hosting.AGUI.AspNetCore`, `.DevUI`, `.Mcp`, `.Tools.Shell`, `.Hyperlight` | 1.28.0-preview / -alpha | **Preview — optional adapters only, never referenced by modules** |
+| Hosting, A2A, AG-UI, DevUI, MCP skills, shell tools, Hyperlight | `Microsoft.Agents.AI.Hosting.*`, `.A2A`, `.Hosting.AGUI.AspNetCore`, `.DevUI`, `.Mcp`, `.Tools.Shell`, `.Hyperlight` | 1.28.0-preview / -alpha; the A2A and AG-UI adapters use `Microsoft.Agents.AI.Hosting.A2A.AspNetCore` and `.Hosting.AGUI.AspNetCore` 1.28.0-preview.261106.1 (WP-10.6) | **Preview — optional adapters only, never referenced by modules or hosts** |
 | Model abstractions | `Microsoft.Extensions.AI` | 11.0.1 | Stable; resolved transitively from the agent packages |
 | Host abstractions | `Microsoft.Extensions.DependencyInjection`, `.DependencyInjection.Abstractions`, `.Configuration`, `.Configuration.Abstractions`, `.Configuration.Binder`, `.Hosting.Abstractions`, `.Logging.Abstractions`, `.Diagnostics.HealthChecks.Abstractions` | 11.0.0 | Stable — the types the plugin builder exposes, and what the plugin loader binds settings and logs with |
 | Evaluation | `Microsoft.Extensions.AI.Evaluation`, `.Quality`, `.Reporting` | 11.0.1 | Stable |

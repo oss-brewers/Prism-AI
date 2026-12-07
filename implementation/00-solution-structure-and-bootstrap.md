@@ -51,6 +51,7 @@ The repository holds the specifications at its root and the code in the `Prism-R
    │  ├─ BuildingBlocks/
    │  ├─ Modules/
    │  ├─ Plugins/
+   │  ├─ Adapters/                     optional protocol adapters (WP-10.6)
    │  ├─ Hosts/
    │  ├─ Web/
    │  └─ Clients/
@@ -130,6 +131,17 @@ PrismRag.<Name>/
 
 Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstractions). They never reference modules or `PrismRag.Infrastructure`.
 
+### 3.3a Protocol adapters (`src/Adapters`)
+
+Optional surfaces of the API host that expose published agents through another protocol (WP-10.6). Each is a plugin of the port `ProtocolAdapter`, which registers an endpoint module; unlike other plugins an adapter references `PrismRag.Infrastructure` (the endpoint conventions) and the contracts of the module it exposes.
+
+| Project | Purpose | Refs | In the hosts |
+|---|---|---|---|
+| `PrismRag.Adapters.Common` | `PublishedAgent` (an `AIAgent` over `IAgentCompletions`), the conventions of the adapters' routes | `Plugins.Sdk`, `AI`, `Infrastructure`, `Agents.Contracts` | With the adapters |
+| `PrismRag.Adapters.A2A` | Agent-to-Agent, plugin `adapters.a2a` | `Adapters.Common`; preview hosting | No: a dynamic plugin |
+| `PrismRag.Adapters.AgUi` | AG-UI, plugin `adapters.agui` | `Adapters.Common`; preview hosting | No: a dynamic plugin |
+| `PrismRag.Adapters.Declarative` | Declarative-workflow import and export, plugin `adapters.declarative` | `Adapters.Common`; `Microsoft.Agents.AI.Workflows.Declarative` | Yes, through `build/Plugins.props` |
+
 ### 3.4 Hosts, web and clients
 
 | Project | Kind | Refs |
@@ -201,7 +213,8 @@ Central versions, grouped. Versions are those verified on 2026-11-23 (design doc
 
 | Group | Packages |
 |---|---|
-| Agent Framework (stable) | `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows`, `.Workflows.Generators`, `.OpenAI`, `.Anthropic`, `.Harness` — 1.28.0 |
+| Agent Framework (stable) | `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows`, `.Workflows.Generators`, `.Workflows.Declarative` (the declarative-workflow adapter, WP-10.6), `.OpenAI`, `.Anthropic`, `.Harness` — 1.28.0 |
+| Agent Framework (preview) | `Microsoft.Agents.AI.Hosting.A2A.AspNetCore`, `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore` — 1.28.0-preview.261106.1, confined to `PrismRag.Adapters.A2A` and `PrismRag.Adapters.AgUi` (WP-10.6); they bring `A2A` and `A2A.AspNetCore` 1.0.0-preview4 (Apache-2.0) and `AGUI.Abstractions` and `AGUI.Server` 1.0.0 (MIT) |
 | AI abstractions | `Microsoft.Extensions.AI`, `.OpenAI`, `.Evaluation`, `.Evaluation.Quality`, `.Evaluation.Reporting`, `Microsoft.Extensions.VectorData.Abstractions` — 11.0.1; `ModelContextProtocol`, `.AspNetCore` — 2.4.0; `Microsoft.ML.Tokenizers` (+ data) — 3.0.0; `Microsoft.ML.OnnxRuntime` — 1.32.0 |
 | Provider SDKs | `OpenAI` 2.15.0; `Azure.AI.OpenAI` 2.1.0 (pinned, not referenced: the Azure OpenAI plugin uses `OpenAI` on the v1 API, WP-9.5); `Anthropic` 13.13.0; `OllamaSharp` 5.5.2; `Google.GenAI` 2.2.0; `AWSSDK.Extensions.Bedrock.MEAI` 4.0.101.8 |
 | Framework-coupled (10.0.x line) | `Microsoft.EntityFrameworkCore.*`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `Npgsql` (pinned at the version the provider brings, for the plugins that use it directly), `EFCore.NamingConventions`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.DataProtection` (the secret store plugin), `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `Microsoft.AspNetCore.Authentication.*`, `Microsoft.AspNetCore.Mvc.Testing` |
@@ -215,7 +228,7 @@ Central versions, grouped. Versions are those verified on 2026-11-23 (design doc
 | Browser tests | `Microsoft.Playwright` 1.65.1; `Deque.AxeCore.Playwright` 4.14.0 |
 | Tests | `xunit.v3.mtp-v2` 4.0.3 (the Microsoft.Testing.Platform 2 flavour of xUnit v3); `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0; `Microsoft.Testing.Extensions.TrxReport` 2.5.3; `AwesomeAssertions` 9.6.0; `NSubstitute` 6.2.0; `Verify.XunitV3` 33.7.2; `CsCheck` 5.0.1; `Bogus` 35.6.5; `Testcontainers.*` 4.17.0; `WireMock.Net.Minimal` 2.32.0; `Aspire.Hosting.Testing` 17.0.0; `NetArchTest.eNhancedEdition` 1.4.5; `BenchmarkDotNet` 0.15.8; `Microsoft.Extensions.TimeProvider.Testing` 11.0.1; `YamlDotNet` 18.1.1 (the deployment tests, WP-9.7) |
 
-Preview Agent Framework packages are **not** in the central file's default group; an optional adapter project that needs one declares it under a separate, clearly labelled `Preview` item group.
+Preview Agent Framework packages are **not** in the central file's default group: they sit in a group of their own labelled `Agent Framework (preview)`, and an optional adapter project that needs one references it under a clearly labelled `Preview` item group and is listed in `build/PreviewAdapters.txt`.
 
 ### 4.4 `build/Plugins.props`
 

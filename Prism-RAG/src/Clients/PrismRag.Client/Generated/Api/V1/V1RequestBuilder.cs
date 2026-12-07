@@ -43,6 +43,8 @@ using PrismRag.Client.Generated.Api.V1.ProviderInstances;
 using PrismRag.Client.Generated.Api.V1.Public;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
 using PrismRag.Client.Generated.Api.V1.SearchApps;
+using PrismRag.Client.Generated.Api.V1.SkillSpaces;
+using PrismRag.Client.Generated.Api.V1.Skills;
 using PrismRag.Client.Generated.Api.V1.Speech;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.ToolCredentials;
@@ -266,6 +268,16 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.SearchApps.SearchAppsRequestBuilder SearchApps
         {
             get => new global::PrismRag.Client.Generated.Api.V1.SearchApps.SearchAppsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The skills property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Skills.SkillsRequestBuilder Skills
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Skills.SkillsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The skillSpaces property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.SkillSpaces.SkillSpacesRequestBuilder SkillSpaces
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.SkillSpaces.SkillSpacesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The speech property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Speech.SpeechRequestBuilder Speech

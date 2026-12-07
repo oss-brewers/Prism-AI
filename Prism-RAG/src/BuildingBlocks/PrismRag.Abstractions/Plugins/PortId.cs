@@ -92,6 +92,12 @@ public readonly record struct PortId(string Value)
     /// <summary>Scanners of uploaded content (FR-FILE-008): every one the deployment enables scans each upload before it is kept.</summary>
     public static PortId ContentScanner { get; } = new("ContentScanner");
 
+    /// <summary>
+    /// Protocol adapters (FR-API-021, WP-10.6): optional surfaces of the API host that expose published agents through
+    /// another protocol, such as Agent-to-Agent or AG-UI. Each maps its routes through an endpoint module of its own.
+    /// </summary>
+    public static PortId ProtocolAdapter { get; } = new("ProtocolAdapter");
+
     /// <summary>The infrastructure ports, in the order the host checks them at start-up.</summary>
     public static IReadOnlyList<PortId> Infrastructure { get; } =
         [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink, WorkflowHost, Cache];

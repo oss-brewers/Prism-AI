@@ -46,6 +46,12 @@
     <PackageVersion Include="Microsoft.Agents.AI.Harness" Version="$(AgentFrameworkVersion)" />
   </ItemGroup>
 
+  <ItemGroup Label="Agent Framework (preview)">
+    <!-- The hosting of the protocol adapters (WP-10.6): previews, confined to PrismRag.Adapters.A2A and .AgUi (build/PreviewAdapters.txt). -->
+    <PackageVersion Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" Version="1.28.0-preview.261106.1" />
+    <PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.28.0-preview.261106.1" />
+  </ItemGroup>
+
   <ItemGroup Label="AI abstractions">
     <PackageVersion Include="Microsoft.Extensions.AI" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(ExtensionsVersion)" />

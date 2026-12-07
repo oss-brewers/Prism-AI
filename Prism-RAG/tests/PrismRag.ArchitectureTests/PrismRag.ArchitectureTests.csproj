@@ -44,6 +44,11 @@
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
     <!-- Not in the hosts: an adapter on a preview library, which a deployment adds as a dynamic plugin. -->
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.MarkItDown/PrismRag.Plugins.Parsing.MarkItDown.csproj" />
+    <!-- The protocol adapters (WP-10.6): A2A and AG-UI on preview packages, which no host compiles in. -->
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
     <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />

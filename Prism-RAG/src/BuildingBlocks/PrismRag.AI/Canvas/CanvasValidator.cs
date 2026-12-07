@@ -114,6 +114,9 @@ public static class CanvasIssueCodes
     /// <summary>A tool a node names is not in the catalogue.</summary>
     public const string ToolMissing = "canvas.tool_missing";
 
+    /// <summary>A skill space a node names is not in the workspace (FR-TOOL-030).</summary>
+    public const string SkillSpaceMissing = "canvas.skill_space_missing";
+
     /// <summary>A node or a tool runs code, and no code sandbox is configured (FR-TOOL-022).</summary>
     public const string SandboxMissing = "canvas.sandbox_missing";
 

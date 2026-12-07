@@ -16,6 +16,7 @@ Everything Prism-RAG needs from the outside world (a search store, file storage,
 | [Configuration and loading](configuration-and-loading.md) | Every setting, the dynamic folder, the allow-list, start-up errors, `GET /api/v1/system/info` | Intermediate → Advanced |
 | [Conformance kits](conformance-kits.md) | What each kit proves, how to run it, capability skipping, the test toolkit | Intermediate → Advanced |
 | [Agent tools, nodes and context providers](agent-tools-nodes-and-context-providers.md) | The Agent Framework–facing extension points, MCP and the workflow host port | Advanced |
+| [Protocol adapters](protocol-adapters.md) | Published agents through A2A, AG-UI and a Responses-style endpoint; declarative workflow import and export | Intermediate → Advanced |
 
 ## The idea, from the beginning
 

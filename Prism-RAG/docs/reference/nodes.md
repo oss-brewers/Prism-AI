@@ -42,6 +42,7 @@ It is may wait for a person: approval.
 | `memory` | array | no | Memories; names a memory |
 | `memoryTopN` | integer | no | Memories recalled |
 | `memorySave` | boolean | no | Save the exchange to the memories |
+| `skillSpaces` | array | no | Skill spaces; names a skill_space |
 | `history` | boolean | no | Include the conversation |
 | `compaction` | string | no | one of `automatic`, `window`, `off` |
 | `windowSize` | integer | no | Message window |

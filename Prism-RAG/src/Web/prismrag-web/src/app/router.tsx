@@ -269,6 +269,13 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'skill-spaces',
+          lazy: async () => {
+            const { SkillSpacesPage } = await import('@/features/agents/SkillSpacesPage');
+            return { Component: SkillSpacesPage };
+          },
+        },
+        {
           path: 'memories',
           lazy: async () => {
             await loadNamespaces('agents');

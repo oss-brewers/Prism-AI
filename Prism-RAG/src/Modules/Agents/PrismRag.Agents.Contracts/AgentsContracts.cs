@@ -67,6 +67,18 @@ public static class AgentsErrors
     /// <summary>No such agent in the workspace, or the caller cannot see it.</summary>
     public const string AgentNotFound = "agent.not_found";
 
+    /// <summary>No such skill space in the workspace (FR-TOOL-030).</summary>
+    public const string SkillSpaceNotFound = "skill_space.not_found";
+
+    /// <summary>A field of a skill space is wrong, or its folder is not in the file manager; <c>errors</c> names it.</summary>
+    public const string SkillSpaceInvalid = "skill_space.invalid";
+
+    /// <summary>Another skill space of the workspace has the name.</summary>
+    public const string SkillSpaceNameTaken = "skill_space.name_taken";
+
+    /// <summary>No skill of that name in the skill space.</summary>
+    public const string SkillNotFound = "skill.not_found";
+
     /// <summary>A field of an agent or of a request about one is wrong; <c>errors</c> names it.</summary>
     public const string AgentInvalid = "agent.invalid";
 
@@ -798,11 +810,15 @@ public sealed record PublicAgentDto(AgentId Id, string Name, string? Description
 public sealed record IssueAgentEmbedTokenRequest(IReadOnlyList<string> AllowedOrigins, DateTimeOffset ExpiresAt);
 
 
-/// <summary>An agent the caller may run through the OpenAI-compatible API: published, and one they can see.</summary>
+/// <summary>An agent the caller may run through the OpenAI-compatible API or a protocol adapter: published, and one they can see.</summary>
 /// <param name="Id">The agent.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="CreatedAt">When it was made.</param>
-public sealed record RunnableAgentDto(AgentId Id, string Name, DateTimeOffset CreatedAt);
+public sealed record RunnableAgentDto(AgentId Id, string Name, DateTimeOffset CreatedAt)
+{
+    /// <summary>What it does, as its author describes it; the Agent-to-Agent card shows it (WP-10.6).</summary>
+    public string? Description { get; init; }
+}
 
 /// <summary>A run of a published agent started for a chat completion.</summary>
 /// <param name="Run">The run.</param>
@@ -876,3 +892,78 @@ public sealed record AgentScheduleDto(Guid Id, string AgentId, string Cron, stri
     /// <summary>Why its last run did not start, or which run it skipped.</summary>
     public string? LastError { get; init; }
 }
+
+
+/// <summary>
+/// A skill space (FR-TOOL-030): a folder of the file manager whose skills — each a folder with a <c>SKILL.md</c> and the
+/// files beside it — are indexed, searchable, and attachable to an Agent node, whose model loads a skill when the task
+/// needs it.
+/// </summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">Its name, unique in the workspace.</param>
+/// <param name="FolderId">The folder of the file manager it is over.</param>
+/// <param name="SkillCount">The skills its last indexing found.</param>
+/// <param name="CreatedAt">When it was made.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record SkillSpaceDto(Guid Id, string Name, Guid FolderId, int SkillCount, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+{
+    /// <summary>What it holds, in a sentence.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>When it was last indexed.</summary>
+    public DateTimeOffset? IndexedAt { get; init; }
+
+    /// <summary>What its last indexing could not take, file by file.</summary>
+    public IReadOnlyList<SkillIndexIssueDto> Issues { get; init; } = [];
+}
+
+/// <summary>A file the indexing of a skill space could not take, and why.</summary>
+/// <param name="Path">The file's path under the space's folder.</param>
+/// <param name="Message">Why it was not taken.</param>
+public sealed record SkillIndexIssueDto(string Path, string Message);
+
+/// <summary>A request to make a skill space over a folder of the file manager.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="FolderId">The folder.</param>
+public sealed record CreateSkillSpaceRequest(string Name, Guid FolderId)
+{
+    /// <summary>What it holds, in a sentence.</summary>
+    public string? Description { get; init; }
+}
+
+/// <summary>A change to a skill space: what is given changes.</summary>
+public sealed record UpdateSkillSpaceRequest
+{
+    /// <summary>Its new name.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>Its new description; empty to clear it.</summary>
+    public string? Description { get; init; }
+}
+
+/// <summary>A skill of a skill space, as its index has it.</summary>
+/// <param name="SpaceId">The skill space.</param>
+/// <param name="Name">Its name, from the front matter of its <c>SKILL.md</c>.</param>
+/// <param name="Description">What it does and when to use it.</param>
+/// <param name="Folder">Its folder's path under the space's folder; empty for the space's folder itself.</param>
+/// <param name="Resources">The files an agent may read, by their paths under the skill's folder.</param>
+/// <param name="Scripts">The scripts an agent may run in the code sandbox, by their paths under the skill's folder.</param>
+public sealed record SkillDto(Guid SpaceId, string Name, string Description, string Folder, IReadOnlyList<string> Resources, IReadOnlyList<string> Scripts)
+{
+    /// <summary>The licence its front matter names.</summary>
+    public string? License { get; init; }
+
+    /// <summary>What it needs to run, as its front matter says.</summary>
+    public string? Compatibility { get; init; }
+
+    /// <summary>Its instructions, the body of its <c>SKILL.md</c>; only when one skill is asked for.</summary>
+    public string? Instructions { get; init; }
+}
+
+/// <summary>A skill that a search found, with how well it matches.</summary>
+/// <param name="SpaceId">Its skill space.</param>
+/// <param name="SpaceName">The space's name.</param>
+/// <param name="Name">The skill's name.</param>
+/// <param name="Description">Its description.</param>
+/// <param name="Score">How well it matches the query: higher is better.</param>
+public sealed record SkillHitDto(Guid SpaceId, string SpaceName, string Name, string Description, double Score);

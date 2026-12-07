@@ -2906,6 +2906,7 @@ static PrismRag.Abstractions.Plugins.PortId.Channel.get -> PrismRag.Abstractions
 static PrismRag.Abstractions.Plugins.PortId.Chunker.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Connector.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ContentScanner.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.ProtocolAdapter.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ContextProvider.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.DocumentParser.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Enricher.get -> PrismRag.Abstractions.Plugins.PortId

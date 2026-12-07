@@ -83,6 +83,9 @@ public static class KnowledgeModule
 
         services.AddScoped<IDatasetCatalog, DatasetCatalog>();
         services.AddScoped<IKnowledgeBrowser, KnowledgeBrowser>();
+
+        // The folders of the file manager for other modules: the skill spaces read theirs (WP-10.6).
+        services.AddScoped<IFileTree, FileTree>();
         services.AddScoped<TagSetService>();
         services.TryAddScoped<IDatasetRowQueries, DatasetRowQueries>();
         services.AddScoped<ResumableUploadService>();
