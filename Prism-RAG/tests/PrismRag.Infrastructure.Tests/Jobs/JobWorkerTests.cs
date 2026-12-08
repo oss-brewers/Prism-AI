@@ -268,6 +268,27 @@ public sealed class JobWorkerTests : IAsyncDisposable
         _worker.ExecuteTask!.Status.Should().Be(TaskStatus.RanToCompletion);
     }
 
+    // WP-10.4's scale-in: a job whose host was stopping met the host's services already disposed, and its failure, not a
+    // cancellation, used an attempt up and could set the job aside. A failure once the stop has begun is the stop's.
+    [Fact]
+    public async Task Stop__while_a_job_fails_from_the_stop__gives_it_back_without_using_up_an_attempt()
+    {
+        _script.Run = async (_, _, cancellationToken) =>
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
+            throw new ObjectDisposedException("ResiliencePipeline", "This resilience pipeline has been disposed and cannot be used anymore.");
+        };
+        await EnqueueAsync("interrupted");
+
+        await StartAsync();
+        await Eventually.BecomesTrueAsync(() => !_script.Seen.IsEmpty, "the job to start", cancellationToken: Cancellation);
+        await _worker!.StopAsync(Cancellation);
+        var again = await _queue.LeaseAsync(new LeaseRequest(Queue, 1, TimeSpan.FromSeconds(30)), Cancellation);
+
+        _queue.Calls.Should().Equal("release");
+        again.Should().ContainSingle().Which.Attempt.Should().Be(1);
+    }
+
     [Fact]
     public async Task Run__many_jobs__never_run_more_at_once_than_the_concurrency()
     {

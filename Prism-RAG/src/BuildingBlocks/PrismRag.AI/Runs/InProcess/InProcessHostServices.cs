@@ -112,6 +112,23 @@ internal sealed partial class RunRecoveryService(IServiceProvider services, Time
 }
 
 /// <summary>
+/// Stops the built-in host's replica when its process is asked to stop, before the process's services are disposed: the
+/// replica's executions rest at their last checkpoint and their runs are handed over (<see cref="InProcessWorkflowHost.StopAsync"/>).
+/// Registered before the listener and the recovery service, it is stopped after them. It does nothing when another
+/// workflow host is selected.
+/// </summary>
+internal sealed class WorkflowHostStopper(IServiceProvider services) : IHostedService
+{
+    /// <summary>The host it stops; set when the service is made outside a container.</summary>
+    public InProcessWorkflowHost? Host { get; init; }
+
+    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StopAsync(CancellationToken cancellationToken) =>
+        (Host ?? services.GetService<IWorkflowHost>() as InProcessWorkflowHost)?.StopAsync(cancellationToken) ?? Task.CompletedTask;
+}
+
+/// <summary>
 /// The built-in workflow host, provider key <c>inprocess</c> (ADR-028). It is part of the AI runtime, which references
 /// no plugin SDK, so it states its manifest itself.
 /// </summary>
@@ -139,6 +156,7 @@ public sealed class InProcessWorkflowHostPlugin : IPrismRagPlugin
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.TryAddSingleton<RunSignals>();
+        builder.Services.AddHostedService<WorkflowHostStopper>();
         builder.Services.AddHostedService<RunNotificationListener>();
         builder.Services.AddHostedService<RunRecoveryService>();
         builder.AddWorkflowHost<InProcessWorkflowHost>(ProviderKey);

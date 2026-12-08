@@ -81,6 +81,34 @@ public sealed class CountHandler(KillTestContext database, TimeProvider timeProv
     }
 }
 
+public sealed record StopFailingJob(string Id) : IJobPayload<StopFailingJob>
+{
+    public static string JobType => "killtest.stop-failing";
+
+    public static StopFailingJob FromEnvelope(JobEnvelope envelope) => new(envelope.JobId);
+}
+
+/// <summary>
+/// Waits until its worker stops, then fails as a call does whose client the stopping host has disposed: not with a
+/// cancellation (WP-10.4's scale-in).
+/// </summary>
+public sealed class StopFailingHandler : IJobHandler<StopFailingJob>
+{
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TaskCompletionSource> _entered = new(StringComparer.Ordinal);
+
+    public static Task EnteredAsync(string id) => Gate(id).Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+    public async Task<JobOutcome> HandleAsync(StopFailingJob payload, JobContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        Gate(payload.Id).TrySetResult();
+        await Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
+        throw new ObjectDisposedException("ResiliencePipeline", "This resilience pipeline has been disposed and cannot be used anymore.");
+    }
+
+    private static TaskCompletionSource Gate(string id) => _entered.GetOrAdd(id, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+}
+
 /// <summary>
 /// Exit criterion 3 of phase 1: a job enqueued in the same transaction as a state change takes effect exactly once
 /// when workers die. A worker that dies holding a lease is a lease that is never renewed, completed or given back;
@@ -120,6 +148,7 @@ public sealed class WorkerKillTests : IAsyncLifetime
             .AddSingleton<TimeProvider>(_time)
             .AddScoped(_ => CreateContext())
             .AddJobHandler<CountJob, CountHandler>()
+            .AddJobHandler<StopFailingJob, StopFailingHandler>()
             .BuildServiceProvider();
     }
 
@@ -177,6 +206,23 @@ public sealed class WorkerKillTests : IAsyncLifetime
 
         second.Attempt.Should().Be(2);
         (await CountAsync(document)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Stop__while_the_job_fails_from_the_stop__gives_it_back_to_the_queue_with_its_attempt_unused()
+    {
+        var id = IdFactory.System.NewGuid().ToString();
+        await _queue.EnqueueAsync(new JobEnvelope { JobId = id, Queue = Queue, JobType = StopFailingJob.JobType }, null, Cancellation);
+        using var metrics = new JobMetrics();
+        using var worker = Worker(metrics);
+
+        await worker.StartAsync(Cancellation);
+        await StopFailingHandler.EnteredAsync(id);
+        await worker.StopAsync(Cancellation);
+        var again = await _queue.LeaseAsync(new LeaseRequest(Queue, 1, _visibility) { WorkerId = "next" }, Cancellation);
+
+        again.Should().ContainSingle("the job is ready for the next worker at once").Which.Attempt.Should().Be(1, "the stop used no attempt up");
+        (await _queue.GetStatsAsync(Queue, Cancellation)).DeadLettered.Should().Be(0);
     }
 
     [Fact]
@@ -243,18 +289,8 @@ public sealed class WorkerKillTests : IAsyncLifetime
     /// <summary>A healthy worker serves the queue until the job is gone from it.</summary>
     private async Task RunWorkerUntilDoneAsync()
     {
-        var options = new JobWorkerOptions();
-        options.Queues[Queue] = new JobQueueOptions { VisibilityTimeout = _visibility };
         using var metrics = new JobMetrics();
-        using var worker = new JobWorker(
-            _queue,
-            new JobRegistry(_services.GetServices<JobRegistration>()),
-            new JobRetryPolicy(new JobRetryOptions()),
-            metrics,
-            options,
-            _services.GetRequiredService<IServiceScopeFactory>(),
-            _time,
-            NullLogger<JobWorker>.Instance);
+        using var worker = Worker(metrics);
         await worker.StartAsync(Cancellation);
         try
         {
@@ -272,6 +308,21 @@ public sealed class WorkerKillTests : IAsyncLifetime
         {
             await worker.StopAsync(CancellationToken.None);
         }
+    }
+
+    private JobWorker Worker(JobMetrics metrics)
+    {
+        var options = new JobWorkerOptions();
+        options.Queues[Queue] = new JobQueueOptions { VisibilityTimeout = _visibility };
+        return new JobWorker(
+            _queue,
+            new JobRegistry(_services.GetServices<JobRegistration>()),
+            new JobRetryPolicy(new JobRetryOptions()),
+            metrics,
+            options,
+            _services.GetRequiredService<IServiceScopeFactory>(),
+            _time,
+            NullLogger<JobWorker>.Instance);
     }
 
     private async Task<long> CountAsync(Guid document) =>

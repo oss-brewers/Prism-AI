@@ -58,13 +58,16 @@ On a stop signal (for example `SIGTERM` from a container runtime), each host:
 
 1. stops taking new work — a worker no longer leases jobs;
 2. waits for the work in flight for up to the drain window, `PrismRag:Host:ShutdownDrainSeconds` (30 seconds; 0 to 3600);
-3. runs the release hooks whether or not the drain finished: leases and unfinished jobs are given back so that another host picks them up at once. A job given back by a stopping worker does not use up an attempt.
+3. runs the release hooks whether or not the drain finished: leases and unfinished jobs are given back so that another host picks them up at once. A job given back by a stopping worker does not use up an attempt. A job that fails once its worker has begun to stop (for example because a client it uses is being disposed) is given back the same way: the failure is taken for the stop's, not counted as an attempt.
+4. stops the workflow runs it executes (an ingestion run's pipeline, an agent's run) before its services are disposed: each rests at its last checkpoint, nothing that fails because of the stop is recorded against it, and its lease is released and the other hosts told, so that a host with the `runs` role carries it on at once instead of when the lease runs out. The step under way when the host stopped runs again there, as after a host that died.
+
+The log shows `The replica … stopped and handed … run(s) over`.
 
 The log shows `The host is stopping: no new work is taken; waiting up to … s for … piece(s) of work in flight`, and, if the window ends first, `The drain window ended with … piece(s) of work still in flight; they are given back for another host`.
 
 Give the container runtime a stop timeout longer than the drain window, or it will kill the process before the release hooks run. The leases would still run out, but later.
 
-**Designed:** API hosts letting in-flight requests finish and workflows reaching their next checkpoint before stopping (design document 07, section 9), with Phase 6.
+**Designed:** API hosts letting in-flight requests finish before stopping (design document 07, section 9).
 
 ### Caches that every host keeps in step
 

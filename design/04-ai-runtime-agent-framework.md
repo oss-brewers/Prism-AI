@@ -344,6 +344,8 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 | Message to the user | De-duplicated by event sequence on the client; persisted messages keyed by (run id, node id, step) |
 | Memory write, document creation | Upsert by deterministic key |
 
+A replica whose process is asked to stop (scale-in, a rolling update) does not leave its runs to wait for their leases: before the process's services are disposed it takes no more runs, stops its executions, which rest at their latest checkpoint, stores nothing more of them (a call that fails because the stopping host disposes its client fails for the stop, not for the run), and, once they have ended within the shutdown window, releases their leases and notifies the replicas, so that one with the `runs` role resumes them at once as above (NFR-AVAIL-005; document 07, section 9).
+
 ### 6.5 Checkpoint store
 
 `PostgresCheckpointStore : ICheckpointStore<JsonElement>` implements `CreateCheckpointAsync(sessionId, value, parent)`, `RetrieveCheckpointAsync(sessionId, key)` and `RetrieveIndexAsync(sessionId, withParent)` over the `workflow_checkpoints` table (document 02, section 4.8).

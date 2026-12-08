@@ -310,7 +310,11 @@ public sealed partial class JobWorker(
         metrics.Ended(name, envelope.JobType, ended, timeProvider.GetElapsedTime(started));
     }
 
-    /// <summary>Runs the handler. Null when it was stopped, by the host stopping or the lease being lost.</summary>
+    /// <summary>
+    /// Runs the handler. Null when it was stopped, by the host stopping or the lease being lost: then whatever the handler
+    /// threw is taken for the stop's, as a handler that goes on after its host began to stop may meet the host's services
+    /// disposed (WP-10.4's scale-in failed documents so), and the job goes back without using an attempt up.
+    /// </summary>
     private async Task<JobOutcome?> HandleAsync(JobEnvelope envelope, LeasedJob job, int maximum, CancellationToken handling)
     {
         try
@@ -332,6 +336,12 @@ public sealed partial class JobWorker(
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !handling.IsCancellationRequested)
         {
+            if (handling.IsCancellationRequested)
+            {
+                LogFailedWhileStopping(logger, envelope.JobType, envelope.JobId, exception);
+                return null;
+            }
+
             LogHandlerFailed(logger, envelope.JobType, envelope.JobId, job.Attempt, exception);
             return JobOutcome.Retry(exception.Message);
         }
@@ -497,6 +507,9 @@ public sealed partial class JobWorker(
 
     [LoggerMessage(EventId = 5, Level = LogLevel.Warning, Message = "A lease could not be renewed; the next renewal tries again")]
     private static partial void LogRenewFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 6, Level = LogLevel.Information, Message = "Job {JobType} {JobId} failed after its worker began to stop; it is given back without using an attempt up")]
+    private static partial void LogFailedWhileStopping(ILogger logger, string jobType, string jobId, Exception exception);
 }
 
 /// <summary>

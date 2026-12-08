@@ -162,6 +162,20 @@ internal sealed class RunsReplica : IAsyncDisposable
         await Host.IdleAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken).ContinueWith(_ => { }, TaskScheduler.Default).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Stands for the process being asked to stop, as a host is on scale-in or a rolling update: every hosted service of
+    /// the replica is stopped, the last registered first, as the generic host stops them, and nothing else is done
+    /// before the container could be disposed.
+    /// </summary>
+    public async Task StopAsAHostAsync()
+    {
+        _stopped = true;
+        foreach (var service in Provider.GetServices<IHostedService>().Reverse())
+        {
+            await service.StopAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         // The host stops and its executions end, telling the observer of what came to rest, before the container goes.

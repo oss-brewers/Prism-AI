@@ -284,7 +284,7 @@ Rules: every options class has data-annotation and custom validators run at star
 | Queue and bus | Reconnect with backoff; leases protect against duplicate execution |
 | Remote parsers, sandboxes, MCP servers, tools | Per-call timeout from configuration; 1 retry on connection failure; circuit breaker per endpoint |
 
-Graceful shutdown: on a stop signal the host stops accepting requests and leasing jobs, lets in-flight requests finish within the shutdown window (30 s), lets workflows reach the next superstep boundary and checkpoint, then releases leases so other hosts continue immediately.
+Graceful shutdown: on a stop signal the host stops accepting requests and leasing jobs, lets in-flight requests finish within the shutdown window (30 s), stops the workflows it executes at their latest checkpoint before its services are disposed (the superstep under way runs again where the run resumes; document 04, section 6.4), then releases leases so other hosts continue immediately. A job or a workflow step that fails once the stop has begun fails for the stop: the job goes back without using an attempt, and nothing of the failure is stored against the run.
 
 ## 10. Deployment
 

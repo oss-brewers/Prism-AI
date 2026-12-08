@@ -47,7 +47,7 @@ public sealed record InProcessWorkflowHostOptions
 /// out, from their latest checkpoint. Events are stored with a gap-free sequence before anyone is told of them; a
 /// replica that lost a run's lease stores nothing more of it. A request suspends the run and releases it; a reply on
 /// any replica resumes it. The replicas wake one another through PostgreSQL notifications, and observers read again
-/// at an interval besides.
+/// at an interval besides. A replica whose process is asked to stop hands its runs over (<see cref="StopAsync"/>).
 /// </summary>
 internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDisposable
 {
@@ -65,6 +65,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
     private readonly ConcurrentDictionary<RunId, CancellationTokenSource> _segments = new();
     private readonly SemaphoreSlim _sweeping = new(1, 1);
     private volatile bool _killed;
+    private volatile bool _stopping;
     private volatile bool _sweepAgain;
 
     public InProcessWorkflowHost(IServiceProvider services, IServiceScopeFactory scopes, SystemScope system, RunSignals signals, TimeProvider clock, InProcessWorkflowHostOptions options, ILogger<InProcessWorkflowHost>? logger = null)
@@ -335,7 +336,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
     /// </summary>
     public async Task SweepAsync(CancellationToken cancellationToken)
     {
-        if (_killed || !RunsRole)
+        if (_killed || _stopping || !RunsRole)
         {
             return;
         }
@@ -356,7 +357,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
                     Launch(run, workspace);
                 }
             }
-            while (_sweepAgain && !_killed);
+            while (_sweepAgain && !_killed && !_stopping);
         }
         finally
         {
@@ -395,6 +396,62 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
 
         _killed = true;
         _lifetime.Cancel();
+    }
+
+    /// <summary>
+    /// Stops the replica as its process is asked to stop, before the process's services are disposed (NFR-AVAIL-005;
+    /// design document 07, section 9): it takes no more runs, stops its executions, which rest at their last checkpoint,
+    /// waits for them to end for as long as the token allows, and then releases the leases of the runs it held and tells
+    /// the other replicas, so that one with the <c>runs</c> role carries them on at once rather than when the leases run
+    /// out. Nothing an execution meets once the stop has begun fails its run: a call whose client is being disposed fails
+    /// for the stop. The replica answers no more calls afterwards. Found by WP-10.4, whose removed workers went on
+    /// executing until their services were disposed under them, and failed the documents they held.
+    /// </summary>
+    internal async Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (_killed || _stopping)
+        {
+            return;
+        }
+
+        _stopping = true;
+        await _lifetime.CancelAsync().ConfigureAwait(false);
+        try
+        {
+            await IdleAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The host's shutdown window ran out: the runs are handed over all the same, and what still executes stores nothing.
+        }
+
+        try
+        {
+            using (_system.Begin("workflow host: hand over the runs of a stopping replica"))
+            {
+                await using var scope = _scopes.CreateAsyncScope();
+                var context = Context(scope);
+                var now = _clock.GetUtcNow();
+                var released = await context.Database.ExecuteSqlAsync(
+                    $"UPDATE runs SET lease_until = {now} WHERE lease_owner = {Replica} AND host_state = 'running'",
+                    CancellationToken.None).ConfigureAwait(false);
+                if (released > 0)
+                {
+                    await RunChannel.SendAsync(context, RunChannel.Pending, CancellationToken.None).ConfigureAwait(false);
+                }
+
+                LogHandedOver(_logger, Replica, released);
+            }
+        }
+        catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException or TimeoutException)
+        {
+            // The leases run out instead, and the runs are taken over then.
+            LogHandOverFailed(_logger, Replica, exception);
+        }
+        finally
+        {
+            _killed = true;
+        }
     }
 
     /// <summary>Waits until every execution this replica began has ended.</summary>
@@ -436,7 +493,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
 
     private void RequestSweep()
     {
-        if (RunsRole && !_killed)
+        if (RunsRole && !_killed && !_stopping)
         {
             _ = Task.Run(() => SweepAsync(_lifetime.Token));
         }
@@ -478,6 +535,12 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
 
     private void Launch(RunId run, WorkspaceId workspace)
     {
+        // A stopping replica executes nothing more: the stop hands the run over with the others it holds.
+        if (_stopping)
+        {
+            return;
+        }
+
         var execution = Task.Run(() => ExecuteAsync(run, workspace));
         _executions[execution] = 0;
         _ = execution.ContinueWith(done => _executions.TryRemove(done, out _), TaskScheduler.Default);
@@ -493,6 +556,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
         var renewals = new Lock();
         _segments[run] = segment;
         var lost = false;
+        var interrupted = false;
         HostRunStatus? outcome = null;
         HostEventData? closing = null;
         try
@@ -539,9 +603,10 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
                 }
             }
         }
-        catch (OperationCanceledException) when (_killed || lost)
+        catch (OperationCanceledException) when (_killed || _stopping || lost)
         {
-            // The replica died or lost the run; the replica that has it now carries on.
+            // The replica died, is stopping or lost the run; the replica that has it now carries on.
+            interrupted = true;
         }
         catch (OperationCanceledException) when (timeLimit.IsCancellationRequested)
         {
@@ -551,6 +616,13 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
         catch (OperationCanceledException)
         {
             (outcome, closing) = (HostRunStatus.Cancelled, new HostEventData(HostEventKinds.RunCancelled, null, HostEventMapping.Empty));
+        }
+        catch (Exception exception) when (_stopping)
+        {
+            // What a workflow meets once its replica is stopping, such as a client being disposed, fails for the stop:
+            // the run is handed over from its last checkpoint.
+            LogInterruptedByStop(_logger, run, exception);
+            interrupted = true;
         }
 #pragma warning disable CA1031 // A host turns whatever a workflow throws into a failed run; the event carries the reason.
         catch (Exception exception)
@@ -572,7 +644,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
             segment.Dispose();
         }
 
-        if (_killed || lost || outcome is not { } status)
+        if (_killed || lost || interrupted || outcome is not { } status)
         {
             return;
         }
@@ -686,7 +758,8 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
     // Stores an event while this replica holds the run.
     private async Task AppendAsync(RunId run, WorkspaceId workspace, HostEventData data, CancellationToken cancellationToken)
     {
-        if (_killed)
+        // A stopping replica stores nothing more of a run it hands over, such as the failure of a call the stop broke.
+        if (_killed || _stopping)
         {
             throw new OperationCanceledException("The replica was stopped.");
         }
@@ -817,6 +890,15 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "The observer failed when the run {Run} came to rest")]
     private static partial void LogObserverFailed(ILogger logger, RunId run, Exception exception);
+
+    [LoggerMessage(EventId = 4, Level = LogLevel.Information, Message = "The run {Run} was interrupted by the replica's stop; it is handed over from its last checkpoint")]
+    private static partial void LogInterruptedByStop(ILogger logger, RunId run, Exception exception);
+
+    [LoggerMessage(EventId = 5, Level = LogLevel.Information, Message = "The replica {Replica} stopped and handed {Runs} run(s) over")]
+    private static partial void LogHandedOver(ILogger logger, string replica, int runs);
+
+    [LoggerMessage(EventId = 6, Level = LogLevel.Warning, Message = "The replica {Replica} stopped but could not hand its runs over; they are taken over when their leases run out")]
+    private static partial void LogHandOverFailed(ILogger logger, string replica, Exception exception);
 
     // The columns of a run the host reads.
     private sealed record RunRow(WorkspaceId WorkspaceId, RunKind Kind, string DefinitionRef, string DefinitionHash, string Inputs, string? HostState, string? LeaseOwner, bool CancelRequested, string? TraceParent = null)

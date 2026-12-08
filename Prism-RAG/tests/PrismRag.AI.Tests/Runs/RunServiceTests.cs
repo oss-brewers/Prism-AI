@@ -438,6 +438,106 @@ public sealed class RunRecoveryTests
     }
 }
 
+/// <summary>
+/// A replica asked to stop, as a host is on scale-in (NFR-AVAIL-005; design document 07, section 9): its executions
+/// stop at their last checkpoint before it is gone, none of them fails for it, and their leases are released so that
+/// another replica carries them on at once (found by WP-10.4, whose removed workers failed the documents they held when
+/// their embedding calls met the host's provider clients already disposed).
+/// </summary>
+[Trait("Category", "Integration")]
+public sealed class RunHandOverTests
+{
+    private static readonly TimeSpan _lease = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public async Task A_replica_that_stops__hands_its_run_over_at_its_checkpoint__and_another_carries_it_to_the_end()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero));
+        var database = await RunsServer.CreateDatabaseAsync(Cancellation);
+        var workflows = new HandOverWorkflows();
+        void Source(IServiceCollection services) => services.AddSingleton<IWorkflowSource>(workflows);
+        var stopping = await RunsReplica.StartAsync(database, clock, "stopping", new ReplicaOptions { Configure = Source, LeaseDuration = _lease });
+        await using var taking = await RunsReplica.StartAsync(database, clock, "taking", new ReplicaOptions { Configure = Source, LeaseDuration = _lease });
+        var workspace = WorkspaceId.New();
+        var run = RunId.New();
+        var tag = "handed-over-" + run;
+        await stopping.Host.StartAsync(new HostStartRequest(run, workspace, HandOverWorkflows.Ref, KitWorkflows.Input(tag), HostStartMode.Interactive), Cancellation);
+        await workflows.EnteredAsync(tag);
+
+        await stopping.StopAsAHostAsync();
+        var idle = stopping.Host.IdleAsync(CancellationToken.None).IsCompleted;
+        await Eventually.BecomesTrueAsync(() => workflows.Invocations(tag, "call") == 2, "the other replica takes the run over without waiting for the lease to run out", cancellationToken: Cancellation);
+        workflows.Release(tag);
+        var events = await AllAsync(taking.Host.ObserveAsync(run, workspace, 0, Cancellation));
+        await stopping.DisposeAsync();
+
+        idle.Should().BeTrue("nothing of the run goes on in a stopped replica, whose services may be disposed now");
+        (await taking.Host.GetStateAsync(run, workspace, Cancellation))!.Status.Should().Be(HostRunStatus.Completed);
+        events.Should().NotContain(hostEvent => hostEvent.Kind == HostEventKinds.ExecutorFailed || hostEvent.Kind == HostEventKinds.RunFailed, "the call the stop interrupted failed for the stop, not for the run");
+        events.Should().ContainSingle(hostEvent => hostEvent.Kind == HostEventKinds.RunResumed);
+        workflows.Invocations(tag, "start").Should().Be(1, "the superstep before the checkpoint is not repeated");
+        workflows.Invocations(tag, "finish").Should().Be(1);
+    }
+
+    /// <summary>
+    /// start → call → finish. The call waits until the test releases its tag; cancelled, it fails as a provider call does
+    /// whose client the stopping host disposed: not with a cancellation.
+    /// </summary>
+    private sealed class HandOverWorkflows : IWorkflowSource
+    {
+        private readonly ConcurrentDictionary<(string Tag, string Executor), int> _invocations = new();
+        private readonly ConcurrentDictionary<string, TaskCompletionSource> _released = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource> _entered = new(StringComparer.Ordinal);
+
+        public static WorkflowRef Ref { get; } = new("handover.call", "handover-v1", RunKind.Agent);
+
+        public int Invocations(string tag, string executor) => _invocations.GetValueOrDefault((tag, executor));
+
+        public void Release(string tag) => Gate(_released, tag).TrySetResult();
+
+        public Task EnteredAsync(string tag) => Gate(_entered, tag).Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        public ValueTask<Workflow> BuildAsync(WorkflowRef reference, RunId run, WorkspaceId workspace, CancellationToken cancellationToken)
+        {
+            var start = Step("start");
+            Func<JsonElement, IWorkflowContext, CancellationToken, ValueTask<JsonElement>> wait = async (message, _, token) =>
+            {
+                var tag = message.GetProperty("tag").GetString()!;
+                Count(tag, "call");
+                Gate(_entered, tag).TrySetResult();
+                try
+                {
+                    await Gate(_released, tag).Task.WaitAsync(token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new ObjectDisposedException("ResiliencePipeline", "This resilience pipeline has been disposed and cannot be used anymore.");
+                }
+
+                return message;
+            };
+            var call = wait.BindAsExecutor("call");
+            var finish = Step("finish");
+            return new(new WorkflowBuilder(start).AddEdge(start, call).AddEdge(call, finish).WithOutputFrom(finish).Build());
+        }
+
+        private static TaskCompletionSource Gate(ConcurrentDictionary<string, TaskCompletionSource> gates, string tag) =>
+            gates.GetOrAdd(tag, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        private ExecutorBinding Step(string name)
+        {
+            Func<JsonElement, JsonElement> counted = message =>
+            {
+                Count(message.GetProperty("tag").GetString()!, name);
+                return message;
+            };
+            return counted.BindAsExecutor(name);
+        }
+
+        private void Count(string tag, string executor) => _invocations.AddOrUpdate((tag, executor), 1, (_, count) => count + 1);
+    }
+}
+
 [Trait("Category", "Component")]
 public sealed class RunLimitTests
 {
