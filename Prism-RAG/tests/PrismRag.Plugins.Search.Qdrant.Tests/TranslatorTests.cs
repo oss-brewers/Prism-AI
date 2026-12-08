@@ -432,6 +432,19 @@ public sealed class QdrantErrorTests
     }
 
     [Fact]
+    public async Task An_answer_larger_than_the_client_takes__is_permanent__while_an_exhausted_server_is_transient()
+    {
+        var tooLarge = new RpcException(new Status(StatusCode.ResourceExhausted, "Received message exceeds the maximum configured message size."));
+        var exhausted = new RpcException(new Status(StatusCode.ResourceExhausted, "too many requests"));
+
+        var large = () => QdrantSearchIndexProvider.CallAsync(() => Task.FromException(tooLarge), CancellationToken.None);
+        var busy = () => QdrantSearchIndexProvider.CallAsync(() => Task.FromException(exhausted), CancellationToken.None);
+
+        (await large.Should().ThrowAsync<PermanentPortException>()).Which.InnerException.Should().BeSameAs(tooLarge);
+        await busy.Should().ThrowAsync<TransientPortException>();
+    }
+
+    [Fact]
     public async Task A_call_cancelled_by_its_caller__is_a_cancellation()
     {
         using var cancelled = new CancellationTokenSource();

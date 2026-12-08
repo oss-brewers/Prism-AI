@@ -51,8 +51,7 @@ public sealed class QdrantStoreTests : IAsyncLifetime
     }
 
     // The recall step's request (every field with the vectors, 1,024 candidates a leg, a share of the terms to match) over
-    // 2,500 records of 1,024 dimensions. WP-10.4's scale run had Qdrant refuse such searches in its largest workspaces
-    // (30,000 chunks) as larger than the gRPC client's message limit; this size does not reproduce it (WP-10.4, Open).
+    // 2,500 records of 1,024 dimensions.
     [Fact]
     public async Task A_search_of_1024_candidates_a_leg_with_the_vectors__returns_the_page_with_its_vectors()
     {
@@ -93,6 +92,36 @@ public sealed class QdrantStoreTests : IAsyncLifetime
         response.Hits.Should().OnlyContain(hit => hit.Record.Vector.Length == 1_024 && hit.Record.Fields.ContainsKey(IndexFields.Text));
         var first = response.Hits[0].Record;
         first.Vector.ToArray().Should().BeEquivalentTo(Vector(int.Parse(first.Id[1..], System.Globalization.CultureInfo.InvariantCulture)), options => options.WithStrictOrdering().Using<float>(context => context.Subject.Should().BeApproximately(context.Expectation, 1e-5f)).WhenTypeIs<float>(), "a record comes back with its own vector");
+    }
+
+    // WP-10.4's scale run had Qdrant searches refused in its largest workspaces as larger than the gRPC client's message
+    // limit (32 MiB as the Qdrant client sets it): each leg read its 1,024 candidates with their vectors and payloads.
+    // Records of 1,024 dimensions and about 30 KB of text make one such leg's answer some 36 MB.
+    [Fact]
+    public async Task A_search_whose_candidates_with_their_vectors_exceed_a_grpc_message__answers_its_page_and_the_largest_page()
+    {
+        var (index, scope) = await LargeRecordsAsync(1_200);
+        var request = new SearchRequest(scope)
+        {
+            Lexical = new LexicalQuery { Terms = [new("solar"), new("panel"), new("wind")], MinimumShouldMatch = 0.3, K = 1_024 },
+            Dense = new DenseQuery(LargeVector(7), K: 1_024),
+            Fields = FieldSelection.All,
+            Limit = 64,
+        };
+
+        var page = await index.SearchAsync(request, Cancellation);
+        var largest = await index.SearchAsync(request with { Limit = SearchRequest.MaximumLimit }, Cancellation);
+        var withoutVectors = await index.SearchAsync(request with { Fields = FieldSelection.Default, Limit = SearchRequest.MaximumLimit }, Cancellation);
+
+        page.Hits.Should().HaveCount(64).And.OnlyContain(hit => hit.Record.Vector.Length == 1_024 && hit.Record.Fields.ContainsKey(IndexFields.Text));
+        largest.Hits.Should().HaveCount(SearchRequest.MaximumLimit).And.OnlyContain(hit => hit.Record.Vector.Length == 1_024);
+        largest.Hits.Take(64).Select(hit => hit.Record.Id).Should().Equal(page.Hits.Select(hit => hit.Record.Id), "the page is the head of the larger one");
+        withoutVectors.Hits.Select(hit => hit.Record.Id).Should().Equal(largest.Hits.Select(hit => hit.Record.Id));
+        withoutVectors.Hits.Should().OnlyContain(hit => hit.Record.Vector.IsEmpty, "vectors are read only when asked for");
+        foreach (var hit in largest.Hits.Where((_, position) => position % 97 == 0))
+        {
+            hit.Record.Vector.ToArray().Should().Equal(LargeVector(int.Parse(hit.Record.Id[1..], System.Globalization.CultureInfo.InvariantCulture)), "a record comes back with its own vector");
+        }
     }
 
     [Fact]
@@ -253,6 +282,41 @@ public sealed class QdrantStoreTests : IAsyncLifetime
         manifest.Implements.Should().Equal(PortId.SearchIndex);
         manifest.OptionsType.Should().Be<QdrantSearchOptions>();
         manifest.License.Should().Be("Apache-2.0");
+    }
+
+    private static float[] LargeVector(int number)
+    {
+        var vector = Enumerable.Range(0, 1_024).Select(position => MathF.Sin((number * 31) + position)).ToArray();
+        var norm = MathF.Sqrt(vector.Sum(value => value * value));
+        return [.. vector.Select(value => value / norm)];
+    }
+
+    private async Task<(ISearchIndex Index, IndexScope Scope)> LargeRecordsAsync(int count)
+    {
+        var (index, scope, _) = await LargeRecordsWithNameAsync(count);
+        return (index, scope);
+    }
+
+    // Records of 1,024 dimensions with about 30 KB of text each.
+    private async Task<(ISearchIndex Index, IndexScope Scope, CollectionName Name)> LargeRecordsWithNameAsync(int count)
+    {
+        var name = new CollectionName($"qt_{Guid.CreateVersion7():N}"[..30]);
+        await _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.Text(IndexFields.Text), FieldSpec.Keyword(IndexFields.Language), FieldSpec.DenseVector(IndexFields.Vector, 1_024)]), Cancellation);
+        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var index = _store.GetIndex(name);
+        foreach (var batch in Enumerable.Range(0, count).Chunk(100))
+        {
+            await index.UpsertAsync([.. batch.Select(number => new IndexRecord
+            {
+                Id = $"v{number:D4}",
+                Workspace = scope.Workspace,
+                Dataset = scope.Datasets[0],
+                Fields = new Dictionary<string, object?> { [IndexFields.Text] = $"solar panel report {number} " + string.Join(' ', Enumerable.Repeat("grid tariff inverter battery storage", 800)), [IndexFields.Language] = "en" },
+                Vector = LargeVector(number),
+            })], Cancellation);
+        }
+
+        return (index, scope, name);
     }
 
     private static IndexRecord Record(IndexScope scope, string id, float[] vector, string text = "", int ordinal = 0) => new()

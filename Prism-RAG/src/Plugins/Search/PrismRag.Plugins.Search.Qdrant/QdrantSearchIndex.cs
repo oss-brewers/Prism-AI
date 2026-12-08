@@ -26,6 +26,15 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
     /// <summary>The most points a search reads while testing again the records of a filter Qdrant could not run exactly.</summary>
     public const int MaximumRetested = 10_000;
 
+    /// <summary>
+    /// The most points one page of a leg reads with their payloads, to test them again here: a page's answer must stay
+    /// within one gRPC message however large the records are.
+    /// </summary>
+    public const int RetestPage = 256;
+
+    /// <summary>How many records of a search's page one call reads in full, with their vectors when asked for.</summary>
+    public const int PageReadBatch = 64;
+
     private string Collection => name.Value;
 
     /// <inheritdoc />
@@ -184,7 +193,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         RequireCapabilities(request);
         var layout = await provider.LayoutAsync(name, cancellationToken).ConfigureAwait(false);
         var translated = QdrantFilterTranslator.Translate(request.Filter);
-        var leg = new Leg(layout, Combined(request.Scope, request.IncludeUnavailable, translated), translated.IsExact ? null : request.Filter, request.Fields);
+        var leg = new Leg(layout, Combined(request.Scope, request.IncludeUnavailable, translated), translated.IsExact ? null : request.Filter);
 
         var lexicalHits = request.Lexical is { } lexical ? LexicalAsync(leg, lexical, cancellationToken) : null;
         var denseHits = request.Dense is { } dense ? DenseAsync(leg, dense, cancellationToken) : null;
@@ -214,8 +223,8 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         }
 
         var ranked = candidates.OrderByDescending(hit => hit.Score).ThenBy(hit => hit.Record.Id, StringComparer.Ordinal).ToList();
-        var page = ranked.Skip(request.Offset).Take(request.Limit).Select(hit => hit with { Record = Narrowed(hit.Record, request.Fields) }).ToList();
-        return new SearchResponse(page, ranked.Count);
+        var page = await ReadPageAsync(layout, request.Scope.Workspace, [.. ranked.Skip(request.Offset).Take(request.Limit)], request.Fields, cancellationToken).ConfigureAwait(false);
+        return new SearchResponse([.. page.Select(hit => hit with { Record = Narrowed(hit.Record, request.Fields) })], ranked.Count);
     }
 
     /// <inheritdoc />
@@ -400,6 +409,12 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
 
     private static WithPayloadSelector Payload() => new() { Exclude = new PayloadExcludeSelector { Fields = { PayloadCodec.TermsKey } } };
 
+    // What a leg reads of a candidate it need not test: its identity and the fields of the rank features.
+    private static WithPayloadSelector Identifying() => new()
+    {
+        Include = new PayloadIncludeSelector { Fields = { PayloadCodec.IdKey, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation, IndexFields.Priority, IndexFields.TagFeatures } },
+    };
+
     private static WithVectorsSelector Vectors(CollectionLayout layout, FieldSelection fields) =>
         fields.IncludeVectors && layout.Vector is { } vector ? new WithVectorsSelector { Include = new VectorsSelector { Names = { vector.Name } } } : new WithVectorsSelector { Enable = false };
 
@@ -469,6 +484,28 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         point.Payload[IndexFields.Generation] = record.Generation;
         point.Payload[PayloadCodec.TermsKey] = PayloadCodec.Encode(lexical.Indices.Select(index => (long)index).ToArray());
         return point;
+    }
+
+    // The records of a search's page in full, with their vectors when asked for, a batch at a time; a record deleted since
+    // its leg found it is left out.
+    private async Task<List<SearchHit>> ReadPageAsync(CollectionLayout layout, WorkspaceId workspace, List<SearchHit> hits, FieldSelection fields, CancellationToken cancellationToken)
+    {
+        var read = new Dictionary<Guid, IndexRecord>();
+        foreach (var batch in hits.Chunk(PageReadBatch))
+        {
+            var ids = batch.Select(hit => (PointId)CollectionLayout.PointId(workspace, hit.Record.Id)).ToList();
+            var points = await QdrantSearchIndexProvider.CallAsync(
+                () => provider.Client.RetrieveAsync(Collection, ids, Payload(), Vectors(layout, fields), cancellationToken: cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+            foreach (var point in points)
+            {
+                read[Guid.Parse(point.Id.Uuid)] = Record(point.Payload, point.Vectors, layout, fields);
+            }
+        }
+
+        return [.. hits
+            .Select(hit => read.TryGetValue(CollectionLayout.PointId(workspace, hit.Record.Id), out var record) ? hit with { Record = record } : null)
+            .OfType<SearchHit>()];
     }
 
     // The records of a scope that pass a filter, a page at a time, tested again when Qdrant could not run the filter exactly.
@@ -592,12 +629,16 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
             .OrderByDescending(hit => hit.Score).ThenBy(hit => hit.Record.Id, StringComparer.Ordinal).Take(query.K)];
     }
 
-    // One leg's query; with a filter or a phrase Qdrant could not test, pages are read until enough records pass.
+    // One leg's query; with a filter or a phrase Qdrant could not test, pages are read until enough records pass. A leg
+    // reads no vectors, and the payload only when it tests the records here: otherwise only what identifies a record and
+    // what the rank features read, so that its answer stays small whatever the records hold (found by WP-10.4, whose
+    // legs of 1,024 candidates with their vectors and payloads went past the gRPC client's message limit). The page of
+    // the search is read in full afterwards.
     private async Task<List<(Guid Point, SearchHit Hit)>> QueryAsync(
         Leg leg, QdrantFilter conditions, Query query, string vector, int needed, float? threshold, Func<IndexRecord, bool>? test, CancellationToken cancellationToken)
     {
         var retest = leg.Residual is not null || test is not null;
-        var pageSize = retest ? Math.Max(64, needed * 2) : needed;
+        var pageSize = retest ? Math.Clamp(needed * 2, 64, RetestPage) : needed;
         var parameters = new SearchParams { HnswEf = (ulong)Math.Max(provider.Options.HnswEf, needed) };
         var found = new List<(Guid, SearchHit)>();
         for (var offset = 0; ; offset += pageSize)
@@ -612,13 +653,13 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
                     searchParams: parameters,
                     offset: (ulong)offset,
                     limit: (ulong)pageSize,
-                    payloadSelector: Payload(),
-                    vectorsSelector: Vectors(leg.Layout, leg.Fields),
+                    payloadSelector: retest ? Payload() : Identifying(),
+                    vectorsSelector: new WithVectorsSelector { Enable = false },
                     cancellationToken: cancellationToken),
                 cancellationToken).ConfigureAwait(false);
             foreach (var point in points)
             {
-                var record = Record(point.Payload, point.Vectors, leg.Layout, leg.Fields.IncludeVectors ? FieldSelection.All : FieldSelection.Default);
+                var record = Record(point.Payload, null, leg.Layout, FieldSelection.Default);
                 if (RecordFilter.Matches(leg.Residual, record) && (test is null || test(record)))
                 {
                     found.Add((Guid.Parse(point.Id.Uuid), new SearchHit(record, point.Score)));
@@ -686,8 +727,8 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         }
     }
 
-    /// <summary>What every leg of a search shares: the collection, the conditions, what Qdrant could not test, and the fields to read.</summary>
-    private sealed record Leg(CollectionLayout Layout, QdrantFilter Conditions, PortFilter? Residual, FieldSelection Fields);
+    /// <summary>What every leg of a search shares: the collection, the conditions, and what Qdrant could not test.</summary>
+    private sealed record Leg(CollectionLayout Layout, QdrantFilter Conditions, PortFilter? Residual);
 
     /// <summary>The order of a scan: each field in turn, a missing value after the others ascending and before them descending, then the id.</summary>
     private sealed class RecordOrder(IReadOnlyList<SortField> fields) : IComparer<IndexRecord>

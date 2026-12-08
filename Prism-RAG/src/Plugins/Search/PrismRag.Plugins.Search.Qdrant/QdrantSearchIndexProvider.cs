@@ -178,7 +178,8 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
 
     /// <summary>
     /// Runs a call to Qdrant, and says what its failure means: an unreachable or overloaded store is transient, a refused
-    /// key is an authentication failure, and anything else the store refused is permanent.
+    /// key is an authentication failure, and anything else the store refused is permanent. An answer larger than the
+    /// client takes in one message is permanent too: the same call would meet the same limit again.
     /// </summary>
     internal static async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {
@@ -189,6 +190,10 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
         catch (RpcException failure) when (failure.StatusCode == StatusCode.Cancelled && cancellationToken.IsCancellationRequested)
         {
             throw new OperationCanceledException("The call to Qdrant was cancelled.", failure, cancellationToken);
+        }
+        catch (RpcException failure) when (failure.StatusCode == StatusCode.ResourceExhausted && failure.Status.Detail.Contains("exceeds the maximum configured message size", StringComparison.Ordinal))
+        {
+            throw new PermanentPortException($"Qdrant's answer was larger than the client takes in one message: {failure.Status.Detail}", failure);
         }
         catch (RpcException failure)
         {
