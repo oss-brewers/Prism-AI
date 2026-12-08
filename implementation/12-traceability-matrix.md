@@ -238,11 +238,11 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SEC-012 | 1.11, 9.10 | `RateLimitingTests`, `RateLimitHardeningTests` |
 | NFR-SEC-013 | 0.2, 9.7, 9.10 | `scan` and `scan-history` targets, `ImageTests` |
 | NFR-SEC-014 | 0.5, 9.10 | `DynamicPluginLoaderTests` (every file of the plugin's folder) |
-| NFR-SEC-016 | 1.11 | `AuditLogTests`, `AuditTrailTests` |
-| NFR-SEC-017 | 9.10 | Penetration test report |
-| NFR-PRIV-001, 006 | 9.10 | `EgressInventoryTests` |
+| NFR-SEC-016 | 1.11, 10.7 | `AuditLogTests`, `AuditTrailTests`, `ComplianceScenarioTests` (the audit export of the compliance scenario verified by an independent verifier, and a tampered copy found) |
+| NFR-SEC-017 | 9.10, 10.7 | Penetration test report (not yet performed; the evidence pack carries its state, `evidence-pack`) |
+| NFR-PRIV-001, 006 | 9.10, 10.7 | `EgressInventoryTests`, `DataFlowInventoryTests` (the data-flow inventory generated from the plugin manifests and the options catalogue) |
 | NFR-PRIV-002 | 2.3, 9.8 | `TelemetryShapeTests`, `TelemetryContentTests` |
-| NFR-PRIV-003 | 9.3 | `DeletionCompletenessTests` |
+| NFR-PRIV-003 | 9.3, 10.7 | `DeletionCompletenessTests`, `ComplianceScenarioTests` |
 | NFR-PRIV-004 | 9.3 | `WorkspaceExportTests` |
 | NFR-PRIV-005 | 2.3, 9.10 | Redaction cases in `ChatClientPipelineOrderTests`; `RedactionTests` |
 | NFR-OBS-001…005, 007 | 0.10, 9.8 | `SkeletonTests`, `TraceShapeTests`, `MetricsInventoryTests`, `TelemetryContentTests`, `TelemetryProcessorsTests`, `ObservabilityAssetsTests` |
@@ -309,3 +309,4 @@ Where a work package says "reference behaviour", these are the corresponding are
 | Every P2 requirement has a row with an existing test | Before R4 | `release-check` |
 | Every work package is referenced by at least one requirement or is marked as enabling (Phase 0, spikes) | Always | `release-check` |
 | Every test named here exists in the solution | Always | `TraceabilityTests` |
+| Every test the controls mapping of the compliance evidence pack links exists in the compiled test assemblies, and every store, destination and endpoint setting is in the data-flow inventory | Always | `EvidencePackBuildTests`, `DataFlowInventoryTests` (WP-10.7) |

@@ -1,0 +1,44 @@
+using System.Text;
+
+namespace PrismRag.Deployment.Tests.Compliance;
+
+/// <summary>
+/// The folders the evidence pack's tests read (the solution and the repository above it) and the one they write to in the
+/// pack's run: <c>PRISMRAG_EVIDENCE_DIR</c>, which <c>./build.ps1 evidence-pack</c> sets. Without it nothing is written.
+/// </summary>
+public static class PackFiles
+{
+    /// <summary>The variable that names the pack's folder.</summary>
+    public const string Variable = "PRISMRAG_EVIDENCE_DIR";
+
+    /// <summary>The solution folder, which holds <c>PrismRag.slnx</c>.</summary>
+    public static string Solution { get; } = Find(folder => File.Exists(Path.Combine(folder, "PrismRag.slnx")), "PrismRag.slnx");
+
+    /// <summary>The repository, which holds the specifications above the solution.</summary>
+    public static string Repository { get; } = Find(folder => Directory.Exists(Path.Combine(folder, "product")) && Directory.Exists(Path.Combine(folder, "implementation")), "product/ and implementation/");
+
+    /// <summary>Writes a file of the pack in its run; returns the path, or null when the run is not the pack's.</summary>
+    public static string? Write(string relativePath, string content)
+    {
+        if (Environment.GetEnvironmentVariable(Variable) is not { Length: > 0 } folder)
+        {
+            return null;
+        }
+
+        var path = Path.GetFullPath(Path.Combine(folder, relativePath));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content.ReplaceLineEndings("\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        return path;
+    }
+
+    private static string Find(Func<string, bool> holds, string what)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !holds(folder.FullName))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder?.FullName ?? throw new InvalidOperationException($"The folder with {what} was not found above the tests.");
+    }
+}

@@ -229,7 +229,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 10.4 | Large-scale validation | L | 10.3 | In review | 2026-12-07 |  | The scale suite on branch wp-10.4 (generators for 100 million chunks and 10,000 workspaces, the three scenarios, `test-scale`), the tuning guide and the report; run at a reduced scale only: 10,000 workspaces pass on PostgreSQL, Qdrant and the platform, retrieval at 500,000 chunks fails the p95 gate on all four stores, the 100-million-chunk runs are open; waits for WP-10.3; see the record |
 | 10.5 | Migration toolkit | L | R4 | In review | 2026-12-07 |  | Complete; waits for R4. The WP-10.5 commit on branch wp-10.5; the export reader with its versioned mapping, the planner with the settings mapping per template, the executor and its ledger, the agent converter with its unmapped-items report, the API target, the report, the operator's guide; the fixture export imported and answering its questions after re-ingestion; see the record |
 | 10.6 | Optional protocol adapters and skills | L | 6.4 | In review | 2026-12-07 |  | Complete; waits for WP-6.4. The WP-10.6 commit on branch wp-10.6; published agents over A2A, AG-UI and a Responses-style endpoint, declarative workflow import and export, skill spaces an Agent node loads on demand; see the record |
-| 10.7 | Compliance evidence pack | M | all | Not started |  |  |  |
+| 10.7 | Compliance evidence pack | M | all | In progress | 2026-12-07 |  | Work on branch wp-10.7 |
 
 <!-- work-packages:end -->
 

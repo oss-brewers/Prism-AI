@@ -66,6 +66,7 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 | `mutation` | Stryker.NET on each core project that has a test project; fails below 70 % | `-Project <source project>`, `-Changed` |
 | `scan` | Vulnerable NuGet and npm packages, licences of shipped npm packages, secrets in tracked files | |
 | `scan-history` | Secrets in the whole git history, with Gitleaks in Docker from a bare mirror; values redacted; reviewed fixtures in `build/gitleaks-ignore.txt` (some 16 minutes) | Docker |
+| `evidence-pack` | The compliance evidence pack from the current commit (which must be committed): checks the controls mapping's links, generates the data-flow inventory, runs every linked test (the scripted compliance scenario among them) with its TRX report, runs `scan` and `scan-history`, adds the penetration test's state, and writes an index and a manifest into `artifacts/evidence-pack/<commit>`; see [Compliance evidence pack](../compliance/evidence-pack.md) | Docker; `PRISMRAG_PENTEST_REPORT` names a penetration-test report to include |
 | `deps-check` | Fails when a project not listed in `build/PreviewAdapters.txt` resolves a pre-release package | |
 | `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files | `-Check` fails when it is stale |
 | `status` | Regenerates the summary and tables of `implementation/STATUS.md` from the phase files | `-Check` fails when stale or when a tracking rule is broken |

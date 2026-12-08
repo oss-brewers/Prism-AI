@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -25,6 +26,7 @@ namespace PrismRag.Security.Tests;
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetime
 {
+    private static readonly JsonSerializerOptions _indented = new() { WriteIndented = true };
     private SecurityHost _host = null!;
 
     // With the standard text analyser, which retrieval needs, as a deployment has it.
@@ -45,6 +47,17 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         await JourneyAsync();
 
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { database.Host!, "localhost" };
+        // In the evidence pack's run (WP-10.7), what the journey reached is the observed half of the data-flow inventory.
+        EvidenceOutput.Write("data-flow/egress-observed.json", JsonSerializer.Serialize(
+            new
+            {
+                journey = "sign-up, a team, a provider, a dataset and a document, retrieval, a completion of an assistant, the OpenAI-compatible API, the MCP server",
+                configured = new[] { $"database {database.Host}:{database.Port}" },
+                resolved = recorder.Resolved.Order(StringComparer.OrdinalIgnoreCase),
+                connected = recorder.Connected.Select(endpoint => endpoint.ToString()).Order(StringComparer.Ordinal),
+                unconfigured = recorder.Resolved.Where(name => !allowed.Contains(name)).Order(StringComparer.OrdinalIgnoreCase),
+            },
+            _indented));
         recorder.Resolved.Should().OnlyContain(name => allowed.Contains(name), "only the configured endpoints' names are resolved");
         recorder.Connected.Should().NotBeEmpty("the recorder sees the connections the host opens, its database's among them");
         recorder.Connected.Should().OnlyContain(endpoint => IPAddress.IsLoopback(endpoint.Address) && endpoint.Port == database.Port, "the only connections are to the configured database");

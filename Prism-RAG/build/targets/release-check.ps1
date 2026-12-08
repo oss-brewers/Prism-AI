@@ -1,7 +1,7 @@
 # The checks of a release (WP-4.12) beyond the gates ci-pr and ci-nightly run: every P0 requirement has a row in the
 # traceability matrix naming a test that exists (TraceabilityTests); each exit criterion of releases R2 (product document
 # 05, section 4.3; WP-5.14), R3 with the criteria of every release (product document 06, sections 4.1 and 4.4; WP-9.12)
-# and R4 (WP-8.11) has the tests that demonstrate it, which the gates run; and every relative link of the
+# R4 (WP-8.11) and R5 (WP-10.7) has the tests that demonstrate it, which the gates run; and every relative link of the
 # specifications, the root documents and docs/ resolves. Every check runs, and the target fails at the end with all
 # that is missing.
 #
@@ -149,6 +149,35 @@ if ($open) {
 }
 else {
     Write-Host "Each of the $($r4.Count) R4 exit criteria has its tests."
+}
+
+Write-Step 'Checking the R5 exit criteria'
+# Product document 06, section 4.6 (WP-10.7). E5-1 needs the full-scale runs of the scale suite on a dedicated environment
+# (WP-10.4), which a machine of the pipeline cannot hold; E5-3 needs the evidence pack assembled on the release commit
+# (./build.ps1 evidence-pack, with Docker). The release manager attests both.
+$r5 = [ordered]@{
+    'E5-1 NFR-SCALE-003 and 005 demonstrated at full scale'                 = @{ Tests = @('ScaleSearchScenario', 'ScaleTenancyScenario'); Files = @('docs/operate/scale-validation.md', 'build/targets/test-scale.ps1'); Attested = $true }
+    'E5-2 The migration toolkit imports the fixture deployment and passes' = @{ Tests = @('MigrationAcceptanceTests') }
+    'E5-3 The compliance evidence pack is assembled on the release commit' = @{ Tests = @('EvidencePackBuildTests', 'DataFlowInventoryTests', 'ComplianceScenarioTests', 'EgressInventoryTests'); Files = @('docs/compliance/controls-mapping.md', 'build/targets/evidence-pack.ps1'); Attested = $true }
+}
+$r5Missing = foreach ($criterion in $r5.Keys) {
+    $id = ($criterion -split ' ')[0]
+    $shown = $r5[$criterion]
+    foreach ($class in @($shown['Tests'] | Where-Object { $_ })) {
+        if (-not ($sources | Where-Object { $_ -match "\bclass\s+$class\b" })) { "${criterion}: no test $class" }
+    }
+    foreach ($file in @($shown['Files'] | Where-Object { $_ })) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Context.SolutionRoot $file))) { "${criterion}: no $file" }
+    }
+    if ($shown['Attested'] -and $id -notin $attested) { "${criterion}: not attested in PRISMRAG_RELEASE_ATTESTATIONS" }
+}
+
+if ($r5Missing) {
+    Write-Host 'R5 exit criteria not yet shown:'
+    $r5Missing | ForEach-Object { Write-Host "  $_"; $failures.Add("R5 $_") }
+}
+else {
+    Write-Host "Each of the $($r5.Count) R5 exit criteria is shown."
 }
 
 if ($failures.Count -gt 0) {

@@ -241,8 +241,8 @@ public sealed class OptionsCatalogue
         }
     }
 
-    // Every PrismRag assembly beside the tests: the hosts', their modules' and their plugins'.
-    private static IEnumerable<Assembly> LoadAssemblies() =>
+    /// <summary>Every PrismRag assembly beside the tests: the hosts', their modules' and their plugins'.</summary>
+    internal static IEnumerable<Assembly> LoadAssemblies() =>
         Directory.EnumerateFiles(AppContext.BaseDirectory, "PrismRag.*.dll")
             .Where(path => !Path.GetFileName(path).StartsWith("PrismRag.Deployment.Tests", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)

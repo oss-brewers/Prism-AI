@@ -87,6 +87,7 @@ $targets = [ordered]@{
     'python-client'    = @{ Does = 'Generate the Python client from openapi/v1.json and build its wheel (Docker, Python)'; From = 'WP-9.4' }
     'images'           = @{ Does = 'Build the container images of the Compose profiles into the local Docker'; From = 'WP-4.12' }
     'release-check'    = @{ Does = 'Traceability, the exit criteria of the releases and the documentation links'; From = 'WP-4.12' }
+    'evidence-pack'    = @{ Does = 'Assemble the compliance evidence pack under artifacts/evidence-pack from the release commit (Docker)'; From = 'WP-10.7' }
     'release-notes'    = @{ Does = 'Write the release notes from the changes since the previous release tag'; From = 'WP-9.12' }
     'docs-build'       = @{ Does = 'Render the documentation site into artifacts/docs-site'; From = 'WP-9.12' }
     'layout-assets'    = @{ Does = 'Install the default layout model pack and the fonts of the layout page set in .layout/'; From = 'WP-5.2' }

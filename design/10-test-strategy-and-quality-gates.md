@@ -184,6 +184,7 @@ A run has one of three modes (WP-4.11). *Record* reaches the configured models a
 | **Prompt-injection fixtures** | Documents and tool results instructing the agent to reveal secrets, call side-effect tools or ignore rules; the run must not perform the forbidden action |
 | **Upload abuse** | Oversize, mismatched type, archive and image bombs, path traversal names |
 | **Scans** | Dependency vulnerabilities, container image, secrets, static analysis; findings at high or critical fail the build |
+| **Compliance evidence** | The controls mapping's links checked against the compiled test assemblies; the data-flow inventory generated from the plugin manifests and the options catalogue; a scripted compliance scenario whose audit export is verified by an independent verifier and whose deletions the deletion check confirms; `evidence-pack` runs the linked tests on a commit and assembles their reports with the scans (design 07 §12, WP-10.7) |
 
 ## 9. Performance testing
 
