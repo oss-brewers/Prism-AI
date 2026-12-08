@@ -206,10 +206,20 @@ internal sealed class FrameworkPasswordHasher : Application.IPasswordHasher
 /// revoked: the cookie carries only a random key, and the table only the key's hash. A session slides with use up
 /// to its absolute end; a revoked or expired session is not found. Database work runs in a scope of its own.
 /// </summary>
+/// <remarks>
+/// The requests of one browser session run at once, and each may renew the session, renew its ticket or end it. A save
+/// that meets the row another request has just saved (its row version changed) reads the session again and decides on
+/// what it holds now: a renewal that another request made already is not made again, nor is it an error, and a ticket's
+/// renewal or a sign-out is applied to the session as it now is (found by WP-10.4, whose concurrent requests of one
+/// session failed with a server error).
+/// </remarks>
 internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOptions options, TimeProvider timeProvider) : ITicketStore
 {
     // A used session is written back at most this often, not on every request.
     private static readonly TimeSpan _touchInterval = TimeSpan.FromMinutes(1);
+
+    // How many times a change that met another request's save is tried again on the session as it now is.
+    private const int SaveAttempts = 5;
 
     public Task<string> StoreAsync(AuthenticationTicket ticket) => StoreAsync(ticket, CancellationToken.None);
 
@@ -231,13 +241,19 @@ internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOp
     public async Task RenewAsync(string key, AuthenticationTicket ticket, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ticket);
+        var serialized = TicketSerializer.Default.Serialize(ticket);
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         var session = await context.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == Tokens.Hash(key), cancellationToken).ConfigureAwait(false);
-        if (session is not null && session.IsValid(timeProvider.GetUtcNow()))
+        for (var attempt = 1; session is not null && session.IsValid(timeProvider.GetUtcNow()); attempt++)
         {
-            session.Ticket = TicketSerializer.Default.Serialize(ticket);
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            session.Ticket = serialized;
+            if (await TrySaveAsync(context, attempt, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            session = await ReloadAsync(context, session, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -249,18 +265,20 @@ internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOp
         var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         var session = await context.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == Tokens.Hash(key), cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow();
-        if (session is null || !session.IsValid(now))
-        {
-            return null;
-        }
-
-        if (now - session.LastSeenAt >= _touchInterval)
+        for (var attempt = 1; session is not null && session.IsValid(now) && now - session.LastSeenAt >= _touchInterval; attempt++)
         {
             session.Touch(now, options.SessionSlidingExpiration);
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (await TrySaveAsync(context, attempt, cancellationToken).ConfigureAwait(false))
+            {
+                break;
+            }
+
+            // Another request saved the session first. When it renewed it, there is nothing left to do; when it ended
+            // it, the session is not found.
+            session = await ReloadAsync(context, session, cancellationToken).ConfigureAwait(false);
         }
 
-        return TicketSerializer.Default.Deserialize(session.Ticket);
+        return session is null || !session.IsValid(now) ? null : TicketSerializer.Default.Deserialize(session.Ticket);
     }
 
     public Task RemoveAsync(string key) => RemoveAsync(key, CancellationToken.None);
@@ -270,11 +288,38 @@ internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOp
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         var session = await context.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == Tokens.Hash(key), cancellationToken).ConfigureAwait(false);
-        if (session is not null)
+        for (var attempt = 1; session is not null && session.RevokedAt is null; attempt++)
         {
             session.Revoke(timeProvider.GetUtcNow());
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (await TrySaveAsync(context, attempt, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            session = await ReloadAsync(context, session, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // Saves; false when another request saved the session since it was read, while attempts remain.
+    private static async Task<bool> TrySaveAsync(IdentityDbContext context, int attempt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException) when (attempt < SaveAttempts)
+        {
+            return false;
+        }
+    }
+
+    // The session as it now is; null when it was deleted meanwhile.
+    private static async Task<UserSession?> ReloadAsync(IdentityDbContext context, UserSession session, CancellationToken cancellationToken)
+    {
+        var entry = context.Entry(session);
+        await entry.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        return entry.State == EntityState.Detached ? null : session;
     }
 }
 

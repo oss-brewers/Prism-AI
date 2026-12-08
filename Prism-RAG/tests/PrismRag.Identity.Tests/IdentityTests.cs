@@ -532,6 +532,76 @@ public sealed class SessionServiceTests(PostgresFixture server)
         await store.RenewAsync("unknown-key", ticket, TestContext.Current.CancellationToken);
     }
 
+    // WP-10.4 found concurrent requests of one session failing with a 500: both read the session, both renewed its
+    // sliding end, and the second save met the row version the first had changed. The gate holds one request's save
+    // until the other's is done, which is that interleaving every time.
+    [Fact]
+    public async Task Session__renewed_by_two_requests_at_once__answers_both_and_is_renewed_once()
+    {
+        var gate = new SaveGate();
+        await using var identity = await HarnessWithUserAsync(gate: gate);
+        var store = identity.Services.GetRequiredService<SessionStore>();
+        var key = await store.StoreAsync(await TicketAsync(identity), TestContext.Current.CancellationToken);
+        identity.Time.Advance(TimeSpan.FromHours(1));
+        var savedBefore = gate.Saved;
+
+        var hold = gate.HoldNext();
+        var first = store.RetrieveAsync(key, TestContext.Current.CancellationToken);
+        await hold.Reached;
+        var second = await store.RetrieveAsync(key, TestContext.Current.CancellationToken);
+        hold.Release();
+        var firstTicket = await first;
+
+        firstTicket.Should().NotBeNull("the other request renewed the session; losing that race is not an error");
+        second.Should().NotBeNull();
+        (gate.Saved - savedBefore).Should().Be(1, "one request renews the session, the other finds it renewed");
+        (await identity.CountAsync("SELECT count(*) FROM user_sessions WHERE expires_at = timestamptz '2026-11-26 18:00:00+00'")).Should().Be(1, "the end slid eight hours from the renewal");
+    }
+
+    [Fact]
+    public async Task Session__revoked_while_a_request_renews_it__stays_revoked()
+    {
+        var gate = new SaveGate();
+        await using var identity = await HarnessWithUserAsync(gate: gate);
+        var store = identity.Services.GetRequiredService<SessionStore>();
+        var key = await store.StoreAsync(await TicketAsync(identity), TestContext.Current.CancellationToken);
+        identity.Time.Advance(TimeSpan.FromHours(1));
+
+        var hold = gate.HoldNext();
+        var signOut = store.RemoveAsync(key, TestContext.Current.CancellationToken);
+        await hold.Reached;
+        var used = await store.RetrieveAsync(key, TestContext.Current.CancellationToken);
+        hold.Release();
+        await signOut;
+
+        used.Should().NotBeNull("the request came before the sign-out was saved");
+        (await store.RetrieveAsync(key, TestContext.Current.CancellationToken)).Should().BeNull("a sign-out that met a renewal is not lost");
+        (await identity.CountAsync("SELECT count(*) FROM user_sessions WHERE revoked_at IS NOT NULL")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Session__renewed_by_a_request_while_another_renews_its_ticket__keeps_the_new_ticket()
+    {
+        var gate = new SaveGate();
+        await using var identity = await HarnessWithUserAsync(gate: gate);
+        var store = identity.Services.GetRequiredService<SessionStore>();
+        var key = await store.StoreAsync(await TicketAsync(identity), TestContext.Current.CancellationToken);
+        identity.Time.Advance(TimeSpan.FromHours(5));
+        var renewed = await TicketAsync(identity);
+        renewed.Properties.Items["renewal"] = "second";
+
+        var hold = gate.HoldNext();
+        var renewal = store.RenewAsync(key, renewed, TestContext.Current.CancellationToken);
+        await hold.Reached;
+        var used = await store.RetrieveAsync(key, TestContext.Current.CancellationToken);
+        hold.Release();
+        await renewal;
+
+        used.Should().NotBeNull();
+        var ticket = await store.RetrieveAsync(key, TestContext.Current.CancellationToken);
+        ticket!.Properties.Items.Should().ContainKey("renewal").WhoseValue.Should().Be("second", "the cookie handler's renewed ticket is kept though a request touched the session meanwhile");
+    }
+
     private static async Task<AuthenticationTicket> TicketAsync(IdentityHarness identity)
     {
         var user = await identity.WithContextAsync(context => context.Users.Select(candidate => candidate.Id).SingleAsync(TestContext.Current.CancellationToken));
@@ -540,9 +610,11 @@ public sealed class SessionServiceTests(PostgresFixture server)
     }
 
     // The address is confirmed unless asked not to, since an installation that sends email signs in confirmed addresses only.
-    private async Task<IdentityHarness> HarnessWithUserAsync(bool confirmed = true)
+    private async Task<IdentityHarness> HarnessWithUserAsync(bool confirmed = true, SaveGate? gate = null)
     {
-        var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        var identity = gate is null
+            ? await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"))
+            : await IdentityHarness.ForDatabaseAsync(await IdentityHarness.MigratedDatabaseAsync(server), services => services.AddSingleton<PrismRag.Infrastructure.Persistence.IModuleInterceptor<IdentityDbContext>>(gate), ("PrismRag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
         if (confirmed)
         {

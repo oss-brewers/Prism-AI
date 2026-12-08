@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -194,5 +195,61 @@ internal sealed class IdentityHarness : IAsyncDisposable
         // Each test has a database of its own: its idle connections would otherwise stay open until the server has no more.
         using var connection = new NpgsqlConnection(Database);
         NpgsqlConnection.ClearPool(connection);
+    }
+}
+
+/// <summary>
+/// Holds the next save of the identity context at its start until the test lets it go, so that a test can make
+/// another request write the same row in between: the interleaving of two requests on one session, made
+/// deterministic. Counts the saves that wrote something.
+/// </summary>
+internal sealed class SaveGate : SaveChangesInterceptor, IModuleInterceptor<IdentityDbContext>
+{
+    private Hold? _next;
+    private int _saved;
+
+    public int Saved => Volatile.Read(ref _saved);
+
+    /// <summary>Holds the next save; <see cref="Hold.Reached"/> completes when it waits, and it goes on at <see cref="Hold.Release"/>.</summary>
+    public Hold HoldNext()
+    {
+        var hold = new Hold();
+        Interlocked.Exchange(ref _next, hold).Should().BeNull("one save is held at a time");
+        return hold;
+    }
+
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Exchange(ref _next, null) is { } hold)
+        {
+            hold.Arrive();
+            await hold.Released.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+    {
+        if (result > 0)
+        {
+            Interlocked.Increment(ref _saved);
+        }
+
+        return ValueTask.FromResult(result);
+    }
+
+    public sealed class Hold
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Reached => _reached.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        internal Task Released => _released.Task;
+
+        public void Release() => _released.TrySetResult();
+
+        internal void Arrive() => _reached.TrySetResult();
     }
 }

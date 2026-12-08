@@ -113,25 +113,11 @@ public sealed class ScaleTenancyScenario
 
         // Workspaces through the API, as their owners make them.
         var stamp = TimeProvider.System.GetUtcNow().ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-        // A request that fails with a server error is made again, at most twice, and counted: concurrent requests on one
-        // session can meet the session's sliding renewal (WP-10.4's record, Open).
+        // Eight requests of the one session at once: a server error fails the run (the session's renewal no longer meets
+        // itself, WP-1.7's record).
         var made = new ConcurrentDictionary<int, string>();
-        var retried = 0;
-        async Task MakeAsync(int index, CancellationToken token)
-        {
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    made[index] = (await session.AdministerAsync(HttpMethod.Post, "api/v1/workspaces", null, new { name = string.Create(CultureInfo.InvariantCulture, $"scale {stamp} {index:D5}") }, token)).GetProperty("id").GetString()!;
-                    return;
-                }
-                catch (HttpRequestException failure) when (failure.StatusCode == HttpStatusCode.InternalServerError && attempt < 3)
-                {
-                    Interlocked.Increment(ref retried);
-                }
-            }
-        }
+        async Task MakeAsync(int index, CancellationToken token) =>
+            made[index] = (await session.AdministerAsync(HttpMethod.Post, "api/v1/workspaces", null, new { name = string.Create(CultureInfo.InvariantCulture, $"scale {stamp} {index:D5}") }, token)).GetProperty("id").GetString()!;
 
         var before = await PostgresObjects.CountAsync(database, cancellation);
         await MakeAsync(0, cancellation);
@@ -154,7 +140,6 @@ public sealed class ScaleTenancyScenario
         report.Note("workspaces", made.Count);
         report.Note("workspaces.madeSeconds", Math.Round(making.Elapsed.TotalSeconds, 1));
         report.Note("workspaces.madePerSecond", Math.Round((made.Count - 1) / making.Elapsed.TotalSeconds, 1));
-        report.Note("workspaces.retriedAfterServerError", retried);
         report.Note("objects.before", Describe(before));
         report.Note("objects.oneWorkspace", Describe(one));
         report.Note("objects.allWorkspaces", Describe(all));

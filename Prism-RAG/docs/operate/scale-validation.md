@@ -123,7 +123,7 @@ Every search that answered returned the chunk its question was drawn from among 
 | Qdrant | as above | 1 collection, 1 shard, 22 payload indexes: unchanged | 200 pairs as above: nothing of another workspace | — | pass |
 | The platform (API host, PostgreSQL) | 10,000 made through the API in 264 s (37.9 a second) | 202 tables, 424 indexes, 12 other relations, 71 policies, 17 roles, 4 schemas, 288 functions: unchanged | 100 pairs, each with its own key and dataset: 300 requests for the other's dataset all refused (404 or 403), 100 lists without the other's | 40,036 jobs of 10,000 workspaces, 8 workers: when the first had finished its 4 jobs, the smallest had 3 of 30,002 done: 2.0 × 1/(2N); leases p50 190 ms, p95 620 ms | pass |
 
-A first run of the platform test met a server error when eight requests of one session made workspaces at once (the session's renewal; see WP-10.4's record), which the test now makes again, counted: the run above needed none.
+A first run of the platform test met a server error when eight requests of one session made workspaces at once: two requests renewing the session's sliding end at once met each other's save. The session store now takes a renewal another request made as done (WP-1.7's record, *Found later*), and the test makes each workspace once, a server error failing the run.
 
 ### `ScaleIngestionScenario` — 1.5 documents a second for 10 minutes, embedding 2 s a request
 
