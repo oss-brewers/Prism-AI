@@ -13,6 +13,7 @@ using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Localization;
+using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Infrastructure.Tenancy;
@@ -49,6 +50,9 @@ internal static partial class ApiHost
         builder.Services.AddPrismRagTelemetry(builder.Configuration);
         builder.AddServiceDefaults();
         builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Api, catalog);
+
+        // A request ends with 503 at once while the database does not answer, not after each command's timeout (D-R1-03).
+        builder.Services.AddPrismRagDatabaseAvailability();
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
         builder.Services.AddPlatformModule();
         builder.Services.AddModelsModule(builder.Configuration);
@@ -132,6 +136,10 @@ internal static partial class ApiHost
         // The same handler in every environment: an unhandled exception is a problem document, never a stack trace.
         app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
         app.UseStatusCodePages();
+
+        // Before authentication, which reads the database: a request that needs a database that does not answer ends with
+        // 503 database.unavailable within seconds (D-R1-03, NFR-AVAIL-008).
+        app.UsePrismRagDatabaseAvailability();
 
         // A deprecated operation says so in every answer, an error included (NFR-COMP-001).
         app.UseDeprecationHeaders();

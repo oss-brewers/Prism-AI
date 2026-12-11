@@ -225,7 +225,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-AVAIL-004, 007 | 9.9, 9.12 | `UpgradeTests`, `RestoreDrillTests`, `RollingUpgradeUnderLoadTests` (004), `JourneyJ7Tests` |
 | NFR-AVAIL-005 | 0.10, 1.4, 3.6, 9.9 | `GracefulShutdownTests`, `JobWorkerTests` and `WorkerKillTests` (a job that fails from the stop is given back), `RunHandOverTests` (a stopping replica hands its runs over), `PlatformChaosTests` (a worker stopped) |
 | NFR-AVAIL-006, 009 | 2.8, 1.4, 9.2, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, `DeadLetterTests` (with a payload that is not a job envelope), `DeadLetterSummaryTests`, `PlatformChaosTests` |
-| NFR-AVAIL-008 | 0.10, 9.9 | `SkeletonTests`, `RelationalReadinessTests` (a database that does not answer makes the host not ready within two seconds), `PlatformChaosTests` (the database paused) |
+| NFR-AVAIL-008 | 0.10, 9.9 | `SkeletonTests`, `RelationalReadinessTests` (a database that does not answer makes the host not ready within two seconds), `DatabaseUnavailableTests` (a request while it does not answer ends with 503 within seconds), `DatabaseAvailabilityTests`, `PlatformChaosTests` (the database paused) |
 | NFR-SEC-001 | 1.2, 1.10, 9.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests` (sessions and keys), `SurfaceIsolationTests` (MCP tools, compatible APIs, public paths), `ScopeEnforcementTests`, `JourneyJ8Tests` |
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
 | NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `IsolationSuiteTests`, `EndpointSecurityTests`, `SkeletonHostTests` |

@@ -159,7 +159,7 @@ public sealed class PersistenceRegistrationTests
         using var provider = services.BuildServiceProvider();
 
         added.Should().BeTrue();
-        provider.GetRequiredService<PersistenceOptions>().ConnectionString.Should().Be("Host=localhost;Database=x");
+        provider.GetRequiredService<PersistenceOptions>().ConnectionString.Should().Be("Host=localhost;Database=x;Timeout=5", "a host waits seconds for a connection that is not answered (D-R1-03)");
         provider.GetRequiredService<IRelationalDialect>().Should().BeSameAs(PostgresDialect.Instance);
         provider.GetRequiredService<ICurrentActor>().Id.Should().Be(SystemActor.Identifier);
         provider.GetServices<IHostedService>().Should().ContainSingle(service => service is SchemaVersionGuard);

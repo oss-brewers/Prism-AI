@@ -119,8 +119,32 @@ public sealed class WorkspaceStampInterceptor : SaveChangesInterceptor
 /// settings are the user variables the workspace guard triggers compare written rows with (<see cref="MySqlDialect"/>).
 /// </summary>
 /// <param name="options">Which role to take; none when <see cref="PersistenceOptions.ApplicationRole"/> is empty.</param>
-public sealed class RlsConnectionInterceptor(PersistenceOptions options) : DbConnectionInterceptor
+/// <param name="availability">
+/// Whether the database answers: while it is known not to, an open fails at once (<see cref="DatabaseUnavailableException"/>)
+/// instead of waiting for the session statement's timeout (D-R1-03).
+/// </param>
+public sealed class RlsConnectionInterceptor(PersistenceOptions options, DatabaseAvailability? availability = null) : DbConnectionInterceptor
 {
+    /// <summary>
+    /// How long the session statement, a <c>set_config</c> the database answers at once, may take. A server that accepts the
+    /// connection and does not answer, as a paused one does, fails the open within it rather than the driver's 30 seconds.
+    /// </summary>
+    public const int SessionStatementTimeoutSeconds = 5;
+
+    /// <inheritdoc />
+    public override InterceptionResult ConnectionOpening(DbConnection connection, ConnectionEventData eventData, InterceptionResult result)
+    {
+        availability?.ThrowIfUnavailable();
+        return result;
+    }
+
+    /// <inheritdoc />
+    public override ValueTask<InterceptionResult> ConnectionOpeningAsync(DbConnection connection, ConnectionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    {
+        availability?.ThrowIfUnavailable();
+        return ValueTask.FromResult(result);
+    }
+
     /// <inheritdoc />
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -143,6 +167,7 @@ public sealed class RlsConnectionInterceptor(PersistenceOptions options) : DbCon
     private DbCommand SessionCommand(DbConnection connection)
     {
         var command = connection.CreateCommand();
+        command.CommandTimeout = SessionStatementTimeoutSeconds;
         command.CommandText = RelationalDialects.For(options.Provider).SessionScope(options.ApplicationRole, "workspace", "scope");
         AddParameter(command, "workspace", WorkspaceScope.CurrentWorkspace?.Value.ToString() ?? string.Empty);
         AddParameter(command, "scope", WorkspaceScope.IsSystem ? PostgresDialect.SystemScopeValue : string.Empty);

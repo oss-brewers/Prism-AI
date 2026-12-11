@@ -75,12 +75,15 @@ public static class PersistenceServiceCollectionExtensions
                 + "Set it to Postgres, or leave it unset.");
         }
 
-        services.TryAddSingleton(new PersistenceOptions { ConnectionString = connectionString, Provider = provider });
+        // A host waits a few seconds, not the driver's 15, for a connection to a server that accepts and does not answer.
+        var hostConnectionString = checkSchemaVersion && provider == RelationalProvider.Postgres ? WithConnectTimeout(connectionString) : connectionString;
+        services.TryAddSingleton(new PersistenceOptions { ConnectionString = hostConnectionString, Provider = provider });
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICurrentActor, SystemActor>();
         services.TryAddSingleton(RelationalDialects.For(provider));
         services.TryAddSingleton<AuditingInterceptor>();
         services.TryAddSingleton<WorkspaceStampInterceptor>();
+        services.TryAddSingleton<DatabaseAvailability>();
         services.TryAddSingleton<RlsConnectionInterceptor>();
         services.TryAddSingleton<OutboxInterceptor>();
         services.TryAddSingleton<IJobScheduler, JobScheduler>();
@@ -173,6 +176,28 @@ public static class PersistenceServiceCollectionExtensions
                 npgsql.MigrationsAssembly(migrationsAssembly);
             }
         });
+    }
+
+    /// <summary>
+    /// How long a host waits to open a connection to PostgreSQL when its connection string does not say: a server that
+    /// accepts the connection and does not answer, as a paused one does, fails the open within it (D-R1-03).
+    /// </summary>
+    public const int HostConnectTimeoutSeconds = 5;
+
+    // The name Npgsql reads the connect timeout under; a connection string is read without regard to case.
+    private static readonly string[] _connectTimeoutKeys = ["Timeout"];
+
+    /// <summary>The connection string with <c>Timeout</c> set to <see cref="HostConnectTimeoutSeconds"/>, unless it sets one itself.</summary>
+    public static string WithConnectTimeout(string connectionString)
+    {
+        var parts = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = connectionString };
+        if (_connectTimeoutKeys.Any(parts.ContainsKey))
+        {
+            return connectionString;
+        }
+
+        // Appended, so that the rest of the string stays as it was given.
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{connectionString.TrimEnd().TrimEnd(';')};Timeout={HostConnectTimeoutSeconds}");
     }
 
     /// <summary>The history table of a context type: its module's, or the one of the context's own name.</summary>
