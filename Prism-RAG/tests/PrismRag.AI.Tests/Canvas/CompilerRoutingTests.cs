@@ -151,23 +151,51 @@ public sealed class CompilerProperties
             Gen.Int[0, 1000].Array[count],
             (parents, ports, extra) => (count, parents, ports, extra)));
 
+    // A node runs once for each activation that reaches it, and an activation's step is one more than its sender's, so a
+    // node reached by several paths runs once per path and the step limit bounds the length of a path, not the number of
+    // nodes a run executes. The property therefore expects one start per path of the graph, every step within the limit,
+    // and no failure; a graph is kept to 2,000 paths so that a run stays short. Seed cIovQH0D9eE9 is a 40-node graph with 588 paths, which an earlier version of this property, that
+    // bounded the starts by the step limit, failed on (D-R1-05): it is kept as a case of its own.
     [Fact]
-    public void Random_valid_graphs__compile__and_terminate_under_lockstep_within_the_step_limit()
+    public void Random_valid_graphs__compile__and_run_each_node_once_per_path_within_the_step_limit() =>
+        _graphs.Where(graph => Paths(graph).Sum() <= 2_000).Sample(RunsOncePerPath, iter: 60);
+
+    [Fact]
+    public void Graph_of_seed_cIovQH0D9eE9__runs_its_588_paths__without_a_failure() =>
+        _graphs.Sample(graph => graph.Nodes == 40 && Paths(graph).Sum() == 588 && RunsOncePerPath(graph), iter: 1, seed: "cIovQH0D9eE9");
+
+    private static bool RunsOncePerPath((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph)
     {
-        _graphs.Sample(
-            graph =>
-            {
-                var log = new StubLog();
-                var document = Build(graph);
-                var compiled = new CanvasCompiler(Stubs.Catalog(log)).Compile(document, WorkspaceId.New(), new EmptyServices());
-                var events = Stubs.RunAsync(compiled).GetAwaiter().GetResult();
-                var started = events.OfType<NodeStartedEvent>().ToList();
-                return events.OfType<NodeFailedEvent>().Any() is false
-                    && started.Count <= RunLimits.DefaultMaximumSteps
-                    && started.All(node => document.Nodes.Any(candidate => candidate.Id == node.NodeId))
-                    && started[0].NodeId == "begin";
-            },
-            iter: 60);
+        var log = new StubLog();
+        var document = Build(graph);
+        var compiled = new CanvasCompiler(Stubs.Catalog(log)).Compile(document, WorkspaceId.New(), new EmptyServices());
+        var events = Stubs.RunAsync(compiled).GetAwaiter().GetResult();
+        var started = events.OfType<NodeStartedEvent>().ToList();
+        var paths = Paths(graph);
+        var runs = started.GroupBy(node => node.NodeId).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        return !events.OfType<NodeFailedEvent>().Any()
+            && started.Count > 0 && started[0].NodeId == "begin"
+            && started.All(node => node.Step <= RunLimits.DefaultMaximumSteps && node.Step <= graph.Nodes + 1)
+            && Enumerable.Range(0, graph.Nodes + 1).All(index => runs.GetValueOrDefault(index == 0 ? "begin" : $"n{index}") == paths[index]);
+    }
+
+    // The paths from Begin to each node, Begin's own included: an edge is followed when its source continues on its port
+    // (the default for a message node, the configured one for a switch).
+    private static long[] Paths((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph)
+    {
+        var ports = new[] { "yes", "no" };
+        var paths = new long[graph.Nodes + 1];
+        paths[0] = 1;
+        long Along(int from) =>
+            from == 0 || graph.Ports[from - 1] == 0 || PortOf(graph, from, ports) == ports[graph.Ports[from - 1] - 1] ? paths[from] : 0;
+        for (var index = 1; index <= graph.Nodes; index++)
+        {
+            var parent = graph.Parents[index - 1] % index;
+            var extra = graph.Extra[index - 1] % index;
+            paths[index] = Along(parent) + (extra != parent ? Along(extra) : 0);
+        }
+
+        return paths;
     }
 
     private static CanvasDocument Build((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph)
