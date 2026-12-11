@@ -111,6 +111,34 @@ public sealed partial class ComposeFilesTests
 
     [Theory]
     [MemberData(nameof(Configurations))]
+    public async Task Every_Prism_RAG_host__is_given_the_key_encryption_key__which_both_key_rings_need(string name)
+    {
+        // Production refuses to start a host whose key rings (the secret store's and the hosts' own, D-R1-01) would be stored
+        // unencrypted, so every API and worker container reads the key's file.
+        SkipWithoutDocker();
+        var resolved = await Compose.ResolvedAsync(ComposeConfiguration.Named(name));
+
+        var hosts = PrismRagServices(resolved)
+            .Where(service => !IsOneOff(service.Value) && service.Value.GetProperty("image").GetString() is { } image && (image.Contains("/api:", StringComparison.Ordinal) || image.Contains("/worker:", StringComparison.Ordinal)))
+            .ToArray();
+        var without = hosts
+            .Where(service => !Environment(service.Value).Contains(("PrismRag__Security__KeyEncryptionKeyFile", "/run/secrets/key_encryption_key"))
+                || !service.Value.TryGetProperty("secrets", out var secrets)
+                || !secrets.EnumerateArray().Any(secret => (secret.ValueKind == JsonValueKind.String ? secret.GetString() : secret.GetProperty("source").GetString()) == "key_encryption_key"))
+            .Select(service => service.Name)
+            .ToArray();
+
+        // The dev profile runs only the dependencies; the hosts run from the IDE.
+        if (ComposeConfiguration.Named(name).Folder != "dev")
+        {
+            hosts.Should().NotBeEmpty("the profile runs the API");
+        }
+
+        without.Should().BeEmpty("every API and worker container is given the key-encryption key's file");
+    }
+
+    [Theory]
+    [MemberData(nameof(Configurations))]
     public async Task Every_long_running_service__has_a_health_check(string name)
     {
         SkipWithoutDocker();

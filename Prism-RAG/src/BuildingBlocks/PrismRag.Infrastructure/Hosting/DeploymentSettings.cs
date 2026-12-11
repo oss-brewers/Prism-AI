@@ -8,8 +8,8 @@ namespace PrismRag.Infrastructure.Hosting;
 /// The settings of a deployment (implementation document 13, section 6), turned into the settings the hosts read. A
 /// container gets its secrets as files and its database as parts, so: <c>PrismRag:Database</c> (<c>Host</c>, <c>Port</c>,
 /// <c>Name</c>, <c>OwnerUser</c>, <c>PasswordFile</c> or <c>Password</c>, and <c>Provider</c>) becomes the connection string
-/// <c>ConnectionStrings:prismrag</c>, for PostgreSQL or, with <c>Provider</c> <c>MySql</c>, MySQL; <c>PrismRag:Security:KeyEncryptionKeyFile</c> becomes the secret store's
-/// key-encryption key; <c>PrismRag:Security:BootstrapTokenFile</c> becomes the bootstrap code; <c>PrismRag:PublicUrl</c>
+/// <c>ConnectionStrings:prismrag</c>, for PostgreSQL or, with <c>Provider</c> <c>MySql</c>, MySQL; <c>PrismRag:Security:KeyEncryptionKeyFile</c> becomes the key-encryption key of the secret store's
+/// key ring and of the hosts' own (<c>PrismRag:Identity:DataProtection</c>); <c>PrismRag:Security:BootstrapTokenFile</c> becomes the bootstrap code; <c>PrismRag:PublicUrl</c>
 /// becomes the base of the links in e-mails; <c>PrismRag:Telemetry:OtlpEndpoint</c> becomes the OTLP exporter's endpoint.
 /// A setting given directly wins over one derived here.
 /// </summary>
@@ -18,8 +18,11 @@ public static class DeploymentSettings
     /// <summary>The database as parts: <c>Host</c>, <c>Port</c>, <c>Name</c>, <c>OwnerUser</c>, <c>PasswordFile</c> or <c>Password</c>.</summary>
     public const string DatabaseSection = "PrismRag:Database";
 
-    /// <summary>The file of the secret store's key-encryption key: 32 bytes, base64-encoded.</summary>
+    /// <summary>The file of the key-encryption key of the secret store's key ring and of the hosts' own: 32 bytes, base64-encoded.</summary>
     public const string KeyEncryptionKeyFile = "PrismRag:Security:KeyEncryptionKeyFile";
+
+    /// <summary>The settings of the hosts' own Data Protection key ring, which the key-encryption key also protects.</summary>
+    public const string HostKeyRingSection = "PrismRag:Identity:DataProtection";
 
     /// <summary>The file of the bootstrap code, which creates the first administrator.</summary>
     public const string BootstrapTokenFile = "PrismRag:Security:BootstrapTokenFile";
@@ -92,10 +95,21 @@ public static class DeploymentSettings
             }
         }
 
-        if (Secret(configuration[KeyEncryptionKeyFile], KeyEncryptionKeyFile) is { } key && string.IsNullOrWhiteSpace(configuration["PrismRag:Plugins:SecretStore:Options:Key"]))
+        if (Secret(configuration[KeyEncryptionKeyFile], KeyEncryptionKeyFile) is { } key)
         {
-            derived["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key";
-            derived["PrismRag:Plugins:SecretStore:Options:Key"] = key;
+            if (string.IsNullOrWhiteSpace(configuration["PrismRag:Plugins:SecretStore:Options:Key"]))
+            {
+                derived["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key";
+                derived["PrismRag:Plugins:SecretStore:Options:Key"] = key;
+            }
+
+            // The hosts' own key ring (session cookies, anti-forgery, embed tokens) is encrypted with the same key, unless a
+            // deployment gives it a key or a certificate of its own.
+            if (string.IsNullOrWhiteSpace(configuration[HostKeyRingSection + ":Key"]) && string.IsNullOrWhiteSpace(configuration[HostKeyRingSection + ":KeyEncryption"]))
+            {
+                derived[HostKeyRingSection + ":KeyEncryption"] = "Key";
+                derived[HostKeyRingSection + ":Key"] = key;
+            }
         }
 
         if (Secret(configuration[BootstrapTokenFile], BootstrapTokenFile) is { } token && string.IsNullOrWhiteSpace(configuration["PrismRag:Identity:BootstrapCode"]))

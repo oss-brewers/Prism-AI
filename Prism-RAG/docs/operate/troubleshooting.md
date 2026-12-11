@@ -111,11 +111,19 @@ The plugin 'secrets.dataprotection' failed while registering: The secret store's
 | `The certificate of the CertificatePath setting has no private key, so it cannot decrypt the key ring.` | Export the certificate with its private key (PKCS #12) |
 | `The key ring was encrypted with another key-encryption key than the one configured.` | The key or certificate changed, or the database came from another installation. Restore the original key; without it, the stored secrets cannot be read |
 
+### A host refuses to start in production: the hosts' key ring
+
+```text
+The hosts' Data Protection key ring (session cookies, anti-forgery, embed tokens) would be stored unencrypted. Production needs a key-encryption key: set PrismRag:Identity:DataProtection:KeyEncryption to Key (with PrismRag:Identity:DataProtection:Key) or Certificate (with PrismRag:Identity:DataProtection:CertificatePath).
+```
+
+**Fix.** Give the host `PrismRag:Security:KeyEncryptionKeyFile`, as the Compose and Kubernetes assets do, or the settings the message names; every API and worker host needs the same key. The other messages are those of the secret store above, with the setting named in full (`The PrismRag:Identity:DataProtection:Key setting is not base64.`). Users signed out after a restore or a change of key: the hosts' key ring was encrypted with another key-encryption key, so the cookies it sealed cannot be read and a new key is made; users sign in again.
+
 ### The database schema does not match
 
 ```text
-The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.17.
-The database schema is at <found>; this host needs 1.17. Run the migrator (PrismRag.Migrator) of this release, then start this host.
+The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.18.
+The database schema is at <found>; this host needs 1.18. Run the migrator (PrismRag.Migrator) of this release, then start this host.
 The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.
 ```
 

@@ -84,6 +84,8 @@ data:
   PrismRag__Plugins__Sandbox__Provider: none
   PrismRag__Plugins__SecretStore__Provider: dataprotection
   PrismRag__Plugins__WorkflowHost__Provider: inprocess
+  # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens),
+  # which every API replica and worker shares; production refuses to start without it.
   PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
   PrismRag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
   PrismRag__Security__AllowPlainHttp: 'false'

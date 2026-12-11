@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-674 keys.
+679 keys.
 
 ## Environment variables
 
@@ -141,6 +141,11 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `PrismRag:Identity:BootstrapCode` | text | none | A fixed bootstrap code instead of a generated one, for automated installs. Generated when empty. |
+| `PrismRag:Identity:DataProtection:CertificatePassword` | text | none | The password of the certificate file, if it has one. |
+| `PrismRag:Identity:DataProtection:CertificatePath` | text | none | The certificate file (PKCS #12) for `Certificate`. |
+| `PrismRag:Identity:DataProtection:Key` | text | none | The key-encryption key for `Key`: 32 bytes, base64-encoded. Supplied from outside the database. |
+| `PrismRag:Identity:DataProtection:KeyEncryption` | one of `None`, `Key`, `Certificate` | `None` | What protects the key ring. Production refuses `None`. |
+| `PrismRag:Identity:DataProtection:KeyLifetime` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a key of the ring is used to protect before a new one takes over. Old keys stay to read what they protected. |
 | `PrismRag:Identity:EmailConfirmationLifetime` | a duration, `[d.]hh:mm:ss` | `1.00:00:00` | How long an email confirmation link stays valid. |
 | `PrismRag:Identity:ExternalProviders:*:AllowRegistration` | `true` or `false` | `true` | Create an account for a verified address that has none; when false, the provider only signs existing accounts in. |
 | `PrismRag:Identity:ExternalProviders:*:ApiUrl` | text | none | The address of GitHub's API (`https://api.github.com` by default). |
@@ -1000,7 +1005,7 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Security:Headers:HstsIncludeSubDomains` | `true` or `false` | `true` | Whether the HTTPS rule covers the host's subdomains too (`includeSubDomains`). |
 | `PrismRag:Security:Headers:HstsMaxAgeDays` | a whole number | `365` | How long a browser keeps to HTTPS for the host after a response over HTTPS, in days (`Strict-Transport-Security`, NFR-SEC-006). Sent outside development only; 0 sends no such header, for a deployment whose proxy sends its own. |
 | `PrismRag:Security:Headers:HstsPreload` | `true` or `false` | `false` | Whether the header asks to be preloaded into browsers (`preload`); only for a domain submitted to the preload list. |
-| `PrismRag:Security:KeyEncryptionKeyFile` | text | — | The file of the secret store's key-encryption key: 32 bytes, base64-encoded. |
+| `PrismRag:Security:KeyEncryptionKeyFile` | text | — | The file of the key-encryption key of the secret store's key ring and of the hosts' own: 32 bytes, base64-encoded. |
 
 ## `PrismRag:Telemetry`
 

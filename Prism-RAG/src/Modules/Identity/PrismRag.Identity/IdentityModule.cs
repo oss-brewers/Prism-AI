@@ -69,8 +69,12 @@ public static class IdentityModule
         services.AddHostedService(provider => provider.GetRequiredService<MembershipChangeListener>());
         services.AddIntegrationEventHandler<UserRegistered, PersonalWorkspaceProvisioner, IdentityDbContext>(PersonalWorkspaceProvisioner.Consumer);
 
+        // The hosts' own Data Protection, for the session cookie, anti-forgery, embed tokens, external sign-in and second
+        // factors: its key ring is in the database, encrypted with a key-encryption key from outside it, so a restart signs
+        // nobody out and every replica reads what another issued (design document 07, section 4).
+        services.AddHostDataProtection(configuration, environment, options.DataProtection);
+
         // External sign-in (FR-ID-003), and the deletion of accounts and workspaces (FR-ID-042; design document 02, section 11).
-        services.AddDataProtection();
         services.AddHttpClient(ExternalLoginService.ClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<ExternalLoginService>();
         services.TryAddSingleton<WorkspaceRowEraser>();

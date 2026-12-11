@@ -68,7 +68,7 @@ public static class RelationalSchema
     /// The version of the relational schema this build expects. A release that adds a migration raises it: the
     /// minor number for a migration that only adds, the major number for one that removes or changes.
     /// </summary>
-    public static SchemaVersion Current { get; } = new(1, 17);
+    public static SchemaVersion Current { get; } = new(1, 18);
 }
 
 /// <summary>A row of <c>schema_info</c>: the version of one part of the schema and when it was applied.</summary>

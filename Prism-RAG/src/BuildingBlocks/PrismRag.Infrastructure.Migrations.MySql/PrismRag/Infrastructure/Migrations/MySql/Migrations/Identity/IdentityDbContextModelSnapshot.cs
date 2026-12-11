@@ -922,6 +922,41 @@ namespace PrismRag.Infrastructure.Migrations.MySql.Migrations.Identity
                     b.ToTable("workspaces", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Identity.Infrastructure.HostDataProtectionKey", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FriendlyName")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("friendly_name")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("row_version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_host_data_protection_keys");
+
+                    b.ToTable("host_data_protection_keys", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Infrastructure.Messaging.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

@@ -162,7 +162,7 @@ Every key below is read by code today. Defaults are the values in code; a key no
 | `PrismRag:ForwardedHeaders:KnownNetworks`, `:KnownProxies` | *(none)* | API | Behind a reverse proxy: the networks (CIDR, such as `172.31.250.0/24`) and addresses whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are read, for the client's address and scheme. Without either the headers are not read; the Standard profile's proxy overlay sets the first |
 | `PrismRag:Database:Host`, `:Port`, `:Name`, `:OwnerUser`, `:PasswordFile`, `:Password` | *(none)* | API, worker, migrator | The database in parts, the password from a mounted file, as the Compose files give it. When `ConnectionStrings:prismrag` is not set, it is made from these, and so are the connection strings of the PostgreSQL plugins |
 | `PrismRag:Database:Provider` | `Postgres` | API, worker, migrator | The relational database: `Postgres` or `MySql` (the relational tier 2, WP-10.3). With `MySql` the migrator migrates a MySQL 8.4 database, the parts above make a MySQL connection string, and the PostgreSQL plugins are not given it; the API host and the worker refuse to start. See [Database and migrations](database-and-migrations.md#mysql-the-relational-tier-2) |
-| `PrismRag:Security:KeyEncryptionKeyFile` | *(none)* | API, worker | The secret store's key-encryption key from a mounted file; it sets `KeyEncryption=Key` and `Key` of the secret store plugin |
+| `PrismRag:Security:KeyEncryptionKeyFile` | *(none)* | API, worker | The key-encryption key from a mounted file; it sets `KeyEncryption=Key` and `Key` of the secret store plugin and of the hosts' own key ring (`PrismRag:Identity:DataProtection`), unless each is given its own |
 | `PrismRag:Security:BootstrapTokenFile` | *(none)* | API | The one-time bootstrap code from a mounted file |
 | `PrismRag:Security:AllowPlainHttp` | `false` | API | Allows sign-in over plain HTTP outside Development, for a deployment reached on its own machine only; logs a warning |
 | `PrismRag:PublicUrl` | *(none)* | API | The external base URL, for links in e-mails |
@@ -294,6 +294,7 @@ The provider's redirect address to register is `{PublicBaseUrl}/api/v1/auth/exte
 | Credential routes (`/api/v1/auth/*` and the other protected groups) | Plain HTTP accepted | Plain HTTP refused with `auth.https_required` |
 | Session and anti-forgery cookies | `Secure` when the request is | Always `Secure` |
 | Secret store key ring | May be unencrypted (`KeyEncryption=None`) | `Production` refuses `None` |
+| The hosts' key ring (`PrismRag:Identity:DataProtection`) | May be unencrypted (`KeyEncryption=None`) | `Production` refuses `None` |
 | Plugin selection | `appsettings.Development.json` selects the development plugins | Nothing is selected: every required port must be configured |
 
 ## Reference: designed keys

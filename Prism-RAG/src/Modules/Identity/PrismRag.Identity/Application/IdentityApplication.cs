@@ -9,6 +9,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Localization;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Security;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -110,6 +111,13 @@ internal sealed class IdentityModuleOptions
 
     /// <summary>The external identity providers (FR-ID-003), by id: <c>PrismRag:Identity:ExternalProviders:{id}</c>.</summary>
     public Dictionary<string, ExternalProviderOptions> ExternalProviders { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The hosts' own Data Protection key ring (session cookies, anti-forgery, embed tokens, external sign-in, second
+    /// factors), kept in the database and encrypted with a key-encryption key from outside it. Production refuses
+    /// <c>KeyEncryption</c> <c>None</c>; the deployment setting <c>PrismRag:Security:KeyEncryptionKeyFile</c> sets <c>Key</c>.
+    /// </summary>
+    public KeyRingSettings DataProtection { get; } = new();
 }
 
 /// <summary>The outcome of checking a password against a hash.</summary>

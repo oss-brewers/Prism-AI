@@ -110,6 +110,7 @@ x-prismrag-env: &prismrag-env
   PrismRag__Plugins__Catalogue__sandbox.remote__Url: ${PRISMRAG_SANDBOX_ENDPOINT:-http://sandbox-executor:8080/}
   PrismRag__Plugins__SecretStore__Provider: dataprotection
   PrismRag__Plugins__WorkflowHost__Provider: inprocess
+  # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens).
   PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
   PrismRag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
   # Sign-in over plain HTTP, for a deployment reached on this machine only.

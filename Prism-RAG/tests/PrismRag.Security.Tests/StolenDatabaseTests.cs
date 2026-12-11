@@ -16,7 +16,7 @@ namespace PrismRag.Security.Tests;
 
 /// <summary>
 /// A stolen database yields no working credential (threat T2, NFR-SEC-004, NFR-SEC-005): the host runs with the Data
-/// Protection secret store and a key-encryption key, as production does; an API key, an embed token, a session, a
+/// Protection secret store and a key-encryption key for it and for the hosts' own key ring, as production does; an API key, an embed token, a session, a
 /// password and a model provider's key are made; then every row of every table is read as text, as a dump holds it, and
 /// none of them is found, in plain text, in hexadecimal or in base64. What is stored in their place does not work.
 /// </summary>
@@ -37,6 +37,10 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
             ["PrismRag:Plugins:SecretStore:Options:ConnectionString"] = SecurityHostOptions.DatabasePlaceholder,
             ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = nameof(KeyEncryption.Key),
             ["PrismRag:Plugins:SecretStore:Options:Key"] = _keyEncryptionKey,
+
+            // The hosts' own key ring, with the same key, as PrismRag:Security:KeyEncryptionKeyFile gives both in production.
+            ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Key",
+            ["PrismRag:Identity:DataProtection:Key"] = _keyEncryptionKey,
         },
     });
 
@@ -86,6 +90,23 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         var secrets = await _host.ScalarAsync<long>("SELECT count(*) FROM secrets");
 
         secrets.Should().BeGreaterThan(0);
+        ring.Should().NotBeEmpty().And.AllSatisfy(key =>
+        {
+            key.Should().Contain("<encryptedKey", "every key of the ring is encrypted with the key-encryption key");
+            key.Should().NotContain("<masterKey", "no key of the ring is stored in the clear");
+        });
+    }
+
+    [Fact]
+    public async Task The_hosts_key_ring__is_kept_encrypted_under_a_key_the_database_does_not_hold()
+    {
+        // The session cookie, the anti-forgery tokens and the embed tokens are sealed with the hosts' own Data Protection,
+        // whose key ring is in the database (D-R1-01): a dump must not hold what forges them.
+        var owner = await _host.SignUpAsync("cookies");
+        _ = await SessionCookieAsync(owner);
+
+        var ring = await RowsAsync("SELECT xml FROM host_data_protection_keys");
+
         ring.Should().NotBeEmpty().And.AllSatisfy(key =>
         {
             key.Should().Contain("<encryptedKey", "every key of the ring is encrypted with the key-encryption key");

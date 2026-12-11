@@ -217,7 +217,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PERF-020 | 0.8, 6.15 | Spike report; `CanvasPerformanceTests`; the render-count probe of `FlowCanvasTests` |
 | NFR-PERF-021 | 9.9, 9.12 | `WebInitialLoadTests` (the sign-in page over a 10 Mbit/s link emulated in Chromium: interactive within 5 s cold and 1.5 s warm) |
 | NFR-PERF-022 | 5.12 | `ViewerPerformanceTests` |
-| NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9 | `HorizontalScaleScenario` (001, 002), `RetrievalLoadScenario` with the corpus `postgres-scale` (004), `ConcurrentStreamsScenario` (006), `FairnessScenario` (008), `BurstScenario` (009) |
+| NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9, 9.10 | `HostKeyRingTests` (001: every replica reads what another sealed), `HorizontalScaleScenario` (001, 002), `RetrievalLoadScenario` with the corpus `postgres-scale` (004), `ConcurrentStreamsScenario` (006), `FairnessScenario` (008), `BurstScenario` (009) |
 | NFR-SCALE-003, 005 | 10.4 | `ScaleSearchScenario` (003), `ScaleTenancyScenario` (005, with NFR-SCALE-008 and NFR-SEC-001 at 10,000 workspaces), `ScaleIngestionScenario` (sustained ingestion with autoscaled workers, NFR-SCALE-002); `ScaleCorpusTests`, `TenantPopulationTests`, `AutoscalePolicyTests` (`PrismRag.LoadTests`, `test-scale`); the results at a reduced scale in `docs/operate/scale-validation.md`; the runs at 100 million chunks are open (WP-10.4 deviations) |
 | NFR-SCALE-007 | 6.2 | `SuspendedRunScaleTests` |
 | NFR-AVAIL-001 | 9.9 | `SoakScenario` at the release profile: the 72-hour soak report |

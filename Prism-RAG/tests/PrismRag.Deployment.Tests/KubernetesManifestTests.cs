@@ -147,6 +147,40 @@ public sealed partial class KubernetesManifestTests
     }
 
     [Fact]
+    public void Every_Prism_RAG_host__is_given_the_key_encryption_key__which_both_key_rings_need()
+    {
+        // Production refuses to start a host whose key rings (the secret store's and the hosts' own, D-R1-01) would be stored
+        // unencrypted, so every API and worker container reads the key's file from the secret prismrag-secrets.
+        var settings = KubernetesManifests.In("base")
+            .Where(document => document.Kind == "ConfigMap" && ((Dictionary<object, object?>?)Node.Path(document.Content, "data"))?.GetValueOrDefault("PrismRag__Security__KeyEncryptionKeyFile") as string == "/run/secrets/key_encryption_key")
+            .Select(document => document.Name)
+            .ToHashSet();
+        var problems = new List<string>();
+        foreach (var deployment in PrismRagWorkloads.Where(workload => workload.Kind == "Deployment" && workload.File.StartsWith("base/", StringComparison.Ordinal)))
+        {
+            var secretVolumes = Node.List(deployment.Content, "spec", "template", "spec", "volumes")
+                .Where(volume => Node.Text(volume, "secret", "secretName") == "prismrag-secrets")
+                .Select(volume => Node.Text(volume, "name"))
+                .ToHashSet();
+            foreach (var (_, container) in KubernetesManifests.Containers(deployment).Where(container => container.Kind == "containers" && IsPrismRag(container.Container)))
+            {
+                if (!Node.List(container, "envFrom").Any(source => settings.Contains(Node.Text(source, "configMapRef", "name"))))
+                {
+                    problems.Add($"{deployment.Name}: not given PrismRag__Security__KeyEncryptionKeyFile");
+                }
+
+                if (!Node.List(container, "volumeMounts").Any(mount => secretVolumes.Contains(Node.Text(mount, "name")) && Node.Text(mount, "mountPath") == "/run/secrets"))
+                {
+                    problems.Add($"{deployment.Name}: does not mount prismrag-secrets at /run/secrets");
+                }
+            }
+        }
+
+        settings.Should().NotBeEmpty();
+        problems.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Nothing_reaches_a_pod_of_the_namespace__unless_a_policy_lets_it()
     {
         var deny = KubernetesManifests.In("base").Where(document => document.Kind == "NetworkPolicy")

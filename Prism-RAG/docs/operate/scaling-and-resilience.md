@@ -12,7 +12,7 @@ The API host keeps no state of its own between requests, so you add API hosts fo
 
 | Component | Scale on | Today |
 |---|---|---|
-| API host | CPU and open streams | Stateless apart from the web key ring caveat below |
+| API host | CPU and open streams | Stateless: sessions and the hosts' Data Protection key ring are in the database |
 | Workers per role | Queue depth and oldest-job age of the role's queue (`prismrag.jobs.queue.depth`, `prismrag.jobs.queue.age`) | The metrics exist; the role workloads do not yet |
 | Scheduler | Fixed at two instances, guarded by leases | Designed |
 
@@ -99,7 +99,7 @@ A host runs a job worker only for the queues listed, and only when a job-queue p
 
 ### Run more than one API host
 
-The API host holds no request state, the membership and settings caches are evicted across hosts, and rate limits are counted per host. Before you run several, read the web key ring caveat in [Security hardening](security-hardening.md): the API host's own Data Protection keys are not shared between hosts yet, so a session cookie issued by one host may be refused by another unless the load balancer keeps each client on one host.
+The API host holds no request state, the membership and settings caches are evicted across hosts, and rate limits are counted per host. The hosts' Data Protection key ring is in the database, so any API host reads the session cookies, anti-forgery and embed tokens another issued, and the load balancer needs no sticky sessions; every host must be given the same key-encryption key ([Security hardening](security-hardening.md#3-the-hosts-own-data-protection-key-ring)).
 
 ### Watch the queue
 

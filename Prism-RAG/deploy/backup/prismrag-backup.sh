@@ -14,7 +14,7 @@
 #   in the backup service:
 #     docker compose ... --profile backup run --rm backup <command>
 #       blobs                   snapshot the blob volume; prints its name
-#       keys                    copy the key-encryption key and the key ring; prints the folder
+#       keys                    copy the key-encryption key and the key rings; prints the folder
 #       list                    list the backups
 #       restore-database <base> [<time>] --yes
 #                               replace the database with a base backup, recovered to <time> (UTC, as `now` prints it)
@@ -113,6 +113,7 @@ SQL
     mkdir -p "$BACKUPS/keys/$name"
     cp /run/secrets/key_encryption_key "$BACKUPS/keys/$name/key_encryption_key"
     remote_sql -c "\\copy data_protection_keys TO '$BACKUPS/keys/$name/data_protection_keys.csv' WITH (FORMAT csv, HEADER)"
+    remote_sql -c "\\copy host_data_protection_keys TO '$BACKUPS/keys/$name/host_data_protection_keys.csv' WITH (FORMAT csv, HEADER)"
     echo "Move this folder to a separate, secure place and delete it here: it decrypts every stored secret."
     echo "$BACKUPS/keys/$name"
     ;;

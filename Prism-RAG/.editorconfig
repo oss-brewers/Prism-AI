@@ -181,6 +181,10 @@ dotnet_diagnostic.CA2100.severity = none
 [src/BuildingBlocks/PrismRag.Infrastructure/Tenancy/WorkspaceRowEraser.cs]
 dotnet_diagnostic.CA2100.severity = none
 
+# CA2100: the only name put into SQL is the key ring's table, a constant of its caller checked to be a plain identifier.
+[src/BuildingBlocks/PrismRag.Infrastructure/Security/DatabaseKeyRing.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 # CA1822: the workspace filter reads its value from the context running the query, so the member must be an instance member.
 [src/BuildingBlocks/PrismRag.Infrastructure/Persistence/PrismRagDbContext.cs]
 dotnet_diagnostic.CA1822.severity = none

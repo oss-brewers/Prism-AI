@@ -57,13 +57,28 @@ and the key ring is stored in the database encrypted with a key-encryption key t
 - **Checked by:** `StolenDatabaseTests`: a dump of every table holds no API key, embed token, session key, password,
   provider key or key-encryption key, and every key of the key ring is encrypted.
 
-### 3. The API host's own Data Protection keys (open)
+### 3. The hosts' own Data Protection key ring
 
-Separate from the secret store, the API host uses Data Protection for its session cookie, its anti-forgery tokens, the
-seal of embed tokens and the external sign-in state, with the framework's default key storage: per machine, and lost
-when a container restarts. With several API replicas, an embed token sealed by one is refused by another, and a restart
-signs everyone out. This is open (finding F12 of the review): run one API replica or sticky sessions, and expect the
-sign-outs, until the host's key ring is stored and encrypted as the secret store's is.
+Separate from the secret store, the hosts use Data Protection for the session cookie, the anti-forgery tokens, the seal
+of embed tokens, the external sign-in state and the second-factor challenge. Its key ring is the table
+`host_data_protection_keys`, shared by every API replica and worker under one application name, so a restart signs
+nobody out and any replica reads what another sealed (finding F12 of the review, fixed for release 1.0). Each key is
+encrypted as the secret store's are, with the settings under `PrismRag:Identity:DataProtection`:
+
+| `KeyEncryption` | Protects the key ring with | Settings |
+|---|---|---|
+| `None` | Nothing | Development and tests only; refused in `Production` |
+| `Key` | A 256-bit key from outside the database | `Key` (32 bytes, base64); the file `PrismRag:Security:KeyEncryptionKeyFile` sets it with the secret store's key |
+| `Certificate` | An X.509 certificate with its private key | `CertificatePath`, `CertificatePassword` |
+
+- **You do:** nothing more when the deployment gives `PrismRag:Security:KeyEncryptionKeyFile`, as the Compose and
+  Kubernetes assets do: the same key protects both key rings. To give the hosts' ring a key of its own, set
+  `PrismRag:Identity:DataProtection:Key` (or a certificate) on every API and worker host, all the same.
+- **Rotation:** Data Protection makes a new key before the current one expires (`KeyLifetime`, 90 days by default); a
+  retired key stays in the ring and still reads what it sealed. To replace the key-encryption key itself, see
+  [Backup and restore](backup-and-restore.md#the-key-rings-and-the-key-encryption-key).
+- **Checked by:** `HostKeyRingTests` (two hosts on one database read each other's cookies, a restarted host reads the
+  cookies it issued) and `StolenDatabaseTests` (every key of the hosts' ring is encrypted).
 
 ### 4. Authentication and accounts
 

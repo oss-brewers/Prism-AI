@@ -6,6 +6,8 @@
 #
 #   kubectl create secret generic prismrag-secrets --from-file=postgres_password --from-file=key_encryption_key \
 #     --from-file=bootstrap_token --from-file=s3_secret_key       # made by `prismrag admin compose init`, or by hand
+#   (key_encryption_key, 32 random bytes in base64, encrypts both key rings in the database: the secret store's and the
+#   hosts' own, which every replica shares; production refuses to start without it.)
 #   kubectl apply -k deploy/kubernetes/overlays/scale
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

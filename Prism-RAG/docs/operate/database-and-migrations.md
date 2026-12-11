@@ -17,7 +17,7 @@ The design keeps the number of moving parts small: PostgreSQL is the relational 
 | Owner | Tables |
 |---|---|
 | Infrastructure | `schema_info`, `outbox_messages`, `inbox_messages`, `idempotency_records`, plus the history table of each module |
-| Identity module | `users`, `user_logins`, `user_tokens`, `user_sessions`, `workspaces`, `workspace_members`, `invitations`, `api_keys`, `embed_tokens` |
+| Identity module | `users`, `user_logins`, `user_tokens`, `user_sessions`, `workspaces`, `workspace_members`, `invitations`, `api_keys`, `embed_tokens`, `host_data_protection_keys` (the hosts' key ring) |
 | Platform module | `platform_settings`, `workspace_settings`, `operations`, `audit_events` |
 | `queue.postgres` plugin | The queue, bus and lease tables (including `bus_events`), with a history table of their own |
 | `secrets.dataprotection` plugin | `secrets`, `data_protection_keys` |
@@ -53,7 +53,7 @@ So a MySQL database cannot yet carry a deployment on its own. The supported comb
 
 ### Schema versions
 
-The relational schema has a version `major.minor`, recorded in `schema_info` under the component `relational`. This build expects **1.17**.
+The relational schema has a version `major.minor`, recorded in `schema_info` under the component `relational`. This build expects **1.18**.
 
 - A **minor** step only adds (expand). A host runs against a database at its own version or any newer minor version of the same major version, which is what allows a rolling upgrade.
 - A **major** step also removes or changes what an older release uses (contract). A host refuses a newer major version.
@@ -62,9 +62,9 @@ The relational schema has a version `major.minor`, recorded in `schema_info` und
 flowchart TD
     S[Host starts] --> R{"schema_info<br/>relational version"}
     R -- "missing" --> F1["Refuse: run the migrator"]
-    R -- "older than 1.17" --> F2["Refuse: run the migrator of this release"]
+    R -- "older than 1.18" --> F2["Refuse: run the migrator of this release"]
     R -- "major above 1" --> F3["Refuse: upgrade the host"]
-    R -- "1.17 or 1.x above" --> OK["Start"]
+    R -- "1.18 or 1.x above" --> OK["Start"]
 ```
 
 ## Tasks
@@ -78,7 +78,7 @@ $env:ConnectionStrings__prismrag = 'Host=db;Database=prismrag;Username=prismrag_
 dotnet run --project src/Hosts/PrismRag.Migrator
 ```
 
-or `PrismRag.Migrator --ConnectionStrings:prismrag "<connection string>"` for a published build. It applies, in order, the infrastructure, identity and platform migrations, then the plugin scripts of `queue.postgres` and `secrets.dataprotection`, records the schema version and prints one line per module, for example `identity: applied 3` or `platform: up to date`, then `Schema version 1.17 recorded.`
+or `PrismRag.Migrator --ConnectionStrings:prismrag "<connection string>"` for a published build. It applies, in order, the infrastructure, identity and platform migrations, then the plugin scripts of `queue.postgres` and `secrets.dataprotection`, records the schema version and prints one line per module, for example `identity: applied 3` or `platform: up to date`, then `Schema version 1.18 recorded.`
 
 **See what would change first:**
 
@@ -158,9 +158,9 @@ Available (WP-9.12). The runbook, with the overlay and script of the Compose pro
 | PostgreSQL | Continuous archiving with point-in-time recovery | The authoritative state |
 | Blob store | Versioning or replication at the provider; for `storage.filesystem`, a snapshot or copy of its `Root` directory | Originals and stage results |
 | Search store | Snapshot where convenient | Optional: can be rebuilt from the two above with `prismrag admin search rebuild` (available, WP-5.13) |
-| Secret store key ring and key-encryption key | Backed up separately and securely | Without them, stored secrets are unreadable and must be entered again |
+| Key rings and key-encryption key | The key rings are in the database; the key-encryption key is backed up separately and securely | Without it, stored secrets are unreadable and must be entered again, and every user signs in again |
 
-With `secrets.dataprotection` the key ring sits in the `data_protection_keys` table, encrypted with the key-encryption key (`Key` setting) or certificate (`CertificatePath`). A database backup therefore contains the key ring *but not* what decrypts it: keep the key-encryption key or the certificate in a separate, secure backup.
+With `secrets.dataprotection` the key ring sits in the `data_protection_keys` table, and the hosts' own key ring (session cookies, anti-forgery, embed tokens) in `host_data_protection_keys`, each encrypted with the key-encryption key (`Key` setting) or certificate (`CertificatePath`). A database backup therefore contains the key rings *but not* what decrypts them: keep the key-encryption key or the certificate in a separate, secure backup ([Backup and restore](backup-and-restore.md#the-key-rings-and-the-key-encryption-key)).
 
 The restore drill (FR-ADM-010: restore to a point in time, rebuild the index, compare evaluation results) is `RestoreDrillTests`, in the release tier (`./build.ps1 test-release`).
 
@@ -193,10 +193,10 @@ Quoted from [`SchemaVersion.cs`](../../src/BuildingBlocks/PrismRag.Infrastructur
 
 | Situation | Message |
 |---|---|
-| Never migrated | `The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.17.` |
-| Older | `The database schema is at <found>; this host needs 1.17. Run the migrator (PrismRag.Migrator) of this release, then start this host.` |
+| Never migrated | `The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.18.` |
+| Older | `The database schema is at <found>; this host needs 1.18. Run the migrator (PrismRag.Migrator) of this release, then start this host.` |
 | Newer major | `The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.` |
-| Accepted (log, information) | `The database schema is at <found>; this host needs 1.17` |
+| Accepted (log, information) | `The database schema is at <found>; this host needs 1.18` |
 | The migrator, against a newer major version (exit code 1) | `The migration failed: The database schema is at <found>, from a newer release; this migrator applies <its version> and changes nothing in a newer major version. Run the migrator of the release that migrated the database, or of a later one.` |
 | The migrator, against a newer minor version | `The schema is at <found>, from a newer release of this major version, which this release runs against; it is kept.` |
 

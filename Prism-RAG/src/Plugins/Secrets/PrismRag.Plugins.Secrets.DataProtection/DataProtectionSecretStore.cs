@@ -229,7 +229,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
         public IKeyManager Keys { get; } = services.GetRequiredService<IKeyManager>();
 
         public static Protection Build(DataProtectionSecretsOptions options, bool isProduction, NpgsqlDataSource source) =>
-            new(DataProtectionSetup.Build(options, isProduction, new DatabaseXmlRepository(source)));
+            new(DataProtectionSetup.Build(options, isProduction, source));
 
         public void Dispose() => services.Dispose();
     }

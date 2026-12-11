@@ -1935,6 +1935,7 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection": "[11.0.0, )",
           "Npgsql": "[10.0.4, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },

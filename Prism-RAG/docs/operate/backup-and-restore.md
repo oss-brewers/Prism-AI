@@ -8,10 +8,10 @@ Three things hold a deployment's state, and a fourth makes part of it readable:
 
 | What | Holds | Backed up by | Restored |
 |---|---|---|---|
-| PostgreSQL | Everything authoritative: accounts, workspaces, datasets, chunks, runs, settings, the key ring of the secret store, and by default the search index | A base backup and continuous archiving of the write-ahead log, for point-in-time recovery | To any moment the archive covers |
+| PostgreSQL | Everything authoritative: accounts, workspaces, datasets, chunks, runs, settings, the key rings of the secret store and of the hosts, and by default the search index | A base backup and continuous archiving of the write-ahead log, for point-in-time recovery | To any moment the archive covers |
 | The blob store | Uploaded originals, parsed forms, stage results | A snapshot of the `blobs` volume; versioning or replication at the object store | To a snapshot taken at or after the moment the database is restored to |
 | The search store | The index (when it is not PostgreSQL) | Nothing needed | Rebuilt from the other two with `prismrag admin search rebuild` |
-| The key-encryption key | What decrypts the key ring, and so every stored secret | A separate, secure copy | Put back where the deployment reads it |
+| The key-encryption key | What decrypts the key rings, and so every stored secret, session cookie and embed token | A separate, secure copy | Put back where the deployment reads it |
 
 The recovery objectives are a recovery point of at most 15 minutes and a recovery time of at most 2 hours (NFR-AVAIL-007). The archive closes a segment of the log at least every 5 minutes, so a restore loses at most the last 5 minutes before a failure, provided the archive is copied off the machine as often.
 
@@ -29,9 +29,18 @@ The blob store only grows while documents are added, and a document's blobs are 
 
 The search index can be rebuilt from the database and the blobs: each document's pipeline runs again from its stored stage results, with the vectors the embedding cache keeps, so no model is called and the index comes back exactly as it was. With the default search store, PostgreSQL itself, the index is restored with the database; rebuild it anyway to check it, and always after restoring a deployment whose search store is elsewhere (Qdrant).
 
-### The key ring and the key-encryption key
+### The key rings and the key-encryption key
 
-With the `secrets.dataprotection` plugin, the key ring is a table of the database (`data_protection_keys`), encrypted with the key-encryption key (the file `key_encryption_key` of the Compose profiles, `PrismRag:Security:KeyEncryptionKeyFile`). A database backup therefore holds the key ring but not what decrypts it. Keep the key-encryption key in a separate, secure place (a password manager, a vault, a safe): with the database backup alone, the stored secrets (model provider keys, connector credentials) cannot be read and must be entered again; with both in the same place, whoever has the backup has the secrets.
+Two Data Protection key rings are tables of the database, both encrypted with the key-encryption key (the file `key_encryption_key` of the Compose profiles and of the Kubernetes secret `prismrag-secrets`, `PrismRag:Security:KeyEncryptionKeyFile`):
+
+| Key ring | Table | Protects | Without the key-encryption key |
+|---|---|---|---|
+| The secret store's (`secrets.dataprotection`) | `data_protection_keys` | Model provider keys, connector and tool credentials | The stored secrets cannot be read and must be entered again |
+| The hosts' own | `host_data_protection_keys` | Session cookies, anti-forgery tokens, embed tokens, external sign-in | Every user signs in again, and embed tokens must be issued again |
+
+A database backup therefore holds the key rings but not what decrypts them. Keep the key-encryption key in a separate, secure place (a password manager, a vault, a safe): with the database backup alone, the secrets cannot be read; with both in the same place, whoever has the backup has the secrets and can seal session cookies.
+
+Data Protection rotates the keys of each ring by itself (a new key before the current one expires, 90 days by default; `prismrag admin secrets rotate` rotates the secret store's at once). Back up the key-encryption key when it is made and keep each copy for as long as a backup encrypted with it is kept: a restored ring needs the key it was encrypted with. To replace the key-encryption key, start the hosts with the new one and enter the stored secrets again (the rings encrypted with the old key cannot be read under the new one; the hosts' ring makes a new key and users sign in again), or keep the old key until a new deployment is restored from a backup taken under the new one.
 
 ## Tasks
 
@@ -119,7 +128,7 @@ The same pieces apply with the platform's tools: a managed PostgreSQL's point-in
 | `now` | postgres service | Prints the database's clock, a moment to restore to |
 | `prune <days>` | postgres service | Removes base backups and blob snapshots older than `<days>` days, and the archive no remaining base backup needs |
 | `blobs` | backup service | Snapshots the `blobs` volume into `backups/blobs/<name>.tar.gz` |
-| `keys` | backup service | Copies the key-encryption key and the key ring into `backups/keys/<name>`, readable by its owner only |
+| `keys` | backup service | Copies the key-encryption key and the key rings (`data_protection_keys`, `host_data_protection_keys`) into `backups/keys/<name>`, readable by its owner only |
 | `list` | backup service | Lists the base backups, blob snapshots, key copies and the span of the archive |
 | `restore-database <base> [<moment>] --yes` | backup service, postgres stopped | Replaces the database with the base backup, set to recover to the moment or to the end of the archive |
 | `restore-blobs <snapshot> --yes` | backup service, application stopped | Replaces the blobs with the snapshot |

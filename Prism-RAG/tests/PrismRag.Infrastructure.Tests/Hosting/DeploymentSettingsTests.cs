@@ -94,6 +94,8 @@ public sealed class DeploymentSettingsTests : IDisposable
         {
             ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
             ["PrismRag:Plugins:SecretStore:Options:Key"] = "a2V5",
+            ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Key",
+            ["PrismRag:Identity:DataProtection:Key"] = "a2V5",
             ["PrismRag:Identity:BootstrapCode"] = "token-1",
             ["PrismRag:Identity:PublicBaseUrl"] = "https://rag.example.com",
             ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://collector:4317",
@@ -107,6 +109,7 @@ public sealed class DeploymentSettingsTests : IDisposable
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
             ["PrismRag:Plugins:SecretStore:Options:Key"] = "Z2l2ZW4=",
+            ["PrismRag:Identity:DataProtection:Key"] = "Z2l2ZW4=",
             [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-1"),
             ["PrismRag:Identity:BootstrapCode"] = "given",
             [DeploymentSettings.PublicUrl] = "https://rag.example.com",
@@ -116,6 +119,18 @@ public sealed class DeploymentSettingsTests : IDisposable
         }));
 
         derived.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_hosts_key_ring__given_a_certificate_of_its_own__is_not_given_the_key_encryption_key()
+    {
+        var derived = DeploymentSettings.Derive(Configuration(new()
+        {
+            [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
+            ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Certificate",
+        }));
+
+        derived.Keys.Should().BeEquivalentTo("PrismRag:Plugins:SecretStore:Options:KeyEncryption", "PrismRag:Plugins:SecretStore:Options:Key");
     }
 
     [Fact]

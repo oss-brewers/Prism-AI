@@ -69,6 +69,9 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<ResourceGrant> ResourceGrants => Set<ResourceGrant>();
 
+    /// <summary>The hosts' Data Protection key ring, which Data Protection reads and writes through <see cref="HostKeyRing"/>.</summary>
+    public DbSet<HostDataProtectionKey> HostDataProtectionKeys => Set<HostDataProtectionKey>();
+
     // The citext extension the email column needs is created by the infrastructure module's migration, which runs first.
 }
 

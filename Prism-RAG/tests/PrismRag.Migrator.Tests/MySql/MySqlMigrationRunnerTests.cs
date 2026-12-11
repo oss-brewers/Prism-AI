@@ -19,7 +19,7 @@ public sealed class MySqlMigrationRunnerTests(MySqlFixture server)
         var report = await MySqlFixture.Runner(database, new AgentTemplatesSeed(database, RelationalProvider.MySql)).RunAsync(new MigrationRunOptions(), Cancellation);
 
         report.Modules.Select(module => module.Module).Should().Equal(MySqlModuleContexts.All.Select(module => module.Module));
-        report.Modules.Should().OnlyContain(module => module.Applied && module.Pending.Count == 1);
+        report.Modules.Should().OnlyContain(module => module.Applied && module.Pending.Count == MigrationsOf(module.Module, database));
         report.Seeds.Should().Equal("agent-templates");
         report.RecordedVersion.Should().Be(RelationalSchema.Current);
         (await MySqlFixture.ScalarAsync(database, "SELECT version FROM schema_info WHERE component = 'relational'", Cancellation)).Should().Be(RelationalSchema.Current.ToString());
@@ -48,7 +48,7 @@ public sealed class MySqlMigrationRunnerTests(MySqlFixture server)
 
         var report = await MySqlFixture.Runner(database).RunAsync(new MigrationRunOptions(DryRun: true), Cancellation);
 
-        report.Modules.Should().HaveCount(14).And.OnlyContain(module => module.Pending.Count == 1 && !module.Applied);
+        report.Modules.Should().HaveCount(14).And.OnlyContain(module => module.Pending.Count == MigrationsOf(module.Module, database) && !module.Applied);
         report.RecordedVersion.Should().BeNull();
         (await MySqlFixture.ScalarAsync(database, "SELECT count(*) FROM information_schema.tables WHERE table_schema = DATABASE()", Cancellation)).Should().Be("0");
     }
@@ -95,5 +95,11 @@ public sealed class MySqlMigrationRunnerTests(MySqlFixture server)
             var mapped = context.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().Distinct();
             tables.Should().Contain(mapped, module);
         }
+    }
+    // The migrations of a module on MySQL: the Initial of WP-10.3, and those added since, such as Identity's HostKeyRing.
+    private static int MigrationsOf(string module, string database)
+    {
+        using var context = MySqlModuleContexts.All.Single(entry => entry.Module == module).Create(database);
+        return context.Database.GetMigrations().Count();
     }
 }
