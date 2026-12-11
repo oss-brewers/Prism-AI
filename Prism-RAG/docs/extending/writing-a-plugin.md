@@ -27,7 +27,7 @@ Pick a port from the [Port reference](port-reference.md). The template has eleve
 | `chunker` | `Chunker` | `IChunker` | — (`TCK-CHUNKER` arrives with WP-3.7) |
 | `connector` | `Connector` | `IDataSourceConnector` (with `IOAuthConnector` for OAuth sign-in); it calls its source through `ConnectorHttp` in `PrismRag.Infrastructure`, whose guarded client maps the source's answers to the port's failures | `TCK-CONNECTOR` |
 | `channel` | `Channel` | `IChatChannel` (a long-lived one returns an `IChannelConnection` from `ConnectAsync`) | `TCK-CHANNEL` |
-| `tool` | `AgentTool` | `IAgentToolProvider` | — (`TCK-TOOL` arrives with WP-6.8) |
+| `tool` | `AgentTool` | `IAgentToolProvider` | `TCK-TOOL`: the fixture names the calls that must succeed (the sample tool's `echo`) and, optionally, those that must be refused, the credentials, the client and the settings of a tool that calls out |
 | `node` | `WorkflowNode` | `IWorkflowNodeFactory` | — (`TCK-NODE` arrives with WP-3.11) |
 
 For a kind without a kit yet, the generated test project holds only a manifest test. Note that the platform features that would *use* most of these ports do not exist yet either (see [Current status](../current-status.md)): you can build and unit-test such a plugin today, but nothing will call it until its module arrives.

@@ -8,6 +8,9 @@ using PrismRag.Conformance;
 #elif (kind == "queue")
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Conformance;
+#elif (kind == "tool")
+using PrismRag.Abstractions.Agents;
+using PrismRag.Conformance;
 #endif
 
 namespace Company.Plugin.Tests;
@@ -54,4 +57,22 @@ public sealed class QueueFixture : JobQueueFixture
 
 /// <summary>TCK-QUEUE for this plugin. The plugin is finished when every case passes or is skipped for a capability it does not declare.</summary>
 public sealed class QueueConformance(QueueFixture fixture) : JobQueueConformanceTests<QueueFixture>(fixture), IClassFixture<QueueFixture>;
+#elif (kind == "tool")
+
+/// <summary>
+/// Creates the tool provider the conformance kit runs against, with the calls that must succeed and those that must be
+/// refused. A tool that calls out gives the kit its client and the requests its scripted service received.
+/// </summary>
+public sealed class ToolFixture : AgentToolFixture
+{
+    public override IAgentToolProvider Provider { get; } = new Implementation();
+
+    public override IReadOnlyList<ToolKitCall> ValidCalls { get; } =
+    [
+        new("echo", new Dictionary<string, object?> { ["text"] = "hello" }),
+    ];
+}
+
+/// <summary>TCK-TOOL for this plugin. The plugin is finished when every case passes.</summary>
+public sealed class ToolConformance(ToolFixture fixture) : AgentToolConformanceTests<ToolFixture>(fixture), IClassFixture<ToolFixture>;
 #endif

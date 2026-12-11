@@ -85,7 +85,9 @@ internal sealed class IngestionRecorder(IngestionDbContext context, IDocumentLif
         await SaveResolvingAsync(cancellationToken).ConfigureAwait(false);
         foreach (var run in runs)
         {
-            if (mirror is { } status)
+            // The jobs saved with the runs may be leased at once: a worker that mirrored its run's later state on the
+            // document first keeps it, and the document is not put back to queued (journey J7, a rebuild of a dataset).
+            if (mirror is { } status && (status != DocumentIngestionStatus.Queued || await StillQueuedAsync(run, cancellationToken).ConfigureAwait(false)))
             {
                 await documents.SetIngestionStatusAsync(run.DocumentId, status, cancellationToken).ConfigureAwait(false);
             }
@@ -95,6 +97,9 @@ internal sealed class IngestionRecorder(IngestionDbContext context, IDocumentLif
     }
 
     public Task SaveAsync(IngestionRun run, DocumentIngestionStatus? mirror, CancellationToken cancellationToken) => SaveAsync([run], mirror, cancellationToken);
+
+    private async Task<bool> StillQueuedAsync(IngestionRun run, CancellationToken cancellationToken) =>
+        await context.Runs.AsNoTracking().Where(stored => stored.Id == run.Id).Select(stored => stored.Status).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) == IngestionRunStatus.Queued;
 
     // A cancel may change a run while its worker holds it: the worker takes the cancel request and saves again; a run
     // that ended meanwhile is read again, and the worker's change is dropped.

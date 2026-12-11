@@ -447,6 +447,31 @@ public sealed class ModelsEndpointTests(OpenAIHost fixture) : IClassFixture<Open
         models.Single(model => model.GetProperty("id").GetString() == OpenAIHost.ChatModel).GetProperty("owned_by").GetString().Should().Be(ScriptedModelProvider.ProviderId);
         models.Should().NotContain(model => model.GetProperty("id").GetString()!.StartsWith("agent/", StringComparison.Ordinal), "the key has no agents:run");
     }
+
+    [Fact]
+    public async Task A_key_limited_to_one_assistant__lists_and_answers_as_that_one_only()
+    {
+        // Journey J4 found the OpenAI-compatible routes answering with any of the owner's assistants for such a key.
+        string key;
+        using (var owner = await fixture.OwnerAsync())
+        {
+            key = (await OpenAIHost.SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "one assistant", scopes = new[] { "chat:use" }, resourceScope = new[] { $"assistant:{fixture.Assistant}" } })).GetProperty("secret").GetString()!;
+        }
+
+        using var client = fixture.KeyClient(key);
+        var list = await client.GetFromJsonAsync<JsonElement>(new Uri("openai/v1/models", UriKind.Relative), TestContext.Current.CancellationToken);
+        fixture.Script.Reset();
+        fixture.Script.Answer("Hello.");
+        var (refused, _, body) = await fixture.ChatAsync(new { model = $"assistant/{fixture.KnowledgeAssistant}", messages = new[] { new { role = "user", content = "Hi" } } }, key);
+        var (answered, _, _) = await fixture.ChatAsync(new { model = $"assistant/{fixture.Assistant}", messages = new[] { new { role = "user", content = "Hi" } } }, key);
+        fixture.Script.Reset();
+
+        list.GetProperty("data").EnumerateArray().Select(model => model.GetProperty("id").GetString()).Where(id => id!.StartsWith("assistant/", StringComparison.Ordinal))
+            .Should().Equal($"assistant/{fixture.Assistant}");
+        refused.Should().Be(HttpStatusCode.NotFound, body);
+        JsonDocument.Parse(body).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
+        answered.Should().Be(HttpStatusCode.OK);
+    }
 }
 
 /// <summary>The official OpenAI .NET client against <c>/openai/v1</c> (exit criterion 4 of Phase 4), with a scripted model.</summary>

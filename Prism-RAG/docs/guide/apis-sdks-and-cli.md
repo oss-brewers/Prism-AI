@@ -324,7 +324,7 @@ Point an official OpenAI client library at `https://rag.example.com/openai/v1` w
 | `POST /openai/v1/chat/completions` | `model` selects an assistant (`assistant/{id}`), a published agent (`agent/{id}`) or a configured model (`model@instance@provider`). Supports `stream`, `messages`, `temperature`, `top_p`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `response_format`, and `tools` (raw models only) |
 | `POST /openai/v1/embeddings` | Embeds with a configured embedding model |
 
-The last user message is the question; earlier messages are ad-hoc history unless `conversation_id` is given. Streams end with `[DONE]`; reasoning arrives in `delta.reasoning_content`. Errors use OpenAI's error object with the HTTP status preserved. An agent run that pauses for input returns a final message describing the pending input, with `finish_reason: "stop"` and an extension field carrying the request id.
+A key with a resource scope (`resourceScope`, such as `["assistant:<id>"]`) lists and answers as the assistants of its scope only; any other is `model_not_found`. The last user message is the question; earlier messages are ad-hoc history unless `conversation_id` is given. Streams end with `[DONE]`; reasoning arrives in `delta.reasoning_content`. Errors use OpenAI's error object with the HTTP status preserved. An agent run that pauses for input returns a final message describing the pending input, with `finish_reason: "stop"` and an extension field carrying the request id.
 
 Extension fields (request, under `extra_body` in OpenAI clients):
 

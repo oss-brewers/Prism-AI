@@ -120,7 +120,7 @@ internal sealed partial class PostgresHostHeartbeatWriter(IServiceProvider servi
 /// <param name="State">The worst of what follows: <c>healthy</c>, <c>degraded</c> or <c>unhealthy</c>.</param>
 /// <param name="Dependencies">The health of the database and of each infrastructure provider.</param>
 /// <param name="Hosts">The hosts heard from in the last day, with their roles, version and heartbeat.</param>
-/// <param name="Queues">The depth, age and dead letters of every queue a host serves.</param>
+/// <param name="Queues">The depth, age and dead letters of every queue a host heard from in the last day serves, its workers missing or not.</param>
 /// <param name="Active">The work in flight: the jobs held by workers, and what each module counts.</param>
 /// <param name="Providers">The model provider instances whose circuit changed state on this host.</param>
 internal sealed record SystemStatusResponse(
@@ -337,10 +337,11 @@ internal sealed class SystemStatusService(
             JsonSerializer.Deserialize<HeartbeatStats>(row.Stats, JsonSerializerOptions.Web)?.Queues ?? new Dictionary<string, int>()))];
     }
 
-    // Every queue a running host serves, and this host's own.
+    // Every queue a host heard from in the last day serves, running or missing, and this host's own: a queue whose workers
+    // have all stopped is the one whose depth and age an operator must see (journey J7).
     private async Task<IReadOnlyList<QueueStatus>> QueuesAsync(IReadOnlyList<HostStatus> hosts, CancellationToken cancellationToken)
     {
-        var names = hosts.Where(host => host.State == "running").SelectMany(host => host.Queues.Keys)
+        var names = hosts.SelectMany(host => host.Queues.Keys)
             .Concat(services.GetService<JobWorkerOptions>() is { } own ? own.Queues.Keys : [])
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)

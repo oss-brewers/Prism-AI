@@ -203,7 +203,7 @@ This is the summary of the host that answered.
 | `state` | The worst of what follows: `healthy`; `degraded` when a dependency is degraded, a host is missing, a queue cannot be read or a provider's circuit is not closed; `unhealthy` when a dependency is unhealthy |
 | `dependencies` | The database (a query), and the provider of every infrastructure port the deployment selected (search store, object storage, queue, event bus, leases, secret store, sandbox, workflow host, cache…) with the plugin that serves it and what its health checks say now, each within five seconds; `unknown` for a provider without a health check |
 | `hosts` | Every host heard from in the last day: its id (machine and process), kind, roles, version, start, last heartbeat and the queues it serves with their concurrency; `missing` once it has been silent for more than 30 seconds. A stopped worker shows as missing within 30 seconds (FR-ADM-002) |
-| `queues` | Every queue a running host serves: ready (its depth), running, delayed, dead-lettered, and how long the oldest ready job has waited (its age) |
+| `queues` | Every queue a host heard from in the last day serves, running or missing, so that the jobs of a queue whose workers have all stopped still show: ready (its depth), running, delayed, dead-lettered, and how long the oldest ready job has waited (its age) |
 | `active` | The jobs workers hold, and the runs that have not ended, by kind and state (`queued`, `running`, `suspended`) |
 | `providers` | The model provider instances whose circuit changed state on the answering host |
 

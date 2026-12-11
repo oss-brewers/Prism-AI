@@ -70,6 +70,8 @@ public sealed class TemplateTests : IDisposable
         var blobEntry = await File.ReadAllTextAsync(Path.Combine(output, "Acme.Blob", "Acme.Blob", "PluginEntry.cs"), TestContext.Current.CancellationToken);
         blobTests.Should().Contain("BlobStoreConformanceTests<BlobFixture>");
         blobEntry.Should().Contain("PluginId = \"acme.blob\"").And.Contain("PortId.BlobStore").And.NotContain("Company.Plugin");
+        var toolTests = await File.ReadAllTextAsync(Path.Combine(output, "Acme.Tool", "Acme.Tool.Tests", "PluginTests.cs"), TestContext.Current.CancellationToken);
+        toolTests.Should().Contain("AgentToolConformanceTests<ToolFixture>", "a tool plugin's tests derive TCK-TOOL, which its author runs before deploying it (journey J4)");
     }
 
     // "search-index" becomes "Acme.SearchIndex".

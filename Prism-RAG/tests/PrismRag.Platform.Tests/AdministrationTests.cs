@@ -262,6 +262,26 @@ public sealed class SystemStatusServiceTests(PostgresFixture server)
     }
 
     [Fact]
+    public async Task Queue_whose_workers_are_all_missing__is_still_shown_with_its_depth_and_age()
+    {
+        // Journey J7 found the queue left out once its only workers had stopped, its waiting jobs with it.
+        await using var platform = PlatformHarness.ForDatabase(await PlatformHarness.MigratedDatabaseAsync(server), services =>
+        {
+            services.AddSingleton<IDependencyHealth>(new ScriptedDependencies());
+            services.AddSingleton<IJobQueue>(provider => new InMemoryJobQueue(provider.GetRequiredService<TimeProvider>()));
+        });
+        await platform.Services.GetRequiredService<IJobQueue>().EnqueueAsync(Job("ingestion", "a"), null, Cancellation);
+        await platform.Services.GetRequiredService<IHostHeartbeatWriter>().WriteAsync(new HostHeartbeat("worker-1:7", HostKind.Worker, ["ingestion"], "1.2.3", platform.Time.GetUtcNow()), Cancellation);
+        await platform.OwnerExecuteAsync("UPDATE host_heartbeats SET stats = '{\"queues\":{\"ingestion\":2}}' WHERE host_id = 'worker-1:7'");
+        platform.Time.Advance(TimeSpan.FromMinutes(10));
+
+        var status = await platform.Services.GetRequiredService<SystemStatusService>().GetAsync(Cancellation);
+
+        status.Hosts.Single().State.Should().Be("missing");
+        status.Queues.Should().ContainSingle().Which.Should().Be(new QueueStatus("ingestion", Ready: 1, Leased: 0, Delayed: 0, DeadLettered: 0, OldestReadySeconds: 600, Error: null));
+    }
+
+    [Fact]
     public async Task Heartbeat__records_the_queues_the_host_serves_with_their_concurrency_now()
     {
         var jobs = new JobWorkerOptions();

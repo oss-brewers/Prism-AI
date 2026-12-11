@@ -157,6 +157,29 @@ public sealed class IngestionServiceEdgeTests
     }
 
     [Fact]
+    public async Task A_queued_state_mirrored_after_its_run_moved_on__leaves_the_document_as_the_run_left_it()
+    {
+        // Journey J7 found a document of a rebuilt dataset left queued: its job was leased and ran to the end before the
+        // start mirrored the queued state of its batch on it.
+        await using var harness = await IngestionHarness.CreateAsync();
+        var run = (await harness.StartAsync("ok")).Single();
+        await harness.HandleAsync(run);
+        var ended = await harness.RunAsync(run);
+        ended.Status.Should().Be(IngestionRunStatus.Succeeded);
+        harness.Documents.StatusOf(ended.DocumentId).Should().Be(DocumentIngestionStatus.Succeeded);
+
+        await harness.InAsync(async services =>
+        {
+            var recorder = services.GetRequiredService<IngestionRecorder>();
+            var late = await recorder.Context.Runs.SingleAsync(candidate => candidate.Id == run, Cancellation);
+            await recorder.SaveAsync(late, DocumentIngestionStatus.Queued, Cancellation);
+            return true;
+        });
+
+        harness.Documents.StatusOf(ended.DocumentId).Should().Be(DocumentIngestionStatus.Succeeded);
+    }
+
+    [Fact]
     public async Task A_run_marked_running_without_a_workflow_run__begins_again()
     {
         await using var harness = await IngestionHarness.CreateAsync();

@@ -361,3 +361,8 @@ dotnet_diagnostic.CA2000.severity = none
 # CA2000: the MCP client takes the transport it is created with and closes it with its session, when the pool disposes the client.
 [src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/McpTools.cs]
 dotnet_diagnostic.CA2000.severity = none
+
+# SCME0001: the OpenAI client sends and reads extension fields (extra_body) through its JsonPatch, marked for evaluation;
+# journey J4 asks for the citations of /openai/v1 with it, as a developer using that client does.
+[tests/PrismRag.E2E.Tests/Journeys/JourneyJ4Tests.cs]
+dotnet_diagnostic.SCME0001.severity = none
