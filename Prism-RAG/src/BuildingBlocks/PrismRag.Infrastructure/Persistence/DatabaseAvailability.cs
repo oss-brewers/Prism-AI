@@ -155,17 +155,23 @@ public sealed class DatabaseUnavailableException : NpgsqlException
 
 /// <summary>
 /// Asks the database every <see cref="Interval"/> whether it answers, with the bound of readiness
-/// (<see cref="RelationalStoreHealthCheck"/>, two seconds), and tells <see cref="DatabaseAvailability"/>. The API host runs it.
+/// (<see cref="RelationalStoreHealthCheck"/>, two seconds), and tells <see cref="DatabaseAvailability"/>: lost after
+/// <see cref="FailuresToLose"/> answers in a row that did not come, so that one slow answer of a busy database is not taken
+/// for a lost one; available again at the first answer. The API host runs it.
 /// </summary>
 public sealed class DatabaseAvailabilityMonitor(RelationalStoreHealthCheck check, DatabaseAvailability availability, TimeProvider timeProvider) : BackgroundService
 {
     /// <summary>How long after one answer the database is asked again.</summary>
     public static TimeSpan Interval { get; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>How many checks in a row must fail before the database is taken for lost.</summary>
+    public const int FailuresToLose = 2;
+
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var context = new HealthCheckContext { Registration = new HealthCheckRegistration(RelationalStoreHealthCheck.Name, check, HealthStatus.Unhealthy, null) };
+        var failures = 0;
         while (!stoppingToken.IsCancellationRequested)
         {
             HealthCheckResult result;
@@ -180,9 +186,10 @@ public sealed class DatabaseAvailabilityMonitor(RelationalStoreHealthCheck check
 
             if (result.Status == HealthStatus.Healthy)
             {
+                failures = 0;
                 availability.ReportAvailable();
             }
-            else
+            else if (++failures >= FailuresToLose)
             {
                 availability.ReportUnavailable(result.Description ?? "the readiness check failed");
             }
