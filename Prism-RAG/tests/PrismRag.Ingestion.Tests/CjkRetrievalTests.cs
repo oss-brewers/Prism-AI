@@ -47,7 +47,9 @@ public sealed class CjkRetrievalTests
         created.Should().Be(HttpStatusCode.Created, body.ToString());
         var dataset = body.GetProperty("id").GetString()!;
         await host.UploadFilesAsync(owner, [("solar.txt", System.Text.Encoding.UTF8.GetBytes(Solar)), ("wind.txt", System.Text.Encoding.UTF8.GetBytes(Wind))], dataset: dataset);
-        (await host.SettledAsync(owner, dataset: dataset)).Values.Should().OnlyContain(document => document.GetProperty("status").GetString() == "succeeded");
+        // The documents settle within more than the store's own time-out of three minutes, so that a store slowed by a
+        // shared Docker engine fails the run, which the test then sees, rather than the wait (D-R1-21).
+        (await host.SettledAsync(owner, within: TimeSpan.FromMinutes(5), dataset: dataset)).Values.Should().OnlyContain(document => document.GetProperty("status").GetString() == "succeeded");
 
         var (status, answer) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/retrieval", new { question = "太阳能发电", datasets = new[] { dataset }, settings = new { keywordWeight = 1.0, similarityThreshold = 0.05 } });
         var search = host.Host.App.Services.GetRequiredService<ISearchIndexProvider>();

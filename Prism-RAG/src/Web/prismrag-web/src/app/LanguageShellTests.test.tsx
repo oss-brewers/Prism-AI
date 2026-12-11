@@ -55,7 +55,9 @@ describe('LanguageShellTests', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Français (France)' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await expect.poll(() => saved.length).toBe(1);
+    // Polled as long as the other waits of the suite (setup.ts): the default second of expect.poll was too short for the
+    // save's request on a loaded machine.
+    await expect.poll(() => saved.length, { timeout: 5000 }).toBe(1);
     expect(await saved[0]?.json()).toMatchObject({ locale: 'fr-FR' });
   });
 

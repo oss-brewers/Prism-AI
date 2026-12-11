@@ -234,10 +234,14 @@ public sealed class ScreensFixture : IAsyncLifetime
         return (context, await context.NewPageAsync());
     }
 
-    // The theme and the language are what this browser keeps; they apply to every page opened from now on.
-    private static Task LookAsync(IBrowserContext context, Look look) =>
-        context.AddInitScriptAsync($"window.localStorage.setItem('prismrag.theme', '{(look.Dark ? "dark" : "light")}');"
+    // The theme and the language are what this browser keeps; they apply to every page opened from now on. So does the
+    // count of the page's requests still unanswered, which TopScreens.OpenAsync waits on.
+    private static async Task LookAsync(IBrowserContext context, Look look)
+    {
+        await context.AddInitScriptAsync($"window.localStorage.setItem('prismrag.theme', '{(look.Dark ? "dark" : "light")}');"
             + (look.Language is null ? string.Empty : $"window.localStorage.setItem('prismrag.language', '{look.Language}');"));
+        await context.AddInitScriptAsync(TopScreens.CountRequests);
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -293,8 +297,28 @@ internal static class TopScreens
     ];
 
     /// <summary>
-    /// Opens a screen and waits until it has drawn: its first-level heading is there, nothing is still loading, and no
-    /// animation is running.
+    /// Counts the requests the page has made and not yet had an answer to, and when that count last changed. A stream
+    /// counts until its answer starts, so a page that follows one is still quiet once it is open.
+    /// </summary>
+    public const string CountRequests = """
+        (() => {
+          if (window.__prismragRequests) return;
+          const requests = window.__prismragRequests = { pending: 0, changed: performance.now() };
+          const fetch = window.fetch;
+          window.fetch = (...parts) => {
+            requests.pending++;
+            requests.changed = performance.now();
+            const settled = () => { requests.pending--; requests.changed = performance.now(); };
+            return fetch.apply(window, parts).then(response => { settled(); return response; }, error => { settled(); throw error; });
+          };
+        })();
+        """;
+
+    /// <summary>
+    /// Opens a screen and waits until it has drawn: its first-level heading is there, nothing is still loading, every
+    /// request it made has been answered and none has started for a third of a second, and no animation is running. A
+    /// section that reads its data after the heading is drawn was otherwise audited, or photographed, half drawn on a
+    /// loaded machine (D-R1-14, D-R1-28).
     /// </summary>
     public static async Task OpenAsync(IPage page, Screen screen)
     {
@@ -302,6 +326,11 @@ internal static class TopScreens
         ArgumentNullException.ThrowIfNull(screen);
         await page.GotoAsync(screen.Path);
         await Assertions.Expect(page.Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Assertions.Expect(page.Locator(".fui-Spinner")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        await page.WaitForFunctionAsync(
+            "() => { const requests = window.__prismragRequests; return !requests || (requests.pending === 0 && performance.now() - requests.changed > 300); }",
+            null,
+            new() { Timeout = 30_000 });
         await Assertions.Expect(page.Locator(".fui-Spinner")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
         await page.WaitForFunctionAsync("() => document.getAnimations().every(animation => animation.playState !== 'running')");
     }

@@ -390,7 +390,7 @@ The service and the built-in workflow host are built as two things from the star
 | `StartIngestionTests` | Component | creates one run per document · document with a non-terminal run rejected (`document.run_in_progress`) · run row and job enqueue commit atomically · bulk start of 100 documents |
 | `IngestionJobHandlerTests` | Component (stub stage nodes, in-memory queue) | success marks run and document Succeeded and emits `DocumentIngested` · transient failure retried per policy · permanent failure marks Failed with stage and message · cancel within 10 s leaves previous generation active · lease renewed during long stage |
 | `IngestionEventProjectorTests` | Unit | node events → stage rows with timings · progress percentage monotonic · warnings collected · no document content in messages |
-| `ProgressStreamTests` | Component | SSE delivers progress within 2 s (fake time) · reconnect with `Last-Event-ID` resumes |
+| `ProgressStreamTests` | Component | SSE delivers progress within 2 s of the change (from the run's creation, on the host's clock, to the event's arrival) · reconnect with `Last-Event-ID` resumes |
 | `FairnessTests` | Integration | two workspaces submitting together both progress (uses the PostgreSQL queue) |
 | `IngestionLogTests` | Component | list filters by status and date · failed run shows failing stage and error text · retention removes messages past the workspace's retention |
 | `IngestionResumeTests` | Component | a run whose worker was lost follows its workflow run to its end · a retry is the run itself, with its attempt counted and its stages kept. That a retry repeats no finished stage is shown with the stage results of WP-3.11 |

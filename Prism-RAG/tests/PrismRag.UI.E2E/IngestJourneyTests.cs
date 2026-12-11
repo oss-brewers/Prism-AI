@@ -129,7 +129,9 @@ public sealed class IngestJourneyTests(IngestFixture fixture) : IClassFixture<In
             // Step 5: add the files and watch them be parsed to the end.
             await page.GetByLabel("Choose files").SetInputFilesAsync(files);
             var grid = page.GetByRole(AriaRole.Table, new() { Name = "Documents" });
-            await Assertions.Expect(grid.GetByText("Succeeded", new() { Exact = true })).ToHaveCountAsync(5, new() { Timeout = 60_000 });
+            // Within three minutes, as the other journeys wait for a parse: two at a time, five files took longer than a
+            // minute on a loaded machine (D-R1-17).
+            await Assertions.Expect(grid.GetByText("Succeeded", new() { Exact = true })).ToHaveCountAsync(5, new() { Timeout = 180_000 });
             await Accessibility.AssertAccessibleAsync(page, "documents");
 
             await grid.GetByRole(AriaRole.Link, new() { Name = "leave.txt" }).ClickAsync();

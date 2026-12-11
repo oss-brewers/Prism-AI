@@ -501,7 +501,7 @@
 | | `MetadataPageTests` | Unit | field catalogue · bulk set and remove · add, rename, delete |
 | | `FileBrowserPageTests` | Unit | breadcrumb navigation · batch selection actions · link dialog · preview and import |
 | `PrismRag.UI.E2E` | `JourneyJ2Tests` | UI | journey J2 with the host's parsers: parsed view, chunk edit, chunking change applied after the warning, the new chunks in place |
-| | `ViewerPerformanceTests` | UI | 500-page PDF: first page and chunk list within 2 s |
+| | `ViewerPerformanceTests` | UI | 500-page PDF: first page and chunk list within 2 s (the median of five openings after one that warms up) |
 
 **Coverage:** web group thresholds; Knowledge core thresholds · **Verify:** `ci-pr`, `test-ui`
 

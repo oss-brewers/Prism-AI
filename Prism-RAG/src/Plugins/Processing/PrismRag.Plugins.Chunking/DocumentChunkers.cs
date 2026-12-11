@@ -118,11 +118,13 @@ public sealed partial class PaperChunker : IChunker
         }
     }
 
-    // The word alone, or followed by a space or a mark such as a full stop, a colon or a dash.
-    [GeneratedRegex(@"^\s*(?:abstract|summary|zusammenfassung|résumé|resumen|riassunto)(?:$|[\s.:—–-])|^\s*摘要", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 100)]
+    // The word alone, or followed by a space or a mark such as a full stop, a colon or a dash. The time limits of these
+    // expressions guard against backtracking without end; a tenth of a second was exceeded under load by a line that
+    // matched at once, so they allow a second.
+    [GeneratedRegex(@"^\s*(?:abstract|summary|zusammenfassung|résumé|resumen|riassunto)(?:$|[\s.:—–-])|^\s*摘要", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Abstract();
 
-    [GeneratedRegex(@"^\s*(?:[\dIVXLC]+(?:\.\d+)*\.?\s+)?(?:references|bibliography|works cited|literature cited|literature|literatur|literaturverzeichnis|bibliographie|références|referencias|bibliografia|参考文献)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 100)]
+    [GeneratedRegex(@"^\s*(?:[\dIVXLC]+(?:\.\d+)*\.?\s+)?(?:references|bibliography|works cited|literature cited|literature|literatur|literaturverzeichnis|bibliographie|références|referencias|bibliografia|参考文献)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex References();
 }
 
@@ -178,10 +180,10 @@ public sealed partial class BookChunker : IChunker
         _ => string.Empty,
     };
 
-    [GeneratedRegex(@"^\s*(?:(?:table of )?contents|inhalt|inhaltsverzeichnis|table des matières|sommaire|índice|indice|sommario|目录|目次)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 100)]
+    [GeneratedRegex(@"^\s*(?:(?:table of )?contents|inhalt|inhaltsverzeichnis|table des matières|sommaire|índice|indice|sommario|目录|目次)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Contents();
 
-    [GeneratedRegex(@"^.{1,200}?(?:\s*(?:\.{2,}|…+|·{2,})\s*|\s+)(?:\d{1,4}|[ivxlc]{1,6}|[IVXLC]{1,6})$", RegexOptions.CultureInvariant, 100)]
+    [GeneratedRegex(@"^.{1,200}?(?:\s*(?:\.{2,}|…+|·{2,})\s*|\s+)(?:\d{1,4}|[ivxlc]{1,6}|[IVXLC]{1,6})$", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Entry();
 }
 

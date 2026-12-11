@@ -66,8 +66,13 @@ export function useCreateAssistant() {
   );
 }
 
-/** Replaces an assistant's settings; a version changed since it was read is refused with 412. */
-export function useUpdateAssistant(assistant: string) {
+/**
+ * Replaces an assistant's settings; a version changed since it was read is refused with 412. `onSaved` is told once the
+ * assistant has been read again: it belongs to the mutation, not to a call of `mutate`, because the read gives a new
+ * version, which can replace the form that called `mutate` before that call's own callback runs, and then the callback
+ * is not run at all.
+ */
+export function useUpdateAssistant(assistant: string, onSaved?: () => void) {
   const workspace = useWorkspace();
   return useApiMutation(
     async ({ request, etag }: { request: AssistantRequest; etag: string }) =>
@@ -79,6 +84,11 @@ export function useUpdateAssistant(assistant: string) {
         })
       ).data,
     [assistantKeys.all(workspace), assistantKeys.one(workspace, assistant)],
+    {
+      onSuccess: () => {
+        onSaved?.();
+      },
+    },
   );
 }
 

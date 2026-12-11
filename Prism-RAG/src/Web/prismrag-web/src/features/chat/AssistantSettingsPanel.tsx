@@ -159,7 +159,7 @@ function SettingsForm({
   const styles = useStyles();
   const queryClient = useQueryClient();
   const workspace = useSessionStore((state) => state.workspace);
-  const update = useUpdateAssistant(assistant.id);
+  const update = useUpdateAssistant(assistant.id, onSaved);
   const avatar = useChangeAvatar(assistant.id);
   const models = useUsableModels();
   const defaults = useDefaultModels();
@@ -299,7 +299,7 @@ function SettingsForm({
         : null,
       agentic: { ...assistant.agentic, effort },
     };
-    update.mutate({ request, etag }, { onSuccess: onSaved });
+    update.mutate({ request, etag });
   };
 
   const chooseAvatar = (event: ChangeEvent<HTMLInputElement>) => {

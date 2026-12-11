@@ -189,8 +189,12 @@ public sealed class ParserHostProcessTests : IDisposable
     [Fact]
     public async Task A_cancelled_parse__stops_in_the_process__which_is_kept()
     {
-        var (parser, pool) = Parser();
+        // The process is started by a first parse, so the cancellation reaches a parse running in it rather than its start,
+        // which on a loaded machine took longer than the three seconds; and the grace in which the process must stop is
+        // generous, as the case is that it stops when asked, not how quickly a busy machine lets it.
+        var (parser, pool) = Parser(new ParserHostOptions { CancellationGrace = TimeSpan.FromMinutes(1) });
         await using var pooled = pool;
+        (await parser.ParseAsync(Request("ok"), new Recorder([]), TestContext.Current.CancellationToken)).Blocks.Should().NotBeEmpty();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
         var parse = async () => await parser.ParseAsync(Request("wait"), new Recorder([]), cancellation.Token);

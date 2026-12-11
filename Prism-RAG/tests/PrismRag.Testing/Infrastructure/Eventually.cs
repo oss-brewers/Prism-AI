@@ -30,8 +30,11 @@ public sealed class EventuallyException : Exception
 /// </summary>
 public static class Eventually
 {
-    /// <summary>The time to wait unless told otherwise.</summary>
-    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// The time to wait unless told otherwise: a minute. A wait ends as soon as its condition holds, so the bound only says
+    /// how long a busy machine may take; at ten seconds, runs and child runs that pass alone failed under load (D-R1-21).
+    /// </summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(1);
 
     /// <summary>Waits until the condition holds.</summary>
     /// <param name="condition">What must become true.</param>

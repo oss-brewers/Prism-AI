@@ -112,6 +112,36 @@ describe('AssistantSettingsPanelTests', () => {
     expect(requests).toHaveLength(0);
   });
 
+  it('says the settings are saved when the version read after the save starts the form again', async () => {
+    // The read after the save gives a new version, which replaces the form that saved; the notice must outlive it.
+    let version = 1;
+    server.use(
+      http.get(`${origin}/api/v1/assistants/as1`, () =>
+        HttpResponse.json(assistant({ datasets: version === 1 ? [] : ['ds1'] }), {
+          headers: { ETag: `"v${String(version)}"` },
+        }),
+      ),
+    );
+    datasetsAnswer([dataset()]);
+    const requests = answer('put', '/api/v1/assistants/as1', () => {
+      version = 2;
+      return HttpResponse.json(assistant(), { headers: { ETag: '"v2"' } });
+    });
+    renderPanel();
+
+    const group = await screen.findByRole('group', { name: 'Datasets' });
+    await userEvent.click(await within(group).findByRole('checkbox', { name: /Handbook/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect((await saved(requests)).datasets).toEqual(['ds1']);
+    expect(await screen.findByText('The settings are saved.')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('group', { name: 'Datasets' })).getByRole('checkbox', { name: /Handbook/ }),
+      ).toBeChecked();
+    });
+  });
+
   it('handles a stale save: says the assistant changed, and reloads it', async () => {
     let version = 1;
     server.use(
@@ -133,7 +163,10 @@ describe('AssistantSettingsPanelTests', () => {
 
     version = 2;
     await userEvent.click(within(alert).getByRole('button', { name: 'Reload' }));
-    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue('HR helper (theirs)');
+    // The form read at version 1 stays until the reload's answer comes, so the test waits for the value, not the field.
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('HR helper (theirs)');
+    });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -189,7 +222,12 @@ describe('AssistantSettingsPanelTests', () => {
     expect(uploads[0]?.headers.get('Content-Type')).toBe('image/png');
     expect(new Uint8Array(await present(uploads[0]).arrayBuffer())).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove the avatar' }));
+    // The buttons wait while the upload's answer is read: the request is recorded before that.
+    const remove = await screen.findByRole('button', { name: 'Remove the avatar' });
+    await waitFor(() => {
+      expect(remove).toBeEnabled();
+    });
+    await userEvent.click(remove);
     await waitFor(() => {
       expect(removals).toHaveLength(1);
     });
@@ -199,13 +237,18 @@ describe('AssistantSettingsPanelTests', () => {
     assistantAnswer();
     datasetsAnswer([dataset()]);
     const requests = answer('put', '/api/v1/assistants/as1', assistant());
-    const kept = answer('put', '/api/v1/assistants/as1/agentic-template', {
-      template: 'Compare clause by clause.',
-      isDefault: false,
+    // The template is kept as the API keeps it: what a read answers is what the last change left, whenever the page's
+    // reads come. Answers swapped by the test instead let a late read after a save see the reset's state early.
+    const shipped = { template: 'You are a research assistant.', isDefault: true };
+    let template = shipped;
+    answer('get', '/api/v1/assistants/as1/agentic-template', () => HttpResponse.json(template));
+    const kept = answer('put', '/api/v1/assistants/as1/agentic-template', () => {
+      template = { template: 'Compare clause by clause.', isDefault: false };
+      return HttpResponse.json(template);
     });
-    const reset = answer('delete', '/api/v1/assistants/as1/agentic-template', {
-      template: 'You are a research assistant.',
-      isDefault: true,
+    const reset = answer('delete', '/api/v1/assistants/as1/agentic-template', () => {
+      template = shipped;
+      return HttpResponse.json(template);
     });
     renderPanel();
 
@@ -217,24 +260,19 @@ describe('AssistantSettingsPanelTests', () => {
     expect(screen.getByRole('button', { name: 'Reset to the shipped instructions' })).toBeDisabled();
     await userEvent.clear(instructions);
     await userEvent.type(instructions, 'Compare clause by clause.');
-    answer('get', '/api/v1/assistants/as1/agentic-template', {
-      template: 'Compare clause by clause.',
-      isDefault: false,
-    });
     await userEvent.click(screen.getByRole('button', { name: 'Save the instructions' }));
 
     expect(await screen.findByText("This assistant's own instructions are in use.")).toBeInTheDocument();
     expect(await kept[0]?.json()).toEqual({ template: 'Compare clause by clause.' });
-    answer('get', '/api/v1/assistants/as1/agentic-template', {
-      template: 'You are a research assistant.',
-      isDefault: true,
+    const resetButton = screen.getByRole('button', { name: 'Reset to the shipped instructions' });
+    await waitFor(() => {
+      expect(resetButton).toBeEnabled();
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Reset to the shipped instructions' }));
-    expect(await screen.findByText('The shipped instructions are in use.')).toBeInTheDocument();
-    // The text can come from a refetch before the reset's request is recorded, so wait for the request itself.
+    await userEvent.click(resetButton);
     await waitFor(() => {
       expect(reset).toHaveLength(1);
     });
+    expect(await screen.findByText('The shipped instructions are in use.')).toBeInTheDocument();
 
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Effort of a question that names none' }),

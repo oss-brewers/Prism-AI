@@ -419,7 +419,13 @@ describe('SandboxPageTests', () => {
     });
 
     renderAt('/admin/sandbox');
-    await userEvent.click(await screen.findByRole('button', { name: 'Test' }));
+    // The Test button is there before the stored choice is read, and pressed then tests the deployment's sandbox (no
+    // provider): the test waits, as a person would, until the page shows the stored provider by its name.
+    expect(await screen.findByText('Chosen by: runtime')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Provider' })).toHaveTextContent('Local process');
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Test' }));
 
     expect(await screen.findByText('The test script ran in 12 ms: hello')).toBeInTheDocument();
     expect(await tests[0]?.json()).toEqual({ provider: 'local', settings: {} });

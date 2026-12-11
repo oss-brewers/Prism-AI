@@ -284,8 +284,9 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
 
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
+    // The message is taken as soon as it arrives; the minute only bounds a wait that a loaded machine stretched past ten seconds.
     public Task<string> NextMessageAsync() =>
-        Task.Run(() => _messages.TryTake(out var message, TimeSpan.FromSeconds(10)) ? message : throw new TimeoutException("No message arrived."));
+        Task.Run(() => _messages.TryTake(out var message, TimeSpan.FromMinutes(1)) ? message : throw new TimeoutException("No message arrived."));
 
     public async ValueTask DisposeAsync()
     {
@@ -305,6 +306,10 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
         {
             // The listener was disposed while the loop waited to accept, before it saw the cancellation.
         }
+        catch (IOException)
+        {
+            // A conversation that was still open when the server stopped, cut by the stop.
+        }
 
         _messages.Dispose();
         _stopping.Dispose();
@@ -315,52 +320,65 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
         while (!stopping.IsCancellationRequested)
         {
             using var client = await _listener.AcceptTcpClientAsync(stopping);
-            await using var stream = client.GetStream();
-            using var reader = new StreamReader(stream, Encoding.ASCII);
-            await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
-            await writer.WriteLineAsync("220 localhost ready");
-            while (await reader.ReadLineAsync(stopping) is { } line)
+            try
             {
-                var command = line.Length >= 4 ? line[..4].ToUpperInvariant() : line.ToUpperInvariant();
-                if (command == "DATA")
-                {
-                    await writer.WriteLineAsync("354 end with a dot");
-                    var message = new StringBuilder();
-                    while (await reader.ReadLineAsync(stopping) is { } body && body != ".")
-                    {
-                        message.Append(body).Append("\r\n");
-                    }
+                await ConverseAsync(client, stopping);
+            }
+            catch (IOException) when (!stopping.IsCancellationRequested)
+            {
+                // A client that dropped its connection mid-conversation, as one stopped with its host does: the server
+                // waits for the next. Before, this ended the server, and its shutdown then failed the test.
+            }
+        }
+    }
 
-                    _messages.Add(message.ToString(), stopping);
-                    await writer.WriteLineAsync("250 queued");
-                }
-                else if (command == "EHLO")
+    private async Task ConverseAsync(TcpClient client, CancellationToken stopping)
+    {
+        await using var stream = client.GetStream();
+        using var reader = new StreamReader(stream, Encoding.ASCII);
+        await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
+        await writer.WriteLineAsync("220 localhost ready");
+        while (await reader.ReadLineAsync(stopping) is { } line)
+        {
+            var command = line.Length >= 4 ? line[..4].ToUpperInvariant() : line.ToUpperInvariant();
+            if (command == "DATA")
+            {
+                await writer.WriteLineAsync("354 end with a dot");
+                var message = new StringBuilder();
+                while (await reader.ReadLineAsync(stopping) is { } body && body != ".")
                 {
-                    await writer.WriteLineAsync("250-localhost");
-                    await writer.WriteLineAsync("250 AUTH LOGIN");
+                    message.Append(body).Append("\r\n");
                 }
-                else if (command == "AUTH")
-                {
-                    // LOGIN: the user name (which a client may send with the command), then the password, each in base 64 after a prompt.
-                    if (line.Split(' ').Length < 3)
-                    {
-                        await writer.WriteLineAsync("334 VXNlcm5hbWU6");
-                        await reader.ReadLineAsync(stopping);
-                    }
 
-                    await writer.WriteLineAsync("334 UGFzc3dvcmQ6");
+                _messages.Add(message.ToString(), stopping);
+                await writer.WriteLineAsync("250 queued");
+            }
+            else if (command == "EHLO")
+            {
+                await writer.WriteLineAsync("250-localhost");
+                await writer.WriteLineAsync("250 AUTH LOGIN");
+            }
+            else if (command == "AUTH")
+            {
+                // LOGIN: the user name (which a client may send with the command), then the password, each in base 64 after a prompt.
+                if (line.Split(' ').Length < 3)
+                {
+                    await writer.WriteLineAsync("334 VXNlcm5hbWU6");
                     await reader.ReadLineAsync(stopping);
-                    await writer.WriteLineAsync("235 authenticated");
                 }
-                else if (command == "QUIT")
-                {
-                    await writer.WriteLineAsync("221 bye");
-                    break;
-                }
-                else
-                {
-                    await writer.WriteLineAsync("250 ok");
-                }
+
+                await writer.WriteLineAsync("334 UGFzc3dvcmQ6");
+                await reader.ReadLineAsync(stopping);
+                await writer.WriteLineAsync("235 authenticated");
+            }
+            else if (command == "QUIT")
+            {
+                await writer.WriteLineAsync("221 bye");
+                break;
+            }
+            else
+            {
+                await writer.WriteLineAsync("250 ok");
             }
         }
     }

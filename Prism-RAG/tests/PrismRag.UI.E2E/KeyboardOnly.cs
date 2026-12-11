@@ -17,11 +17,12 @@ internal static class KeyboardOnly
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(target);
         await Assertions.Expect(target).ToBeVisibleAsync(new() { Timeout = 30_000 });
-        var element = await target.ElementHandleAsync();
         var seen = new List<string>();
         for (var press = 0; press < Limit; press++)
         {
-            if (await element.EvaluateAsync<bool>("element => element === document.activeElement || element.contains(document.activeElement)"))
+            // The control is found again before each check: a page that draws again once its data arrives replaces the
+            // element, and a handle taken before that pointed at one Tab could no longer reach.
+            if (await target.EvaluateAsync<bool>("element => element === document.activeElement || element.contains(document.activeElement)"))
             {
                 return;
             }

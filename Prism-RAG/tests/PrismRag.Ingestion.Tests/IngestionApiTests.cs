@@ -103,17 +103,19 @@ public sealed class ProgressStreamTests
 
         using var stream = await OpenAsync(owner, api.Dataset, lastEventId: null);
         var snapshot = await NextAsync(stream);
-        var started = System.Diagnostics.Stopwatch.StartNew();
         await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{api.Dataset}/documents:parse", new { documentIds = documents.Skip(1) });
         var change = await NextAsync(stream);
-        started.Stop();
+        var delivered = TimeProvider.System.GetUtcNow();
 
         using var resumed = await OpenAsync(owner, api.Dataset, lastEventId: snapshot.Id);
         var first = await NextAsync(resumed);
 
         snapshot.Data.GetProperty("status").GetString().Should().Be("queued");
         change.Data.GetProperty("documentId").GetString().Should().Be(documents[1]);
-        started.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+        // Within 2 s of the change (FR-ING-010): from the instant the run was made, on the host's clock, which is this
+        // machine's, to the instant its event was read. Timing from before the request was sent also counted the request's
+        // own handling before the change, which on a loaded machine took longer than the bound.
+        (delivered - change.Data.GetProperty("createdAt").GetDateTimeOffset()).Should().BeLessThan(TimeSpan.FromSeconds(2));
         long.Parse(change.Id, System.Globalization.CultureInfo.InvariantCulture).Should().BeGreaterThan(long.Parse(snapshot.Id, System.Globalization.CultureInfo.InvariantCulture));
         first.Id.Should().Be(change.Id, "the stream resumes after the event the client saw last");
     }

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 /**
  * The web client reaches the server only through `@prismrag/client`, and features do not import one another
@@ -35,6 +35,12 @@ describe('WebUsesPublicApiTests', () => {
 
     return messages.map((message) => message.ruleId);
   }
+
+  // The first lint builds the type-aware parser's program of the whole web app, which on a loaded machine took longer
+  // than a test's bound and failed whichever test came first. It is built here, once, under a bound of its own.
+  beforeAll(async () => {
+    await rulesBrokenBy('export const warm = 1;\n');
+  }, 300_000);
 
   it('rejects a direct fetch, however it is reached', async () => {
     const broken = await rulesBrokenBy(

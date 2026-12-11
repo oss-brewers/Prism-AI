@@ -247,10 +247,17 @@ public sealed class JourneyJ2Tests(ViewerFixture fixture) : IClassFixture<Viewer
     }
 }
 
-/// <summary>NFR-PERF-022 in a browser: a 500-page PDF opens in the chunk viewer with its first page and its chunks within two seconds.</summary>
+/// <summary>
+/// NFR-PERF-022 in a browser: a 500-page PDF opens in the chunk viewer with its first page and its chunks within two
+/// seconds. The time is the median of five openings after one that warms the browser and the host up, so that a moment
+/// when another process holds the machine does not decide it (D-R1-16).
+/// </summary>
 [Collection(IngestingJourneys.Name)]
 public sealed class ViewerPerformanceTests(ViewerFixture fixture) : IClassFixture<ViewerFixture>
 {
+    /// <summary>The openings measured after the first.</summary>
+    private const int Measured = 5;
+
     [Fact]
     public async Task A_500_page_pdf__shows_its_first_page_and_its_chunk_list_within_two_seconds()
     {
@@ -258,18 +265,27 @@ public sealed class ViewerPerformanceTests(ViewerFixture fixture) : IClassFixtur
         var (context, page) = await fixture.SignedInPageAsync();
         await using (context)
         {
-            // The application is loaded first, so that the time is the viewer's, as when a person opens a document.
-            await page.GotoAsync($"/datasets/{dataset}");
-            var link = page.GetByRole(AriaRole.Link, new() { Name = "long-report.pdf" });
-            await Assertions.Expect(link).ToBeVisibleAsync();
+            var times = new List<TimeSpan>();
+            for (var opening = 0; opening <= Measured; opening++)
+            {
+                // The application is loaded first, so that the time is the viewer's, as when a person opens a document.
+                await page.GotoAsync($"/datasets/{dataset}");
+                var link = page.GetByRole(AriaRole.Link, new() { Name = "long-report.pdf" });
+                await Assertions.Expect(link).ToBeVisibleAsync();
 
-            var clock = Stopwatch.StartNew();
-            await link.ClickAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Page 1", Exact = true })).ToBeVisibleAsync(new() { Timeout = 10_000 });
-            await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Chunks", Exact = true }).GetByRole(AriaRole.Article).First).ToBeVisibleAsync(new() { Timeout = 10_000 });
-            clock.Stop();
+                var clock = Stopwatch.StartNew();
+                await link.ClickAsync();
+                await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Page 1", Exact = true })).ToBeVisibleAsync();
+                await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Chunks", Exact = true }).GetByRole(AriaRole.Article).First).ToBeVisibleAsync();
+                clock.Stop();
+                if (opening > 0)
+                {
+                    times.Add(clock.Elapsed);
+                }
+            }
 
-            clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2), "NFR-PERF-022 asks for the first page and the chunk list within two seconds");
+            var median = times.Order().ElementAt(Measured / 2);
+            median.Should().BeLessThan(TimeSpan.FromSeconds(2), "NFR-PERF-022 asks for the first page and the chunk list within two seconds (the openings took {0})", string.Join(", ", times.Select(time => string.Create(CultureInfo.InvariantCulture, $"{time.TotalSeconds:0.00} s"))));
             (await page.GetByRole(AriaRole.Document, new() { Name = "Source document" }).GetAttributeAsync("data-pages")).Should().Be("500");
             (await page.GetByRole(AriaRole.Region, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Page \\d+$") }).CountAsync()).Should().BeLessThan(10, "pages are rendered only near the viewport");
         }

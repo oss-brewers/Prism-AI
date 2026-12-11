@@ -553,7 +553,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | | `DraftSyncTests` | Unit (fake time) | debounced save · conflict prompts and reloads · offline edits queued |
 | | `ChecklistPanelTests`, `VersionsPanelTests` | Unit | issue click focuses node · publish disabled with errors · restore confirms |
 | `PrismRag.UI.E2E` | `CanvasEditingTests` | UI | build a five-node agent by mouse and by keyboard only · save, reload, publish |
-| | `CanvasPerformanceTests` | UI | 100 nodes / 150 edges: open ≤ 2 s; drag and pan ≥ 30 frames/s |
+| | `CanvasPerformanceTests` | UI | 100 nodes / 150 edges: open ≤ 2 s; drag and pan ≥ 30 frames/s (each the median of five after one that warms up) |
 | | `CanvasAccessibilityTests` | UI | automated audit; keyboard path for add, connect, configure, delete |
 
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`

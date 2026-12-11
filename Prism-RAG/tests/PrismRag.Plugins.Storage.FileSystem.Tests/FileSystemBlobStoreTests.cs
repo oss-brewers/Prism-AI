@@ -124,7 +124,7 @@ public sealed class FileSystemBlobStoreTests : IDisposable
         var key = BlobKey.Temporary(_workspace, "contended.bin");
         var contents = Enumerable.Range(1, 8).Select(writer => Enumerable.Repeat((byte)writer, writer * 100_000).ToArray()).ToArray();
 
-        await Task.WhenAll(contents.Select(content => Task.Run(() => _store.PutAsync(key, new MemoryStream(content), null, Cancellation), Cancellation)));
+        await Task.WhenAll(contents.Select(content => Task.Run(() => PutAsTheCallerDoesAsync(key, content), Cancellation)));
 
         await using var stream = await _store.OpenReadAsync(key, null, Cancellation);
         using var read = new MemoryStream();
@@ -336,6 +336,29 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     }
 
     private static MemoryStream Text(string text) => new(Encoding.UTF8.GetBytes(text));
+
+    /// <summary>
+    /// A write as the store's callers make it: Windows refuses a rename over a file another writer is renaming or a
+    /// scanner holds, the store tries again for about two seconds, and a write still refused then is transient, for the
+    /// caller to try again. On a loaded machine eight writers of one key can take longer than that, so the writer here
+    /// tries again until it is through, within a minute.
+    /// </summary>
+    private async Task PutAsTheCallerDoesAsync(BlobKey key, byte[] content)
+    {
+        var deadline = TimeProvider.System.GetTimestamp() + (TimeProvider.System.TimestampFrequency * 60);
+        while (true)
+        {
+            try
+            {
+                await _store.PutAsync(key, new MemoryStream(content), null, Cancellation);
+                return;
+            }
+            catch (TransientPortException) when (TimeProvider.System.GetTimestamp() < deadline)
+            {
+                // Refused while another writer held the file: try again.
+            }
+        }
+    }
 
     private async Task<string> ReadAsync(BlobKey key)
     {

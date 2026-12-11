@@ -1,4 +1,5 @@
 using CsCheck;
+using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
@@ -298,16 +299,17 @@ public sealed class RerankInvokerTests
 {
     private static readonly TimeProvider _clock = TimeProvider.System;
 
-    private sealed class ScriptedReranker(TimeSpan delay = default, Exception? failure = null) : IReranker
+    /// <summary>A rerank model that answers at once, fails, or, when it hangs, answers only when its call is cancelled.</summary>
+    private sealed class ScriptedReranker(bool hangs = false, Exception? failure = null) : IReranker
     {
         public List<IReadOnlyList<string>> Batches { get; } = [];
 
         public async Task<IReadOnlyList<RerankScore>> RerankAsync(string query, IReadOnlyList<string> documents, RerankOptions? options = null, CancellationToken cancellationToken = default)
         {
             Batches.Add(documents);
-            if (delay > TimeSpan.Zero)
+            if (hangs)
             {
-                await Task.Delay(delay, cancellationToken);
+                await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
             if (failure is not null)
@@ -340,9 +342,14 @@ public sealed class RerankInvokerTests
     [Fact]
     public async Task A_model_that_takes_too_long_or_fails__leaves_the_hybrid_scores__with_a_note__and_no_candidates_need_no_call()
     {
-        var slow = new RerankInvoker(new RankingOptions { RerankTimeout = TimeSpan.FromMilliseconds(50) }, _clock);
+        // The time limit runs on a clock of the test's, so the model's call ends by it however busy the machine is.
+        var clock = new FakeTimeProvider();
+        var slow = new RerankInvoker(new RankingOptions { RerankTimeout = TimeSpan.FromMilliseconds(50) }, clock);
 
-        var timedOut = await slow.RerankAsync(new ScriptedReranker(TimeSpan.FromSeconds(5)), "q", [Candidate("x")], text => 1, null, TestContext.Current.CancellationToken);
+        var waiting = slow.RerankAsync(new ScriptedReranker(hangs: true), "q", [Candidate("x")], text => 1, null, TestContext.Current.CancellationToken);
+        waiting.IsCompleted.Should().BeFalse("the model has not answered and its time is not up");
+        clock.Advance(TimeSpan.FromMilliseconds(50));
+        var timedOut = await waiting;
         var failed = await slow.RerankAsync(new ScriptedReranker(failure: new PrismRag.Abstractions.Errors.TransientPortException("down")), "q", [Candidate("x")], text => 1, null, TestContext.Current.CancellationToken);
         var empty = await slow.RerankAsync(new ScriptedReranker(), "q", [], text => 1, null, TestContext.Current.CancellationToken);
 

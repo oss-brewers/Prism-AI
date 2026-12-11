@@ -53,8 +53,10 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
                 ["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office",
 
                 // The scripted server of the import tests, on the loopback address an import may otherwise not reach.
+                // The import's time limit is the product's default of a minute: at thirty seconds the scripted server, which answers
+                // at once, missed it now and then on a loaded machine (D-R1-21).
                 ["PrismRag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
-                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:00:30",
+                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:01:00",
             },
             Plugins =
             [

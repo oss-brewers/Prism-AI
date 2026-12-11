@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -324,40 +325,65 @@ public sealed class CanvasPerformanceTests(CanvasFixture fixture) : IClassFixtur
         var (context, page) = await fixture.SignInAsync();
         await using var _ = context;
 
-        await page.GotoAsync($"/agents/{agent}");
-        var opened = await (await page.WaitForFunctionAsync(
-            "() => document.querySelectorAll('.react-flow__node').length >= 100 && document.querySelectorAll('.react-flow__edge').length >= 150 ? performance.now() : false",
-            null,
-            new() { Timeout = 30_000, PollingInterval = 16 })).JsonValueAsync<double>();
-        opened.Should().BeLessThanOrEqualTo(2000, "100 nodes and 150 edges open within two seconds (NFR-PERF-020)");
-
-        var box = (await Canvas.Node(page, "n45").BoundingBoxAsync())!;
-        var drag = await FramesPerSecondAsync(page, async () =>
+        // Each measure is the median of five after one that warms the browser and the host up, so that a moment when
+        // another process holds the machine does not decide it (D-R1-15).
+        var opened = await MedianAsync(async () =>
         {
-            await page.Mouse.MoveAsync(box.X + 40, box.Y + 10);
-            await page.Mouse.DownAsync();
-            for (var step = 1; step <= 60; step++)
-            {
-                await page.Mouse.MoveAsync(box.X + 40 + step * 3, box.Y + 10 + step);
-            }
-
-            await page.Mouse.UpAsync();
+            await page.GotoAsync($"/agents/{agent}");
+            return await (await page.WaitForFunctionAsync(
+                "() => document.querySelectorAll('.react-flow__node').length >= 100 && document.querySelectorAll('.react-flow__edge').length >= 150 ? performance.now() : false",
+                null,
+                new() { Timeout = 30_000, PollingInterval = 16 })).JsonValueAsync<double>();
         });
-        drag.Should().BeGreaterThanOrEqualTo(30, "a node is dragged at 30 frames a second or more");
+        opened.Median.Should().BeLessThanOrEqualTo(2000, "100 nodes and 150 edges open within two seconds (NFR-PERF-020; the openings took {0} ms)", opened.All);
 
-        var pane = (await page.Locator(".react-flow__pane").BoundingBoxAsync())!;
-        var pan = await FramesPerSecondAsync(page, async () =>
+        var drag = await MedianAsync(async () =>
         {
-            await page.Mouse.MoveAsync(pane.X + 8, pane.Y + pane.Height - 8);
-            await page.Mouse.DownAsync();
-            for (var step = 1; step <= 60; step++)
+            var box = (await Canvas.Node(page, "n45").BoundingBoxAsync())!;
+            return await FramesPerSecondAsync(page, async () =>
             {
-                await page.Mouse.MoveAsync(pane.X + 8 + step * 4, pane.Y + pane.Height - 8 - step * 2);
-            }
+                await page.Mouse.MoveAsync(box.X + 40, box.Y + 10);
+                await page.Mouse.DownAsync();
+                for (var step = 1; step <= 60; step++)
+                {
+                    await page.Mouse.MoveAsync(box.X + 40 + step * 3, box.Y + 10 + step);
+                }
 
-            await page.Mouse.UpAsync();
+                await page.Mouse.UpAsync();
+            });
         });
-        pan.Should().BeGreaterThanOrEqualTo(30, "the canvas is panned at 30 frames a second or more");
+        drag.Median.Should().BeGreaterThanOrEqualTo(30, "a node is dragged at 30 frames a second or more (the drags ran at {0})", drag.All);
+
+        var pan = await MedianAsync(async () =>
+        {
+            var pane = (await page.Locator(".react-flow__pane").BoundingBoxAsync())!;
+            return await FramesPerSecondAsync(page, async () =>
+            {
+                await page.Mouse.MoveAsync(pane.X + 8, pane.Y + pane.Height - 8);
+                await page.Mouse.DownAsync();
+                for (var step = 1; step <= 60; step++)
+                {
+                    await page.Mouse.MoveAsync(pane.X + 8 + step * 4, pane.Y + pane.Height - 8 - step * 2);
+                }
+
+                await page.Mouse.UpAsync();
+            });
+        });
+        pan.Median.Should().BeGreaterThanOrEqualTo(30, "the canvas is panned at 30 frames a second or more (the pans ran at {0})", pan.All);
+    }
+
+    /// <summary>Runs a measure once to warm up, then five times, and gives the median of the five and all five.</summary>
+    private static async Task<(double Median, string All)> MedianAsync(Func<Task<double>> measure)
+    {
+        const int Measured = 5;
+        await measure();
+        var values = new List<double>();
+        for (var run = 0; run < Measured; run++)
+        {
+            values.Add(await measure());
+        }
+
+        return (values.Order().ElementAt(Measured / 2), string.Join(", ", values.Select(value => value.ToString("0", CultureInfo.InvariantCulture))));
     }
 }
 

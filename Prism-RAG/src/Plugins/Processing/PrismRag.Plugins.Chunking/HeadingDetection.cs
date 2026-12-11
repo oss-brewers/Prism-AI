@@ -33,7 +33,9 @@ public sealed record HeadingRuleSet(string Name, IReadOnlyList<Regex> Levels)
 /// </summary>
 public static class HeadingRuleSets
 {
-    private static readonly TimeSpan _timeout = TimeSpan.FromMilliseconds(100);
+    // A bound against an expression that backtracks without end, not a speed target: the lines are at most 200
+    // characters, and a tenth of a second was exceeded on a machine under load by a line that matched at once.
+    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(1);
 
     /// <summary>Markdown headings: one to five hashes and a space.</summary>
     public static HeadingRuleSet Markdown { get; } = Set("markdown", @"^#\s+\S", @"^##\s+\S", @"^###\s+\S", @"^####\s+\S", @"^#####\s+\S");
