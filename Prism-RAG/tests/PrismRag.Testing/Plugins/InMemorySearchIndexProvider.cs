@@ -85,7 +85,7 @@ public sealed class InMemorySearchIndexProvider : ISearchIndexProvider
     private Collection Find(CollectionName name) =>
         _collections.TryGetValue(name, out var collection)
             ? collection
-            : throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.");
+            : throw CollectionNotFoundException.For(name.ToString());
 
     /// <summary>An index over a collection that is looked up on every call, so that a handle taken early sees a collection ensured later.</summary>
     private sealed class Handle(InMemorySearchIndexProvider provider, CollectionName name) : ISearchIndex

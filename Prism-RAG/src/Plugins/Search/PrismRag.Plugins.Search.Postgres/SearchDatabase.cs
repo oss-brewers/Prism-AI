@@ -104,7 +104,7 @@ internal sealed class SearchDatabase : IAsyncDisposable, IDisposable
         return exception.SqlState switch
         {
             PostgresErrorCodes.UndefinedTable =>
-                new PermanentPortException("The collection does not exist. Ensure it before it is used.", exception),
+                new CollectionNotFoundException("The collection does not exist. Ensure it before it is used.", exception),
             PostgresErrorCodes.QueryCanceled =>
                 new TransientPortException("The search store stopped a statement that ran longer than the statement timeout.", exception),
             PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.TooManyConnections =>

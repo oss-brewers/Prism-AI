@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
 using PrismRag.SharedKernel.Ids;
 
@@ -78,6 +79,22 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         deleted.Should().Be(1);
         (await Index.GetAsync(first, "shared", FieldSelection.Default, Cancellation)).Should().BeNull();
         (await Index.GetAsync(second, "shared", FieldSelection.Default, Cancellation))!.Fields[IndexFields.Text].Should().Be("the second workspace");
+    }
+
+    [Fact]
+    public async Task Collection__never_ensured__is_refused_with_collection_not_found()
+    {
+        // A dimension no record of the kit has, so the collection was never ensured: a reader takes it for empty (D-R1-02).
+        const int dimensions = SearchKit.Dimensions + 7;
+        var index = Provider.GetIndex(CollectionName.Chunks(dimensions));
+        var request = new SearchRequest(new IndexScope(WorkspaceId.New(), DatasetId.New())) { Limit = 5 };
+        request = Provider.Capabilities.HasFlag(SearchCapabilities.Dense)
+            ? request with { Dense = new DenseQuery(new float[dimensions], 5) }
+            : request with { Lexical = _solar };
+
+        var search = () => index.SearchAsync(request, Cancellation);
+
+        await search.Should().ThrowAsync<CollectionNotFoundException>();
     }
 
     // ---- Writing -------------------------------------------------------------------------------------------

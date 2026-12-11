@@ -58,7 +58,7 @@ public sealed class SearchPostgresPluginTests
     }
 
     [Theory]
-    [InlineData(PostgresErrorCodes.UndefinedTable, typeof(PermanentPortException))]
+    [InlineData(PostgresErrorCodes.UndefinedTable, typeof(CollectionNotFoundException))]
     [InlineData(PostgresErrorCodes.QueryCanceled, typeof(TransientPortException))]
     [InlineData(PostgresErrorCodes.DeadlockDetected, typeof(TransientPortException))]
     [InlineData(PostgresErrorCodes.InvalidParameterValue, typeof(PermanentPortException))]

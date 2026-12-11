@@ -119,7 +119,7 @@ internal sealed class PostgresSearchIndexProvider : ISearchIndexProvider
     }
 
     /// <summary>The fields of a collection, from the register.</summary>
-    /// <exception cref="PermanentPortException">The collection does not exist.</exception>
+    /// <exception cref="CollectionNotFoundException">The collection does not exist.</exception>
     internal async Task<CollectionSchema> SchemaAsync(CollectionName name, CancellationToken cancellationToken)
     {
         var now = _timeProvider.GetUtcNow();
@@ -140,7 +140,7 @@ internal sealed class PostgresSearchIndexProvider : ISearchIndexProvider
         }, cancellationToken).ConfigureAwait(false);
 
         var schema = json is null
-            ? throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.")
+            ? throw CollectionNotFoundException.For(name.ToString())
             : CollectionSchema.Read(name, json);
         _schemas[name] = (schema, now);
         return schema;

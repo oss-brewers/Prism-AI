@@ -333,6 +333,7 @@ From `PrismRag.Abstractions.Errors`:
 | `ThrottledPortException` (a transient one, with `RetryAfter`) | The service asked you to slow down | Waits, then retries |
 | `PermanentPortException` | Asking again will not help (missing blob, bad input) | Stops and reports |
 | `CapabilityNotSupportedException(provider, capability)` (a permanent one) | Asked for a capability not declared | Stops; usually a bug in the caller |
+| `CollectionNotFoundException` (a permanent one; `CollectionNotFoundException.For(name)`) | A search store is asked for a collection it does not hold | Retrieval takes the collection for empty; a writer ensures it first. `TCK-SEARCH` checks every store throws it |
 
 ## Related
 

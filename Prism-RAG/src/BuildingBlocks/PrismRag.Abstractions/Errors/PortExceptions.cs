@@ -136,6 +136,40 @@ public sealed class CapabilityNotSupportedException : PermanentPortException
     public string? Capability { get; }
 }
 
+/// <summary>
+/// A search store was asked for a collection it does not hold: nothing of its dimension has been indexed yet, or it was
+/// dropped. It is permanent for the call; a reader treats the collection as empty, a writer ensures it first.
+/// </summary>
+public sealed class CollectionNotFoundException : PermanentPortException
+{
+    /// <summary>Creates the exception.</summary>
+    public CollectionNotFoundException()
+    {
+    }
+
+    /// <summary>Creates the exception with a message.</summary>
+    public CollectionNotFoundException(string message)
+        : base(message)
+    {
+    }
+
+    /// <summary>Creates the exception with a message and the provider's own exception as its cause.</summary>
+    public CollectionNotFoundException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    /// <summary>Creates the exception for a named collection, with the provider's own exception as its cause if there is one.</summary>
+    public static CollectionNotFoundException For(string collection, Exception? innerException = null)
+    {
+        var message = $"The collection '{collection}' does not exist. Ensure it before it is used.";
+        return innerException is null ? new(message) { Collection = collection } : new(message, innerException) { Collection = collection };
+    }
+
+    /// <summary>The collection that was asked for, when the provider knows it.</summary>
+    public string? Collection { get; private init; }
+}
+
 /// <summary>The provider refused the credentials: a key that is wrong, expired or without the right. It is permanent.</summary>
 public sealed class AuthenticationPortException : PermanentPortException
 {

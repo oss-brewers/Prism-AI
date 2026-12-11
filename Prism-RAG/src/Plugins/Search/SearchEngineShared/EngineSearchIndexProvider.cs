@@ -126,7 +126,7 @@ internal abstract class EngineSearchIndexProvider : ISearchIndexProvider
     }
 
     /// <summary>The fields of a collection, from its mapping.</summary>
-    /// <exception cref="PermanentPortException">The collection does not exist.</exception>
+    /// <exception cref="CollectionNotFoundException">The collection does not exist.</exception>
     internal async Task<EngineLayout> LayoutAsync(CollectionName name, CancellationToken cancellationToken)
     {
         var now = _timeProvider.GetUtcNow();
@@ -136,7 +136,7 @@ internal abstract class EngineSearchIndexProvider : ISearchIndexProvider
         }
 
         var layout = await ReadLayoutAsync(name, cancellationToken).ConfigureAwait(false)
-            ?? throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.");
+            ?? throw CollectionNotFoundException.For(name.ToString());
         _layouts[name] = (layout, now);
         return layout;
     }

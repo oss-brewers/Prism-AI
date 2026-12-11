@@ -69,7 +69,7 @@ flowchart LR
 7. Build the `LexicalQuery`: main terms boost 5 against synonyms 0.7; fields `keywords` 30 (exact) and 20 (analysed), `questions` 20, `title` 2, `text` 2, fine-grained `text` 1; minimum-should-match 30 %.
 8. Embed the query (cached) for the dense leg.
 
-**600 — Recall.** One `SearchRequest` with `Lexical` (top 1,024), `Dense` (k = 1,024, minimum similarity 0.1), the filter and the fusion spec. With `ServerSideFusion` the store fuses; otherwise both legs run in parallel and an `IFusionStrategy` fuses them. Candidate limit: `max(rerankCandidates, offset + topN)` plus the size of the transition set. If nothing comes back, a relaxed pass uses minimum-should-match 10 % and dense minimum similarity 0.17. A store without `Lexical` runs the dense leg only, and keyword similarity is still computed in ranking.
+**600 — Recall.** One `SearchRequest` with `Lexical` (top 1,024), `Dense` (k = 1,024, minimum similarity 0.1), the filter and the fusion spec. With `ServerSideFusion` the store fuses; otherwise both legs run in parallel and an `IFusionStrategy` fuses them. Candidate limit: `max(rerankCandidates, offset + topN)` plus the size of the transition set. If nothing comes back, a relaxed pass uses minimum-should-match 10 % and dense minimum similarity 0.17. A store without `Lexical` runs the dense leg only, and keyword similarity is still computed in ranking. Datasets whose embedding dimension nothing has been indexed in have no collection yet: the answer is empty, with a note in the trace, not an error.
 
 **700 — Generation guard.** Discard candidates of a transition-set document that are not of its active generation; fetch the next page once if too few remain ([Domain and data](domain-and-data.md#search-index-and-index-generations)).
 

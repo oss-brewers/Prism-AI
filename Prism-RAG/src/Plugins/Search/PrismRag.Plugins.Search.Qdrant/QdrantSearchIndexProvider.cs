@@ -161,7 +161,7 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
     }
 
     /// <summary>The fields of a collection, from its metadata.</summary>
-    /// <exception cref="PermanentPortException">The collection does not exist.</exception>
+    /// <exception cref="CollectionNotFoundException">The collection does not exist.</exception>
     internal async Task<CollectionLayout> LayoutAsync(CollectionName name, CancellationToken cancellationToken)
     {
         var now = _timeProvider.GetUtcNow();
@@ -171,7 +171,7 @@ internal sealed class QdrantSearchIndexProvider : ISearchIndexProvider, IDisposa
         }
 
         var layout = await ReadLayoutAsync(name, cancellationToken).ConfigureAwait(false)
-            ?? throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.");
+            ?? throw CollectionNotFoundException.For(name.ToString());
         _layouts[name] = (layout, now);
         return layout;
     }

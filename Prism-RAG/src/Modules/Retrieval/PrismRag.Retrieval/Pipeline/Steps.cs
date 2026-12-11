@@ -224,7 +224,22 @@ internal sealed class RecallStep(ISearchIndexProvider search, IEnumerable<IFusio
         }
 
         var legs = new Legs(lexical, dense);
-        var hits = await FetchAsync(context, run, legs, 0, run.CandidateLimit, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<SearchHit> hits;
+        try
+        {
+            hits = await FetchAsync(context, run, legs, 0, run.CandidateLimit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (CollectionNotFoundException)
+        {
+            // No document of the datasets' embedding dimension has been indexed yet, so the store has no collection for
+            // it: there is nothing to find, which is an empty result, not a failure (D-R1-02).
+            run.Note($"The search store has no collection {run.Collection} yet: nothing of this embedding dimension has been indexed.");
+            context.Candidates.Clear();
+            metrics.Recalled(0);
+            await next(context, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         if (hits.Count == 0 && run.PostFilter is null)
         {
             legs = legs.Relaxed(options);

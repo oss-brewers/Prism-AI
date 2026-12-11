@@ -121,7 +121,7 @@ internal sealed class AzureSearchIndexProvider : ISearchIndexProvider
     }
 
     /// <summary>The fields of a collection, from its index's definition.</summary>
-    /// <exception cref="PermanentPortException">The collection does not exist.</exception>
+    /// <exception cref="CollectionNotFoundException">The collection does not exist.</exception>
     internal async Task<AzureSearchLayout> LayoutAsync(CollectionName name, CancellationToken cancellationToken)
     {
         var now = TimeProvider.GetUtcNow();
@@ -131,7 +131,7 @@ internal sealed class AzureSearchIndexProvider : ISearchIndexProvider
         }
 
         var definition = await Transport.SendAsync(HttpMethod.Get, IndexPath(name), null, cancellationToken, missingIsNull: true).ConfigureAwait(false) as JsonObject
-            ?? throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.");
+            ?? throw CollectionNotFoundException.For(name.ToString());
         var layout = AzureSearchLayout.Read(name, definition);
         _layouts[name] = (layout, now);
         return layout;

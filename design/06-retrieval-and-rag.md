@@ -124,6 +124,7 @@ The search port's `LexicalQuery` carries one weight per term and one boost per f
 1. **First pass.** One `SearchRequest` with `Lexical` (top 1,024), `Dense` (k = 1,024, minimum similarity 0.1), the filter, and `Fusion`. With `ServerSideFusion` the store fuses; otherwise the two legs run in parallel and are fused by `IFusionStrategy`. The candidate limit is `max(rerankCandidates, offset + topN)` plus the size of the transition set.
 2. **Relaxed pass.** If the first pass returns nothing, repeat with minimum-should-match 10 % (from 30 %) and a dense minimum similarity of 0.17 (from 0.1): the term match is loosened, and the vector floor is raised so that the looser keyword leg is not joined by weak neighbours (FR-RET-008).
 3. **Dense-only stores.** Without `Lexical`, only the dense leg runs; keyword similarity is still computed in ranking over the candidates.
+4. **No collection yet.** A collection is ensured when the first document of its embedding dimension is indexed, so datasets whose dimension nothing has been indexed in have none: the store answers `CollectionNotFoundException`, and recall takes it for an empty result, noted in the trace, not a failure (D-R1-02).
 
 ### 6.1 Fusion strategies
 

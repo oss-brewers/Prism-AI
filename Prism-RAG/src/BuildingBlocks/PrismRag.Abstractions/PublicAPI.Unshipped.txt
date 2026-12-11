@@ -905,6 +905,11 @@ PrismRag.Abstractions.Errors.CapabilityNotSupportedException.CapabilityNotSuppor
 PrismRag.Abstractions.Errors.CapabilityNotSupportedException.CapabilityNotSupportedException(string! message, System.Exception! innerException) -> void
 PrismRag.Abstractions.Errors.CapabilityNotSupportedException.CapabilityNotSupportedException(string! provider, string! capability) -> void
 PrismRag.Abstractions.Errors.CapabilityNotSupportedException.Provider.get -> string?
+PrismRag.Abstractions.Errors.CollectionNotFoundException
+PrismRag.Abstractions.Errors.CollectionNotFoundException.Collection.get -> string?
+PrismRag.Abstractions.Errors.CollectionNotFoundException.CollectionNotFoundException() -> void
+PrismRag.Abstractions.Errors.CollectionNotFoundException.CollectionNotFoundException(string! message) -> void
+PrismRag.Abstractions.Errors.CollectionNotFoundException.CollectionNotFoundException(string! message, System.Exception! innerException) -> void
 PrismRag.Abstractions.Errors.PermanentPortException
 PrismRag.Abstractions.Errors.PermanentPortException.PermanentPortException() -> void
 PrismRag.Abstractions.Errors.PermanentPortException.PermanentPortException(string! message) -> void
@@ -2836,6 +2841,7 @@ static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator !=(P
 static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator ==(PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? left, PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.ThumbnailRequest.operator !=(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
 static PrismRag.Abstractions.Documents.ThumbnailRequest.operator ==(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
+static PrismRag.Abstractions.Errors.CollectionNotFoundException.For(string! collection, System.Exception? innerException = null) -> PrismRag.Abstractions.Errors.CollectionNotFoundException!
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator !=(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator ==(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
 static PrismRag.Abstractions.Messaging.IntegrationEvent.operator !=(PrismRag.Abstractions.Messaging.IntegrationEvent? left, PrismRag.Abstractions.Messaging.IntegrationEvent? right) -> bool

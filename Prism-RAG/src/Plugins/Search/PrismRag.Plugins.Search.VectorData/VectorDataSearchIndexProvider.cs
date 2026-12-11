@@ -129,13 +129,13 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
     }
 
     /// <summary>The connector's collection, and the metric of its vectors.</summary>
-    /// <exception cref="PermanentPortException">The collection does not exist.</exception>
+    /// <exception cref="CollectionNotFoundException">The collection does not exist.</exception>
     internal async Task<VectorStoreCollection<string, BridgeRecord>> ExistingAsync(CollectionName name, CancellationToken cancellationToken)
     {
         var collection = Collection(name);
         return await CallAsync(() => collection.CollectionExistsAsync(cancellationToken), cancellationToken).ConfigureAwait(false)
             ? collection
-            : throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.");
+            : throw CollectionNotFoundException.For(name.ToString());
     }
 
     /// <summary>The width and metric of a collection's vectors: as it was ensured, or from its name (<c>chunks_d1024</c>) with cosine.</summary>

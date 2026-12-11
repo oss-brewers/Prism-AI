@@ -121,7 +121,7 @@
 | `RetrievalRun` | The module's state of one retrieval, kept in `RetrievalContext.Items` beside the stable context a plugin step sees |
 | `ScopeStep` (100) | Dataset resolution through `IDatasetCatalog` with not-found semantics; single-embedding-model check; scope and base filter (documents, kinds); loads the datasets (with their priorities) and the transition set |
 | `QueryAnalysisStep` (500) | Calls `IQueryAnalyzer`; embeds the query through `QueryEmbeddingCache` and `IModelResolver`; a query that cannot be embedded searches by its terms, with a trace note |
-| `RecallStep` (600) | Builds the `SearchRequest` (lexical top 1,024, dense k 1,024 min similarity 0.1, fusion spec, candidate limit); server-side fusion or client-side legs in parallel + `IFusionStrategy`; relaxed pass (min-should-match 10 %, dense floor 0.17) when empty; dense-only path; keeps a fetch of the next page for the guard |
+| `RecallStep` (600) | Builds the `SearchRequest` (lexical top 1,024, dense k 1,024 min similarity 0.1, fusion spec, candidate limit); server-side fusion or client-side legs in parallel + `IFusionStrategy`; relaxed pass (min-should-match 10 %, dense floor 0.17) when empty; dense-only path; keeps a fetch of the next page for the guard; a collection the store does not hold yet (`CollectionNotFoundException`) is an empty result with a trace note (found later, D-R1-02; `UnindexedDimensionTests`, Component) |
 | `GenerationGuardStep` (700) | Drops non-active generations for transition-set documents; one refill fetch when a full window is left short |
 | `RankingStep` (800) | `HybridRanker`, with each record's priority taken from its dataset (rerank in Phase 5) |
 | `ThresholdAndPageStep` (900) | Threshold, stable sort, offset and top-N |
