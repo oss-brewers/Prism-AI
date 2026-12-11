@@ -243,6 +243,8 @@ A work package is done when all of the following are true.
 | 11 | Documentation for the feature and any operational procedure is updated |
 | 12 | No new item on the flaky-test list; no skipped test without an issue reference |
 
+**Quarantine (NFR-MNT-010).** A flaky test is quarantined by skipping it with the reason `Quarantined yyyy-MM-dd D-Rn-nn: why`: the day it was quarantined and its defect in the release's register in `implementation/STATUS.md`, which is its issue reference. A quarantined web test carries that line as a comment above its `it.skip`. `QuarantineTests` checks the form and that the defect is in the register; `release-check` fails while a test has been quarantined for more than five working days.
+
 ## 12. Test data management
 
 | Topic | Rule |

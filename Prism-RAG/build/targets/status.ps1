@@ -210,8 +210,12 @@ function New-SummaryBlock($plan, $tracked) {
 
     $columns = @('Done', 'In review', 'In progress', 'Blocked', 'Not started')
     $totals = @{}
-    foreach ($column in $columns) { $totals[$column] = 0 }
+    $first = @{}
+    foreach ($column in $columns) { $totals[$column] = 0; $first[$column] = 0 }
     $total = 0
+    $firstTotal = 0
+    # R1, R2 and R3 ship together as release 1.0 (product document 06, section 1): a row sums their phases.
+    $firstRelease = 'R1', 'R2', 'R3'
 
     foreach ($group in ($plan | Group-Object Phase | Sort-Object { [int]$_.Name })) {
         $counts = @{}
@@ -220,11 +224,18 @@ function New-SummaryBlock($plan, $tracked) {
             $status = (Get-Tracking $tracked $wp.Id).Status
             if ($counts.ContainsKey($status)) { $counts[$status]++; $totals[$status]++ }
         }
-        $first = $group.Group[0]
+        $phase = $group.Group[0]
         $total += $group.Count
+        if ($phase.Release -in $firstRelease) {
+            $firstTotal += $group.Count
+            foreach ($column in $columns) { $first[$column] += $counts[$column] }
+        }
         $cells = @($columns | ForEach-Object { $counts[$_] }) -join ' | '
-        $out.Add("| $($first.Phase) — $($first.PhaseTitle) | $($first.Release) | $($group.Count) | $cells |")
+        $out.Add("| $($phase.Phase) — $($phase.PhaseTitle) | $($phase.Release) | $($group.Count) | $cells |")
     }
+
+    $firstCells = @($columns | ForEach-Object { "**$($first[$_])**" }) -join ' | '
+    $out.Add("| **Release 1.0** | R1–R3 | **$firstTotal** | $firstCells |")
 
     $totalCells = @($columns | ForEach-Object { "**$($totals[$_])**" }) -join ' | '
     $out.Add("| **Total** |  | **$total** | $totalCells |")

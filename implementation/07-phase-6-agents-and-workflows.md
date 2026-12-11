@@ -2,7 +2,7 @@
 
 **Goal.** Builders design agents on a canvas, test them with full traces, publish immutable versions, and run them durably — with tools, MCP, sandboxed code, human input, webhooks and embedding. Custom ingestion pipelines use the same canvas.
 
-**Milestone.** M6 — Agents run. **Release.** R3 (with Phase 9). **Effort.** ≈ 45 engineer-weeks. Can run in parallel with Phase 5.
+**Milestone.** M6 — Agents run. **Release.** R3 (with Phase 9), in release 1.0. **Effort.** ≈ 45 engineer-weeks. Can run in parallel with Phase 5.
 
 **Entry criteria.** R1 released; the canvas validation of WP-0.8 reviewed.
 
@@ -633,6 +633,8 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 **Requirements:** FR-EXT-010; NFR-SEC (workspace isolation, as for every store); ADR-006, ADR-015, ADR-022, ADR-028; design 04 §6.7 · **Depends on:** 3.14, 6.2, 6.4, 1.2, 1.4 · **Size:** XL
 
 **Built only if** the report of WP-3.14 shows that the conditions of ADR-028, third point, hold. If one cannot be met, this work package is marked *Withdrawn* with FR-EXT-010 by a new decision record, and exit criterion 7 of the phase falls away. If they can be met but are not yet when the other work packages of the phase are done, the provider should not hold release R3: it then moves to R4 with a row in the deviations log.
+
+**Moved to R4** on 2026-12-11. The probe found the changes Flowline needs (decision D12) not yet made, and release 1.0 (R1, R2 and R3 together) does not wait for them; FR-EXT-010 moves with it, and the second half of exit criterion 7 of the phase falls away for release 1.0.
 
 **Code** — `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline` (plugin id `workflowhost.flowline`, provider key `flowline`). The pinned version of the `Prism.Flowline` package is added to design 01 §10 and to document 00 §4 by this work package.
 

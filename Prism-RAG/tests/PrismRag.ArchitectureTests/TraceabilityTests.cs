@@ -3,9 +3,10 @@ using System.Text.RegularExpressions;
 namespace PrismRag.ArchitectureTests;
 
 /// <summary>
-/// The release check of WP-4.12: every P0 requirement of the product specification (the R1 scope) has a row in the
-/// traceability matrix, and the row names at least one test that exists, as a .NET test class, a web test suite or a
-/// Pester suite. A requirement without one is not delivered, whatever its work package says.
+/// The release check of WP-4.12: every requirement of release 1.0 (R1, R2 and R3 together, product document 06 section
+/// 1) has a row in the traceability matrix, and the row names at least one test that exists, as a .NET test class, a web
+/// test suite or a Pester suite; every non-functional requirement's row names such a test or a build target. A
+/// requirement without one is not delivered, whatever its work package says.
 /// </summary>
 public sealed partial class TraceabilityTests
 {
@@ -16,7 +17,7 @@ public sealed partial class TraceabilityTests
     private static readonly HashSet<string> _awaitingDecision = new(StringComparer.Ordinal);
 
     /// <summary>The repository: the folder above the solution that holds the specifications.</summary>
-    private static string Repository()
+    internal static string Repository()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !(Directory.Exists(Path.Combine(folder.FullName, "product")) && Directory.Exists(Path.Combine(folder.FullName, "implementation"))))
@@ -27,11 +28,59 @@ public sealed partial class TraceabilityTests
         return folder?.FullName ?? throw new InvalidOperationException("The repository with product/ and implementation/ was not found above the test assembly.");
     }
 
+    /// <summary>
+    /// The families whose P1 requirements are in R2 and R3 (product document 06, section 1), and the ingestion
+    /// requirements R3 takes besides.
+    /// </summary>
+    private static readonly HashSet<string> _releaseOneP1Families = new(StringComparer.Ordinal)
+    {
+        "PARSE", "CHUNK", "ENR", "IDX", "CHK", "FILE", "DS", "AGT", "TOOL", "ID", "MOD", "API", "ADM", "EXT",
+    };
+
+    private static readonly HashSet<string> _releaseOneIngestion = new(StringComparer.Ordinal) { "FR-ING-030", "FR-ING-031", "FR-ING-032", "FR-ING-033" };
+
+    /// <summary>The requirements of the R2 and R3 families that moved to a later release, with the decision that moved them.</summary>
+    private static readonly HashSet<string> _movedOut = new(StringComparer.Ordinal)
+    {
+        "FR-EXT-010", // Prism Flowline as workflow host: R4 under the rule of WP-6.18 (2026-12-11).
+    };
+
+    /// <summary>The non-functional requirements of a later release, or shown by an attestation rather than a test or gate.</summary>
+    private static readonly HashSet<string> _nonFunctionalElsewhere = new(StringComparer.Ordinal)
+    {
+        "NFR-QUAL-009", // R4 (exit criterion E4-2), waiting on decision D16.
+    };
+
     /// <summary>The ids of the P0 functional requirements, which are not withdrawn.</summary>
     public static IReadOnlyList<string> P0Requirements(string specification) =>
         [.. specification.Split('\n')
             .Select(line => RequirementRow().Match(line))
             .Where(match => match.Success && match.Groups["priority"].Value.Contains("P0", StringComparison.Ordinal) && !match.Value.Contains("Withdrawn", StringComparison.OrdinalIgnoreCase))
+            .Select(match => match.Groups["id"].Value)];
+
+    /// <summary>
+    /// The ids of the functional requirements of release 1.0, which are not withdrawn: every P0 requirement, the P1
+    /// requirements of the families of R2 and R3, and FR-ING-030 to 033, less those moved to a later release.
+    /// </summary>
+    public static IReadOnlyList<string> ReleaseOneRequirements(string specification) =>
+        [.. specification.Split('\n')
+            .Select(line => RequirementRow().Match(line))
+            .Where(match => match.Success && !match.Value.Contains("Withdrawn", StringComparison.OrdinalIgnoreCase))
+            .Where(match =>
+            {
+                var id = match.Groups["id"].Value;
+                var priority = match.Groups["priority"].Value;
+                return !_movedOut.Contains(id)
+                    && (priority.Contains("P0", StringComparison.Ordinal)
+                        || (priority.Contains("P1", StringComparison.Ordinal) && (_releaseOneP1Families.Contains(id.Split('-')[1]) || _releaseOneIngestion.Contains(id))));
+            })
+            .Select(match => match.Groups["id"].Value)];
+
+    /// <summary>The ids of the non-functional requirements, which are not withdrawn.</summary>
+    public static IReadOnlyList<string> NonFunctionalRequirements(string specification) =>
+        [.. specification.Split('\n')
+            .Select(line => NonFunctionalRow().Match(line))
+            .Where(match => match.Success && !match.Value.Contains("Withdrawn", StringComparison.OrdinalIgnoreCase))
             .Select(match => match.Groups["id"].Value)];
 
     /// <summary>
@@ -81,6 +130,7 @@ public sealed partial class TraceabilityTests
             }
 
             var named = TestName().Matches(cells[3]).Select(match => match.Groups["name"].Value).ToList();
+            named.AddRange(TargetName().Matches(cells[3]).Select(match => match.Groups["name"].Value));
             foreach (var id in Expand(cells[1]))
             {
                 if (!tests.TryGetValue(id, out var list))
@@ -133,6 +183,62 @@ public sealed partial class TraceabilityTests
     }
 
     [Fact]
+    public void Every_requirement_of_release_1_0__has_a_matrix_row__naming_a_test_that_exists()
+    {
+        var repository = Repository();
+        var requirements = ReleaseOneRequirements(File.ReadAllText(Path.Combine(repository, "product", "02-functional-requirements.md")));
+        var matrix = MatrixTests(File.ReadAllText(Path.Combine(repository, "implementation", "12-traceability-matrix.md")));
+        var existing = ExistingTests(Path.Combine(repository, "Prism-RAG"));
+
+        var missing = requirements.Where(id => !matrix.ContainsKey(id)).ToList();
+        var untested = requirements.Where(id => matrix.TryGetValue(id, out var named) && !named.Any(existing.Contains)).ToList();
+
+        requirements.Should().HaveCountGreaterThan(150, "the P0 requirements and the P1 requirements of R2 and R3 are found");
+        missing.Should().BeEmpty("every requirement of release 1.0 has a row in implementation/12-traceability-matrix.md");
+        untested.Should().BeEmpty("every requirement of release 1.0 has a row naming a test that exists");
+    }
+
+    [Fact]
+    public void Every_non_functional_requirement__has_a_matrix_row__naming_a_test_or_a_gate_that_exists()
+    {
+        var repository = Repository();
+        var requirements = NonFunctionalRequirements(File.ReadAllText(Path.Combine(repository, "product", "03-non-functional-requirements.md")));
+        var matrix = MatrixTests(File.ReadAllText(Path.Combine(repository, "implementation", "12-traceability-matrix.md")));
+        var existing = ExistingTests(Path.Combine(repository, "Prism-RAG"));
+        var targets = Directory.EnumerateFiles(Path.Combine(repository, "Prism-RAG", "build", "targets"), "*.ps1")
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        var missing = requirements.Where(id => !matrix.ContainsKey(id)).ToList();
+        var unshown = requirements
+            .Where(id => matrix.TryGetValue(id, out var named) && !named.Any(name => existing.Contains(name) || targets.Contains(name)))
+            .ToList();
+
+        requirements.Should().HaveCountGreaterThan(90, "the specification's non-functional requirements are found");
+        missing.Should().BeEmpty("every non-functional requirement has a row in implementation/12-traceability-matrix.md");
+        unshown.Except(_nonFunctionalElsewhere).Should().BeEmpty("every non-functional requirement's row names a test or a build target that exists");
+        _nonFunctionalElsewhere.Except(unshown).Should().BeEmpty("a requirement shown elsewhere that now has its test leaves the list");
+    }
+
+    [Fact]
+    public void The_requirements_of_release_1_0__are_P0__and_P1_of_the_R2_and_R3_families()
+    {
+        const string specification = """
+            | FR-A-001 | One. | P0 | Yes. |
+            | FR-CHUNK-002 | Two. | P1 | Yes. |
+            | FR-MEM-003 | Three. | P1 | Yes. |
+            | FR-ING-030 | Four. | P1 | Yes. |
+            | FR-ING-034 | Five. | P1 | Yes. |
+            | FR-EXT-010 | Six. | P1 | Yes. |
+            | FR-AGT-007 | Seven. | P2 | Yes. |
+            | FR-DS-008 | *Withdrawn.* | P1 | — |
+            """;
+
+        ReleaseOneRequirements(specification).Should().Equal("FR-A-001", "FR-CHUNK-002", "FR-ING-030");
+    }
+
+    [Fact]
     public void A_matrix_cell__expands_ranges_and_bare_numbers()
     {
         Expand("FR-CHAT-001…003, 020").Should().Equal("FR-CHAT-001", "FR-CHAT-002", "FR-CHAT-003", "FR-CHAT-020");
@@ -168,6 +274,12 @@ public sealed partial class TraceabilityTests
 
     [GeneratedRegex(@"`(?<name>[A-Za-z][A-Za-z0-9]*)`")]
     private static partial Regex TestName();
+
+    [GeneratedRegex(@"`(?<name>[a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")]
+    private static partial Regex TargetName();
+
+    [GeneratedRegex(@"^\|\s*(?<id>NFR-[A-Z]+-\d{3})\s*\|")]
+    private static partial Regex NonFunctionalRow();
 
     [GeneratedRegex(@"\b(?:class|record)\s+(?<name>[A-Za-z][A-Za-z0-9]*)")]
     private static partial Regex ClassName();

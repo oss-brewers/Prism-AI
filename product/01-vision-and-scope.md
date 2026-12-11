@@ -73,11 +73,11 @@ Organisations hold most of their knowledge in documents that language models can
 | **R4 — Knowledge and reach** | Deeper answers, wider reach | Agentic retrieval, knowledge compilation, memory, search apps, data-source connectors and sync, chat channels, MCP server, external retrieval API |
 | **R5 — Enterprise hardening** | Operate at scale | SSO and provisioning, fine-grained permissions, quotas, additional provider plugins, migration toolkit, compliance evidence |
 
-Detailed exit criteria per release are in [06 — Roadmap and release criteria](06-roadmap-and-release-criteria.md).
+R1, R2 and R3 ship together as *release 1.0*, the first published release (owner decision of 2026-12-11); R4 and R5 follow. Detailed exit criteria per release are in [06 — Roadmap and release criteria](06-roadmap-and-release-criteria.md).
 
 ## 8. Success metrics
 
-| Metric | Target at GA (R3) |
+| Metric | Target at GA (release 1.0, with R3) |
 |---|---|
 | Time from fresh install to first cited answer | ≤ 15 minutes following the quick start |
 | Answer groundedness on the evaluation suite | ≥ 0.85 mean (scale 0–1) |

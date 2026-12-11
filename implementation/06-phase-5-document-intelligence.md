@@ -2,7 +2,7 @@
 
 **Goal.** Hard documents are parsed faithfully (layout, OCR, tables), every chunking template and enrichment is available, knowledge engineers can inspect and correct chunks against the source, and a second search store proves the plugin model.
 
-**Milestone.** M5 — **R2**. **Effort.** ≈ 30 engineer-weeks. Can run in parallel with Phase 6.
+**Milestone.** M5 — **R2** scope, an internal milestone: R2 ships in release 1.0 with R1 and R3. **Effort.** ≈ 30 engineer-weeks. Can run in parallel with Phase 6.
 
 **Entry criteria.** R1 released; spike WP-0.9 outcome accepted.
 

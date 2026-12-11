@@ -2,7 +2,7 @@
 
 **Goal.** Questions over datasets return ranked, explainable results, and chat assistants answer with streamed, grounded, cited responses — completing the MVP.
 
-**Milestone.** M4 — **R1 MVP**. **Effort.** ≈ 17 engineer-weeks.
+**Milestone.** M4 — **R1 MVP** scope, an internal milestone: R1 ships in release 1.0 with R2 and R3. **Effort.** ≈ 17 engineer-weeks.
 
 **Entry criteria.** Phase 3 complete.
 
@@ -445,7 +445,7 @@
 | `deploy/compose/dev/compose.yaml` | Development dependencies only (PostgreSQL with `pgvector`, optional object storage, mail catcher) — document 13, section 2 |
 | `docs/quickstart.md` | Journey J1 from `docker compose up` to the first cited answer |
 | `tests/PrismRag.E2E.Tests` | `ComposeFixture` that brings up `deploy/compose/minimal` with locally built images, and `ScriptedOpenAIEndpoint`, an OpenAI-compatible endpoint on the test machine that the container reaches at `host.docker.internal` |
-| Release checklist automation | `build/targets/release-check.ps1`: verifies traceability rows for all P0 requirements name tests that exist (`TraceabilityTests`), checks documentation links; the gates are `ci-pr` and `ci-nightly` |
+| Release checklist automation | `build/targets/release-check.ps1`: verifies traceability rows for all P0 requirements name tests that exist (`TraceabilityTests`; since 2026-12-11 every requirement of release 1.0 and every NFR), checks documentation links; the gates are `ci-pr` and `ci-nightly` |
 
 **Tests**
 
@@ -457,7 +457,7 @@
 | `PrismRag.Security.Tests` | Full isolation and authorization suites | Security | re-run across all R1 endpoints |
 | `PrismRag.LoadTests` | `RetrievalLoadScenario`, `ChatLoadScenario` with `PRISMRAG_LOAD_CORPUS=r1` (formerly `R1LoadScenario`) | Perf | 100,000-chunk corpus: retrieval and chat-overhead targets (`test-load`, WP-9.9) |
 | `PrismRag.Infrastructure.Tests`, `PrismRag.Api.Tests`, `PrismRag.Cli.Tests` | `DeploymentSettingsTests`, `HealthCheckCommandTests`, `CommandTreeTests` (compose init) | Unit | the settings of a container · the health check's exit codes · the secrets created and kept |
-| `PrismRag.ArchitectureTests` | `TraceabilityTests` | Unit | every P0 requirement id in the product specification appears in the traceability matrix with at least one existing test name |
+| `PrismRag.ArchitectureTests` | `TraceabilityTests` | Unit | every P0 requirement id in the product specification appears in the traceability matrix with at least one existing test name; since R1, R2 and R3 ship together as release 1.0, every P1 requirement of the R2 and R3 families too, and every NFR names a test or a build target |
 
 **Coverage:** all gates · **Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
 

@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4, WP-3.5 and WP-3.15 · in review: WP-3.6 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 to WP-3.9 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-12-11 · **Release 1.0:** R1, R2 and R3 ship together (owner decision of 2026-12-11); the section *Release 1.0* below has its exit criteria, preconditions and defect register · **Every work package of phases 0 to 10 is built:** 19 *Done*; 111 *In review*, each complete and waiting, directly or through its dependencies, on a check only a person can make (`todo.md`, P1 to P14) or on runs and a penetration test outside the repository; WP-6.18 *Blocked* and moved to R4 · **In progress for release 1.0:** journeys J4, J7 and J8 (WP-9.12), the fixes of D-R1-01 to D-R1-05, and the flaky tests D-R1-12 to D-R1-21
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -38,8 +38,92 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 1 | 10 | 0 | 0 | 0 |
 | 9 — General Availability | R3 | 12 | 0 | 12 | 0 | 0 | 0 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 7 | 0 | 0 | 0 |
+| **Release 1.0** | R1–R3 | **102** | **18** | **83** | **0** | **1** | **0** |
 | **Total** |  | **131** | **19** | **111** | **0** | **1** | **0** |
 <!-- summary:end -->
+
+## Release 1.0 (R1, R2 and R3 together)
+
+On 2026-12-11 the repository owner decided that R1, R2 and R3 ship together as one release, *release 1.0* ([roadmap](../product/06-roadmap-and-release-criteria.md), section 1). Each phase keeps its scope tier in the tables below, and the summary's *Release 1.0* row sums phases 0 to 6 and 9. No build is published at the end of R1 or R2. WP-6.18 (Prism Flowline as a workflow host) moved to R4 with FR-EXT-010 under that work package's own rule (deviations log), so release 1.0 does not wait for the changes to Flowline.
+
+Release 1.0 ships when every criterion of sections 4.1 to 4.4 of the roadmap holds on one release commit. `./build.ps1 release-check` checks that each criterion has its tests, files or attestation (`PRISMRAG_RELEASE_ATTESTATIONS`); `ci-pr`, `ci-nightly` and `test-release` run the tests.
+
+### Exit criteria
+
+| Criterion | State | Evidence, or what is missing |
+|---|---|---|
+| E0-1 Every in-scope requirement has a passing acceptance test in the matrix | Met in the repository | `TraceabilityTests`: the 197 functional requirements of release 1.0 (100 P0 and 97 P1 of the R2 and R3 families, FR-EXT-010 moved to R4) and the 101 non-functional requirements each have a matrix row naming a test or gate that exists (NFR-QUAL-009 is R4's). The tests must pass on the release commit |
+| E0-2 The coverage gates pass on the release commit | Not run on a release commit | `coverage`, then `coverage-gate` |
+| E0-3 Conformance suites pass for every shipped plugin | Not run on a release commit | `test-conformance`. The plugins of R5 (WP-10.3, among them Azure AI Search, which needs a service) are not shipped in release 1.0 |
+| E0-4 Architecture tests pass with zero violations | Met on master | `verify` |
+| E0-5 No open critical or high defect; medium defects triaged | Not met | The defect register below: D-R1-01 (high) is open; every medium defect has an owner and a target |
+| E0-6 Scans show no unmitigated high or critical finding; SBOM published | Scans pass on master; no SBOM published | `scan`, `scan-history`; `images` writes the SBOMs in the release pipeline, which needs GitHub Actions (precondition 1) |
+| E0-7 Upgrade tested with suspended runs | Not run on a release commit | There is no earlier release: `UpgradeTests`, `SchemaGuardTests` and `CheckpointEnvelopeCompatibilityTests` (`test-release`) stand for it (roadmap section 4). D-R1-04 is fixed first |
+| E0-8 Documentation of every feature and option is published | In the repository; not published | `OptionsDocumentationTests`, `NodeReferenceDocTests`; `docs-build` in the release pipeline |
+| E0-9 The isolation suite reports zero cross-workspace access | Met on master | `IsolationSuiteTests` |
+| E1-1 Journey J1 passes end to end on the minimal profile | Not run on a release commit | `JourneyJ1Tests` (E2E tier, Docker Compose) |
+| E1-2 A first-time tester completes J1 in 15 minutes | Waits on a person | P10 of `todo.md`; attested |
+| E1-3 NFR-PERF-001, 002 and 010 on a 100,000-chunk corpus | Not shown | `RetrievalLatencyBench`, `ChatOverheadBench`, `IngestionThroughputBench`; their targets were missed on the development machine (WP-9.9, *Open*). Measured on the reference hardware and attested |
+| E1-4 NFR-QUAL-001, 003 and 004 on the MVP evaluation subset | Waits on a person | `EvaluationRunnerTests` and the `mvp` suite; the committed baseline is the offline mode's. A run with real models (P8), attested |
+| E1-5 Re-parse atomicity under continuous query load | Met on master | `ReparseUnderLoadTests` passed in the merge of the defect fixes (2026-12-11) |
+| E2-1 Journey J2 passes end to end | Test exists, flaky | `JourneyJ2Tests` (D-R1-17) |
+| E2-2 NFR-QUAL-007 on the parser golden set; NFR-PERF-011 | Waits on a person | `LayoutAnalyzerGoldenTests` measures generated pages only until sixty real pages are labelled (P11); the throughput on the reference worker (P13) and on arm64 (P12) |
+| E2-3 Golden tests on three documents for every template | Met; review pending | `TemplateGoldenTests`: 12 templates, three documents each (`release-check`); their review is P14 |
+| E2-4 Parser crash isolation by fault injection | Met on master | `WorkerSurvivesParserCrashTests` |
+| E2-5 A second search store passes conformance and end to end | Met on master | `QdrantSearchIndexConformance`, `EndToEndOnQdrantTests`, `ComposeStandardSmokeTests`; D-R1-11 fixed |
+| E3-1 Journeys J3, J4, J7 and J8 pass end to end | In progress | `JourneyJ3Tests`; J4, J7 and J8 are being written (WP-9.12) |
+| E3-2 Every NFR target met on the reference corpus and hardware | Not shown | Runs at the plan's scale (WP-9.9) on the reference hardware, attested. NFR-PERF-021 now has `WebInitialLoadTests`: 1.7 s cold, 0.14 s warm on the development machine |
+| E3-3 Durable run recovery by killing hosts in the chaos suite | Met on master | `DurableRunChaosTests` (chaos tier) |
+| E3-4 Sandbox escape, SSRF, XSS and prompt-injection sets pass | Met on master | `SandboxEscapeTests`, `SsrfToolSetTests`, `SsrfConnectorSetTests`, `MarkdownView`, `PromptInjectionBaselineTests`, `PromptInjectionToolTests` |
+| E3-5 Independent penetration test, no open high or critical finding | Not performed | WP-9.10 F16; attested |
+| E3-6 Accessibility audit, WCAG 2.2 AA, top 20 screens | Met, flaky | `AccessibilityAuditTests` (D-R1-12, D-R1-14) |
+| E3-7 Scale profile deployed from the assets and soaked for 72 hours | Not run | `KubernetesAssetsTests`; the soak needs a cluster; attested |
+| E3-8 Mutation-score gate | Not run on a release commit | `mutation` |
+| E3-9 Every shipped agent template runs green | Met on master | `TemplateRegressionTests` |
+
+### Preconditions outside the repository
+
+| # | Precondition | For | Where |
+|---|---|---|---|
+| 1 | GitHub Actions restored, so that the pipelines run on the release commit and the release pipeline publishes | Every gate on the release commit, E0-6, E0-8 | P9 of `todo.md` |
+| 2 | The reviews that close the rows every other row waits on: canvas report, layout report, dashboard, queue metrics, Live model tier, parser golden files, Flowline report, chunk golden files | Done of WP-0.8 to WP-0.10, WP-1.4, WP-2.5, WP-3.7 to WP-3.9, WP-3.14, WP-5.7, WP-5.8, and through them most rows | P1 to P7, P14 |
+| 3 | Sixty real pages labelled; the layout analyser on arm64 and on the reference worker | E2-2; WP-5.2, WP-5.3 | P11 to P13 |
+| 4 | The evaluation with real models | E1-4; WP-4.11 | P8 |
+| 5 | A first-time tester through the quick start | E1-2; WP-4.12 | P10 |
+| 6 | The runs at the plan's scale on the reference hardware, and the 72-hour soak of the scale profile on a cluster | E1-3, E3-2, E3-7; WP-9.9 | The owner provides the environment |
+| 7 | An independent penetration test | E3-5; WP-9.10 | The owner commissions it |
+| 8 | Decisions: D18 (the hosts' key ring, D-R1-01); D1 and D14 (low findings D-R1-08 and D-R1-07) | E0-5 | `todo.md` |
+| 9 | The release manager's attestations: E0-5, E1-2, E1-3, E1-4, E3-2, E3-5, E3-7 | `release-check` | `PRISMRAG_RELEASE_ATTESTATIONS` (the repository variable `RELEASE_ATTESTATIONS`) |
+
+The rows of phases 0 to 6 and 9 are *In review* because each depends, directly or through others, on a row that waits on one of these: WP-0.8 (P1), WP-0.9 (P2), WP-0.10 (P3), WP-1.4 (P4), WP-2.5 (P5), WP-3.7 to WP-3.9 (P6), WP-3.14 (P7), WP-4.11 (P8), WP-4.12 (P8 to P10), WP-5.2 and WP-5.3 (P11 to P13), WP-5.7 and WP-5.8 (P14), WP-9.9 (precondition 6) and WP-9.10 (precondition 7). They become *Done* as those close.
+
+### Defect register
+
+Triaged on 2026-12-11 from the records below, the threat-model review (`docs/architecture/threat-model-review.md`) and `todo.md`. Severity: *critical* and *high* block the release (E0-5); a *medium* defect needs an owner and a target; *low* defects and flaky tests are tracked. A flaky test is quarantined by the form of design 10 section 11 (NFR-MNT-010).
+
+| Id | Severity | Defect | Owner and target | State |
+|---|---|---|---|---|
+| D-R1-01 | High | The API hosts' own Data Protection keys (session cookie, anti-forgery, embed tokens, external sign-in state) are per machine and not kept: a restart signs everyone out, and the second API replica of the Kubernetes assets refuses what the first issued (WP-9.10 F12; `IdentityModule` calls `AddDataProtection()` with no key store) | WP-9.10, with decision D18; before release | Open |
+| D-R1-02 | Medium | Retrieval answers 500 over datasets of a dimension never indexed, as the search collection does not exist yet (WP-9.10 F18) | WP-4.3: an empty result; before release | Open |
+| D-R1-03 | Medium | With PostgreSQL paused, `GET /api/v1/datasets` ends with 500 after 60.04 s against the chaos test's bound of under 60 s (WP-9.9 *Open* 9) | WP-9.9; before release | Open |
+| D-R1-04 | Medium | `RelationalSchema.Current` is still 1.16 while later migrations exist, so the schema guard cannot tell an unmigrated database from a migrated one (WP-10.1 *Open* 3, WP-10.2 *Open* 6) | WP-9.12: raised in the release commit | Open |
+| D-R1-05 | Medium | `CompilerProperties` fails with the CsCheck seed `cIovQH0D9eE9` (a 40-node graph) and passes with others (WP-10.6 *Open* 4) | WP-6.1: triage before release | Open |
+| D-R1-06 | Low | Qdrant collections written before the point-id fix may hold points of deleted documents and replaced generations (WP-9.9, left open) | WP-5.13; a first release starts with no such collection | Open |
+| D-R1-07 | Low | The cookies do not carry the `__Host-` prefix (WP-9.10 F13) | WP-9.10, with D14 | Accepted |
+| D-R1-08 | Low | Passwords use PBKDF2, not a memory-hard hash (FR-ID-002; WP-9.10 F15) | Decision D1 | Open |
+| D-R1-09 | Medium | Concurrent requests of one browser session failed with 500 on the session's renewal, and a sign-out during a renewal could be lost (WP-10.4 *Open* 2) | WP-1.7 | Fixed (`3eefd61`) |
+| D-R1-10 | Medium | A worker removed or scaled in failed the documents it held (WP-10.4 *Open* 3) | WP-1.4, WP-3.6; the chaos case of a stopping container to run again | Fixed (`3599a84`) |
+| D-R1-11 | High | Qdrant refused 406 of 1,707 searches in the largest workspaces, the reply over the gRPC message limit (WP-10.4 *Open* 4) | WP-5.13; `ScaleSearchScenario` on Qdrant to run again | Fixed (`5469e03`) |
+| D-R1-12 | Low, flaky | The keyboard journey J1 of `AccessibilityAuditTests`, and the shell journey's return after sign-in, fail now and then under load and pass in their class | WP-9.11 | Open |
+| D-R1-13 | Low, flaky | The chat journey waited 30 s for its save once in three | WP-4.10 | Open |
+| D-R1-14 | Low, flaky | The accessibility audit fails once a run on a different screen or theme, and passes alone | WP-9.11 | Open |
+| D-R1-15 | Low, flaky | `CanvasPerformanceTests` (NFR-PERF-020) over its bounds under load | WP-6.15 | Open |
+| D-R1-16 | Low, flaky | `ViewerPerformanceTests` (NFR-PERF-022): 3.2 to 4.8 s against 2 s under load | WP-5.12 | Open |
+| D-R1-17 | Low, flaky | `JourneyJ2Tests` (a chunk not shown within 5 s) and `IngestJourneyTests` (timed out at 4 of 5 documents) | WP-5.12, WP-3.13 | Open |
+| D-R1-18 | Low, flaky | `AssistantSettingsPanel.test.tsx`: a wait under load | WP-4.6 | Open |
+| D-R1-19 | Low, flaky | `AdminPages.test.tsx` (the sandbox page) and `WebUsesPublicApi.test.ts`, and `LanguageShellTests` once in three full runs after WP-10.2's merge | WP-9.2, WP-1.12, WP-9.11 | Open |
+| D-R1-20 | Low, flaky | `ComplianceScenarioTests` failed once in a gate run; its message was not kept | WP-10.7 (R5) | Open |
+| D-R1-21 | Low, flaky | Time-bound .NET tests under machine load, which pass alone: `PaperChunkerTests`, `RerankInvokerTests`, `FileSystemBlobStoreTests`, the parser host's cancelled parse, the Knowledge URL and oversize imports, `ProgressStreamTests`, AI run and child-run tests, the HTTP node's time-out, the fake mail server on shutdown, and `CjkRetrievalTests` on Qdrant (documents not settled in time) | Each owning work package | Open |
 
 ## Work packages
 
@@ -1207,7 +1291,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | E5-1 NFR-SCALE-003 and 005 demonstrated | No | NFR-SCALE-005 holds at 10,000 workspaces on PostgreSQL, Qdrant and the platform at the `local` profile (WP-10.4). NFR-SCALE-003 is not demonstrated: 500,000 chunks a store on a workstation, p95 and p99 fail on all four stores; the 100-million-chunk runs need a dedicated environment; Elasticsearch and OpenSearch tenancy and autoscaled ingestion at 16 workers are open; Azure AI Search's TCK-SEARCH needs a service of the owner's (WP-10.3) |
 | E5-2 Migration toolkit imports the fixture deployment and passes its acceptance tests | Yes, on its branch's record | `MigrationAcceptanceTests` 2 of 2 and `PrismRag.Migration.Tests` 65 of 65 (WP-10.5); not run again here |
 | E5-3 Compliance evidence pack assembled (controls mapping, audit samples, data-flow inventory) | No, not yet | The pack builds and holds every part; on `d20f2c7` it fails on `RlsCoverageTests` (Open 1); it must be assembled on the release commit and attested; the penetration test inside it is not performed |
-| E0 (every release) | Partly | E0-1: `TraceabilityTests` passes; E0-2 coverage and E0-3 conformance for every shipped plugin not run on one commit (Azure AI Search needs a service); E0-4 architecture tests pass (`verify`); E0-5 unattested, open defects listed in the records (among them Open 1 here, WP-9.10 F12, WP-10.4 Open 2 and 3); E0-6 scans pass, SBOMs come from `images` (not run here); E0-7 upgrade test of the release tier not run here; E0-8 `OptionsDocumentationTests` passes; E0-9 `IsolationSuiteTests` passes in the pack |
+| E0 (every release) | Partly | E0-1: `TraceabilityTests` passes; E0-2 coverage and E0-3 conformance for every shipped plugin not run on one commit (Azure AI Search needs a service); E0-4 architecture tests pass (`verify`); E0-5 unattested, open defects listed in the records (among them Open 1 here, WP-9.10 F12, WP-10.4 Open 2 and 3; on 2026-12-11 Open 1 was found fixed by `2e82f46` and WP-10.4 Open 2 and 3 fixed by `3eefd61` and `3599a84`, and the register of *Release 1.0* above lists what stays open); E0-6 scans pass, SBOMs come from `images` (not run here); E0-7 upgrade test of the release tier not run here; E0-8 `OptionsDocumentationTests` passes; E0-9 `IsolationSuiteTests` passes in the pack |
 | Earlier releases | No | E3-1 (J4, J7, J8 journeys missing), E3-2, E3-5 (penetration test, NFR-SEC-017), E3-7 (72-hour soak), E4-2 and E4-3 (D16, a real model's answers); the pipelines cannot run while the account's Actions billing is blocked |
 
 **Found on the way.** The pack's first run found `group_workspace_roles` outside row-level security (Open 1): `RlsCoverageTests` is an Integration test of `PrismRag.Migrator.Tests`, which no record since WP-10.1 ran. The hand-written inventory cited FR-ADM-008 (the audit log viewer) for retention, which is FR-ADM-012, and did not list the usage records, the leases, the vault secret stores, the search stores of WP-10.3, the email, scholarly and SQL tools or the office converter; the generated tables do. The test host gives requests no remote address, so the audit sample's `sourceAddress` is empty in every record; a deployed host records the client's. xunit's assembly trait is a `TraitAttribute` on the assembly, which the catalogue reads; a class's own trait replaces it in the pack's view of tiers.
@@ -4197,3 +4281,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-08 | 10.7 | `EvidencePackBuildTests`: "every linked test exists and passes" | The test checks, in the unit tier, that every linked test exists in the compiled test assemblies; the target `evidence-pack` runs the linked tests of the Unit, Component, Integration, Security and Conformance tiers on the commit and fails on any failure or missing result; linked tests of the E2E and release tiers are named with the targets that run them | A unit test cannot run the container-backed suites; the target is what runs on the release commit, and the E2E and release tiers need built images |
 | 2026-12-08 | 10.7 | Security test reports: "penetration test … reports for the release" | The pack holds the brief and the statement that no independent penetration test has been performed, or the report `PRISMRAG_PENTEST_REPORT` names | No penetration test has been made (WP-9.10 F16) |
 | 2026-12-08 | 3.6 | Design 07 §9: on a stop signal the host "lets workflows reach the next superstep boundary and checkpoint" | The built-in host stops its executions at once; they rest at their latest checkpoint, and the superstep under way runs again on the replica that takes the run over, at once as the stopping replica releases its leases | A superstep can last longer than the 30-s shutdown window (a document's embedding); repeating it is what recovery after a lost host already does (design 04 §6.4). Found by WP-10.4's scale-in; design 04 §6.4 and 07 §9 corrected |
+| 2026-12-11 | all | R1, R2 and R3 are separate releases, each published when its exit criteria and those of the earlier releases hold (roadmap section 1); milestones M4 and M5 publish R1 and R2 | R1, R2 and R3 ship together as release 1.0, gated by E0 to E3 on one release commit; M4 and M5 are internal milestones; the summary has a *Release 1.0* row; `release-check` checks E1 with E0 and E3, and `TraceabilityTests` every requirement of release 1.0 and every NFR. Product 01 and 06, the root README, the plan's README and the milestone lines of phases 4, 5, 6 and 9 say so | Decision of the repository owner |
+| 2026-12-11 | 6.18 | Prism Flowline as a workflow host (FR-EXT-010) in R3 | Moved to R4 under the rule of the work package; the row stays *Blocked*. Product 06 (sections 1 and 2), design 04 section 6.7, ADR-028 and the phase file say so; `TraceabilityTests` leaves FR-EXT-010 out of release 1.0 | The changes to Flowline that decision D12 waits on are not made, and release 1.0 does not wait for them |
+| 2026-12-11 | 9.9 | NFR-PERF-021 shown by a "browser load measurement in the UI performance run" | `WebInitialLoadTests` in the UI tier: Chromium emulates 10 Mbit/s and 40 ms; the sign-in form is interactive in 1.7 s cold and 0.14 s warm on the development machine | No test measured it; a browser test is the requirement's verification |
+| 2026-12-11 | 0.2 | NFR-MNT-010: a "flaky-test quarantine policy in CI" | A quarantined test is skipped with `Quarantined yyyy-MM-dd D-Rn-nn: why`; `QuarantineTests` checks the form and the defect against the register of *Release 1.0*, and `release-check` fails on a quarantine older than five working days (design 10 section 11) | No quarantine existed, and the definition of done asks for an issue reference on every skipped test |

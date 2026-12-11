@@ -404,7 +404,7 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 
 **The built-in host** is sections 6.2 to 6.5 as they stand, with the tables of document 02: the lease columns of `runs`, `run_events`, `pending_requests` and `workflow_checkpoints`. It is the plugin `workflowhost.inprocess` (provider key `inprocess`), in `PrismRag.AI/Runs/InProcess`; its settings are the plugin's, under `PrismRag:Plugins:WorkflowHost:Options` (replica name, lease duration, poll interval, look batch, segment time limit). A replica holds a run under the lease columns and renews them at a third of the lease duration; a replica with the `runs` role looks for detached runs and runs whose lease ran out at half of it. An event is stored only while the replica holds the run, so a replica that lost it writes nothing more. A cancel of a run nobody holds ends it at once; one of a held run is flagged and the holder is told by notification.
 
-**Prism Flowline as a host** (`workflowhost.flowline`, release R3; WP-6.18). The plugin registers Flowline's runtime without its HTTP interface and maps the port onto it:
+**Prism Flowline as a host** (`workflowhost.flowline`, release R4, moved from R3 on 2026-12-11; WP-6.18). The plugin registers Flowline's runtime without its HTTP interface and maps the port onto it:
 
 | Port | Flowline |
 |---|---|

@@ -4,12 +4,14 @@
 
 Releases are cumulative. Each release is shippable on its own and is gated by the exit criteria below. Engineering phases that build each release are defined in the `implementation/` folder.
 
+**Release 1.0.** On 2026-12-11 the repository owner decided that R1, R2 and R3 ship together as one release, *release 1.0*, the first that is published. R1, R2 and R3 remain the scope tiers that requirement priorities map to, and their exit criteria are unchanged: release 1.0 ships when every criterion of sections 4.1 to 4.4 (E0, E1, E2 and E3) holds on one release commit. No build is published at the end of R1 or R2. R4 and R5 remain later releases, each gated as before.
+
 | Release | Theme | Requirement scope | Engineering phases |
 |---|---|---|---|
 | **R1 — MVP** | Upload → ask with citations | All **P0** requirements | 0–4 |
 | **R2 — Document intelligence** | Hard documents done right | P1 in FR-PARSE, FR-CHUNK, FR-ENR, FR-IDX, FR-CHK, FR-FILE, FR-DS | 5 |
-| **R3 — Agents (GA)** | Build and run workflows | P1 in FR-AGT, FR-TOOL, FR-ING-030…033, FR-ID, FR-MOD, FR-API, FR-ADM, FR-EXT; all NFR targets | 6, 9 (GA part) |
-| **R4 — Knowledge and reach** | Deeper answers, wider reach | All **P2** requirements | 7–8 |
+| **R3 — Agents (GA)** | Build and run workflows | P1 in FR-AGT, FR-TOOL, FR-ING-030…033, FR-ID, FR-MOD, FR-API, FR-ADM, FR-EXT (except FR-EXT-010, moved to R4); all NFR targets | 6, 9 (GA part) |
+| **R4 — Knowledge and reach** | Deeper answers, wider reach | All **P2** requirements, and FR-EXT-010 | 7–8 |
 | **R5 — Enterprise hardening** | Operate at scale | Selected **P3**, additional provider plugins, migration toolkit | 10 |
 
 ## 2. Capability checklist
@@ -38,7 +40,7 @@ Status of each capability family by release (● delivered, ◐ partial, ○ not
 | OpenAI-compatible API | ● | ● | ● | ● | ● |
 | Publish and embed | ○ | ○ | ● | ● | ● |
 | Agent canvas, nodes, runs | ○ | ○ | ● | ● | ● |
-| Choice of workflow host (built-in, Prism Flowline) | ○ | ○ | ● | ● | ● |
+| Choice of workflow host (built-in, Prism Flowline) | ○ | ○ | ◐ | ● | ● |
 | Tools, MCP client, code sandbox | ○ | ○ | ● | ● | ● |
 | Custom ingestion pipelines | ○ | ○ | ● | ● | ● |
 | Admin console, CLI, usage | ◐ | ◐ | ● | ● | ● |
@@ -55,6 +57,8 @@ Status of each capability family by release (● delivered, ◐ partial, ○ not
 | SSO provisioning, fine-grained permissions, quotas | ○ | ○ | ○ | ◐ | ● |
 | Migration toolkit | ○ | ○ | ○ | ○ | ● |
 
+The Prism Flowline host (FR-EXT-010) moved from R3 to R4 on 2026-12-11, under the rule of its work package (WP-6.18): the changes to Flowline that it needs (decision D12 of `todo.md`) are not made, and release 1.0 does not wait for them. R3 ships the workflow-host port with the built-in host.
+
 ## 3. MVP definition (R1)
 
 **In:** email/password accounts with bootstrap; personal workspaces; API keys; model providers (OpenAI, OpenAI-compatible, Ollama) with chat and embedding; datasets; document upload; ingestion with the General and One templates over PDF (text), DOCX, XLSX, CSV, TXT, Markdown and HTML; atomic re-parse, cancel, retry, live progress, ingestion log; PostgreSQL as relational, search, queue and blob store (filesystem blobs); hybrid retrieval with threshold, weight and top-N; retrieval testing; chat assistants (Naive mode) with streaming and structured citations; conversations; OpenAI-compatible chat completions; REST API with OpenAPI; minimal web UI for the J1 journey; minimal deployment profile; telemetry; all engineering quality gates.
@@ -63,7 +67,9 @@ Status of each capability family by release (● delivered, ◐ partial, ○ not
 
 ## 4. Exit criteria
 
-A release ships only when every criterion for it, and for all earlier releases, holds.
+A release ships only when every criterion for it, and for all earlier releases, holds. Release 1.0 is gated by sections 4.1 to 4.4 together.
+
+E0-7 has no previous release to upgrade from for release 1.0. It is met there by the upgrade tests of the schema and of the checkpoints of suspended runs (`UpgradeTests`, `SchemaGuardTests`, `CheckpointEnvelopeCompatibilityTests`); the upgrade from release 1.0 on a populated deployment is tested from the next release on.
 
 ### 4.1 All releases
 

@@ -1,6 +1,6 @@
-# The checks of a release (WP-4.12) beyond the gates ci-pr and ci-nightly run: every P0 requirement has a row in the
-# traceability matrix naming a test that exists (TraceabilityTests); each exit criterion of releases R2 (product document
-# 05, section 4.3; WP-5.14), R3 with the criteria of every release (product document 06, sections 4.1 and 4.4; WP-9.12)
+# The checks of a release (WP-4.12) beyond the gates ci-pr and ci-nightly run: every requirement of release 1.0 has a
+# row in the traceability matrix naming a test that exists, and every NFR a test or a gate (TraceabilityTests); each exit
+# criterion of release 1.0 (R1, R2 and R3 together: product document 06, sections 4.1 to 4.4; WP-4.12, WP-5.14, WP-9.12),
 # R4 (WP-8.11) and R5 (WP-10.7) has the tests that demonstrate it, which the gates run; and every relative link of the
 # specifications, the root documents and docs/ resolves. Every check runs, and the target fails at the end with all
 # that is missing.
@@ -15,12 +15,12 @@ $failures = [System.Collections.Generic.List[string]]::new()
 
 $repository = Split-Path -Parent $Context.SolutionRoot
 
-Write-Step 'Checking the traceability of the P0 requirements'
+Write-Step 'Checking the traceability of the requirements of release 1.0'
 $project = Join-Path $Context.SolutionRoot 'tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj'
 Invoke-Tool dotnet build $project --configuration $Context.Configuration
 Invoke-Tool dotnet test --project $project --no-build --configuration $Context.Configuration --filter-class '*TraceabilityTests'
 
-Write-Step 'Checking the tests of the R2 exit criteria'
+Write-Step 'Checking the tests of the R2 exit criteria (release 1.0)'
 # Each criterion, and the test classes that demonstrate it. ci-pr runs the unit, component, conformance and integration
 # tiers, ci-nightly the end-to-end and browser tiers and the layout quality gate; here they must exist.
 $criteria = [ordered]@{
@@ -78,8 +78,9 @@ else {
     Write-Host "Every link of $($documents.Count) documents resolves."
 }
 
-Write-Step 'Checking the criteria of every release and of R3'
-# Product document 06, sections 4.1 (E0, every release) and 4.4 (E3, release R3; WP-9.12). A criterion is shown by test
+Write-Step 'Checking the criteria of every release, of R1 and of R3 (release 1.0)'
+# Product document 06, sections 4.1 (E0, every release), 4.2 (E1, R1) and 4.4 (E3, R3; WP-9.12); R1, R2 and R3 ship
+# together as release 1.0, so their criteria are checked together, E2 in the section above. A criterion is shown by test
 # classes (C# classes under tests/, or web test files under src/Web), by a file of the source tree, or by the release
 # manager's attestation. The gates that run the tests are ci-pr, ci-nightly and the release tier (test-release).
 $webTests = @(Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Web') -Recurse -Filter '*.test.ts*' |
@@ -94,6 +95,11 @@ $r3 = [ordered]@{
     'E0-7 Upgrade from the previous release tested with suspended runs'           = @{ Tests = @('UpgradeTests', 'SchemaGuardTests', 'CheckpointEnvelopeCompatibilityTests') }
     'E0-8 Documentation of every feature and configuration option is published'   = @{ Tests = @('OptionsDocumentationTests', 'NodeReferenceDocTests'); Files = @('docs/reference/options.md', 'build/targets/docs-build.ps1') }
     'E0-9 The isolation suite reports zero cross-workspace access'                = @{ Tests = @('IsolationSuiteTests') }
+    'E1-1 Journey J1 passes end to end on the minimal profile'                    = @{ Tests = @('JourneyJ1Tests') }
+    'E1-2 A first-time tester completes J1 in 15 minutes from the quick start'    = @{ Files = @('docs/quickstart.md'); Attested = $true }
+    'E1-3 NFR-PERF-001, 002 and 010 met on a 100,000-chunk corpus'                = @{ Tests = @('RetrievalLatencyBench', 'ChatOverheadBench', 'IngestionThroughputBench'); Attested = $true }
+    'E1-4 NFR-QUAL-001, 003 and 004 met on the MVP evaluation subset'             = @{ Tests = @('EvaluationRunnerTests'); Files = @('tests/eval/suites/mvp.json'); Attested = $true }
+    'E1-5 Re-parse atomicity demonstrated under continuous query load'           = @{ Tests = @('ReparseUnderLoadTests') }
     'E3-1 Journeys J3, J4, J7 and J8 pass end to end'                             = @{ Tests = @('JourneyJ3Tests', 'JourneyJ4Tests', 'JourneyJ7Tests', 'JourneyJ8Tests') }
     'E3-2 Every NFR target is met on the reference corpus and hardware'           = @{ Files = @('tests/PrismRag.LoadTests'); Attested = $true }
     'E3-3 Durable run recovery shown by killing hosts in the chaos suite'         = @{ Tests = @('DurableRunChaosTests') }
@@ -119,11 +125,40 @@ $r3Missing = foreach ($criterion in $r3.Keys) {
 }
 
 if ($r3Missing) {
-    Write-Host 'Criteria of every release and of R3 not yet shown:'
+    Write-Host 'Criteria of release 1.0 (every release, R1 and R3) not yet shown:'
     $r3Missing | ForEach-Object { Write-Host "  $_"; $failures.Add($_) }
 }
 else {
-    Write-Host "Each of the $($r3.Count) criteria of every release and of R3 is shown."
+    Write-Host "Each of the $($r3.Count) criteria of release 1.0 (every release, R1 and R3) is shown."
+}
+
+Write-Step 'Checking the quarantined tests (NFR-MNT-010)'
+# A flaky test is skipped with the reason "Quarantined yyyy-MM-dd D-Rn-nn: why" (QuarantineTests checks the form) and
+# is fixed or removed within five working days: a release does not ship with one quarantined longer.
+$today = [DateOnly]::FromDateTime([DateTime]::Today)
+$quarantined = @(
+    Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'tests') -Recurse -Filter '*.cs'
+    Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Web') -Recurse -Filter '*.test.ts*'
+) | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|node_modules)[\\/]' -and $_.Name -ne 'QuarantineTests.cs' } | ForEach-Object {
+    $file = $_.FullName
+    foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($file), 'Quarantined (\d{4}-\d{2}-\d{2}) (D-R\d+-\d{2})')) {
+        [pscustomobject]@{ File = $file; Day = [DateOnly]::ParseExact($match.Groups[1].Value, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture); Defect = $match.Groups[2].Value }
+    }
+}
+$overdue = foreach ($test in $quarantined) {
+    $working = 0
+    for ($day = $test.Day.AddDays(1); $day -le $today; $day = $day.AddDays(1)) {
+        if ($day.DayOfWeek -notin [DayOfWeek]::Saturday, [DayOfWeek]::Sunday) { $working++ }
+    }
+    if ($working -gt 5) { "$($test.File): quarantined on $($test.Day) under $($test.Defect), $working working days ago" }
+}
+
+if ($overdue) {
+    Write-Host 'Tests quarantined for more than five working days:'
+    $overdue | ForEach-Object { Write-Host "  $_"; $failures.Add("NFR-MNT-010 $_") }
+}
+else {
+    Write-Host "$(@($quarantined).Count) test(s) quarantined, none for more than five working days."
 }
 
 Write-Step 'Checking the tests of the R4 exit criteria'

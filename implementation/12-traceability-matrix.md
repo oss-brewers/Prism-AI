@@ -213,7 +213,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PERF-012 | 3.2 | `StreamingUploadMemoryTests` |
 | NFR-PERF-013 | 2.3 | `RateLimitingChatClientTests`; the backlog against a rate-limited provider at system level is open (WP-9.9 deviations) |
 | NFR-PERF-020 | 0.8, 6.15 | Spike report; `CanvasPerformanceTests`; the render-count probe of `FlowCanvasTests` |
-| NFR-PERF-021 | 9.9 | Browser load measurement in the UI performance run |
+| NFR-PERF-021 | 9.9, 9.12 | `WebInitialLoadTests` (the sign-in page over a 10 Mbit/s link emulated in Chromium: interactive within 5 s cold and 1.5 s warm) |
 | NFR-PERF-022 | 5.12 | `ViewerPerformanceTests` |
 | NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9 | `HorizontalScaleScenario` (001, 002), `RetrievalLoadScenario` with the corpus `postgres-scale` (004), `ConcurrentStreamsScenario` (006), `FairnessScenario` (008), `BurstScenario` (009) |
 | NFR-SCALE-003, 005 | 10.4 | `ScaleSearchScenario` (003), `ScaleTenancyScenario` (005, with NFR-SCALE-008 and NFR-SEC-001 at 10,000 workspaces), `ScaleIngestionScenario` (sustained ingestion with autoscaled workers, NFR-SCALE-002); `ScaleCorpusTests`, `TenantPopulationTests`, `AutoscalePolicyTests` (`PrismRag.LoadTests`, `test-scale`); the results at a reduced scale in `docs/operate/scale-validation.md`; the runs at 100 million chunks are open (WP-10.4 deviations) |
@@ -250,13 +250,13 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-QUAL-001…006, 008 | 4.11 | `RetrievalMetricsTests`, `AnswerEvaluatorsTests`, `BaselineComparerTests`, `EvaluationRunnerTests`; the MVP and full suites under `tests/eval` with the `BaselineComparer` gate (`./build.ps1 test-eval`, the `pr-eval` job) |
 | NFR-QUAL-007 | 5.2, 5.3 | `LayoutAnalyzerGoldenTests`, `PdfLayoutQualityTests` |
 | NFR-QUAL-009 | 7.2 | `AgenticEvaluation` |
-| NFR-MNT-001…003, 007…009 | 0.2 | Coverage gate, analyzers, `api-check`, `openapi-check`, pipeline timing |
+| NFR-MNT-001…003, 007…009 | 0.2 | `coverage-gate` after `coverage` (001…003), `verify` (analyzers with warnings as errors, nullable references and formatting, 007), `api-check` and `openapi-check` (008), the durations of `test-unit` and `ci-pr` (009) |
 | NFR-MNT-004 | 0.2 | `mutation` target on core projects |
-| NFR-MNT-005 | 0.7 | Conformance kits and nightly matrix |
+| NFR-MNT-005 | 0.7 | `test-conformance` (the conformance kit of every shipped plugin) and the nightly matrix |
 | NFR-MNT-006 | 0.10 | `ModuleBoundaryTests`, `LayeringTests`, `SeededViolationTests` |
-| NFR-MNT-010 | 0.2 | Flaky-test quarantine policy in CI |
+| NFR-MNT-010 | 0.2, 9.12 | `QuarantineTests` (every quarantined test names its defect and the day it was quarantined; none is older than five working days at a release, `release-check`) |
 | NFR-MNT-011 | 9.12 | `OptionsDocumentationTests` |
-| NFR-PORT-001 | 0.1 | CI operating-system matrix |
+| NFR-PORT-001 | 0.1, 9.7 | `ImageTests` (the images of linux-x64 and linux-arm64 built and started), `ci-pr` on the Linux runner and on Windows; development on macOS is not checked by a runner |
 | NFR-PORT-002, 009 | 4.12 | `ComposeMinimalSmokeTests`, `StartupTimeTests` |
 | NFR-PORT-003 | 5.14, 8.11 | `ComposeStandardSmokeTests`, `ComposeStandardFullSmokeTests`, `ProxyHeadersTests`, `R4LoadScenario` |
 | NFR-PORT-004, 005 | 9.7, 9.12 | `KubernetesAssetsTests`, `ComposeFilesTests`, `KubernetesManifestTests`, `OptionsCatalogueTests`, `OptionsDocumentationTests` |

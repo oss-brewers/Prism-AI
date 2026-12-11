@@ -67,13 +67,13 @@ flowchart LR
     P1 --> P3[Phase 3\nKnowledge & ingestion]
     P2 --> P3
     P3 --> P4[Phase 4\nRetrieval & chat]
-    P4 --> R1((R1 MVP))
+    P4 --> R1((R1 scope))
     R1 --> P5[Phase 5\nDocument intelligence]
-    P5 --> R2((R2))
+    P5 --> R2((R2 scope))
     R1 --> P6[Phase 6\nAgents & workflows]
     P6 --> P9[Phase 9\nGeneral availability]
     P5 --> P9
-    P9 --> R3((R3 GA))
+    P9 --> R3((Release 1.0\nR1 + R2 + R3 GA))
     P6 --> P7[Phase 7\nKnowledge depth]
     P5 --> P7
     P6 --> P8[Phase 8\nReach]
@@ -90,12 +90,14 @@ flowchart LR
 | **M1 — Tenant-safe platform** | End of Phase 1 | Sign in, create workspace and API key; isolation suite green |
 | **M2 — Models talk** | End of Phase 2 | A configured provider answers a chat and embedding request through the gateway with usage recorded |
 | **M3 — Documents indexed** | End of Phase 3 | Upload → parse → chunk → embed → index with live progress and atomic re-parse |
-| **M4 — R1 MVP** | End of Phase 4 | Journey J1: first cited answer; OpenAI-compatible API; evaluation gates on |
-| **M5 — R2** | End of Phase 5 | Journey J2: hard documents parsed with layout analysis; all templates; second search store |
+| **M4 — R1 MVP scope** | End of Phase 4 | Journey J1: first cited answer; OpenAI-compatible API; evaluation gates on. An internal milestone: nothing is published |
+| **M5 — R2 scope** | End of Phase 5 | Journey J2: hard documents parsed with layout analysis; all templates; second search store. An internal milestone: nothing is published |
 | **M6 — Agents run** | End of Phase 6 | Journey J3: build, test, publish and embed an agent; durable runs |
-| **M7 — R3 GA** | End of Phase 9 | Journeys J4, J7, J8; all non-functional targets; security and accessibility sign-off |
+| **M7 — Release 1.0 (R1, R2 and R3; GA)** | End of Phase 9 | Exit criteria E0 to E3 on one release commit: journeys J1 to J4, J7, J8; all non-functional targets; security and accessibility sign-off |
 | **M8 — R4** | End of Phases 7 and 8 | Journeys J5, J6; compilation, memory, connectors, channels |
 | **M9 — R5** | End of Phase 10 | Enterprise criteria |
+
+On 2026-12-11 the repository owner decided that R1, R2 and R3 ship together as release 1.0 (product document 06, section 1): M4 and M5 stay as internal milestones and M7 is the first published release. `implementation/STATUS.md` records the release's criteria and preconditions.
 
 Phases 5 and 6 can run in parallel after R1, as can Phases 7 and 8 after Phase 6. Provider-plugin work packages marked *parallel track* have no successors and can be scheduled whenever capacity allows.
 

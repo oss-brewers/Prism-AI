@@ -2,7 +2,7 @@
 
 **Goal.** Make the product operable, administrable and provably safe at production scale: admin console, complete CLI and client libraries, external sign-in and roles, remaining model providers, scale-out infrastructure plugins, deployment profiles, and the security, performance and accessibility sign-offs.
 
-**Milestone.** M7 — **R3 (GA)**, together with Phase 6. **Effort.** ≈ 26 engineer-weeks.
+**Milestone.** M7 — **R3 (GA)**, together with Phase 6: release 1.0, which ships R1, R2 and R3 together. **Effort.** ≈ 26 engineer-weeks.
 
 **Entry criteria.** Phases 5 and 6 complete.
 
@@ -342,6 +342,7 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 | Streams | `ConcurrentStreamsScenario` (Perf) | NFR-SCALE-006 |
 | Chaos | `PlatformChaosTests` (`PrismRag.E2E.Tests`, Chaos), with `DurableRunChaosTests` of WP-6.17 | NFR-AVAIL-002, 003, 005, 006, 009 |
 | The defects the chaos suite found | `RelationalReadinessTests` (`PrismRag.Infrastructure.Tests`, Component); `DeadLetterTests` (`PrismRag.Plugins.Queue.Postgres.Tests`, Component), `DeadLetterSummaryTests` (`PrismRag.Platform.Tests`, Unit), `JobsPageTests` (web); `NatsQueueTests` (`PrismRag.Plugins.Messaging.Tests`, Integration: a host cut off the network, a handler slower than the visibility timeout); `TCK-SEARCH` on the document id as the platform writes it, for every store, and `QdrantFilterTranslatorTests`, `RecordFilterTests` (Unit) | NFR-AVAIL-002, 006, 008, 009 |
+| Web client initial load | `WebInitialLoadTests` (`PrismRag.UI.E2E`, UI): the sign-in page over a 10 Mbit/s link that Chromium emulates, interactive within 5 s from a cold cache and 1.5 s from a warm one | NFR-PERF-021 |
 | Rolling upgrade under load | `RollingUpgradeUnderLoadTests` (Chaos): each API replica replaced in turn under load, the same image; the version change is WP-9.12's `UpgradeTests` | NFR-AVAIL-004 |
 | Soak | `SoakScenario` (Soak) | No upward memory or handle trend (≤ 10 % of the median after the warm-up); error rate ≤ 0.1 % |
 | The harness itself | `LatencyHistogramTests`, `ReferenceCorpusTests`, `GateTests`, `TrendTests`, `LoadProfileTests`, `LoadDriverTests` (Unit), `SimulatedModelEndpointTests` (Component) | — |

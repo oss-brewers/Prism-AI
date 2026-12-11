@@ -70,6 +70,8 @@ Pinned versions are in the [technology stack](design/01-architecture-overview.md
 | **R4** | Agentic retrieval, knowledge compilation, memory, connectors, chat channels | 7, 8 |
 | **R5** | Enterprise hardening: provisioning, fine-grained permissions, quotas, migration toolkit | 10 |
 
+R1, R2 and R3 ship together as release 1.0, the first published release; R4 and R5 follow.
+
 The plan has 131 work packages, sized at roughly 256 engineer-weeks to R5. The figures size the plan; they are not commitments. Exit criteria for each release are in the [roadmap](product/06-roadmap-and-release-criteria.md), and phases and milestones are in the [implementation plan](implementation/README.md).
 
 ## How the plan is executed
