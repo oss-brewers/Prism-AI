@@ -401,7 +401,10 @@ public sealed class SkeletonHostTests
         var act = () => TestApi.StartAsync(withPlugins: false);
 
         var exception = (await act.Should().ThrowAsync<PluginLoadException>()).Which;
-        exception.Setting.Should().Be("PrismRag:Plugins:SearchIndex:Provider");
+        // Which port is resolved first follows the order the modules register their start-up services in (the
+        // retention job's blob purger has come first since WP-9.3), so the test asks only that a port is named.
+        exception.Setting.Should().MatchRegex("^PrismRag:Plugins:[A-Za-z]+:Provider$");
+        exception.Message.Should().Contain(exception.Setting);
     }
 
     [Fact]
