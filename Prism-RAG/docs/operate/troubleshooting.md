@@ -114,8 +114,8 @@ The plugin 'secrets.dataprotection' failed while registering: The secret store's
 ### The database schema does not match
 
 ```text
-The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.16.
-The database schema is at <found>; this host needs 1.16. Run the migrator (PrismRag.Migrator) of this release, then start this host.
+The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.17.
+The database schema is at <found>; this host needs 1.17. Run the migrator (PrismRag.Migrator) of this release, then start this host.
 The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.
 ```
 

@@ -53,7 +53,7 @@ So a MySQL database cannot yet carry a deployment on its own. The supported comb
 
 ### Schema versions
 
-The relational schema has a version `major.minor`, recorded in `schema_info` under the component `relational`. This build expects **1.16**.
+The relational schema has a version `major.minor`, recorded in `schema_info` under the component `relational`. This build expects **1.17**.
 
 - A **minor** step only adds (expand). A host runs against a database at its own version or any newer minor version of the same major version, which is what allows a rolling upgrade.
 - A **major** step also removes or changes what an older release uses (contract). A host refuses a newer major version.
@@ -62,9 +62,9 @@ The relational schema has a version `major.minor`, recorded in `schema_info` und
 flowchart TD
     S[Host starts] --> R{"schema_info<br/>relational version"}
     R -- "missing" --> F1["Refuse: run the migrator"]
-    R -- "older than 1.16" --> F2["Refuse: run the migrator of this release"]
+    R -- "older than 1.17" --> F2["Refuse: run the migrator of this release"]
     R -- "major above 1" --> F3["Refuse: upgrade the host"]
-    R -- "1.16 or 1.x above" --> OK["Start"]
+    R -- "1.17 or 1.x above" --> OK["Start"]
 ```
 
 ## Tasks
@@ -78,7 +78,7 @@ $env:ConnectionStrings__prismrag = 'Host=db;Database=prismrag;Username=prismrag_
 dotnet run --project src/Hosts/PrismRag.Migrator
 ```
 
-or `PrismRag.Migrator --ConnectionStrings:prismrag "<connection string>"` for a published build. It applies, in order, the infrastructure, identity and platform migrations, then the plugin scripts of `queue.postgres` and `secrets.dataprotection`, records the schema version and prints one line per module, for example `identity: applied 3` or `platform: up to date`, then `Schema version 1.16 recorded.`
+or `PrismRag.Migrator --ConnectionStrings:prismrag "<connection string>"` for a published build. It applies, in order, the infrastructure, identity and platform migrations, then the plugin scripts of `queue.postgres` and `secrets.dataprotection`, records the schema version and prints one line per module, for example `identity: applied 3` or `platform: up to date`, then `Schema version 1.17 recorded.`
 
 **See what would change first:**
 
@@ -193,10 +193,10 @@ Quoted from [`SchemaVersion.cs`](../../src/BuildingBlocks/PrismRag.Infrastructur
 
 | Situation | Message |
 |---|---|
-| Never migrated | `The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.16.` |
-| Older | `The database schema is at <found>; this host needs 1.16. Run the migrator (PrismRag.Migrator) of this release, then start this host.` |
+| Never migrated | `The database has no schema version. Run the migrator (PrismRag.Migrator) against it, then start this host. This host needs schema 1.17.` |
+| Older | `The database schema is at <found>; this host needs 1.17. Run the migrator (PrismRag.Migrator) of this release, then start this host.` |
 | Newer major | `The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.` |
-| Accepted (log, information) | `The database schema is at <found>; this host needs 1.16` |
+| Accepted (log, information) | `The database schema is at <found>; this host needs 1.17` |
 | The migrator, against a newer major version (exit code 1) | `The migration failed: The database schema is at <found>, from a newer release; this migrator applies <its version> and changes nothing in a newer major version. Run the migrator of the release that migrated the database, or of a later one.` |
 | The migrator, against a newer minor version | `The schema is at <found>, from a newer release of this major version, which this release runs against; it is kept.` |
 

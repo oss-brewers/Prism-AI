@@ -291,11 +291,12 @@ public sealed class SchemaVersionGuardTests(PostgresFixture server)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("1.17")]
-    [InlineData("1.16")]
-    public async Task Start__same_major_at_or_after__starts(string recorded)
+    [InlineData(1)]
+    [InlineData(0)]
+    public async Task Start__same_major_at_or_after__starts(int minorsAfter)
     {
-        var guard = await GuardAsync(recorded);
+        var recorded = new SchemaVersion(RelationalSchema.Current.Major, RelationalSchema.Current.Minor + minorsAfter);
+        var guard = await GuardAsync(recorded.ToString());
 
         await guard.StartingAsync(Cancellation);
     }
