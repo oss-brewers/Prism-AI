@@ -43,8 +43,9 @@ public class PostgresFixture : IAsyncLifetime
         ArgumentNullException.ThrowIfNull(configure);
         _container = configure(new PostgreSqlBuilder(image).WithDatabase("postgres").WithUsername(User).WithPassword("prismrag-test-only")
 
-            // A test assembly runs many hosts side by side on one server, each with its pools; the default of 100 ran out.
-            .WithCommand("-c", "max_connections=300"))
+            // A test assembly runs many hosts side by side on one server, each with its pools; the default of 100 ran out,
+            // and 300 did too once the security tests kept 49 hosts at once, each with three listeners and its pool (2026-12-11).
+            .WithCommand("-c", "max_connections=500"))
             .Build();
     }
 

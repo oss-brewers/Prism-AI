@@ -61,6 +61,14 @@ internal static class HostKeyRing
     private const string DataSourceKey = "PrismRag.Identity.HostKeyRing";
 
     /// <summary>
+    /// The connection string of the key ring's pool: its connections close a few seconds after their last use. The ring is
+    /// read at start-up and when a key is added or found expiring, so a connection kept open would sit idle beside the
+    /// host's own pool for the life of the host (one for every host started on a server).
+    /// </summary>
+    internal static string KeyRingConnectionString(string connectionString) =>
+        new NpgsqlConnectionStringBuilder(connectionString) { ConnectionIdleLifetime = 10, ConnectionPruningInterval = 5 }.ConnectionString;
+
+    /// <summary>
     /// Registers Data Protection with the key ring in the platform's database. Without a connection string (a host or test
     /// with no database) the key ring is the framework's default, which keeps nothing across restarts.
     /// </summary>
@@ -74,7 +82,7 @@ internal static class HostKeyRing
             return services;
         }
 
-        services.AddKeyedSingleton(DataSourceKey, (_, _) => NpgsqlDataSource.Create(connectionString));
+        services.AddKeyedSingleton(DataSourceKey, (_, _) => NpgsqlDataSource.Create(KeyRingConnectionString(connectionString)));
         builder.PersistKeysToDatabase(
             provider => provider.GetRequiredKeyedService<NpgsqlDataSource>(DataSourceKey),
             Table,
