@@ -158,6 +158,25 @@ public sealed class ComposeMinimalSmokeTests(ComposeFixture fixture)
     }
 
     [Fact]
+    public async Task The_image__keeps_its_culture_data__and_titles_a_problem_in_the_language_asked_for()
+    {
+        // The chiselled base without ICU runs in globalization-invariant mode, where looking up any culture throws, so
+        // every request with an Accept-Language header failed with a 500 (D-R1-32).
+        var container = await fixture.InspectAsync("prismrag");
+        var environment = container.GetProperty("Config").GetProperty("Env").EnumerateArray().Select(variable => variable.GetString()).ToList();
+        environment.Should().NotContain("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true", "localisation needs the culture data of the -extra base");
+
+        var client = await Journey.AdministratorAsync(fixture);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("api/v1/datasets/ds_00000000000000000000000000000000", UriKind.Relative));
+        request.Headers.AcceptLanguage.ParseAdd("de-DE,en;q=0.5");
+        using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound, text);
+        JsonDocument.Parse(text).RootElement.GetProperty("title").GetString().Should().Be("Die Ressource wurde nicht gefunden.");
+    }
+
+    [Fact]
     public async Task Bootstrap__upload__and_a_question_answered_with_a_citation()
     {
         var client = await Journey.AdministratorAsync(fixture);

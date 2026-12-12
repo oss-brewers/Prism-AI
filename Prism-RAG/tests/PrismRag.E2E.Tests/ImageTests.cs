@@ -40,7 +40,10 @@ public sealed class ImageFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(_secrets.FullName, "bootstrap_token"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)));
         (await ComposeFixture.DockerAsync(["network", "create", Network])).ExitCode.Should().Be(0);
         var postgres = await RunAsync("postgres", "-d", "--network-alias", "postgres", "-e", "POSTGRES_DB=prismrag", "-e", "POSTGRES_USER=prismrag_owner",
-            "-e", "POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password", "-v", $"{_secrets.FullName}:/run/secrets:ro", "pgvector/pgvector:pg17");
+            "-e", "POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password", "-v", $"{_secrets.FullName}:/run/secrets:ro", "pgvector/pgvector:pg17",
+
+            // An API and a worker for each architecture, each with its pools and listeners, ran out of the default 100 (D-R1-37).
+            "-c", "max_connections=300");
         postgres.ExitCode.Should().Be(0, postgres.Output);
         var deadline = TimeProvider.System.GetUtcNow().AddMinutes(2);
         while ((await ComposeFixture.DockerAsync(["exec", Container("postgres"), "pg_isready", "-U", "prismrag_owner", "-d", "prismrag"])).ExitCode != 0)
@@ -177,7 +180,8 @@ public sealed class ImageTests(ImageFixture fixture)
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
         document.RootElement.GetProperty("spdxVersion").GetString().Should().StartWith("SPDX-");
         var packages = document.RootElement.GetProperty("packages").EnumerateArray().Select(package => package.GetProperty("name").GetString()).ToArray();
-        packages.Should().Contain(name => name!.StartsWith("PrismRag.", StringComparison.Ordinal), "the bill lists the application's own assemblies");
+        // The CLI's assembly is named after its command, prismrag (D-R1-38).
+        packages.Should().Contain(name => name!.StartsWith("PrismRag.", StringComparison.Ordinal) || name == "prismrag", "the bill lists the application's own assemblies");
         packages.Length.Should().BeGreaterThan(20, "the bill lists the packages of the application and of the base image");
     }
 
@@ -185,8 +189,21 @@ public sealed class ImageTests(ImageFixture fixture)
     [MemberData(nameof(Images))]
     public async Task The_scan_of_every_image__finds_no_high_or_critical_vulnerability(string image, string architecture)
     {
-        var scan = await ComposeFixture.DockerAsync(["run", "--rm", "-v", $"{fixture.Artifacts}:/work", "-e", "TRIVY_CACHE_DIR=/work/trivy-cache", TrivyImage(),
-            "sbom", "--quiet", "--format", "json", "--severity", "HIGH,CRITICAL", $"/work/sbom/{image}-{fixture.Version}-{architecture}.spdx.json"]);
+        // The image itself, saved as an archive: from the bill of materials the scanner finds no operating system, so it
+        // would miss the distribution's packages (D-R1-44).
+        var archive = $"scan-{image}-{fixture.Version}-{architecture}.tar";
+        var saved = await ComposeFixture.DockerAsync(["image", "save", "--output", Path.Combine(fixture.Artifacts, archive), $"prismrag/{image}:{fixture.Version}-{architecture}"]);
+        saved.ExitCode.Should().Be(0, saved.Output);
+        CommandResult scan;
+        try
+        {
+            scan = await ComposeFixture.DockerAsync(["run", "--rm", "-v", $"{fixture.Artifacts}:/work", "-e", "TRIVY_CACHE_DIR=/work/trivy-cache", TrivyImage(),
+                "image", "--quiet", "--format", "json", "--severity", "HIGH,CRITICAL", "--input", $"/work/{archive}"]);
+        }
+        finally
+        {
+            File.Delete(Path.Combine(fixture.Artifacts, archive));
+        }
 
         scan.ExitCode.Should().Be(0, scan.Output);
         using var report = JsonDocument.Parse(scan.Output[scan.Output.IndexOf('{', StringComparison.Ordinal)..]);
@@ -194,7 +211,11 @@ public sealed class ImageTests(ImageFixture fixture)
             .SelectMany(result => result.TryGetProperty("Vulnerabilities", out var vulnerabilities) ? vulnerabilities.EnumerateArray() : default)
             .Select(finding => $"{finding.GetProperty("Severity").GetString()} {finding.GetProperty("VulnerabilityID").GetString()} in {finding.GetProperty("PkgName").GetString()} {finding.GetProperty("InstalledVersion").GetString()}")
             .ToArray();
+        var classes = (report.RootElement.TryGetProperty("Results", out var all) ? all.EnumerateArray() : default)
+            .Select(result => result.TryGetProperty("Class", out var kind) ? kind.GetString() : null)
+            .ToArray();
 
+        classes.Should().Contain("os-pkgs", "the scan covers the distribution's packages as well as the application's");
         findings.Should().BeEmpty("an image of a release has no high or critical vulnerability (NFR-PORT-008)");
     }
 
@@ -229,7 +250,7 @@ public sealed class ImageTests(ImageFixture fixture)
 
     [Theory]
     [MemberData(nameof(Architectures))]
-    public async Task The_command_line_and_the_sandbox_executor__start(string architecture)
+    public async Task The_command_line_and_the_sandbox_executor__start__and_the_executor_runs_both_interpreters(string architecture)
     {
         var cli = await ComposeFixture.DockerAsync(["run", "--rm", "--platform", $"linux/{architecture}", "--read-only", "--cap-drop", "ALL", $"prismrag/cli:{fixture.Version}-{architecture}", "--version"]);
         var executor = await fixture.RunAsync($"executor-{architecture}", "-d", "--platform", $"linux/{architecture}", "--read-only", "--tmpfs", "/tmp", "--tmpfs", "/work", "--cap-drop", "ALL",
@@ -247,6 +268,11 @@ public sealed class ImageTests(ImageFixture fixture)
         cli.Output.Should().MatchRegex(@"\d+\.\d+\.\d+", "the command line prints its version");
         executor.ExitCode.Should().Be(0, executor.Output);
         health.ExitCode.Should().Be(0, health.Output);
+
+        // Both interpreters the executor runs start in the hardened container (D-R1-39).
+        var javascript = await ComposeFixture.DockerAsync(["exec", fixture.Container($"executor-{architecture}"), "node", "-e", "console.log(typeof fetch, 6 * 7)"]);
+        javascript.ExitCode.Should().Be(0, javascript.Output);
+        javascript.Output.Should().Contain("function 42", "Node.js starts with its built-in modules");
     }
 
     // The plugins a production host must be told to load: the providers of the ports it needs.

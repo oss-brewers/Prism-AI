@@ -355,6 +355,22 @@ public sealed class SchemaVersionGuardTests(PostgresFixture server)
     }
 
     [Fact]
+    public async Task Start__a_database_too_busy_to_answer__is_asked_again__and_a_lasting_failure_stops_the_host()
+    {
+        // D-R1-36: hosts started side by side met the 5 s connect timeout of D-R1-03 on a busy server and stopped.
+        var busy = new FlakyReader(failures: SchemaVersionGuard.Attempts - 1, RelationalSchema.Current);
+        var lasting = new FlakyReader(failures: SchemaVersionGuard.Attempts, RelationalSchema.Current);
+        SchemaVersionGuard Guard(ISchemaInfoReader reader) => new(reader, NullLogger<SchemaVersionGuard>.Instance) { RetryDelay = TimeSpan.Zero };
+
+        await Guard(busy).StartingAsync(Cancellation);
+        var act = () => Guard(lasting).StartingAsync(Cancellation);
+
+        busy.Reads.Should().Be(SchemaVersionGuard.Attempts);
+        await act.Should().ThrowAsync<NpgsqlException>();
+        lasting.Reads.Should().Be(SchemaVersionGuard.Attempts);
+    }
+
+    [Fact]
     public void Exception__constructors__keep_message_and_cause()
     {
         var inner = new InvalidOperationException("inner");
@@ -384,5 +400,16 @@ public sealed class SchemaVersionGuardTests(PostgresFixture server)
         {
             Expected = expected ?? RelationalSchema.Current,
         };
+    }
+
+    /// <summary>A reader whose first reads time out, as a busy server's do, and which then answers.</summary>
+    private sealed class FlakyReader(int failures, SchemaVersion version) : ISchemaInfoReader
+    {
+        public int Reads { get; private set; }
+
+        public Task<SchemaVersion?> ReadAsync(string component, CancellationToken cancellationToken) =>
+            ++Reads <= failures
+                ? throw new NpgsqlException("The operation has timed out", new TimeoutException())
+                : Task.FromResult<SchemaVersion?>(version);
     }
 }

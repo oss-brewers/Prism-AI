@@ -22,6 +22,9 @@ spec:
       containers:
         - name: postgres
           image: pgvector/pgvector:pg17
+          # Each host holds three listeners, its pools and the key ring's; with the replicas, the autoscaled ingestion
+          # workers and a rolling update's surge, the default of 100 ran out (D-R1-37).
+          args: ['-c', 'max_connections=300']
           env:
             - name: POSTGRES_DB
               value: prismrag

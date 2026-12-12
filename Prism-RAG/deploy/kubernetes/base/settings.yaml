@@ -8,6 +8,8 @@ kind: ConfigMap
 metadata:
   name: prismrag-database
 data:
+  # An overlay names the database by its full name (postgres.<namespace>.svc.cluster.local, or an address outside the
+  # cluster): KEDA's operator reads the ingestion queue with this host from its own namespace (D-R1-43).
   PrismRag__Database__Host: postgres
   PrismRag__Database__Port: '5432'
   PrismRag__Database__Name: prismrag

@@ -17,7 +17,9 @@
 #
 # For each image and platform, the software bill of materials (SPDX JSON, by the pinned syft image) is written to
 # artifacts/images/sbom/<image>-<version>-<arch>.spdx.json, and the pinned trivy image's report of the vulnerabilities in
-# it to artifacts/images/scan/<image>-<version>-<arch>.json. ImageTests (E2E) fails on a high or critical finding.
+# the image to artifacts/images/scan/<image>-<version>-<arch>.json. The scanner reads the image saved as an archive, not
+# the bill: from a bill it finds no operating system, so it would miss the distribution's packages (D-R1-44). ImageTests
+# (E2E) scans each image again and fails on a high or critical finding.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 Import-Module (Join-Path $PSScriptRoot '../lib/Tools.psm1') -Force
@@ -56,8 +58,9 @@ function Write-BillOfMaterials([string]$Name, [string]$Platform) {
     try {
         Invoke-Tool docker run --rm -e SYFT_CHECK_FOR_APP_UPDATE=false -v "${artifacts}:/work" (Get-PinnedImage syft $pins) "docker-archive:/work/$Name-$tag.tar" --quiet --output "spdx-json=/work/sbom/$Name-$tag.spdx.json"
     }
-    finally {
+    catch {
         Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+        throw
     }
 }
 
@@ -97,9 +100,14 @@ foreach ($platform in $platforms) {
     }
 }
 
-# The vulnerabilities in each image, from its bill of materials, in one run of the scanner: its database is downloaded
-# once, inside the container (a database in a folder shared from Windows cannot be written).
-Write-Step "Scanning the bills of materials of $($built.Count) image(s)"
-$scan = @($built | ForEach-Object { "trivy sbom --quiet --format json --output /work/scan/$_.json /work/sbom/$_.spdx.json || exit 1" }) -join '; '
-Invoke-Tool docker run --rm -v "${artifacts}:/work" -e TRIVY_CACHE_DIR=/tmp/trivy --entrypoint sh (Get-PinnedImage trivy $pins) -c $scan
+# The vulnerabilities in each image, from its archive, in one run of the scanner: its database is downloaded once,
+# inside the container (a database in a folder shared from Windows cannot be written). The archives go afterwards.
+Write-Step "Scanning $($built.Count) image(s)"
+try {
+    $scan = @($built | ForEach-Object { "trivy image --quiet --format json --output /work/scan/$_.json --input /work/$_.tar || exit 1" }) -join '; '
+    Invoke-Tool docker run --rm -v "${artifacts}:/work" -e TRIVY_CACHE_DIR=/tmp/trivy --entrypoint sh (Get-PinnedImage trivy $pins) -c $scan
+}
+finally {
+    foreach ($image in $built) { Remove-Item -LiteralPath (Join-Path $artifacts "$image.tar") -Force -ErrorAction SilentlyContinue }
+}
 Write-Host "Bills of materials in $(Join-Path $artifacts 'sbom'); scan reports in $(Join-Path $artifacts 'scan')."

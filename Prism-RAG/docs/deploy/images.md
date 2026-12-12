@@ -14,9 +14,9 @@ A release has five images, all built from this repository and all running as the
 | `prismrag/worker` | `src/Hosts/PrismRag.Worker`, with the parser host's native libraries | The background roles; health on 8080 |
 | `prismrag/migrator` | `src/Hosts/PrismRag.Migrator` | Applies the schema and exits; with `--wait <seconds>`, waits for it instead (a Kubernetes init container) |
 | `prismrag/cli` | `src/Hosts/PrismRag.Cli` | Administration and one-off jobs, such as installing the layout model pack |
-| `prismrag/sandbox-executor` | `deploy/images/sandbox-executor/Dockerfile` | The remote code sandbox, with Python and Node.js |
+| `prismrag/sandbox-executor` | `deploy/images/sandbox-executor/Dockerfile` | The remote code sandbox, with Python (from the distribution) and Node.js (the official build of the long-term-support line, its `node` binary only) |
 
-The first four are built with the .NET SDK's container support, without a Dockerfile, on the chiselled ASP.NET runtime; the executor on the ASP.NET runtime with the distribution's interpreters. Both bases are pinned by the digest of their multi-platform index, so each architecture takes its own image of the same release. Because the chiselled base has no shell or HTTP client, each host checks its own health with `--healthcheck`.
+The first four are built with the .NET SDK's container support, without a Dockerfile, on the chiselled ASP.NET runtime, in its `-extra` variant, which carries the ICU culture data the translated texts need; the executor on the ASP.NET runtime with the distribution's interpreters. Both bases are pinned by the digest of their multi-platform index, so each architecture takes its own image of the same release. Because the chiselled base has no shell or HTTP client, each host checks its own health with `--healthcheck`.
 
 ## Building them
 
@@ -40,9 +40,9 @@ For each image and architecture the build writes, with tools pinned in `build/to
 | File | Content |
 |---|---|
 | `artifacts/images/sbom/<image>-<version>-<arch>.spdx.json` | The software bill of materials (SPDX 2.3), by syft: the application's assemblies and packages, and the base image's |
-| `artifacts/images/scan/<image>-<version>-<arch>.json` | Trivy's report of the known vulnerabilities in it |
+| `artifacts/images/scan/<image>-<version>-<arch>.json` | Trivy's report of the known vulnerabilities in the image, read from the image itself so that the distribution's packages are covered as well as the application's |
 
-`ImageTests` fails when an image has a high or critical finding (NFR-PORT-008), and `./build.ps1 scan` keeps the gate on the packages themselves.
+`ImageTests` scans each image again with the current vulnerability database and fails when it has a high or critical finding (NFR-PORT-008), and `./build.ps1 scan` keeps the gate on the packages themselves.
 
 ## Related
 

@@ -167,10 +167,19 @@ public sealed partial class SchemaVersionGuard(ISchemaInfoReader reader, ILogger
     /// <summary>The version this host needs. <see cref="RelationalSchema.Current"/> unless a test says otherwise.</summary>
     public SchemaVersion Expected { get; init; } = RelationalSchema.Current;
 
+    /// <summary>How many times the version is read before a failure that may pass (a busy database) stops the host.</summary>
+    public const int Attempts = 5;
+
+    /// <summary>How long the guard waits before it reads the version again after a failure that may pass.</summary>
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>The clock the waits are measured on.</summary>
+    public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
+
     /// <summary>Checks the version. Throws <see cref="SchemaVersionMismatchException"/> when the host cannot run against it.</summary>
     public async Task CheckAsync(CancellationToken cancellationToken)
     {
-        var found = await reader.ReadAsync(RelationalSchema.Component, cancellationToken).ConfigureAwait(false);
+        var found = await ReadAsync(cancellationToken).ConfigureAwait(false);
         if (found is not { } database)
         {
             throw new SchemaVersionMismatchException(
@@ -190,6 +199,26 @@ public sealed partial class SchemaVersionGuard(ISchemaInfoReader reader, ILogger
         }
 
         LogAccepted(logger, database, Expected);
+    }
+
+    /// <summary>
+    /// Reads the version, again after a failure that may pass: a database that is busy as the host starts (its connect
+    /// timeout is 5 s, D-R1-03) does not stop the host at once, as a missing or older schema does (D-R1-36).
+    /// </summary>
+    private async Task<SchemaVersion?> ReadAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await reader.ReadAsync(RelationalSchema.Component, cancellationToken).ConfigureAwait(false);
+            }
+            catch (System.Data.Common.DbException exception) when (exception.IsTransient && attempt < Attempts && !cancellationToken.IsCancellationRequested)
+            {
+                LogRetrying(logger, attempt, Attempts, exception);
+                await Task.Delay(RetryDelay, TimeProvider, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -212,4 +241,7 @@ public sealed partial class SchemaVersionGuard(ISchemaInfoReader reader, ILogger
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "The database schema is at {Found}; this host needs {Expected}")]
     private static partial void LogAccepted(ILogger logger, SchemaVersion found, SchemaVersion expected);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "The database schema could not be read (attempt {Attempt} of {Attempts}); it is read again")]
+    private static partial void LogRetrying(ILogger logger, int attempt, int attempts, Exception exception);
 }

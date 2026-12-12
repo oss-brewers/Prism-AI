@@ -125,6 +125,17 @@ public sealed partial class KubernetesManifestTests
         Node.Text(api.Content, "spec", "scaleTargetRef", "name").Should().Be("prismrag-api");
     }
 
+    [Theory]
+    [InlineData("overlays/local")]
+    [InlineData("overlays/scale")]
+    public void Each_overlay_names_the_database_by_a_host_that_resolves_from_the_autoscalers_namespace(string overlay)
+    {
+        // KEDA's operator connects with this host from its own namespace, where a bare service name does not resolve (D-R1-43).
+        var database = KubernetesManifests.In(overlay).Single(document => document.Kind == "ConfigMap" && document.Name == "prismrag-database");
+
+        Node.Text(database.Content, "data", "PrismRag__Database__Host").Should().Contain(".", "a bare service name resolves only inside its own namespace");
+    }
+
     [Fact]
     public void Secrets_are_references__never_values_in_the_manifests()
     {

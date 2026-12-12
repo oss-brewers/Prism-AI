@@ -304,7 +304,7 @@ Tests parse those files and assert that they stay valid, give the hosts only key
 
 ### 10.2 Images
 
-Built with the SDK's container support; base: the chiselled ASP.NET Core runtime image pinned by the digest of its multi-platform index; non-root user; read-only root filesystem; writable temporary volume only; x64 and arm64. The worker image adds the native assets for the parser host. Each image is given an SBOM and scanned when it is built (WP-9.7), and signed when it is published to a registry (WP-9.12).
+Built with the SDK's container support; base: the chiselled ASP.NET Core runtime image, in its `-extra` variant that carries the ICU culture data localisation needs, pinned by the digest of its multi-platform index; non-root user; read-only root filesystem; writable temporary volume only; x64 and arm64. The worker image adds the native assets for the parser host. Each image is given an SBOM and scanned when it is built (WP-9.7), and signed when it is published to a registry (WP-9.12).
 
 ### 10.3 Scaling signals
 

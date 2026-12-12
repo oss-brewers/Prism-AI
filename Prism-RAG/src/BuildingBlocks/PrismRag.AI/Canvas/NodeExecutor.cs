@@ -410,8 +410,27 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         TransientPortException => RunLimits.TransientFailureCode,
         TemplateException template => template.Code,
         VariableNotFoundException => RunLimits.InputFailedCode,
+        _ when MayPass(exception) => RunLimits.TransientFailureCode,
         _ => RunLimits.NodeFailedCode,
     };
+
+    /// <summary>
+    /// Whether a failure may pass: a port's transient failure, or a database that did not answer or answered with a
+    /// failure that may pass (one shutting down in a rolling upgrade, a serialisation failure), however EF Core wrapped
+    /// it. Without this a document in flight during an upgrade failed for good on its first attempt (D-R1-35).
+    /// </summary>
+    private static bool MayPass(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is TransientPortException or System.Data.Common.DbException { IsTransient: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <inheritdoc />
     public override async ValueTask HandleAsync(NodeActivation message, IWorkflowContext context, CancellationToken cancellationToken = default)

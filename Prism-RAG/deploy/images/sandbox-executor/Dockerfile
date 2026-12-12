@@ -1,11 +1,17 @@
 # The remote sandbox executor of the Compose profile sandbox (WP-8.11): the ASP.NET runtime, the two interpreters the
-# executor runs (Python and Node.js, from the distribution), and the executor published portable into app/. It runs as
-# the image's non-root user; a program it runs has its folder under /work, which the Compose file mounts as a tmpfs. The
-# runtime's image is pinned by the digest of its multi-platform index, so each platform takes its own (WP-9.7).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5
+# executor runs (Python from the distribution, Node.js as the official build), and the executor published portable into
+# app/. It runs as the image's non-root user; a program it runs has its folder under /work, which the Compose file mounts
+# as a tmpfs. Both images are pinned by the digest of their multi-platform index, so each platform takes its own (WP-9.7).
+#
+# The distribution's Node.js is 18, out of support, and its fetch client depends on @fastify/busboy 2.0.0, which has a
+# high vulnerability; the official build of the long-term-support line carries its own client. Only the node binary is
+# copied, not npm, and it needs libatomic (D-R1-39).
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 nodejs \
+    && apt-get install -y --no-install-recommends python3 libatomic1 \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY app/ /app/
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     Sandbox__WorkRoot=/work

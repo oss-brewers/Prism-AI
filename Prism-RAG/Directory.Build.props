@@ -33,12 +33,13 @@
 
   <!--
     The container images of the hosts (implementation document 13, section 2; ./build.ps1 images): the SDK's container
-    support, no Dockerfile, on the chiselled ASP.NET runtime pinned by digest. The image runs as the non-root user
+    support, no Dockerfile, on the chiselled ASP.NET runtime pinned by digest: its -extra variant, which carries the ICU
+    culture data that localisation needs (the plain one runs in globalization-invariant mode, D-R1-32). The image runs as the non-root user
     'app' (uid 1654) that the base image defines. It has no shell, so the API host checks its own health when it is run
     with the healthcheck argument.
   -->
   <PropertyGroup Label="Container images" Condition="'$(IsHostProject)' == 'true'">
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:bcdfe6b8e923ad3d05f01dfa805ab97c99d742823ce030856002a6db38122712</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e</ContainerBaseImage>
     <ContainerImageTags Condition="'$(ContainerImageTags)' == ''">$(VersionPrefix)</ContainerImageTags>
   </PropertyGroup>
 

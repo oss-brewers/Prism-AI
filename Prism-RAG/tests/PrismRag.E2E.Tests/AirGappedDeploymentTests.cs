@@ -66,7 +66,8 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             extra_hosts: ["host.docker.internal:host-gateway"]
             networks: [backend, models]
             healthcheck:
-              test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+              # caddy reverse-proxy runs without its admin endpoint, so the check asks whether the proxy listens (D-R1-40).
+              test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
               interval: 5s
               retries: 12
           api:

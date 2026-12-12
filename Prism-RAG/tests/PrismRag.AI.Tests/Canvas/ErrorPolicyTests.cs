@@ -231,4 +231,17 @@ public sealed class NodeErrorPolicyTests
         NodeResult.WithOutputs(J.Of(new { a = 1 })).Outputs!.Value.GetProperty("a").GetInt32().Should().Be(1);
         JsonSerializer.Serialize(NodeResult.WithOutputs(new { a = 1 }).Outputs).Should().Be("""{"a":1}""");
     }
+
+    [Fact]
+    public void A_database_failure_that_may_pass__is_transient__however_it_is_wrapped__and_one_that_may_not_is_not()
+    {
+        // EF Core's execution strategy wraps the provider's failure (D-R1-35: a document in flight during an upgrade).
+        var wrapped = new InvalidOperationException("An exception has been raised that is likely due to a transient failure.", new Npgsql.NpgsqlException("Exception while reading from stream", new TimeoutException()));
+
+        NodeExecutor.CodeOf(wrapped).Should().Be(RunLimits.TransientFailureCode);
+        NodeExecutor.CodeOf(new Npgsql.NpgsqlException("x", new System.IO.IOException())).Should().Be(RunLimits.TransientFailureCode);
+        NodeExecutor.CodeOf(new InvalidOperationException("x", new PrismRag.Abstractions.Errors.TransientPortException("x"))).Should().Be(RunLimits.TransientFailureCode);
+        NodeExecutor.CodeOf(new Npgsql.NpgsqlException("x")).Should().Be(RunLimits.NodeFailedCode);
+        NodeExecutor.CodeOf(new InvalidOperationException("x", new ArgumentException("y"))).Should().Be(RunLimits.NodeFailedCode);
+    }
 }

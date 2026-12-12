@@ -86,7 +86,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
         }
 
         await MustAsync(KubectlAsync("apply", "--server-side", "-f", keda));
-        foreach (var deployment in new[] { "keda-operator", "keda-operator-metrics-apiserver", "keda-admission-webhooks" })
+        foreach (var deployment in new[] { "keda-operator", "keda-metrics-apiserver", "keda-admission" })
         {
             await MustAsync(KubectlAsync("-n", "keda", "rollout", "status", $"deployment/{deployment}", "--timeout", "5m"));
         }
@@ -274,7 +274,14 @@ public sealed class KubernetesAssetsTests(KubernetesClusterFixture fixture)
                 replicas = (await fixture.GetAsync("deployment/prismrag-worker-ingestion")).GetProperty("spec").GetProperty("replicas").GetInt32();
             }
 
-            replicas.Should().BeGreaterThan(1, "80 jobs in the ingestion queue ask for more than one worker (one for each 20)");
+            if (replicas < 2)
+            {
+                // What the autoscaler saw, for the failure's message.
+                var scaler = await fixture.KubectlAsync("-n", "prismrag", "get", "scaledobject/prismrag-worker-ingestion", "-o", "jsonpath={.status}");
+                var hpa = await fixture.KubectlAsync("-n", "prismrag", "describe", "hpa");
+                var operatorLog = await fixture.KubectlAsync("-n", "keda", "logs", "deployment/keda-operator", "--tail", "30");
+                replicas.Should().BeGreaterThan(1, $"80 jobs in the ingestion queue ask for more than one worker (one for each 20); the scaler's status: {scaler.Output}; the autoscaler: {hpa.Output}; the operator: {operatorLog.Output}");
+            }
         }
         finally
         {

@@ -312,6 +312,8 @@ public sealed class ListModelsTests(ModelsHost fixture) : IClassFixture<ModelsHo
     public async Task Usable_models__refuse_an_unknown_capability()
     {
         using var owner = await fixture.OwnerAsync();
+        // An instance of its own: the list is not empty whatever order the class's tests run in (D-R1-42).
+        await InstanceAsync(owner);
 
         using var response = await SendRawAsync(owner, HttpMethod.Get, "api/v1/models?capability=telepathy");
         var all = await SendAsync<List<UsableModelResponse>>(owner, HttpMethod.Get, "api/v1/models");
