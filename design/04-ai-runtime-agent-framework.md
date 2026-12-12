@@ -404,28 +404,29 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 
 **The built-in host** is sections 6.2 to 6.5 as they stand, with the tables of document 02: the lease columns of `runs`, `run_events`, `pending_requests` and `workflow_checkpoints`. It is the plugin `workflowhost.inprocess` (provider key `inprocess`), in `PrismRag.AI/Runs/InProcess`; its settings are the plugin's, under `PrismRag:Plugins:WorkflowHost:Options` (replica name, lease duration, poll interval, look batch, segment time limit). A replica holds a run under the lease columns and renews them at a third of the lease duration; a replica with the `runs` role looks for detached runs and runs whose lease ran out at half of it. An event is stored only while the replica holds the run, so a replica that lost it writes nothing more. A cancel of a run nobody holds ends it at once; one of a held run is flagged and the holder is told by notification.
 
-**Prism Flowline as a host** (`workflowhost.flowline`, release R4, moved from R3 on 2026-12-11; WP-6.18). The plugin registers Flowline's runtime without its HTTP interface and maps the port onto it:
+**Prism Flowline as a host** (`workflowhost.flowline`, release R4, moved from R3 on 2026-12-11; WP-6.18, built on Flowline 1.1.0). The plugin builds Flowline's runtime in a container of its own, so that none of its services meets the platform's, without its HTTP interface, and maps the port onto it. A run is a Flowline instance whose idempotency key is the run id and whose tenant is the workspace id in its text form:
 
 | Port | Flowline |
 |---|---|
-| `StartAsync` | The instance launcher, with the run id as the instance's idempotency key and the workspace id as its tenant |
-| `ReplyAsync`, `CancelAsync` | Instance control |
-| `ObserveAsync` | The event store read after a sequence, followed by the notification bus |
-| `GetStateAsync` | The instance store and the approval store |
-| `IWorkflowSource` | A workflow registry that resolves a definition when it is first asked for, not from a list fixed at start-up |
-| `IHostRunObserver` | A workflow middleware or notification sink that fires when an instance rests |
-| Checkpoints | Flowline registers its checkpoint store only when none is registered; the platform's is registered first |
+| `StartAsync` | The instance launcher, with the run id as idempotency key, the workspace id as tenant and the input as context. An interactive start sets `ClaimImmediately`, so the replica that took it claims the instance at once (median 1 ms to the first stored event in the probe); a detached one waits for a dispatcher. A second start is Flowline's duplicate and changes nothing |
+| `ReplyAsync` | `IInstanceControl.RespondAsync`, which stores the answer (one answer wins), writes `request.answered` and wakes the instance; the replica that took the reply then claims it, so the run resumes there at once, from the checkpoint that holds the request |
+| `CancelAsync` | `IInstanceControl.CancelAsync`; a cancel of a held run reaches its holder through the control channel, and the holder's engine is cancelled with it |
+| `ExpireAsync` | A compare-and-set of the instance from `AwaitingInput` to `Cancelled` with the reason `run.expired`, its requests dropped and `instance.cancelled` written with `expired: true`; a run that is not suspended is left as it is |
+| `ObserveAsync` | Flowline's event store read after a sequence, woken at once by this replica's in-process notification bus and read at an interval (`ObserveInterval`, 250 ms) for events another replica stores; it ends once the instance rests and its resting event (`workflow.waiting`, `workflow.terminated`, `instance.cancelled`) is read. Each Flowline event is one host event with the same sequence (`FlowlineEventMapper`); one it has no kind for is `custom` with its type kept |
+| `GetStateAsync` | The instance store and the request store |
+| `IWorkflowSource` | `SourceBackedWorkflowRegistry`, a Flowline workflow source: the workflow `<kind>/<definition>` at the version of the definition's hash is resolved when it is first asked for, and its graph built by the platform for every execution. It fails rather than retries, and it stores its agents' updates (`LogAgentUpdates`) |
+| `IHostRunObserver` | `RestingRunNotifier`, a notification sink on the replica that made the transition: it tells the observer after the status is written and before the resting event is stored, so an observer of the run's events finds the platform's projection written |
+| Checkpoints | The platform's checkpoint store, under Flowline's sessions: Flowline names a session by its instance, the platform by its run (`RunCheckpointStore`). Every execution runs inside the platform's scope of the run's workspace (`RunScopeMiddleware`) |
 
 | Flowline needs | The plugin supplies |
 |---|---|
-| Instance, event, log, approval, gate-policy and audit stores | Six stores on PostgreSQL, in a schema of their own in the platform's database, every table carrying the workspace id under the row-level policy of ADR-022, created by the platform's migration step (ADR-015) |
-| A blob store for payloads too large for a row | An adapter over the platform's blob port |
-| A notification bus and a control channel between replicas | Adapters over the platform's event bus |
-| Its dispatcher and sweepers | Started only on hosts with the `runs` role |
+| Instance, event, log, approval, gate-policy, audit and request stores | Seven stores on PostgreSQL in the schema `flowline` of the platform's database, every table deriving `workspace_id` from the tenant under the row-level policy of ADR-022, created by the platform's migration step (ADR-015); a host refuses to start against an older schema. Each store connection acts for the tenant of the work in progress — the port's workspace, or the run's — and the dispatcher's claims and the sweepers act in the system scope. An event whose sequence two replicas took at once is stored after the last, so the log stays gap-free |
+| A control channel between replicas | `EventBusControlChannel`, over the platform's event bus |
+| Its dispatcher and approval sweeper | Started only on hosts with the `runs` role; Flowline's domain-event services and its retention are not run |
 
-It offers the capabilities `ApprovalPolicies` (gates set per workspace outside the canvas), `ExternalOperations` (Flowline's instance interface and control plane can show and act on the platform's runs when an operator maps them) and `Rerun`.
+It offers the capabilities `ApprovalPolicies` (gates set per workspace outside the canvas) and `Rerun`. It does not offer `ExternalOperations`: Flowline's instance interface is not mapped (WP-6.18, deviation).
 
-**What is not known yet.** The probe WP-3.14 answers these before the provider is planned in detail; each is a condition of ADR-028 or a risk to the mapping above. It answered them on 2026-11-28 against the package `OssBrewers.Prism.Flowline` 1.0.0 on nuget.org (Flowline at `d315645`): questions 1 to 3 and 7 to 9 hold or hold with a known limit, request ports cannot yet be answered (5), agent updates are streamed but not stored (4), a re-claimed instance replays from its input rather than its last checkpoint, and an interactive start needs a claim on the starting replica to meet its first-event target (6). The answers, the changes Flowline would need and the recommendation are in `Prism-RAG/spikes/flowline/REPORT.md`.
+**What is not known yet.** The probe WP-3.14 answers these before the provider is planned in detail; each is a condition of ADR-028 or a risk to the mapping above. It answered them on 2026-11-28 against the package `OssBrewers.Prism.Flowline` 1.0.0 on nuget.org (Flowline at `d315645`): questions 1 to 3 and 7 to 9 hold or hold with a known limit, request ports cannot yet be answered (5), agent updates are streamed but not stored (4), a re-claimed instance replays from its input rather than its last checkpoint, and an interactive start needs a claim on the starting replica to meet its first-event target (6). The answers, the changes Flowline would need and the recommendation are in `Prism-RAG/spikes/flowline/REPORT.md`. Re-run on 2026-12-12 against Flowline 1.1.0, which carries those changes, every question holds and all four conditions of ADR-028 are met, the fourth only once 1.1.0 is published on nuget.org (report, section 6).
 
 1. Does Flowline, built for the pinned Agent Framework version, load beside the platform without a second copy of the framework's assemblies?
 2. Can its registry resolve a workflow that was not registered at start-up, or must one generic definition stand for every canvas — and if so, what becomes of gate policies, which Flowline keys by workflow version?

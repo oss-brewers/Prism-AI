@@ -1,5 +1,7 @@
 # WP-3.14 — Prism Flowline as a workflow host: probe report
 
+> **Re-run on 2026-12-12 against Flowline 1.1.0: all four conditions of ADR-028, third point, now hold.** See section 6. Sections 1 to 5 are the first run, on 1.0.0, as written then.
+
 **Date:** 2026-11-28 · **Status:** measured, awaiting review · **Verdict:** three of the four conditions of ADR-028, third point, hold today and one does not. Flowline restores from nuget.org (`OssBrewers.Prism.Flowline` 1.0.0, MIT), loads beside the platform on the pinned framework, and runs workflows it first hears of after start-up. But it cannot answer a framework request port, it replays a re-claimed instance from its input instead of its last checkpoint, and it does not store agent updates. Each gap is a bounded change to Flowline, listed in section 3. **Recommendation:** keep the provider in the plan (WP-6.18, release R3) on the condition that those changes land in Flowline first; do not withdraw it, and do not plan WP-6.18 in detail until they have.
 
 This folder is a throw-away probe. It is not in the solution, nothing in the product references it, and none of its code is meant to be kept. It restores Flowline from nuget.org as the package `OssBrewers.Prism.Flowline` 1.0.0, whose informational version names commit `d315645` (2026-11-25) of `oss-brewers/Prism-Flowline`, and takes its other package versions from the solution's central list, so that it runs on the framework this repository pins. The package version is the spike's own (`VersionOverride`): the product pins no Flowline version yet.
@@ -54,3 +56,38 @@ The answers ask for no change to `IWorkflowHost` itself. The mapping of design 0
 ## 5. Recommendation on ADR-028, third point
 
 Conditions 1, 2 and 4 hold. Condition 3 (request ports, resumption and stored agent updates) does not, today, and depends only on changes to Flowline that its owner controls, of which none is large. The recommendation is to keep the record as it stands, with WP-6.18 conditional on changes 3.1, 3.2 and 3.3 (and 3.4 and 3.5, which the provider could work around), and to run this probe again against the Flowline version that has them before WP-6.18 is planned in detail. If the owner decides Flowline will not take them, a new record withdraws the provider and keeps the port, as ADR-028 says.
+
+## 6. Re-run on 2026-12-12, against Flowline 1.1.0
+
+**Verdict: conditions 1, 2, 3 and 4 of ADR-028, third point, hold.** WP-6.18 can be built.
+
+Flowline 1.1.0 carries the five changes of section 3. They were made on a branch of Flowline's repository (`host-platform-changes`, commits `94e612f`, `f4e5aa4` and `4e9e7c2`, from `2055fd7`; the package was packed from `4e9e7c2`), which is not merged, tagged or published: the owner decides on publication. The package was packed from that commit into a local folder feed, and `nuget.config` maps the two Flowline packages to that folder for now (section 6.3). Flowline's own suites pass on the branch: 854 unit, 345 integration, 361 DSL, 7 chaos, 105 store-contract (SQL Server container) and 40 broker (Redis and RabbitMQ containers) tests.
+
+The questions were changed where 1.0.0 had a limit, so that each now asserts what 1.1.0 does: Q2b, Q4, Q5, Q6 and Q8, and Q9 for the version. All ten tests pass (about 45 seconds, most of it question 6).
+
+### 6.1 What changed in Flowline, and what the probe now finds
+
+| # of section 3 | Flowline 1.1.0 | Probe |
+|---|---|---|
+| 3.1 A reply to a request port | A request the engine raises is recorded in a new store, `IExternalRequestStore` (in memory, SQL Server, and a contract in the testing package), announced once as `request.pending` with its data, and the instance parks in `AwaitingInput` with no lease. `IInstanceControl.RespondAsync` stores the answer, writes `request.answered` and wakes the instance; one answer wins. The next claim, on any replica, resumes from the checkpoint that holds the request, and the run takes the answer as the engine raises the request again. An answer that lands before the run has parked still wakes it. Events written outside the run (a cancel, a decision, an answer) take their sequence after the stored ones, so a replica that never ran the instance writes no duplicate | Q5: answered on the second replica, the run completes with the answer; the node before the port ran once; a second answer from either replica is `AlreadyAnswered`, one after completion `AlreadyTerminal`; the sequence is gap-free across both replicas |
+| 3.2 Resume from the latest checkpoint | The runner writes each committed checkpoint on the instance; an approval, an answer, a retry and a lost lease all resume from it. A run told to stop (lost lease, cancel, shutdown) no longer writes an outcome: before, the engine's quiet end of stream was taken for a finished graph | Q2b: after the approval the node before the gate ran once (twice on 1.0.0) and the instance names its checkpoint |
+| 3.3 Stored agent updates | `NotificationPolicy.LogAgentUpdates` stores `agent.update` with sequences; every update carries its contents with their types (text, reasoning, function call and result); a `custom.*` event also carries the event's own public properties | Q4: every update streamed and stored, in order, with sequences and contents; the whole stream gap-free |
+| 3.4 A claim on the starting replica | `StartInstanceRequest.ClaimImmediately`, and `DispatcherService.TryClaimAsync` for one instance; the claim is the store's optimistic transition, so it races the polling replicas safely | Q6: first stored event after a start with `ClaimImmediately`, 20 starts: median 1 ms, maximum 2 ms. The idle dispatcher alone: median 370 ms in one run and 608 ms in another (1 to 1,220 ms), so the provider claims interactive starts itself |
+| 3.5 A switch per background service | `AddBackgroundServices(select)`: dispatcher (with its drain), approval expiry, domain events, domain-event waits, retention, each on unless switched off | Q8: a host with only the dispatcher runs `DispatcherService` and `DrainService`; one without it runs the sweepers and no dispatcher |
+
+Further changes came out of building the provider. In the first commit: the `workflow.waiting` event, written when a run parks (status, reason, the requests it waits for, its checkpoint), which gives the port its `run.suspended`; and the event properties on `custom.*`, which carry the step, port and duration of the platform's node events. In `f4e5aa4`: a run told to stop now cancels the engine too, which before went on running on the replica that had lost the instance. In `4e9e7c2`: each checkpoint is recorded on the instance as the engine commits it, not when the run loop, which lags, reaches the superstep's completion; without it a replica killed just after a superstep left the previous checkpoint behind, and `TCK-WORKFLOWHOST`'s take-over case ran the finished superstep again.
+
+### 6.2 The conditions of ADR-028, third point
+
+| Condition | First run (1.0.0) | Re-run (1.1.0) |
+|---|---|---|
+| 1. Targets .NET 10 and the pinned Agent Framework version | Met | **Met** (Q1: one copy of `Microsoft.Agents.AI.Workflows` 1.28.0) |
+| 2. A workflow not registered at start-up can be run | Met | **Met** (Q2) |
+| 3. Request ports, resumption from a checkpoint, and events as `TCK-WORKFLOWHOST` demands | Not met | **Met** (Q2b, Q3, Q4, Q5); the kit itself is run in WP-6.18 |
+| 4. Restorable from a feed without a credential | Met (nuget.org) | **Met for the probe from a local folder feed; met in the sense of the condition only once 1.1.0 is on nuget.org** |
+
+Condition 4 is the one with a caveat: 1.1.0 is restorable today only from the local folder, which no other machine and no CI runner has. The provider can be built and tested against it, but it cannot be merged until the owner publishes 1.1.0.
+
+### 6.3 The local feed, and what changes on publication
+
+`nuget.config` has a second source, `flowline-local` (`C:\Work\flowline-feed`), and maps `OssBrewers.Prism.Flowline` and `OssBrewers.Prism.Flowline.Testing` to it alone. Once 1.1.0 is on nuget.org: remove that source and its mapping, delete the two `1.1.0` folders from the local NuGet package cache (they hold the local build, whose hash differs from the published one), and restore with `./build.ps1 restore -Update`. The licences do not change: 1.1.0 has the same three dependencies as 1.0.0 (section 2, question 9), all MIT.

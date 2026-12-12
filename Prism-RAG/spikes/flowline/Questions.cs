@@ -13,7 +13,8 @@ namespace FlowlineSpike;
 /// <summary>
 /// The nine questions of design document 04, section 6.7, each answered by a test. A test that states a limit asserts
 /// the limit as found, so that it passes while Flowline is as it is and fails when Flowline changes; REPORT.md says
-/// which answers are limits.
+/// which answers are limits. Re-run on 2026-12-12 against Flowline 1.1.0: the tests of the limits found on 1.0.0
+/// (Q2b, Q4, Q5, Q6, Q8) now assert what 1.1.0 does instead.
 /// </summary>
 public sealed class Questions(ITestOutputHelper output)
 {
@@ -77,7 +78,7 @@ public sealed class Questions(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task Q2b_An_instance_let_go_on_after_an_approval__starts_its_graph_again_from_its_input__not_from_a_checkpoint()
+    public async Task Q2b_An_instance_let_go_on_after_an_approval__resumes_from_its_checkpoint__and_the_node_before_the_gate_runs_once()
     {
         var (stores, _, replica) = await OneAsync();
         await using var held = replica;
@@ -92,8 +93,10 @@ public sealed class Questions(ITestOutputHelper output)
         output.WriteLine($"the node before the gate ran {prepared} times; latest checkpoint: {done.LatestCheckpointId ?? "none"}");
 
         done.Status.Should().Be(InstanceStatus.Completed, done.TerminalReason);
-        prepared.Should().Be(2, "the limit as found: the runner never records its latest checkpoint, so a re-claim replays the graph from its input");
+        done.LatestCheckpointId.Should().NotBeNullOrEmpty("1.1.0 records each committed checkpoint on the instance");
+        prepared.Should().Be(1, "the re-claim resumes from the checkpoint before the gate, not from the input");
     }
+
     [Fact]
     public async Task Q3_The_custom_events_of_raw_framework_executors__are_stored_in_order__and_a_gate_can_be_placed_on_one()
     {
@@ -129,7 +132,7 @@ public sealed class Questions(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task Q4_The_updates_of_an_agent_the_canvas_runs_itself__arrive_as_events_in_order__streamed_and_not_stored()
+    public async Task Q4_The_updates_of_an_agent_the_canvas_runs_itself__arrive_as_events_in_order__streamed_and_stored_with_sequences()
     {
         var (_, _, replica) = await OneAsync(chat: new ScriptedChatClient("Par", "is ", "is ", "the ", "capital."));
         await using var _ = replica;
@@ -167,38 +170,52 @@ public sealed class Questions(ITestOutputHelper output)
 
         done.Status.Should().Be(InstanceStatus.Completed, done.TerminalReason);
         updates.Should().Equal(["Par", "is ", "is ", "the ", "capital."], "every update arrives, token by token, in order");
-        (await replica.EventsAsync(id)).Should().NotContain(envelope => envelope.EventType == WorkflowEventTypes.AgentUpdate, "updates are streamed only, never stored");
-        (await replica.EventsAsync(id)).Should().ContainSingle(envelope => envelope.EventType == WorkflowEventTypes.AgentResponse);
+        var stored = await replica.EventsAsync(id);
+        var kept = stored.Where(envelope => envelope.EventType == WorkflowEventTypes.AgentUpdate).ToList();
+        kept.Select(envelope => JsonDocument.Parse(envelope.PayloadJson).RootElement.GetProperty("text").GetString()).Should().Equal(updates,
+            "a workflow that sets LogAgentUpdates stores every update, so a late observer replays them");
+        kept.Should().OnlyContain(envelope => envelope.Sequence > 0 && JsonDocument.Parse(envelope.PayloadJson).RootElement.GetProperty("contents").GetArrayLength() > 0,
+            "a stored update has a sequence and its typed contents");
+        stored.Select(envelope => envelope.Sequence).Should().Equal(Enumerable.Range(1, stored.Count).Select(index => (long)index));
+        stored.Should().ContainSingle(envelope => envelope.EventType == WorkflowEventTypes.AgentResponse);
     }
 
     [Fact]
-    public async Task Q5_A_request_port_suspends_the_instance_with_no_lease__but_Flowline_has_no_way_to_answer_it()
+    public async Task Q5_A_request_port_suspends_the_instance_with_no_lease__and_an_answer_on_another_replica_resumes_it()
     {
         var stores = new SharedStores();
         var source = new CanvasSource();
         await using var a = await Replica.StartAsync(stores, "replica-a", source);
-        var started = await a.StartAsync(Unique("ask-"), new CanvasInput("the budget"));
+        await using var b = await Replica.StartAsync(stores, "replica-b", source);
+        var topic = Unique("budget-");
+        var started = await a.StartAsync(Unique("ask-"), new CanvasInput(topic));
+        var id = started.Instance!.InstanceId;
 
-        var waiting = await a.DriveAsync(started.Instance!.InstanceId);
-        var events = await a.EventsAsync(started.Instance.InstanceId);
-        var control = typeof(IInstanceControl).GetMethods().Select(method => method.Name).ToList();
-        var replies = typeof(IInstanceControl).Assembly.GetExportedTypes()
-            .SelectMany(type => type.GetMethods())
-            .Where(method => method.Name.Contains("Respon", StringComparison.Ordinal) || method.Name.Contains("Reply", StringComparison.Ordinal))
-            .Select(method => $"{method.DeclaringType?.Name}.{method.Name}")
-            .ToList();
-        output.WriteLine($"control: {string.Join(", ", control)}");
-        output.WriteLine($"reply-like members: {string.Join(", ", replies)}");
+        var waiting = await a.DriveAsync(id);
+        var request = (await stores.Requests.ListForInstanceAsync(id, Cancellation)).Single();
+        var control = b.Provider.GetRequiredService<IInstanceControl>();
+        var answered = await control.RespondAsync(id, request.RequestId, JsonSerializer.SerializeToElement("the marketing one"), null, Cancellation);
+        var second = await a.Provider.GetRequiredService<IInstanceControl>().RespondAsync(id, request.RequestId, JsonSerializer.SerializeToElement("another"), null, Cancellation);
+        var done = await b.DriveAsync(id);
+        var late = await control.RespondAsync(id, request.RequestId, JsonSerializer.SerializeToElement("too late"), null, Cancellation);
+        var events = await b.EventsAsync(id);
+        output.WriteLine(string.Join(", ", events.Select(envelope => $"{envelope.Sequence} {envelope.EventType}")));
 
         waiting.Status.Should().Be(InstanceStatus.AwaitingInput);
         waiting.LeaseOwner.Should().BeNull("no replica holds a suspended instance");
-        events.Should().Contain(envelope => envelope.EventType == WorkflowEventTypes.RequestPending);
-        control.Should().NotContain(name => name.Contains("Reply", StringComparison.Ordinal) || name.Contains("Respon", StringComparison.Ordinal),
-            "the limit as found: Flowline has no reply to a request port, so a reply on another replica cannot be tried");
+        events.Single(envelope => envelope.EventType == WorkflowEventTypes.RequestPending).PayloadJson.Should().Contain(request.RequestId).And.Contain(topic);
+        answered.Kind.Should().Be(ControlResultKind.Accepted);
+        done.Status.Should().Be(InstanceStatus.Completed, done.TerminalReason);
+        done.ResultJson.Should().Contain("the marketing one");
+        AskWorkflow.Asked.Count(text => text == topic).Should().Be(1, "the node before the port does not run again");
+        second.Kind.Should().Be(ControlResultKind.AlreadyAnswered, "a second answer, from either replica, changes nothing");
+        late.Kind.Should().Be(ControlResultKind.AlreadyTerminal, "nor does one after the run has completed");
+        events.Select(envelope => envelope.Sequence).Should().Equal(Enumerable.Range(1, events.Count).Select(index => (long)index),
+            "the answer written on the second replica takes the next sequence");
     }
 
     [Fact]
-    public async Task Q6_The_first_event_after_an_interactive_start__with_the_background_dispatcher_and_with_a_local_claim()
+    public async Task Q6_The_first_event_after_an_interactive_start__with_the_background_dispatcher_and_with_a_claim_on_start()
     {
         var stores = new SharedStores();
         var source = new CanvasSource();
@@ -210,8 +227,8 @@ public sealed class Questions(ITestOutputHelper output)
         var claimed = await MeasureAsync(direct, claimLocally: true);
 
         output.WriteLine($"background dispatcher: median {Median(background):F0} ms, min {background.Min():F0}, max {background.Max():F0}, all {string.Join(" ", background.Select(value => value.ToString("F0")))}");
-        output.WriteLine($"local claim after start: median {Median(claimed):F0} ms, min {claimed.Min():F0}, max {claimed.Max():F0}, all {string.Join(" ", claimed.Select(value => value.ToString("F0")))}");
-        Median(claimed).Should().BeLessThanOrEqualTo(150, "a start that claims its instance at once meets the target");
+        output.WriteLine($"claim on start: median {Median(claimed):F0} ms, min {claimed.Min():F0}, max {claimed.Max():F0}, all {string.Join(" ", claimed.Select(value => value.ToString("F0")))}");
+        Median(claimed).Should().BeLessThanOrEqualTo(150, "a start with ClaimImmediately meets the target");
         Median(background).Should().BeGreaterThan(150, "the limit as found: the dispatcher, idle, claims every 0.5 to 1.5 s");
     }
 
@@ -223,24 +240,16 @@ public sealed class Questions(ITestOutputHelper output)
         var times = new List<double>();
 
         // One warm-up start, so that the workflow is resolved and the framework is jitted.
-        var warm = await replica.StartAsync(name, new CanvasInput("warm"));
+        var warm = await replica.StartAsync(name, new CanvasInput("warm"), claim: claimLocally);
         await replica.Launcher.WaitForTerminalAsync(warm.Instance!.InstanceId, TimeSpan.FromSeconds(30), CancellationToken.None);
-        if (claimLocally)
-        {
-            await replica.DriveAsync(warm.Instance.InstanceId);
-        }
 
         for (var round = 0; round < 20; round++)
         {
             // An idle dispatcher, as a quiet deployment's is.
             await Task.Delay(claimLocally ? 10 : 1600);
             var watch = Stopwatch.StartNew();
-            var started = await replica.StartAsync(name, new CanvasInput($"round {round}"));
+            var started = await replica.StartAsync(name, new CanvasInput($"round {round}"), claim: claimLocally);
             var id = started.Instance!.InstanceId;
-            if (claimLocally)
-            {
-                await replica.Dispatcher.PollOnceAsync(CancellationToken.None);
-            }
 
             while ((await store.QueryAsync(new EventQuery(id, Limit: 1), CancellationToken.None)).Items.Count == 0)
             {
@@ -282,12 +291,18 @@ public sealed class Questions(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task Q8_The_runtime_without_its_interface__listens_on_nothing__and_its_background_services_are_all_or_nothing()
+    public async Task Q8_The_runtime_without_its_interface__listens_on_nothing__and_its_background_services_are_chosen_one_by_one()
     {
         var (_, _, quiet) = await OneAsync();
         await using var _ = quiet;
         var (_, _, busy) = await OneAsync(background: true);
         await using var __ = busy;
+        await using var runsOnly = await Replica.StartAsync(new SharedStores(), "replica-runs", new CanvasSource(), select: selection =>
+        {
+            selection.None();
+            selection.Dispatcher = true;
+        });
+        await using var sweepsOnly = await Replica.StartAsync(new SharedStores(), "replica-sweeps", new CanvasSource(), select: selection => selection.Dispatcher = false);
 
         var quietHosted = quiet.Provider.GetServices<IHostedService>().Select(service => service.GetType().Name).ToList();
         var busyHosted = busy.Provider.GetServices<IHostedService>().Select(service => service.GetType().Name).ToList();
@@ -295,11 +310,15 @@ public sealed class Questions(ITestOutputHelper output)
 
         quiet.Provider.GetService<Microsoft.AspNetCore.Hosting.Server.IServer>().Should().BeNull("no web host, nothing listens");
         quietHosted.Should().BeEmpty("without AddBackgroundServices nothing runs in the background");
-        busyHosted.Should().Contain(["DispatcherService"]).And.HaveCountGreaterThan(3, "the limit as found: one call starts the dispatcher and every sweeper together");
+        busyHosted.Should().Contain(["DispatcherService"]).And.HaveCountGreaterThan(3, "with no selection every service runs, as before");
+        runsOnly.Provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["DispatcherService", "DrainService"],
+            "a host with the runs role runs the dispatcher and its drain, and no sweeper");
+        sweepsOnly.Provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().NotContain("DispatcherService")
+            .And.Contain("ExpirySweeperService");
     }
 
     [Fact]
-    public void Q9_The_package_restores_from_nuget_org__and_it_and_its_dependencies_carry_permitted_licences()
+    public void Q9_The_package_restores_from_a_feed__and_it_and_its_dependencies_carry_permitted_licences()
     {
         var location = typeof(Prism.Flowline.Core.WorkflowRunner).Assembly.Location;
         var nuspec = Nuspec("ossbrewers.prism.flowline");
@@ -317,7 +336,7 @@ public sealed class Questions(ITestOutputHelper output)
         output.WriteLine($"informational version {typeof(Prism.Flowline.Core.WorkflowRunner).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}");
 
         flowline.Should().ContainSingle().Which.Value.GetProperty("type").GetString().Should().Be("package", "Flowline is restored from the package, not built from a clone");
-        flowline[0].Name.Should().Be("OssBrewers.Prism.Flowline/1.0.0");
+        flowline[0].Name.Should().Be("OssBrewers.Prism.Flowline/1.1.0");
         permitted.Should().Contain(licence);
         licences.Values.Should().OnlyContain(value => permitted.Contains(value), "every dependency's licence is on the permitted list");
     }
@@ -335,7 +354,7 @@ public sealed class Questions(ITestOutputHelper output)
     private static string Root()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !Directory.Exists(Path.Combine(folder.FullName, "references")))
+        while (folder is not null && !Directory.Exists(Path.Combine(folder.FullName, "Prism-RAG", "spikes")))
         {
             folder = folder.Parent;
         }

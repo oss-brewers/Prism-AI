@@ -3,8 +3,8 @@
   <!-- The probe of WP-3.14: Prism Flowline as a workflow host, answering the nine questions of design document 04,
        section 6.7. A throw-away test project: it is not in the solution and nothing in the product references it. It
        takes its package versions from the solution's central list, so that it measures the pinned framework, and
-       restores Flowline from nuget.org as the provider would; the version is the spike's own, as the product pins no
-       Flowline version yet. Run it with
+       restores Flowline as the provider would. First run (2026-11-28) on 1.0.0 from nuget.org; re-run (2026-12-12) on
+       1.1.0 from the local folder feed that nuget.config maps the Flowline packages to until 1.1.0 is published. Run it with
        dotnet test with the project spikes/flowline/FlowlineSpike.csproj -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -24,7 +24,8 @@
     <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.Agents.AI.Workflows" />
     <PackageReference Include="Microsoft.Extensions.AI" />
-    <PackageReference Include="OssBrewers.Prism.Flowline" VersionOverride="1.0.0" />
+    <!-- 1.1.0 from the local folder feed of nuget.config until it is published (re-run of 2026-12-12). -->
+    <PackageReference Include="OssBrewers.Prism.Flowline" VersionOverride="1.1.0" />
   </ItemGroup>
 
   <ItemGroup>

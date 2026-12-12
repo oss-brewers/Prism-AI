@@ -730,7 +730,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | Workflow nodes | — | `nodes.builtin` | R3 |
 | Sandbox | `none` | `sandbox.container`, `sandbox.remote`, hosted services | R3 |
 | Content scanners | — | `scanning.clamd` (our own client of the clamd protocol, for a scanning daemon the operator runs; no daemon code shipped) | R3 |
-| Workflow host | `workflowhost.inprocess` | `workflowhost.flowline` (Prism Flowline, with its stores on PostgreSQL; ADR-028), `workflowhost.memory` (tests) | R1 / R3 |
+| Workflow host | `workflowhost.inprocess` | `workflowhost.flowline` (Prism Flowline 1.1.0, with its seven stores on PostgreSQL; ADR-028), `workflowhost.memory` (tests) | R1 / R4 |
 | Connectors | — | Tiers in FR-CON-010 | R4–R5 |
 | Channels | — | Teams, Slack, Discord, Telegram, WhatsApp; others optional | R4–R5 |
 

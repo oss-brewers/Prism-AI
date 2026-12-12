@@ -543,6 +543,8 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 
 **Done when:** the report is reviewed, and either the conditions of ADR-028, third point, are confirmed and WP-6.18 can be planned in detail, or a new decision record withdraws the provider and keeps the port.
 
+**Re-run on 2026-12-12** against Flowline 1.1.0 from a local folder feed (Flowline branch `host-platform-changes`, not yet published), which carries the changes of the report's section 3. The questions that asserted a limit of 1.0.0 now assert what 1.1.0 does, and all ten tests pass: a reply on the second replica resumes the instance from the checkpoint that holds the request and a second reply changes nothing (5); the node before a gate runs once across the approval (2b); agent updates are stored with sequences (4); a start with `ClaimImmediately` has its first event within 2 ms (6); background services are chosen one by one (8). The conditions of ADR-028 hold, the fourth once 1.1.0 is on nuget.org (report, section 6).
+
 ---
 
 ### WP-3.15 — Workflow host port, in-memory host and conformance kit

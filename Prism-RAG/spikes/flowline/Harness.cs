@@ -27,6 +27,8 @@ public sealed class SharedStores
 
     public InMemoryBlobStore Blobs { get; } = new();
 
+    public InMemoryExternalRequestStore Requests { get; } = new();
+
     public OverflowCheckpointStore Checkpoints { get; }
 
     public SharedStores() => Checkpoints = new OverflowCheckpointStore(Blobs, clock: TimeProvider.System);
@@ -37,6 +39,7 @@ public sealed class SharedStores
         services.AddSingleton<IInstanceStore>(Instances);
         services.AddSingleton<IEventStore>(Events);
         services.AddSingleton<IApprovalStore>(Approvals);
+        services.AddSingleton<IExternalRequestStore>(Requests);
         services.AddSingleton<IGatePolicyStore>(GatePolicies);
         services.AddSingleton<ILogStore>(Logs);
         services.AddSingleton<IAuditStore>(Audit);
@@ -69,7 +72,7 @@ public sealed class Replica : IAsyncDisposable
 
     public DispatcherService Dispatcher => Provider.GetRequiredService<DispatcherService>();
 
-    public static async Task<Replica> StartAsync(SharedStores stores, string name, IWorkflowDefinitionSource source, bool background = false, Action<IServiceCollection>? configure = null)
+    public static async Task<Replica> StartAsync(SharedStores stores, string name, IWorkflowDefinitionSource source, bool background = false, Action<IServiceCollection>? configure = null, Action<BackgroundServiceSelection>? select = null)
     {
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
@@ -80,7 +83,11 @@ public sealed class Replica : IAsyncDisposable
             options.ReplicaId = name;
             options.Approvals.SweepIntervalSeconds = 1;
         }).AddWorkflowSource(source);
-        if (background)
+        if (select is not null)
+        {
+            host.AddBackgroundServices(select);
+        }
+        else if (background)
         {
             host.AddBackgroundServices();
         }
@@ -95,9 +102,9 @@ public sealed class Replica : IAsyncDisposable
         return replica;
     }
 
-    /// <summary>Starts an instance of a workflow by name, in a tenant, with an idempotency key.</summary>
-    public Task<StartResult> StartAsync(string workflow, object context, string tenant = "ws_1", string? key = null) =>
-        Launcher.StartAsync(workflow, null, new StartInstanceRequest { Context = JsonSerializer.SerializeToElement(context) }, tenant, key, CancellationToken.None);
+    /// <summary>Starts an instance of a workflow by name, in a tenant, with an idempotency key; claimed at once on this replica when asked.</summary>
+    public Task<StartResult> StartAsync(string workflow, object context, string tenant = "ws_1", string? key = null, bool claim = false) =>
+        Launcher.StartAsync(workflow, null, new StartInstanceRequest { Context = JsonSerializer.SerializeToElement(context), ClaimImmediately = claim }, tenant, key, CancellationToken.None);
 
     /// <summary>Claims and runs what is pending until the instance rests (completed, failed, waiting).</summary>
     public async Task<WorkflowInstance> DriveAsync(string instanceId, TimeSpan? within = null)

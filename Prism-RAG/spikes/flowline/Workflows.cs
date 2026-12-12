@@ -4,6 +4,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Prism.Flowline.Abstractions;
+using Prism.Flowline.Core;
 
 namespace FlowlineSpike;
 
@@ -109,9 +110,11 @@ public sealed class CanvasWorkflow(string name, string version) : IWorkflowDefin
     }
 }
 
-/// <summary>A start node and an agent the canvas runs itself, bound raw, as an agent node is.</summary>
-public sealed class AgentWorkflow(string name, string version, IChatClient chat) : IWorkflowDefinition<CanvasInput, CanvasResult>
+/// <summary>A start node and an agent the canvas runs itself, bound raw, as an agent node is. It keeps its agent's updates (1.1.0).</summary>
+public sealed class AgentWorkflow(string name, string version, IChatClient chat) : IWorkflowDefinition<CanvasInput, CanvasResult>, INotifyingWorkflow
 {
+    public NotificationPolicy Notifications { get; } = new() { LogAgentUpdates = true };
+
     public string Name => name;
 
     public string Version => version;
@@ -140,6 +143,8 @@ public sealed class AgentWorkflow(string name, string version, IChatClient chat)
 /// <summary>A request port, as a user-input node asks a person: the start node asks, the answer goes to the end.</summary>
 public sealed class AskWorkflow(string name, string version) : IWorkflowDefinition<CanvasInput, CanvasResult>
 {
+    public static ConcurrentQueue<string> Asked { get; } = new();
+
     public string Name => name;
 
     public string Version => version;
@@ -154,8 +159,11 @@ public sealed class AskWorkflow(string name, string version) : IWorkflowDefiniti
 
     private sealed class Ask(string id) : Executor<CanvasInput, string>(id)
     {
-        public override ValueTask<string> HandleAsync(CanvasInput message, IWorkflowContext context, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult($"What about {message.Text}?");
+        public override ValueTask<string> HandleAsync(CanvasInput message, IWorkflowContext context, CancellationToken cancellationToken = default)
+        {
+            Asked.Enqueue(message.Text);
+            return ValueTask.FromResult($"What about {message.Text}?");
+        }
     }
 
     private sealed class Answer(string id) : Executor<string, CanvasResult>(id)

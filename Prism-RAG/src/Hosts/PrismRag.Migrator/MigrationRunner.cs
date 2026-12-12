@@ -12,6 +12,7 @@ using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Plugins.Sdk;
 using PrismRag.Plugins.Search.Postgres;
 using PrismRag.Plugins.Secrets.DataProtection;
+using PrismRag.Plugins.WorkflowHost.Flowline.Stores;
 
 namespace PrismRag.Migrator;
 
@@ -397,6 +398,7 @@ internal static class MigrationTargets
         MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
         MigrationTarget.ForPlugin(SecretsSchema.Schema, 110),
         MigrationTarget.ForPlugin(SearchPostgresSchema.Schema, 120),
+        MigrationTarget.ForPlugin(FlowlineSchema.Schema, 130),
     ];
 
     /// <summary>

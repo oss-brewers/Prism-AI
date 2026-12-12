@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prism Flowline as a workflow host (WP-6.18): TCK-WORKFLOWHOST on two replicas over PostgreSQL in a container, the
+    PostgreSQL stores against Flowline's own store contracts, their isolation under the row-level policies, and the
+    plugin's mapping, registry, migration and role gate.
+  -->
+
+  <PropertyGroup>
+    <!-- Several tiers: the kit (Conformance), the stores on the database (Integration), isolation (Security), the
+         composition (Component) and the mapping (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="OssBrewers.Prism.Flowline.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/PrismRag.Plugins.WorkflowHost.Flowline.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

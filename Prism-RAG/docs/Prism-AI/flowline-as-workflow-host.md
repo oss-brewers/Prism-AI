@@ -1,10 +1,10 @@
 # Prism Flowline as Prism-RAG's workflow host
 
-**Level:** Intermediate → Advanced · **Status:** Designed — the probe WP-3.14, the port WP-3.15 (release R1) and the provider WP-6.18 (release R3); nothing on this page can be configured yet
+**Level:** Intermediate → Advanced · **Status:** Built on a branch — the port WP-3.15 is in release R1; the provider WP-6.18 (release R4) is built on Prism Flowline 1.1.0 and passes `TCK-WORKFLOWHOST`, and it is merged once Flowline 1.1.0 is published on nuget.org
 
 ## In short
 
-Every agent, ingestion and compilation run in Prism-RAG is an Agent Framework workflow, and something must keep each run alive: hold its lease, store its events, wait for a reply and recover it after a crash. Prism-RAG puts that "something" behind a port, the **workflow host** (`IWorkflowHost`, ADR-028). The built-in host needs only PostgreSQL. Prism Flowline is designed as a second host: the same runs, executed by Flowline's runtime inside Prism-RAG's own processes, with Flowline's records in Prism-RAG's database under the same workspace isolation. What it adds is Flowline's approval policies and its operations interface over Prism-RAG's runs; what it costs is a second set of tables and a framework version both products must share.
+Every agent, ingestion and compilation run in Prism-RAG is an Agent Framework workflow, and something must keep each run alive: hold its lease, store its events, wait for a reply and recover it after a crash. Prism-RAG puts that "something" behind a port, the **workflow host** (`IWorkflowHost`, ADR-028). The built-in host needs only PostgreSQL. Prism Flowline is a second host: the same runs, executed by Flowline's runtime inside Prism-RAG's own processes, with Flowline's records in Prism-RAG's database under the same workspace isolation. What it adds is Flowline's approval policies and its operations interface over Prism-RAG's runs; what it costs is a second set of tables and a framework version both products must share.
 
 ## Why a port
 
@@ -13,7 +13,7 @@ flowchart TB
     Modules["Agents · Ingestion · Compilation modules"] --> Service["WorkflowRunService<br/>what a run means: definition, quotas, the runs record, public events"]
     Service --> Port{{"IWorkflowHost<br/>what keeps a run alive"}}
     Port --> InProc["workflowhost.inprocess<br/>built-in, PostgreSQL only<br/>(R1)"]
-    Port --> Flowline["workflowhost.flowline<br/>Flowline's runtime, its stores on PostgreSQL<br/>(R3, WP-6.18)"]
+    Port --> Flowline["workflowhost.flowline<br/>Flowline's runtime, its stores on PostgreSQL<br/>(R4, WP-6.18)"]
     Port --> Memory["workflowhost.memory<br/>(tests)"]
 ```
 
@@ -21,73 +21,80 @@ flowchart TB
 
 ## How the port maps onto Flowline
 
+A run is a Flowline instance: the run id is its idempotency key, the workspace id its tenant. The plugin builds Flowline's runtime in a container of its own, without its HTTP interface.
+
 | The port asks | Flowline answers with |
 |---|---|
-| `StartAsync` | Its instance launcher; the run id is the instance's idempotency key and the workspace id its tenant |
-| `ReplyAsync`, `CancelAsync` | Instance control |
-| `ObserveAsync` | Its event store read after a sequence, then its notification bus |
-| `GetStateAsync` | Its instance and approval stores |
-| `IWorkflowSource` (the graph of a run) | A registry that resolves a definition when it is first asked for: Flowline's run-time source, `IWorkflowDefinitionSource` |
-| `IHostRunObserver` (a run came to rest) | A sink that fires when an instance suspends, completes, fails, is cancelled or expires |
-| Checkpoints | The platform's checkpoint store, registered before Flowline looks for one |
+| `StartAsync` | Its instance launcher; an interactive start claims the instance at once on the replica that took it (`ClaimImmediately`), a detached one waits for a replica with the `runs` role |
+| `ReplyAsync` | `RespondAsync` of its instance control: one answer wins, and the replica that took it resumes the run at once from the checkpoint that holds the request |
+| `CancelAsync`, `ExpireAsync` | Instance control's cancel; an expiry is a compare-and-set from a suspension, so a reply that came first wins |
+| `ObserveAsync` | Its event store read after a sequence, one host event per Flowline event with the same sequence; woken at once on the replica that runs the instance, read at an interval on the others |
+| `GetStateAsync` | Its instance store and its request store |
+| `IWorkflowSource` (the graph of a run) | A run-time source of Flowline's registry: `<kind>/<definition>` at the version of the definition's hash, resolved when first asked for |
+| `IHostRunObserver` (a run came to rest) | A notification sink on the replica that made the transition |
+| Checkpoints | The platform's checkpoint store, with every execution inside the platform's scope of the run's workspace |
 
 | Flowline needs | The plugin supplies |
 |---|---|
-| Instance, event, log, approval, gate-policy and audit stores | Six stores on PostgreSQL in schema `flowline` of the platform's database; every table carries `workspace_id` under the row-level policy of ADR-022; created by the platform's migrator |
-| A blob store for large payloads | An adapter over the platform's blob port |
-| A notification bus and a control channel between replicas | Adapters over the platform's event bus |
-| Its dispatcher and sweepers | Started only on hosts with the `runs` role |
+| Instance, event, log, approval, gate-policy, audit and request stores | Seven stores on PostgreSQL in schema `flowline` of the platform's database; every table derives `workspace_id` from the tenant under the row-level policy of ADR-022; created by the platform's migrator, and a host refuses to start against an older schema |
+| A control channel between replicas | An adapter over the platform's event bus |
+| Its dispatcher and approval sweeper | Started only on hosts with the `runs` role |
 
 ### What it adds, and what it costs
 
 | Adds | Costs |
 |---|---|
 | **Approval policies per workspace** (`ApprovalPolicies`): gates set outside the canvas, with quorum, expiry, escalation and segregation of duties | **A second set of tables**, schema `flowline`, migrated and backed up with the rest |
-| **One operations surface** (`ExternalOperations`): Flowline's instance interface and control plane show and act on Prism-RAG's runs, found by their run id, when an operator maps the interface under `/internal/flowline` | **A shared framework version**: Prism-RAG and Flowline must load one copy of Agent Framework, so neither can move its version alone |
+| **One operations surface** (`ExternalOperations`), planned: Flowline's instance interface over Prism-RAG's runs. It is not mapped yet, so the host does not declare the capability | **A shared framework version**: Prism-RAG and Flowline must load one copy of Agent Framework, so neither can move its version alone |
 | **Rerun** (`Rerun`) of a finished run | **A second runtime to understand** when diagnosing a run |
 
 ## The conditions, and where they stand
 
-ADR-028 builds the provider only when four conditions hold. The probe WP-3.14 checks them with nine questions, each answered by a test. The probe has **not run yet**. The table below records what Flowline's own repository says about each condition at the time of writing; the probe's report, not this page, decides.
+ADR-028 builds the provider only when four conditions hold. The probe WP-3.14 checks them with nine questions, each answered by a test. Its first run, on 2026-11-28 against Flowline 1.0.0, found three gaps: a request port could not be answered, a re-claimed instance replayed from its input, and agent updates were not stored. Flowline 1.1.0 closes them, and the re-run on 2026-12-12 passes every question ([report](../../spikes/flowline/REPORT.md), section 6).
 
-| Condition (ADR-028, third point) | What Flowline's repository states | Checked by the probe? |
-|---|---|---|
-| Flowline targets .NET 10 and the Agent Framework version Prism-RAG pins (1.28.0) | Yes: `net10.0` and Agent Framework `1.28.0` on `master` | Not yet — question 1 (one copy of the framework) |
-| A workflow not registered at start-up can be run | Yes: run-time sources (`IWorkflowDefinitionSource`, `AddWorkflowSource`), with tenant-private definitions; runs resume and retry on any replica | Not yet — question 2 |
-| Executors, events and request ports made by the canvas compiler behave as the conformance kit demands | Partly stated: `Node(Executor)` gives any Agent Framework executor a gate and an unchanged event stream, `Gate<T>` gates agents, ports and sub-workflows, and every engine event is recorded (`agent.update`, `agent.response`). Flowline's wiki also names a gap: an instance parked on an approval re-runs its graph from the start after the decision | Not yet — questions 3, 4 and 5 |
-| The package restores from a feed with no credential | Yes: `OssBrewers.Prism.Flowline` 1.0.0 on nuget.org, with its contract kit `OssBrewers.Prism.Flowline.Testing` | Not yet — question 9, with the licence gate |
+| Condition (ADR-028, third point) | Re-run on Flowline 1.1.0 |
+|---|---|
+| Flowline targets .NET 10 and the Agent Framework version Prism-RAG pins (1.28.0) | Holds: one copy of the framework is loaded |
+| A workflow not registered at start-up can be run | Holds |
+| Executors, events and request ports made by the canvas compiler behave as the conformance kit demands | Holds: a reply on another replica resumes from the checkpoint that holds the request, the node before a gate runs once, agent updates are stored; `TCK-WORKFLOWHOST` passes with no case skipped |
+| The package restores from a feed with no credential | Holds once 1.1.0 is published on nuget.org; until then it is restored from a local folder feed |
 
-Questions 6 to 8 of the probe (first-event latency of an interactive start, idempotent child runs, the runtime without its HTTP interface and with background services limited to one role) have no counterpart among the conditions but shape the mapping.
-
-```mermaid
-flowchart LR
-    P["WP-3.14 probe<br/>nine questions → REPORT.md"] -->|conditions hold| W["WP-6.18 provider<br/>workflowhost.flowline (R3)"]
-    P -->|a condition fails| A["New decision record:<br/>provider withdrawn, port kept"]
-    Port["WP-3.15 port, in-memory host, TCK-WORKFLOWHOST"] --> W
-    W -->|not ready when Phase 6 is| R4["Moves to R4,<br/>logged as a deviation"]
-```
-
-## Choosing a host (as designed)
+## Choosing a host
 
 | Choose | When |
 |---|---|
 | **Built-in** (`inprocess`, the default) | You want the fewest moving parts: PostgreSQL and nothing else. Every run behaves the same on either host; FR-EXT-009 requires it |
-| **Flowline** (`flowline`) | You already operate Flowline, or want its approval policies per workspace and its instance interface over Prism-RAG's runs |
+| **Flowline** (`flowline`) | You already operate Flowline, or want its approval policies per workspace over Prism-RAG's runs |
 
-The designed setting is `PrismRag:Plugins:WorkflowHost:Provider` (`inprocess` or `flowline`), read at start-up. It does not exist yet: it arrives with WP-3.15 and, for `flowline`, WP-6.18.
+Select it at start-up, on every host of the deployment:
+
+```json
+"PrismRag": {
+  "Plugins": {
+    "Load": { "Enabled": [ "workflowhost.flowline" ] },
+    "WorkflowHost": {
+      "Provider": "flowline",
+      "Options": { "LeaseDuration": "00:01:00", "MaximumConcurrentRuns": 100 }
+    }
+  }
+}
+```
+
+The plugin uses the platform's database and role unless `Options:ConnectionString` and `Options:ApplicationRole` say otherwise. Hosts with the `runs` role run Flowline's dispatcher and approval sweeper; the others accept starts and run interactive ones themselves.
 
 ## Reference
 
-| Item | Value (designed) |
+| Item | Value |
 |---|---|
 | Port | `IWorkflowHost` in `PrismRag.Abstractions.Agents` |
 | Conformance kit | `TCK-WORKFLOWHOST` |
 | Plugin project | `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline` |
 | Plugin id, provider key | `workflowhost.flowline`, `flowline` |
 | Database schema | `flowline`, in the platform's database |
-| Operator interface | Flowline's instance interface, optionally mapped under `/internal/flowline` |
+| Package | `OssBrewers.Prism.Flowline` 1.1.0 (MIT) |
+| Operator interface | Not mapped yet (planned: Flowline's instance interface under `/internal/flowline`) |
 | Requirements | FR-EXT-009 (P0), FR-EXT-010 (P1) |
-| Acceptance | `TCK-WORKFLOWHOST` passes on both hosts; journey J3 passes with Flowline selected (`JourneyJ3OnFlowlineTests`); a run is found through Flowline's instance interface; no record of one workspace is readable from another (`FlowlineStoreIsolationTests`) |
+| Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`FlowlineWorkflowHostConformance`); no record of one workspace is readable from another (`FlowlineStoreIsolationTests`); still to come with the merge: journey J3 with Flowline selected (`JourneyJ3OnFlowlineTests`) and a run found through Flowline's instance interface |
 
 ## Related
 

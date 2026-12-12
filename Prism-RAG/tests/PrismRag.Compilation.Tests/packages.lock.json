@@ -835,6 +835,11 @@
         "resolved": "1.1.0",
         "contentHash": "NLTE/dPy8lMcZO6E7SL5Jw3fay8Vesll7+hkeRVSRaVNg1RRyPBV3/u6CM7QNgtnzhvyFPDyxUHUuRdh0vzCSg=="
       },
+      "Json.More.Net": {
+        "type": "Transitive",
+        "resolved": "2.1.1",
+        "contentHash": "ZXAKl2VsdnIZeUo1PFII3Oi1m1L4YQjEyDjygHfHln5vgsjgIo749X6xWkv7qFYp8RROES+vOEfDcvvoVgs8kA=="
+      },
       "JsonConverter.Abstractions": {
         "type": "Transitive",
         "resolved": "0.13.0",
@@ -857,6 +862,23 @@
         "dependencies": {
           "JsonConverter.Abstractions": "0.13.0",
           "Stef.Validation": "0.1.1"
+        }
+      },
+      "JsonPointer.Net": {
+        "type": "Transitive",
+        "resolved": "5.3.1",
+        "contentHash": "3e2OJjU0OaE26XC/klgxbJuXvteFWTDJIJv0ITYWcJEoskq7jzUwPSC1s0iz4wPPQnfN7vwwFmg2gJfwRAPwgw==",
+        "dependencies": {
+          "Humanizer.Core": "2.14.1",
+          "Json.More.Net": "2.1.1"
+        }
+      },
+      "JsonSchema.Net": {
+        "type": "Transitive",
+        "resolved": "7.3.4",
+        "contentHash": "7GggWrdzKrtGWETRn3dcMnmuLSyWaDkBK94TK80LEHQEVz4bmsQc7FYO7qL40RDdZU2YPz5d98aT9lW5OYExuA==",
+        "dependencies": {
+          "JsonPointer.Net": "5.3.1"
         }
       },
       "Microsoft.Agents.ObjectModel": {
@@ -2144,6 +2166,7 @@
           "PrismRag.Plugins.Tools.Web": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.Brave": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
+          "PrismRag.Plugins.WorkflowHost.Flowline": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
           "PrismRag.ServiceDefaults": "[0.1.0, )",
           "PrismRag.Testing": "[0.1.0, )"
@@ -2831,6 +2854,15 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.workflowhost.flowline": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql": "[10.0.4, )",
+          "OssBrewers.Prism.Flowline": "[1.1.0, )",
+          "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
@@ -3615,6 +3647,17 @@
         "contentHash": "CpkfBbVIHR6Jn8QrGwt7RtOEDyKOHL2rs9HL+5ckzvlsvQiJ5lHD/qvB7NqJuFZIvXnACSYB7AD0ycXITPQFPg==",
         "dependencies": {
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
+        }
+      },
+      "OssBrewers.Prism.Flowline": {
+        "type": "CentralTransitive",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "g9tq4Zd16ftFFAvgHpj8Z2v7m6MTRVmhsIJI7mzWpmKhWmE6c6PbhjqKKfZmIm2+tim2KuRfI1O7lSzINmXo6A==",
+        "dependencies": {
+          "JsonSchema.Net": "7.3.4",
+          "Microsoft.Agents.AI.Workflows": "1.28.0",
+          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
         }
       },
       "PdfPig": {

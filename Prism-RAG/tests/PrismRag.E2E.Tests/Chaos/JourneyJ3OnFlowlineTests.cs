@@ -1,14 +1,15 @@
 namespace PrismRag.E2E.Tests.Chaos;
 
 /// <summary>
-/// Journey J3 through the API with the Flowline workflow host selected (WP-6.17). The host is WP-6.18's, which waits
-/// for the fit probe of WP-3.14; until it is built the journey runs on the built-in host only, in
-/// <c>JourneyJ3Tests</c> and <see cref="DurableRunChaosTests"/>.
+/// Journey J3 through the API with the Flowline workflow host selected (WP-6.17). The host is WP-6.18's, built on
+/// Flowline 1.1.0 and passing <c>TCK-WORKFLOWHOST</c> in <c>PrismRag.Plugins.WorkflowHost.Flowline.Tests</c>; until
+/// 1.1.0 is published and that work package's branch merges, the journey runs on the built-in host only, in
+/// <see cref="DurableRunChaosTests"/>.
 /// </summary>
 [Trait("Category", "E2E")]
 public sealed class JourneyJ3OnFlowlineTests
 {
-    private const string Reason = "The Flowline workflow host (WP-6.18) is not built: it waits for the fit probe of WP-3.14, which waits for Flowline on .NET 10 and the pinned Agent Framework version.";
+    private const string Reason = "The Flowline workflow host (WP-6.18) is built on Flowline 1.1.0, which is restored from a local folder feed until it is published on nuget.org; the journey on it is written when that work package's branch merges.";
 
     [Fact(Skip = Reason)]
     public void Journey_J3__runs_on_the_Flowline_host()

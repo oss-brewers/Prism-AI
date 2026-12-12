@@ -79,6 +79,13 @@
     <PackageVersion Include="AWSSDK.Extensions.Bedrock.MEAI" Version="4.0.101.8" />
   </ItemGroup>
 
+  <ItemGroup Label="Workflow hosts">
+    <!-- Prism Flowline as a workflow host (WP-6.18, ADR-028). 1.1.0 is restored from the local folder feed of nuget.config
+         until it is published on nuget.org; the contract kit is for the plugin's store tests only. -->
+    <PackageVersion Include="OssBrewers.Prism.Flowline" Version="1.1.0" />
+    <PackageVersion Include="OssBrewers.Prism.Flowline.Testing" Version="1.1.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Framework-coupled (10.0.x line)">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />

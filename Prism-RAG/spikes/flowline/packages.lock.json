@@ -89,9 +89,9 @@
       },
       "OssBrewers.Prism.Flowline": {
         "type": "Direct",
-        "requested": "[1.0.0, )",
-        "resolved": "1.0.0",
-        "contentHash": "yyqRVMffkFawTYrQs6nPiT+2oCuh7154opqPo7vvQJ9Wjqc4sKAt/QQOGXJU+k1SeuCoKu3LRRvzr5G2zr3tlg==",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "g9tq4Zd16ftFFAvgHpj8Z2v7m6MTRVmhsIJI7mzWpmKhWmE6c6PbhjqKKfZmIm2+tim2KuRfI1O7lSzINmXo6A==",
         "dependencies": {
           "JsonSchema.Net": "7.3.4",
           "Microsoft.Agents.AI.Workflows": "1.28.0",

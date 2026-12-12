@@ -109,6 +109,14 @@
   </ItemGroup>
 
   <!--
+    Prism Flowline as a workflow host (WP-6.18, release R4): it serves the workflow host port once the deployment selects
+    the provider flowline; until then nothing of it is built at run time.
+  -->
+  <ItemGroup Label="R4" Condition="'$(PrismRagParserHost)' != 'true'">
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/PrismRag.Plugins.WorkflowHost.Flowline.csproj" />
+  </ItemGroup>
+
+  <!--
     The walking skeleton. Until a real code sandbox exists (the PostgreSQL search store and queue and the
     file-system blob store arrived in Phases 1 to 3), the hosts get the in-memory providers of the test
     toolkit, so that they start at all. Nothing enables them outside the Development settings, and a build that must
