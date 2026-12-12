@@ -345,8 +345,11 @@ public abstract class NodeExecutor : Executor<NodeActivation>
     /// <summary>The state scope of the run's own bookkeeping: its input and its usage.</summary>
     public const string RunScope = "run";
 
-    /// <summary>The key of the run's model token usage in <see cref="RunScope"/>.</summary>
+    /// <summary>The key of the run's model token usage in <see cref="RunScope"/>, as a checkpoint of an earlier build holds it.</summary>
     public const string UsageKey = "usage";
+
+    /// <summary>The scope of each executor's model token usage, keyed by the executor (D-R1-60).</summary>
+    public const string UsageScope = "usage";
 
     /// <summary>The state scope of the run's node starts, which the step limit counts: each executor's under its id.</summary>
     public const string StepsScope = "steps";
@@ -462,7 +465,7 @@ public abstract class NodeExecutor : Executor<NodeActivation>
             await FailAsync(context, new RunLimitExceededException(RunLimits.StepLimitCode, $"The run started its {Limits.MaximumSteps} nodes, its step limit, before the node '{NodeId}'."), cancellationToken).ConfigureAwait(false);
         }
 
-        if (Limits.MaximumTokens is { } most && await UsageAsync(context, cancellationToken).ConfigureAwait(false) >= most)
+        if (Limits.MaximumTokens is { } most && (await UsageAsync(context, cancellationToken).ConfigureAwait(false)).Used >= most)
         {
             await FailAsync(context, new RunLimitExceededException(RunLimits.TokenLimitCode, $"The run used its {most} model tokens before the node '{NodeId}'."), cancellationToken).ConfigureAwait(false);
         }
@@ -587,8 +590,9 @@ public abstract class NodeExecutor : Executor<NodeActivation>
 
         if (outcome.Result.Usage is { } usage)
         {
-            var total = await UsageAsync(context, cancellationToken).ConfigureAwait(false) + usage.TotalTokens;
-            await context.QueueStateUpdateAsync(UsageKey, JsonSerializer.SerializeToElement(new { tokens = total }), RunScope, cancellationToken).ConfigureAwait(false);
+            var (used, own) = await UsageAsync(context, cancellationToken).ConfigureAwait(false);
+            var total = used + usage.TotalTokens;
+            await context.QueueStateUpdateAsync(Id, JsonSerializer.SerializeToElement(own + usage.TotalTokens), UsageScope, cancellationToken).ConfigureAwait(false);
             if (Limits.MaximumTokens is { } most && total > most)
             {
                 await FailAsync(context, new RunLimitExceededException(RunLimits.TokenLimitCode, $"The run used {total} model tokens, more than its {most}."), cancellationToken).ConfigureAwait(false);
@@ -634,12 +638,30 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         return true;
     }
 
-    // The model tokens the run's nodes used so far.
-    private static async ValueTask<long> UsageAsync(IWorkflowContext context, CancellationToken cancellationToken)
+    // The model tokens the run's nodes used so far, and this executor's share. Each executor keeps its own in UsageScope, as
+    // two nodes that end in one superstep may not both update one key (D-R1-60); a checkpoint of an earlier build holds a
+    // run-wide total in RunScope, which still counts. Nodes that end in the same superstep do not see each other's tokens;
+    // the next node does.
+    private async ValueTask<(long Used, long Own)> UsageAsync(IWorkflowContext context, CancellationToken cancellationToken)
     {
-        var usage = await context.ReadStateAsync<JsonElement>(UsageKey, RunScope, cancellationToken).ConfigureAwait(false);
-        return usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty("tokens", out var tokens) ? tokens.GetInt64() : 0;
+        var used = Tokens(await context.ReadStateAsync<JsonElement>(UsageKey, RunScope, cancellationToken).ConfigureAwait(false));
+        long own = 0;
+        foreach (var executor in _steps.Executors)
+        {
+            var tokens = Tokens(await context.ReadStateAsync<JsonElement>(executor, UsageScope, cancellationToken).ConfigureAwait(false));
+            used += tokens;
+            own = string.Equals(executor, Id, StringComparison.Ordinal) ? tokens : own;
+        }
+
+        return (used, own);
     }
+
+    private static long Tokens(JsonElement stored) => stored.ValueKind switch
+    {
+        JsonValueKind.Number => stored.GetInt64(),
+        JsonValueKind.Object when stored.TryGetProperty("tokens", out var tokens) => tokens.GetInt64(),
+        _ => 0,
+    };
 
     private async ValueTask FailAsync(IWorkflowContext context, RunLimitExceededException limit, CancellationToken cancellationToken)
     {

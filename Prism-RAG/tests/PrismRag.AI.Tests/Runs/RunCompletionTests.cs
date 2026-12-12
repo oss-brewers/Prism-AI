@@ -437,6 +437,26 @@ public sealed class RunLimitCompletionTests
         var usage = JsonDocument.Parse((string)(await harness.ColumnAsync(under[0].Run, "usage"))!).RootElement;
         usage.GetProperty("totalTokens").GetInt64().Should().Be(150);
     }
+
+    [Fact]
+    public async Task Model_nodes_that_end_in_the_same_superstep__each_count_their_tokens__and_the_next_node_sees_the_sum()
+    {
+        // D-R1-60: two executors may not both update one state key in a superstep, so the run-wide usage key failed the run.
+        await using var harness = await AgentHarness.CreateAsync(services => services.AddSingleton(new RunLimits { MaximumTokens = 1_000 }));
+        var workspace = WorkspaceId.New();
+        const string Nodes = """{"id":"begin","type":"begin"},{"id":"one","type":"usage","config":{"input":400,"output":200}},{"id":"two","type":"usage","config":{"input":300,"output":200}},{"id":"three","type":"usage","config":{"input":5,"output":5}},{"id":"four","type":"message"}""";
+        const string Edges = """{"from":"begin","to":"one"},{"from":"begin","to":"two"},{"from":"one","to":"three"},{"from":"three","to":"four"}""";
+        const string Within = """{"id":"begin","type":"begin"},{"id":"one","type":"usage","config":{"input":100,"output":50}},{"id":"two","type":"usage","config":{"input":100,"output":50}}""";
+
+        var over = await InAsync(workspace, () => AllAsync(harness.Runs.StartAsync(harness.Agent(workspace, "parallel tokens", Nodes, Edges), Cancellation)));
+        var under = await InAsync(workspace, () => AllAsync(harness.Runs.StartAsync(harness.Agent(workspace, "parallel light", Within, """{"from":"begin","to":"one"},{"from":"begin","to":"two"}"""), Cancellation)));
+        await harness.UntilStatusAsync(over[0].Run, "failed");
+        await harness.UntilStatusAsync(under[0].Run, "succeeded");
+
+        over.Single(runEvent => runEvent.Type == RunEventTypes.NodeFailed).Should().Match<RunEvent>(failed => failed.NodeId == "three" && failed.Data.GetProperty("code").GetString() == RunLimits.TokenLimitCode);
+        harness.Log.Calls.Should().NotContain("four");
+        JsonDocument.Parse((string)(await harness.ColumnAsync(under[0].Run, "usage"))!).RootElement.GetProperty("totalTokens").GetInt64().Should().Be(300);
+    }
 }
 
 [Trait("Category", "Unit")]

@@ -111,7 +111,7 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `RecoveryIdempotencyTests` | Integration | kill mid-run after a checkpoint: completed nodes not re-executed · idempotent tool receives the same idempotency key on repeat · non-repeatable tool causes a confirmation suspension instead of a repeat |
 | `ChildRunCoordinatorTests` | Component | children run with bounded concurrency · results collected in input order · parent resumed after restart re-attaches to finished children · child failure policy (fail parent or collect error) · cancellation cascades |
 | `RunEventProjectorAgentTests` | Unit | every row of the mapping table · internal framework events not exposed · payload schema versions |
-| `RunLimitTests`, `RunLimitCompletionTests` | Component | step limit, time limit and token limit each fail the run with their specific code · depth limit blocks deeper sub-agents (in `ChildRunCoordinatorTests`) |
+| `RunLimitTests`, `RunLimitCompletionTests` | Component | step limit, time limit and token limit each fail the run with their specific code · model nodes that end in the same superstep each count their tokens, and the next node sees the sum (D-R1-60) · depth limit blocks deeper sub-agents (in `ChildRunCoordinatorTests`) |
 | `RunAdmissionTests` | Component | concurrent-run limit refuses a run but not a child run · a quota refuses with its reason |
 | `SuspendedRunScaleTests` | Perf | 100,000 suspended runs consume storage only (no timers, no memory growth in hosts) |
 | `CheckpointEnvelopeTests` | Unit | current format round-trip · older supported format migrated · unsupported format → specific error |
