@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Identity.Application;
@@ -182,6 +183,92 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
         reset.IsSuccess.Should().BeTrue();
         status.Value.HasSecondFactor.Should().BeFalse();
         status.Value.RecoveryCodesLeft.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Every_operation__for_a_user_who_does_not_exist__is_refused()
+    {
+        var nobody = UserId.New();
+        var http = new DefaultHttpContext();
+        var ceremony = new PasskeyCeremony(nobody, "state");
+
+        var status = await MfaAsync(mfa => mfa.StatusAsync(nobody, Cancellation));
+        var begun = await MfaAsync(mfa => mfa.BeginTotpAsync(nobody, Cancellation));
+        var confirmed = await MfaAsync(mfa => mfa.ConfirmTotpAsync(nobody, "123456", Cancellation));
+        var disabled = await MfaAsync(mfa => mfa.DisableTotpAsync(nobody, Cancellation));
+        var regenerated = await MfaAsync(mfa => mfa.RegenerateRecoveryCodesAsync(nobody, Cancellation));
+        var registration = await MfaAsync(mfa => mfa.BeginPasskeyRegistrationAsync(nobody, http, Cancellation));
+        var registered = await MfaAsync(mfa => mfa.CompletePasskeyRegistrationAsync(nobody, ceremony, "{}", "Laptop", http, Cancellation));
+        var removed = await MfaAsync(mfa => mfa.RemovePasskeyAsync(nobody, IdFactory.System.NewGuid(), Cancellation));
+        var reset = await MfaAsync(mfa => mfa.ResetAsync(nobody, Cancellation));
+        var verified = await MfaAsync(mfa => mfa.VerifyCodeAsync(nobody, SecondFactorMethods.Totp, "123456", Cancellation));
+        var assertion = await MfaAsync(mfa => mfa.BeginPasskeyAssertionAsync(nobody, http, Cancellation));
+        var asserted = await MfaAsync(mfa => mfa.VerifyPasskeyAsync(nobody, ceremony, "{}", http, Cancellation));
+
+        new[] { status.Error, begun.Error, confirmed.Error, disabled.Error, regenerated.Error, registration.Error, registered.Error, reset.Error }
+            .Should().AllSatisfy(error => error.Code.Should().Be(IdentityErrorCodes.UserNotFound));
+        removed.Error.Code.Should().Be(IdentityErrorCodes.PasskeyNotFound);
+        new[] { verified.Error, assertion.Error, asserted.Error }.Should().AllSatisfy(error => error.Code.Should().Be(IdentityErrorCodes.SecondFactorInvalid));
+    }
+
+    [Fact]
+    public async Task Verify__an_unknown_method__an_empty_recovery_code__or_an_app_not_set_up__fails_and_counts()
+    {
+        var unknown = await VerifyAsync("sms", "123456");
+        var empty = await VerifyAsync(SecondFactorMethods.RecoveryCode, " ");
+        var noApp = await VerifyAsync(SecondFactorMethods.Totp, "123456");
+        var failures = await _harness.WithContextAsync(context => context.Users.AsNoTracking().Where(user => user.Id == _user).Select(user => user.FailedSignIns).SingleAsync(Cancellation));
+
+        new[] { unknown, empty, noApp }.Should().AllSatisfy(result => result.Error.Code.Should().Be(IdentityErrorCodes.SecondFactorInvalid));
+        failures.Should().Be(3, "each counts as a failed sign-in");
+    }
+
+    [Fact]
+    public async Task Passkeys__a_user_without_one_cannot_assert__and_a_ceremony_missing_or_of_another_user_is_refused()
+    {
+        var http = new DefaultHttpContext();
+        var foreign = new PasskeyCeremony(UserId.New(), "state");
+
+        var assertion = await MfaAsync(mfa => mfa.BeginPasskeyAssertionAsync(_user, http, Cancellation));
+        var noCeremony = await MfaAsync(mfa => mfa.CompletePasskeyRegistrationAsync(_user, null, "{}", null, http, Cancellation));
+        var otherCeremony = await MfaAsync(mfa => mfa.CompletePasskeyRegistrationAsync(_user, foreign, "{}", null, http, Cancellation));
+        var noAssertion = await MfaAsync(mfa => mfa.VerifyPasskeyAsync(_user, null, "{}", http, Cancellation));
+        var removed = await MfaAsync(mfa => mfa.RemovePasskeyAsync(_user, IdFactory.System.NewGuid(), Cancellation));
+
+        assertion.Error.Code.Should().Be(IdentityErrorCodes.SecondFactorInvalid);
+        noCeremony.Error.Code.Should().Be(IdentityErrorCodes.PasskeyInvalid);
+        otherCeremony.Error.Code.Should().Be(IdentityErrorCodes.PasskeyInvalid);
+        noAssertion.Error.Code.Should().Be(IdentityErrorCodes.SecondFactorInvalid);
+        removed.Error.Code.Should().Be(IdentityErrorCodes.PasskeyNotFound);
+    }
+
+    [Fact]
+    public async Task Enrol__a_new_app_with_a_second_factor_already__issues_no_new_recovery_codes__and_retires_the_old_secret()
+    {
+        await EnrolAsync();
+        var old = (await _harness.WithContextAsync(context => context.Users.AsNoTracking().Where(user => user.Id == _user).Select(user => user.Mfa).SingleAsync(Cancellation))).TotpSecret!;
+
+        var begun = await MfaAsync(mfa => mfa.BeginTotpAsync(_user, Cancellation));
+        var confirmed = await MfaAsync(mfa => mfa.ConfirmTotpAsync(_user, CodeAt(OtpBase32.Decode(begun.Value.Secret)!, 0), Cancellation));
+        var status = await MfaAsync(mfa => mfa.StatusAsync(_user, Cancellation));
+        var reveal = async () => await _harness.Services.GetRequiredService<PrismRag.Abstractions.Security.ISecretStore>().RevealAsync(new PrismRag.Abstractions.Security.SecretRef(old), Cancellation);
+
+        confirmed.Value.RecoveryCodes.Should().BeNull("the recovery codes of the first second factor still stand");
+        status.Value.RecoveryCodesLeft.Should().Be(RecoveryCodes.Count);
+        await reveal.Should().ThrowAsync<Exception>("the replaced app's secret left the secret store");
+    }
+
+    [Fact]
+    public async Task Enrol__with_a_public_address__names_the_installation_in_the_app_s_issuer()
+    {
+        await using var harness = await IdentityHarness.ForDatabaseAsync(
+            _harness.Database,
+            services => services.AddSingleton<PrismRag.Abstractions.Security.ISecretStore>(new PrismRag.Testing.Plugins.InMemorySecretStore()),
+            ("PrismRag:Identity:PublicBaseUrl", "https://rag.example.test"));
+
+        var begun = await harness.WithScopeAsync(services => services.GetRequiredService<MfaService>().BeginTotpAsync(_user, Cancellation));
+
+        Uri.UnescapeDataString(begun.Value.OtpAuthUri).Should().StartWith("otpauth://totp/Prism-RAG (rag.example.test):");
     }
 
     private async Task<byte[]> EnrolAsync()

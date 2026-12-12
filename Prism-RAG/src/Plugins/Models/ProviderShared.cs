@@ -165,7 +165,7 @@ internal sealed class ProviderHttpHandler : DelegatingHandler
     private async Task<string> KeyAsync(SecretRef reference, CancellationToken cancellationToken)
     {
         // One reveal serves every request of the client, as every reveal is audited; a reveal that failed is tried again.
-        var reveal = Volatile.Read(ref _key) ?? Interlocked.CompareExchange(ref _key, _secrets.RevealAsync(reference, CancellationToken.None), null) ?? _key!;
+        var reveal = Volatile.Read(ref _key) ?? Interlocked.CompareExchange(ref _key, StartRevealAsync(reference, CancellationToken.None), null) ?? _key!;
         try
         {
             return await reveal.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -174,6 +174,19 @@ internal sealed class ProviderHttpHandler : DelegatingHandler
         {
             _ = Interlocked.CompareExchange(ref _key, null, reveal);
             throw new HttpRequestException("The credential of the provider instance could not be read.", new PermanentPortException("The credential of the provider instance could not be read from the secret store.", exception));
+        }
+    }
+
+    // A store that throws before it returns a task fails the same way as one whose task fails, so the caller sees one shape of failure.
+    private Task<string> StartRevealAsync(SecretRef reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return _secrets.RevealAsync(reference, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException<string>(exception);
         }
     }
 }

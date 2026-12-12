@@ -61,7 +61,8 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         var credentials = new Dictionary<string, string>
         {
             ["the API key"] = apiKey,
-            ["the API key's secret part"] = apiKey[(apiKey.LastIndexOf('_') + 1)..],
+            // prismrag_<prefix>_<secret>: the secret's own alphabet holds '_', so it is what follows the second separator.
+            ["the API key's secret part"] = apiKey.Split('_', 3)[2],
             ["the embed token"] = embedToken,
             ["the session cookie"] = session,
             ["the password"] = SecurityHost.Password,

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Operations;
+using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Persistence;
@@ -211,9 +212,11 @@ internal static class InstanceModelNames
 /// <summary>
 /// The default usage sink (WP-2.7): writes each batch to <c>usage_events</c>, the records of each workspace in that
 /// workspace's scope, so that row-level security admits them, and a large batch in chunks. What it wrote is added to the
-/// workspace's quota counters of tokens and pages a month (WP-9.3), when the host has the quota service.
+/// workspace's quota counters of tokens and pages a month (WP-9.3), when the host has the quota service. The records of a
+/// workspace whose deletion was requested are dropped: the gateway flushes its records a moment after the call, which can
+/// be after the workspace's deletion job removed its usage, and nothing may be written for it again (NFR-PRIV-003).
 /// </summary>
-internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes, IQuotaService? quotas = null) : IUsageSink
+internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes, IQuotaService? quotas = null, IWorkspaceDirectory? workspaces = null) : IUsageSink
 {
     /// <summary>The most rows one save inserts.</summary>
     public const int ChunkSize = 500;
@@ -223,6 +226,11 @@ internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes, IQuotaServi
         ArgumentNullException.ThrowIfNull(batch);
         foreach (var workspace in batch.GroupBy(record => record.Workspace))
         {
+            if (workspaces is not null && !await workspaces.IsActiveAsync(workspace.Key, cancellationToken).ConfigureAwait(false))
+            {
+                continue;
+            }
+
             foreach (var chunk in workspace.Chunk(ChunkSize))
             {
                 await using var scope = scopes.CreateAsyncScope();

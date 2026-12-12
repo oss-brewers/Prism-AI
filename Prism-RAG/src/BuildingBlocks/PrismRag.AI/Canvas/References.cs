@@ -339,8 +339,9 @@ public static partial class ReferenceParser
                     }
                     else if (depth > 0 && current is '"' or '\'')
                     {
+                        // A quote that is not closed runs to the end of the body; the step past it below then ends there.
                         var close = body.IndexOf(current, index + 1);
-                        index = close < 0 ? body.Length : close;
+                        index = close < 0 ? body.Length - 1 : close;
                     }
 
                     index++;

@@ -141,7 +141,7 @@ sequenceDiagram
 `queue.postgres` implements `IJobQueue`, `IEventBus` and `ILeaseProvider` on PostgreSQL ([design 02 §8.2](../../../design/02-domain-and-data-design.md#82-job-queue-on-postgresql), WP-1.4):
 
 - **Leasing** selects ready and due jobs (or leased jobs whose lease ran out and that have leases left), with `FOR UPDATE SKIP LOCKED`. A job's turn is the number of jobs its `fair_key` (usually the workspace) holds leased plus its place among that key's jobs, so every key gets a turn before any gets a second; between equal turns the key served longest ago goes first (`job_fair_keys`); then priority and age.
-- `NOTIFY` on enqueue gives sub-second pickup; polling (`PollInterval`) is the fallback. A reaper returns expired leases and sets aside jobs that used their last lease (`MaximumLeases`).
+- `NOTIFY` on enqueue gives sub-second pickup; polling (`PollInterval`) is the fallback. Each host listens on a channel with one connection, shared by all its worker loops and bus subscriptions. A reaper returns expired leases and sets aside jobs that used their last lease (`MaximumLeases`).
 - A completed job's row is deleted; a dead one moves to `job_dead_letters`. The owning module keeps the job's history in its own record. A stopping worker gives jobs back with `ReleaseAsync`, uncounted.
 - The **bus** keeps durable subscriptions and one delivery row per subscription and event; handlers in any host share a subscription.
 - Brokers planned for larger deployments (`queue.nats`, `queue.rabbitmq`, WP-9.6) carry only `{ jobId, queue, fairKey }`; the job row stays authoritative.

@@ -130,7 +130,12 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
         }
 
         took.Should().BeLessThan(TimeSpan.FromSeconds(60), "a request does not hang on a lost database ({0} after {1})", during, took);
-        await Eventually(async () => (await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, "api/v1/datasets?limit=5")))?.IsSuccessStatusCode == true, TimeSpan.FromMinutes(1));
+        // Each replica finds the database back on its own probe, so every replica is waited for: the uploads go to both.
+        foreach (var address in fixture.ApiAddresses)
+        {
+            await Eventually(async () => (await fixture.SendAsync(replica => fixture.Request(HttpMethod.Get, replica, "api/v1/datasets?limit=5"), [address]))?.IsSuccessStatusCode == true, TimeSpan.FromMinutes(1));
+        }
+
         var accepted = await UploadManyAsync(dataset, "plover", 3, paragraphs: 4);
         await fixture.IngestedAsync(dataset, accepted, TimeSpan.FromMinutes(3));
     }

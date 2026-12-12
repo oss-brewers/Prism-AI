@@ -23,6 +23,15 @@ public sealed class IngestionPartsTests
 {
     private static readonly DateTimeOffset _now = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
 
+    [Theory]
+    [InlineData("Queued")]
+    [InlineData("Running")]
+    [InlineData("Succeeded")]
+    [InlineData("Failed")]
+    [InlineData("Cancelled")]
+    public void A_runs_state__puts_the_same_state_on_its_document(string state) =>
+        IngestionRecorder.Mirrored(Enum.Parse<IngestionRunStatus>(state)).Should().Be(Enum.Parse<DocumentIngestionStatus>(state));
+
     [Fact]
     public void The_built_in_catalogue__names_and_resolves_the_pipeline_of_a_template__and_nothing_for_one_without()
     {
@@ -177,6 +186,33 @@ public sealed class IngestionServiceEdgeTests
         });
 
         harness.Documents.StatusOf(ended.DocumentId).Should().Be(DocumentIngestionStatus.Succeeded);
+    }
+
+    [Fact]
+    public async Task A_run_that_ends_while_its_queued_state_is_on_its_way__is_mirrored_again_over_it()
+    {
+        // D-R1-54: the run is still queued when the recorder looks, and a worker ends it before the queued state lands.
+        await using var harness = await IngestionHarness.CreateAsync();
+        var run = (await harness.StartAsync("ok")).Single();
+        var document = (await harness.RunAsync(run)).DocumentId;
+        harness.Documents.OnStatus = async (_, status) =>
+        {
+            if (status == DocumentIngestionStatus.Queued)
+            {
+                harness.Documents.OnStatus = null;
+                await IngestionServer.ScalarAsync(harness.Database, "UPDATE ingestion_runs SET status = 'succeeded' WHERE id = @run", ("run", run));
+            }
+        };
+
+        await harness.InAsync(async services =>
+        {
+            var recorder = services.GetRequiredService<IngestionRecorder>();
+            var queued = await recorder.Context.Runs.SingleAsync(candidate => candidate.Id == run, Cancellation);
+            await recorder.SaveAsync(queued, DocumentIngestionStatus.Queued, Cancellation);
+            return true;
+        });
+
+        harness.Documents.StatusOf(document).Should().Be(DocumentIngestionStatus.Succeeded);
     }
 
     [Fact]

@@ -53,7 +53,7 @@ internal sealed record ScimError(int Status, string? ScimType, string Detail)
         {
             ErrorKind.NotFound => new(404, null, error.Message),
             ErrorKind.Conflict => new(409, null, error.Message),
-            ErrorKind.Validation => new(400, "invalidValue", error is ValidationError validation && validation.Errors.Count > 0 ? string.Join(" ", validation.Errors.Select(pair => pair.Value)) : error.Message),
+            ErrorKind.Validation => new(400, "invalidValue", error is ValidationError validation && validation.Errors.Count > 0 ? string.Join(" ", validation.Errors.SelectMany(pair => pair.Value)) : error.Message),
             _ => new(400, null, error.Message),
         };
     }

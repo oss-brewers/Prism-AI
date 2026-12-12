@@ -53,6 +53,9 @@ internal sealed partial class ServiceBusEventBus(ServiceBusBroker broker, ILogge
     [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "The subscription {Subscription} received a message that is not an event; it is set aside.")]
     private static partial void LogUnreadable(ILogger logger, string subscription, Exception exception);
 
+    [LoggerMessage(EventId = 4, Level = LogLevel.Warning, Message = "The subscription {Subscription} did not close in time; it is dropped with the connection.")]
+    private static partial void LogCloseFailed(ILogger logger, string subscription, Exception exception);
+
     private sealed class Subscription : IAsyncDisposable
     {
         private readonly ServiceBusEventBus _bus;
@@ -96,6 +99,11 @@ internal sealed partial class ServiceBusEventBus(ServiceBusBroker broker, ILogge
             catch (OperationCanceledException)
             {
                 // The loop ended with the subscription.
+            }
+            catch (Exception exception) when (exception is TimeoutException or ServiceBusException)
+            {
+                // A broker slow to drain the receiving link does not fail the host's shutdown: the link is dropped with the connection.
+                LogCloseFailed(_bus.Logger, _name, exception);
             }
 
             _stop.Dispose();

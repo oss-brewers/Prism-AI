@@ -183,8 +183,11 @@ internal sealed class FakeCompletions : IAgentCompletions
     /// <summary>The error a run's start fails with, if any.</summary>
     public Error? StartFailure { get; set; }
 
+    /// <summary>The published agent's description; none when null.</summary>
+    public string? Description { get; set; } = "Answers questions about the helpdesk.";
+
     public Task<IReadOnlyList<RunnableAgentDto>> ListAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<RunnableAgentDto>>([new RunnableAgentDto(Agent, "Helpdesk", _at) { Description = "Answers questions about the helpdesk." }]);
+        Task.FromResult<IReadOnlyList<RunnableAgentDto>>([new RunnableAgentDto(Agent, "Helpdesk", _at) { Description = Description }]);
 
     public Task<Result<AgentCompletionRun>> StartAsync(AgentId agent, string query, Guid? session, CancellationToken cancellationToken)
     {

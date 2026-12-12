@@ -54,6 +54,38 @@ public sealed class DocumentStateMachineTests
     public void Every_transition__is_legal_or_refused_as_the_state_machine_says(int from, int to, bool legal) =>
         DocumentTransitions.IsLegal((DocumentStatus)from, (DocumentStatus)to).Should().Be(legal);
 
+    public static TheoryData<int, int, int[]> MirrorSteps() => new()
+    {
+        { (int)DocumentStatus.Queued, (int)DocumentStatus.Running, [(int)DocumentStatus.Running] },
+        { (int)DocumentStatus.Succeeded, (int)DocumentStatus.Running, [(int)DocumentStatus.Queued, (int)DocumentStatus.Running] },
+        { (int)DocumentStatus.Queued, (int)DocumentStatus.Succeeded, [(int)DocumentStatus.Running, (int)DocumentStatus.Succeeded] },
+        { (int)DocumentStatus.Failed, (int)DocumentStatus.Succeeded, [(int)DocumentStatus.Queued, (int)DocumentStatus.Running, (int)DocumentStatus.Succeeded] },
+        { (int)DocumentStatus.Cancelled, (int)DocumentStatus.Failed, [(int)DocumentStatus.Queued, (int)DocumentStatus.Failed] },
+        { (int)DocumentStatus.Running, (int)DocumentStatus.Queued, [(int)DocumentStatus.Queued] },
+        { (int)DocumentStatus.Pending, (int)DocumentStatus.Running, [(int)DocumentStatus.Running] },
+    };
+
+    [Theory]
+    [MemberData(nameof(MirrorSteps))]
+    public void A_run_s_state_that_overtakes_an_earlier_one__walks_the_document_through_the_legal_states_it_missed(int from, int to, int[] steps) =>
+        DocumentLifecycle.Steps((DocumentStatus)from, (DocumentStatus)to).Select(step => (int)step).Should().Equal(steps);
+
+    [Fact]
+    public void A_late_queued_state__cannot_put_back_a_running_document__and_its_run_s_end_still_lands()
+    {
+        var document = NewDocument();
+        document.MoveTo(DocumentStatus.Queued, _time.GetUtcNow()).IsSuccess.Should().BeTrue();
+        document.MoveTo(DocumentStatus.Running, _time.GetUtcNow()).IsSuccess.Should().BeTrue();
+        document.MoveTo(DocumentStatus.Succeeded, _time.GetUtcNow()).IsSuccess.Should().BeTrue();
+
+        // A rebuild: the worker's start arrives before the queued state, which then comes late.
+        DocumentLifecycle.Steps(document.Status, DocumentStatus.Running).Select(step => document.MoveTo(step, _time.GetUtcNow()).IsSuccess).Should().AllSatisfy(moved => moved.Should().BeTrue());
+        DocumentLifecycle.Steps(document.Status, DocumentStatus.Queued).Select(step => document.MoveTo(step, _time.GetUtcNow()).IsSuccess).Should().Equal(false);
+        DocumentLifecycle.Steps(document.Status, DocumentStatus.Succeeded).Select(step => document.MoveTo(step, _time.GetUtcNow()).IsSuccess).Should().Equal(true);
+
+        document.Status.Should().Be(DocumentStatus.Succeeded);
+    }
+
     [Fact]
     public void Random_sequences__never_reach_an_undefined_state__and_each_change_is_recorded()
     {

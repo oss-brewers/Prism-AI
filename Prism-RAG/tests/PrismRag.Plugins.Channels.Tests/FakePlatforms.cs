@@ -94,7 +94,15 @@ public sealed class FakePlatforms : IAsyncDisposable
 
         foreach (var gateway in _gateways.Values.Where(gateway => gateway.Platform == platform && gateway.Ready))
         {
-            await gateway.SendAsync(frame(Interlocked.Increment(ref _sequence)), cancellationToken);
+            try
+            {
+                await gateway.SendAsync(frame(Interlocked.Increment(ref _sequence)), cancellationToken);
+            }
+            catch (WebSocketException) when (gateway.Socket.State is not WebSocketState.Open)
+            {
+                // A client that closed its connection a moment ago is still listed until its handler ends; a platform
+                // drops the event for it, as this does.
+            }
         }
 
         return true;

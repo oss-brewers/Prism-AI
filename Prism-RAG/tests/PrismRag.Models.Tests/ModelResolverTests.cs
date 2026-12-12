@@ -218,6 +218,36 @@ public sealed class ModelResolverTests(ModelsHost fixture) : IClassFixture<Model
         await unbound.Should().ThrowAsync<InvalidOperationException>();
         await empty.Should().ThrowAsync<ArgumentException>();
     }
+
+    [Fact]
+    public async Task A_group_whose_members_cannot_be_used__is_refused__for_a_chat_and_for_its_description()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var first = await InstanceAsync(owner);
+        var second = await InstanceAsync(owner);
+        var members = new[] { first, second }.Select(instance => Resolution.Reference(instance, ScriptedModelProvider.ChatModel).ToString()).ToList();
+        var group = await SendAsync<ModelGroupResponse>(owner, HttpMethod.Post, "api/v1/model-groups", new CreateModelGroupRequest($"unusable-{IdFactory.System.NewGuid():N}", members), HttpStatusCode.Created);
+        var reference = ModelRef.Parse(group.Reference);
+        foreach (var instance in new[] { first, second })
+        {
+            await SendAsync<InstanceModelResponse>(owner, HttpMethod.Patch, $"api/v1/provider-instances/{instance.Id}/models/{ScriptedModelProvider.ChatModel}", new SetModelEnabledRequest(false));
+        }
+
+        var chat = await Resolution.FailsAsync(fixture, Team, resolver => resolver.GetChatClientAsync(reference, Resolution.Use, Cancellation).AsTask());
+        var allDisabled = await Resolution.FailsAsync(fixture, Team, resolver => resolver.DescribeAsync(reference, Cancellation).AsTask());
+        using (await SendRawAsync(owner, HttpMethod.Delete, $"api/v1/provider-instances/{second.Id}"))
+        {
+        }
+
+        var oneGone = await Resolution.FailsAsync(fixture, Team, resolver => resolver.DescribeAsync(reference, Cancellation).AsTask());
+        var unknownGroup = await Resolution.FailsAsync(fixture, Team, resolver => resolver.DescribeAsync(ModelRef.ForGroup("no-such-group"), Cancellation).AsTask());
+
+        chat.Error.Code.Should().Be(ModelsErrorCodes.ModelDisabled, "the first member's failure is the group's");
+        allDisabled.Error.Code.Should().Be(ModelsErrorCodes.ModelDisabled);
+        allDisabled.Error.Message.Should().Contain("Every member");
+        oneGone.Error.Code.Should().Be(ModelsErrorCodes.InstanceNotFound, "a member whose instance is gone fails, and its failure is the group's when no member is left");
+        unknownGroup.Error.Code.Should().Be(ModelsErrorCodes.GroupNotFound);
+    }
 }
 
 [Trait("Category", "Component")]

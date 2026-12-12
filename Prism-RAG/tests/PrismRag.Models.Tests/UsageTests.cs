@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Operations;
+using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Models.Contracts;
@@ -86,6 +87,21 @@ public sealed class DatabaseUsageSinkTests(ModelsHost fixture) : IClassFixture<M
 
         (await UsageKit.ReadAsync(fixture, team, context => context.UsageEvents.Where(row => row.Feature == feature))).Should().ContainSingle();
         (await UsageKit.ReadAsync(fixture, other, context => context.UsageEvents.Where(row => row.Feature == feature))).Should().HaveCount(2).And.OnlyContain(row => row.WorkspaceId == other);
+    }
+
+    [Fact]
+    public async Task The_records_of_a_workspace_whose_deletion_was_requested__are_dropped__and_the_others_written()
+    {
+        var team = WorkspaceId.Parse(fixture.Team);
+        var deleted = await UsageKit.WorkspaceAsync(fixture);
+        var feature = $"deleted-{IdFactory.System.NewGuid():N}";
+        var now = TimeProvider.System.GetUtcNow();
+        var sink = new DatabaseUsageSink(fixture.Host.App.Services.GetRequiredService<IServiceScopeFactory>(), workspaces: new DeletionRequestedDirectory(deleted));
+
+        await sink.WriteAsync([UsageKit.Record(team, feature, now), UsageKit.Record(deleted, feature, now)], UsageKit.Cancellation);
+
+        (await UsageKit.ReadAsync(fixture, team, context => context.UsageEvents.Where(row => row.Feature == feature))).Should().ContainSingle();
+        (await UsageKit.ReadAsync(fixture, deleted, context => context.UsageEvents.Where(row => row.Feature == feature))).Should().BeEmpty("a flush that comes after the deletion writes nothing for it");
     }
 
     [Fact]
@@ -329,4 +345,12 @@ public sealed class UsageRollupServiceTests(ModelsHost fixture) : IClassFixture<
     {
         public IServiceScope CreateScope() => throw new InvalidOperationException("No database.");
     }
+}
+
+/// <summary>A directory in which one workspace's deletion was requested.</summary>
+file sealed class DeletionRequestedDirectory(WorkspaceId deleted) : IWorkspaceDirectory
+{
+    public Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WorkspaceId>>([]);
+
+    public Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken) => Task.FromResult(workspace != deleted);
 }

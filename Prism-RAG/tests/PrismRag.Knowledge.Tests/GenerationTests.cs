@@ -149,6 +149,42 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
     }
 
     [Fact]
+    public async Task A_run_s_end_on_a_document_never_queued__is_refused__and_the_document_left_as_it_was()
+    {
+        // D-R1-54: the states a run's end walks through start from queued; a document never queued has none to take.
+        var (_, document) = await DocumentAsync("Unqueued");
+        var before = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
+
+        var ended = await LifecycleAsync(documents => documents.SetIngestionStatusAsync(document, DocumentIngestionStatus.Succeeded, Cancellation));
+        var after = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
+
+        before.Status.Should().Be(DocumentStatus.Pending);
+        ended.Should().BeFalse();
+        after.Status.Should().Be(DocumentStatus.Pending);
+    }
+
+    [Fact]
+    public async Task A_document_or_dataset_that_does_not_exist__is_changed_by_no_step_of_ingestion()
+    {
+        var (dataset, document) = await DocumentAsync("Missing");
+        var nobody = DocumentId.New();
+        var stats = new DocumentStats(1, 1, 1);
+
+        var status = await LifecycleAsync(documents => documents.SetIngestionStatusAsync(nobody, DocumentIngestionStatus.Running, Cancellation));
+        var thumbnail = await LifecycleAsync(documents => documents.SetThumbnailAsync(nobody, "ws/x/thumb.png", Cancellation));
+        var begun = await LifecycleAsync(documents => documents.BeginGenerationAsync(nobody, 1, "hash-1", Cancellation));
+        var merged = await LifecycleAsync(documents => documents.MergeMetadataAsync(nobody, new Dictionary<string, JsonElement>(), Cancellation));
+        var noDataset = await LifecycleAsync(documents => documents.SwitchEmbeddingModelAsync(DatasetId.New(), EmbeddingModel, 64, [new GenerationSwitch(document, 1, stats, [])], Cancellation));
+        var neverBuilt = await LifecycleAsync(documents => documents.SwitchEmbeddingModelAsync(dataset, EmbeddingModel, 64, [new GenerationSwitch(document, 7, stats, [])], Cancellation));
+        var otherDocument = await LifecycleAsync(documents => documents.SwitchEmbeddingModelAsync(dataset, EmbeddingModel, 64, [new GenerationSwitch(nobody, 1, stats, [])], Cancellation));
+        var unchanged = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
+
+        new[] { status, thumbnail, begun, noDataset, neverBuilt, otherDocument }.Should().AllBeEquivalentTo(false);
+        merged.Should().BeNull();
+        unchanged.ActiveGeneration.Should().Be(0, "a switch with a generation never built changes nothing");
+    }
+
+    [Fact]
     public async Task The_transition_set__holds_the_documents_being_indexed_with_their_active_generation__and_is_kept_for_a_while()
     {
         var (dataset, document) = await DocumentAsync("Transition");

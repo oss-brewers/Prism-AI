@@ -95,7 +95,22 @@ internal static class ProviderCommands
     {
         var provider = new Argument<string>("provider") { Description = "The provider's id, as provider catalog shows it, such as openai." };
         var name = new Option<string>("--name") { Description = "The instance's name, such as main; a model reference names it.", Required = true };
-        var baseUrl = new Option<Uri?>("--base-url") { Description = "The provider's address, where it is not the provider's own." };
+        // System.CommandLine has no converter of its own for a Uri; without this parser the option fails at run time.
+        var baseUrl = new Option<Uri?>("--base-url")
+        {
+            Description = "The provider's address, where it is not the provider's own.",
+            CustomParser = result =>
+            {
+                var text = result.Tokens.Count == 1 ? result.Tokens[0].Value : string.Empty;
+                if (Uri.TryCreate(text, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp))
+                {
+                    return address;
+                }
+
+                result.AddError($"'{text}' is not the address of a provider, such as https://api.example.com/v1.");
+                return null;
+            },
+        };
         var region = new Option<string?>("--region") { Description = "The provider's region, where it has regions." };
         var settings = new Option<string[]>("--setting")
         {

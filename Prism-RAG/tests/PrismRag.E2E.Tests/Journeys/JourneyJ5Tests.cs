@@ -122,8 +122,9 @@ public sealed class JourneyJ5Tests : IAsyncLifetime
         // A deletion at the source goes at the next prune (a quarter of the link's items, under the share that asks first).
         _source.Delete("expenses");
         await SendAsync(client, HttpMethod.Post, $"api/v1/data-sources/{sourceId}/links/{linkId}:prune");
-        var prune = (await RunsAsync(client, sourceId, 3))[0];
-        prune.GetProperty("counters").GetProperty("removed").GetInt32().Should().Be(1);
+        var runs = await RunsAsync(client, sourceId, 3);
+        var prune = runs[0];
+        prune.GetProperty("counters").GetProperty("removed").GetInt32().Should().Be(1, $"the prune removes the deleted item; the runs were: {string.Join(", ", runs)}");
         var (_, documents) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{datasetId}/documents");
         documents.GetProperty("items").GetArrayLength().Should().Be(3);
 

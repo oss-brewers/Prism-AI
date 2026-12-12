@@ -124,10 +124,18 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     // A document with the generation the indexer activated, if it activated one.
     private IngestibleDocument Current(IngestibleDocument document) => Active.TryGetValue(document.Id, out var active) ? document with { ActiveGeneration = active } : document;
 
-    public Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
+    /// <summary>Runs as each state is set, after it is recorded: a test's stand-in for what happens meanwhile.</summary>
+    public Func<DocumentId, DocumentIngestionStatus, Task>? OnStatus { get; set; }
+
+    public async Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
     {
         Changes.Enqueue((document, status));
-        return Task.FromResult(_documents.ContainsKey(document));
+        if (OnStatus is { } meanwhile)
+        {
+            await meanwhile(document, status).ConfigureAwait(false);
+        }
+
+        return _documents.ContainsKey(document);
     }
 
     public Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DatasetId>>([.. datasets]);

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Npgsql;
 using PrismRag.Abstractions.Errors;
 
@@ -13,6 +14,7 @@ internal sealed class QueueDatabase : IAsyncDisposable, IDisposable
     public const string BusChannel = "prismrag_bus";
 
     private readonly NpgsqlDataSource _source;
+    private readonly ConcurrentDictionary<string, ChannelListener> _listeners = new(StringComparer.Ordinal);
 
     public QueueDatabase(QueuePostgresOptions options)
     {
@@ -26,6 +28,9 @@ internal sealed class QueueDatabase : IAsyncDisposable, IDisposable
 
     /// <summary>A connection that is not pooled with the others, for listening, which holds it for long.</summary>
     public NpgsqlConnection CreateListener() => new(Options.ConnectionString);
+
+    /// <summary>The listener of a channel, one for this process, shared by every waiter (D-R1-56).</summary>
+    public ChannelListener Listener(string channel) => _listeners.GetOrAdd(channel, name => new ChannelListener(this, name));
 
     public async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)
     {
@@ -76,7 +81,23 @@ internal sealed class QueueDatabase : IAsyncDisposable, IDisposable
         return command;
     }
 
-    public ValueTask DisposeAsync() => _source.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var listener in _listeners.Values)
+        {
+            await listener.DisposeAsync().ConfigureAwait(false);
+        }
 
-    public void Dispose() => _source.Dispose();
+        await _source.DisposeAsync().ConfigureAwait(false);
+    }
+
+    public void Dispose()
+    {
+        foreach (var listener in _listeners.Values)
+        {
+            listener.Dispose();
+        }
+
+        _source.Dispose();
+    }
 }

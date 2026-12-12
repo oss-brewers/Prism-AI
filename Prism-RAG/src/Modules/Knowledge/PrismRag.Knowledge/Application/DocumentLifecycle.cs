@@ -64,13 +64,46 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
             return true;
         }
 
-        if (found.MoveTo(target, timeProvider.GetUtcNow()).IsFailure)
+        var now = timeProvider.GetUtcNow();
+        foreach (var step in Steps(found.Status, target))
         {
-            return false;
+            if (found.MoveTo(step, now).IsFailure)
+            {
+                return false;
+            }
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>
+    /// The legal states from a document's state to its run's: the target alone when that is legal or is queued. A run's
+    /// start or end can reach the document before its queued state has (a rebuild whose jobs are leased at once, journey
+    /// J7), so the document passes through the states it missed rather than keep a state its run has left. A queued state
+    /// that comes late is never walked to, so it cannot put back a document whose run has started.
+    /// </summary>
+    internal static IEnumerable<DocumentStatus> Steps(DocumentStatus from, DocumentStatus to)
+    {
+        if (to == DocumentStatus.Queued || DocumentTransitions.IsLegal(from, to))
+        {
+            yield return to;
+            yield break;
+        }
+
+        var at = from;
+        if (at is DocumentStatus.Succeeded or DocumentStatus.Failed or DocumentStatus.Cancelled)
+        {
+            yield return DocumentStatus.Queued;
+            at = DocumentStatus.Queued;
+        }
+
+        if (at == DocumentStatus.Queued && to == DocumentStatus.Succeeded)
+        {
+            yield return DocumentStatus.Running;
+        }
+
+        yield return to;
     }
 
     public Task<bool> BeginGenerationAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken) =>
