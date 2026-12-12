@@ -141,7 +141,7 @@ stateDiagram-v2
 | Checkpoint size | 4 MiB (compressed) |
 | Concurrent runs per workspace | Quota (see [Administration](administration.md)) |
 
-Exceeding a limit fails the run with a specific error; an infinite loop stops at the step limit (FR-AGT-048).
+Exceeding a limit fails the run with a specific error; an infinite loop stops at the step limit (FR-AGT-048). A step is a node the run starts: a node reached by several paths, or run again by a loop, counts once for each start, and the count holds when a run is resumed.
 
 ## Publishing and triggers
 

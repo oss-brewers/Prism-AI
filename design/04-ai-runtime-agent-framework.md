@@ -359,7 +359,7 @@ A replica whose process is asked to stop (scale-in, a rolling update) does not l
 
 | Limit | Default | Enforcement |
 |---|---|---|
-| Steps per run | 500 | Counter in state, checked by `NodeExecutor` |
+| Steps per run | 500 | Every node the run starts is a step, a node reached by several paths once for each start: a counter in the run's state (scope `steps`, one key per executor, as two executors may not write one key in a superstep), checked by `NodeExecutor` before each start, with the workflow's `RunStepCounter` adding the starts of the superstep under way, so that nodes starting together never pass the limit; the count is checkpointed, so it holds across resumes and replicas; a start past the limit fails the run with `run.step_limit` (owner decision D19, 2026-12-12) |
 | Wall time per execution segment | 30 min | Linked cancellation token on the host's clock; the run fails with `run.time_limit` (`SegmentTimeLimit` of the built-in host) |
 | Model tokens per run | Unlimited unless set | A node reports its usage in `NodeResult.Usage`; `NodeExecutor` adds it to the run's total in state (scope `run`, key `usage`) and fails the run with `run.token_limit` once past the limit; the run's row keeps the total |
 | Sub-agent depth | 3 | `RunActivationContext.Depth`, from the run's row (`depth`); `IChildRunCoordinator` refuses children past `RunLimits.MaximumDepth` with `run.depth_limit` |

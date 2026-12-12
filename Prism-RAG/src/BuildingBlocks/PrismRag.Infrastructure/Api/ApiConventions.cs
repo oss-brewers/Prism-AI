@@ -324,10 +324,41 @@ public sealed class RequestLimitsMiddleware : IMiddleware
 /// <summary>The stable error codes of the product, for the API description and its tests.</summary>
 public static class ErrorCodeCatalog
 {
-    /// <summary>Every stable error code: the string constants of the product's public classes named <c>…Codes</c>.</summary>
-    public static IReadOnlyList<string> All() =>
-        [.. AppDomain.CurrentDomain.GetAssemblies()
-            .Where(assembly => assembly.GetName().Name?.StartsWith("PrismRag.", StringComparison.Ordinal) == true && !assembly.GetName().Name!.EndsWith(".Tests", StringComparison.Ordinal))
+    /// <summary>The stable error codes of the application that runs: <see cref="Of"/> its entry assembly.</summary>
+    public static IReadOnlyList<string> All() => Of(Assembly.GetEntryAssembly() ?? typeof(ErrorCodeCatalog).Assembly);
+
+    /// <summary>
+    /// Every stable error code of a host: the string constants of the public classes named <c>…Codes</c> in the host's
+    /// product assemblies, which are the host, the product assemblies it references, directly or not, and the plugins
+    /// compiled into it (<see cref="Plugins.PluginCatalog.HostMetadataKey"/>), with theirs. The list does not depend on which
+    /// assemblies happen to be loaded when it is read (D-R1-31): the assemblies are found from the host and loaded.
+    /// </summary>
+    public static IReadOnlyList<string> Of(Assembly host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        var found = new Dictionary<string, Assembly>(StringComparer.Ordinal);
+        var pending = new Queue<Assembly>([host]);
+        while (pending.TryDequeue(out var assembly))
+        {
+            if (!found.TryAdd(assembly.GetName().Name ?? string.Empty, assembly))
+            {
+                continue;
+            }
+
+            var named = assembly.GetReferencedAssemblies().Concat(assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Where(metadata => metadata.Key == Plugins.PluginCatalog.HostMetadataKey && !string.IsNullOrWhiteSpace(metadata.Value))
+                .Select(metadata => new AssemblyName(metadata.Value!)));
+            foreach (var name in named.Where(name => IsProduct(name.Name) && !found.ContainsKey(name.Name!)))
+            {
+                if (TryLoad(name) is { } referenced)
+                {
+                    pending.Enqueue(referenced);
+                }
+            }
+        }
+
+        return [.. found.Values
+            .Where(assembly => IsProduct(assembly.GetName().Name) && !assembly.GetName().Name!.EndsWith(".Tests", StringComparison.Ordinal))
             .SelectMany(Loadable)
             .Where(type => type.IsAbstract && type.IsSealed && type.IsPublic && type.Name.EndsWith("Codes", StringComparison.Ordinal))
             .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(field => field.IsLiteral && field.FieldType == typeof(string)))
@@ -335,6 +366,22 @@ public static class ErrorCodeCatalog
             .Where(code => code.Contains('.', StringComparison.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)];
+    }
+
+    private static bool IsProduct(string? name) => name?.StartsWith("PrismRag.", StringComparison.Ordinal) == true;
+
+    // An assembly the host names but the application does not ship cannot hold a code it answers with.
+    private static Assembly? TryLoad(AssemblyName name)
+    {
+        try
+        {
+            return Assembly.Load(name);
+        }
+        catch (Exception exception) when (exception is IOException or BadImageFormatException)
+        {
+            return null;
+        }
+    }
 
     private static IEnumerable<Type> Loadable(Assembly assembly)
     {
@@ -348,6 +395,7 @@ public static class ErrorCodeCatalog
         }
     }
 }
+
 /// <summary>Registers and uses the API conventions.</summary>
 public static class ApiConventionExtensions
 {

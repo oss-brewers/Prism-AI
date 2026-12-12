@@ -60,7 +60,7 @@
 | `PhraseBuilderTests` | Unit | adjacent pairs produced · quoted exact phrase · single term yields none |
 | `LexicalQueryBuilderTests` | Unit | field boosts as specified (snapshot) · cap at 32 highest-weighted terms · minimum-should-match 30 % · synonyms at 0.2 and grouped at 0.7 · empty query yields no lexical leg |
 | `QueryAnalyzerGoldenTests` | Unit | 20 fixture queries in four languages → analysed query snapshots |
-| `QueryAnalyzerProperties` (CsCheck) | Unit | never throws on arbitrary Unicode input · term count ≤ 32 · weights non-negative |
+| `QueryAnalyzerProperties` (CsCheck) | Unit | never throws on arbitrary Unicode input · term count ≤ 32 · weights non-negative · a quote that ends in a space at the end of the query keeps its span within the text · the seeds that found it (D-R1-30) as cases of their own |
 
 **Coverage:** core thresholds; mutation target ≥ 80 % · **Verify:** `test-unit`, `mutation -Project PrismRag.Retrieval`
 

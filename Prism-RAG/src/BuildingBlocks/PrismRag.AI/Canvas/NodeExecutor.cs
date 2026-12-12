@@ -111,6 +111,11 @@ public sealed record NodeUsage(long InputTokens, long OutputTokens)
 /// settings under <see cref="Section"/>.
 /// </summary>
 /// <param name="MaximumSteps">The most nodes one run may execute.</param>
+/// <remarks>
+/// The step limit counts every node the run starts, across its checkpoints and resumes (<see cref="RunStepCounter"/>), so a
+/// node reached by several paths counts once for each start; a node that waited for a reply and takes it up again does not
+/// start again.
+/// </remarks>
 public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
 {
     /// <summary>The configuration section.</summary>
@@ -122,7 +127,7 @@ public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
     /// <summary>The depth of child runs unless the deployment sets another.</summary>
     public const int DefaultMaximumDepth = 3;
 
-    /// <summary>The code a run fails with when it would take more steps than its limit.</summary>
+    /// <summary>The code a run fails with when it would start more nodes than its step limit.</summary>
     public const string StepLimitCode = "run.step_limit";
 
     /// <summary>The code a run fails with when one execution segment runs longer than the host allows.</summary>
@@ -324,8 +329,8 @@ public sealed class NodeExecution
 }
 
 /// <summary>
-/// The base of every node executor (design document 04, section 5.2). For each activation it checks the run's step and
-/// token limits; emits <see cref="NodeStartedEvent"/>; resolves the node's configuration from the variable store; runs
+/// The base of every node executor (design document 04, section 5.2). For each activation it counts the start against the
+/// run's step limit (<see cref="RunStepCounter"/>) and checks its token limit; emits <see cref="NodeStartedEvent"/>; resolves the node's configuration from the variable store; runs
 /// the node's work under its error policy (retries with a delay, then fail, default outputs or the error port); writes the
 /// outputs to the <c>nodes</c> scope; emits <see cref="NodeCompletedEvent"/> or <see cref="NodeFailedEvent"/> with the
 /// duration; and activates the next nodes on the port chosen. A node may ask for a reply through its request port: the
@@ -343,6 +348,9 @@ public abstract class NodeExecutor : Executor<NodeActivation>
     /// <summary>The key of the run's model token usage in <see cref="RunScope"/>.</summary>
     public const string UsageKey = "usage";
 
+    /// <summary>The state scope of the run's node starts, which the step limit counts: each executor's under its id.</summary>
+    public const string StepsScope = "steps";
+
     private readonly TimeProvider _timeProvider;
     private readonly JsonElement? _config;
     private readonly ErrorPolicy _policy;
@@ -351,13 +359,18 @@ public abstract class NodeExecutor : Executor<NodeActivation>
     private readonly CanvasNodePlacement? _placement;
     private readonly TemplateRenderer _renderer;
     private readonly IReadOnlySet<string> _ports;
+    private readonly RunStepCounter _steps;
+
+    // The starts this executor made in the superstep under way, which its own key in the state already holds.
+    private int _startedInSuperstep;
 
     /// <summary>Creates the executor of a node that reads no configuration through the base, such as a pipeline stage.</summary>
     /// <param name="executorId">The executor's id, <c>&lt;type&gt;:&lt;nodeId&gt;</c>.</param>
     /// <param name="nodeId">The node it runs.</param>
     /// <param name="limits">The run's limits.</param>
     /// <param name="timeProvider">The clock durations are measured by.</param>
-    protected NodeExecutor(string executorId, string nodeId, RunLimits? limits = null, TimeProvider? timeProvider = null)
+    /// <param name="steps">The counter of the workflow's node starts, which the compiler gives its nodes; without it, the executor counts only its own.</param>
+    protected NodeExecutor(string executorId, string nodeId, RunLimits? limits = null, TimeProvider? timeProvider = null, RunStepCounter? steps = null)
         : base(executorId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
@@ -367,13 +380,16 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         _policy = ErrorPolicy.None;
         _renderer = new TemplateRenderer();
         _ports = new HashSet<string>(StringComparer.Ordinal);
+        _steps = steps ?? new RunStepCounter();
+        _steps.Register(executorId);
     }
 
     /// <summary>
     /// Creates the executor of a node from its definition: its configuration is resolved before each attempt and its
     /// error policy applies. The services give the clock, the run's limits, the blob store, the effect ledger, and what
     /// the compiler hands the node: the run (<see cref="RunActivationContext"/>), the node's place
-    /// (<see cref="CanvasNodePlacement"/>) and its request ports (<see cref="NodeRequestPorts"/>).
+    /// (<see cref="CanvasNodePlacement"/>), its request ports (<see cref="NodeRequestPorts"/>) and the counter of the
+    /// workflow's node starts (<see cref="RunStepCounter"/>).
     /// </summary>
     /// <exception cref="FormatException">The node's error policy is malformed.</exception>
     protected NodeExecutor(string executorId, NodeDefinition node, IServiceProvider services)
@@ -392,6 +408,8 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         _renderer = services.GetService<TemplateRenderer>() ?? new TemplateRenderer();
         _ports = services.GetService<NodeRequestPorts>()?.Kinds ?? new HashSet<string>(StringComparer.Ordinal);
         Ledger = services.GetService<IRunEffectLedger>();
+        _steps = services.GetService<RunStepCounter>() ?? new RunStepCounter();
+        _steps.Register(executorId);
     }
 
     /// <summary>The node it runs.</summary>
@@ -439,9 +457,9 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         ArgumentNullException.ThrowIfNull(context);
         var started = _timeProvider.GetTimestamp();
         var step = message.Step + 1;
-        if (step > Limits.MaximumSteps)
+        if (!await CountStartAsync(context, cancellationToken).ConfigureAwait(false))
         {
-            await FailAsync(context, new RunLimitExceededException(RunLimits.StepLimitCode, $"The run took more than {Limits.MaximumSteps} steps."), cancellationToken).ConfigureAwait(false);
+            await FailAsync(context, new RunLimitExceededException(RunLimits.StepLimitCode, $"The run started its {Limits.MaximumSteps} nodes, its step limit, before the node '{NodeId}'."), cancellationToken).ConfigureAwait(false);
         }
 
         if (Limits.MaximumTokens is { } most && await UsageAsync(context, cancellationToken).ConfigureAwait(false) >= most)
@@ -466,6 +484,21 @@ public abstract class NodeExecutor : Executor<NodeActivation>
 
     /// <summary>The output types the node yields; none unless it is one the workflow takes its output from.</summary>
     protected virtual IEnumerable<Type> YieldedTypes => [];
+
+    /// <inheritdoc />
+    protected override ValueTask OnMessageDeliveryStartingAsync(IWorkflowContext context, CancellationToken cancellationToken = default)
+    {
+        _startedInSuperstep = 0;
+        return base.OnMessageDeliveryStartingAsync(context, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    protected override ValueTask OnCheckpointRestoredAsync(IWorkflowContext context, CancellationToken cancellationToken = default)
+    {
+        _startedInSuperstep = 0;
+        _steps.Reset();
+        return base.OnCheckpointRestoredAsync(context, cancellationToken);
+    }
 
     /// <inheritdoc />
     protected override ProtocolBuilder ConfigureProtocol(ProtocolBuilder protocolBuilder) =>
@@ -575,6 +608,30 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         Runs.RunMetrics.NodeEnded(Runs.RunMetrics.NodeTypeOf(Id), outcome.Error is null ? "completed" : "handled", duration);
         await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, duration, outcome.Result.Usage, inputSummary, outputSummary), cancellationToken).ConfigureAwait(false);
         await context.SendMessageAsync(new NodeActivation(NodeId, outcome.Result.Port, message.Step + 1), targetId: null, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Counts a start against the step limit: false when the run started as many nodes as its limit. The state holds each
+    // executor's starts as the superstep began, but this executor's own key also holds the starts it made in this one.
+    private async ValueTask<bool> CountStartAsync(IWorkflowContext context, CancellationToken cancellationToken)
+    {
+        var committed = 0;
+        var own = 0;
+        foreach (var executor in _steps.Executors)
+        {
+            var stored = await context.ReadStateAsync<JsonElement>(executor, StepsScope, cancellationToken).ConfigureAwait(false);
+            var starts = stored.ValueKind == JsonValueKind.Number ? stored.GetInt32() : 0;
+            committed += starts;
+            own = string.Equals(executor, Id, StringComparison.Ordinal) ? starts : own;
+        }
+
+        if (_steps.TryStart(committed - _startedInSuperstep, Limits.MaximumSteps) is null)
+        {
+            return false;
+        }
+
+        _startedInSuperstep++;
+        await context.QueueStateUpdateAsync(Id, JsonSerializer.SerializeToElement(own + 1), StepsScope, cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     // The model tokens the run's nodes used so far.

@@ -50,7 +50,7 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
         };
         UseProblemForErrorResponses(document);
         document.Extensions ??= new Dictionary<string, IOpenApiExtension>();
-        document.Extensions["x-error-codes"] = new JsonNodeExtension(new System.Text.Json.Nodes.JsonArray([.. ErrorCodeCatalog.All().Select(code => (System.Text.Json.Nodes.JsonNode?)code)]));
+        document.Extensions["x-error-codes"] = new JsonNodeExtension(new System.Text.Json.Nodes.JsonArray([.. ErrorCodeCatalog.Of(typeof(PrismRagOpenApiTransformer).Assembly).Select(code => (System.Text.Json.Nodes.JsonNode?)code)]));
         UseOneLineEnding(document);
         return Task.CompletedTask;
     }

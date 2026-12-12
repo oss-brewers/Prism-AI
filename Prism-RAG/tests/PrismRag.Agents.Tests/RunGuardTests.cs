@@ -6,8 +6,10 @@ using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
+using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Conversations;
+using PrismRag.AI.Runs;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
@@ -97,6 +99,43 @@ public sealed class RunGuardTests(AgentsHost fixture) : IClassFixture<AgentsHost
         });
     }
 
+    // D-R1-27: the consumer of agents.run_completed records a run in a transaction and then saves its inbox record on the
+    // same context. When another replica recorded the run between its check and its insert, the failed insert stayed in
+    // the change tracker, and the inbox's save repeated it and failed on ix_session_messages_run_id_role.
+    [Fact]
+    public async Task A_run_another_replica_records_meanwhile__is_not_written_again_by_a_later_save_of_the_same_context()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var agent = await AgentsHost.PublishedAgentAsync(owner, RunCanvases.Saying("answer"));
+        var session = Guid.Parse((await AgentsHost.StreamAsync(owner, HttpMethod.Post, $"api/v1/agents/{agent}/runs", new { query = "q" })).Session!);
+        var run = RunId.New();
+
+        await InScopeAsync(fixture.OwnerUser, async services =>
+        {
+            var context = services.GetRequiredService<AgentsDbContext>();
+            var queries = new RacedRunQueries(run, session, async () =>
+            {
+                await using var replica = fixture.Host.App.Services.CreateAsyncScope();
+                var other = replica.ServiceProvider.GetRequiredService<AgentsDbContext>();
+                var found = await other.Sessions.SingleAsync(candidate => candidate.Id == session, Cancellation);
+                other.Messages.Add(found.Message(IdFactory.System.NewGuid(), SessionMessage.Assistant, "recorded first", run, [], TimeProvider.System.GetUtcNow()));
+                await other.SaveChangesAsync(Cancellation);
+            });
+            var runs = new AgentRuns(
+                context, services.GetRequiredService<IWorkspaceContext>(), services.GetRequiredService<IPermissionService>(), services.GetRequiredService<IWorkflowRunService>(),
+                queries, services.GetRequiredService<DebugCanvases>(), services.GetRequiredService<IOptions<AgentsOptions>>(), TimeProvider.System);
+
+            await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
+            await runs.RecordAsync(run, Cancellation);
+            var later = async () => await context.SaveChangesAsync(Cancellation);
+            await later.Should().NotThrowAsync("the failed insert left the change tracker");
+            await transaction.CommitAsync(Cancellation);
+
+            queries.Raced.Should().BeTrue();
+            (await context.Messages.Where(message => message.RunId == run).Select(message => message.Content).ToListAsync(Cancellation)).Should().Equal("recorded first");
+        });
+    }
+
     [Fact]
     public async Task An_attachment_larger_than_the_largest_is_refused__and_its_file_is_not_kept()
     {
@@ -177,4 +216,33 @@ public sealed class RunGuardTests(AgentsHost fixture) : IClassFixture<AgentsHost
             await Task.Delay(100, Cancellation);
         }
     }
+}
+
+/// <summary>
+/// A finished run of a session as the run service would read it, whose transcript is read after another replica, played
+/// by <paramref name="raced"/>, recorded it.
+/// </summary>
+internal sealed class RacedRunQueries(RunId run, Guid session, Func<Task> raced) : IRunQueries
+{
+    public bool Raced { get; private set; }
+
+    public Task<RunSummary?> GetAsync(RunId requested, CancellationToken cancellationToken) =>
+        Task.FromResult<RunSummary?>(new RunSummary(run, PrismRag.Abstractions.Agents.RunKind.Agent, "agent", "hash", session, RunStatus.Succeeded, null, JsonSerializer.SerializeToElement(new { }), null, null, null, 1, TimeProvider.System.GetUtcNow(), null, TimeProvider.System.GetUtcNow()));
+
+    public async Task<RunTranscript> TranscriptAsync(RunId requested, CancellationToken cancellationToken)
+    {
+        await raced();
+        Raced = true;
+        return new RunTranscript("recorded second", new Dictionary<string, JsonElement>());
+    }
+
+    public Task<IReadOnlyList<RunSummary>> ListAsync(RunFilter filter, int offset, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<RunTraceEntry>> TraceAsync(RunId requested, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<RunId>> DeleteFinishedAsync(PrismRag.Abstractions.Agents.RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<RunId>> DeleteFinishedOfWorkspaceAsync(PrismRag.Abstractions.Agents.RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<int> CountActiveAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 }

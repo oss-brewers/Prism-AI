@@ -133,8 +133,9 @@ public sealed class ContainerCompilation
 /// that can only finish on its default port, because all its edges leave from it, its type declares no other port and its
 /// error policy does not branch, gets plain edges. A container node is compiled by the <see cref="IContainerNodeCompiler"/>
 /// of its type. The compiler depends on no module: what a node does comes from its factory. Each node's executor is given
-/// the run (<see cref="RunActivationContext"/>) and its place in the canvas (<see cref="CanvasNodePlacement"/>) through
-/// its services.
+/// the run (<see cref="RunActivationContext"/>), its place in the canvas (<see cref="CanvasNodePlacement"/>) and the
+/// counter of the workflow's node starts (<see cref="RunStepCounter"/>), one for each workflow compiled, through its
+/// services.
 /// </summary>
 /// <param name="catalog">The node types there are.</param>
 public sealed class CanvasCompiler(NodeCatalog catalog)
@@ -220,8 +221,12 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         return new CompiledWorkflow(Runs.RunMetrics.Instrument(builder).Build(), CanvasSerializer.DefinitionHash(document), compilation.NodeMap.ToFrozenDictionary(StringComparer.Ordinal));
     }
 
-    // Where the nodes of a graph stand: the innermost loop and iteration whose bodies hold them.
-    private sealed record Placement(string? Loop, string? Item);
+    // Where the nodes of a graph stand: the innermost loop and iteration whose bodies hold them, and the counter of the
+    // node starts of the workflow they are part of, one for each workflow compiled (a body compiled on its own has its own).
+    private sealed record Placement(string? Loop, string? Item)
+    {
+        public RunStepCounter Steps { get; init; } = new();
+    }
 
     private sealed record WiredGraph(IReadOnlyDictionary<string, ExecutorBinding> Entries, IReadOnlyDictionary<string, ExecutorBinding> Exits);
 
@@ -237,7 +242,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             foreach (var node in graph.Nodes)
             {
                 var executorId = ExecutorId(node);
-                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(catalog.Find(node.Type, document.Kind)!.Descriptor)));
+                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(catalog.Find(node.Type, document.Kind)!.Descriptor)), placement.Steps);
                 var binding = catalog.Find(node.Type, document.Kind)!.CreateExecutor(context.FindNode(node.Id)!, new BuildContext(workspace, executorId, context, nodeServices));
                 if (binding.Id != executorId)
                 {
@@ -279,14 +284,14 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
                     VariableScopes.Item => placement with { Item = node.Id },
                     _ => placement,
                 };
-                var containerServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(factory.Descriptor)));
+                var containerServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(factory.Descriptor)), placement.Steps);
                 var container = catalog.FindContainer(node.Type)!.Compile(new ContainerCompilation(
                     node,
                     builder,
                     bindings[node.Id],
                     containerServices,
                     () => BindBody(builder, node.Body!, inner),
-                    () => CompileBody(node, inner)));
+                    () => CompileBody(node, inner with { Steps = new RunStepCounter() })));
                 entries[node.Id] = container.Entry;
                 exits[node.Id] = container.Exit;
             }
@@ -351,7 +356,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             var builder = new WorkflowBuilder(input);
             var wired = Wire(builder, body, bindings, inner, entries => builder.AddEdge(input, entries[CanvasValidator.Entries(body)[0]]));
             var placement = new CanvasNodePlacement(document, container.Id, inner.Loop, inner.Item);
-            ExecutorBinding output = new ItemOutputExecutor(container, new NodeServices(services, run, placement, new NodeRequestPorts(new HashSet<string>(StringComparer.Ordinal))));
+            ExecutorBinding output = new ItemOutputExecutor(container, new NodeServices(services, run, placement, new NodeRequestPorts(new HashSet<string>(StringComparer.Ordinal)), inner.Steps));
             builder.BindExecutor(output);
             foreach (var last in body.Nodes.Where(node => body.Edges.All(edge => edge.From != node.Id)))
             {
@@ -418,8 +423,9 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         return kinds;
     }
 
-    // The services a node's executor sees: the container's, with the run, the node's place and its request ports, which are the compiler's.
-    private sealed class NodeServices(IServiceProvider inner, RunActivationContext? run, CanvasNodePlacement placement, NodeRequestPorts ports) : IServiceProvider
+    // The services a node's executor sees: the container's, with the run, the node's place, its request ports and the
+    // counter of the workflow's node starts, which are the compiler's.
+    private sealed class NodeServices(IServiceProvider inner, RunActivationContext? run, CanvasNodePlacement placement, NodeRequestPorts ports, RunStepCounter steps) : IServiceProvider
     {
         public object? GetService(Type serviceType)
         {
@@ -431,6 +437,11 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             if (serviceType == typeof(NodeRequestPorts))
             {
                 return ports;
+            }
+
+            if (serviceType == typeof(RunStepCounter))
+            {
+                return steps;
             }
 
             return serviceType == typeof(CanvasNodePlacement) ? placement : inner.GetService(serviceType);

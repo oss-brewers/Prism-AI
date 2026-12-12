@@ -54809,6 +54809,7 @@
   "x-error-codes": [
     "account.deletion_unconfirmed",
     "account.owns_workspaces",
+    "agent.declarative_invalid",
     "api_key.not_found",
     "auth.antiforgery_failed",
     "auth.bootstrap_code_invalid",

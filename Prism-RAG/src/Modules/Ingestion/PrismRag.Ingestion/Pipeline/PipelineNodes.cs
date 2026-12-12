@@ -68,7 +68,7 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
         return new BeginExecutor(context.ExecutorId, node.Id, context.Services);
     }
 
-    private sealed class BeginExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>())
+    private sealed class BeginExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
@@ -131,7 +131,7 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
         return new ParserExecutor(context.ExecutorId, node, context.Services);
     }
 
-    private sealed class ParserExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    private sealed class ParserExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
@@ -307,7 +307,7 @@ internal class ChunkerNodeFactory : PipelineNodeFactory
         }
     }
 
-    private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services, string defaultChunker) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services, string defaultChunker) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
@@ -411,7 +411,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
         return new IndexerSettings(weight, fields);
     }
 
-    private sealed class IndexerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    private sealed class IndexerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {

@@ -151,32 +151,52 @@ public sealed class CompilerProperties
             Gen.Int[0, 1000].Array[count],
             (parents, ports, extra) => (count, parents, ports, extra)));
 
-    // A node runs once for each activation that reaches it, and an activation's step is one more than its sender's, so a
-    // node reached by several paths runs once per path and the step limit bounds the length of a path, not the number of
-    // nodes a run executes. The property therefore expects one start per path of the graph, every step within the limit,
-    // and no failure; a graph is kept to 2,000 paths so that a run stays short. Seed cIovQH0D9eE9 is a 40-node graph with 588 paths, which an earlier version of this property, that
-    // bounded the starts by the step limit, failed on (D-R1-05): it is kept as a case of its own.
+    // The step limits a run of a random graph is given: some below the paths of most graphs, some above.
+    private static readonly Gen<int> _limits = Gen.Int[1, 600];
+
+    // A node runs once for each activation that reaches it, so a node reached by several paths runs once per path. The step
+    // limit counts every node the run starts (D-R1-29): a run of a graph whose paths are within the limit starts each node
+    // once per path, with no failure, and a run of a graph with more paths starts exactly as many nodes as its limit and
+    // fails with run.step_limit. Seed cIovQH0D9eE9 is a 40-node graph with 588 paths, which started 588 nodes under the
+    // default limit of 500 while the limit bounded only the length of a path (D-R1-05, D-R1-29): it is a case of its own.
     [Fact]
-    public void Random_valid_graphs__compile__and_run_each_node_once_per_path_within_the_step_limit() =>
-        _graphs.Where(graph => Paths(graph).Sum() <= 2_000).Sample(RunsOncePerPath, iter: 60);
+    public void Random_valid_graphs__run_each_node_once_per_path__but_never_start_more_nodes_than_the_step_limit() =>
+        _graphs.Select(_limits).Sample(pair => RunsWithinTheLimit(pair.Item1, pair.Item2), iter: 150);
 
     [Fact]
-    public void Graph_of_seed_cIovQH0D9eE9__runs_its_588_paths__without_a_failure() =>
-        _graphs.Sample(graph => graph.Nodes == 40 && Paths(graph).Sum() == 588 && RunsOncePerPath(graph), iter: 1, seed: "cIovQH0D9eE9");
+    public void Random_valid_graphs__under_the_default_step_limit__never_start_more_than_500_nodes() =>
+        _graphs.Sample(graph => RunsWithinTheLimit(graph, RunLimits.DefaultMaximumSteps), iter: 60);
 
-    private static bool RunsOncePerPath((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph)
+    [Fact]
+    public void Graph_of_seed_cIovQH0D9eE9__stops_at_the_default_step_limit__not_at_its_588_paths() =>
+        _graphs.Sample(graph => graph.Nodes == 40 && Paths(graph).Sum() == 588 && RunsWithinTheLimit(graph, RunLimits.DefaultMaximumSteps) && Started(graph, RunLimits.DefaultMaximumSteps) == 500, iter: 1, seed: "cIovQH0D9eE9");
+
+    [Fact]
+    public void Graph_of_seed_cIovQH0D9eE9__runs_its_588_paths__under_a_limit_above_them() =>
+        _graphs.Sample(graph => RunsWithinTheLimit(graph, 588) && Started(graph, 588) == 588, iter: 1, seed: "cIovQH0D9eE9");
+
+    private static bool RunsWithinTheLimit((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph, int limit)
     {
-        var log = new StubLog();
-        var document = Build(graph);
-        var compiled = new CanvasCompiler(Stubs.Catalog(log)).Compile(document, WorkspaceId.New(), new EmptyServices());
-        var events = Stubs.RunAsync(compiled).GetAwaiter().GetResult();
+        var events = Run(graph, limit);
         var started = events.OfType<NodeStartedEvent>().ToList();
+        var failed = events.OfType<NodeFailedEvent>().ToList();
         var paths = Paths(graph);
+        var total = paths.Sum();
         var runs = started.GroupBy(node => node.NodeId).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        return !events.OfType<NodeFailedEvent>().Any()
-            && started.Count > 0 && started[0].NodeId == "begin"
-            && started.All(node => node.Step <= RunLimits.DefaultMaximumSteps && node.Step <= graph.Nodes + 1)
-            && Enumerable.Range(0, graph.Nodes + 1).All(index => runs.GetValueOrDefault(index == 0 ? "begin" : $"n{index}") == paths[index]);
+        var shape = started.Count > 0 && started[0].NodeId == "begin"
+            && started.All(node => node.Step <= graph.Nodes + 1)
+            && Enumerable.Range(0, graph.Nodes + 1).All(index => runs.GetValueOrDefault(index == 0 ? "begin" : $"n{index}") <= paths[index]);
+        return shape && (total <= limit
+            ? failed.Count == 0 && Enumerable.Range(0, graph.Nodes + 1).All(index => runs.GetValueOrDefault(index == 0 ? "begin" : $"n{index}") == paths[index])
+            : started.Count == limit && failed.Count > 0 && failed.All(failure => failure.Code == RunLimits.StepLimitCode));
+    }
+
+    private static int Started((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph, int limit) => Run(graph, limit).OfType<NodeStartedEvent>().Count();
+
+    private static List<WorkflowEvent> Run((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph, int limit)
+    {
+        var compiled = new CanvasCompiler(Stubs.Catalog(new StubLog(), limits: new RunLimits(limit))).Compile(Build(graph), WorkspaceId.New(), new EmptyServices());
+        return Stubs.RunAsync(compiled).GetAwaiter().GetResult();
     }
 
     // The paths from Begin to each node, Begin's own included: an edge is followed when its source continues on its port

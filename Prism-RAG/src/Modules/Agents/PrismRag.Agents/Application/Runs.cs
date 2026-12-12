@@ -355,20 +355,22 @@ internal sealed class AgentRuns(
 
     /// <summary>
     /// Writes what a run that ended left in its session: its answer as the session's next message, and the conversation
-    /// variables it set. A run already recorded, or one without a session, changes nothing.
+    /// variables it set. A run already recorded, or one without a session, changes nothing; nor does one another replica
+    /// records at the same moment, whose changes the context forgets so that a later save of it does not repeat them.
     /// </summary>
     public async Task RecordAsync(RunId run, CancellationToken cancellationToken)
     {
         if (await queries.GetAsync(run, cancellationToken).ConfigureAwait(false) is not { IsFinished: true, Session: { } sessionId }
             || await context.Sessions.FirstOrDefaultAsync(session => session.Id == sessionId, cancellationToken).ConfigureAwait(false) is not { } session
-            || await context.Messages.AnyAsync(message => message.RunId == run && message.Role == SessionMessage.Assistant, cancellationToken).ConfigureAwait(false))
+            || await RecordedAsync(run, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
         var transcript = await queries.TranscriptAsync(run, cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow();
-        context.Messages.Add(session.Message(_ids.NewGuid(), SessionMessage.Assistant, transcript.Content, run, [], now));
+        var message = session.Message(_ids.NewGuid(), SessionMessage.Assistant, transcript.Content, run, [], now);
+        context.Messages.Add(message);
         session.Remember(transcript.Variables, now);
         try
         {
@@ -376,9 +378,22 @@ internal sealed class AgentRuns(
         }
         catch (DbUpdateException)
         {
+            // The failed insert and the session's changes leave the change tracker: left there, the next save of this
+            // context, such as the inbox's of the consumer that called it, would repeat them and fail (D-R1-27).
+            context.Entry(message).State = EntityState.Detached;
+            await context.Entry(session).ReloadAsync(cancellationToken).ConfigureAwait(false);
+            if (!await RecordedAsync(run, cancellationToken).ConfigureAwait(false))
+            {
+                throw;
+            }
+
             // Another replica recorded the run first.
         }
     }
+
+    // Whether the run's answer is in its session already.
+    private Task<bool> RecordedAsync(RunId run, CancellationToken cancellationToken) =>
+        context.Messages.AnyAsync(message => message.RunId == run && message.Role == SessionMessage.Assistant, cancellationToken);
 
     public static RunEventDto EventDto(RunEvent runEvent) => new(runEvent.Run, runEvent.Sequence, runEvent.At, runEvent.Type, runEvent.NodeId, runEvent.Data);
 

@@ -158,7 +158,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-022, 024, 025, 028, 052 | 8.10 | `ExecuteSqlNodeTests`, `SqlQueryCheckTests`, `SqlToolConformance`, `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `ScheduleTimeTests`, `ScheduleRunnerTests` |
 | FR-AGT-029 | 7.8 | `MemoryNodesConformance`, `MemoryNodeTests` |
 | FR-AGT-040…042, 046, 049, 050, 054 | 6.4 (6.2: run events), 6.16 | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `RespondTests`, `TraceTests`, `AttachmentTests`, `RunObserveTests`; the web client's `RunPanelTests`, `TracePanelTests`, `TriggersPageTests`; `JourneyJ3Tests` |
-| FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `RunLimitCompletionTests`, `ChildRunCoordinatorTests`, `RunAdmissionTests`, `CheckpointEnvelopeTests`, `SuspendedRunScaleTests`, `DurableRunChaosTests` |
+| FR-AGT-043, 044, 048 | 6.2; 6.1 (the step limit) | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `RunLimitCompletionTests`, `StepLimitTests`, `CompilerProperties`, `ChildRunCoordinatorTests`, `RunAdmissionTests`, `CheckpointEnvelopeTests`, `SuspendedRunScaleTests`, `DurableRunChaosTests` |
 | FR-AGT-045 | 6.8, 6.2 | `ApprovalToolWrapperTests` |
 | FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests`, `NodeErrorPolicyTests`, `CanvasCompilerRoutingTests` |
 | FR-AGT-051, 053 | 6.11, 6.16 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `WebhookRotationTests`, `WebhookAbuseTests`, `PublicAgentEndpointsTests`; `EmbedDialogTests`, `PublicPagesTests` |

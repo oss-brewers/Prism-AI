@@ -258,8 +258,12 @@ public sealed class OpenApiDocumentTests
         document.GetProperty("info").GetProperty("title").GetString().Should().Be("Prism-RAG API");
         components.GetProperty("securitySchemes").EnumerateObject().Select(scheme => scheme.Name).Should().Contain(["session", "apiKey"]);
         components.GetProperty("schemas").GetProperty("Problem").GetProperty("properties").EnumerateObject().Select(property => property.Name).Should().Contain(["code", "traceId", "errors"]);
-        document.GetProperty("x-error-codes").EnumerateArray().Select(code => code.GetString()).Should().Equal(ErrorCodeCatalog.All());
-        ErrorCodeCatalog.All().Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Platform.Contracts.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
+        var codes = ErrorCodeCatalog.Of(typeof(ApiHost).Assembly);
+        document.GetProperty("x-error-codes").EnumerateArray().Select(code => code.GetString()).Should().Equal(codes);
+        codes.Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Platform.Contracts.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
+
+        // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31).
+        codes.Should().Contain("agent.declarative_invalid");
     }
 
     [Fact]

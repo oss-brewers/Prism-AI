@@ -53,7 +53,10 @@ internal static class QueryNormalizer
             end--;
         }
 
-        return new NormalizedQuery(folded[..end].TrimEnd(), cased[..end].TrimEnd(), quoted);
+        // The text loses the spaces at its end, which may be the end of a quote ("a b "): the spans keep within it.
+        var text = folded[..end].TrimEnd();
+        quoted = [.. quoted.Select(span => span with { Length = Math.Min(span.Length, text.Length - span.Start) }).Where(span => span.Length > 0)];
+        return new NormalizedQuery(text, cased[..text.Length], quoted);
     }
 
     /// <summary>The primary subtag of a language tag, in lower case: <c>pt</c> of <c>pt-BR</c>; null for none.</summary>

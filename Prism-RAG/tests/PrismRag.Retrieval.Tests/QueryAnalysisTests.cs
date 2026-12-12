@@ -420,22 +420,49 @@ public sealed class QueryAnalyzerGoldenTests
 [Trait("Category", "Unit")]
 public sealed class QueryAnalyzerProperties
 {
+    private static readonly QueryAnalyzer _analyzer = Analysis.Analyzer();
+
+    private static readonly Gen<string> _characters = Gen.Char.Array[0, 80].Select(characters => new string(characters));
+
     [Fact]
     public void Any_text__analyses_without_failing__into_at_most_32_terms_with_weights_that_are_not_negative()
     {
-        var analyzer = Analysis.Analyzer();
-        Gen.String.Sample(text =>
-        {
-            var analyzed = analyzer.AnalyzeAsync(new QueryAnalysisRequest(text, "en"), CancellationToken.None).GetAwaiter().GetResult();
-            analyzed.Terms.Count.Should().BeLessThanOrEqualTo(32);
-            analyzed.Terms.Should().OnlyContain(term => term.Weight >= 0);
-            analyzed.Synonyms.Should().OnlyContain(synonym => synonym.Weight >= 0);
-        }, iter: 300);
+        Gen.String.Sample(text => AnalysesWell(text, "en"), iter: 300);
+        _characters.Sample(text => AnalysesWell(text, null), iter: 300);
+    }
 
-        Gen.Char.Array[0, 80].Select(characters => new string(characters)).Sample(text =>
-        {
-            var analyzed = analyzer.AnalyzeAsync(new QueryAnalysisRequest(text, null), CancellationToken.None).GetAwaiter().GetResult();
-            analyzed.Terms.Count.Should().BeLessThanOrEqualTo(32);
-        }, iter: 300);
+    // D-R1-30: a quote that ended in a space at the end of the query ("a b ") kept a span past the text, from which the
+    // spaces at its end had been trimmed, and the analyser read past it. The property met such a text about once in a few
+    // hundred runs; these seeds, from 300,000 iterations of each generator, give one each.
+    [Theory]
+    [InlineData("2LTclgq4YDr4")]
+    [InlineData("aRgDo5vtOYye")]
+    public void Text_of_seed__analyses_without_failing(string seed) => Gen.String.Sample(text => AnalysesWell(text, "en"), iter: 1, seed: seed);
+
+    [Theory]
+    [InlineData("2sMKGY3HEgWa")]
+    [InlineData("5KPFQvId10v5")]
+    public void Characters_of_seed__analyse_without_failing(string seed) => _characters.Sample(text => AnalysesWell(text, null), iter: 1, seed: seed);
+
+    [Theory]
+    [InlineData("x \"y \"", "x y")]
+    [InlineData("\"a b \"", "a b")]
+    [InlineData("find \"exact words  \"?", "find exact words")]
+    public void A_quote_that_ends_in_a_space_at_the_end_of_the_query__keeps_its_span_within_the_text(string query, string text)
+    {
+        var normalized = QueryNormalizer.Normalize(query, "en");
+
+        normalized.Text.Should().Be(text);
+        normalized.Cased.Length.Should().Be(text.Length);
+        normalized.Quoted.Should().NotBeEmpty().And.OnlyContain(span => span.Start >= 0 && span.Length > 0 && span.Start + span.Length <= text.Length);
+        AnalysesWell(query, "en");
+    }
+
+    private static void AnalysesWell(string text, string? language)
+    {
+        var analyzed = _analyzer.AnalyzeAsync(new QueryAnalysisRequest(text, language), CancellationToken.None).GetAwaiter().GetResult();
+        analyzed.Terms.Count.Should().BeLessThanOrEqualTo(32);
+        analyzed.Terms.Should().OnlyContain(term => term.Weight >= 0);
+        analyzed.Synonyms.Should().OnlyContain(synonym => synonym.Weight >= 0);
     }
 }

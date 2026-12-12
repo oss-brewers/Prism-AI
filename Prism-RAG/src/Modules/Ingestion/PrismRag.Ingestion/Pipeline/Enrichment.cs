@@ -251,7 +251,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
             ? Math.Clamp(number, minimum, maximum)
             : fallback;
 
-    private sealed class TransformerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    private sealed class TransformerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {

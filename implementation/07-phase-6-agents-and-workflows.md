@@ -54,6 +54,7 @@
 | `ConditionEvaluator` | Operators of FR-AGT-015 over typed values with AND/OR groups, read from JSON as `ConditionNode` (`condition` or `group`) |
 | `ErrorPolicy`, `ErrorPolicyExecutor` | `onError` in the node's configuration; retry count and delay; then fail, default output, or `error` port |
 | `NodeExecutor` completion | Input resolution, error policy, output write, port selection; the work method is `ExecuteAsync(NodeExecution, CancellationToken)`, `NodeExecution` carrying the activation, the context, the variables, the resolved inputs and the attempt; `NodeResult.Outputs` |
+| `RunStepCounter`, step limit | The step limit (`RunLimits.MaximumSteps`, FR-AGT-048) counts every node the run starts, not the length of an activation path (D-R1-29, owner decision D19 of 2026-12-12): each node executor keeps its starts in the run's state (scope `steps`, one key per executor id, as two executors may not write one key in a superstep), so the count is checkpointed and holds across resumes and replicas; the compiler gives the executors of each workflow it compiles one `RunStepCounter`, which adds the starts of the superstep under way to what the state held, so that nodes starting together never pass the limit. A start past the limit fails the run with `run.step_limit`; a node that takes up its work after a reply does not start again |
 | `CanvasCompiler` completion | Named-port conditional edges (`AddEdge<NodeActivation>` with port predicate); container compilation hooks (`IContainerNodeCompiler`, registered with the `NodeCatalog`) for loop, iteration and parallel, which bind the body into the graph (`BindBody`) or compile it as a workflow of its own (`CompileBody`); sub-workflow binding with `BindAsExecutor` is the container compiler's, from WP-6.6 and WP-6.7 |
 | `CanvasValidator` completion | Agent-kind rules: Begin mode consistency, reference checks, container body rules (single entry), error policy and `error` port rules, variable declarations, node ids unique in the document and not a scope's name; credential and model existence through `ICanvasResourceChecker` (implemented by the Agents module), asked by `ValidateAsync` |
 | `EnvironmentVariables` | Resolution of `env` entries to tool credentials at run start, through `IEnvironmentVariableSource` (implemented by the Agents module); secrets never written to state (kept in the run's in-memory activation context, `RunActivationContext`), and redacted from what nodes write and from failure messages |
@@ -72,7 +73,8 @@
 | `CanvasCompilerRoutingTests` | Unit | switch routes by case order with default · two edges from one port fan out · error port edge compiled · graph determinism |
 | `CanvasValidatorAgentTests` | Unit | one case per added rule |
 | `SecretHandlingTests` | Unit | secret environment values never appear in workflow state, checkpoints or events (asserted by scanning serialised state) |
-| `CompilerProperties` (CsCheck) | Unit | random valid linear and branching graphs compile and terminate under lockstep with stub nodes within the step limit |
+| `CompilerProperties` (CsCheck) | Unit | random valid linear and branching graphs, with random step limits, compile and run under lockstep with stub nodes: each node once per path when the paths are within the limit, otherwise exactly as many starts as the limit and a `run.step_limit` failure · the 40-node graph of seed `cIovQH0D9eE9` (588 paths) stops at 500 starts under the default limit and runs its 588 paths under a limit of 588 |
+| `StepLimitTests` | Unit | a node reached by two paths counts once per start · nodes starting in one superstep never pass the limit together · a run resumed from a checkpoint by a workflow compiled anew (another replica) counts the starts made before it · a workflow restored to an earlier checkpoint counts from that checkpoint's starts · a compiled workflow run again counts from nothing · `RunStepCounter` semantics |
 
 **Coverage:** core thresholds; mutation target ≥ 80 % for evaluator, resolver and renderer · **Verify:** `test-unit`, `mutation -Project PrismRag.AI`
 
@@ -166,7 +168,7 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 |---|---|
 | `AgentSession` (aggregate) → `SessionMessage` | Conversation variables, serialized framework session state, messages; offered to agent nodes as `IAgentSessionStore` (`PrismRag.AI`: history and session state, by session) |
 | `AgentRuns.StartAsync` | Resolves definition (published, or draft for test runs with `mode=test`), validates Begin inputs (`BeginInputForm`), creates or continues the session, writes the user's message, admission, starts through `IWorkflowRunService` with an `AgentRunInput` |
-| `AgentRuns.ReplyAsync`, `CancelAsync`, `RecordAsync`; `RunCompletedRecorder` | Suspension replies and cancellation; a run that ends writes its content and conversation variables to its session, when its stream ends or from `RunCompleted` |
+| `AgentRuns.ReplyAsync`, `CancelAsync`, `RecordAsync`; `RunCompletedRecorder` | Suspension replies and cancellation; a run that ends writes its content and conversation variables to its session, when its stream ends or from `RunCompleted`. When another replica recorded the run between the check and the insert, the failed insert and the session's changes leave the change tracker, so that a later save of the same context (the inbox record of `agents.run_completed`) does not repeat them; a failure that is not such a duplicate is thrown (D-R1-27, owned by WP-6.3) |
 | `AgentRuns.DebugAsync` | Runs one node of the draft after `debug.seed` (`PrismRag.AI`), which writes the supplied node outputs and `sys` and `conv` values |
 | `IRunQueries` (`PrismRag.AI`) | List runs (status, date, session), get run (its status from the host while the row lags), get trace and transcript from the host's events, delete finished runs |
 | `Attachments` | Run and session file uploads (the body is the file, its name in the query); on-demand parsing through `ParserSelector`; removed with the session, or when it expires untaken |
@@ -185,6 +187,7 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `TraceTests` | Component | trace tree reconstructs node order, timings, inputs and outputs summaries from events |
 | `AttachmentTests` | Component | file available as `sys.files` · parsed on demand · not added to any dataset · removed with the session |
 | `RunObserveTests` | Component | observer reconnect with last event id receives only later events · observer detaching does not cancel the run · runs listed by status, a member sees their own |
+| `RunGuardTests` | Component | a run another replica records between the check and the insert is not written again by a later save of the same context, in the transaction a consumer opens (D-R1-27) |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 

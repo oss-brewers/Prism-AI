@@ -53,7 +53,7 @@ internal sealed class CompilerNodeFactory() : PipelineNodeFactory(PipelineNodeTy
             : null;
 
     /// <summary>The executor of the stage: reads the chunks, asks for the document's compilation, and adds its records.</summary>
-    internal sealed class CompilerStageExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    internal sealed class CompilerStageExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {

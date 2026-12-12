@@ -147,7 +147,7 @@ stateDiagram-v2
 
 **Checkpoints:** `PostgresCheckpointStore : ICheckpointStore<JsonElement>` over `workflow_checkpoints`, each value wrapped in an envelope `{ format, frameworkVersion, definitionHash, compressed, payload }` so upgrades can detect older checkpoints; compressed, capped at 4 MiB by default; all kept while a run is active, only the last after completion.
 
-**Limits:** 500 steps per run, 30 minutes per execution segment, sub-agent depth 3, iteration concurrency per node capped by the host, tokens and concurrent runs per workspace by quota. Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token.
+**Limits:** 500 steps per run (every node the run starts, counted in its checkpointed state, so across resumes), 30 minutes per execution segment, sub-agent depth 3, iteration concurrency per node capped by the host, tokens and concurrent runs per workspace by quota. Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token.
 
 **Public run events** are projected from framework events: `run.started`, `node.started`/`node.completed`/`node.failed`, `content.delta`, `reasoning.delta`, `tool.started`/`tool.completed`, `input.requested`, `approval.requested`, `run.suspended`, `attachment`, `run.completed`, `run.failed`. Superstep and executor events are not public; they feed the run timeline and telemetry. Because events are persisted before delivery, streams resume with `Last-Event-ID`.
 
