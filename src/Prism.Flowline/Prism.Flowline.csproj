@@ -6,9 +6,9 @@
   <PropertyGroup Label="Package">
     <IsPackable>true</IsPackable>
     <PackageId>OssBrewers.Prism.Flowline</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.1</Version>
     <Title>Prism Flowline - durable workflow host for Microsoft Agent Framework</Title>
-    <Authors>Najaf Shaikh</Authors>
+    <Authors>OSS Brewers</Authors>
     <Company>oss-brewers</Company>
     <Product>Prism Flowline</Product>
     <Description>
@@ -28,6 +28,8 @@
     <RepositoryUrl>https://github.com/oss-brewers/Prism-Flowline</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Flowline/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <Copyright>Copyright (c) 2026 OSS Brewers</Copyright>
 
@@ -51,6 +53,7 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="../../LICENSE" Pack="true" PackagePath="\" />
+    <None Include="../../assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>
