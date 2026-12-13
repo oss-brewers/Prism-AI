@@ -156,6 +156,44 @@ public sealed class BrokerUnreachableUnitTests
     }
 
     [Fact]
+    public async Task NATS_out_of_reach__a_subscription_disposed_while_it_connects_again__ends_without_throwing()
+    {
+        // D-R1-59. With no wait between tries, the subscription is back in the connect, which takes no token, as soon as it
+        // has logged its first failure: the connect fails after the stop, and that failure is the ending subscription's own.
+        var options = NatsOptions();
+        options.EventRetryDelay = TimeSpan.Zero;
+        await using var broker = new NatsBroker(options);
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var logger = new RecordingLogger<NatsEventBus>();
+            var subscription = new NatsEventBus(broker, logger).Subscribe("unreachable", (_, _) => Task.CompletedTask);
+            await UntilAsync(() => logger.Messages.Any(message => message.Contains("lost its consumer", StringComparison.Ordinal)));
+
+            var dispose = async () => await subscription.DisposeAsync();
+
+            await dispose.Should().NotThrowAsync();
+        }
+    }
+
+    [Fact]
+    public async Task RabbitMQ_out_of_reach__a_subscription_disposed_while_it_connects_again__ends_without_throwing()
+    {
+        var options = RabbitOptions();
+        options.EventRetryDelay = TimeSpan.Zero;
+        await using var broker = new RabbitMqBroker(options);
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var logger = new RecordingLogger<RabbitMqEventBus>();
+            var subscription = new RabbitMqEventBus(broker, logger).Subscribe("unreachable", (_, _) => Task.CompletedTask);
+            await UntilAsync(() => logger.Messages.Any(message => message.Contains("lost its channel", StringComparison.Ordinal)));
+
+            var dispose = async () => await subscription.DisposeAsync();
+
+            await dispose.Should().NotThrowAsync();
+        }
+    }
+
+    [Fact]
     public async Task A_broker_already_disposed__is_no_outage_for_RabbitMQ__but_NATS_gives_up_the_signal__and_both_write_the_row()
     {
         var rabbitRows = new Rows();

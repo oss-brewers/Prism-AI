@@ -150,6 +150,12 @@ internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventB
                     LogConsumeFailed(_bus.Logger, _name, exception);
                     await Task.Delay(options.EventRetryDelay, cancellationToken).ConfigureAwait(false);
                 }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // Stopped while connecting (D-R1-59): the connect takes no token, so it can fail after the stop. The
+                    // failure belongs to the subscription that is ending, and its disposal must not throw it.
+                    return;
+                }
             }
         }
 
