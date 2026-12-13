@@ -403,7 +403,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files and package metadata (`-Check` fails when it is out of date) |
 | `status` | Regenerates the summary and table structure of `implementation/STATUS.md` from the phase files (`-Check` fails when the tracker is stale or breaks a tracking rule) |
 | `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check`. A step whose target does not exist yet is skipped with a notice naming the work package that delivers it |
-| `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `scan` |
+| `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `test-e2e -Smoke`, `test-security`, `coverage`, `coverage-gate`, `scan` |
 | `ci-nightly` | `ci-pr` + full conformance, full end-to-end, `test-chaos`, `test-ui`, `test-eval`, `bench`, `mutation` |
 
 Test invocation convention (inside the scripts): `dotnet test --solution PrismRag.slnx --filter-trait "Category=<tier>" --coverage --coverage-output-format cobertura --results-directory artifacts/test/<tier> --report-trx`. If the runner's option names differ at the pinned versions, only the scripts change.
