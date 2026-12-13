@@ -81,7 +81,7 @@ public static partial class DataFlowInventory
     public static IReadOnlyList<DataFlowEntry> Entries { get; } =
     [
         new("PostgreSQL: accounts", true, "Accounts, memberships, sessions, second factors; hashes of passwords, API keys, embed tokens and session keys", [DataCategory.Accounts], [], ["ConnectionStrings:prismrag", "PrismRag:Database"], null, "Operator",
-            "Hashes only (SHA-256 for keys, tokens and session keys; PBKDF2 for passwords); row-level security by workspace", "Account and workspace deletion jobs (FR-ID-042)"),
+            "Hashes only (SHA-256 for keys, tokens and session keys; Argon2id for passwords); row-level security by workspace", "Account and workspace deletion jobs (FR-ID-042)"),
         new("PostgreSQL: workspace content", true, "Datasets, documents' metadata, chunks' overrides, assistants, conversations, agents, pipelines and their runs and checkpoints, memories, compiled artifacts", [DataCategory.Content, DataCategory.Derived], [PortId.WorkflowHost], ["ConnectionStrings:prismrag"], null, "Operator",
             "Row-level security by workspace and application query filters", "With the resource, its workspace, or the retention job (FR-ADM-012); checked by the deletion check (NFR-PRIV-003)"),
         new("PostgreSQL: audit trail", true, "Security-relevant actions with actor, workspace, target, outcome and client address (`audit_events`)", [DataCategory.Audit], [], ["ConnectionStrings:prismrag"], null, "Operator",

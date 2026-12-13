@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using PrismRag.Infrastructure.Persistence;
 
@@ -40,6 +43,64 @@ public sealed class DatabaseAvailabilityTests
 
         availability.Lost.Should().Be(lost);
         availability.IsAvailable.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_suspicion__wakes_the_monitor__and_takes_nothing_for_lost()
+    {
+        using var availability = new DatabaseAvailability();
+        var lost = availability.Lost;
+        var suspected = availability.Suspected;
+
+        availability.ReportSuspected("a connection took longer than its timeout to open");
+
+        suspected.IsCompleted.Should().BeTrue("the monitor asks the database at once");
+        availability.Suspected.IsCompleted.Should().BeFalse("a fresh task for the next suspicion");
+        availability.IsAvailable.Should().BeTrue("one failure of a busy database is not a lost database (D-R1-63)");
+        lost.IsCancellationRequested.Should().BeFalse();
+        FluentActions.Invoking(availability.ThrowIfUnavailable).Should().NotThrow();
+    }
+
+    [Fact]
+    public void A_suspicion__of_a_database_already_lost__changes_nothing()
+    {
+        using var availability = new DatabaseAvailability();
+        availability.ReportUnavailable("did not answer");
+        var suspected = availability.Suspected;
+
+        availability.ReportSuspected("again");
+
+        suspected.IsCompleted.Should().BeFalse("the monitor already asks until it answers");
+        availability.IsAvailable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_request_whose_own_command_did_not_answer__is_answered_503__and_the_other_requests_go_on()
+    {
+        // D-R1-63: a loaded test database made one request's connection time out, and every request of the host was then
+        // answered 503 until the next check; tests that polled every 100 ms failed on it.
+        using var availability = new DatabaseAvailability();
+        var middleware = new DatabaseAvailabilityMiddleware(availability, NullLogger<DatabaseAvailabilityMiddleware>.Instance);
+        var suspected = availability.Suspected;
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var failing = new DefaultHttpContext { RequestServices = services };
+        failing.Request.Path = "/api/v1/datasets";
+        var next = new DefaultHttpContext { RequestServices = services };
+        next.Request.Path = "/api/v1/datasets";
+        var reached = false;
+
+        await middleware.InvokeAsync(failing, _ => throw new NpgsqlException("The operation has timed out", new TimeoutException()));
+        await middleware.InvokeAsync(next, _ =>
+        {
+            reached = true;
+            return Task.CompletedTask;
+        });
+
+        failing.Response.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
+        failing.Response.Headers.RetryAfter.ToString().Should().Be("5");
+        suspected.IsCompleted.Should().BeTrue("the monitor is woken to ask the database");
+        availability.IsAvailable.Should().BeTrue();
+        reached.Should().BeTrue("the next request is not refused on one request's failure");
     }
 
     [Fact]

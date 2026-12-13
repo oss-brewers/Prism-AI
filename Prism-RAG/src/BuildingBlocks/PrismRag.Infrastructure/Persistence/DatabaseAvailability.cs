@@ -17,6 +17,7 @@ public sealed partial class DatabaseAvailability(ILogger<DatabaseAvailability>? 
     private readonly ILogger _logger = logger ?? NullLogger<DatabaseAvailability>.Instance;
     private readonly Lock _gate = new();
     private CancellationTokenSource _lost = new();
+    private TaskCompletionSource _suspected = NewSuspicion();
     private bool _available = true;
 
     /// <summary>Whether the database answered when it was last asked.</summary>
@@ -41,6 +42,44 @@ public sealed partial class DatabaseAvailability(ILogger<DatabaseAvailability>? 
                 return _lost.Token;
             }
         }
+    }
+
+    /// <summary>
+    /// Completes when a request found the database not answering (<see cref="ReportSuspected"/>), so that
+    /// <see cref="DatabaseAvailabilityMonitor"/> asks it at once rather than at its next interval; a fresh task after each.
+    /// </summary>
+    public Task Suspected
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _suspected.Task;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Records that one request found the database not answering (D-R1-63). One failure of a busy database, a connection
+    /// that took longer than its timeout to open, is not taken for a lost database: the monitor is woken to ask at once, and
+    /// only its checks decide (<see cref="DatabaseAvailabilityMonitor.FailuresToLose"/>).
+    /// </summary>
+    public void ReportSuspected(string reason)
+    {
+        TaskCompletionSource suspected;
+        lock (_gate)
+        {
+            if (!_available)
+            {
+                return;
+            }
+
+            suspected = _suspected;
+            _suspected = NewSuspicion();
+        }
+
+        LogSuspected(_logger, reason);
+        suspected.TrySetResult();
     }
 
     /// <summary>Records that the database did not answer, and cancels <see cref="Lost"/>.</summary>
@@ -124,6 +163,11 @@ public sealed partial class DatabaseAvailability(ILogger<DatabaseAvailability>? 
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "The database answers again")]
     private static partial void LogAvailable(ILogger logger);
+
+    [LoggerMessage(EventId = 3, Level = LogLevel.Information, Message = "A request found the database not answering ({Reason}); the host asks it again now")]
+    private static partial void LogSuspected(ILogger logger, string reason);
+
+    private static TaskCompletionSource NewSuspicion() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
 /// <summary>
@@ -157,7 +201,8 @@ public sealed class DatabaseUnavailableException : NpgsqlException
 /// Asks the database every <see cref="Interval"/> whether it answers, with the bound of readiness
 /// (<see cref="RelationalStoreHealthCheck"/>, two seconds), and tells <see cref="DatabaseAvailability"/>: lost after
 /// <see cref="FailuresToLose"/> answers in a row that did not come, so that one slow answer of a busy database is not taken
-/// for a lost one; available again at the first answer. The API host runs it.
+/// for a lost one; available again at the first answer. A request that found the database not answering wakes it to ask at
+/// once (<see cref="DatabaseAvailability.Suspected"/>). The API host runs it.
 /// </summary>
 public sealed class DatabaseAvailabilityMonitor(RelationalStoreHealthCheck check, DatabaseAvailability availability, TimeProvider timeProvider) : BackgroundService
 {
@@ -194,11 +239,9 @@ public sealed class DatabaseAvailabilityMonitor(RelationalStoreHealthCheck check
                 availability.ReportUnavailable(result.Description ?? "the readiness check failed");
             }
 
-            try
-            {
-                await Task.Delay(Interval, timeProvider, stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
+            // The next check after the interval, or at once when a request found the database not answering.
+            await Task.WhenAny(Task.Delay(Interval, timeProvider, stoppingToken), availability.Suspected).ConfigureAwait(false);
+            if (stoppingToken.IsCancellationRequested)
             {
                 return;
             }

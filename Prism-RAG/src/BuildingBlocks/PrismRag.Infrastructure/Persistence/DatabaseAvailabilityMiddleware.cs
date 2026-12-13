@@ -13,8 +13,9 @@ namespace PrismRag.Infrastructure.Persistence;
 /// Ends an API request with <c>503 database.unavailable</c> when the database does not answer (D-R1-03, NFR-AVAIL-008),
 /// instead of holding it for each command's timeout and answering 500: a request that arrives while
 /// <see cref="DatabaseAvailability"/> says the database is lost is refused at once; one under way when it is found lost is
-/// cancelled (its <see cref="HttpContext.RequestAborted"/> is linked to <see cref="DatabaseAvailability.Lost"/>), as is one
-/// whose own command found the database unreachable. Only the API surfaces are concerned; health, the API description and
+/// cancelled (its <see cref="HttpContext.RequestAborted"/> is linked to <see cref="DatabaseAvailability.Lost"/>); one
+/// whose own command found the database unreachable is answered 503 too, and wakes the monitor to ask the database at once,
+/// without taking it for lost on that failure alone (D-R1-63). Only the API surfaces are concerned; health, the API description and
 /// the web client's files are not.
 /// </summary>
 public sealed partial class DatabaseAvailabilityMiddleware(DatabaseAvailability availability, ILogger<DatabaseAvailabilityMiddleware> logger) : IMiddleware
@@ -78,7 +79,8 @@ public sealed partial class DatabaseAvailabilityMiddleware(DatabaseAvailability 
         {
             if (!lost.IsCancellationRequested)
             {
-                availability.ReportUnavailable(exception.Message);
+                // This request's own failure: it is answered 503, and the monitor asks the database at once (D-R1-63).
+                availability.ReportSuspected(exception.Message);
             }
 
             context.RequestAborted = aborted;
