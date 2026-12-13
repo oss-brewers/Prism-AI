@@ -38,20 +38,29 @@ internal static class Maintenance
 {
     public const string Qdrant = "qdrant";
 
-    public static async Task<IngestionApiHost> StartAsync() =>
-        await IngestionApiHost.StartAsync(
+    /// <summary>A host on the PostgreSQL store, with Qdrant beside it; or, with <paramref name="onQdrant"/>, on Qdrant alone.</summary>
+    public static async Task<IngestionApiHost> StartAsync(bool onQdrant = false)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["PrismRag:Plugins:Load:Enabled:7"] = "search.qdrant",
+            ["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString(),
+
+            // The integration tier runs its hosts side by side, and every one of them writes to the same Qdrant.
+            ["PrismRag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00",
+        };
+        if (onQdrant)
+        {
+            settings["PrismRag:Plugins:SearchIndex:Provider"] = Qdrant;
+        }
+
+        return await IngestionApiHost.StartAsync(
             runsJobs: true,
             realPipeline: true,
-            extra: new Dictionary<string, string?>
-            {
-                ["PrismRag:Plugins:Load:Enabled:7"] = "search.qdrant",
-                ["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString(),
-
-                // The integration tier runs its hosts side by side, and every one of them writes to the same Qdrant.
-                ["PrismRag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00",
-            },
+            extra: settings,
             plugins: [typeof(PrismRag.Plugins.Search.Qdrant.SearchQdrantPlugin).Assembly],
-            postgresSearch: true);
+            postgresSearch: !onQdrant);
+    }
 
     public static ISearchIndexProvider Source(IngestionApiHost host) => host.Host.App.Services.GetRequiredService<ISearchIndexProvider>();
 
@@ -86,7 +95,7 @@ internal static class Maintenance
 
     public static async Task<string> StartOperationAsync(PrismRagClient client, string path, object body)
     {
-        var (status, accepted) = await IngestionApiHost.SendAsync(client, HttpMethod.Post, path, body);
+        var (status, accepted) = await IngestionApiHost.SendPatientlyAsync(client, HttpMethod.Post, path, body);
         status.Should().Be(HttpStatusCode.Accepted, accepted.ToString());
         return accepted.GetProperty("operationId").GetString()!;
     }
@@ -96,7 +105,7 @@ internal static class Maintenance
         var until = TimeProvider.System.GetUtcNow() + TimeSpan.FromMinutes(5);
         while (true)
         {
-            var (status, body) = await IngestionApiHost.SendAsync(client, HttpMethod.Get, $"api/v1/operations/{operation}");
+            var (status, body) = await IngestionApiHost.SendPatientlyAsync(client, HttpMethod.Get, $"api/v1/operations/{operation}");
             status.Should().Be(HttpStatusCode.OK, body.ToString());
             if (body.GetProperty("status").GetString() != "running")
             {
@@ -294,6 +303,60 @@ public sealed class IndexRebuildTests
         after.Values.Should().OnlyContain(record => record.Generation == 2, "each document was built again as a generation of its own");
         var (_, view) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}/documents/{document}/chunks");
         view.GetProperty("items").EnumerateArray().Should().Contain(item => item.GetProperty("text").GetString() == "A chunk changed by hand about tidal power." && item.GetProperty("manual").GetBoolean());
+    }
+
+    /// <summary>
+    /// D-R1-06: before WP-9.9 the Qdrant store matched no document id written as the platform writes it, so the deletes of
+    /// a document's removal and of a generation's retirement or abandonment removed nothing, and search went on showing
+    /// those records. The test writes them back into a Qdrant collection, as such a collection still holds them, and the
+    /// rebuild removes them.
+    /// </summary>
+    [Fact]
+    public async Task On_Qdrant__the_records_a_delete_missed__of_a_removed_document_and_of_other_generations__go_with_a_rebuild()
+    {
+        await using var host = await Maintenance.StartAsync(onQdrant: true);
+        using var owner = await host.OwnerAsync();
+        const int Width = 40;
+        var store = Maintenance.Source(host);
+        var dataset = await Maintenance.DatasetAsync(owner, "Kept from before the fix", await Maintenance.ModelAsync(owner, Width));
+        var documents = await host.UploadFilesAsync(owner, Maintenance.Files("kept", 3), dataset: dataset);
+        await host.SettledAsync(owner, dataset: dataset);
+        var before = await Maintenance.RecordsAsync(store, host.Team, dataset, Width);
+        var (kept, removed) = (DocumentId.Parse(documents["kept-0.txt"]), DocumentId.Parse(documents["kept-1.txt"]));
+        var (deleted, deleteBody) = await IngestionApiHost.SendPatientlyAsync(owner, HttpMethod.Delete, $"api/v1/datasets/{dataset}/documents/{removed}");
+        deleted.Should().Be(HttpStatusCode.NoContent, deleteBody.ToString());
+
+        // What a collection written before the fix holds: the removed document's records, a generation the kept document
+        // replaced, and one it abandoned.
+        var orphans = before.Values.Where(record => record.Document == removed).ToList();
+        var kept0 = before.Values.Where(record => record.Document == kept).ToList();
+        var index = store.GetIndex(CollectionName.Chunks(Width));
+        await index.UpsertAsync(
+            [
+                .. orphans,
+                .. kept0.Select(record => record with { Id = $"{record.Id}-replaced", Generation = record.Generation - 1 }),
+                .. kept0.Select(record => record with { Id = $"{record.Id}-abandoned", Generation = record.Generation + 1 }),
+            ],
+            TestContext.Current.CancellationToken);
+        var stale = await Maintenance.RecordsAsync(store, host.Team, dataset, Width);
+        var orphanText = (string)orphans.Should().ContainSingle().Which.Fields[IndexFields.Text]!;
+        var (_, served) = await IngestionApiHost.SendPatientlyAsync(owner, HttpMethod.Post, "api/v1/retrieval", new { question = orphanText, datasets = new[] { dataset }, settings = new { keywordWeight = 1.0, similarityThreshold = 0.0 } });
+
+        var rebuilt = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/rebuild", new { datasetIds = new[] { dataset } }));
+        var settled = await host.SettledAsync(owner, dataset: dataset);
+        var after = await Maintenance.RecordsAsync(store, host.Team, dataset, Width);
+        var (_, answer) = await IngestionApiHost.SendPatientlyAsync(owner, HttpMethod.Post, "api/v1/retrieval", new { question = orphanText, datasets = new[] { dataset }, settings = new { keywordWeight = 1.0, similarityThreshold = 0.0 } });
+
+        store.Key.Should().Be(Maintenance.Qdrant);
+        stale.Should().HaveCount(before.Count + kept0.Count * 2);
+        served.GetProperty("chunks").EnumerateArray().Should().Contain(chunk => chunk.GetProperty("document").GetString() == removed.ToString(), "search showed the removed document's records the delete missed");
+        settled.Values.Should().OnlyContain(item => item.GetProperty("status").GetString() == "succeeded");
+        after.Values.Should().NotContain(record => record.Document == removed, "the removed document's records went");
+        answer.GetProperty("chunks").EnumerateArray().Should().NotContain(chunk => chunk.GetProperty("document").GetString() == removed.ToString());
+        after.Values.GroupBy(record => record.Document).Should().OnlyContain(group => group.Select(record => record.Generation).Distinct().Count() == 1, "each document keeps the generation the rebuild made active, and no other");
+        after.Values.Select(record => record.Document).Distinct().Should().HaveCount(2);
+        after.Should().HaveCount(before.Count - orphans.Count);
+        rebuilt.GetProperty("removed").GetInt32().Should().Be(2, "the removed document's records and the kept document's other generations went");
     }
 }
 

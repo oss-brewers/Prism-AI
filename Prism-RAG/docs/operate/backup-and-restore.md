@@ -27,7 +27,7 @@ The blob store only grows while documents are added, and a document's blobs are 
 
 ### Why the index is rebuilt
 
-The search index can be rebuilt from the database and the blobs: each document's pipeline runs again from its stored stage results, with the vectors the embedding cache keeps, so no model is called and the index comes back exactly as it was. With the default search store, PostgreSQL itself, the index is restored with the database; rebuild it anyway to check it, and always after restoring a deployment whose search store is elsewhere (Qdrant).
+The search index can be rebuilt from the database and the blobs: each document's pipeline runs again from its stored stage results, with the vectors the embedding cache keeps, so no model is called and the index comes back exactly as it was. With the default search store, PostgreSQL itself, the index is restored with the database; rebuild it anyway to check it, and always after restoring a deployment whose search store is elsewhere (Qdrant). Before it indexes a dataset again, the rebuild removes the records of documents the restored database no longer has, and those of generations other than each document's active one, so search shows nothing of a document or generation the restored database does not have.
 
 ### The key rings and the key-encryption key
 

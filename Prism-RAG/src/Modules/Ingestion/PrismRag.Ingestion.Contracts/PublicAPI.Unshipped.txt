@@ -216,11 +216,13 @@ PrismRag.Ingestion.Contracts.SearchRebuildResult.Busy.get -> int
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Busy.init -> void
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Datasets.get -> int
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Datasets.init -> void
-PrismRag.Ingestion.Contracts.SearchRebuildResult.Deconstruct(out int Datasets, out int Documents, out int Busy) -> void
+PrismRag.Ingestion.Contracts.SearchRebuildResult.Deconstruct(out int Datasets, out int Documents, out int Busy, out int Removed) -> void
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Documents.get -> int
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Documents.init -> void
 PrismRag.Ingestion.Contracts.SearchRebuildResult.Equals(PrismRag.Ingestion.Contracts.SearchRebuildResult? other) -> bool
-PrismRag.Ingestion.Contracts.SearchRebuildResult.SearchRebuildResult(int Datasets, int Documents, int Busy) -> void
+PrismRag.Ingestion.Contracts.SearchRebuildResult.Removed.get -> int
+PrismRag.Ingestion.Contracts.SearchRebuildResult.Removed.init -> void
+PrismRag.Ingestion.Contracts.SearchRebuildResult.SearchRebuildResult(int Datasets, int Documents, int Busy, int Removed) -> void
 PrismRag.Ingestion.Contracts.SearchVerificationRequest
 PrismRag.Ingestion.Contracts.SearchVerificationRequest.<Clone>$() -> PrismRag.Ingestion.Contracts.SearchVerificationRequest!
 PrismRag.Ingestion.Contracts.SearchVerificationRequest.Deconstruct(out string! Target, out int Samples) -> void

@@ -13,8 +13,8 @@ namespace PrismRag.Connectors.Tests;
 /// <summary>
 /// How a sync or a prune ends when something is wrong (FR-CON-005, 006, 009): a connector no longer enabled fails the
 /// job; a fault the run did not expect ends the run as failed and is thrown for the job to retry; a source that asks to
-/// wait, or refuses the credential, or cuts the listing off, ends the run with that, and the prune removes nothing; a
-/// document the dataset cannot take is counted as failed.
+/// wait, or refuses the credential, or cuts the listing off, ends the run with that, and the prune removes nothing, and is
+/// retried when the failure may pass; a document the dataset cannot take is counted as failed.
 /// </summary>
 [Trait("Category", "Component")]
 public sealed class ConnectorJobFailureTests(ConnectorsApiHost host) : IClassFixture<ConnectorsApiHost>
@@ -94,6 +94,27 @@ public sealed class ConnectorJobFailureTests(ConnectorsApiHost host) : IClassFix
 
         (run.GetProperty("kind").GetString(), run.GetProperty("status").GetString()).Should().Be(("prune", "throttled"));
         run.GetProperty("error").GetString().Should().Contain("nothing was removed");
+        (await ConnectorsApiHost.DocumentsAsync(owner, dataset)).Should().HaveCount(3);
+    }
+
+    /// <summary>
+    /// D-R1-55: a listing cut off by a failure that may pass (a connection that drops, a time-out) ended the prune as failed
+    /// and the job as done, so a prune asked for under load removed nothing and was never tried again; a sync is retried.
+    /// </summary>
+    [Fact]
+    public async Task A_listing_cut_off_by_a_failure_that_may_pass__ends_the_prune_as_failed__and_is_retried()
+    {
+        using var owner = await host.OwnerAsync();
+        var (source, link, dataset, ids) = await LoadedAsync(owner, 3);
+        host.Source.Delete(ids[0]);
+        host.Source.FailEnumerationAfter = 1;
+
+        var outcome = await PruneAsync(link);
+        var (_, runs) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/data-sources/{source}/links/{link}/runs");
+
+        outcome.Should().BeOfType<RetryJobOutcome>().Which.Reason.Should().Contain("cut off");
+        (runs[0].GetProperty("kind").GetString(), runs[0].GetProperty("status").GetString()).Should().Be(("prune", "failed"));
+        runs[0].GetProperty("error").GetString().Should().Contain("nothing was removed");
         (await ConnectorsApiHost.DocumentsAsync(owner, dataset)).Should().HaveCount(3);
     }
 

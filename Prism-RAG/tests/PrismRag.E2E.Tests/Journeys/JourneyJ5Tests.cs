@@ -109,20 +109,20 @@ public sealed class JourneyJ5Tests : IAsyncLifetime
         // Link, and the first sync loads everything.
         var (_, link) = await SendAsync(client, HttpMethod.Post, $"api/v1/data-sources/{sourceId}/links", new { dataset = datasetId, schedule = "30m" });
         var linkId = link.GetProperty("id").GetString()!;
-        var first = (await RunsAsync(client, sourceId, 1))[0];
+        var first = (await RunsAsync(client, sourceId, 1, Newest("sync", "succeeded")))[0];
         first.GetProperty("counters").GetProperty("added").GetInt32().Should().Be(4);
         await IngestedAsync(client, datasetId, 4);
 
         // A change at the source: the next sync brings only it.
         _source.Put("travel", "Travel is booked through the new travel portal.");
         await SendAsync(client, HttpMethod.Post, $"api/v1/data-sources/{sourceId}/links/{linkId}:sync");
-        var second = (await RunsAsync(client, sourceId, 2))[0];
+        var second = (await RunsAsync(client, sourceId, 2, Newest("sync", "succeeded")))[0];
         (second.GetProperty("counters").GetProperty("updated").GetInt32(), second.GetProperty("counters").GetProperty("skipped").GetInt32()).Should().Be((1, 3));
 
         // A deletion at the source goes at the next prune (a quarter of the link's items, under the share that asks first).
         _source.Delete("expenses");
         await SendAsync(client, HttpMethod.Post, $"api/v1/data-sources/{sourceId}/links/{linkId}:prune");
-        var runs = await RunsAsync(client, sourceId, 3);
+        var runs = await RunsAsync(client, sourceId, 3, Newest("prune", "succeeded"));
         var prune = runs[0];
         prune.GetProperty("counters").GetProperty("removed").GetInt32().Should().Be(1, $"the prune removes the deleted item; the runs were: {string.Join(", ", runs)}");
         var (_, documents) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{datasetId}/documents");
@@ -132,7 +132,7 @@ public sealed class JourneyJ5Tests : IAsyncLifetime
         _source.RotateKey("a key given later");
         _source.Put("leave", "Annual leave is twenty-six days a year.");
         await SendAsync(client, HttpMethod.Post, $"api/v1/data-sources/{sourceId}/links/{linkId}:sync");
-        var failed = (await RunsAsync(client, sourceId, 4))[0];
+        var failed = (await RunsAsync(client, sourceId, 4, Newest("sync", "failed")))[0];
         failed.GetProperty("status").GetString().Should().Be("failed");
         failed.GetProperty("error").GetString().Should().Contain("refused the credential");
         (await SendAsync(client, HttpMethod.Get, $"api/v1/data-sources/{sourceId}")).Body.GetProperty("status").GetString().Should().Be("needs_authorization");
@@ -140,7 +140,7 @@ public sealed class JourneyJ5Tests : IAsyncLifetime
         replaced.Should().Be(HttpStatusCode.OK, renewed.ToString());
         renewed.GetProperty("status").GetString().Should().Be("active");
         await SendAsync(client, HttpMethod.Post, $"api/v1/data-sources/{sourceId}/links/{linkId}:resume");
-        var resumed = (await RunsAsync(client, sourceId, 5))[0];
+        var resumed = (await RunsAsync(client, sourceId, 5, Newest("sync", "succeeded")))[0];
         (resumed.GetProperty("status").GetString(), resumed.GetProperty("counters").GetProperty("updated").GetInt32()).Should().Be(("succeeded", 1));
 
         // A retrieved passage links back to its item at the source.
@@ -158,14 +158,19 @@ public sealed class JourneyJ5Tests : IAsyncLifetime
         return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
     }
 
-    private static async Task<List<JsonElement>> RunsAsync(PrismRagClient client, string source, int finished)
+    // The newest run is of the kind and in the state given. A run that failed on what may pass is followed by the job's retry
+    // a few seconds later, so the first moment no run is running is not always the end of what was asked (D-R1-55).
+    private static Func<List<JsonElement>, bool> Newest(string kind, string status) =>
+        runs => runs[0].GetProperty("kind").GetString() == kind && runs[0].GetProperty("status").GetString() == status;
+
+    private static async Task<List<JsonElement>> RunsAsync(PrismRagClient client, string source, int finished, Func<List<JsonElement>, bool>? settled = null)
     {
         var until = TimeProvider.System.GetUtcNow().AddMinutes(2);
         while (true)
         {
             var (_, runs) = await SendAsync(client, HttpMethod.Get, $"api/v1/data-sources/{source}/runs");
             var list = runs.EnumerateArray().ToList();
-            if (list.Count >= finished && list.All(run => run.GetProperty("status").GetString() != "running"))
+            if (list.Count >= finished && list.All(run => run.GetProperty("status").GetString() != "running") && (settled is null || settled(list)))
             {
                 return list;
             }

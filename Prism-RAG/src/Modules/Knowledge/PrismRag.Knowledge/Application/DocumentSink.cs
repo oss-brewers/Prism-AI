@@ -104,21 +104,40 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
         }
     }
 
+    /// <summary>
+    /// Removes documents of the dataset. Ingestion changes a dataset's counts and its documents' state while it runs, so a
+    /// removal that lost the race with it reads the rows again and removes what is there now, as a batch of the API does;
+    /// the prune of a link that synced a moment before met this (D-R1-55).
+    /// </summary>
     public async Task<Result<int>> RemoveAsync(DatasetId datasetId, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(documents);
-        if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)
-        {
-            return Datasets.NotFound;
-        }
-
+        var wanted = documents.Distinct().ToList();
         try
         {
-            var wanted = documents.Distinct().ToList();
-            var found = await context.Documents.Where(document => document.DatasetId == datasetId && wanted.Contains(document.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
-            var removed = await remover.RemoveAsync(dataset, found, cancellationToken).ConfigureAwait(false);
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return removed;
+            for (var attempt = 1; ; attempt++)
+            {
+                Release();
+                if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)
+                {
+                    return Datasets.NotFound;
+                }
+
+                var found = await context.Documents.Where(document => document.DatasetId == datasetId && wanted.Contains(document.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+                var removed = await remover.RemoveAsync(dataset, found, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    return removed;
+                }
+                catch (DbUpdateConcurrencyException conflict)
+                {
+                    if (attempt == MaximumAttempts)
+                    {
+                        return PrismRag.Infrastructure.Persistence.PersistenceErrors.From(conflict);
+                    }
+                }
+            }
         }
         finally
         {
@@ -147,4 +166,7 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
     // Each call stands alone: what it read or wrote is let go when it ends, so a sync of many items does not slow as the
     // tracked entities grow, and nothing a failed call left unsaved is saved by the next one.
     private void Release() => context.ChangeTracker.Clear();
+
+    // How many times a removal that lost a race with ingestion reads the rows again.
+    private const int MaximumAttempts = 5;
 }

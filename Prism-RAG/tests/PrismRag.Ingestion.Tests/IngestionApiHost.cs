@@ -140,6 +140,26 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
     }
 
+    /// <summary>
+    /// Sends a request, and sends it again while the host answers that the database does not answer (503,
+    /// <c>database.unavailable</c>, "try again shortly"), for a minute at most: a host of the integration tier, beside many
+    /// others on one server, can find a check of its database slow for a moment.
+    /// </summary>
+    public static async Task<(HttpStatusCode Status, JsonElement Body)> SendPatientlyAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var answer = await SendAsync(client, method, path, body);
+            if (answer.Status != HttpStatusCode.ServiceUnavailable || attempt == 240
+                || answer.Body.ValueKind != JsonValueKind.Object || !answer.Body.TryGetProperty("code", out var code) || code.GetString() != "database.unavailable")
+            {
+                return answer;
+            }
+
+            await Task.Delay(250, TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>Uploads named files to the dataset and answers their document ids by name.</summary>
     public async Task<Dictionary<string, string>> UploadFilesAsync(PrismRagClient client, IEnumerable<(string Name, byte[] Content)> files, bool autoParse = true, string? dataset = null)
     {
@@ -163,7 +183,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         var until = TimeProvider.System.GetUtcNow() + (within ?? TimeSpan.FromMinutes(2));
         while (true)
         {
-            var (status, body) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{dataset ?? Dataset}/documents?limit=100");
+            var (status, body) = await SendPatientlyAsync(client, HttpMethod.Get, $"api/v1/datasets/{dataset ?? Dataset}/documents?limit=100");
             status.Should().Be(HttpStatusCode.OK, body.ToString());
             var items = (body.ValueKind == JsonValueKind.Array ? body : body.GetProperty("items")).EnumerateArray().ToList();
             if (items.Count > 0 && items.All(item => item.GetProperty("status").GetString() is not ("queued" or "running" or "pending")))

@@ -42,9 +42,6 @@ public static class MigrationBuilderExtensions
         return migrationBuilder;
     }
 
-    // The advisory lock that serialises the creation of the application role across the databases of a server.
-    private const long ApplicationRoleLock = 0x5052_4147_524F_4C45; // "PRAGROLE"
-
     /// <summary>
     /// Creates the application role when it does not exist, and lets it read and write the rows of every table
     /// the migrating role creates from now on, without owning any (design document 02, section 7).
@@ -56,16 +53,14 @@ public static class MigrationBuilderExtensions
         Statement(migrationBuilder, $"""
             DO $role$
             BEGIN
-                -- Roles belong to the server, not the database: a database migrated at the same moment as another
-                -- waits here until the other's migration ends, then finds the role. Creating it as well and catching
-                -- the duplicate would leave this session believing the role does not exist, so the grants below
-                -- would fail.
-                PERFORM pg_advisory_xact_lock({ApplicationRoleLock});
                 IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{Role}') THEN
                     CREATE ROLE {Role} NOLOGIN;
                 END IF;
             EXCEPTION
-                -- A server that a migrator older than this lock is migrating at the same moment.
+                -- Roles belong to the server, not the database, and no lock serialises the migrations of two databases
+                -- (an advisory lock is the database's own). A database migrated while another's migration has created
+                -- the role and not committed waits for that transaction and catches the duplicate here; the statements
+                -- below find the role (D-R1-50, MigrationBuilderExtensionsTests).
                 WHEN duplicate_object OR unique_violation THEN NULL;
             END
             $role$

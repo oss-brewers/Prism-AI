@@ -78,7 +78,12 @@ public sealed record SearchVerificationResult(string Source, string Target, bool
 /// <param name="Datasets">The datasets rebuilt.</param>
 /// <param name="Documents">The documents whose runs were started.</param>
 /// <param name="Busy">The documents left out, as they had a run that had not ended, or their dataset was being embedded again.</param>
-public sealed record SearchRebuildResult(int Datasets, int Documents, int Busy);
+/// <param name="Removed">
+/// The documents whose records were removed before the runs started, as search must not show them: every record of a
+/// document that no longer exists, and the records of a generation other than the active one of a document without a run
+/// (D-R1-06).
+/// </param>
+public sealed record SearchRebuildResult(int Datasets, int Documents, int Busy, int Removed);
 
 /// <summary>What a re-embedding did, as its operation's result.</summary>
 /// <param name="Model">The dataset's model now.</param>

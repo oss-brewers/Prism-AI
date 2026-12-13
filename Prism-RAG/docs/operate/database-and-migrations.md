@@ -149,6 +149,8 @@ Available (WP-5.13). The records are copied with their vectors, so no model is c
 
 Qdrant stores cosine vectors at unit length; the embedding models the platform uses return unit vectors already. A record changed between the copy and the switch is copied by running the migration again, which, once a migration has finished, copies every dataset again.
 
+A deployment whose Qdrant collections were written by a build from before 7 December 2026 (WP-9.9) runs `prismrag admin search rebuild --wait` once after upgrading. Those builds removed nothing from Qdrant when a document was deleted or indexed again, so search could still show the deleted document's passages and the old ones beside the new. The rebuild removes, dataset by dataset, every record of a document that no longer exists and every record of a generation other than its document's active one, then indexes each document again; its result counts the documents cleaned as `removed` (D-R1-06). Release 1.0 starts with no such collection.
+
 ### Back up and restore
 
 Available (WP-9.12). The runbook, with the overlay and script of the Compose profiles, is [Backup and restore](backup-and-restore.md); in short:

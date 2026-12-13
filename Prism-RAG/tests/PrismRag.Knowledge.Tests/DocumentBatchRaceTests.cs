@@ -78,6 +78,34 @@ public sealed class DocumentBatchRaceTests(KnowledgeHost fixture) : IClassFixtur
         (await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AnyAsync(found => found.Id == document, Cancellation))).Should().BeFalse();
     }
 
+    /// <summary>
+    /// D-R1-55: the prune of a link removes the documents of items gone through the document sink, which failed when
+    /// ingestion changed the dataset's counts between its read and its save (a document the sync before had changed was
+    /// being indexed); the prune's run ended failed with nothing removed.
+    /// </summary>
+    [Fact]
+    public async Task A_connector_s_removal_that_loses_a_race_with_a_change_of_the_dataset__reads_it_again_and_removes_the_document()
+    {
+        var (dataset, document) = await DocumentAsync("Pruned");
+        var clock = new RacingClock(
+            () => Uploads.InWorkspaceAsync(fixture, context => context.Database.ExecuteSqlAsync($"UPDATE datasets SET updated_at = updated_at WHERE id = {dataset.Value}", Cancellation)),
+            races: 1);
+
+        SharedKernel.Result<int> result;
+        await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
+        using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team)))
+        {
+            var services = scope.ServiceProvider;
+            var remover = new DocumentRemover(services.GetRequiredService<KnowledgeDbContext>(), services.GetRequiredService<Abstractions.Search.ISearchIndexProvider>(), clock);
+            result = await ActivatorUtilities.CreateInstance<DocumentSink>(services, remover).RemoveAsync(dataset, [document], Cancellation);
+        }
+
+        result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error.Message);
+        result.Value.Should().Be(1);
+        clock.Reads.Should().Be(2, "the first save lost the race and the removal ran again");
+        (await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AnyAsync(found => found.Id == document, Cancellation))).Should().BeFalse();
+    }
+
     [Fact]
     public async Task A_batch_that_loses_every_race__answers_that_the_documents_changed__rather_than_failing()
     {

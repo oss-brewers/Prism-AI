@@ -53,9 +53,9 @@ internal sealed record PruneJob(WorkspaceId Workspace, Guid Link, bool Confirmed
 /// <summary>
 /// The prune of a link (FR-CON-005; design document 05, section 14): the connector lists everything the source holds in
 /// the link's scope under a new snapshot id; the link's items seen are marked with it, and the documents of the others
-/// are removed with their items. A listing that does not complete removes nothing. When more than the share allowed of
-/// the link's items would go, the link waits for its owner to confirm, unless it allows large removals. A prune runs
-/// under the same rule as a sync: one run of a link at a time.
+/// are removed with their items. A listing that does not complete removes nothing, and one that failed on what may pass is
+/// tried again, as a sync is. When more than the share allowed of the link's items would go, the link waits for its owner
+/// to confirm, unless it allows large removals. A prune runs under the same rule as a sync: one run of a link at a time.
 /// </summary>
 internal sealed partial class PruneJobHandler(
     ConnectorsDbContext context,
@@ -138,7 +138,10 @@ internal sealed partial class PruneJobHandler(
                 tracked.RequireAuthorization(clock.GetUtcNow());
             }
 
-            return await FinishAsync(run, link, 0, SyncRunStatuses.Failed, $"The listing of the source did not complete, so nothing was removed: {failure.Message}").ConfigureAwait(false);
+            var finished = await FinishAsync(run, link, 0, SyncRunStatuses.Failed, $"The listing of the source did not complete, so nothing was removed: {failure.Message}").ConfigureAwait(false);
+
+            // A failure that may pass, such as a connection that dropped or a time-out, is retried as a sync's is (D-R1-55).
+            return failure is TransientPortException ? JobOutcome.Retry(failure.Message) : finished;
         }
 
         // Every item listed is marked as seen by this snapshot; the others are what the source no longer holds.

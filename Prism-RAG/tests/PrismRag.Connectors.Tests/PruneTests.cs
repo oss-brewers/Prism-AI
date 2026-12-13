@@ -51,19 +51,22 @@ public sealed class PruneJobHandlerTests(ConnectorsApiHost host) : IClassFixture
     }
 
     [Fact]
-    public async Task A_listing_that_does_not_complete__removes_nothing()
+    public async Task A_listing_that_does_not_complete__removes_nothing__and_the_retry_removes_the_item_gone()
     {
         using var owner = await host.OwnerAsync();
         var (source, link, dataset, ids) = await LoadedAsync(owner, 4);
         host.Source.Delete(ids[0]);
         host.Source.FailEnumerationAfter = 1;
 
-        var prune = await PruneAsync(owner, source, link, 2);
+        await PruneAsync(owner, source, link, 3);
+        var runs = await ConnectorsApiHost.RunsAsync(owner, source, link, 3);
         var documents = await ConnectorsApiHost.DocumentsAsync(owner, dataset);
 
-        prune.GetProperty("status").GetString().Should().Be("failed");
-        prune.GetProperty("error").GetString().Should().Contain("nothing was removed");
-        documents.Should().HaveCount(4);
+        // The listing was cut off by a failure that may pass: that run removed nothing, and the job's retry did the prune.
+        (runs[1].GetProperty("status").GetString(), runs[1].GetProperty("counters").GetProperty("removed").GetInt32()).Should().Be(("failed", 0));
+        runs[1].GetProperty("error").GetString().Should().Contain("nothing was removed");
+        (runs[0].GetProperty("kind").GetString(), runs[0].GetProperty("status").GetString(), runs[0].GetProperty("counters").GetProperty("removed").GetInt32()).Should().Be(("prune", "succeeded", 1));
+        documents.Should().HaveCount(3);
     }
 
     [Fact]

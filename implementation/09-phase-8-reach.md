@@ -46,7 +46,7 @@
 | | `SyncJobHandler` | Design 05 §14.1: open the run (one running per link, by a unique index; a redelivered job takes over the run it left), per batch compare fingerprints → fetch → `IDocumentSink` stores the blob and creates or updates the document with source metadata, parsing it when the link auto-parses → save the item after its document → save the checkpoint after the batch |
 | | `FingerprintComparer` | New, changed, unchanged decisions |
 | `PrismRag.Infrastructure` (Http) | `ConnectorHttp` | A guarded client per connector (`IGuardedHttpClientFactory`), and the source's answers as the port's failures: 429 or 503 with `Retry-After` as `ThrottledPortException`, 401 and 403 as `AuthenticationPortException`, 408 and 5xx as transient; in the infrastructure, where connector plugins reach it |
-| | `IDocumentSink` (Knowledge contract) | Create or update a document from a source item, matched by external id |
+| | `IDocumentSink` (Knowledge contract) | Create or update a document from a source item, matched by external id; remove the documents of items gone, reading the rows again when ingestion changed them meanwhile, as the API's batch does (D-R1-55) |
 | Endpoints | `/data-sources` CRUD, `:test`, `/data-sources/{id}/oauth/start`, `/oauth/callback/{connector}`, `/data-sources/{id}/links` CRUD, `POST …/links/{id}:sync`, `:resume`, `:rebuild` |
 
 **Tests** — `PrismRag.Connectors.Tests`
@@ -73,7 +73,7 @@
 | Type | Responsibility |
 |---|---|
 | `SyncScheduler` (role `scheduler`, lease-guarded) | Each look (every 30 s, `PrismRag:Connectors:Scheduler`) takes the lease `connectors.scheduler`, finds the links of active data sources whose `next_sync_at` or `next_prune_at` is due, schedules their jobs with a deduplication key per link, and moves the times on by the link's schedule, under the link's row version; default every 30 minutes, prune daily |
-| `PruneJob`, `PruneJobHandler` | Snapshot enumeration under a new snapshot id; mark seen; remove documents for unseen items; incomplete enumeration deletes nothing; more than 30 % removals pauses for confirmation unless allowed (the link and the run `awaiting_confirmation`; `POST …/links/{id}:confirm-prune` goes on, `:prune` asks for one by hand); one running run per link, as for a sync |
+| `PruneJob`, `PruneJobHandler` | Snapshot enumeration under a new snapshot id; mark seen; remove documents for unseen items; incomplete enumeration deletes nothing, and one that failed on what may pass (a transient or time-out failure of the connector) is retried by the job, as a sync is; more than 30 % removals pauses for confirmation unless allowed (the link and the run `awaiting_confirmation`; `POST …/links/{id}:confirm-prune` goes on, `:prune` asks for one by hand); one running run per link, as for a sync |
 | (rebuild) | Delivered with WP-8.1: `DataSources.RequestAsync` with the kind `rebuild` clears the cursor and the items' fingerprints, and the sync fetches every item again into its document |
 | `SyncLogQueries` | Runs per data source (`GET /data-sources/{id}/runs`) and per link (`…/links/{id}/runs`) with counters and errors |
 | (sync concurrency) | No type: the job worker's concurrency of the `connectors` queue (`PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in the deployments; WP-8.1 serves the queue) |
@@ -84,7 +84,7 @@
 | Test class | Tier | Cases |
 |---|---|---|
 | `SyncSchedulerTests` | Component (fake time) | due links enqueued once · paused link skipped · two schedulers do not double-enqueue · cron with time zone |
-| `PruneJobHandlerTests` | Component (fake source) | deleted source item removes its document · incomplete enumeration deletes nothing · 30 % threshold pauses and confirmation proceeds · out-of-scope item pruned after scope change |
+| `PruneJobHandlerTests` | Component (fake source) | deleted source item removes its document · incomplete enumeration deletes nothing, and the job's retry of a failure that may pass prunes (D-R1-55) · 30 % threshold pauses and confirmation proceeds · out-of-scope item pruned after scope change |
 | `RebuildTests` | Component | no duplicate documents after rebuild · cursor reset |
 | `SyncLogTests` | Component | counters match fixture changes (added, updated, removed, skipped, failed) · the log of a source for its owners and admins only |
 | `SyncIntegrationTests` | Integration | second sync with no changes ingests nothing (zero fetches, zero ingestion runs) |
@@ -172,7 +172,7 @@ A connector that lists everything on each sync gives as each batch's checkpoint 
 |---|---|---|
 | `DataSourceDetailPageTests` (`DataSourcePages.test.tsx`), `DatasetDataSourcesSection.test.tsx` | Unit (Vitest) | schema form renders and tests before creating · OAuth state shown (connected, needs authorisation) and the pop-up opened · sync log table · prune confirmation dialog · a dataset's sources linked |
 | `SourceCommandsTests` | Component | the commands against the API host with the kit's fake connector |
-| `JourneyJ5Tests` | E2E | journey J5 through the API with the real REST connector plugin reading an HTTP server of the test's own: connect and test, link, initial load, a change synced, a deletion pruned, a refused key failing the sync and the sync resumed, a passage citing the source |
+| `JourneyJ5Tests` | E2E | journey J5 through the API with the real REST connector plugin reading an HTTP server of the test's own: connect and test, link, initial load, a change synced, a deletion pruned, a refused key failing the sync and the sync resumed, a passage citing the source; each step waits for the run it asked for to reach its outcome, past a retry of the job (D-R1-55) |
 
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-e2e`
 

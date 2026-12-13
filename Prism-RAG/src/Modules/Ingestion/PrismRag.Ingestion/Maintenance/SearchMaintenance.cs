@@ -487,24 +487,24 @@ internal sealed class SearchMaintenance(
     /// <summary>
     /// Starts an index rebuild of each document of the datasets that has an active generation: its pipeline runs again
     /// from the stage results it stored, with the vectors the embedding cache keeps, and its manual changes applied again.
+    /// First it removes the records no run would replace and search must not show (<see cref="RemoveStaleAsync"/>).
     /// </summary>
     public async Task<SearchRebuildResult> RebuildAsync(SearchRebuildRequest request, Guid operation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var named = request.DatasetIds?.ToHashSet();
         var datasets = (await AllDatasetsAsync(cancellationToken).ConfigureAwait(false)).Where(dataset => named is null || named.Count == 0 || named.Contains(dataset.Id)).ToList();
-        var (rebuilt, started, busy) = (0, 0, 0);
+        var (rebuilt, started, busy, removed) = (0, 0, 0, 0);
         foreach (var dataset in datasets)
         {
             using (WorkspaceScope.Begin(dataset.Workspace))
             {
+                var reembedding = await context.Set<SearchOperation>().AnyAsync(row => row.DatasetId == dataset.Id && row.FinishedAt == null, cancellationToken).ConfigureAwait(false);
+                removed += await RemoveStaleAsync(dataset, reembedding, cancellationToken).ConfigureAwait(false);
                 var indexed = await documents.IndexedAsync(dataset.Id, cancellationToken).ConfigureAwait(false);
                 var ids = indexed.Select(document => document.Id).ToList();
-                var running = await context.Runs.Where(run => ids.Contains(run.DocumentId) && (run.Status == IngestionRunStatus.Queued || run.Status == IngestionRunStatus.Running))
-                    .Select(run => run.DocumentId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-                var free = await context.Set<SearchOperation>().AnyAsync(row => row.DatasetId == dataset.Id && row.FinishedAt == null, cancellationToken).ConfigureAwait(false)
-                    ? []
-                    : ids.Except(running).ToList();
+                var running = await RunningAsync(ids, cancellationToken).ConfigureAwait(false);
+                var free = reembedding ? [] : ids.Except(running).ToList();
                 busy += ids.Count - free.Count;
                 foreach (var batch in free.Chunk(IngestionDocumentsRequest.MaximumDocuments))
                 {
@@ -524,8 +524,77 @@ internal sealed class SearchMaintenance(
             await operations.ReportAsync(operation, Percent(rebuilt, datasets.Count), $"Started the rebuild of {rebuilt} of {datasets.Count} datasets.", cancellationToken).ConfigureAwait(false);
         }
 
-        return new SearchRebuildResult(rebuilt, started, busy);
+        return new SearchRebuildResult(rebuilt, started, busy, removed);
     }
+
+    /// <summary>
+    /// Removes the records of a dataset that search must not show and that no run will replace: every record of a document
+    /// that no longer exists, and, of a document without a run that has not ended, the records of each generation other
+    /// than its active one. A delete that matched nothing left them behind: the Qdrant store before WP-9.9 matched no
+    /// document id written as the platform writes it, so neither a document's removal nor a generation's retirement or
+    /// abandonment removed a record (D-R1-06). While the dataset is being embedded again no generation is touched, as a
+    /// re-embedding builds generations without a run. Answers how many documents had records removed.
+    /// </summary>
+    private async Task<int> RemoveStaleAsync(SearchableDataset dataset, bool reembedding, CancellationToken cancellationToken)
+    {
+        var collection = CollectionName.Chunks(dataset.EmbeddingDimensions);
+        if (!await ExistsAsync(search, collection, cancellationToken).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        var index = search.GetIndex(collection);
+        var scope = new IndexScope(dataset.Workspace, dataset.Id);
+        var generations = new Dictionary<DocumentId, HashSet<int>>();
+        await foreach (var record in index.ScanAsync(new ScanRequest(scope) { Fields = FieldSelection.Only(IndexFields.Kind), IncludeUnavailable = true, BatchSize = CopyBatch }, cancellationToken).ConfigureAwait(false))
+        {
+            if (record.Document is { } document)
+            {
+                if (!generations.TryGetValue(document, out var seen))
+                {
+                    generations[document] = seen = [];
+                }
+
+                seen.Add(record.Generation);
+            }
+        }
+
+        var removed = 0;
+        foreach (var batch in generations.Keys.Chunk(IngestionDocumentsRequest.MaximumDocuments))
+        {
+            var active = (await documents.FindAsync(dataset.Id, batch, cancellationToken).ConfigureAwait(false)).ToDictionary(document => document.Id, document => document.ActiveGeneration);
+            var gone = batch.Where(document => !active.ContainsKey(document)).ToList();
+            if (gone.Count > 0)
+            {
+                // A document id is never used again, so the records of one that is not there are never wanted.
+                await index.DeleteAsync(scope, Filter.In(IndexFields.DocumentId, [.. gone.Select(document => (FilterValue)document.ToString())]), cancellationToken).ConfigureAwait(false);
+                removed += gone.Count;
+            }
+
+            List<DocumentId> mixed = reembedding ? [] : [.. active.Where(item => generations[item.Key].Any(generation => generation != item.Value)).Select(item => item.Key)];
+            if (mixed.Count == 0)
+            {
+                continue;
+            }
+
+            // A run started after this read waits the guard delay after beginning its generation before it writes a record.
+            foreach (var document in mixed.Except(await RunningAsync(mixed, cancellationToken).ConfigureAwait(false)))
+            {
+                await index.DeleteAsync(
+                    scope,
+                    Filter.And(Filter.Eq(IndexFields.DocumentId, document.ToString()), Filter.Not(Filter.Eq(IndexFields.Generation, active[document]))),
+                    cancellationToken).ConfigureAwait(false);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    // The documents among those given with a run that has not ended.
+    private async Task<List<DocumentId>> RunningAsync(List<DocumentId> ids, CancellationToken cancellationToken) =>
+        await context.Runs.Where(run => ids.Contains(run.DocumentId) && (run.Status == IngestionRunStatus.Queued || run.Status == IngestionRunStatus.Running))
+            .Select(run => run.DocumentId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Embeds every document of a dataset of the current workspace again with another model (FR-DS-004), from the chunks of

@@ -404,6 +404,57 @@ public sealed class MigrationBuilderExtensionsTests(PostgresFixture server)
         (await Databases.ScalarAsync(database, $"SELECT count(*) FROM pg_default_acl WHERE array_to_string(defaclacl, ',') LIKE '%{DatabaseRoles.Application}%'")).Should().Be("0");
     }
 
+    /// <summary>
+    /// D-R1-50: roles belong to the server and advisory locks to a database, so the migration of a database can meet the
+    /// application role created by another database's migration that has not committed yet. Its block then waits for the
+    /// other transaction and catches the duplicate, and the statements after it must find the role. The role here has a
+    /// name of its own, as the server's application role exists already; the interleaving is forced, not left to chance.
+    /// </summary>
+    [Fact]
+    public async Task ApplicationRole__created_at_the_same_moment_by_another_database_s_migration__is_found_by_the_statements_after_it()
+    {
+        var role = $"race_{Guid.CreateVersion7():N}";
+        var first = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
+        var second = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
+        var builder = new MigrationBuilder("Npgsql.EntityFrameworkCore.PostgreSQL");
+        builder.CreateApplicationRole();
+        var statements = builder.Operations.OfType<SqlOperation>().Select(operation => operation.Sql.Replace(DatabaseRoles.Application, role, StringComparison.Ordinal)).ToList();
+
+        await using var creator = new NpgsqlConnection(first);
+        await creator.OpenAsync(Cancellation);
+        await using var creating = await creator.BeginTransactionAsync(Cancellation);
+        await RunAsync(creator, $"CREATE ROLE {role} NOLOGIN");
+        await using var migrating = new NpgsqlConnection(second);
+        await migrating.OpenAsync(Cancellation);
+        await using var migration = await migrating.BeginTransactionAsync(Cancellation);
+        var applied = Task.Run(
+            async () =>
+            {
+                foreach (var sql in statements)
+                {
+                    await RunAsync(migrating, sql);
+                }
+            },
+            Cancellation);
+        var waited = false;
+        for (var attempt = 0; attempt < 300 && !waited && !applied.IsCompleted; attempt++)
+        {
+            waited = await Databases.ScalarAsync(first, $"SELECT wait_event_type FROM pg_stat_activity WHERE pid = {migrating.ProcessID}") == "Lock";
+            await Task.Delay(50, Cancellation);
+        }
+
+        await creating.CommitAsync(Cancellation);
+        var failure = await Record.ExceptionAsync(() => applied);
+        await migration.CommitAsync(Cancellation);
+        var usage = await Databases.ScalarAsync(second, $"SELECT has_schema_privilege('{role}', 'public', 'USAGE')");
+        await Databases.ExecuteAsync(second, $"DROP OWNED BY {role}");
+        await Databases.ExecuteAsync(first, $"DROP ROLE {role}");
+
+        waited.Should().BeTrue("the block waited for the transaction that created the role");
+        failure.Should().BeNull();
+        usage.Should().Be("True");
+    }
+
     [Fact]
     public void Helpers__table_that_is_not_an_identifier__is_refused()
     {
