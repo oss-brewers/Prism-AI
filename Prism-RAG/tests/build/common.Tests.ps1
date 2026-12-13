@@ -39,3 +39,75 @@ Describe 'Get-TestModuleArguments' {
         }
     }
 }
+
+Describe 'Get-TestHostCrashes' {
+    BeforeAll {
+        # Shaped on the output of the pipeline run of 2026-12-13 that lost 26 projects this way (D-R1-65).
+        $esc = [char]27
+        $crash = @(
+            "$esc[m/runner/tests/PrismRag.Adapters.Tests/bin/Release/net10.0/PrismRag.Adapters.Tests.dll (net10.0|x64) $esc[31mfailed$esc[m $esc[90m(7s 194ms)$esc[m",
+            'Exit code: 134',
+            '  Error output: Unhandled exception. System.TimeoutException: The operation has timed out.',
+            '     at Microsoft.Testing.Platform.Helpers.TaskExtensions.TimeoutAfterAsync(Task task, TimeSpan timeout)',
+            '     at Microsoft.Testing.Extensions.TrxReport.Abstractions.TrxProcessLifetimeHandler.OnTestHostProcessStartedAsync(ITestHostProcessInformation info, CancellationToken token)',
+            '     at Microsoft.Testing.Platform.Hosts.TestHostControllersTestHost.InternalRunAsync(CancellationToken cancellationToken)',
+            '  CNamedPipe::Read - Read from named pipe failed when fetching message size: 0x%08X: Connection reset by peer'
+        )
+        $zeroRan = @(
+            '/runner/tests/PrismRag.Ingestion.Tests/bin/Release/net10.0/PrismRag.Ingestion.Tests.dll (net10.0|x64) Zero tests ran (7s 668ms)',
+            'Exit code: 134',
+            '  Error output: Unhandled exception. System.TimeoutException: The operation has timed out.',
+            '     at Microsoft.Testing.Platform.Hosts.TestHostControllersTestHost.InternalRunAsync(CancellationToken cancellationToken)'
+        )
+        $testFailure = @(
+            '/runner/tests/PrismRag.Memory.Tests/bin/Release/net10.0/PrismRag.Memory.Tests.dll (net10.0|x64) failed with 1 error(s) (4s 575ms)',
+            'Exit code: 2'
+        )
+        $otherCrash = @(
+            '/runner/tests/PrismRag.Models.Tests/bin/Release/net10.0/PrismRag.Models.Tests.dll (net10.0|x64) failed (5s 516ms)',
+            'Exit code: 134',
+            '  Error output: Unhandled exception. System.InvalidOperationException: Something else.'
+        )
+        $passed = @('/runner/tests/PrismRag.Retrieval.Tests/bin/Release/net10.0/PrismRag.Retrieval.Tests.dll (net10.0|x64) passed (12s)')
+    }
+
+    It 'finds a project whose controller crashed on the connection timeout' {
+        $lines = $passed + $crash + @('Running tests from /runner/tests/PrismRag.Channels.Tests/bin/Release/net10.0/PrismRag.Channels.Tests.dll (net10.0|x64)') + $zeroRan
+
+        Get-TestHostCrashes $lines | Should -Be @(
+            '/runner/tests/PrismRag.Adapters.Tests/bin/Release/net10.0/PrismRag.Adapters.Tests.dll',
+            '/runner/tests/PrismRag.Ingestion.Tests/bin/Release/net10.0/PrismRag.Ingestion.Tests.dll')
+    }
+
+    It 'leaves out a project that failed a test or crashed for another reason' {
+        @(Get-TestHostCrashes ($testFailure + $otherCrash + $passed)).Count | Should -Be 0
+    }
+
+    It 'lists each project once although the summary repeats it' {
+        $lines = $crash + @('Test run summary: Failed!', '  error: 1') + $crash[0]
+
+        @(Get-TestHostCrashes $lines).Count | Should -Be 1
+    }
+}
+
+Describe 'Get-TestRunCounts' {
+    It 'reads the failed tests and the errored projects from the summary' {
+        $esc = [char]27
+        $lines = @("$esc[31mTest run summary: Failed!", "$esc[31m  error: 26", "$esc[m", '  total: 3687', '  failed: 0', '  succeeded: 3687')
+
+        $counts = Get-TestRunCounts $lines
+
+        $counts.Failed | Should -Be 0
+        $counts.Errors | Should -Be 26
+    }
+}
+
+Describe 'Invoke-SolutionTests' {
+    It 'runs the tests of every tier, the unit tests included' {
+        # D-R1-65: a whole-solution run goes through it, so that a project lost to the connection timeout runs again.
+        foreach ($script in 'test-unit.ps1', '_common.ps1') {
+            Get-Content -Raw (Join-Path $PSScriptRoot "../../build/targets/$script") | Should -Match 'Invoke-SolutionTests -Context'
+        }
+        Get-Content -Raw (Join-Path $PSScriptRoot '../../build/targets/_common.ps1') | Should -Not -Match 'Invoke-Tool dotnet test --solution'
+    }
+}

@@ -23,7 +23,7 @@ if ($Context.Project) {
 else {
     Write-Step 'Running the unit tests'
     Clear-TestResults $results
-    Invoke-Tool dotnet test --solution $Context.Solution @common
+    Invoke-SolutionTests -Context $Context -Arguments $common
 
     Invoke-Target -Name 'web-test' -Context $Context
 }

@@ -100,6 +100,94 @@ function Get-TestModuleArguments {
 }
 
 <#
+    Finds the test projects whose test-host controller crashed before any test ran, in the output of a dotnet test
+    run (D-R1-65). On the pipeline's runner every test host running at a given moment sometimes stalls for five
+    minutes before connecting back to its controller; the platform's report extension then gives up waiting with a
+    TimeoutException that nothing handles, and the controller aborts with exit code 134. Returns the paths of those
+    test assemblies. A project that failed in any other way is not returned.
+#>
+function Get-TestHostCrashes([string[]]$Lines) {
+    $crashes = [System.Collections.Generic.List[string]]::new()
+    $assembly = $null
+    $block = [System.Text.StringBuilder]::new()
+
+    $close = {
+        if ($assembly -and $block.ToString() -match 'Exit code: 134' -and
+            $block.ToString() -match 'System\.TimeoutException' -and
+            $block.ToString() -match 'TestHostControllersTestHost') {
+            $crashes.Add($assembly)
+        }
+    }
+
+    foreach ($raw in $Lines) {
+        $line = $raw -replace '\x1b?\[[0-9;]*m', ''
+        if ($line -match '^\s*(?<dll>\S+\.dll) \([^)]*\) (?<outcome>passed|failed|Zero tests ran|skipped)') {
+            & $close
+            $assembly = if ($Matches.outcome -in 'failed', 'Zero tests ran') { $Matches.dll } else { $null }
+            [void]$block.Clear()
+        }
+        elseif ($line -match '^\s*(Running tests from |Test run summary:)') {
+            & $close
+            $assembly = $null
+            [void]$block.Clear()
+        }
+        elseif ($assembly) {
+            [void]$block.AppendLine($line)
+        }
+    }
+    & $close
+
+    return @($crashes | Select-Object -Unique)
+}
+
+<# Reads the failed-test and errored-project counts from the summary that closes a dotnet test run. #>
+function Get-TestRunCounts([string[]]$Lines) {
+    $counts = @{ Failed = 0; Errors = 0 }
+    foreach ($raw in $Lines) {
+        $line = $raw -replace '\x1b?\[[0-9;]*m', ''
+        if ($line -match '^\s*failed:\s*(\d+)') { $counts.Failed = [int]$Matches[1] }
+        elseif ($line -match '^\s*error:\s*(\d+)') { $counts.Errors = [int]$Matches[1] }
+    }
+    return $counts
+}
+
+<#
+    Runs dotnet test over the whole solution. When the run fails only because test-host controllers crashed before
+    any test ran (Get-TestHostCrashes), it runs each of those projects again on its own, and passes if they all
+    pass. A failed test, or a project that failed in any other way, fails the run as before (D-R1-65).
+#>
+function Invoke-SolutionTests {
+    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string[]]$Arguments)
+
+    $executable = Get-Command -Name dotnet -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -eq $executable) { throw "'dotnet' was not found on the PATH." }
+
+    $testArguments = @('test', '--solution', $Context.Solution) + $Arguments
+    Write-Host "> dotnet $($testArguments -join ' ')" -ForegroundColor DarkGray
+    $lines = [System.Collections.Generic.List[string]]::new()
+    & $executable.Source @testArguments 2>&1 | ForEach-Object {
+        $line = "$_"
+        $lines.Add($line)
+        Write-Host $line
+    }
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -eq 0) { return }
+
+    $failure = "'dotnet $($testArguments -join ' ')' exited with code $exitCode."
+    $crashes = @(Get-TestHostCrashes $lines)
+    $counts = Get-TestRunCounts $lines
+    if ($crashes.Count -eq 0 -or $counts.Failed -ne 0 -or $counts.Errors -ne $crashes.Count) { throw $failure }
+
+    Write-Warning ("$($crashes.Count) test project(s) crashed before running any test, on the test platform's " +
+        'connection timeout (D-R1-65). Running each of them again on its own.')
+    foreach ($assembly in $crashes) {
+        $name = [System.IO.Path]::GetFileNameWithoutExtension($assembly)
+        Write-Step "Running $name again"
+        Invoke-Tool dotnet test --project (Resolve-TestProject $Context $name) @Arguments
+    }
+}
+
+<#
     Runs the tests of one tier (Component, Conformance, Integration, E2E, Security) with coverage and TRX output
     under artifacts/test/<tier>. A tier without any test yet is reported and passes.
 #>
@@ -129,7 +217,7 @@ function Invoke-TestTier {
     }
     else {
         Clear-TestResults $results
-        Invoke-Tool dotnet test --solution $Context.Solution @arguments
+        Invoke-SolutionTests -Context $Context -Arguments $arguments
     }
 }
 
