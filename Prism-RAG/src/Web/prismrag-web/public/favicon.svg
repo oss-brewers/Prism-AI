@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Prism-RAG: a source passes through a prism and comes out as a cited answer (retrieve, refine, generate). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2E1065"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#bg)"/>
+  <!-- the source document: a page with a folded corner and three lines of text -->
+  <path d="M9 36 H28 L37 45 V88 Q37 91 34 91 H12 Q9 91 9 88 Z" fill="#FFFFFF"/>
+  <path d="M28 36 V45 H37 Z" fill="#C4B5FD"/>
+  <line x1="15" y1="54" x2="31" y2="54" stroke="#22D3EE" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="15" y1="64" x2="31" y2="64" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="15" y1="74" x2="26" y2="74" stroke="#F472B6" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- retrieval: three passages converge on the prism -->
+  <line x1="40" y1="54" x2="49" y2="64" stroke="#22D3EE" stroke-width="4" stroke-linecap="round"/>
+  <line x1="40" y1="64" x2="49" y2="64" stroke="#FBBF24" stroke-width="4" stroke-linecap="round"/>
+  <line x1="40" y1="74" x2="49" y2="64" stroke="#F472B6" stroke-width="4" stroke-linecap="round"/>
+  <!-- the prism, with the combined beam inside -->
+  <line x1="49" y1="64" x2="79" y2="64" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="64,28 92,96 36,96" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+  <text x="64" y="88" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="0.5" fill="#FFFFFF">RAG</text>
+  <!-- generation: one beam into the answer -->
+  <line x1="79" y1="64" x2="88" y2="64" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <!-- the answer: a speech bubble with two lines of text and a citation mark -->
+  <path d="M93 47 H113 Q120 47 120 54 V74 Q120 81 113 81 H104 L96 90 V81 H93 Q86 81 86 74 V54 Q86 47 93 47 Z" fill="#FFFFFF"/>
+  <line x1="93" y1="57" x2="113" y2="57" stroke="#7C3AED" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="93" y1="68" x2="103" y2="68" stroke="#7C3AED" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="111" cy="68" r="4" fill="#22D3EE"/>
+</svg>

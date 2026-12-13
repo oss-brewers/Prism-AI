@@ -11,6 +11,14 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- Every package carries the product icon, drawn from assets/icon.svg. -->
+  <PropertyGroup Label="Package icon" Condition="'$(IsPackable)' == 'true'">
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup Label="Package icon" Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(SolutionRoot)assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup Label="Friend assemblies" Condition="'$(IsSourceProject)' == 'true' Or '$(IsToolProject)' == 'true'">
     <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
   </ItemGroup>

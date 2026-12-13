@@ -1,4 +1,4 @@
-# Prism-RAG
+# <img src="Prism-RAG/assets/icon.png" alt="" width="40" height="40" align="top"/> Prism-RAG
 
 Prism-RAG is a self-hostable knowledge and agent platform for .NET organisations. It turns documents and connected data sources into a governed, searchable knowledge layer, and lets teams build grounded chat assistants, search experiences and multi-step AI agents on top of it. Answers cite the page and passage they came from, and every external dependency (models, search store, storage, queue, parsers, connectors, chat channels, code sandbox) is a plugin that can be swapped.
 
