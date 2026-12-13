@@ -189,6 +189,21 @@ public sealed class RssConnectorTests
     }
 
     [Fact]
+    public void A_link_that_is_not_an_http_address__is_no_link__whatever_the_platform_parses_it_as()
+    {
+        // On Unix a relative link parses as an absolute file URI; a file link is no web address either.
+        var rss = RssConnector.Parse("""
+            <rss><channel>
+              <item><guid>1</guid><link>/posts/1</link><title>Relative</title></item>
+              <item><guid>2</guid><link>file:///etc/hosts</link><title>File</title></item>
+              <item><guid>3</guid><link>https://site.example/3</link><title>Web</title></item>
+            </channel></rss>
+            """);
+
+        rss.Select(item => item.Link).Should().Equal(null, null, new Uri("https://site.example/3"));
+    }
+
+    [Fact]
     public async Task Items_without_dates__are_versioned_by_their_content()
     {
         var fixture = new RssFixture();

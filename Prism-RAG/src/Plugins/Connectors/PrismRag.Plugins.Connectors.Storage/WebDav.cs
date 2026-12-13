@@ -102,7 +102,9 @@ public sealed class WebDavConnector(IGuardedHttpClientFactory clients, ISecretSt
                 continue;
             }
 
-            var path = Uri.TryCreate(href, UriKind.Absolute, out var absolute) ? absolute.AbsolutePath : href;
+            // A server-relative href ("/dav/a%20b/") parses as an absolute file URI on Unix, whose path keeps a different
+            // escaping: only an http or https href is taken as absolute.
+            var path = Uri.TryCreate(href, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https" ? absolute.AbsolutePath : href;
             entries.Add((
                 Uri.UnescapeDataString(path),
                 prop.Element(_dav + "resourcetype")?.Element(_dav + "collection") is not null,

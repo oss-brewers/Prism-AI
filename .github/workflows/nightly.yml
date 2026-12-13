@@ -13,6 +13,8 @@ permissions:
 env:
   DOTNET_NOLOGO: 'true'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  # Four test projects at a time: the runner cannot start every test host at once (see ci.yml).
+  PRISMRAG_TEST_MODULES: '4'
 
 jobs:
   ci-nightly:

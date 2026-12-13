@@ -145,6 +145,12 @@ internal sealed partial class RabbitMqEventBus(RabbitMqBroker broker, ILogger<Ra
                     LogConsumeFailed(_bus.Logger, _queue, exception);
                     await Task.Delay(options.EventRetryDelay, cancellationToken).ConfigureAwait(false);
                 }
+                catch (Exception exception) when (cancellationToken.IsCancellationRequested && exception is RabbitMQClientException or OperationInterruptedException or BrokerUnreachableException or AlreadyClosedException or IOException or TimeoutException)
+                {
+                    // Stopped while connecting (D-R1-59): a connect refused at once can fail after the stop without seeing the
+                    // token. The failure belongs to the subscription that is ending, and its disposal must not throw it.
+                    return;
+                }
                 finally
                 {
                     if (channel is not null)

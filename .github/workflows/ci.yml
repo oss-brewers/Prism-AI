@@ -94,6 +94,9 @@ jobs:
           # The commit to measure changed-line coverage against: the base of a pull request, or the commit
           # that master pointed to before this push.
           COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Four test projects at a time. All at once, some 120 test hosts on the runner's four cores, the test platform's
+          # TRX reporter timed out at the hosts' start (exit 134) and whole projects went unrun (2026-12-13).
+          PRISMRAG_TEST_MODULES: '4'
 
       # Where the disk went, when the run fails: the runner has run out of space twice (2026-12-01).
       - name: Disk usage

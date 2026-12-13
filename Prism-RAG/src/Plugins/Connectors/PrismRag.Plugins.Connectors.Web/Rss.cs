@@ -108,7 +108,7 @@ public sealed class RssConnector(IGuardedHttpClientFactory clients, TimeProvider
                 }
 
                 items.Add((id, entry.Element(_atom + "title")?.Value.Trim() ?? id, (entry.Element(_atom + "content") ?? entry.Element(_atom + "summary"))?.Value ?? string.Empty,
-                    Uri.TryCreate(link, UriKind.Absolute, out var address) ? address : null, (entry.Element(_atom + "updated") ?? entry.Element(_atom + "published"))?.Value.Trim()));
+                    WebAddress(link), (entry.Element(_atom + "updated") ?? entry.Element(_atom + "published"))?.Value.Trim()));
             }
 
             return items;
@@ -124,11 +124,16 @@ public sealed class RssConnector(IGuardedHttpClientFactory clients, TimeProvider
             }
 
             items.Add((id, item.Element("title")?.Value.Trim() ?? id, (item.Element(_content + "encoded") ?? item.Element("description"))?.Value ?? string.Empty,
-                Uri.TryCreate(link, UriKind.Absolute, out var address) ? address : null, item.Element("pubDate")?.Value.Trim()));
+                WebAddress(link), item.Element("pubDate")?.Value.Trim()));
         }
 
         return items;
     }
+
+    // An item's link when it is an absolute http or https address; on Unix a relative link ("/posts/1") would otherwise parse
+    // as a file URI.
+    private static Uri? WebAddress(string? link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out var address) && address.Scheme is "http" or "https" ? address : null;
 
     private static List<ValidationIssue> Check(ConnectorSettings settings) =>
         settings.Address("url") is null ? [new("url", "Give the feed's http or https address.")] : [];

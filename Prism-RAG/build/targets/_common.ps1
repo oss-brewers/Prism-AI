@@ -108,8 +108,9 @@ function Invoke-TestTier {
         '--ignore-exit-code', '8'
     )
 
-    # On a machine whose container engine cannot start every project's containers at once (Docker Desktop on Windows),
-    # PRISMRAG_TEST_MODULES limits how many test projects run together. Unset, as in the pipeline, all run at once.
+    # PRISMRAG_TEST_MODULES limits how many test projects run together: on a machine whose container engine cannot start
+    # every project's containers at once (Docker Desktop on Windows), and in the pipeline, whose runner cannot start every
+    # test host at once (it sets 4). Unset, all run at once.
     if ($env:PRISMRAG_TEST_MODULES) {
         $arguments += @('--max-parallel-test-modules', $env:PRISMRAG_TEST_MODULES)
     }
