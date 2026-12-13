@@ -87,6 +87,19 @@ function Invoke-TargetSequence {
 }
 
 <#
+    The argument that limits how many test projects run together, from PRISMRAG_TEST_MODULES: for a machine whose
+    container engine cannot start every project's containers at once (Docker Desktop on Windows), and for the pipeline,
+    whose runner cannot start every test host at once (it sets 4). Unset, all run at once. Every tier uses it, the unit
+    tests included (D-R1-62).
+#>
+function Get-TestModuleArguments {
+    if ($env:PRISMRAG_TEST_MODULES) {
+        return @('--max-parallel-test-modules', $env:PRISMRAG_TEST_MODULES)
+    }
+    return @()
+}
+
+<#
     Runs the tests of one tier (Component, Conformance, Integration, E2E, Security) with coverage and TRX output
     under artifacts/test/<tier>. A tier without any test yet is reported and passes.
 #>
@@ -108,12 +121,7 @@ function Invoke-TestTier {
         '--ignore-exit-code', '8'
     )
 
-    # PRISMRAG_TEST_MODULES limits how many test projects run together: on a machine whose container engine cannot start
-    # every project's containers at once (Docker Desktop on Windows), and in the pipeline, whose runner cannot start every
-    # test host at once (it sets 4). Unset, all run at once.
-    if ($env:PRISMRAG_TEST_MODULES) {
-        $arguments += @('--max-parallel-test-modules', $env:PRISMRAG_TEST_MODULES)
-    }
+    $arguments += @(Get-TestModuleArguments)
 
     Write-Step "Running the $Tier tests"
     if ($Context.Project) {
