@@ -14,7 +14,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-ID-001, 002 | 1.7 | `RegisterUserHandlerTests`, `SignInHandlerTests`, `AuthEndpointsTests` |
+| FR-ID-001, 002 | 1.7, 9.10 | `RegisterUserHandlerTests`, `SignInHandlerTests`, `AuthEndpointsTests`, `PasswordHasherTests`, `HostCookieTests` |
 | FR-ID-003 | 9.1 | `ExternalLoginTests` |
 | FR-ID-004 | 1.7, 9.1 | `PasswordResetTests`, `EmailConfirmationTests` |
 | FR-ID-005 | 10.1 | `MfaServiceTests`, `WorkspaceMfaPolicyTests`, `PasskeyFlowTests`, `TotpTests` |
@@ -231,7 +231,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `IsolationSuiteTests`, `EndpointSecurityTests`, `SkeletonHostTests` |
 | NFR-SEC-004 | 1.6, 2.1 | `DataProtectionSecretStoreTests`, `SecretRedactorTests`, `ModelsSecretLeakTests`, `JourneyJ8Tests` |
 | NFR-SEC-005 | 1.9, 9.10 | `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests`, `EmbedTokenTests`, `StolenDatabaseTests` |
-| NFR-SEC-006, 015 | 1.7, 9.7, 9.10 | `AuthEndpointsTests`, `ComposeFilesTests`, `SecurityHeadersTests` |
+| NFR-SEC-006, 015 | 1.7, 9.7, 9.10 | `AuthEndpointsTests`, `ComposeFilesTests`, `SecurityHeadersTests`, `HostCookieTests` |
 | NFR-SEC-007 | 3.2, 9.10 | `MediaTypeSnifferTests`, `UploadAbuseTests` |
 | NFR-SEC-008 | 4.10, 9.10 | `MarkdownViewTests` (the XSS fixture set), `SecurityHeadersTests` |
 | NFR-SEC-009 | 4.8, 6.8, 9.10 | `PromptInjectionBaselineTests` (the fixture set), `PromptInjectionToolTests` |

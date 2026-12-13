@@ -120,6 +120,8 @@
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <!-- Cron schedules with time zones: connector syncs (WP-8.1) and the scheduled trigger (WP-8.10). MIT. -->
     <PackageVersion Include="Cronos" Version="0.11.1" />
+    <!-- Argon2id password hashing in the Identity module (FR-ID-002; D-R1-08). MIT, no dependencies; the version MimeKit already brings. -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.2.0" />
     <PackageVersion Include="OpenTelemetry" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />

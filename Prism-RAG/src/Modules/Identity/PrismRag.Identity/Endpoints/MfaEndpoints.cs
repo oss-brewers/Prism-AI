@@ -5,9 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
@@ -28,7 +26,9 @@ internal sealed record PendingSignIn(UserId User, string FirstFactor, DateTimeOf
 /// <summary>
 /// The short-lived cookies of the second factor, sealed by the host's Data Protection as the external sign-in's state
 /// is: the sign-in waiting for its second factor (five minutes), and a passkey ceremony between its options and the
-/// browser's answer. Both are HTTP-only, <c>SameSite=Strict</c> and scoped to the API.
+/// browser's answer. Both are HTTP-only and <c>SameSite=Strict</c>; where plain HTTP is not allowed they take the
+/// <c>__Host-</c> prefix (<see cref="HostCookies"/>), and otherwise they are scoped to the API. The names here are
+/// without the prefix, and also name the purpose of each cookie's protector.
 /// </summary>
 internal static class MfaCookies
 {
@@ -42,13 +42,13 @@ internal static class MfaCookies
     public static void Write<T>(HttpContext context, string name, T value)
     {
         var sealedValue = Protector(context, name).Protect(JsonSerializer.Serialize(value));
-        context.Response.Cookies.Append(name, sealedValue, Options(context));
+        context.Response.Cookies.Append(Cookies(context).Name(name), sealedValue, Options(context));
     }
 
     public static T? Read<T>(HttpContext context, string name)
         where T : class
     {
-        if (!context.Request.Cookies.TryGetValue(name, out var sealedValue) || string.IsNullOrEmpty(sealedValue))
+        if (!context.Request.Cookies.TryGetValue(Cookies(context).Name(name), out var sealedValue) || string.IsNullOrEmpty(sealedValue))
         {
             return null;
         }
@@ -63,7 +63,7 @@ internal static class MfaCookies
         }
     }
 
-    public static void Clear(HttpContext context, string name) => context.Response.Cookies.Delete(name, Options(context));
+    public static void Clear(HttpContext context, string name) => context.Response.Cookies.Delete(Cookies(context).Name(name), Options(context));
 
     /// <summary>The sign-in waiting for a second factor in this browser, if it has not expired.</summary>
     public static PendingSignIn? PendingOf(HttpContext context) =>
@@ -72,15 +72,9 @@ internal static class MfaCookies
     private static IDataProtector Protector(HttpContext context, string name) =>
         context.RequestServices.GetRequiredService<IDataProtectionProvider>().CreateProtector("PrismRag.Identity.SecondFactor.v1", name);
 
-    private static CookieOptions Options(HttpContext context) => new()
-    {
-        HttpOnly = true,
-        SameSite = SameSiteMode.Strict,
-        Path = "/api/v1",
-        Secure = context.Request.IsHttps || !RequestProtection.AllowsPlainHttp(context.RequestServices.GetRequiredService<IConfiguration>(), context.RequestServices.GetRequiredService<IHostEnvironment>()),
-        MaxAge = Lifetime,
-        IsEssential = true,
-    };
+    private static HostCookies Cookies(HttpContext context) => context.RequestServices.GetRequiredService<HostCookies>();
+
+    private static CookieOptions Options(HttpContext context) => Cookies(context).Options(context.Request, SameSiteMode.Strict, "/api/v1", Lifetime);
 }
 
 /// <summary>

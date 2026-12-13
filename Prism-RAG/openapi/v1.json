@@ -54715,8 +54715,8 @@
     "securitySchemes": {
       "session": {
         "type": "apiKey",
-        "description": "The session cookie of a signed-in browser; state-changing requests also carry X-CSRF-TOKEN.",
-        "name": "prismrag_session",
+        "description": "The session cookie of a signed-in browser, named prismrag_session where the deployment allows plain HTTP; state-changing requests also carry X-CSRF-TOKEN.",
+        "name": "__Host-prismrag_session",
         "in": "cookie"
       },
       "apiKey": {

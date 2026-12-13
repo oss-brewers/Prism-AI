@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -24,6 +25,9 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
     private string? _antiforgery;
 
     public IReadOnlyList<string> LastSetCookies { get; private set; } = [];
+
+    /// <summary>Every <c>Set-Cookie</c> header the server has sent this browser, in order.</summary>
+    public List<string> SetCookies { get; } = [];
 
     /// <summary>The workspace sent in <c>X-Workspace-Id</c>, if any.</summary>
     public WorkspaceId? Workspace { get; set; }
@@ -86,6 +90,7 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
 
             var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
             LastSetCookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? [.. values] : [];
+            SetCookies.AddRange(LastSetCookies);
             foreach (var header in LastSetCookies)
             {
                 var pair = header.Split(';')[0];
@@ -157,11 +162,11 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         using var browser = await BrowserAsync();
 
         var signIn = await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest("priya@example.com", Password));
-        var cookie = browser.LastSetCookies.Single(header => header.StartsWith("prismrag_session=", StringComparison.Ordinal));
+        var cookie = browser.LastSetCookies.Single(header => header.StartsWith("__Host-prismrag_session=", StringComparison.Ordinal));
         var me = await browser.GetAsync("/api/v1/me");
 
         signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        cookie.Should().ContainEquivalentOf("httponly").And.ContainEquivalentOf("secure").And.ContainEquivalentOf("samesite=lax");
+        cookie.Should().ContainEquivalentOf("httponly").And.ContainEquivalentOf("secure").And.ContainEquivalentOf("samesite=lax").And.ContainEquivalentOf("path=/").And.NotContainEquivalentOf("domain=");
         me.StatusCode.Should().Be(HttpStatusCode.OK);
         (await me.Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!.Email.Should().Be("priya@example.com");
     }
@@ -175,7 +180,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await CodeOfAsync(response)).Should().Be(IdentityErrorCodes.InvalidCredentials);
-        browser.LastSetCookies.Should().NotContain(header => header.StartsWith("prismrag_session=", StringComparison.Ordinal));
+        browser.LastSetCookies.Should().NotContain(header => header.Contains("prismrag_session=", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -197,7 +202,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         await browser.RefreshAntiforgeryAsync();
         using var thief = _app.GetTestClient();
         thief.BaseAddress = new Uri("https://localhost");
-        var stolen = browser.Cookie(SessionCookie.Name)!;
+        var stolen = browser.Cookie(HostCookies.Prefix + SessionCookie.Name)!;
 
         var signOut = await browser.PostAsync("/api/v1/auth/sign-out", null);
         using var replay = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");

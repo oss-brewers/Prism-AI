@@ -4,7 +4,7 @@
 
 ## In short
 
-Prism-RAG serves plain HTTP on port 8080 and expects TLS in front of it. Outside its own machine, sign-in over plain HTTP is refused (`PrismRag:Security:AllowPlainHttp` is false). The proxy in front must pass streamed answers on as they come, accept uploads up to 1 GiB, and set the `X-Forwarded-*` headers, which the API trusts only from the networks it is told.
+Prism-RAG serves plain HTTP on port 8080 and expects TLS in front of it. Outside its own machine, sign-in over plain HTTP is refused (`PrismRag:Security:AllowPlainHttp` is false). The proxy in front must pass streamed answers on as they come, accept uploads up to 1 GiB, and set the `X-Forwarded-*` headers, which the API trusts only from the networks it is told. The API's cookies carry the `__Host-` prefix, so the proxy must pass them on as they are: it must not add a `Domain` or change their path, or browsers drop them.
 
 ## On Docker Compose
 

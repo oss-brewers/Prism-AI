@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Argon2id for passwords (FR-ID-002): the framework has no memory-hard hash. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
   </ItemGroup>

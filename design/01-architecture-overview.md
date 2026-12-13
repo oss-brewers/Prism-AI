@@ -360,6 +360,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Resilience | `Microsoft.Extensions.Http.Resilience` (Polly 8) | 11.0.1 | Standard pipelines per named client |
 | Caching | `Microsoft.Extensions.Caching.Hybrid` | 11.0.1 | In-process L1, optional distributed L2 |
 | Feature flags | `Microsoft.FeatureManagement.AspNetCore` | 4.8.0 | |
+| Password hashing | `BouncyCastle.Cryptography` (Argon2id) | 2.7.0 | MIT, no dependencies; the Identity module only (FR-ID-002, D-R1-08), the version MimeKit already brings |
 | Telemetry | OpenTelemetry | 1.21.0 | OTLP exporter |
 | CLI | `System.CommandLine`, Spectre.Console | 3.0.0, 0.57.2 | |
 

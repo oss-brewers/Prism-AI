@@ -24,7 +24,7 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
         document.Info.Description = "The management and inference API of Prism-RAG. Errors are RFC 9457 problem documents with a stable code.";
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes[SessionScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Cookie, Name = "prismrag_session", Description = "The session cookie of a signed-in browser; state-changing requests also carry X-CSRF-TOKEN." };
+        document.Components.SecuritySchemes[SessionScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Cookie, Name = "__Host-prismrag_session", Description = "The session cookie of a signed-in browser, named prismrag_session where the deployment allows plain HTTP; state-changing requests also carry X-CSRF-TOKEN." };
         document.Components.SecuritySchemes[ApiKeyScheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "An API key, prismrag_<prefix>_<secret>." };
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
         document.Components.Schemas["Problem"] = new OpenApiSchema

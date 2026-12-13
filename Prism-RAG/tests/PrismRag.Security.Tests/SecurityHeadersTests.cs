@@ -158,22 +158,23 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task The_session_and_anti_forgery_cookies__are_http_only_secure_and_same_site()
+    public async Task The_session_and_anti_forgery_cookies__are_host_prefixed_http_only_secure_and_same_site()
     {
         using var client = _host.App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
         using var antiforgery = await client.GetAsync(new Uri("/api/v1/auth/antiforgery", UriKind.Relative), TestContext.Current.CancellationToken);
         var token = (await antiforgery.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
-        var cookie = Cookies(antiforgery).Single(value => value.StartsWith("prismrag_antiforgery=", StringComparison.Ordinal));
+        var cookie = Cookies(antiforgery).Single(value => value.StartsWith("__Host-prismrag_antiforgery=", StringComparison.Ordinal));
         using var signIn = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sign-in") { Content = JsonContent.Create(new SignInRequest(_owner.Email, SecurityHost.Password)) };
         signIn.Headers.Add("X-CSRF-TOKEN", token);
         signIn.Headers.Add("Cookie", cookie.Split(';')[0]);
         using var signedIn = await client.SendAsync(signIn, TestContext.Current.CancellationToken);
 
         signedIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var session = Cookies(signedIn).Single(value => value.StartsWith("prismrag_session=", StringComparison.Ordinal)).ToUpperInvariant();
-        session.Should().Contain("HTTPONLY").And.Contain("SECURE").And.Contain("SAMESITE=LAX").And.Contain("PATH=/");
-        cookie.ToUpperInvariant().Should().Contain("HTTPONLY").And.Contain("SECURE").And.Contain("SAMESITE=STRICT");
+        var session = Cookies(signedIn).Single(value => value.StartsWith("__Host-prismrag_session=", StringComparison.Ordinal)).ToUpperInvariant();
+        session.Should().Contain("HTTPONLY").And.Contain("SECURE").And.Contain("SAMESITE=LAX").And.Contain("PATH=/;").And.NotContain("DOMAIN=");
+        cookie.ToUpperInvariant().Should().Contain("HTTPONLY").And.Contain("SECURE").And.Contain("SAMESITE=STRICT").And.Contain("PATH=/;").And.NotContain("DOMAIN=");
+        Cookies(antiforgery).Concat(Cookies(signedIn)).Should().OnlyContain(value => value.StartsWith("__Host-", StringComparison.Ordinal), "where plain HTTP is not allowed every cookie takes the prefix (D-R1-07)");
     }
 
     [Fact]

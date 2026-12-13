@@ -198,10 +198,10 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         var token = (await antiforgery.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
         using var signIn = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sign-in") { Content = JsonContent.Create(new SignInRequest(owner.Email, SecurityHost.Password)) };
         signIn.Headers.Add("X-CSRF-TOKEN", token);
-        signIn.Headers.Add("Cookie", antiforgery.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]).Single(cookie => cookie.StartsWith("prismrag_antiforgery=", StringComparison.Ordinal)));
+        signIn.Headers.Add("Cookie", antiforgery.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]).Single(cookie => cookie.StartsWith("__Host-prismrag_antiforgery=", StringComparison.Ordinal)));
         using var response = await client.SendAsync(signIn, TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var cookie = response.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith("prismrag_session=", StringComparison.Ordinal));
-        return Uri.UnescapeDataString(cookie.Split(';')[0]["prismrag_session=".Length..]);
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith("__Host-prismrag_session=", StringComparison.Ordinal));
+        return Uri.UnescapeDataString(cookie.Split(';')[0]["__Host-prismrag_session=".Length..]);
     }
 }

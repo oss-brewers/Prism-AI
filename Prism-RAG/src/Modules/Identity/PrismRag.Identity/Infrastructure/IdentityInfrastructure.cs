@@ -5,7 +5,6 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
@@ -177,31 +176,6 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
         builder.HasIndex(session => session.UserId);
         builder.HasOne<User>().WithMany().HasForeignKey(session => session.UserId).OnDelete(DeleteBehavior.Cascade);
     }
-}
-
-/// <summary>
-/// The framework's password hasher (<see cref="PasswordHasher{TUser}"/>: PBKDF2 with HMAC-SHA512, a random salt
-/// per password), with the iteration count raised above the framework's default. A hash of fewer iterations or an
-/// older format verifies and is reported as needing a rehash, which the sign-in then does.
-/// </summary>
-internal sealed class FrameworkPasswordHasher : Application.IPasswordHasher
-{
-    /// <summary>The iterations of PBKDF2-HMAC-SHA512, as OWASP recommends for it.</summary>
-    public const int Iterations = 210_000;
-
-    private readonly PasswordHasher<User> _hasher;
-
-    public FrameworkPasswordHasher(int iterations = Iterations) =>
-        _hasher = new PasswordHasher<User>(Options.Create(new PasswordHasherOptions { CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV3, IterationCount = iterations }));
-
-    public string Hash(string password) => _hasher.HashPassword(null!, password);
-
-    public PasswordCheck Verify(string hash, string password) => _hasher.VerifyHashedPassword(null!, hash, password) switch
-    {
-        PasswordVerificationResult.Success => PasswordCheck.Success,
-        PasswordVerificationResult.SuccessRehashNeeded => PasswordCheck.SuccessRehashNeeded,
-        _ => PasswordCheck.Failed,
-    };
 }
 
 /// <summary>
@@ -428,6 +402,7 @@ internal static class SessionCookie
 {
     public const string Scheme = CookieAuthenticationDefaults.AuthenticationScheme;
 
+    /// <summary>Its name without the <c>__Host-</c> prefix it takes where plain HTTP is not allowed (<see cref="PrismRag.Infrastructure.Api.HostCookies"/>).</summary>
     public const string Name = "prismrag_session";
 }
 
@@ -442,7 +417,7 @@ internal static class SessionCookies
     {
         ArgumentNullException.ThrowIfNull(context);
         var options = context.RequestServices.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(SessionCookie.Scheme);
-        var cookie = options.CookieManager.GetRequestCookie(context, options.Cookie.Name ?? SessionCookie.Name);
+        var cookie = options.CookieManager.GetRequestCookie(context, options.Cookie.Name!);
         var key = cookie is null ? null : options.TicketDataFormat.Unprotect(cookie)?.Principal.FindFirst(SessionIdClaim)?.Value;
         return key is null ? null : Tokens.Hash(key);
     }

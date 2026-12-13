@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
+using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Identity.Tests;
@@ -34,7 +35,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
 
     public ExternalLoginServiceTests()
     {
-        _service = new ExternalLoginService(_options, Clients(_http), _protection, _time, NullLogger<ExternalLoginService>.Instance);
+        _service = new ExternalLoginService(_options, Clients(_http), _protection, HostCookies.HttpsOnly, _time, NullLogger<ExternalLoginService>.Instance);
         _http.Discovery(Authority);
     }
 
@@ -112,6 +113,31 @@ public sealed class ExternalLoginServiceTests : IDisposable
         context.Response.Headers.SetCookie.ToString().Should().Contain(ExternalLoginService.CookieName).And.Contain("httponly").And.Contain("samesite=lax");
         again.IsSuccess.Should().BeTrue();
         _http.Requests.Count(request => request.EndsWith("/.well-known/openid-configuration", StringComparison.Ordinal)).Should().Be(1, "the discovery document is kept for a while");
+    }
+
+    [Theory]
+    [InlineData(true, "https", "__Host-prismrag_external=", "path=/;")]
+    [InlineData(false, "http", "prismrag_external=", "path=/api/v1/auth/external;")]
+    public async Task Start__the_state_cookie__takes_the_Host_prefix_where_plain_HTTP_is_not_allowed__and_keeps_its_own_path_where_it_is(bool httpsOnly, string scheme, string name, string path)
+    {
+        _options.ExternalProviders["corp"] = Oidc();
+        var service = new ExternalLoginService(_options, Clients(_http), _protection, httpsOnly ? HostCookies.HttpsOnly : HostCookies.PlainHttpAllowed, _time, NullLogger<ExternalLoginService>.Instance);
+        var context = Request();
+        context.Request.Scheme = scheme;
+
+        var started = await service.StartAsync(context, "corp", "/agents", Cancellation);
+        var callback = Request();
+        callback.Request.Scheme = scheme;
+        callback.Request.Headers.Cookie = context.Response.Headers.SetCookie.ToString().Split(';')[0];
+        callback.Request.QueryString = new QueryString("?state=wrong&code=c");
+        var completed = await service.CompleteAsync(callback, "corp", Cancellation);
+
+        started.IsSuccess.Should().BeTrue();
+        var cookie = context.Response.Headers.SetCookie.ToString();
+        cookie.Should().StartWith(name).And.Contain(path).And.Contain("httponly").And.Contain("samesite=lax").And.NotContain("domain=");
+        (cookie.Contains("secure", StringComparison.Ordinal)).Should().Be(httpsOnly, "a prefixed cookie is secure, and an unprefixed one over plain HTTP is not");
+        completed.Error.Code.Should().Be(IdentityErrorCodes.ExternalStateInvalid, "the cookie was read under its name, and the state did not match");
+        callback.Response.Headers.SetCookie.ToString().Should().StartWith(name[..^1] + "=;").And.Contain(path);
     }
 
     [Theory]
@@ -384,7 +410,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
         var completed = await _service.CompleteAsync(context, "nobody", Cancellation);
 
         completed.Error.Code.Should().Be(IdentityErrorCodes.ExternalProviderUnknown);
-        context.Response.Headers.SetCookie.ToString().Should().Contain(ExternalLoginService.CookieName + "=;");
+        context.Response.Headers.SetCookie.ToString().Should().StartWith(HostCookies.Prefix + ExternalLoginService.CookieName + "=;").And.Contain("secure").And.Contain("path=/;");
     }
 
     [Fact]
@@ -500,7 +526,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
         var context = Request();
         if (cookie is not null)
         {
-            context.Request.Headers.Cookie = $"{ExternalLoginService.CookieName}={Uri.EscapeDataString(cookie)}";
+            context.Request.Headers.Cookie = $"{HostCookies.Prefix}{ExternalLoginService.CookieName}={Uri.EscapeDataString(cookie)}";
         }
 
         context.Request.QueryString = new QueryString(query);

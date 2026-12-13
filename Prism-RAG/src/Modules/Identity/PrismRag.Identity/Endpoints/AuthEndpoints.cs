@@ -28,6 +28,9 @@ internal static class AuthEndpoints
     /// <summary>The header a state-changing request carries the anti-forgery token in.</summary>
     public const string AntiforgeryHeader = RequestProtection.AntiforgeryHeader;
 
+    /// <summary>The anti-forgery cookie, without the <c>__Host-</c> prefix it takes where plain HTTP is not allowed (<see cref="HostCookies"/>).</summary>
+    public const string AntiforgeryCookie = "prismrag_antiforgery";
+
     public static void Map(IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected().ActsOutsideWorkspaces()

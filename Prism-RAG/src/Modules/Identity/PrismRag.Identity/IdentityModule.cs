@@ -49,7 +49,7 @@ public static class IdentityModule
         services.AddModuleDbContext<IdentityDbContext>();
         services.AddPrismRagDispatching();
         services.AddRequestHandlersFrom(typeof(IdentityModule).Assembly);
-        services.AddSingleton<Application.IPasswordHasher, FrameworkPasswordHasher>();
+        services.AddSingleton<Application.IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<IIntegrationEventMapper, IdentityEventMapper>();
         services.AddSingleton<BootstrapCode>();
@@ -73,6 +73,10 @@ public static class IdentityModule
         // factors: its key ring is in the database, encrypted with a key-encryption key from outside it, so a restart signs
         // nobody out and every replica reads what another issued (design document 07, section 4).
         services.AddHostDataProtection(configuration, environment, options.DataProtection);
+
+        // Every cookie the host issues takes the __Host- prefix and its rules, unless plain HTTP is allowed (design document 07, section 2).
+        var cookies = HostCookies.For(configuration, environment);
+        services.AddSingleton(cookies);
 
         // External sign-in (FR-ID-003), and the deletion of accounts and workspaces (FR-ID-042; design document 02, section 11).
         services.AddHttpClient(ExternalLoginService.ClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
@@ -122,10 +126,12 @@ public static class IdentityModule
         services.AddOptions<CookieAuthenticationOptions>(SessionCookie.Scheme).Configure<SessionStore>((cookie, store) =>
         {
             cookie.SessionStore = store;
-            cookie.Cookie.Name = SessionCookie.Name;
+            cookie.Cookie.Name = cookies.Name(SessionCookie.Name);
             cookie.Cookie.HttpOnly = true;
             cookie.Cookie.SameSite = SameSiteMode.Lax;
-            cookie.Cookie.SecurePolicy = RequestProtection.AllowsPlainHttp(configuration, environment) ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            cookie.Cookie.SecurePolicy = cookies.Prefixed ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+            cookie.Cookie.Path = "/";
+            cookie.Cookie.Domain = null;
             cookie.SlidingExpiration = true;
             cookie.ExpireTimeSpan = options.SessionSlidingExpiration;
 
@@ -137,9 +143,11 @@ public static class IdentityModule
         services.AddAntiforgery(antiforgery =>
         {
             antiforgery.HeaderName = AuthEndpoints.AntiforgeryHeader;
-            antiforgery.Cookie.Name = "prismrag_antiforgery";
+            antiforgery.Cookie.Name = cookies.Name(AuthEndpoints.AntiforgeryCookie);
             antiforgery.Cookie.SameSite = SameSiteMode.Strict;
-            antiforgery.Cookie.SecurePolicy = RequestProtection.AllowsPlainHttp(configuration, environment) ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            antiforgery.Cookie.SecurePolicy = cookies.Prefixed ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+            antiforgery.Cookie.Path = "/";
+            antiforgery.Cookie.Domain = null;
         });
         return services;
     }

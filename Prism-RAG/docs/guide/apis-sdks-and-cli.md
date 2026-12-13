@@ -41,7 +41,7 @@ Everything Prism-RAG does is reachable through one web API, the same one its own
 ### Authentication and workspace
 
 - **Programs** send `Authorization: Bearer prismrag_<prefix>_<secret>`. A key belongs to one workspace; no other header is needed.
-- **Browsers and session scripts** send the `prismrag_session` cookie, and on every state-changing request (anything but `GET` and `HEAD`) the anti-forgery token from `GET /api/v1/auth/antiforgery` in the `X-CSRF-TOKEN` header. See [Signing in from a script](workspaces-and-accounts.md#signing-in-from-a-script).
+- **Browsers and session scripts** send the session cookie (`__Host-prismrag_session`, or `prismrag_session` where the deployment allows plain HTTP), and on every state-changing request (anything but `GET` and `HEAD`) the anti-forgery token from `GET /api/v1/auth/antiforgery` in the `X-CSRF-TOKEN` header. See [Signing in from a script](workspaces-and-accounts.md#signing-in-from-a-script).
 - **Workspace**: a session caller names the workspace with `X-Workspace-Id`; without it, the personal workspace is used.
 - **HTTPS** is required for every credential outside a development environment.
 

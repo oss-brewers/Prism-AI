@@ -164,7 +164,7 @@ Every key below is read by code today. Defaults are the values in code; a key no
 | `PrismRag:Database:Provider` | `Postgres` | API, worker, migrator | The relational database: `Postgres` or `MySql` (the relational tier 2, WP-10.3). With `MySql` the migrator migrates a MySQL 8.4 database, the parts above make a MySQL connection string, and the PostgreSQL plugins are not given it; the API host and the worker refuse to start. See [Database and migrations](database-and-migrations.md#mysql-the-relational-tier-2) |
 | `PrismRag:Security:KeyEncryptionKeyFile` | *(none)* | API, worker | The key-encryption key from a mounted file; it sets `KeyEncryption=Key` and `Key` of the secret store plugin and of the hosts' own key ring (`PrismRag:Identity:DataProtection`), unless each is given its own |
 | `PrismRag:Security:BootstrapTokenFile` | *(none)* | API | The one-time bootstrap code from a mounted file |
-| `PrismRag:Security:AllowPlainHttp` | `false` | API | Allows sign-in over plain HTTP outside Development, for a deployment reached on its own machine only; logs a warning |
+| `PrismRag:Security:AllowPlainHttp` | `false` | API | Allows sign-in over plain HTTP outside Development, for a deployment reached on its own machine only; logs a warning. The cookies then lose their `__Host-` prefix, which a browser refuses over plain HTTP |
 | `PrismRag:PublicUrl` | *(none)* | API | The external base URL, for links in e-mails |
 | `PrismRag:Telemetry:OtlpEndpoint` | *(none)* | every host | Sets `OTEL_EXPORTER_OTLP_ENDPOINT` |
 | `PrismRag:Telemetry:TraceExport:ExportInterval`, `:MaxQueueSize`, `:Timeout` | `00:00:05`, `2048`, `00:00:10` | API, worker | How the spans of the workspaces' own OTLP endpoints are sent: the wait of a batch, the spans one workspace may have waiting, the time a send or a test may take ([Telemetry](telemetry.md#per-workspace-trace-export)) |
@@ -292,7 +292,7 @@ The provider's redirect address to register is `{PublicBaseUrl}/api/v1/auth/exte
 | Behaviour | Development | Any other environment |
 |---|---|---|
 | Credential routes (`/api/v1/auth/*` and the other protected groups) | Plain HTTP accepted | Plain HTTP refused with `auth.https_required` |
-| Session and anti-forgery cookies | `Secure` when the request is | Always `Secure` |
+| The hosts' cookies (session, anti-forgery, external sign-in, second factor) | Unprefixed (`prismrag_session`), `Secure` when the request is | `__Host-` prefixed: always `Secure`, path `/`, no `Domain`; unprefixed as in Development where `PrismRag:Security:AllowPlainHttp` is set |
 | Secret store key ring | May be unencrypted (`KeyEncryption=None`) | `Production` refuses `None` |
 | The hosts' key ring (`PrismRag:Identity:DataProtection`) | May be unencrypted (`KeyEncryption=None`) | `Production` refuses `None` |
 | Plugin selection | `appsettings.Development.json` selects the development plugins | Nothing is selected: every required port must be configured |

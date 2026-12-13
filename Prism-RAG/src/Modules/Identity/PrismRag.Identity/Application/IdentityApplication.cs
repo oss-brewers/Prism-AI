@@ -130,7 +130,7 @@ internal enum PasswordCheck
     SuccessRehashNeeded,
 }
 
-/// <summary>Hashes passwords. Implemented over the framework's hasher (<see cref="Infrastructure.FrameworkPasswordHasher"/>).</summary>
+/// <summary>Hashes passwords. Implemented with Argon2id (<see cref="Infrastructure.Argon2PasswordHasher"/>).</summary>
 internal interface IPasswordHasher
 {
     string Hash(string password);
@@ -361,7 +361,7 @@ internal static class Links
 internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<IdentityDbContext> unit, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
     ICommandHandler<SignInCommand, SignedInUser>
 {
-    private static readonly Lazy<string> _decoy = new(() => new Infrastructure.FrameworkPasswordHasher().Hash("not a password anyone has"));
+    private static readonly Lazy<string> _decoy = new(() => new Infrastructure.Argon2PasswordHasher().Hash("not a password anyone has"));
 
     public async Task<Result<SignedInUser>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
     {

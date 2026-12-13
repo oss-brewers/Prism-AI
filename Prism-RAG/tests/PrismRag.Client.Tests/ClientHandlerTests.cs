@@ -67,6 +67,41 @@ public sealed class ClientHandlerTests
         cookies.GetCookies(new Uri("https://rag.example.com"))["prismrag_session"]!.Value.Should().Be("abc");
     }
 
+    [Theory]
+    [InlineData("__Host-")]
+    [InlineData("")]
+    public async Task A_session__keeps_its_cookies_and_token_by_either_name__and_only_a_new_session_cookie_asks_for_a_new_token(string prefix)
+    {
+        var tokens = 0;
+        var transport = new Recording(request =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/api/v1/auth/antiforgery")
+            {
+                var issued = Json($$"""{ "token": "t{{++tokens}}" }""");
+                issued.Headers.Add("Set-Cookie", $"{prefix}prismrag_antiforgery=a{tokens}; path=/; secure; samesite=strict; httponly");
+                return issued;
+            }
+
+            var answer = new HttpResponseMessage(HttpStatusCode.NoContent);
+            answer.Headers.Add("Set-Cookie", request.RequestUri.AbsolutePath == "/api/v1/auth/sign-in"
+                ? $"{prefix}prismrag_session=abc; path=/; secure; samesite=lax; httponly"
+                : $"{prefix}prismrag_antiforgery=again; path=/; secure; samesite=strict; httponly");
+            return answer;
+        });
+        var cookies = new CookieContainer();
+        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = new Uri("https://rag.example.com"), Transport = transport, Cookies = cookies });
+
+        await client.V1.Auth.SignOut.PostAsync(cancellationToken: Cancellation);
+        await client.V1.Auth.SignOut.PostAsync(cancellationToken: Cancellation);
+        tokens.Should().Be(1, "an answer that sets only the anti-forgery cookie starts no new session");
+        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = "a@example.com", Password = "p" }, cancellationToken: Cancellation);
+        await client.V1.Auth.SignOut.PostAsync(cancellationToken: Cancellation);
+
+        tokens.Should().Be(2, "the session cookie starts a session, which needs a token of its own");
+        cookies.GetCookies(new Uri("https://rag.example.com"))[$"{prefix}prismrag_session"]!.Value.Should().Be("abc");
+        transport.Requests.Last().Headers.GetValues("Cookie").Single().Should().Contain($"{prefix}prismrag_session=abc");
+    }
+
     [Fact]
     public async Task A_refused_anti_forgery_token__fails_the_request()
     {

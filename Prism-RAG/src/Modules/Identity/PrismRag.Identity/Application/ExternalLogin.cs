@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
 using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -103,13 +104,19 @@ internal sealed record ExternalSignInCommand(ExternalIdentity Identity, bool All
 /// endpoint over TLS, so its issuer, audience, expiry and nonce are checked and the TLS connection stands for its
 /// signature (OpenID Connect Core 1.0, section 3.1.3.7).
 /// </summary>
-internal sealed partial class ExternalLoginService(IdentityModuleOptions options, IHttpClientFactory clients, IDataProtectionProvider protection, TimeProvider timeProvider, ILogger<ExternalLoginService> logger)
+internal sealed partial class ExternalLoginService(IdentityModuleOptions options, IHttpClientFactory clients, IDataProtectionProvider protection, HostCookies cookies, TimeProvider timeProvider, ILogger<ExternalLoginService> logger)
 {
     /// <summary>The named HTTP client of the calls to the providers.</summary>
     public const string ClientName = "PrismRag.Identity.ExternalLogin";
 
-    /// <summary>The cookie that carries the state of a sign-in from its start to its callback.</summary>
+    /// <summary>
+    /// The cookie that carries the state of a sign-in from its start to its callback, without the <c>__Host-</c> prefix it
+    /// takes where plain HTTP is not allowed (<see cref="HostCookies"/>); unprefixed, it is scoped to <see cref="CookiePath"/>.
+    /// </summary>
     public const string CookieName = "prismrag_external";
+
+    /// <summary>The path of the external sign-in routes, to which the unprefixed state cookie is scoped.</summary>
+    public const string CookiePath = "/api/v1/auth/external";
 
     /// <summary>How long a started sign-in may take.</summary>
     public static readonly TimeSpan StateLifetime = TimeSpan.FromMinutes(10);
@@ -165,16 +172,8 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
             query["nonce"] = nonce;
         }
 
-        context.Response.Cookies.Append(CookieName, _protector.Protect(JsonSerializer.Serialize(state)), new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = context.Request.IsHttps,
-            // The provider sends the browser back with a top-level GET from its own site, which a lax cookie goes with.
-            SameSite = SameSiteMode.Lax,
-            Path = "/api/v1/auth/external",
-            MaxAge = StateLifetime,
-            IsEssential = true,
-        });
+        // The provider sends the browser back with a top-level GET from its own site, which a lax cookie goes with.
+        context.Response.Cookies.Append(cookies.Name(CookieName), _protector.Protect(JsonSerializer.Serialize(state)), cookies.Options(context.Request, SameSiteMode.Lax, CookiePath, StateLifetime));
         return new Uri(endpoints.Value.Authorization + (endpoints.Value.Authorization.Contains('?', StringComparison.Ordinal) ? "&" : "?")
             + string.Join('&', query.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}")));
     }
@@ -186,8 +185,8 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     public async Task<Result<(ExternalIdentity Identity, string ReturnUrl)>> CompleteAsync(HttpContext context, string provider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var sealedState = context.Request.Cookies[CookieName];
-        context.Response.Cookies.Delete(CookieName, new CookieOptions { Path = "/api/v1/auth/external", Secure = context.Request.IsHttps, HttpOnly = true, SameSite = SameSiteMode.Lax });
+        var sealedState = context.Request.Cookies[cookies.Name(CookieName)];
+        context.Response.Cookies.Delete(cookies.Name(CookieName), cookies.Options(context.Request, SameSiteMode.Lax, CookiePath));
         if (Find(provider) is not { } settings)
         {
             return UnknownProvider;

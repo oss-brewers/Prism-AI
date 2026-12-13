@@ -13,6 +13,7 @@ using PrismRag.Abstractions.Security;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -38,13 +39,21 @@ internal sealed class IdentityApiHost : IAsyncDisposable
 
     private readonly HashSet<Guid> _delivered = [];
 
-    private IdentityApiHost(WebApplication app) => App = app;
+    private IdentityApiHost(WebApplication app, string baseAddress)
+    {
+        App = app;
+        BaseAddress = baseAddress;
+    }
 
     public WebApplication App { get; }
 
+    /// <summary>The address the test browser calls: <see cref="Origin"/>, or <c>http://localhost</c> where plain HTTP is allowed.</summary>
+    public string BaseAddress { get; }
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public static async Task<IdentityApiHost> StartAsync(PostgresFixture server)
+    /// <summary>Starts the host; with <paramref name="allowPlainHttp"/> it takes credentials over plain HTTP, as the opt-in lets it.</summary>
+    public static async Task<IdentityApiHost> StartAsync(PostgresFixture server, bool allowPlainHttp = false)
     {
         var database = await IdentityHarness.MigratedDatabaseAsync(server);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
@@ -53,6 +62,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
         {
             ["ConnectionStrings:prismrag"] = database,
             ["PrismRag:Identity:Registration"] = "Open",
+            [RequestProtection.AllowPlainHttpSetting] = allowPlainHttp ? bool.TrueString : null,
         });
         builder.Services.AddProblemDetails();
         builder.Services.AddPrismRagTenancy();
@@ -66,16 +76,16 @@ internal sealed class IdentityApiHost : IAsyncDisposable
         app.UseAuthorization();
         app.MapIdentityEndpoints();
         await app.StartAsync(Cancellation);
-        return new IdentityApiHost(app);
+        return new IdentityApiHost(app, allowPlainHttp ? "http://localhost" : Origin);
     }
 
     /// <summary>A browser of the platform's origin, with an anti-forgery token.</summary>
     public async Task<BrowserClient> BrowserAsync()
     {
         var client = App.GetTestClient();
-        client.BaseAddress = new Uri(Origin);
+        client.BaseAddress = new Uri(BaseAddress);
         var browser = new BrowserClient(client);
-        browser.Headers["Origin"] = Origin;
+        browser.Headers["Origin"] = BaseAddress;
         await browser.RefreshAntiforgeryAsync();
         return browser;
     }
@@ -84,7 +94,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
     public HttpClient Client()
     {
         var client = App.GetTestClient();
-        client.BaseAddress = new Uri(Origin);
+        client.BaseAddress = new Uri(BaseAddress);
         return client;
     }
 

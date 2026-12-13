@@ -19,7 +19,7 @@ Everyone who uses Prism-RAG has an **account** and signs in with an email addres
 | **Sharing scope** | A setting on shareable resources (datasets, agents, pipelines, memories, search apps): **Private** (only the creator) or **Workspace** (all members, by role). The rule is enforced today; the resources that carry it arrive in later phases. |
 | **API key** | A secret string a program sends instead of a password. It belongs to one user in one workspace, carries **scopes** that limit what it may do, and can expire. |
 | **Embed token** | A signed, expiring token that opens exactly one published assistant, agent or search app, and only from web pages on origins you list. |
-| **Session** | What a browser holds after signing in: a cookie named `prismrag_session` that carries only a random key; the session itself is kept on the server, so signing out ends it at once. |
+| **Session** | What a browser holds after signing in: a cookie named `__Host-prismrag_session` (`prismrag_session` where the deployment allows plain HTTP) that carries only a random key; the session itself is kept on the server, so signing out ends it at once. |
 
 ```mermaid
 flowchart LR
@@ -417,13 +417,13 @@ Runtime settings that affect accounts (changed without restart, see [Administrat
 
 | Credential | Format | Stored as |
 |---|---|---|
-| Password | — | PBKDF2 hash (HMAC-SHA512, salt per password, 210,000 iterations), upgraded at the next sign-in when the strength changes |
-| Session | Cookie `prismrag_session` holding a random key | SHA-256 of the key, beside the server-side session record |
+| Password | — | Argon2id hash (19 MiB, two passes, one lane, a random 16-byte salt per password) in the PHC string format `$argon2id$v=19$m=…,t=…,p=…$<salt>$<hash>`, upgraded at the next sign-in when the cost rises |
+| Session | Cookie `__Host-prismrag_session` (`prismrag_session` where plain HTTP is allowed) holding a random key | SHA-256 of the key, beside the server-side session record |
 | API key | `prismrag_<prefix>_<secret>`: an 8-character letters-and-digits prefix and a 43-character base64url secret (32 random bytes) | Prefix and SHA-256 of the secret, compared in constant time; last use written at most once a minute; name up to 100 characters |
 | Embed token | Sealed by ASP.NET Core Data Protection | SHA-256 of the token, with its resource, allowed origins and expiry |
 | Emailed tokens, invitation tokens | Random | SHA-256 |
 
-FR-ID-002 asks for a memory-hard password hash; PBKDF2 is not memory-hard. Design 07 §2 records this and leaves the move to Argon2id open for the product owner; the rehash path would upgrade every hash at the next sign-in.
+Before release 1.0 passwords were hashed with PBKDF2, which is not memory-hard as FR-ID-002 asks. Such a hash still verifies, and the next successful sign-in replaces it with an Argon2id one; so does a sign-in with an Argon2id hash of a lower cost than the current one.
 
 ### How a request finds its workspace
 

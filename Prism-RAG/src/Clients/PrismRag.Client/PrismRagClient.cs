@@ -203,7 +203,9 @@ public sealed class PrismRagClient : IDisposable
     /// <summary>Adds the API key, or the anti-forgery token of a session, and the workspace to every request.</summary>
     private sealed class CredentialHandler(PrismRagClientOptions options) : DelegatingHandler
     {
-        private const string AntiforgeryCookie = "prismrag_antiforgery";
+        // The anti-forgery cookie, under the __Host- prefix where the deployment does not allow plain HTTP, and without it where it does.
+        private const string AntiforgeryCookie = "prismrag_antiforgery=";
+        private const string HostPrefixedAntiforgeryCookie = "__Host-" + AntiforgeryCookie;
 
         private static readonly HashSet<HttpMethod> _stateChanging = [HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete];
 
@@ -231,7 +233,7 @@ public sealed class PrismRagClient : IDisposable
             var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
             // The token belongs to the session it was issued in: signing in or out starts another, which needs its own.
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(cookie => !cookie.StartsWith(AntiforgeryCookie + "=", StringComparison.Ordinal)))
+            if (response.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(cookie => !cookie.StartsWith(AntiforgeryCookie, StringComparison.Ordinal) && !cookie.StartsWith(HostPrefixedAntiforgeryCookie, StringComparison.Ordinal)))
             {
                 _antiforgery = null;
             }

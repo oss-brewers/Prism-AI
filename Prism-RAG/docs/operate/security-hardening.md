@@ -37,7 +37,8 @@ in the [threat-model review](../architecture/threat-model-review.md); where data
 - **Settings:** `PrismRag:Security:Headers:HstsMaxAgeDays` (365; 0 sends no header, for a proxy that sends its own),
   `HstsIncludeSubDomains` (true), `HstsPreload` (false; only for a domain on the preload list).
 - `PrismRag:Security:AllowPlainHttp` lets credentials travel over plain HTTP outside development: only for a deployment
-  reached on `localhost`, such as the Minimal quick start.
+  reached on `localhost`, such as the Minimal quick start. Its cookies then lose the `__Host-` prefix, which a browser
+  refuses over plain HTTP.
 
 ### 2. Secrets and the key ring
 
@@ -86,9 +87,9 @@ encrypted as the secret store's are, with the settings under `PrismRag:Identity:
 |---|---|
 | Registration | `PrismRag:Identity:Registration` defaults to `Closed`. Keep it closed or `InvitationOnly` |
 | First administrator | No account exists until bootstrap with the one-time code from the host log or `PrismRag:Identity:BootstrapCode`; remove the setting afterwards |
-| Passwords | PBKDF2 (210,000 iterations), at least 12 characters; lockout after 5 failures for 15 minutes; one answer for every failed sign-in |
+| Passwords | Argon2id (19 MiB, two passes, one lane; a PBKDF2 hash of an earlier version is replaced at the next sign-in), at least 12 characters; lockout after 5 failures for 15 minutes; one answer for every failed sign-in |
 | Sessions | Server-side, 8 hours sliding, 7 days absolute; sign-out and a password reset end them at once |
-| Cookies | `prismrag_session`: `HttpOnly`, `Secure`, `SameSite=Lax`, path `/`; `prismrag_antiforgery`: `HttpOnly`, `Secure`, `SameSite=Strict`; the external sign-in state: `HttpOnly`, `SameSite=Lax`, on its own path. `Secure` is relaxed only where plain HTTP is allowed. The `__Host-` prefix is not used (finding F13): it is refused over plain HTTP, which the Minimal quick start needs |
+| Cookies | Every cookie takes the `__Host-` prefix, and so is `Secure`, on path `/` and without a `Domain`: a browser takes it only from this host over HTTPS. `__Host-prismrag_session`: `HttpOnly`, `SameSite=Lax`; `__Host-prismrag_antiforgery`: `HttpOnly`, `SameSite=Strict`; the external sign-in state (`__Host-prismrag_external`): `HttpOnly`, `SameSite=Lax`; the second-factor cookies (`__Host-prismrag_mfa_pending`, `__Host-prismrag_passkey`): `HttpOnly`, `SameSite=Strict`. Where plain HTTP is allowed (development, or `PrismRag:Security:AllowPlainHttp`) a browser would refuse the prefix over HTTP, so the names lose it, `Secure` follows the request, and the external and second-factor cookies keep their narrower paths (finding F13) |
 | API keys | `prismrag_<prefix>_<secret>`; only the SHA-256 of the secret is stored; scoped, bound to one workspace, optionally expiring |
 | External sign-in | OIDC with PKCE; see [Workspaces and accounts](../guide/workspaces-and-accounts.md) |
 

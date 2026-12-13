@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -101,7 +102,7 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         query["scope"].ToString().Should().Be("openid email profile");
         callback.StatusCode.Should().Be(HttpStatusCode.Redirect);
         callback.Headers.Location!.OriginalString.Should().Be("/datasets");
-        browser.Cookie(SessionCookie.Name).Should().NotBeNull();
+        browser.Cookie(HostCookies.Prefix + SessionCookie.Name).Should().NotBeNull();
         _provider.TokenRequests.Single()["code_verifier"].Should().HaveLength(86, "the verifier is 64 random bytes, base64url-encoded");
         var profile = (await me.Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!;
         (profile.Email, profile.DisplayName, profile.EmailConfirmed).Should().Be(("ada@example.com", "Ada Lovelace", true));
@@ -141,8 +142,8 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
 
         refused.Headers.Location!.OriginalString.Should().Be($"/sign-in?error={IdentityErrorCodes.ExternalEmailUnverified}");
         unsaid.Headers.Location!.OriginalString.Should().Be($"/sign-in?error={IdentityErrorCodes.ExternalEmailUnverified}", "an address the provider says nothing about is not trusted unless the operator says so");
-        unverified.Cookie(SessionCookie.Name).Should().BeNull();
-        silent.Cookie(SessionCookie.Name).Should().BeNull();
+        unverified.Cookie(HostCookies.Prefix + SessionCookie.Name).Should().BeNull();
+        silent.Cookie(HostCookies.Prefix + SessionCookie.Name).Should().BeNull();
         (await CountAsync("SELECT count(*) FROM user_logins")).Should().Be(0);
         (await CountAsync("SELECT count(*) FROM users WHERE email = 'trudy@example.com'")).Should().Be(0);
     }
@@ -167,8 +168,8 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
 
         forged.Headers.Location!.OriginalString.Should().Be($"/sign-in?error={IdentityErrorCodes.ExternalStateInvalid}");
         elsewhere.Headers.Location!.OriginalString.Should().Be($"/sign-in?error={IdentityErrorCodes.ExternalStateInvalid}", "the state lives in the cookie of the browser that started");
-        browser.Cookie(SessionCookie.Name).Should().BeNull();
-        other.Cookie(SessionCookie.Name).Should().BeNull();
+        browser.Cookie(HostCookies.Prefix + SessionCookie.Name).Should().BeNull();
+        other.Cookie(HostCookies.Prefix + SessionCookie.Name).Should().BeNull();
         _provider.TokenRequests.Should().BeEmpty("no code is exchanged for a sign-in that did not start here");
         (await CountAsync("SELECT count(*) FROM users WHERE email = 'eve@example.com'")).Should().Be(0);
     }

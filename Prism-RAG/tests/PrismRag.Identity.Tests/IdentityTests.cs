@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
@@ -117,17 +119,123 @@ public sealed class UserTests
 [Trait("Category", "Unit")]
 public sealed class PasswordHasherTests
 {
-    [Fact]
-    public void Verify__the_right_password__succeeds_and_a_wrong_one_fails()
-    {
-        var hasher = new FrameworkPasswordHasher(10_000);
-        var hash = hasher.Hash("correct horse battery");
+    private const string Passphrase = "correct horse battery";
 
-        hasher.Verify(hash, "correct horse battery").Should().Be(PasswordCheck.Success);
-        new FrameworkPasswordHasher().Verify(hash, "correct horse battery").Should().Be(PasswordCheck.SuccessRehashNeeded, "10,000 iterations is below the strength the platform hashes with");
-        new FrameworkPasswordHasher().Verify(new FrameworkPasswordHasher().Hash("correct horse battery"), "correct horse battery").Should().Be(PasswordCheck.Success);
+    // The reference implementation of Argon2's own test vector: Argon2id 1.3, 256 KiB, two passes, one lane, the salt "somesalt".
+    private const string ReferenceVector = "$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4";
+    private const string ReferenceInput = "password";
+
+    // A cost below the current one, so that a test can make a hash cheaply.
+    private static readonly Argon2Cost _low = new(1024, 1, 1);
+
+    [Fact]
+    public void Hash__is_Argon2id_of_the_current_cost__with_a_random_salt__and_verifies_the_right_password_only()
+    {
+        var hasher = new Argon2PasswordHasher();
+
+        var hash = hasher.Hash(Passphrase);
+        var again = hasher.Hash(Passphrase);
+
+        hash.Should().StartWith("$argon2id$v=19$m=19456,t=2,p=1$", "OWASP's minimum for Argon2id is 19 MiB, two passes and one lane");
+        var parts = hash.Split('$');
+        Convert.FromBase64String(parts[4] + "==").Should().HaveCount(16, "the salt is 16 random bytes");
+        Convert.FromBase64String(parts[5] + "=").Should().HaveCount(32);
+        again.Should().NotBe(hash, "each hash has a salt of its own");
+        hash.Should().NotContain(Passphrase);
+        hasher.Verify(hash, Passphrase).Should().Be(PasswordCheck.Success);
         hasher.Verify(hash, "wrong horse").Should().Be(PasswordCheck.Failed);
-        hash.Should().NotContain("correct horse battery");
+    }
+
+    [Fact]
+    public void Verify__the_reference_vector__verifies__and_asks_for_a_rehash_as_its_cost_and_salt_are_below_the_current_ones()
+    {
+        var hasher = new Argon2PasswordHasher();
+
+        hasher.Verify(ReferenceVector, ReferenceInput).Should().Be(PasswordCheck.SuccessRehashNeeded);
+        hasher.Verify(ReferenceVector, "Password").Should().Be(PasswordCheck.Failed);
+    }
+
+    [Theory]
+    [InlineData(PasswordHasherCompatibilityMode.IdentityV3, 210_000)]
+    [InlineData(PasswordHasherCompatibilityMode.IdentityV3, 10_000)]
+    [InlineData(PasswordHasherCompatibilityMode.IdentityV2, 0)]
+    public void Verify__a_PBKDF2_hash_of_the_framework__verifies__and_asks_for_a_rehash(PasswordHasherCompatibilityMode mode, int iterations)
+    {
+        var options = new PasswordHasherOptions { CompatibilityMode = mode };
+        if (iterations > 0)
+        {
+            options.IterationCount = iterations;
+        }
+
+        var pbkdf2 = new PasswordHasher<object>(Options.Create(options)).HashPassword(new object(), Passphrase);
+        var hasher = new Argon2PasswordHasher(_low);
+
+        hasher.Verify(pbkdf2, Passphrase).Should().Be(PasswordCheck.SuccessRehashNeeded, "a PBKDF2 hash is replaced with Argon2id at the next sign-in");
+        hasher.Verify(pbkdf2, "wrong horse").Should().Be(PasswordCheck.Failed);
+    }
+
+    [Theory]
+    [InlineData(1024, 2, 1)]
+    [InlineData(19 * 1024, 1, 1)]
+    [InlineData(1024, 1, 1)]
+    public void Verify__an_Argon2id_hash_of_a_lower_cost__asks_for_a_rehash(int memoryKib, int iterations, int parallelism)
+    {
+        var weak = new Argon2PasswordHasher(new Argon2Cost(memoryKib, iterations, parallelism)).Hash(Passphrase);
+
+        new Argon2PasswordHasher().Verify(weak, Passphrase).Should().Be(PasswordCheck.SuccessRehashNeeded);
+        new Argon2PasswordHasher(new Argon2Cost(memoryKib, iterations, parallelism)).Verify(weak, Passphrase).Should().Be(PasswordCheck.Success);
+        new Argon2PasswordHasher(new Argon2Cost(512, 1, 1)).Verify(weak, Passphrase).Should().Be(PasswordCheck.Success, "a hash of a higher cost than the hasher's is kept");
+        new Argon2PasswordHasher().Verify(weak, "wrong horse").Should().Be(PasswordCheck.Failed);
+    }
+
+    [Fact]
+    public void Verify__a_cost_of_more_lanes_than_the_hasher_has__is_kept__and_one_of_fewer__is_replaced()
+    {
+        var twoLanes = new Argon2PasswordHasher(new Argon2Cost(1024, 1, 2)).Hash(Passphrase);
+
+        new Argon2PasswordHasher(_low).Verify(twoLanes, Passphrase).Should().Be(PasswordCheck.Success);
+        new Argon2PasswordHasher(new Argon2Cost(1024, 1, 4)).Verify(twoLanes, Passphrase).Should().Be(PasswordCheck.SuccessRehashNeeded);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a hash")]
+    [InlineData("$")]
+    [InlineData("$argon2id$")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4$")]
+    [InlineData("$argon2i$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2d$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=16$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=257,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=3,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHU$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$mf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4=")]
+    [InlineData("$argon2id$v=19$t=2,m=256,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=abc,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=-256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=99999999999,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=4194304,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=0,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=1000,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=0$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=64$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$!!!!$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29t$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgL")]
+    [InlineData("$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$")]
+    [InlineData("AQ==")]
+    [InlineData("AQAAAAEAACcQAAAAEA")]
+    [InlineData("%%%%")]
+    public void Verify__a_tampered_or_malformed_hash__fails_without_throwing(string hash)
+    {
+        var hasher = new Argon2PasswordHasher();
+
+        var check = () => hasher.Verify(hash, ReferenceInput);
+
+        check.Should().NotThrow().Which.Should().Be(PasswordCheck.Failed);
     }
 
     [Fact]
@@ -260,22 +368,35 @@ public sealed class SignInHandlerTests(PostgresFixture server)
         result.Error.Code.Should().Be(IdentityErrorCodes.InvalidCredentials);
     }
 
-    [Fact]
-    public async Task SignIn__a_hash_of_an_older_strength__is_replaced_with_a_current_one()
+    public static TheoryData<string> OlderHashes => new()
+    {
+        // A PBKDF2 hash of the framework's hasher at 210,000 iterations, as the platform made before Argon2id (D-R1-08).
+        "pbkdf2",
+
+        // An Argon2id hash of a lower cost than the current one.
+        "argon2id-low",
+    };
+
+    [Theory]
+    [MemberData(nameof(OlderHashes))]
+    public async Task SignIn__a_hash_of_an_older_kind_or_strength__is_replaced_with_a_current_Argon2id_one(string kind)
     {
         await using var identity = await HarnessWithUserAsync();
-        var weak = new FrameworkPasswordHasher(10_000).Hash(Password);
+        var weak = kind == "pbkdf2"
+            ? new PasswordHasher<object>(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 })).HashPassword(new object(), Password)
+            : new Argon2PasswordHasher(new Argon2Cost(1024, 1, 1)).Hash(Password);
         await identity.WithContextAsync(async context =>
         {
             (await context.Users.SingleAsync(TestContext.Current.CancellationToken)).SetPasswordHash(weak);
             return await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
-        await identity.SendAsync(new SignInCommand("priya@example.com", Password));
+        var signedIn = await identity.SendAsync(new SignInCommand("priya@example.com", Password));
 
+        signedIn.IsSuccess.Should().BeTrue();
         var stored = await identity.WithContextAsync(context => context.Users.Select(user => user.PasswordHash).SingleAsync(TestContext.Current.CancellationToken));
-        stored.Should().NotBe(weak);
-        new FrameworkPasswordHasher().Verify(stored!, Password).Should().Be(PasswordCheck.Success);
+        stored.Should().NotBe(weak).And.StartWith("$argon2id$v=19$m=19456,t=2,p=1$");
+        new Argon2PasswordHasher().Verify(stored!, Password).Should().Be(PasswordCheck.Success);
     }
 
     private async Task<IdentityHarness> HarnessWithUserAsync(params (string Key, string? Value)[] settings)

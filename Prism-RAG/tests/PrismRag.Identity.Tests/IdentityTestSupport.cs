@@ -130,7 +130,7 @@ internal sealed class IdentityHarness : IAsyncDisposable
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero));
         var email = new RecordingEmailSender();
-        var hasher = new CountingHasher(new FrameworkPasswordHasher());
+        var hasher = new CountingHasher(new Argon2PasswordHasher());
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase) { ["ConnectionStrings:prismrag"] = database };
         foreach (var (key, value) in settings)
         {
