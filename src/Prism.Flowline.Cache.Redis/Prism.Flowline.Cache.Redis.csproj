@@ -2,8 +2,47 @@
   <PropertyGroup>
     <RootNamespace>Prism.Flowline.Cache.Redis</RootNamespace>
     <AssemblyName>Prism.Flowline.Cache.Redis</AssemblyName>
-    <Description>Redis adapters for Prism.Flowline: Streams event bus, workflow event broker, and cross-replica control channel.</Description>
   </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <IsPackable>true</IsPackable>
+    <PackageId>OssBrewers.Prism.Flowline.Cache.Redis</PackageId>
+    <Version>1.1.1</Version>
+    <Title>Prism Flowline - Redis cache adapter</Title>
+    <Authors>OSS Brewers</Authors>
+    <Company>oss-brewers</Company>
+    <Product>Prism Flowline</Product>
+    <Description>
+      Redis adapter for Prism.Flowline: the general cache, the Redis Streams event bus and SSE backplane, the
+      workflow event broker and the cross-replica control channel. One call, AddRedisCache, replaces the
+      framework's in-memory cache adapter, so an event stream can be read from any replica.
+    </Description>
+    <PackageTags>workflow;agent-framework;durable;redis;cache;streams;sse;backplane;dotnet</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-Flowline</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oss-brewers/Prism-Flowline</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Flowline/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <Copyright>Copyright (c) 2026 OSS Brewers</Copyright>
+
+    <!-- The remarks explain what the adapter replaces and why nothing in it is a system of record, so they ship with the package. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="\" />
+    <None Include="../../assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- The framework only. An adapter that referenced a host would tie the transport to one

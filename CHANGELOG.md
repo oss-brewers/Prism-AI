@@ -1,12 +1,21 @@
 # Changelog
 
-All notable changes to the `OssBrewers.Prism.Flowline` and `OssBrewers.Prism.Flowline.Testing` packages are
-recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the packages use
+All notable changes to the `OssBrewers.Prism.Flowline` packages are recorded here: the framework, its store
+contracts (`.Testing`) and the infrastructure adapters (`.Stores.SqlServer`, `.Cache.Redis`,
+`.Messaging.RabbitMQ`), which share one version. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the packages use
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 1.1.1 - Unreleased
 
-Fixes found by CI after 1.1.0 was published. No API changes.
+Fixes found by CI after 1.1.0 was published, and the infrastructure adapters as packages. No API changes.
+
+### Added
+
+- **The infrastructure adapters as packages.** `OssBrewers.Prism.Flowline.Stores.SqlServer`,
+  `OssBrewers.Prism.Flowline.Cache.Redis` and `OssBrewers.Prism.Flowline.Messaging.RabbitMQ` are published
+  beside the framework, each with its own README, at the framework's version. Until now they could only be
+  used from a clone.
 
 ### Fixed
 
