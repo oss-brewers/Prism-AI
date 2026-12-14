@@ -639,9 +639,9 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 
 **Moved to R4** on 2026-12-11. The probe found the changes Flowline needs (decision D12) not yet made, and release 1.0 (R1, R2 and R3 together) does not wait for them; FR-EXT-010 moves with it, and the second half of exit criterion 7 of the phase falls away for release 1.0.
 
-**Built on 2026-12-12** on Flowline 1.1.0, after the probe's re-run found the four conditions met (WP-3.14, report section 6). 1.1.0 is not yet on nuget.org: `nuget.config` maps `OssBrewers.Prism.Flowline` and `OssBrewers.Prism.Flowline.Testing` to a local folder feed (`flowline-local`), so the branch that carries this work package is merged only after the owner publishes 1.1.0. Then: remove that source and its mapping from `nuget.config`, delete the two `1.1.0` folders from the local NuGet package cache (they hold the local build, whose hash is not the published one's), run `./build.ps1 restore -Update` and `./build.ps1 notices`, and run the gates.
+**Built on 2026-12-12** on Flowline 1.1.0, after the probe's re-run found the four conditions met (WP-3.14, report section 6). 1.1.0 is not yet on nuget.org: `nuget.config` maps `OssBrewers.Prism.Flowline` and `OssBrewers.Prism.Flowline.Testing` to a local folder feed (`flowline-local`), so the branch that carries this work package is merged only after the owner publishes it. **Moved to Flowline 1.1.1 on 2026-12-13**, the release published from the same branch with the fixes CI found after 1.1.0 (a dispatcher that can be stopped after it is disposed, thread-safe DSL schema validation, and flaky tests). Both packages restore from nuget.org: the local source and its mapping are gone from `nuget.config`, and the lock files and third-party notices were rewritten.
 
-**Code** — `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline` (plugin id `workflowhost.flowline`, provider key `flowline`). The pinned version of the `OssBrewers.Prism.Flowline` package (1.1.0) is in design 01 §10 and in document 00 §4.
+**Code** — `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline` (plugin id `workflowhost.flowline`, provider key `flowline`). The pinned version of the `OssBrewers.Prism.Flowline` package (1.1.1) is in design 01 §10 and in document 00 §4.
 
 | Folder | Type | Responsibility |
 |---|---|---|

@@ -41,7 +41,7 @@ public sealed class FlowlineWorkflowHostFixture : WorkflowHostFixture
 
     public override async Task KillFirstAsync(CancellationToken cancellationToken)
     {
-        await _replicas[_first].Host.Runtime.KillAsync();
+        await _replicas[_first].Host.Runtime.KillAsync(cancellationToken);
         _first = _replicas.Count;
         await AddAsync($"first-{_first}");
     }

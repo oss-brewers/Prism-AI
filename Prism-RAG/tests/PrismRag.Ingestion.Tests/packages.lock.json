@@ -2844,7 +2844,7 @@
         "type": "Project",
         "dependencies": {
           "Npgsql": "[10.0.4, )",
-          "OssBrewers.Prism.Flowline": "[1.1.0, )",
+          "OssBrewers.Prism.Flowline": "[1.1.1, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
@@ -3634,9 +3634,9 @@
       },
       "OssBrewers.Prism.Flowline": {
         "type": "CentralTransitive",
-        "requested": "[1.1.0, )",
-        "resolved": "1.1.0",
-        "contentHash": "g9tq4Zd16ftFFAvgHpj8Z2v7m6MTRVmhsIJI7mzWpmKhWmE6c6PbhjqKKfZmIm2+tim2KuRfI1O7lSzINmXo6A==",
+        "requested": "[1.1.1, )",
+        "resolved": "1.1.1",
+        "contentHash": "2XtKS8vkt2ist64riVjgT416pfiH5bWOw1neIP8GcDAbk5CXwt0DMc1kaXCvfA0l/08r6u71by5HgZ8NLKirFw==",
         "dependencies": {
           "JsonSchema.Net": "7.3.4",
           "Microsoft.Agents.AI.Workflows": "1.28.0",

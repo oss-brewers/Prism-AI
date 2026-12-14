@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (328)
+### NuGet packages (332)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -95,6 +95,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Hex1b | 0.173.0 | MIT |
 | Humanizer.Core | 2.14.1 | MIT |
 | Jint | 4.18.1 | BSD-2-Clause |
+| Json.More.Net | 2.1.1 | MIT |
+| JsonPointer.Net | 5.3.1 | MIT |
+| JsonSchema.Net | 7.3.4 | MIT |
 | KubernetesClient | 19.0.2 | Apache-2.0 |
 | Markdig | 1.6.0 | BSD-2-Clause |
 | Markdig.Signed | 0.43.0 | BSD-2-Clause |
@@ -274,6 +277,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | OpenTelemetry.Instrumentation.AspNetCore | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
+| OssBrewers.Prism.Flowline | 1.1.1 | MIT |
 | Parlot | 2.3.1 | BSD-3-Clause |
 | PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
@@ -613,7 +617,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (149)
+### NuGet packages (147)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -685,12 +689,9 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Humanizer.Core.zh-Hant | 2.14.1 | MIT |
 | JmesPath.Net | 1.1.0 | Apache-2.0 |
 | JmesPath.Net.Parser | 1.1.0 | https://github.com/jdevillard/JmesPath.Net/blob/master/LICENSE |
-| Json.More.Net | 2.1.1 | MIT |
 | JsonConverter.Abstractions | 0.13.0 | MIT |
 | JsonConverter.Newtonsoft.Json | 0.13.0 | MIT |
 | JsonConverter.System.Text.Json | 0.13.0 | MIT |
-| JsonPointer.Net | 5.3.1 | MIT |
-| JsonSchema.Net | 7.3.4 | MIT |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
@@ -732,7 +733,8 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | NJsonSchema.Extensions | 0.2.0 | MIT |
 | NSubstitute | 6.2.0 | BSD-3-Clause |
 | NSwag.Core | 13.16.1 | MIT |
-| OssBrewers.Prism.Flowline | 1.0.0 | MIT |
+| OssBrewers.Prism.Flowline | 1.1.0 | MIT |
+| OssBrewers.Prism.Flowline.Testing | 1.1.1 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |
 | RandomDataGenerator.Net | 1.0.19.1 | MIT |

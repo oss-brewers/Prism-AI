@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-12-13 · **Release 1.0:** R1, R2 and R3 ship together (owner decision of 2026-12-11); the section *Release 1.0* below has its exit criteria, preconditions and defect register · **Every work package of phases 0 to 10 is built:** 19 *Done*; 111 *In review*, each complete and waiting, directly or through its dependencies, on a check only a person can make (`todo.md`, P1 to P14) or on runs and a penetration test outside the repository; WP-6.18 *Blocked* and moved to R4 · **Release 1.0 defects:** D-R1-01 to D-R1-05 fixed (D-R1-01 confirmed by the owner's decision D18 of 2026-12-13); D-R1-32 to D-R1-44, found by the release gates of 2026-12-12, fixed but D-R1-41 (glibc in the Ubuntu base of every image, high), which waits for Microsoft's rebuilt `aspnet:10.0` images; D-R1-45 to D-R1-58, found by the coverage tests and the gate runs of 2026-12-12, fixed but D-R1-50 and D-R1-55 (flaky, not reproduced); D-R1-27, D-R1-29 to D-R1-31 and D-R1-60 fixed on 2026-12-12 (D-R1-29 by the owner's decision D19); D-R1-59, a NATS subscription whose disposal could throw, fixed on 2026-12-13 · **Release gates (round 9, 2026-12-13):** every tier run on one source, and every unit above its coverage thresholds (E0-2); open: the image scan (D-R1-41) and mutation (E3-8) · **Flaky tests:** D-R1-12 to D-R1-19, D-R1-21 and D-R1-28 fixed, two of them product defects (D-R1-13, D-R1-21); D-R1-20 not reproduced; no test quarantined
+**Last updated:** 2026-12-14 · **Release 1.0:** R1, R2 and R3 ship together (owner decision of 2026-12-11); the section *Release 1.0* below has its exit criteria, preconditions and defect register · **Every work package of phases 0 to 10 is built:** 19 *Done*; 111 *In review*, each complete and waiting, directly or through its dependencies, on a check only a person can make (`todo.md`, P1 to P14) or on runs and a penetration test outside the repository; WP-6.18 *Blocked* and moved to R4 · **Release 1.0 defects:** D-R1-01 to D-R1-05 fixed (D-R1-01 confirmed by the owner's decision D18 of 2026-12-13); D-R1-32 to D-R1-44, found by the release gates of 2026-12-12, fixed but D-R1-41 (glibc in the Ubuntu base of every image, high), which waits for Microsoft's rebuilt `aspnet:10.0` images; D-R1-45 to D-R1-58, found by the coverage tests and the gate runs of 2026-12-12, fixed but D-R1-50 and D-R1-55 (flaky, not reproduced); D-R1-27, D-R1-29 to D-R1-31 and D-R1-60 fixed on 2026-12-12 (D-R1-29 by the owner's decision D19); D-R1-59, a NATS subscription whose disposal could throw, fixed on 2026-12-13 · **Release gates (round 9, 2026-12-13):** every tier run on one source, and every unit above its coverage thresholds (E0-2); open: the image scan (D-R1-41) and mutation (E3-8) · **Flaky tests:** D-R1-12 to D-R1-19, D-R1-21 and D-R1-28 fixed, two of them product defects (D-R1-13, D-R1-21); D-R1-20 not reproduced; no test quarantined
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -33,13 +33,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 15 | 0 | 0 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
 | 8 — Reach | R4 | 11 | 1 | 10 | 0 | 0 | 0 |
 | 9 — General Availability | R3 | 12 | 0 | 12 | 0 | 0 | 0 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 7 | 0 | 0 | 0 |
-| **Release 1.0** | R1–R3 | **102** | **18** | **83** | **0** | **1** | **0** |
-| **Total** |  | **131** | **19** | **111** | **0** | **1** | **0** |
+| **Release 1.0** | R1–R3 | **102** | **18** | **84** | **0** | **0** | **0** |
+| **Total** |  | **131** | **19** | **112** | **0** | **0** | **0** |
 <!-- summary:end -->
 
 ## Release 1.0 (R1, R2 and R3 together)
@@ -237,7 +237,7 @@ Triaged on 2026-12-11 from the records below, the threat-model review (`docs/arc
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | In review | 2026-11-28 |  | Complete; waits for WP-3.8, WP-3.9 and WP-3.10. A document flows Begin → Parser → Chunker on the run service with durable stage results; see the record |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | In review | 2026-11-28 |  | Complete; waits for WP-3.3 and WP-3.11, and the throughput benchmark for WP-9.9. Documents of seven formats are searchable; a re-parse under query load never shows a partial document; see the record |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12 and WP-1.12. Milestone M3 shows in the browser: a dataset is created, five files are added and watched to the end, and their chunks are listed; see the record |
-| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | In review | 2026-11-28 |  | Complete; waits for the owner's review of `spikes/flowline/REPORT.md` (P7 in todo.md). Three of the four conditions of ADR-028, third point, hold; see the record |
+| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | In review | 2026-11-28 |  | Complete; re-run on 2026-12-12 against Flowline 1.1.0: all four conditions of ADR-028, third point, hold (report section 6). Waits for the owner's review of `spikes/flowline/REPORT.md` (P7 in todo.md); see the record |
 | 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 | Done | 2026-11-27 | 2026-11-27 | The WP-3.15 commit on master; the kit passes on the in-memory host with no case skipped; see the record |
 
 ### Phase 4 — Retrieval and Chat (R1)
@@ -297,7 +297,7 @@ Triaged on 2026-12-11 from the records below, the threat-model review (`docs/arc
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.15 commits on master; agents and pipelines are edited on a canvas; see the record |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | In review | 2026-12-02 |  | Complete; waits for WP-6.4 and WP-6.15. The WP-6.16 commits on master; runs, traces, triggers, embedding and tool settings in the web client; see the record |
 | 6.17 | Agent templates and phase checks | L | all | In review | 2026-12-02 |  | Complete; waits for WP-6.15 and WP-6.16. The WP-6.17 commits on master; twelve templates, the generated node reference and the chaos tier; see the record |
-| 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Blocked | 2026-12-02 |  | One condition of ADR-028 (third point) does not hold for Flowline 1.0.0, and the probe's report waits for the owner (P7); see the record |
+| 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | In review | 2026-12-02 |  | Complete (release R4); built on Flowline 1.1.1 from nuget.org; `TCK-WORKFLOWHOST` passes on it with no case skipped. The end-to-end tests on this host and journey J3 on it are written after the merge; see the record |
 
 ### Phase 7 — Knowledge Depth (R4)
 
@@ -2476,6 +2476,23 @@ Left open: a Qdrant collection written before this fix may still hold points of 
 
 ### WP-6.18 — Prism Flowline workflow host
 
+**State on 2026-12-14:** complete; in review. Built on 2026-12-12 against Flowline 1.1.0 from a local folder feed, after the probe's re-run found the four conditions of ADR-028, third point, met (WP-3.14, report section 6), and moved on 2026-12-14 to Flowline 1.1.1, published on nuget.org from the same Flowline branch with the fixes its CI found after 1.1.0. Both Flowline packages restore from nuget.org; the local source is gone from `nuget.config`. The provider belongs to release R4, so it is not part of release 1.0.
+
+| Delivered | Where |
+|---|---|
+| `FlowlineWorkflowHost : IWorkflowHost`, `FlowlineRuntime`, `FlowlineEventMapper`, `SourceBackedWorkflowRegistry`, `RestingRunNotifier`, `RunScopeMiddleware`, `RunCheckpointStore`: the mapping of design 04 §6.7 | `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/Host` |
+| Flowline's seven stores on PostgreSQL in the schema `flowline`, under the row-level policy, with the migration (order 130) and the schema check | `.../Stores` |
+| `EventBusControlChannel`; `FlowlinePlugin`, `FlowlineHostOptions`, `FlowlineRuntimeService`, `FlowlineSchemaCheck` | `.../Adapters`, `.../Composition` |
+| `FlowlineWorkflowHostConformance`, the store contract tests, `FlowlineStoreIsolationTests`, `FlowlineEventMapperTests`, `SourceBackedWorkflowRegistryTests`, `FlowlineMigrationTests`, `FlowlineRoleGateTests` | `tests/PrismRag.Plugins.WorkflowHost.Flowline.Tests` |
+| The probe's re-run on 1.1.0 (report section 6); the guide on choosing a workflow host and what Flowline adds and costs; design 01, 03, 04 and ADR-028; documents 00, 04 and 07; the traceability matrix | `spikes/flowline`, `docs/Prism-AI/flowline-as-workflow-host.md`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The plugin's tests | On Flowline 1.1.1, against PostgreSQL containers, none skipped: unit 39, component 2, conformance 13 (`TCK-WORKFLOWHOST` on two replicas), integration 92 (the seven store contracts and the migration), security 5 (store isolation) |
+| `verify`, `test-unit` | `verify` passes. `test-unit`: the .NET tests 6,348 of 6,348. The web tests 450 pass; two files could not load `pdfjs-dist` in the work package's worktree, whose `node_modules` is a junction to the main checkout outside Vite's allowed root. The branch changes nothing in the web client, and on master the whole web suite passes |
+
+**Found on the way.** `FlowlineRuntime.KillAsync` took no cancellation token, which the architecture tests' async convention requires; it takes one now, and the conformance kit's replica kill passes its own. The probe's lock file held the hash of the locally built 1.1.0 rather than the published one's; the probe restores the published 1.1.0 now. The data-flow inventory and the options reference are generated from the code, so they were written again: the inventory names `workflowhost.flowline` among the stores of workspace content, and the reference gains the plugin's 14 keys.
+
 **State on 2026-12-02:** blocked. The work package is built only if the report of WP-3.14 shows that the conditions of ADR-028, third point, hold. One does not: with Flowline 1.0.0, agent updates are streamed but not stored, a request port suspends but cannot be answered, and a re-claimed instance replays its graph from its input. The report waits for the owner's review (P7 in `todo.md`), and the changes it names are Flowline's to make. By the plan, a provider whose conditions are not yet met when the rest of the phase is done moves to R4 with a row in the deviations log; that row is written, and the move of FR-EXT-010 in the product and plan documents waits for the owner's decision on the report.
 
 ### WP-6.17 — Agent templates and phase checks
@@ -4429,4 +4446,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-13 | 1.2 | `CreateApplicationRole` takes an advisory lock so that databases migrated at once serialise the role's creation (WP-8.11) | The lock is removed; the duplicate is caught as before | An advisory lock belongs to its database and serialised nothing across databases; the race was shown harmless (D-R1-50) |
 | 2026-12-13 | 9.9 | A request whose own command found the database unreachable took the database for lost (D-R1-03) | It is answered 503 and wakes the monitor; only the monitor's two checks in a row take the database for lost | D-R1-63: one slow connection of a busy database refused every request of the host; design 07 §9 already counted only the monitor's checks |
 | 2026-12-13 | 0.2 | `ci-pr` runs `coverage` and `coverage-gate` after `test-integration`, before `test-e2e -Smoke` and `test-security` | They run after `test-security` | D-R1-64: code tested only in the security tier failed the gate |
-| 2026-12-13 | 0.2 | A whole-solution run of a test tier runs again, one at a time, the projects whose test-host controller crashed on the platform's connection timeout before any test ran | A failed run fails the target | D-R1-65: test hosts on the pipeline's runner stall at times and the platform aborts their controllers; no test fails |
+| 2026-12-13 | 0.2 | A failed run fails the target | A whole-solution run of a test tier runs again, one at a time, the projects whose test-host controller crashed on the platform's connection timeout before any test ran | D-R1-65: test hosts on the pipeline's runner stall at times and the platform aborts their controllers; no test fails |
+| 2026-12-12 | 6.18 | Six Flowline stores, a blob-store adapter and a notification-bus adapter | Seven stores (the request store is new in Flowline 1.1.0), no blob adapter and no notification-bus adapter | Flowline uses its blob store only for checkpoints too large for a row, and the plugin gives Flowline the platform's checkpoint store instead. Observers are woken by Flowline's in-process bus on their own replica, and read another replica's events at an interval (`ObserveInterval`) |
+| 2026-12-12 | 6.18 | The capability `ExternalOperations`; Flowline's instance interface mapped under `/internal/flowline` | Not offered; the interface is not mapped | The plugin builds Flowline's runtime without its HTTP interface; mapping it is left for later |
+| 2026-12-12 | 6.18, 6.17 | `EndToEndOnFlowlineTests`; journey J3 on the Flowline host | Not written; `JourneyJ3OnFlowlineTests` stays skipped with its reason | Both need the API test host with the plugin compiled in, which the work package's branch did not build; they are written after the merge |
+| 2026-12-14 | 6.18 | Flowline 1.1.0 | Flowline 1.1.1, from nuget.org | 1.1.1 is the release published from the same branch with the fixes found after 1.1.0: a dispatcher that can be stopped after it is disposed, thread-safe DSL schema validation, and flaky tests |

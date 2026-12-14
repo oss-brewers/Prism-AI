@@ -4,7 +4,7 @@
        section 6.7. A throw-away test project: it is not in the solution and nothing in the product references it. It
        takes its package versions from the solution's central list, so that it measures the pinned framework, and
        restores Flowline as the provider would. First run (2026-11-28) on 1.0.0 from nuget.org; re-run (2026-12-12) on
-       1.1.0 from the local folder feed that nuget.config maps the Flowline packages to until 1.1.0 is published. Run it with
+       1.1.0, then a local build and since published on nuget.org, which is where it restores from now. Run it with
        dotnet test with the project spikes/flowline/FlowlineSpike.csproj -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

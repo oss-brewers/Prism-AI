@@ -252,7 +252,7 @@ public sealed class FlowlineRuntime : IAsyncDisposable
     }
 
     /// <summary>Stops everything this replica does, as a process that dies: nothing more is written, and no lease is handed back.</summary>
-    internal async Task KillAsync()
+    internal async Task KillAsync(CancellationToken cancellationToken = default)
     {
         Parts.Database.Kill();
         Dispatcher.StopClaiming();
@@ -260,7 +260,7 @@ public sealed class FlowlineRuntime : IAsyncDisposable
         {
             try
             {
-                await service.StopAsync(CancellationToken.None).ConfigureAwait(false);
+                await service.StopAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException or Npgsql.NpgsqlException)
             {
@@ -268,7 +268,7 @@ public sealed class FlowlineRuntime : IAsyncDisposable
             }
         }
 
-        await Dispatcher.StopAsync(CancellationToken.None).ConfigureAwait(false);
+        await Dispatcher.StopAsync(cancellationToken).ConfigureAwait(false);
         Interlocked.Exchange(ref _stopped, 1);
     }
 

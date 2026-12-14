@@ -1,6 +1,6 @@
 # Prism Flowline as Prism-RAG's workflow host
 
-**Level:** Intermediate → Advanced · **Status:** Built on a branch — the port WP-3.15 is in release R1; the provider WP-6.18 (release R4) is built on Prism Flowline 1.1.0 and passes `TCK-WORKFLOWHOST`, and it is merged once Flowline 1.1.0 is published on nuget.org
+**Level:** Intermediate → Advanced · **Status:** Built on a branch — the port WP-3.15 is in release R1; the provider WP-6.18 (release R4) is built on Prism Flowline 1.1.1, from nuget.org, and passes `TCK-WORKFLOWHOST`
 
 ## In short
 
@@ -57,7 +57,7 @@ ADR-028 builds the provider only when four conditions hold. The probe WP-3.14 ch
 | Flowline targets .NET 10 and the Agent Framework version Prism-RAG pins (1.28.0) | Holds: one copy of the framework is loaded |
 | A workflow not registered at start-up can be run | Holds |
 | Executors, events and request ports made by the canvas compiler behave as the conformance kit demands | Holds: a reply on another replica resumes from the checkpoint that holds the request, the node before a gate runs once, agent updates are stored; `TCK-WORKFLOWHOST` passes with no case skipped |
-| The package restores from a feed with no credential | Holds once 1.1.0 is published on nuget.org; until then it is restored from a local folder feed |
+| The package restores from a feed with no credential | Holds: 1.1.1 restores from nuget.org |
 
 ## Choosing a host
 
@@ -91,7 +91,7 @@ The plugin uses the platform's database and role unless `Options:ConnectionStrin
 | Plugin project | `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline` |
 | Plugin id, provider key | `workflowhost.flowline`, `flowline` |
 | Database schema | `flowline`, in the platform's database |
-| Package | `OssBrewers.Prism.Flowline` 1.1.0 (MIT) |
+| Package | `OssBrewers.Prism.Flowline` 1.1.1 (MIT) |
 | Operator interface | Not mapped yet (planned: Flowline's instance interface under `/internal/flowline`) |
 | Requirements | FR-EXT-009 (P0), FR-EXT-010 (P1) |
 | Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`FlowlineWorkflowHostConformance`); no record of one workspace is readable from another (`FlowlineStoreIsolationTests`); still to come with the merge: journey J3 with Flowline selected (`JourneyJ3OnFlowlineTests`) and a run found through Flowline's instance interface |
