@@ -79,6 +79,9 @@ public sealed class FlowlineRuntime : IAsyncDisposable
     /// <summary>The replica's name, as its leases carry it.</summary>
     public string Replica => Dispatcher.ReplicaId;
 
+    /// <summary>The runtime's own container, which Flowline's instance interface is served from.</summary>
+    internal IServiceProvider Services => _services;
+
     internal IInstanceLauncher Launcher => _services.GetRequiredService<IInstanceLauncher>();
 
     internal IInstanceControl Control => _services.GetRequiredService<IInstanceControl>();

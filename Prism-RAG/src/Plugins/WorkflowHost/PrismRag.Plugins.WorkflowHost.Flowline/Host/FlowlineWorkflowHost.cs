@@ -32,7 +32,11 @@ public sealed class FlowlineWorkflowHost : IWorkflowHost, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public WorkflowHostDescriptor Descriptor { get; } = new(Composition.FlowlinePlugin.PluginId, WorkflowHostCapabilities.ApprovalPolicies | WorkflowHostCapabilities.Rerun);
+    /// <remarks>It offers <see cref="WorkflowHostCapabilities.ExternalOperations"/> when Flowline's instance interface is mapped.</remarks>
+    public WorkflowHostDescriptor Descriptor => new(
+        Composition.FlowlinePlugin.PluginId,
+        WorkflowHostCapabilities.ApprovalPolicies | WorkflowHostCapabilities.Rerun
+            | (_runtime.Parts.Options.InstanceInterface ? WorkflowHostCapabilities.ExternalOperations : WorkflowHostCapabilities.None));
 
     /// <summary>The replica's runtime.</summary>
     public FlowlineRuntime Runtime => _runtime;

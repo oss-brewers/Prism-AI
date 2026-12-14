@@ -39,4 +39,11 @@ public sealed class FlowlineHostOptions
     /// <summary>How often an observer reads a run's events that another replica stores; this replica's wake it at once.</summary>
     [Range(typeof(TimeSpan), "00:00:00.010", "00:01:00")]
     public TimeSpan ObserveInterval { get; set; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Whether Flowline's own instance interface is mapped under <c>/internal/flowline</c> (FR-EXT-010): read only, for
+    /// platform administrators, so that a run is found by its run id (the instance's correlation id) beside the
+    /// instances of Flowline's other hosts. Off by default.
+    /// </summary>
+    public bool InstanceInterface { get; set; }
 }

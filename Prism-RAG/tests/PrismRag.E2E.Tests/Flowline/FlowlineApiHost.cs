@@ -185,7 +185,25 @@ internal static class FlowlineApiHost
         return ended;
     }
 
-    private static PrismRagClient Anonymous(ApiTestHost host) =>
+    /// <summary>
+    /// A call of Flowline's instance interface under <c>/internal/flowline</c>, with <c>X-Tenant-Id</c> naming the
+    /// workspace given; answers the status and the body.
+    /// </summary>
+    public static async Task<(HttpStatusCode Status, string Body)> InstanceInterfaceAsync(PrismRagClient client, HttpMethod method, string path, string? workspace)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        using var request = new HttpRequestMessage(method, new Uri($"internal/flowline/{path}", UriKind.Relative));
+        if (workspace is not null)
+        {
+            request.Headers.TryAddWithoutValidation("X-Tenant-Id", workspace);
+        }
+
+        using var response = await client.Http.SendAsync(request, Cancellation);
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(Cancellation));
+    }
+
+    /// <summary>A client with no session.</summary>
+    public static PrismRagClient Anonymous(ApiTestHost host) =>
         PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, MaxRetries = 0, Transport = host.CreateHandler() });
 
     private static async IAsyncEnumerable<FlowlineRunEvent> ReadAsync(HttpResponseMessage response, [EnumeratorCancellation] CancellationToken cancellationToken)

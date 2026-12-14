@@ -75,15 +75,28 @@ export function delayedProgressStream(datasetId: string, delay: number, ...runs:
   server.use(
     http.get(`${origin}/api/v1/datasets/${datasetId}/events`, () => {
       const encoder = new TextEncoder();
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
-          setTimeout(() => {
-            for (const item of runs) {
-              controller.enqueue(
-                encoder.encode(`id: ${String(item.version)}\nevent: progress\ndata: ${JSON.stringify(item)}\n\n`),
-              );
+          timer = setTimeout(() => {
+            timer = undefined;
+            try {
+              for (const item of runs) {
+                controller.enqueue(
+                  encoder.encode(`id: ${String(item.version)}\nevent: progress\ndata: ${JSON.stringify(item)}\n\n`),
+                );
+              }
+            } catch (error) {
+              // The page, or the end of its test, closed the stream before the delay ran out (D-R1-67).
+              if ((error as { code?: string }).code !== 'ERR_INVALID_STATE') {
+                throw error;
+              }
             }
           }, delay);
+        },
+        cancel() {
+          // The page stopped reading: nothing more is sent.
+          clearTimeout(timer);
         },
       });
       return new HttpResponse(stream, { headers: { 'Content-Type': 'text/event-stream' } });

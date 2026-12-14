@@ -15,7 +15,8 @@ namespace PrismRag.E2E.Tests.Flowline;
 /// <summary>
 /// The platform end to end with <c>PrismRag:Plugins:WorkflowHost:Provider</c> set to <c>flowline</c> (WP-6.18): the
 /// ingestion scenario of Phase 3 completes, its pipelines run as Flowline instances; and an agent run through the run API
-/// of WP-6.4 streams its content, suspends for input, resumes on the reply and completes.
+/// of WP-6.4 streams its content, suspends for input, resumes on the reply and completes, and is then found by its run id
+/// through Flowline's own instance interface (FR-EXT-010).
 /// </summary>
 [Trait("Category", "E2E")]
 public sealed class EndToEndOnFlowlineTests : IAsyncLifetime
@@ -41,6 +42,7 @@ public sealed class EndToEndOnFlowlineTests : IAsyncLifetime
                 ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
                 ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
                 ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                ["PrismRag:Plugins:WorkflowHost:Options:InstanceInterface"] = "true",
             },
             [typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly, typeof(NodesPlugin).Assembly]);
     }
@@ -103,5 +105,43 @@ public sealed class EndToEndOnFlowlineTests : IAsyncLifetime
         ended.GetProperty("status").GetString().Should().Be("succeeded", ended.ToString());
         ended.GetProperty("content").GetString().Should().EndWith(Letter);
         (await FlowlineApiHost.InstancesAsync(_host!, [run])).Should().Equal(run);
+        await FoundThroughTheInstanceInterfaceAsync(owner, run);
+    }
+
+    // The run, by its run id, through Flowline's instance interface: read only, for a platform administrator, and in the
+    // run's workspace alone.
+    private async Task FoundThroughTheInstanceInterfaceAsync(PrismRag.Client.PrismRagClient owner, string run)
+    {
+        var workspace = (await OkAsync(owner, HttpMethod.Get, "api/v1/workspaces"))[0].GetProperty("id").GetString()!;
+        var (status, body) = await FlowlineApiHost.InstanceInterfaceAsync(owner, HttpMethod.Get, $"instances?correlationId={run}", workspace);
+        status.Should().Be(HttpStatusCode.OK, body);
+        string instance;
+        using (var found = JsonDocument.Parse(body))
+        {
+            var item = found.RootElement.GetProperty("items").EnumerateArray().Should().ContainSingle().Subject;
+            item.GetProperty("correlationId").GetString().Should().Be(run);
+            item.GetProperty("tenantId").GetString().Should().Be(workspace);
+            item.GetProperty("status").GetString().Should().Be("Completed", body);
+            instance = item.GetProperty("instanceId").GetString()!;
+        }
+
+        (status, body) = await FlowlineApiHost.InstanceInterfaceAsync(owner, HttpMethod.Get, $"instances/{instance}", workspace);
+        status.Should().Be(HttpStatusCode.OK, body);
+        (status, body) = await FlowlineApiHost.InstanceInterfaceAsync(owner, HttpMethod.Get, $"instances/{instance}/events/history", workspace);
+        status.Should().Be(HttpStatusCode.OK, body);
+
+        const string other = "ws_0123456789abcdef0123456789abcdef";
+        (status, body) = await FlowlineApiHost.InstanceInterfaceAsync(owner, HttpMethod.Get, $"instances?correlationId={run}", other);
+        status.Should().Be(HttpStatusCode.OK, body);
+        using (var none = JsonDocument.Parse(body))
+        {
+            none.RootElement.GetProperty("items").GetArrayLength().Should().Be(0, "another workspace does not see the run");
+        }
+
+        (status, body) = await FlowlineApiHost.InstanceInterfaceAsync(owner, HttpMethod.Post, $"instances/{instance}/cancel", workspace);
+        status.Should().Be(HttpStatusCode.MethodNotAllowed, "a run is acted on through the platform's run API: {0}", body);
+        using var anonymous = FlowlineApiHost.Anonymous(_host!);
+        (status, _) = await FlowlineApiHost.InstanceInterfaceAsync(anonymous, HttpMethod.Get, $"instances?correlationId={run}", workspace);
+        status.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Plugins;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -24,10 +25,10 @@ namespace PrismRag.Plugins.WorkflowHost.Flowline.Composition;
 /// <summary>
 /// Prism Flowline as the workflow host, under the provider key <c>flowline</c> (ADR-028, WP-6.18). Flowline's runtime is
 /// built only when the setting <c>PrismRag:Plugins:WorkflowHost:Provider</c> selects it, in a container of its own,
-/// without its HTTP interface; its dispatcher and approval sweeper run only on hosts with the <c>runs</c> role. Its
+/// without its HTTP interface unless <see cref="FlowlineHostOptions.InstanceInterface"/> maps it read only (<see cref="FlowlineInstanceInterface"/>); its dispatcher and approval sweeper run only on hosts with the <c>runs</c> role. Its
 /// stores are in the schema <c>flowline</c> of the platform's database, and it uses the platform's checkpoint store.
 /// </summary>
-public sealed class FlowlinePlugin() : PrismRagPluginBase(PluginId, "Prism Flowline workflow host", PortId.WorkflowHost)
+public sealed class FlowlinePlugin() : PrismRagPluginBase(PluginId, "Prism Flowline workflow host", PortId.WorkflowHost, PortId.ProtocolAdapter)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "workflowhost.flowline";
@@ -49,6 +50,9 @@ public sealed class FlowlinePlugin() : PrismRagPluginBase(PluginId, "Prism Flowl
         builder.Services.TryAddSingleton(CreateRuntime);
         builder.Services.AddHostedService<FlowlineRuntimeService>();
         builder.AddWorkflowHost<FlowlineWorkflowHost>(ProviderKey);
+
+        // Flowline's instance interface, mapped only when it is switched on and Flowline is the selected host.
+        builder.Services.AddEndpointModule<FlowlineInstanceInterface>();
     }
 
     // The replica's runtime over what the platform registered; built when the host is first resolved.
@@ -95,6 +99,7 @@ public sealed class FlowlinePlugin() : PrismRagPluginBase(PluginId, "Prism Flowl
         ClaimBatchSize = options.ClaimBatchSize,
         ApprovalSweepInterval = options.ApprovalSweepInterval,
         ObserveInterval = options.ObserveInterval,
+        InstanceInterface = options.InstanceInterface,
     };
 }
 

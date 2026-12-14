@@ -49,7 +49,7 @@ Each product is complete on its own. Together they cover the path from *knowing*
 | Answer a question from company documents, with citations | Yes (designed, R1) | No | Same as Prism-RAG |
 | Run a business process with human approvals, quorum and expiry | Approval nodes in agent canvases (designed, R3) | Yes | A process in Flowline asks Prism-RAG for the evidence a decision needs, then waits for an approver |
 | Survive a crash in the middle of a long run | Built-in host on PostgreSQL (designed, R1) | Yes, with durable stores | Prism-RAG's runs on Flowline's runtime (designed, R3) |
-| See and operate every running workflow in one place | Prism-RAG's run API and run views (designed, R3) | Flowline's control plane and instance API | Prism-RAG's runs visible by their run id in Flowline's instance interface (designed, R3) |
+| See and operate every running workflow in one place | Prism-RAG's run API and run views (designed, R3) | Flowline's control plane and instance API | Prism-RAG's runs visible by their run id in Flowline's instance interface (built, R3; read only, for platform administrators) |
 | Start work when something happens elsewhere | Triggers, connectors and webhooks (designed, R3 and R4) | Topic event broker: start on a message, or park until one arrives | A domain event in Flowline starts a workflow that queries or updates Prism-RAG |
 | Govern who may change a step | Workspace roles and audit log (built) | Per-tenant gate policies, locked floors, segregation of duties | Gate policies per Prism-RAG workspace (designed, R3) |
 

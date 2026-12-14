@@ -61,7 +61,7 @@ Delivery: the library `OssBrewers.Prism.Flowline` on nuget.org with its contract
 | A Flowline workflow that asks Prism-RAG for cited evidence before an approver decides | Seam ① of the [architecture](suite-architecture.md#the-three-seams): an `http` or custom node calling Prism-RAG's API with an API key | The coupling works today; Prism-RAG's retrieval and chat routes are designed for R1 |
 | A Prism-RAG agent that hands a decision to a governed business process | Seam ②: an HTTP or MCP tool, or a canvas node, calling Flowline's API | Prism-RAG's HTTP and MCP tools are designed for R3; no work package names Flowline yet |
 | Prism-RAG's agent, ingestion and compilation runs executed by Flowline, on PostgreSQL in Prism-RAG's database | Seam ③: the `workflowhost.flowline` provider beneath `IWorkflowHost` | Designed — WP-6.18 (R3), after the probe WP-3.14 |
-| One operations surface for the workflows of both products | Flowline's instance interface showing Prism-RAG's runs by their run id | Designed — WP-6.18 (R3) |
+| One operations surface for the workflows of both products | Flowline's instance interface showing Prism-RAG's runs by their run id | Built — WP-6.18 (R3), read only, off by default |
 | Approval policies set per Prism-RAG workspace outside the canvas | Flowline's per-tenant gate policies, with the workspace as tenant | Designed — WP-6.18 (R3) |
 
 ## Licensing and support

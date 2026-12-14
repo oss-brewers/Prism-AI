@@ -45,7 +45,7 @@ A run is a Flowline instance: the run id is its idempotency key, the workspace i
 | Adds | Costs |
 |---|---|
 | **Approval policies per workspace** (`ApprovalPolicies`): gates set outside the canvas, with quorum, expiry, escalation and segregation of duties | **A second set of tables**, schema `flowline`, migrated and backed up with the rest |
-| **One operations surface** (`ExternalOperations`), planned: Flowline's instance interface over Prism-RAG's runs. It is not mapped yet, so the host does not declare the capability | **A shared framework version**: Prism-RAG and Flowline must load one copy of Agent Framework, so neither can move its version alone |
+| **One operations surface** (`ExternalOperations`): with `InstanceInterface` on, Flowline's instance interface over Prism-RAG's runs, under `/internal/flowline`, read only and for platform administrators. A run is found by its run id: `GET /internal/flowline/instances?correlationId=<run id>` with `X-Tenant-Id: <workspace id>` | **A shared framework version**: Prism-RAG and Flowline must load one copy of Agent Framework, so neither can move its version alone |
 | **Rerun** (`Rerun`) of a finished run | **A second runtime to understand** when diagnosing a run |
 
 ## The conditions, and where they stand
@@ -92,9 +92,9 @@ The plugin uses the platform's database and role unless `Options:ConnectionStrin
 | Plugin id, provider key | `workflowhost.flowline`, `flowline` |
 | Database schema | `flowline`, in the platform's database |
 | Package | `OssBrewers.Prism.Flowline` 1.1.1 (MIT) |
-| Operator interface | Not mapped yet (planned: Flowline's instance interface under `/internal/flowline`) |
+| Operator interface | Flowline's instance interface under `/internal/flowline`, when `PrismRag:Plugins:WorkflowHost:Options:InstanceInterface` is `true` (off by default): platform administrators only, `GET` and `HEAD` only (a run is acted on through Prism-RAG's run API), left out of the API description, and under the workspace's row-level policy when `X-Tenant-Id` names one |
 | Requirements | FR-EXT-009 (P0), FR-EXT-010 (P1) |
-| Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`FlowlineWorkflowHostConformance`); no record of one workspace is readable from another (`FlowlineStoreIsolationTests`); journey J3 with Flowline selected (`JourneyJ3OnFlowlineTests`) and the platform end to end on it (`EndToEndOnFlowlineTests`: ingestion, and an agent run that suspends for input and resumes); still to come: a run found through Flowline's instance interface |
+| Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`FlowlineWorkflowHostConformance`); no record of one workspace is readable from another (`FlowlineStoreIsolationTests`); journey J3 with Flowline selected (`JourneyJ3OnFlowlineTests`) and the platform end to end on it (`EndToEndOnFlowlineTests`: ingestion, and an agent run that suspends for input and resumes); a run found by its run id through Flowline's instance interface (`EndToEndOnFlowlineTests`, `FlowlineInstanceInterfaceTests`) |
 
 ## Related
 
