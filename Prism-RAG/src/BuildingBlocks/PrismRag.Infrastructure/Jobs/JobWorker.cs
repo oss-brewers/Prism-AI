@@ -368,7 +368,9 @@ public sealed partial class JobWorker(
                     await queue.DeadLetterAsync(job.Token, $"Gave up after {job.Attempt} attempt(s): {retry.Reason}", CancellationToken.None).ConfigureAwait(false);
                     return "dead_lettered";
                 case RetryJobOutcome retry:
-                    await queue.AbandonAsync(job.Token, retry.Delay ?? retryPolicy.DelayAfter(envelope.JobType, job.Attempt), retry.Reason, CancellationToken.None).ConfigureAwait(false);
+                    var delay = retry.Delay ?? retryPolicy.DelayAfter(envelope.JobType, job.Attempt);
+                    await queue.AbandonAsync(job.Token, delay, retry.Reason, CancellationToken.None).ConfigureAwait(false);
+                    LogRetrying(logger, envelope.JobType, envelope.JobId, job.Attempt, maximum, delay, retry.Reason);
                     return outcome.Name;
                 case FailedJobOutcome fail:
                     await queue.DeadLetterAsync(job.Token, fail.Reason, CancellationToken.None).ConfigureAwait(false);
@@ -510,6 +512,9 @@ public sealed partial class JobWorker(
 
     [LoggerMessage(EventId = 6, Level = LogLevel.Information, Message = "Job {JobType} {JobId} failed after its worker began to stop; it is given back without using an attempt up")]
     private static partial void LogFailedWhileStopping(ILogger logger, string jobType, string jobId, Exception exception);
+
+    [LoggerMessage(EventId = 7, Level = LogLevel.Information, Message = "Job {JobType} {JobId} is tried again in {Delay} after attempt {Attempt} of {Maximum}: {Reason}")]
+    private static partial void LogRetrying(ILogger logger, string jobType, string jobId, int attempt, int maximum, TimeSpan delay, string reason);
 }
 
 /// <summary>

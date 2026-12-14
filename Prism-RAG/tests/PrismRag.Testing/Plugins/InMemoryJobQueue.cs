@@ -45,6 +45,7 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
         ArgumentNullException.ThrowIfNull(job);
         cancellationToken.ThrowIfCancellationRequested();
 
+        DateTimeOffset due;
         lock (_gate)
         {
             if (options?.DeduplicationKey is { } key
@@ -53,17 +54,18 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
                 return Task.CompletedTask;
             }
 
+            due = _timeProvider.GetUtcNow() + (options?.Delay ?? TimeSpan.Zero);
             _entries.Add(new Entry(job, ++_sequence)
             {
                 EnqueuedAt = _timeProvider.GetUtcNow(),
                 Priority = options?.Priority ?? 0,
                 DeduplicationKey = options?.DeduplicationKey,
-                VisibleAt = _timeProvider.GetUtcNow() + (options?.Delay ?? TimeSpan.Zero),
+                VisibleAt = due,
             });
         }
 
         Signal(job.Queue);
-        SignalWhenDue(job.Queue, options?.Delay);
+        SignalWhenDue(job.Queue, due);
         return Task.CompletedTask;
     }
 
@@ -120,18 +122,19 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
     public Task AbandonAsync(LeaseToken token, TimeSpan? delay, string? reason, CancellationToken cancellationToken)
     {
         string queue;
+        DateTimeOffset due;
         lock (_gate)
         {
             var now = _timeProvider.GetUtcNow();
             var entry = Held(token, now);
             entry.Token = null;
             entry.LeasedUntil = null;
-            entry.VisibleAt = now + (delay ?? TimeSpan.Zero);
+            entry.VisibleAt = due = now + (delay ?? TimeSpan.Zero);
             queue = entry.Job.Queue;
         }
 
         Signal(queue);
-        SignalWhenDue(queue, delay);
+        SignalWhenDue(queue, due);
         return Task.CompletedTask;
     }
 
@@ -299,32 +302,44 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
         _entries.Find(entry => entry.Token == token && entry.IsLeased(now))
             ?? throw new PermanentPortException("The lease is no longer held: it expired, or the job was completed or given back.");
 
-    // A delayed job wakes the workers when it falls due, as a polling queue would find it then.
-    private void SignalWhenDue(string queue, TimeSpan? delay)
+    // A delayed job wakes the workers when it falls due, as a polling queue would find it then. The system's timers count
+    // whole milliseconds and may fire before the instant asked for: a wake before the job is due would find nothing to
+    // lease and would be the last, so a timer that fires early is set again for what is left (D-R1-68).
+    private void SignalWhenDue(string queue, DateTimeOffset due)
     {
-        if (delay is not { } wait || wait <= TimeSpan.Zero)
+        var wait = due - _timeProvider.GetUtcNow();
+        if (wait <= TimeSpan.Zero)
         {
             return;
         }
 
         lock (_gate)
         {
+            // Made disarmed and armed once it is known, so that its callback never runs before the variable is set.
             ITimer? timer = null;
             timer = _timeProvider.CreateTimer(
                 _ =>
                 {
-                    Signal(queue);
                     lock (_gate)
                     {
                         _timers.Remove(timer!);
                     }
 
                     timer!.Dispose();
+                    if (due > _timeProvider.GetUtcNow())
+                    {
+                        SignalWhenDue(queue, due);
+                    }
+                    else
+                    {
+                        Signal(queue);
+                    }
                 },
                 null,
-                wait,
+                Timeout.InfiniteTimeSpan,
                 Timeout.InfiniteTimeSpan);
             _timers.Add(timer);
+            timer.Change(TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds)), Timeout.InfiniteTimeSpan);
         }
     }
 
