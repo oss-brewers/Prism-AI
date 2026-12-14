@@ -60,13 +60,16 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
   const session = useSession();
   const signOut = useSignOut();
   const { dark, setDark } = useTheme();
-  const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
 
-  // A page opened from the menu on a narrow screen folds it again, so that the page is in view.
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
+  // A page opened from the menu on a narrow screen folds it again, so that the page is in view. The menu is open on the
+  // page it was opened on only, so it is folded in the very render that shows the next page, not one render later.
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  if (menuOpenOn !== null && menuOpenOn !== pathname) {
+    // Forgotten as soon as another page shows, so that coming back to the first page does not open it again.
+    setMenuOpenOn(null);
+  }
+  const menuOpen = menuOpenOn === pathname;
   const locale = session.data?.locale;
   const timeZone = session.data?.timeZone;
 
@@ -88,7 +91,7 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
           aria-expanded={menuOpen}
           aria-controls="navigation"
           onClick={() => {
-            setMenuOpen(!menuOpen);
+            setMenuOpenOn(menuOpen ? null : pathname);
           }}
         >
           {t('nav.menu')}
