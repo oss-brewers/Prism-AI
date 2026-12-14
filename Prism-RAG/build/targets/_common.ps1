@@ -100,11 +100,13 @@ function Get-TestModuleArguments {
 }
 
 <#
-    Finds the test projects whose test-host controller crashed before any test ran, in the output of a dotnet test
-    run (D-R1-65). On the pipeline's runner every test host running at a given moment sometimes stalls for five
-    minutes before connecting back to its controller; the platform's report extension then gives up waiting with a
-    TimeoutException that nothing handles, and the controller aborts with exit code 134. Returns the paths of those
-    test assemblies. A project that failed in any other way is not returned.
+    Finds the test projects whose test-host controller crashed, in the output of a dotnet test run (D-R1-65). The
+    controller is the test platform's own process that starts the test host; no test code runs in it. On the
+    pipeline's runner a test host sometimes never completes its connection back to the controller: the platform's
+    report extension then gives up waiting with a TimeoutException, or fails when it disposes of the pipe it waited
+    on, nothing handles either, and the controller aborts with exit code 134. Most such projects ran no test; some
+    ran theirs. Returns the paths of those test assemblies. A project that failed in any other way is not returned,
+    and the caller fails the run when any test failed.
 #>
 function Get-TestHostCrashes([string[]]$Lines) {
     $crashes = [System.Collections.Generic.List[string]]::new()
@@ -113,8 +115,8 @@ function Get-TestHostCrashes([string[]]$Lines) {
 
     $close = {
         if ($assembly -and $block.ToString() -match 'Exit code: 134' -and
-            $block.ToString() -match 'System\.TimeoutException' -and
-            $block.ToString() -match 'TestHostControllersTestHost') {
+            $block.ToString() -match 'Unhandled exception\.' -and
+            $block.ToString() -match 'at Microsoft\.Testing\.Platform\.Hosts\.TestHostControllersTestHost\.') {
             $crashes.Add($assembly)
         }
     }
@@ -152,9 +154,9 @@ function Get-TestRunCounts([string[]]$Lines) {
 }
 
 <#
-    Runs dotnet test over the whole solution. When the run fails only because test-host controllers crashed before
-    any test ran (Get-TestHostCrashes), it runs each of those projects again on its own, and passes if they all
-    pass. A failed test, or a project that failed in any other way, fails the run as before (D-R1-65).
+    Runs dotnet test over the whole solution. When the run fails only because test-host controllers crashed
+    (Get-TestHostCrashes), it runs each of those projects again on its own, and passes if they all pass. A failed
+    test, or a project that failed in any other way, fails the run as before (D-R1-65).
 #>
 function Invoke-SolutionTests {
     param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string[]]$Arguments)
@@ -178,8 +180,8 @@ function Invoke-SolutionTests {
     $counts = Get-TestRunCounts $lines
     if ($crashes.Count -eq 0 -or $counts.Failed -ne 0 -or $counts.Errors -ne $crashes.Count) { throw $failure }
 
-    Write-Warning ("$($crashes.Count) test project(s) crashed before running any test, on the test platform's " +
-        'connection timeout (D-R1-65). Running each of them again on its own.')
+    Write-Warning ("$($crashes.Count) test project(s) lost to a crash of the test platform's controller process, " +
+        'with no failed test (D-R1-65). Running each of them again on its own.')
     foreach ($assembly in $crashes) {
         $name = [System.IO.Path]::GetFileNameWithoutExtension($assembly)
         Write-Step "Running $name again"

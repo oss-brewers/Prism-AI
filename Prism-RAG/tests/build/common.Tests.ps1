@@ -69,6 +69,18 @@ Describe 'Get-TestHostCrashes' {
             '  Error output: Unhandled exception. System.InvalidOperationException: Something else.'
         )
         $passed = @('/runner/tests/PrismRag.Retrieval.Tests/bin/Release/net10.0/PrismRag.Retrieval.Tests.dll (net10.0|x64) passed (12s)')
+        # Shaped on the run of 2026-12-14: the project ran its tests, then the controller failed disposing of the
+        # report extension's pipe.
+        $disposeCrash = @(
+            '/runner/tests/PrismRag.Knowledge.Tests/bin/Release/net10.0/PrismRag.Knowledge.Tests.dll (net10.0|x64) failed (5m 07s 979ms)',
+            'Exit code: 134',
+            '  Standard output: [testcontainers.org 00:00:00.36] Connected to Docker:',
+            '  info: PrismRag.Infrastructure.Hosting.GracefulShutdown[1]',
+            "  Error output: Unhandled exception. System.InvalidOperationException: Method 'InternalLoopAsync' did not exit successfully",
+            '     at Microsoft.Testing.Platform.IPC.NamedPipeServer.DisposeAsync()',
+            '     at Microsoft.Testing.Extensions.TrxReport.Abstractions.TrxProcessLifetimeHandler.DisposeAsync()',
+            '     at Microsoft.Testing.Platform.Hosts.TestHostControllersTestHost.DisposeServicesAsync(List`1 alreadyDisposed)'
+        )
     }
 
     It 'finds a project whose controller crashed on the connection timeout' {
@@ -77,6 +89,11 @@ Describe 'Get-TestHostCrashes' {
         Get-TestHostCrashes $lines | Should -Be @(
             '/runner/tests/PrismRag.Adapters.Tests/bin/Release/net10.0/PrismRag.Adapters.Tests.dll',
             '/runner/tests/PrismRag.Ingestion.Tests/bin/Release/net10.0/PrismRag.Ingestion.Tests.dll')
+    }
+
+    It 'finds a project whose controller crashed after its tests ran' {
+        Get-TestHostCrashes ($disposeCrash + $passed) | Should -Be @(
+            '/runner/tests/PrismRag.Knowledge.Tests/bin/Release/net10.0/PrismRag.Knowledge.Tests.dll')
     }
 
     It 'leaves out a project that failed a test or crashed for another reason' {

@@ -370,7 +370,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `web-client-check` | `npm run check --workspace @prismrag/client`: fails when the generated API types differ from `openapi/v1.json` |
 | `web-test` | `npm run test --workspaces -- --coverage`: Vitest with Cobertura output under `artifacts/test/web` |
 | `web-build` | `npm run build --workspace prismrag-web`: production build with the bundle-size budget |
-| `test-unit` | `dotnet test` filtered to `Category=Unit` with coverage; then `web-test`. A project whose test-host controller crashed on the platform's connection timeout before any test ran is run again on its own, as in every tier (D-R1-65) |
+| `test-unit` | `dotnet test` filtered to `Category=Unit` with coverage; then `web-test`. A project whose test-host controller crashed (exit code 134, the unhandled exception in the platform's controller process) with no failed test is run again on its own, as in every tier (D-R1-65) |
 | `test-component` | … `Category=Component` |
 | `test-conformance` | … `Category=Conformance` (optionally only plugins changed since the merge base) |
 | `test-integration` | … `Category=Integration` |
