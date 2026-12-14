@@ -1,4 +1,3 @@
-using Azure;
 using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -55,7 +54,14 @@ internal sealed partial class ServiceBusJobQueue(
             {
                 if (subscription is not null)
                 {
-                    await broker.RemoveListenerAsync(subscription, CancellationToken.None).ConfigureAwait(false);
+                    try
+                    {
+                        await broker.RemoveListenerAsync(subscription, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch (Exception exception) when (IsBrokerFailure(exception))
+                    {
+                        // Out of reach as well: the service removes the subscription once it has been idle for five minutes.
+                    }
                 }
             }
         }
@@ -63,8 +69,7 @@ internal sealed partial class ServiceBusJobQueue(
 
     protected override void SignalFailed(JobSignal signal, Exception exception) => LogSignalFailed(logger, signal.JobId, signal.Queue, exception);
 
-    protected override bool IsBrokerFailure(Exception exception) =>
-        exception is ServiceBusException or RequestFailedException or Azure.Identity.AuthenticationFailedException or UnauthorizedAccessException or TimeoutException;
+    protected override bool IsBrokerFailure(Exception exception) => ServiceBusBroker.IsFailure(exception);
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "The job {JobId} of the queue {Queue} is written, but Service Bus did not take its signal; a worker finds it when it next looks.")]
     private static partial void LogSignalFailed(ILogger logger, string jobId, string queue, Exception exception);

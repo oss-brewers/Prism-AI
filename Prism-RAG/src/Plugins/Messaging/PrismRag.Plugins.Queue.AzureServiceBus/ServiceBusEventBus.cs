@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Azure;
 using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Messaging;
@@ -152,7 +151,7 @@ internal sealed partial class ServiceBusEventBus(ServiceBusBroker broker, ILogge
                         }
                     }
                 }
-                catch (Exception exception) when (!cancellationToken.IsCancellationRequested && exception is ServiceBusException or RequestFailedException or Azure.Identity.AuthenticationFailedException or TimeoutException or ArgumentException or UnauthorizedAccessException)
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested && (exception is ArgumentException || ServiceBusBroker.IsFailure(exception)))
                 {
                     _ready.TrySetResult();
                     LogReceiveFailed(_bus.Logger, _name, exception);

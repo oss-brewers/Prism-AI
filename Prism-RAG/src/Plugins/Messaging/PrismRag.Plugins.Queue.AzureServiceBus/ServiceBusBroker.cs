@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using Azure;
 using Azure.Identity;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
@@ -67,6 +68,14 @@ internal sealed class ServiceBusBroker : IAsyncDisposable
         var readable = new string([.. name.Select(character => char.IsAsciiLetterOrDigit(character) || character is '-' ? character : '_').Take(25)]);
         return readable + "_" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name)))[..24];
     }
+
+    /// <summary>
+    /// True for an exception that means Service Bus could not be reached or refused the call. The administration client
+    /// ends its tries with an aggregate of such failures, which is one as well (D-R1-69).
+    /// </summary>
+    public static bool IsFailure(Exception exception) =>
+        exception is ServiceBusException or RequestFailedException or AuthenticationFailedException or UnauthorizedAccessException or TimeoutException
+        || (exception is AggregateException { InnerExceptions.Count: > 0 } aggregate && aggregate.InnerExceptions.All(IsFailure));
 
     /// <summary>Sends a message to a topic, making the topic first when it is new to this host.</summary>
     public async Task SendAsync(string topic, ServiceBusMessage message, CancellationToken cancellationToken)

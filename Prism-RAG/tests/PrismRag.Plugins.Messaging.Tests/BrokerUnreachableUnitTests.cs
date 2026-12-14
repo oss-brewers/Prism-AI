@@ -1,14 +1,17 @@
 extern alias rabbitmq;
+extern alias servicebus;
 
+using System.Security.Cryptography;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Plugins.Queue.Nats;
 using rabbitmq::PrismRag.Plugins.Queue.RabbitMq;
+using servicebus::PrismRag.Plugins.Queue.AzureServiceBus;
 
 namespace PrismRag.Plugins.Messaging.Tests;
 
 /// <summary>
-/// The RabbitMQ and NATS plugins with their broker out of reach and their jobs' rows in memory (WP-9.6): a worker's
+/// The RabbitMQ, NATS and Service Bus plugins with their broker out of reach and their jobs' rows in memory (WP-9.6): a worker's
 /// listener logs that it polls and goes on polling, a subscription logs that it lost its channel and reads again, the
 /// health checks are unhealthy, and a dead letter put back on its queue still has its signal tried.
 /// </summary>
@@ -24,6 +27,13 @@ public sealed class BrokerUnreachableUnitTests
 
     private static NatsQueueOptions NatsOptions() =>
         new() { Url = new Uri("nats://127.0.0.1:9"), Prefix = "unreachable", PollInterval = _poll, EventRetryDelay = _poll, ConnectTimeout = TimeSpan.FromSeconds(1) };
+
+    private static ServiceBusQueueOptions ServiceBusOptions() => new()
+    {
+        ConnectionString = $"Endpoint=sb://127.0.0.1:9;SharedAccessKeyName=probe;SharedAccessKey={Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8))};UseDevelopmentEmulator=true",
+        Prefix = "unreachable",
+        PollInterval = _poll,
+    };
 
     // Reads the queue's signals until the logger has said what is awaited: the worker keeps polling meanwhile.
     private static async Task<int> PollUntilAsync(IJobQueue queue, Func<bool> told)
@@ -213,6 +223,31 @@ public sealed class BrokerUnreachableUnitTests
         rabbitRows.Enqueued.Should().ContainSingle();
         natsRows.Enqueued.Should().ContainSingle();
         natsLogger.Messages.Should().ContainSingle(message => message.Contains("did not take its signal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Service_Bus_out_of_reach__the_listener_logs_that_it_polls_once_the_administration_client_gives_up__and_polls_on()
+    {
+        // D-R1-69. The administration client ends its tries with an aggregate of the failures, which ended the listener for
+        // good and without a word, so that the worker only polled from then on.
+        await using var broker = new ServiceBusBroker(ServiceBusOptions());
+        var logger = new RecordingLogger<ServiceBusJobQueue>();
+        var queue = new ServiceBusJobQueue(new Rows(), broker, logger);
+
+        var signals = await PollUntilAsync(queue, () => logger.Messages.Any(message => message.Contains("the worker polls until it listens again", StringComparison.Ordinal)));
+
+        signals.Should().BeGreaterThanOrEqualTo(3);
+    }
+
+    [Fact]
+    public async Task Service_Bus_out_of_reach__the_health_check_is_unhealthy_once_the_administration_client_gives_up()
+    {
+        await using var broker = new ServiceBusBroker(ServiceBusOptions());
+
+        var health = await new ServiceBusHealthCheck(broker).CheckHealthAsync(new HealthCheckContext(), Cancellation);
+
+        health.Status.Should().Be(HealthStatus.Unhealthy);
+        health.Description.Should().StartWith("Service Bus cannot be reached");
     }
 
     [Fact]

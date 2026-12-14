@@ -1,4 +1,3 @@
-using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using PrismRag.Abstractions.Plugins;
@@ -56,7 +55,7 @@ internal sealed class ServiceBusHealthCheck(ServiceBusBroker broker) : IHealthCh
                 ? HealthCheckResult.Healthy("Service Bus can be reached, and the events' topic is there.")
                 : HealthCheckResult.Healthy("Service Bus can be reached; the events' topic is made with the first event.");
         }
-        catch (Exception exception) when (exception is ServiceBusException or Azure.RequestFailedException or Azure.Identity.AuthenticationFailedException or TimeoutException or OperationCanceledException)
+        catch (Exception exception) when (exception is OperationCanceledException || ServiceBusBroker.IsFailure(exception))
         {
             return HealthCheckResult.Unhealthy($"Service Bus cannot be reached: {exception.Message}");
         }
