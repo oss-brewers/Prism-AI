@@ -1,0 +1,107 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using PrismRag.AI.Runs;
+using PrismRag.Plugins.Chunking;
+using PrismRag.Plugins.Nodes;
+using PrismRag.Plugins.Parsing.Text;
+using PrismRag.Testing.ApiHost;
+using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Models;
+using static PrismRag.E2E.Tests.Journeys.JourneySupport;
+
+namespace PrismRag.E2E.Tests.Flowline;
+
+/// <summary>
+/// The platform end to end with <c>PrismRag:Plugins:WorkflowHost:Provider</c> set to <c>flowline</c> (WP-6.18): the
+/// ingestion scenario of Phase 3 completes, its pipelines run as Flowline instances; and an agent run through the run API
+/// of WP-6.4 streams its content, suspends for input, resumes on the reply and completes.
+/// </summary>
+[Trait("Category", "E2E")]
+public sealed class EndToEndOnFlowlineTests : IAsyncLifetime
+{
+    private readonly PostgresFixture _server = new();
+    private readonly ScriptedCompletions _script = new() { ScriptRetrieval = false };
+    private ApiTestHost? _host;
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _script.Features.Add("agent");
+        await _server.InitializeAsync();
+        _host = await FlowlineApiHost.StartAsync(
+            _server,
+            _script,
+            new Dictionary<string, string?>
+            {
+                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+            },
+            [typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly, typeof(NodesPlugin).Assembly]);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_host is not null)
+        {
+            await _host.DisposeAsync();
+        }
+
+        await _server.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task The_ingestion_scenario_completes__its_pipelines_running_on_Flowline()
+    {
+        using var owner = await FlowlineApiHost.SignInAsync(_host!);
+        await OkAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
+        var dataset = (await OkAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Product manual" })).GetProperty("id").GetString()!;
+        var before = await FlowlineApiHost.InstanceCountAsync(_host!);
+
+        await UploadAsync(
+            owner,
+            dataset,
+            ("warranty.txt", "Warranty. Every kettle is covered by a warranty of two years from the date of purchase."),
+            ("returns.txt", "Returns. An unused kettle may be returned within thirty days for a full refund."));
+        await IngestedAsync(owner, dataset, 2);
+
+        var documents = (await OkAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}/documents?limit=100")).GetProperty("items").EnumerateArray().ToList();
+        documents.Should().AllSatisfy(document => document.GetProperty("stats").GetProperty("chunks").GetInt32().Should().BePositive(document.ToString()));
+        (await FlowlineApiHost.InstanceCountAsync(_host!)).Should().BeGreaterThanOrEqualTo(before + 2, "each document's pipeline ran as a Flowline instance");
+    }
+
+    [Fact]
+    public async Task An_agent_run_streams__suspends_for_input__resumes_on_the_reply__and_completes_on_Flowline()
+    {
+        const string Letter = "Dear manager, I request annual leave from 1 to 5 June.";
+        using var owner = await FlowlineApiHost.SignInAsync(_host!);
+        var agent = (await OkAsync(owner, HttpMethod.Post, "api/v1/agents", new { name = "Leave", template = "form-filling" })).GetProperty("id").GetString()!;
+
+        var (run, streamed) = await FlowlineApiHost.StreamRunAsync(owner, agent, new { query = "I need some time off.", mode = "test" });
+
+        streamed.Select(found => found.Type).Should().Contain(RunEventTypes.InputRequested);
+        var request = streamed.Last(found => found.Type == RunEventTypes.InputRequested);
+        using (var data = JsonDocument.Parse(request.Data))
+        {
+            var requestId = data.RootElement.GetProperty("data").GetProperty("requestId").GetString();
+            var suspended = await OkAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/runs/{run}");
+            suspended.GetProperty("status").GetString().Should().Be("suspended", suspended.ToString());
+
+            _script.AnswerStreaming("Dear manager, ", "I request annual leave from 1 to 5 June.");
+            using var replied = await owner.Http.PostAsJsonAsync(new Uri($"api/v1/agents/{agent}/runs/{run}/responses", UriKind.Relative), new { requestId, payload = new { from = "1 June", to = "5 June", kind = "annual" } }, Cancellation);
+            replied.StatusCode.Should().Be(HttpStatusCode.OK, await replied.Content.ReadAsStringAsync(Cancellation));
+        }
+
+        var resumed = await FlowlineApiHost.EventsAsync(owner, agent, run, streamed[^1].Id);
+        resumed.Select(found => found.Type).Should().Contain("content.delta").And.EndWith(RunEventTypes.RunCompleted);
+        var ended = await FlowlineApiHost.EndedAsync(owner, agent, run);
+        ended.GetProperty("status").GetString().Should().Be("succeeded", ended.ToString());
+        ended.GetProperty("content").GetString().Should().EndWith(Letter);
+        (await FlowlineApiHost.InstancesAsync(_host!, [run])).Should().Equal(run);
+    }
+}

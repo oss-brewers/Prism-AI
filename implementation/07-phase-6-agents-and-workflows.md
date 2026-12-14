@@ -621,7 +621,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 |---|---|---|
 | `TemplateRegressionTests` | E2E | one case per template |
 | `DurableRunChaosTests` | Chaos | three scenarios above; no lost runs, no duplicated non-idempotent effects; run once per shipped workflow host |
-| `JourneyJ3OnFlowlineTests` | E2E | journey J3 through the API with `workflowhost.flowline` selected, with scripted models and the fake order API (skipped with a stated reason if WP-6.18 is withdrawn or moved) |
+| `JourneyJ3OnFlowlineTests` | E2E | journey J3 through the API with `workflowhost.flowline` selected, with scripted models and the fake order API; every run of the journey is a Flowline instance (in `tests/PrismRag.E2E.Tests/Flowline`; skipped with a stated reason if WP-6.18 is withdrawn or moved) |
 | `NodeReferenceDocTests` | Unit | generated node reference covers every catalogue entry |
 | Security suites | Security | SSRF set, sandbox-escape set and prompt-injection fixtures re-run across all nodes and tools |
 
@@ -667,7 +667,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | `SourceBackedWorkflowRegistryTests` | Unit | a definition unknown at start-up resolves · two versions of one definition are kept apart · a name the source does not know yields the registry's not-found result · a reference round-trips through its name |
 | `FlowlineMigrationTests` | Integration | the migrator's scripts create schema `flowline` on an empty database, every table under the policy · a host refuses to start against an older version of it |
 | `FlowlineRoleGateTests` | Component | on a host without the `runs` role no dispatcher or sweeper runs, and starts are still accepted |
-| `EndToEndOnFlowlineTests` | E2E | with `PrismRag:Plugins:WorkflowHost:Provider` set to `flowline`: the ingestion scenario of Phase 3 completes · an agent run through the run API of WP-6.4 streams its content, suspends for input, resumes on the reply and completes. Not built on 2026-12-12 (deviation): it, and journey J3 on this host in WP-6.17, need the API test host with the plugin compiled in, which this work package's branch did not build; they are written when the branch is merged |
+| `EndToEndOnFlowlineTests` | E2E | with `PrismRag:Plugins:WorkflowHost:Provider` set to `flowline`: the ingestion scenario of Phase 3 completes · an agent run through the run API of WP-6.4 streams its content, suspends for input, resumes on the reply and completes; each run is found as a Flowline instance. In `PrismRag.E2E.Tests` (folder `Flowline`), beside journey J3 on this host, not in this project: both need the API test host, which `ApiTestHostOptions.PluginSchemas` lets install the schema `flowline` as the migrator does (deviation, 2026-12-14) |
 
 **Coverage:** plugin threshold; the seven stores ≥ 90 % line · **Verify:** `test-unit`, `test-conformance`, `test-integration -Project PrismRag.Plugins.WorkflowHost.Flowline.Tests`, `test-security`, `test-e2e`
 

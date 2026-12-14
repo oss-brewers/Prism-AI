@@ -15,6 +15,7 @@ using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Platform.Contracts;
+using PrismRag.Plugins.Sdk;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
 
@@ -52,6 +53,12 @@ public sealed class ApiTestHostOptions
     /// deployment, or the deployment started again after all its hosts stopped.
     /// </summary>
     public string? Database { get; init; }
+
+    /// <summary>
+    /// The schemas of plugins to install on a new database after the platform's own, each script recorded as the
+    /// migrator records it, such as the Flowline workflow host's.
+    /// </summary>
+    public IReadOnlyList<PluginSchema> PluginSchemas { get; init; } = [];
 }
 
 /// <summary>
@@ -105,6 +112,14 @@ public sealed class ApiTestHost : IAsyncDisposable
         if (options.PostgresSearch && options.Database is null)
         {
             await InstallPostgresSearchAsync(database, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (options.Database is null)
+        {
+            foreach (var schema in options.PluginSchemas)
+            {
+                await InstallPluginSchemaAsync(database, schema, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         // On a port the host runs as Development, to accept plain HTTP; an empty content root of its own keeps it from
@@ -211,6 +226,44 @@ public sealed class ApiTestHost : IAsyncDisposable
                 await using (command.ConfigureAwait(false))
                 {
                     await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+    }
+
+    // A plugin's scripts in order, each in a transaction with its record in the component's history table.
+    private static async Task InstallPluginSchemaAsync(string database, PluginSchema schema, CancellationToken cancellationToken)
+    {
+        var history = MigrationsHistory.TableFor(schema.Component);
+        var connection = new NpgsqlConnection(database);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var create = new NpgsqlCommand($"CREATE TABLE IF NOT EXISTS \"{history}\" (migration_id varchar(150) PRIMARY KEY, product_version varchar(32) NOT NULL)", connection);
+            await using (create.ConfigureAwait(false))
+            {
+                await create.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var script in schema.Scripts)
+            {
+                var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+                await using (transaction.ConfigureAwait(false))
+                {
+                    var apply = new NpgsqlCommand(script.Sql, connection, transaction);
+                    await using (apply.ConfigureAwait(false))
+                    {
+                        await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    var record = new NpgsqlCommand($"INSERT INTO \"{history}\" (migration_id, product_version) VALUES (@id, 'plugin')", connection, transaction);
+                    await using (record.ConfigureAwait(false))
+                    {
+                        record.Parameters.AddWithValue("id", script.Id);
+                        await record.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 }
             }
         }

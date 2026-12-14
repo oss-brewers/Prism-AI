@@ -94,7 +94,7 @@ The plugin uses the platform's database and role unless `Options:ConnectionStrin
 | Package | `OssBrewers.Prism.Flowline` 1.1.1 (MIT) |
 | Operator interface | Not mapped yet (planned: Flowline's instance interface under `/internal/flowline`) |
 | Requirements | FR-EXT-009 (P0), FR-EXT-010 (P1) |
-| Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`FlowlineWorkflowHostConformance`); no record of one workspace is readable from another (`FlowlineStoreIsolationTests`); still to come with the merge: journey J3 with Flowline selected (`JourneyJ3OnFlowlineTests`) and a run found through Flowline's instance interface |
+| Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`FlowlineWorkflowHostConformance`); no record of one workspace is readable from another (`FlowlineStoreIsolationTests`); journey J3 with Flowline selected (`JourneyJ3OnFlowlineTests`) and the platform end to end on it (`EndToEndOnFlowlineTests`: ingestion, and an agent run that suspends for input and resumes); still to come: a run found through Flowline's instance interface |
 
 ## Related
 
