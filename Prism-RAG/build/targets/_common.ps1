@@ -105,8 +105,9 @@ function Get-TestModuleArguments {
     pipeline's runner a test host sometimes never completes its connection back to the controller: the platform's
     report extension then gives up waiting with a TimeoutException, or fails when it disposes of the pipe it waited
     on, nothing handles either, and the controller aborts with exit code 134. Most such projects ran no test; some
-    ran theirs. Returns the paths of those test assemblies. A project that failed in any other way is not returned,
-    and the caller fails the run when any test failed.
+    ran theirs. The stack names the controller's host, or only the report extension when the failure surfaced while
+    it was disposed of (the run of 2026-12-14). Returns the paths of those test assemblies. A project that failed in
+    any other way is not returned, and the caller fails the run when any test failed.
 #>
 function Get-TestHostCrashes([string[]]$Lines) {
     $crashes = [System.Collections.Generic.List[string]]::new()
@@ -116,7 +117,7 @@ function Get-TestHostCrashes([string[]]$Lines) {
     $close = {
         if ($assembly -and $block.ToString() -match 'Exit code: 134' -and
             $block.ToString() -match 'Unhandled exception\.' -and
-            $block.ToString() -match 'at Microsoft\.Testing\.Platform\.Hosts\.TestHostControllersTestHost\.') {
+            $block.ToString() -match 'at Microsoft\.Testing\.(Platform\.Hosts\.TestHostControllersTestHost|Extensions\.TrxReport\.Abstractions\.TrxProcessLifetimeHandler)\.') {
             $crashes.Add($assembly)
         }
     }

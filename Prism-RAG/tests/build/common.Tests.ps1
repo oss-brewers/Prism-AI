@@ -81,6 +81,19 @@ Describe 'Get-TestHostCrashes' {
             '     at Microsoft.Testing.Extensions.TrxReport.Abstractions.TrxProcessLifetimeHandler.DisposeAsync()',
             '     at Microsoft.Testing.Platform.Hosts.TestHostControllersTestHost.DisposeServicesAsync(List`1 alreadyDisposed)'
         )
+        # Shaped on the component tier of the run on 0174b61: the same failure, surfacing where the report extension
+        # was disposed of after a cancellation, so that the stack does not name the controller's host.
+        $disposeCrashOutsideHost = @(
+            '/runner/tests/PrismRag.Knowledge.Tests/bin/Release/net10.0/PrismRag.Knowledge.Tests.dll (net10.0|x64) failed (5m 08s 148ms)',
+            'Exit code: 134',
+            "  Error output: Unhandled exception. System.InvalidOperationException: Method 'InternalLoopAsync' did not exit successfully",
+            '     at Microsoft.Testing.Platform.IPC.NamedPipeServer.DisposeAsync()',
+            '     at Microsoft.Testing.Platform.Helpers.DisposeHelper.DisposeAsync(Object obj)',
+            '     at Microsoft.Testing.Extensions.TrxReport.Abstractions.TrxProcessLifetimeHandler.DisposeAsync()',
+            '     at Microsoft.Testing.Platform.Helpers.TaskExtensions.<>c.<<WithCancellationAsync>b__2_0>d.MoveNext()',
+            '  --- End of stack trace from previous location ---',
+            '     at Microsoft.Testing.Platform.Hosts.CommonHost.RunAsync()'
+        )
     }
 
     It 'finds a project whose controller crashed on the connection timeout' {
@@ -93,6 +106,11 @@ Describe 'Get-TestHostCrashes' {
 
     It 'finds a project whose controller crashed after its tests ran' {
         Get-TestHostCrashes ($disposeCrash + $passed) | Should -Be @(
+            '/runner/tests/PrismRag.Knowledge.Tests/bin/Release/net10.0/PrismRag.Knowledge.Tests.dll')
+    }
+
+    It 'finds a project whose controller crashed disposing of the report extension outside its host' {
+        Get-TestHostCrashes ($passed + $disposeCrashOutsideHost) | Should -Be @(
             '/runner/tests/PrismRag.Knowledge.Tests/bin/Release/net10.0/PrismRag.Knowledge.Tests.dll')
     }
 
