@@ -69,7 +69,7 @@ jobs:
             VERSION=$(grep -oPm1 '(?<=<Version>)[^<]+' src/Prism.Flowline/Prism.Flowline.csproj)
           fi
           echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Publishing OssBrewers.Prism.Flowline and OssBrewers.Prism.Flowline.Testing ${VERSION}"
+          echo "Publishing the OssBrewers.Prism.Flowline packages ${VERSION}"
 
       - name: Restore
         run: dotnet restore
@@ -99,7 +99,10 @@ jobs:
       # Each project produces a .nupkg and a .snupkg; nuget.org takes the symbols beside the package.
       - name: Pack
         run: |
-          for project in src/Prism.Flowline/Prism.Flowline.csproj src/Prism.Flowline.Testing/Prism.Flowline.Testing.csproj; do
+          for project in src/Prism.Flowline/Prism.Flowline.csproj src/Prism.Flowline.Testing/Prism.Flowline.Testing.csproj \
+            src/Prism.Flowline.Stores.SqlServer/Prism.Flowline.Stores.SqlServer.csproj \
+            src/Prism.Flowline.Cache.Redis/Prism.Flowline.Cache.Redis.csproj \
+            src/Prism.Flowline.Messaging.RabbitMQ/Prism.Flowline.Messaging.RabbitMQ.csproj; do
             dotnet pack "$project" -c Release --no-build -p:Version=${{ steps.version.outputs.value }} -o artifacts
           done
 

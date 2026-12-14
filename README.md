@@ -27,12 +27,20 @@ A storage provider's own tests can use the store contracts, published alongside:
 dotnet add package OssBrewers.Prism.Flowline.Testing
 ```
 
-The packages are the headless framework and its contract kit only. `Prism.Flowline.Service` is the reference host and the infrastructure adapters are not published.
+The infrastructure adapters are published too, one package each, so a host can swap the in-memory defaults for durable, shared infrastructure without building them itself:
+
+```bash
+dotnet add package OssBrewers.Prism.Flowline.Stores.SqlServer    # SQL Server stores over EF Core
+dotnet add package OssBrewers.Prism.Flowline.Cache.Redis         # cache, SSE backplane, control channel
+dotnet add package OssBrewers.Prism.Flowline.Messaging.RabbitMQ  # topic-exchange event broker
+```
+
+All five packages share one version. `Prism.Flowline.Service`, the reference host, is not published.
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `CI (Build, Test and Pack)` | every push and pull request | Builds, tests, and packs both packages as a `<gitversion>-ci.<run>` workflow artifact. Never publishes |
-| `Package (Publish to nuget.org)` | `v*` tag or manual dispatch | Tests, then publishes both packages and their symbols to nuget.org through trusted publishing |
+| `CI (Build, Test and Pack)` | every push and pull request | Builds, tests, and packs every package as a `<gitversion>-ci.<run>` workflow artifact. Never publishes |
+| `Package (Publish to nuget.org)` | `v*` tag or manual dispatch | Tests, then publishes every package and its symbols to nuget.org through trusted publishing |
 
 nuget.org versions are permanent, so nothing is published per commit. A prerelease for integration work is a prerelease tag (`v1.1.0-beta.1`).
 

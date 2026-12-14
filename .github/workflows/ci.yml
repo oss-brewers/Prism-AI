@@ -80,14 +80,17 @@ jobs:
           # saying so keeps a self-hosted runner from silently leaking containers instead.
           TESTCONTAINERS_RYUK_DISABLED: 'false'
 
-      # Every build proves both packages still pack, and leaves them as a workflow artifact for
+      # Every build proves every package still packs, and leaves them as a workflow artifact for
       # integration work. Nothing is published from here: nuget.org versions are permanent, so a
       # package per commit would bury the real releases. Releases come from a tag, through
       # publish-package.yml. Packed with a rebuild so the assemblies carry the CI version too.
       - name: Pack
         run: |
           VERSION="${{ steps.gitversion.outputs.NuGetVersionV2 }}-ci.${{ github.run_number }}"
-          for project in src/Prism.Flowline/Prism.Flowline.csproj src/Prism.Flowline.Testing/Prism.Flowline.Testing.csproj; do
+          for project in src/Prism.Flowline/Prism.Flowline.csproj src/Prism.Flowline.Testing/Prism.Flowline.Testing.csproj \
+            src/Prism.Flowline.Stores.SqlServer/Prism.Flowline.Stores.SqlServer.csproj \
+            src/Prism.Flowline.Cache.Redis/Prism.Flowline.Cache.Redis.csproj \
+            src/Prism.Flowline.Messaging.RabbitMQ/Prism.Flowline.Messaging.RabbitMQ.csproj; do
             dotnet pack "$project" --configuration Release -p:Version=${VERSION} -o artifacts
           done
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
