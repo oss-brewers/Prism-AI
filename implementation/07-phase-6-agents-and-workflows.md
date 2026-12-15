@@ -625,7 +625,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | `NodeReferenceDocTests` | Unit | generated node reference covers every catalogue entry |
 | Security suites | Security | SSRF set, sandbox-escape set and prompt-injection fixtures re-run across all nodes and tools |
 
-**Verify:** `./build.ps1 ci-nightly`
+**Verify:** `./build.ps1 ci-pr`, `./build.ps1 ci-nightly`
 
 **Done when:** all exit criteria of this phase hold.
 

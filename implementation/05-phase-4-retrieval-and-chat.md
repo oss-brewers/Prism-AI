@@ -459,6 +459,6 @@
 | `PrismRag.Infrastructure.Tests`, `PrismRag.Api.Tests`, `PrismRag.Cli.Tests` | `DeploymentSettingsTests`, `HealthCheckCommandTests`, `CommandTreeTests` (compose init) | Unit | the settings of a container · the health check's exit codes · the secrets created and kept |
 | `PrismRag.ArchitectureTests` | `TraceabilityTests` | Unit | every P0 requirement id in the product specification appears in the traceability matrix with at least one existing test name; since R1, R2 and R3 ship together as release 1.0, every P1 requirement of the R2 and R3 families too, and every NFR names a test or a build target |
 
-**Coverage:** all gates · **Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
+**Coverage:** all gates · **Verify:** `./build.ps1 ci-pr`, `./build.ps1 ci-nightly`, `./build.ps1 release-check`
 
 **Done when:** all R1 exit criteria in the product roadmap hold on the release commit, and a first-time tester completes the quick start in ≤ 15 minutes.

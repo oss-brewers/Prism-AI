@@ -218,7 +218,7 @@ flowchart LR
 |---|---|---|---|
 | **Pull request** | Every push to a pull request | All of the above; evaluation and browser tiers when relevant paths change; mutation on changed core files | ≤ 25 min |
 | **Main** | Merge to main | Pull-request stages + publish preview packages and images | ≤ 30 min |
-| **Nightly** | Schedule | Full conformance matrix, full end-to-end, browser, evaluation, benchmarks, mutation (core projects), .NET 11 forward-compatibility build | ≤ 3 h |
+| **Nightly** | Schedule | Full conformance matrix, full end-to-end, chaos, browser, evaluation, benchmarks, mutation (one job for each core project), .NET 11 forward-compatibility build, all side by side; the pull-request stages are not repeated | ≤ 3 h for each suite; mutation has up to 350 minutes for each project until its times are known |
 | **Weekly** | Schedule | Load, chaos and the one-hour soak (`performance.yml`), dependency refresh report (`weekly.yml`), Live tier | — |
 | **Release** | Tag (`.github/workflows/release.yml`; started by hand, a dry run that publishes nothing); the 72-hour soak and the release-profile load run are dispatched (`performance.yml`) before the tag | `ci-pr` and `release-check` once the last nightly run passed; the release tier (upgrade test from the previous release, restore drill); images for both architectures with their SBOM and scan, signed keyless through the workflow's OIDC identity and attested; NuGet packages by trusted publishing; release notes from the changes (`release-notes`); the documentation site (`docs-build`). The soak's and the release-profile load run's results are attested by the release manager (WP-9.9, WP-9.12) | — |
 

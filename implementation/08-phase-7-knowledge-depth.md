@@ -370,6 +370,6 @@
 | `EvaluationSetTests`, `EvaluationScoringTests` (`PrismRag.Retrieval.Tests`) | Component, Unit | run computes recall@k, MRR, nDCG reproducibly · comparison shows rank deltas · history kept |
 | `ComparisonViewTests`, `EvaluationPanelTests`, `ChatPageFeatureTests` | Unit (Vitest) | three columns stream independently · sets run and compared · the web toggle and related questions |
 
-**Verify:** `./build.ps1 ci-nightly`
+**Verify:** `./build.ps1 ci-pr`, `./build.ps1 ci-nightly`
 
 **Done when:** all exit criteria of this phase hold.

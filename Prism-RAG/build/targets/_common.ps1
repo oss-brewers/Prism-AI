@@ -233,6 +233,30 @@ function Invoke-TestTier {
 }
 
 <#
+    The suites of the nightly run, by name, each a list of steps for Invoke-TargetSequence: what is too slow for every
+    change. ci-pr is not among them, because every push runs it (D-R1-72). The pipeline gives each suite a job of its own
+    (.github/workflows/nightly.yml), and mutation a job for each core project; tests/build/nightly.Tests.ps1 holds the
+    workflow to this list.
+#>
+function Get-NightlySuites([Parameter(Mandatory)][hashtable]$Context) {
+    # The project of the call names the suite; it is not a project of the targets.
+    $all = Copy-Context $Context @{ Project = $null; Changed = $false; Smoke = $false }
+    return [ordered]@{
+        conformance = @(@{ Name = 'test-conformance'; Context = $all })
+        e2e         = @(@{ Name = 'test-e2e'; Context = $all })
+        chaos       = @(@{ Name = 'test-chaos'; Context = $all })
+        ui          = @(@{ Name = 'test-ui'; Context = $all })
+        eval        = @(
+            @{ Name = 'test-eval'; Context = $all },
+            @{ Name = 'test-eval'; Context = (Copy-Context $all @{ Project = 'qdrant' }) },
+            @{ Name = 'test-eval'; Context = (Copy-Context $all @{ Project = 'cjk' }) },
+            @{ Name = 'test-eval'; Context = (Copy-Context $all @{ Project = 'layout' }) })
+        bench       = @(@{ Name = 'bench'; Context = $all })
+        mutation    = @(@{ Name = 'mutation'; Context = $all })
+    }
+}
+
+<#
     Removes the reports of earlier runs of a tier. A run of the whole tier replaces them all; without this, the
     coverage of code that has since changed would be merged into the new figures. A run of one project keeps
     them, so that the reports of the other projects stay.

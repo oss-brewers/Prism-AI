@@ -1,8 +1,17 @@
-# The nightly run: everything in ci-pr, then the suites that are too slow for every change.
+# The nightly run: the suites that are too slow for every change. It does not repeat ci-pr, which every push runs
+# (D-R1-72), and it restores nothing: on a fresh clone, run restore first. The layout evaluation and the layout
+# benchmarks need ./build.ps1 layout-assets; without its assets their tests are skipped.
+#
+#   ./build.ps1 ci-nightly                every suite, one after the other
+#   ./build.ps1 ci-nightly -Project e2e   one suite: conformance, e2e, chaos, ui, eval, bench or mutation
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-Invoke-Target -Name 'ci-pr' -Context $Context
+$suites = Get-NightlySuites $Context
+$names = if ($Context.Project) { @($Context.Project) } else { @($suites.Keys) }
+foreach ($name in $names) {
+    if (-not $suites.Contains($name)) { throw "There is no nightly suite '$name'. The suites: $($suites.Keys -join ', ')." }
+}
 
 # The end-to-end suite runs every combination of the provider matrix (WP-9.6) at night; a change runs one of them.
 $env:PRISMRAG_E2E_MATRIX = '1'
@@ -12,14 +21,4 @@ $env:PRISMRAG_E2E_MATRIX = '1'
 # PRISMRAG_BROWSER_PREVIOUS_<ENGINE> names its executable.
 $env:PRISMRAG_BROWSER_MATRIX = $env:PRISMRAG_BROWSER_MATRIX ?? 'chromium,firefox,webkit,chrome,msedge'
 
-Invoke-TargetSequence -Context $Context -Steps @(
-    @{ Name = 'test-conformance'; Context = (Copy-Context $Context @{ Changed = $false }) },
-    @{ Name = 'test-e2e'; Context = (Copy-Context $Context @{ Smoke = $false }) },
-    @{ Name = 'test-chaos' },
-    @{ Name = 'test-ui' },
-    @{ Name = 'test-eval' },
-    @{ Name = 'test-eval'; Context = (Copy-Context $Context @{ Project = 'qdrant' }) },
-    @{ Name = 'test-eval'; Context = (Copy-Context $Context @{ Project = 'cjk' }) },
-    @{ Name = 'bench' },
-    @{ Name = 'mutation'; Context = (Copy-Context $Context @{ Changed = $false }) }
-)
+Invoke-TargetSequence -Context $Context -Steps @($names | ForEach-Object { $suites[$_] })

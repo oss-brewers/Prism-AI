@@ -119,13 +119,13 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 | Workflow | Trigger | Runs |
 |---|---|---|
 | [`ci.yml`](../../../.github/workflows/ci.yml) | Every push to `master`, every pull request, manual | `./build.ps1 ci-pr -Configuration Release` on `ubuntu-latest` with .NET SDK 10.0.400 and the Node.js of `.nvmrc`; uploads test results and coverage; on a pull request, comments the coverage table |
-| `nightly.yml` | Daily at 02:00 UTC | `ci-nightly`; plus a non-blocking build on the .NET 11 SDK |
+| `nightly.yml` | Daily at 02:00 UTC, manual | Each suite of `ci-nightly` in a job of its own (`./build.ps1 ci-nightly -Project <suite>`), `mutation` in one job for each core project, and a non-blocking build on the .NET 11 SDK. It does not repeat `ci-pr` |
 | `weekly.yml` | Mondays at 04:00 UTC | A report of packages with newer versions; changes nothing |
 | `release.yml` | A tag `v*` | `ci-pr`, `pack`, `images`. It stops at `images`, which does not exist yet (WP-4.12), so no release can be cut by accident |
 
 Work goes straight to `master`, so `ci.yml` is the gate after the fact: check it after every push.
 
-**Designed but not yet in the pipeline:** the `pr-web`, `pr-eval` and `pr-mutation` jobs (when their targets exist), the evaluation gate (`test-eval`, WP-4.11), image scanning, signing and SBOMs (WP-4.12, WP-9.7), and the release stages: upgrade test and restore drill (WP-9.12). The benchmarks with their 15 % regression gate (`bench`) run in the nightly pipeline, and the load, chaos and soak suites in `performance.yml`, on its weekly schedule and dispatched before a release (WP-9.9, [Performance, load, soak and chaos](../operate/performance.md)). The time budgets are 25 minutes for a pull request and 3 hours for the nightly run (design document 10, section 10).
+**Designed but not yet in the pipeline:** the `pr-web`, `pr-eval` and `pr-mutation` jobs (when their targets exist), the evaluation gate (`test-eval`, WP-4.11), image scanning, signing and SBOMs (WP-4.12, WP-9.7), and the release stages: upgrade test and restore drill (WP-9.12). The benchmarks with their 15 % regression gate (`bench`) run in the nightly pipeline, and the load, chaos and soak suites in `performance.yml`, on its weekly schedule and dispatched before a release (WP-9.9, [Performance, load, soak and chaos](../operate/performance.md)). The time budgets are 25 minutes for a pull request and 3 hours for each suite of the nightly run (design document 10, section 10).
 
 ## Definition of done
 

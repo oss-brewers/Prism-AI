@@ -571,6 +571,6 @@
 | `ComposeStandardSmokeTests` | E2E (nightly) | the standard profile with a separate worker reaches healthy; ingestion runs in the worker container; the `layout` job installs the pack, which the worker parses with; the `qdrant` profile serves search |
 | Release checks | — | J2 journey; layout quality gate; template golden coverage; crash-isolation test; Qdrant conformance and end-to-end; all gates |
 
-**Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
+**Verify:** `./build.ps1 ci-pr`, `./build.ps1 ci-nightly`, `./build.ps1 release-check`
 
 **Done when:** all R2 exit criteria in the product roadmap hold on the release commit.

@@ -1,5 +1,8 @@
-# The nightly run: everything in ci-pr plus the suites that are too slow for every change, and a build on
-# the next .NET SDK to learn early about anything it breaks. That second job never fails the run.
+# The nightly run: the suites that are too slow for every change, each in a job of its own, and a build on the next .NET
+# SDK to learn early about anything it breaks. That last job never fails the run. The run does not repeat ci-pr, which
+# every push runs (ci.yml): it takes close to four hours, and no job could hold it and the suites as well (D-R1-72).
+# Prism-RAG/tests/build/nightly.Tests.ps1 holds the two lists below to the suites of ./build.ps1 ci-nightly and to the
+# core projects of build/coverage-thresholds.json.
 name: nightly
 
 on:
@@ -13,14 +16,26 @@ permissions:
 env:
   DOTNET_NOLOGO: 'true'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
   # Four test projects at a time: the runner cannot start every test host at once (see ci.yml).
   PRISMRAG_TEST_MODULES: '4'
 
 jobs:
-  ci-nightly:
-    name: ci-nightly
+  suite:
+    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The nightly run's time budget (design document 10, section 10).
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - conformance
+          - e2e
+          - chaos
+          - ui
+          - eval
+          - bench
     defaults:
       run:
         shell: pwsh
@@ -28,8 +43,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+
+      # Toolchains the pipeline never uses; the images and test databases need their room (see ci.yml). The browsers
+      # stay: the browser matrix runs in the machine's own Chrome and Edge.
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia* || true
+          docker system prune --all --force || true
+          df -h /
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -41,21 +64,116 @@ jobs:
           cache: npm
           cache-dependency-path: Prism-RAG/package-lock.json
 
+      # ci.yml writes both caches; these jobs only read them.
+      - name: Restore the cache of NuGet packages
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore the cache of the layout assets
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/Prism-RAG/.layout
+          key: layout-${{ hashFiles('Prism-RAG/src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/packs/*.json', 'Prism-RAG/tests/fixtures/PrismRag.Fixtures.LayoutGolden/fonts.json') }}
+
+      - name: Restore
+        run: ./build.ps1 restore
+
+      # The layout pack and fonts: the conformance and end-to-end suites, the layout evaluation and the layout benchmarks.
+      - name: Layout assets
+        if: contains(fromJSON('["conformance", "e2e", "eval", "bench"]'), matrix.suite)
+        run: ./build.ps1 layout-assets
+
       # The end-to-end tier builds and starts the images of both architectures (ImageTests).
       - uses: docker/setup-qemu-action@v3
+        if: matrix.suite == 'e2e'
 
       - name: ci-nightly
-        run: ./build.ps1 ci-nightly -Configuration Release
+        run: ./build.ps1 ci-nightly -Project ${{ matrix.suite }} -Configuration Release
+
+      - name: Disk usage
+        if: failure()
+        shell: bash
+        working-directory: .
+        run: |
+          df -h /
+          docker system df || true
 
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-reports
+          name: nightly-${{ matrix.suite }}
           path: |
             Prism-RAG/artifacts/test/**/*.trx
-            Prism-RAG/artifacts/coverage/
-            Prism-RAG/artifacts/mutation/
+            Prism-RAG/artifacts/eval/
+            Prism-RAG/artifacts/perf/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  mutation:
+    name: mutation (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    # Just under what a hosted runner allows, until the first whole runs show what each project takes.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # The account runs a limited number of jobs at once; this leaves room for the suites and for a push's ci-pr.
+      max-parallel: 8
+      matrix:
+        project:
+          - PrismRag.SharedKernel
+          - PrismRag.AI
+          - PrismRag.Identity
+          - PrismRag.Models
+          - PrismRag.Knowledge
+          - PrismRag.Ingestion
+          - PrismRag.Compilation
+          - PrismRag.Retrieval
+          - PrismRag.Conversations
+          - PrismRag.Agents
+          - PrismRag.Memory
+          - PrismRag.Connectors
+          - PrismRag.Channels
+          - PrismRag.Platform
+          - PrismRag.Plugins.Chunking
+          - PrismRag.Plugins.Analysis.Standard
+          - PrismRag.Plugins.Nodes
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Restore the cache of NuGet packages
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: |
+          dotnet restore PrismRag.slnx -p:LockedRestore=true
+          dotnet tool restore
+
+      - name: mutation
+        run: ./build.ps1 mutation -Project ${{ matrix.project }} -Configuration Release
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-${{ matrix.project }}
+          path: Prism-RAG/artifacts/mutation/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -77,7 +195,13 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Build with the newer SDK
-        # The pinned SDK and the lock files belong to .NET 10; this job deliberately steps outside both.
+        # The pinned SDK and the lock files belong to .NET 10; this job deliberately steps outside both. The SDK is
+        # chosen by name, since global.json would pick a .NET 10 one of the runner's, and the lock files are removed,
+        # since NuGet refuses to restore without them while they are there (D-R1-73).
         run: |
-          dotnet new globaljson --sdk-version (dotnet --version) --force
+          $sdk = dotnet --list-sdks | ForEach-Object { ($_ -split ' ')[0] } | Where-Object { $_ -like '11.*' } | Select-Object -Last 1
+          if (-not $sdk) { throw 'No .NET 11 SDK is installed.' }
+          dotnet new globaljson --sdk-version $sdk --force
+          git ls-files '*packages.lock.json' | Remove-Item
+          dotnet --version
           dotnet build PrismRag.slnx -warnaserror -p:RestoreLockedMode=false -p:RestorePackagesWithLockFile=false

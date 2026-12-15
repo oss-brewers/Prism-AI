@@ -406,7 +406,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `status` | Regenerates the summary and table structure of `implementation/STATUS.md` from the phase files (`-Check` fails when the tracker is stale or breaks a tracking rule) |
 | `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check`. A step whose target does not exist yet is skipped with a notice naming the work package that delivers it |
 | `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `test-e2e -Smoke`, `test-security`, `coverage`, `coverage-gate`, `scan` |
-| `ci-nightly` | `ci-pr` + full conformance, full end-to-end, `test-chaos`, `test-ui`, `test-eval`, `bench`, `mutation` |
+| `ci-nightly` | The suites too slow for every change: full conformance (`conformance`), full end-to-end (`e2e`), `test-chaos` (`chaos`), `test-ui` (`ui`), `test-eval` with its Qdrant, Chinese and layout evaluations (`eval`), `bench`, `mutation`. `-Project <suite>` runs one of them. It does not repeat `ci-pr`, which every push runs |
 
 Test invocation convention (inside the scripts): `dotnet test --solution PrismRag.slnx --filter-trait "Category=<tier>" --coverage --coverage-output-format cobertura --results-directory artifacts/test/<tier> --report-trx`. If the runner's option names differ at the pinned versions, only the scripts change.
 
@@ -451,7 +451,7 @@ One workflow file per pipeline under `.github/workflows` at the repository root,
 | `pr-eval` | `test-eval` | Only when retrieval, chunking, parsing, enrichment or prompt files change |
 | `pr-mutation` | `mutation -Changed` | Only when core projects change |
 | `main` | `ci-pr`, `pack`, `images` | Publishes preview packages and images |
-| `nightly` | `ci-nightly` plus a build on the .NET 11 SDK (non-blocking) | Publishes the conformance compatibility table and evaluation report |
+| `nightly` | Each suite of `ci-nightly` in a job of its own, `mutation` in one job for each core project, and a build on the .NET 11 SDK (non-blocking) | No job could hold `ci-pr` and the suites within a hosted runner's six hours. Publishes the conformance compatibility table and evaluation report |
 | `weekly` | Load, chaos, Live tier, dependency freshness report | Uses secrets for the Live tier |
 | `release` | Everything, soak, upgrade test, restore drill, signing | Triggered by tag |
 

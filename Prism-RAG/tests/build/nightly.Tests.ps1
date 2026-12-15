@@ -1,0 +1,70 @@
+BeforeAll {
+    . (Join-Path $PSScriptRoot '../../build/targets/_common.ps1')
+
+    $solutionRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+    $context = @{ SolutionRoot = $solutionRoot; Project = $null; Projects = $null; Configuration = 'Release'; Changed = $false; Smoke = $false; Update = $false }
+    $workflow = [System.IO.File]::ReadAllText((Join-Path $solutionRoot '../.github/workflows/nightly.yml'))
+
+    # The values of a matrix list written one per line ("        suite:" and then "          - name").
+    function Get-MatrixValues([string]$Name) {
+        $list = [regex]::Match($workflow, "(?m)^ +${Name}:\r?\n((?: +- \S+\r?\n)+)")
+        return @([regex]::Matches($list.Groups[1].Value, '- (\S+)') | ForEach-Object { $_.Groups[1].Value })
+    }
+}
+
+Describe 'Get-NightlySuites' {
+    It 'does not repeat ci-pr' {
+        # D-R1-72: the run began with the whole of ci-pr, close to four hours, and was cancelled at its limit.
+        $steps = @((Get-NightlySuites $context).Values | ForEach-Object { $_ })
+
+        $steps.Name | Should -Not -Contain 'ci-pr'
+    }
+
+    It 'names only targets that exist' {
+        foreach ($step in @((Get-NightlySuites $context).Values | ForEach-Object { $_ })) {
+            Test-TargetAvailable $step.Name | Should -BeTrue -Because $step.Name
+        }
+    }
+
+    It 'runs the whole end-to-end tier and every evaluation' {
+        $suites = Get-NightlySuites (Copy-Context $context @{ Smoke = $true })
+
+        $suites['e2e'][0].Context.Smoke | Should -BeFalse
+        @($suites['eval'] | ForEach-Object { "$($_.Context.Project)" }) | Should -Be @('', 'qdrant', 'cjk', 'layout')
+    }
+
+    It 'does not hand the name of the suite to the targets as a project' {
+        $suites = Get-NightlySuites (Copy-Context $context @{ Project = 'bench' })
+
+        $suites['bench'][0].Context.Project | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'ci-nightly' {
+    It 'refuses a suite it does not have, and names those it has' {
+        $target = Join-Path $solutionRoot 'build/targets/ci-nightly.ps1'
+
+        { & $target -Context (Copy-Context $context @{ Project = 'nothing' }) } | Should -Throw "*no nightly suite 'nothing'*conformance*mutation*"
+    }
+}
+
+Describe 'nightly.yml' {
+    It 'has a job for every suite' {
+        # Mutation has a job for each core project instead of one for all of them.
+        $expected = @((Get-NightlySuites $context).Keys | Where-Object { $_ -ne 'mutation' })
+
+        Get-MatrixValues 'suite' | Should -Be $expected
+    }
+
+    It 'has a mutation job for every core project' {
+        $thresholds = Get-Content -Raw (Join-Path $solutionRoot 'build/coverage-thresholds.json') | ConvertFrom-Json
+
+        Get-MatrixValues 'project' | Should -Be @($thresholds.groups.core.assemblies)
+    }
+
+    It 'gives no job more than the six hours of a hosted runner' {
+        foreach ($limit in [regex]::Matches($workflow, 'timeout-minutes: (\d+)')) {
+            [int]$limit.Groups[1].Value | Should -BeLessThan 360
+        }
+    }
+}

@@ -94,7 +94,7 @@ $targets = [ordered]@{
     'deploy-assets'    = @{ Does = 'Generate Kubernetes assets and validate the Compose files'; From = 'WP-9.7' }
     'verify'           = @{ Does = 'format, web-lint, build, status, deps-check and the contract checks'; From = 'WP-0.1' }
     'ci-pr'            = @{ Does = 'Everything the pull-request pipeline runs'; From = 'WP-0.2' }
-    'ci-nightly'       = @{ Does = 'ci-pr plus the full suites'; From = 'WP-0.2' }
+    'ci-nightly'       = @{ Does = 'The suites too slow for every change (-Project <suite>: one of them); not ci-pr'; From = 'WP-0.2' }
 }
 
 if ($Target -eq 'help') {

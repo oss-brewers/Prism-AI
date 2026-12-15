@@ -361,6 +361,6 @@ A platform's secrets are fields of its schema with the format `secret`. The Chan
 | `SsrfConnectorSetTests`, `SsrfWebhookTargetTests` | Security | the SSRF set against the web connectors and webhook targets |
 | `R4LoadScenario` | Perf | scale tests above within budget (sync: 20 minutes, an unchanged sync 5; fan-in: 5 minutes; backlog: queued in 2 minutes, claimed in 30 seconds) |
 
-**Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
+**Verify:** `./build.ps1 ci-pr`, `./build.ps1 ci-nightly`, `./build.ps1 release-check`
 
 **Done when:** all R4 exit criteria in the product roadmap hold on the release commit.
