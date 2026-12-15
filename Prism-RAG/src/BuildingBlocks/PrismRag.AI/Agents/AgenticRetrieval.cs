@@ -5,6 +5,8 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 
+#pragma warning disable MAAI001 // For evaluation only, and chosen by design document 04. Here and not in .editorconfig because the mutation tool compiles this file without reading that (D-R1-75).
+
 namespace PrismRag.AI.Agents;
 
 /// <summary>How much an agentic retrieval may spend (FR-RET-051).</summary>

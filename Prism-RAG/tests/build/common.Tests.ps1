@@ -40,6 +40,22 @@ Describe 'Get-TestModuleArguments' {
     }
 }
 
+Describe 'Get-CoverageArguments' {
+    It 'keeps the collector from rewriting assemblies before the test host starts' {
+        # D-R1-65: rewriting PrismRag.Api.dll took minutes, and the platform gave up waiting for the test host.
+        $arguments = @(Get-CoverageArguments @{ SolutionRoot = (Join-Path $PSScriptRoot '../..') })
+
+        $settings = [xml](Get-Content -Raw $arguments[$arguments.IndexOf('--coverage-settings') + 1])
+        $settings.Configuration.CodeCoverage.EnableStaticManagedInstrumentation | Should -Be 'False'
+    }
+
+    It 'is used by the unit tests and by every other tier' {
+        foreach ($script in 'test-unit.ps1', '_common.ps1') {
+            Get-Content -Raw (Join-Path $PSScriptRoot "../../build/targets/$script") | Should -Match '@\(Get-CoverageArguments \$Context\)'
+        }
+    }
+}
+
 Describe 'Get-TierFilterArguments' {
     It 'selects a tier by its category' {
         Get-TierFilterArguments 'E2E' | Should -Be @('--filter-trait', 'Category=E2E')

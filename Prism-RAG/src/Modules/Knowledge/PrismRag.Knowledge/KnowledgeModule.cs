@@ -72,6 +72,7 @@ public static class KnowledgeModule
         // The import's client reaches the address it checked, on every connection, redirects included (design document 07,
         // threat T4). It has none of the hosts' standard resilience: an address refused is refused again, and the retries
         // would spend the import's time limit on it.
+#pragma warning disable EXTEXP0001 // For evaluation only, and the only way to drop that resilience. Here and not in .editorconfig because the mutation tool compiles this file without reading that (D-R1-75).
         services.AddHttpClient(UrlImporter.ClientName).ConfigurePrimaryHttpMessageHandler(provider =>
         {
             var settings = provider.GetRequiredService<IOptions<UrlImportOptions>>().Value;
@@ -86,6 +87,7 @@ public static class KnowledgeModule
             handler.MaxAutomaticRedirections = Math.Max(1, settings.MaxRedirects);
             return handler;
         }).RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
         services.AddScoped<IDatasetCatalog, DatasetCatalog>();
         services.AddScoped<IKnowledgeBrowser, KnowledgeBrowser>();

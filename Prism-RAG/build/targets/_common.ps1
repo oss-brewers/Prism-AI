@@ -100,6 +100,14 @@ function Get-TestModuleArguments {
 }
 
 <#
+    The arguments that measure coverage, the same in every tier: a Cobertura report, with the collector's settings from
+    build/coverage-settings.xml, which keep it from rewriting assemblies before the test host starts (D-R1-65).
+#>
+function Get-CoverageArguments([hashtable]$Context) {
+    return @('--coverage', '--coverage-output-format', 'cobertura', '--coverage-settings', (Join-Path $Context.SolutionRoot 'build/coverage-settings.xml'))
+}
+
+<#
     Finds the test projects whose test-host controller crashed, in the output of a dotnet test run (D-R1-65). The
     controller is the test platform's own process that starts the test host; no test code runs in it. On the
     pipeline's runner a test host sometimes never completes its connection back to the controller: the platform's
@@ -210,7 +218,7 @@ function Invoke-TestTier {
     $results = Join-Path $Context.ArtifactsRoot "test/$folder"
 
     # A tier that measures time (Perf, Soak) runs without coverage, whose instrumentation would slow what it measures.
-    $coverage = if ($NoCoverage) { @() } else { @('--coverage', '--coverage-output-format', 'cobertura') }
+    $coverage = if ($NoCoverage) { @() } else { @(Get-CoverageArguments $Context) }
     $arguments = @(
         '--configuration', $Context.Configuration
     ) + @(Get-TierFilterArguments $Tier -Smoke:$Smoke) + $ExtraFilter + $coverage + @(

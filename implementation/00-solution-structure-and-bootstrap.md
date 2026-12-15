@@ -408,7 +408,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `test-e2e -Smoke`, `test-security`, `coverage`, `coverage-gate`, `scan` |
 | `ci-nightly` | The suites too slow for every change: full conformance (`conformance`), full end-to-end (`e2e`), `test-chaos` (`chaos`), `test-ui` (`ui`), `test-eval` with its Qdrant, Chinese and layout evaluations (`eval`), `bench`, `mutation`. `-Project <suite>` runs one of them. It does not repeat `ci-pr`, which every push runs |
 
-Test invocation convention (inside the scripts): `dotnet test --solution PrismRag.slnx --filter-trait "Category=<tier>" --coverage --coverage-output-format cobertura --results-directory artifacts/test/<tier> --report-trx`. If the runner's option names differ at the pinned versions, only the scripts change.
+Test invocation convention (inside the scripts): `dotnet test --solution PrismRag.slnx --filter-trait "Category=<tier>" --coverage --coverage-output-format cobertura --coverage-settings build/coverage-settings.xml --results-directory artifacts/test/<tier> --report-trx`. If the runner's option names differ at the pinned versions, only the scripts change.
 
 ## 7. Coverage configuration
 

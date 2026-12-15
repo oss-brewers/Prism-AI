@@ -129,11 +129,6 @@ dotnet_diagnostic.RS0041.severity = none
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none
 
-# EXTEXP0001: the URL import's client drops the hosts' standard resilience, whose retries would spend its time limit on
-# a refused address; the only way to drop it is an evaluation API.
-[src/Modules/Knowledge/PrismRag.Knowledge/KnowledgeModule.cs]
-dotnet_diagnostic.EXTEXP0001.severity = none
-
 # EXTEXP0001: the guarded outbound client drops the hosts' standard resilience, which would send a tool's call again;
 # the only way to drop it is an evaluation API.
 [src/BuildingBlocks/PrismRag.Infrastructure/Http/GuardedHttp.cs]
@@ -356,8 +351,8 @@ dotnet_diagnostic.RS0030.severity = none
 
 # MAAI001: the agent framework marks its compaction strategies and provider, its to-do provider, and the invocation context the skills tests call a provider with, for evaluation;
 # design document 04 sections 3.4 and 11 choose them, and section 14 lists them among the framework surface to re-verify
-# at each pinned version.
-[{src/BuildingBlocks/PrismRag.AI/Agents/Compaction.cs,src/BuildingBlocks/PrismRag.AI/Agents/AgenticRetrieval.cs,tests/PrismRag.AI.Tests/Agents/*.cs,tests/PrismRag.AI.Tests/Skills/*.cs}]
+# at each pinned version. Compaction.cs and AgenticRetrieval.cs allow it themselves, for the mutation tool (D-R1-75).
+[{tests/PrismRag.AI.Tests/Agents/*.cs,tests/PrismRag.AI.Tests/Skills/*.cs}]
 dotnet_diagnostic.MAAI001.severity = none
 
 # MAAI001, MEAI001: the protocol adapters (WP-10.6) are built on the framework's preview hosting, whose session stores

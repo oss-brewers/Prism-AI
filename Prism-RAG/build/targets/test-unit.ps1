@@ -7,13 +7,12 @@ $results = Join-Path $Context.ArtifactsRoot 'test/unit'
 $common = @(
     '--configuration', $Context.Configuration,
     '--filter-trait', 'Category=Unit',
-    '--coverage', '--coverage-output-format', 'cobertura',
     '--results-directory', $results,
     '--report-trx',
     # Exit code 8 means that no test matched the filter. A test project that holds another tier only, such as
     # the conformance tests, has no unit tests, and that is not a failure.
     '--ignore-exit-code', '8'
-) + @(Get-TestModuleArguments)
+) + @(Get-CoverageArguments $Context) + @(Get-TestModuleArguments)
 
 if ($Context.Project) {
     Write-Step "Running the unit tests of $($Context.Project)"

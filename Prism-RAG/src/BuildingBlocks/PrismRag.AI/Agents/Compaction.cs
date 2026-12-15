@@ -4,6 +4,8 @@ using Microsoft.Agents.AI.Compaction;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 
+#pragma warning disable MAAI001 // For evaluation only, and chosen by design document 04. Here and not in .editorconfig because the mutation tool compiles this file without reading that (D-R1-75).
+
 namespace PrismRag.AI.Agents;
 
 /// <summary>How an agent keeps its messages within its model's context window (design document 04, section 3.4).</summary>

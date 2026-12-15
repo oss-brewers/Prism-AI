@@ -49,6 +49,17 @@ Describe 'ci-nightly' {
 }
 
 Describe 'mutation' {
+    It 'finds no API marked for evaluation allowed in .editorconfig for a core project' {
+        # D-R1-75: Stryker compiles a project without .editorconfig, took such an API for a compile error, and ended
+        # the mutation of two projects before it began. Their files allow it themselves, with a #pragma.
+        $thresholds = Get-Content -Raw (Join-Path $solutionRoot 'build/coverage-thresholds.json') | ConvertFrom-Json
+        $core = @($thresholds.groups.core.assemblies | ForEach-Object { [regex]::Escape($_) }) -join '|'
+        $sections = [System.IO.File]::ReadAllText((Join-Path $solutionRoot '.editorconfig')) -split '(?m)^(?=\[)'
+
+        $sections | Where-Object { $_ -match "\A\[[^\r\n]*src/[^\r\n]*/($core)/" -and $_ -match '(?m)^dotnet_diagnostic\.(?!CA|IDE|CS|RS|SA)[A-Z]+\d+\.severity\s*=\s*none' } |
+            Should -BeNullOrEmpty
+    }
+
     It 'allows the tests a minute more than they took without a mutant' {
         # D-R1-74: Stryker counts a test run it stops as a mutant caught, and stopped slow ones after five seconds.
         $settings = Get-Content -Raw (Join-Path $solutionRoot 'build/stryker-config.json') | ConvertFrom-Json
