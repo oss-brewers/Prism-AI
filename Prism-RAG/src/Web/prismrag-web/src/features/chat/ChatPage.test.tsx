@@ -141,6 +141,39 @@ describe('ChatPageTests', () => {
     expect(screen.getAllByText('Sick leave is ten days.')).toHaveLength(1);
   });
 
+  it('shows the stored answer, with its actions, when it is complete before the conversation was first read', async () => {
+    // D-R1-76: the read under way when the answer completes began before the answer was stored.
+    const read: { answerFirst?: () => void } = {};
+    let reads = 0;
+    answer('post', '/api/v1/assistants/as1/conversations', conversation({ messageCount: 0 }), 201);
+    server.use(
+      http.get(`${origin}/api/v1/assistants/as1/conversations/conv1`, async () => {
+        reads += 1;
+        if (reads > 1) return HttpResponse.json(detail(asked));
+        await new Promise<void>((resolve) => {
+          read.answerFirst = resolve;
+        });
+        return HttpResponse.json(detail([]));
+      }),
+    );
+    answer('post', '/api/v1/assistants/as1/completions', async (request) => {
+      await waitFor(() => {
+        expect(reads).toBe(1);
+      });
+      return eventStream(answered)(request);
+    });
+    renderRoutes(routes, '/chat/as1');
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Your question' }), 'And sick leave?{Enter}');
+    await waitFor(() => {
+      expect(useChatStore.getState().runs.conv1?.status ?? 'settled').not.toBe('streaming');
+    });
+    read.answerFirst?.();
+
+    expect(await screen.findByRole('button', { name: 'Regenerate' })).toBeInTheDocument();
+    expect(screen.getAllByText('Sick leave is ten days.')).toHaveLength(1);
+  });
+
   it('stops an answer mid-stream: the request is aborted, the answer cancelled, and the text so far kept', async () => {
     answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
     answer('post', '/api/v1/assistants/as1/completions', eventStream(answered.slice(0, 3), false));

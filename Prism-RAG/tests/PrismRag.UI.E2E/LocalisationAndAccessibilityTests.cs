@@ -251,6 +251,9 @@ public sealed class PseudoLocalizationTests(ScreensFixture fixture)
             @"^[\w.:-]+(@[\w.:-]+){1,2}$",
             @"^[a-z][a-z0-9]*([._:-][a-z0-9]+)+$",
             @"^(begin|reply|message|agent|retrieval)(_\d+)?$",
+
+            // The agents the browser matrix makes, one for each browser, when it runs first (BrowserMatrixTests).
+            @"^Agent in [a-z-]+$",
         },
     };
 
@@ -354,6 +357,30 @@ public sealed class RtlLayoutTests(ScreensFixture fixture)
 public sealed class ResponsiveTests(ScreensFixture fixture)
 {
     private static async Task<double> OverflowAsync(IPage page) => await page.EvaluateAsync<double>("() => document.documentElement.scrollWidth - window.innerWidth");
+
+    /// <summary>
+    /// The chat page with long labels: a translation, or the wider fonts of another system, makes them longer than the
+    /// English ones are here (D-R1-76: 12 px too wide with the fonts of Linux).
+    /// </summary>
+    [Fact]
+    public async Task Chat__fits_360_px_with_the_longer_labels_of_the_pseudo_locale()
+    {
+        var (context, page) = await fixture.SignedInAsync(new Look(Language: "en-XA", Width: 360, Height: 740));
+        await using var _ = context;
+
+        var problems = new List<string>();
+        foreach (var path in new[] { "/chat", $"/chat/{fixture.Assistant}" })
+        {
+            await TopScreens.OpenAsync(page, new Screen(path, path));
+            if (await OverflowAsync(page) is > 1 and var overflow)
+            {
+                var widest = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => `${e.tagName} ${e.className}`.slice(0, 90)).slice(0, 12)");
+                problems.Add($"{path} is {overflow} px too wide: {string.Join(" | ", widest)}");
+            }
+        }
+
+        Tours.Report(problems, "The chat fits a 360 px window in the pseudo-locale");
+    }
 
     [Fact]
     public async Task Chat_and_the_public_pages__work_at_360_px()

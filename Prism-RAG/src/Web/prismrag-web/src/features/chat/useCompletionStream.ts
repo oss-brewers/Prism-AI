@@ -125,12 +125,12 @@ export function useCompletionStream(assistant: string, stream: CompletionStreame
       }
 
       if (useChatStore.getState().runs[question.conversation]?.status === 'completed') {
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: assistantKeys.conversation(workspace, assistant, question.conversation),
-          }),
-          queryClient.invalidateQueries({ queryKey: assistantKeys.conversations(workspace, assistant) }),
-        ]);
+        // A first read still under way began before the answer was stored, and a query without data yet joins that read
+        // instead of reading again: the answer would stay without its actions until the page was loaded again (D-R1-76).
+        // The key of the list is the beginning of the conversation's, so both are stopped, and both read again.
+        const stored = { queryKey: assistantKeys.conversations(workspace, assistant) };
+        await queryClient.cancelQueries(stored);
+        await queryClient.invalidateQueries(stored);
       }
     },
     [assistant, queryClient, stream, workspace],

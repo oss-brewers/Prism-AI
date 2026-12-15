@@ -119,6 +119,9 @@ const useStyles = makeStyles({
   composer: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   composerRow: { display: 'flex', columnGap: tokens.spacingHorizontalS, alignItems: 'end' },
   grow: { flexGrow: 1 },
+  // A choice is as wide as its longest option unless it is told to shrink, and a translation's may be wider than a phone.
+  choices: { flexWrap: 'wrap', rowGap: tokens.spacingVerticalS },
+  choice: { minWidth: 0, maxWidth: '100%' },
   variables: { display: 'flex', columnGap: tokens.spacingHorizontalM, flexWrap: 'wrap' },
   problem: { color: tokens.colorPaletteRedForeground1 },
 });
@@ -510,9 +513,10 @@ function Thread({
           </fieldset>
         ) : null}
         {assistant.datasets.length > 0 ? (
-          <div className={styles.composerRow}>
-            <Field label={t('chat.thinking')}>
+          <div className={mergeClasses(styles.composerRow, styles.choices)}>
+            <Field label={t('chat.thinking')} className={styles.choice}>
               <Select
+                className={styles.choice}
                 value={mode}
                 onChange={(_, data) => {
                   setMode(data.value === 'agentic' ? 'agentic' : 'naive');
@@ -523,8 +527,9 @@ function Thread({
               </Select>
             </Field>
             {mode === 'agentic' ? (
-              <Field label={t('chat.effort')}>
+              <Field label={t('chat.effort')} className={styles.choice}>
                 <Select
+                  className={styles.choice}
                   value={effort ?? defaultEffort}
                   onChange={(_, data) => {
                     setEffort(data.value);
