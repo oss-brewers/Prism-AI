@@ -92,6 +92,7 @@ PrismRag.SharedKernel.ErrorKind.Unauthenticated = 2 -> PrismRag.SharedKernel.Err
 PrismRag.SharedKernel.ErrorKind.Unexpected = 0 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.Unprocessable = 8 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.Validation = 1 -> PrismRag.SharedKernel.ErrorKind
+PrismRag.SharedKernel.FileNames
 PrismRag.SharedKernel.Guard
 PrismRag.SharedKernel.IClock
 PrismRag.SharedKernel.IClock.UtcNow.get -> System.DateTimeOffset
@@ -227,6 +228,7 @@ static PrismRag.SharedKernel.Error.Unauthenticated(string! code, string! message
 static PrismRag.SharedKernel.Error.Unexpected(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.Unprocessable(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.Validation(string! code, string! message) -> PrismRag.SharedKernel.Error!
+static PrismRag.SharedKernel.FileNames.WithoutPath(string? name) -> string!
 static PrismRag.SharedKernel.Guard.HasItems<T>(System.Collections.Generic.IReadOnlyCollection<T>? value, string? name = null) -> System.Collections.Generic.IReadOnlyCollection<T>!
 static PrismRag.SharedKernel.Guard.InRange<T>(T value, T minimum, T maximum, string? name = null) -> T
 static PrismRag.SharedKernel.Guard.MaxLength(string? value, int maximum, string? name = null) -> string!

@@ -76,7 +76,7 @@ internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobSt
             return Datasets.NotFound;
         }
 
-        var name = Path.GetFileName(request.FileName ?? string.Empty).Trim();
+        var name = FileNames.WithoutPath(request.FileName).Trim();
         if (name.Length == 0 || !options.Value.Allows(name))
         {
             return new ValidationError([new("fileName", $"'{request.FileName}' is not a type of file the deployment accepts.")], DocumentErrorCodes.TypeNotAllowed);

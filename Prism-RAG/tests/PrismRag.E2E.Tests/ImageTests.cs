@@ -35,6 +35,12 @@ public sealed class ImageFixture : IAsyncLifetime
             await BuildAsync();
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            // A temporary folder is its maker's alone, and the images run as a user of their own (D-R1-82).
+            File.SetUnixFileMode(_secrets.FullName, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+
         await File.WriteAllTextAsync(Path.Combine(_secrets.FullName, "postgres_password"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)));
         await File.WriteAllTextAsync(Path.Combine(_secrets.FullName, "key_encryption_key"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
         await File.WriteAllTextAsync(Path.Combine(_secrets.FullName, "bootstrap_token"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)));

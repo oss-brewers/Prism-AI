@@ -158,7 +158,7 @@ internal sealed class UrlImporter(KnowledgeDbContext context, IHttpClientFactory
             name = segment.Length > 0 ? segment : url.Host;
         }
 
-        name = string.Concat(Path.GetFileName(name).Where(character => !char.IsControl(character)));
+        name = string.Concat(FileNames.WithoutPath(name).Where(character => !char.IsControl(character)));
         if (name.Length == 0)
         {
             name = url.Host;

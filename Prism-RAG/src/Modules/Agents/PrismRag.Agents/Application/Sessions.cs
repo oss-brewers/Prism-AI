@@ -173,7 +173,7 @@ internal sealed class Attachments(AgentsDbContext context, IWorkspaceContext wor
             }
 
             var now = timeProvider.GetUtcNow();
-            var attachment = new Attachment(id, workspaceId, agentId, user, Path.GetFileName(name), mediaType ?? "application/octet-stream", bounded.BytesRead, key.Value, now, now + options.Value.AttachmentLifetime);
+            var attachment = new Attachment(id, workspaceId, agentId, user, FileNames.WithoutPath(name), mediaType ?? "application/octet-stream", bounded.BytesRead, key.Value, now, now + options.Value.AttachmentLifetime);
             context.Attachments.Add(attachment);
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return Dto(attachment);

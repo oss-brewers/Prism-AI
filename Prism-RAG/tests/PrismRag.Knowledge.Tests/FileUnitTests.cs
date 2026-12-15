@@ -100,6 +100,7 @@ public sealed class UrlImportNameTests
     public void A_name__comes_from_the_response__the_last_segment__or_the_host__with_the_extension_of_its_type()
     {
         using var given = Response("application/pdf", "\"Report 2024.pdf\"");
+        using var windows = Response("text/plain", "\"C:\\reports\\2024.txt\"");
         using var segment = Response("text/html");
         using var root = Response("application/json");
         using var unknown = Response("application/x-thing");
@@ -108,6 +109,7 @@ public sealed class UrlImportNameTests
         using var long_ = Response("text/plain");
 
         UrlImporter.NameOf(given, new Uri("https://example.org/download?id=7")).Should().Be("Report 2024.pdf");
+        UrlImporter.NameOf(windows, new Uri("https://example.org/download?id=8")).Should().Be("2024.txt", "the folders of a Windows path are dropped on every system");
         UrlImporter.NameOf(segment, new Uri("https://example.org/guides/leave%20policy")).Should().Be("leave policy.html");
         UrlImporter.NameOf(root, new Uri("https://example.org/")).Should().Be("example.org");
         UrlImporter.NameOf(unknown, new Uri("https://example.org/thing")).Should().Be("thing");

@@ -164,8 +164,12 @@ public class ComposeFixture : IAsyncLifetime
         return JsonDocument.Parse(inspected.Output).RootElement[0].Clone();
     }
 
-    /// <summary>Runs <c>docker</c> and waits for it.</summary>
-    public static async Task<CommandResult> DockerAsync(IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
+    /// <summary>
+    /// Runs <c>docker</c> and waits for it, at most <paramref name="within"/> (twenty minutes when it is not given). A
+    /// command that takes longer is stopped and fails with what it wrote: one that never ends, such as a crashed program
+    /// under emulation, then costs its own test and not the whole job (D-R1-82).
+    /// </summary>
+    public static async Task<CommandResult> DockerAsync(IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null, TimeSpan? within = null)
     {
         var start = new ProcessStartInfo("docker") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var argument in arguments)
@@ -181,7 +185,18 @@ public class ComposeFixture : IAsyncLifetime
         using var process = Process.Start(start) ?? throw new InvalidOperationException("docker did not start.");
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        var limit = within ?? TimeSpan.FromMinutes(20);
+        using var expiry = new CancellationTokenSource(limit);
+        try
+        {
+            await process.WaitForExitAsync(expiry.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            return new CommandResult(-1, $"docker {string.Join(' ', start.ArgumentList.Take(4))} … did not end within {limit}. {await output}{await error}");
+        }
+
         return new CommandResult(process.ExitCode, await output + await error);
     }
 

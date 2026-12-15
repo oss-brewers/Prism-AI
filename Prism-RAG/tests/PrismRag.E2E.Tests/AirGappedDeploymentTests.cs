@@ -126,7 +126,7 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             publish.ExitCode.Should().Be(0, output);
         }
 
-        var made = await DockerAsync(["run", "--rm", "-v", $"{root}:/bundle", $"prismrag/cli:{Version}", "admin", "models", "install", Pack, "--dir", "/bundle"]);
+        var made = await DockerAsync(["run", "--rm", "-v", $"{root}:/bundle", $"prismrag/cli:{Version}", "admin", "models", "install", Pack, "--dir", "/bundle"], within: TimeSpan.FromHours(1));
         made.ExitCode.Should().Be(0, made.Output);
         await File.WriteAllTextAsync(complete, made.Output);
     }

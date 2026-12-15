@@ -231,7 +231,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             if (ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)
                 && HeaderUtilities.RemoveQuotes(disposition.FileNameStar.HasValue ? disposition.FileNameStar : disposition.FileName).Value is { Length: > 0 } name)
             {
-                yield return new UploadedFile(Path.GetFileName(name), section.Body);
+                yield return new UploadedFile(FileNames.WithoutPath(name), section.Body);
             }
         }
     }

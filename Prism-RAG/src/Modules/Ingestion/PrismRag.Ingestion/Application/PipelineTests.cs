@@ -110,7 +110,7 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
             return Error.Unprocessable(PipelineErrors.ChecklistErrors, "The pipeline's checklist has errors; fix them before testing it.");
         }
 
-        var name = Path.GetFileName(fileName ?? string.Empty);
+        var name = FileNames.WithoutPath(fileName);
         if (string.IsNullOrWhiteSpace(name) || name.Length > 255)
         {
             return new ValidationError([new("name", "Give the sample's file name, with its extension, in the query.")], PipelineErrors.SampleInvalid);

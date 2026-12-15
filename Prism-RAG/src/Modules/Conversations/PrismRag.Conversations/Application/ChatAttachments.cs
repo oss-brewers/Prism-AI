@@ -40,7 +40,7 @@ internal sealed class ChatAttachments(ConversationsDbContext context, IWorkspace
             return Assistants.NotFound;
         }
 
-        var fileName = Path.GetFileName(name ?? string.Empty);
+        var fileName = FileNames.WithoutPath(name);
         if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > ChatAttachment.MaximumNameLength)
         {
             return new ValidationError([new("name", $"Give the file's name, with its extension, of at most {ChatAttachment.MaximumNameLength} characters.")], CompletionErrors.AttachmentUnreadable);
