@@ -48,6 +48,16 @@ Describe 'ci-nightly' {
     }
 }
 
+Describe 'mutation' {
+    It 'allows the tests a minute more than they took without a mutant' {
+        # D-R1-74: Stryker counts a test run it stops as a mutant caught, and stopped slow ones after five seconds.
+        $settings = Get-Content -Raw (Join-Path $solutionRoot 'build/stryker-config.json') | ConvertFrom-Json
+
+        $settings.'stryker-config'.'additional-timeout' | Should -BeGreaterOrEqual 60000
+        Get-Content -Raw (Join-Path $solutionRoot 'build/targets/mutation.ps1') | Should -Match "'--config-file', .*stryker-config\.json"
+    }
+}
+
 Describe 'nightly.yml' {
     It 'has a job for every suite' {
         # Mutation has a job for each core project instead of one for all of them.

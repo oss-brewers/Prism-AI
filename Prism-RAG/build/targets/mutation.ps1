@@ -3,6 +3,10 @@
 #
 # -Project <name> runs one project (the source project's name, for example PrismRag.SharedKernel).
 # -Changed limits the mutants to files changed since the base commit.
+#
+# build/stryker-config.json gives each test run a minute beyond the time it took without a mutant. Stryker's own five
+# seconds are not enough for tests that start a host or a database: it stopped them, and counts a run it stopped as a
+# mutant caught, so a project passed on tests that had caught nothing (D-R1-74).
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 Import-Module (Join-Path $PSScriptRoot '../lib/Coverage.psm1') -Force
@@ -32,6 +36,7 @@ foreach ($target in $targets) {
 
     $output = Join-Path $Context.ArtifactsRoot "mutation/$($target.Name)"
     $arguments = @(
+        '--config-file', (Join-Path $Context.SolutionRoot 'build/stryker-config.json'),
         '--project', (Split-Path -Leaf $target.Source),
         '--test-project', $target.Tests,
         # The test projects run on Microsoft.Testing.Platform and have no VSTest host.

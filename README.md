@@ -6,7 +6,7 @@ It is designed for .NET 10 on [Microsoft Agent Framework](https://github.com/mic
 
 ## Status
 
-**Implementation has started.** The specifications are complete at Draft v1.0 (November 2026), and the code is being built one work package at a time in [`Prism-RAG/`](Prism-RAG/). [Implementation status](implementation/STATUS.md) shows where each of the 128 work packages stands, what has been verified, and where the build has had to differ from the plan.
+**Built, not yet released.** The code of every planned work package is in [`Prism-RAG/`](Prism-RAG/), and release 1.0 waits for the checks and reviews its exit criteria ask for. [Implementation status](implementation/STATUS.md) shows where each of the 131 work packages stands, what has been verified, and where the build has had to differ from the plan.
 
 | Folder | Answers | Start with |
 |---|---|---|
@@ -27,7 +27,7 @@ cd Prism-RAG
 ./build.ps1 test-unit    # .NET and web unit tests with coverage
 ```
 
-Until the first release there is no product to run: the hosts build and start, and the features arrive in the order the plan gives.
+Nothing is published yet, so running the product starts with building its images from this source. The [quick start](Prism-RAG/docs/quickstart.md) goes from there to the first cited answer in about 15 minutes.
 
 ## Where to start
 

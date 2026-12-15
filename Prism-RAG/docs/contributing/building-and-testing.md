@@ -140,7 +140,7 @@ npx vitest run src/app/HomePage.test.tsx
 ./build.ps1 mutation -Project PrismRag.SharedKernel
 ```
 
-Stryker.NET changes the code in small ways and checks that a test notices. A project fails below 70 % of mutants killed; reports go to `artifacts/mutation/<project>`. Without `-Project` it runs every core project that has a test project. It is part of `ci-nightly`, not `ci-pr`.
+Stryker.NET changes the code in small ways and checks that a test notices. A test run that takes a minute longer than it did without the mutant is stopped and counts as a kill, so look at the number of timeouts beside the score: many of them mean slow tests, not good ones. A project fails below 70 % of mutants killed; reports go to `artifacts/mutation/<project>`. Without `-Project` it runs every core project that has a test project. It is part of `ci-nightly`, not `ci-pr`.
 
 ## Things that are easy to get wrong
 
