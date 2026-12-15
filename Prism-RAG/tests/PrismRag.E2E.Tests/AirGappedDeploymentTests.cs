@@ -106,6 +106,12 @@ public sealed class AirGappedComposeFixture : ComposeFixture
         }
 
         Directory.CreateDirectory(root);
+        if (!OperatingSystem.IsWindows())
+        {
+            // The CLI image runs as a user of its own, which is not the one that made the folder.
+            File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute);
+        }
+
         if ((await DockerAsync(["image", "inspect", $"prismrag/cli:{Version}"])).ExitCode != 0)
         {
             var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };

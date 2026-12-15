@@ -40,6 +40,22 @@ Describe 'Get-TestModuleArguments' {
     }
 }
 
+Describe 'Get-TierFilterArguments' {
+    It 'selects a tier by its category' {
+        Get-TierFilterArguments 'E2E' | Should -Be @('--filter-trait', 'Category=E2E')
+    }
+
+    It 'asks for both traits in one query for the smoke subset' {
+        # D-R1-70: a second --filter-trait is an alternative, not a condition, so -Smoke ran the whole tier.
+        Get-TierFilterArguments 'E2E' -Smoke | Should -Be @('--filter-query', '/[(Category=E2E)&(Smoke=true)]')
+    }
+
+    It 'is used by the tiers, and the end-to-end target passes -Smoke on' {
+        Get-Content -Raw (Join-Path $PSScriptRoot '../../build/targets/_common.ps1') | Should -Match 'Get-TierFilterArguments \$Tier -Smoke:\$Smoke'
+        Get-Content -Raw (Join-Path $PSScriptRoot '../../build/targets/test-e2e.ps1') | Should -Match '-Smoke:\(\[bool\]\$Context\.Smoke\)'
+    }
+}
+
 Describe 'Get-TestHostCrashes' {
     BeforeAll {
         # Shaped on the output of the pipeline run of 2026-12-13 that lost 26 projects this way (D-R1-65).

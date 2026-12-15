@@ -191,11 +191,20 @@ function Invoke-SolutionTests {
 }
 
 <#
+    The filter of a tier, or of its subset marked Smoke=true. The runner takes a second --filter-trait as an
+    alternative, so two traits that must both hold go into one query (D-R1-70).
+#>
+function Get-TierFilterArguments([string]$Tier, [switch]$Smoke) {
+    if ($Smoke) { return @('--filter-query', "/[(Category=$Tier)&(Smoke=true)]") }
+    return @('--filter-trait', "Category=$Tier")
+}
+
+<#
     Runs the tests of one tier (Component, Conformance, Integration, E2E, Security) with coverage and TRX output
     under artifacts/test/<tier>. A tier without any test yet is reported and passes.
 #>
 function Invoke-TestTier {
-    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string]$Tier, [string[]]$ExtraFilter = @(), [switch]$NoCoverage)
+    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string]$Tier, [string[]]$ExtraFilter = @(), [switch]$Smoke, [switch]$NoCoverage)
 
     $folder = $Tier.ToLowerInvariant()
     $results = Join-Path $Context.ArtifactsRoot "test/$folder"
@@ -203,9 +212,8 @@ function Invoke-TestTier {
     # A tier that measures time (Perf, Soak) runs without coverage, whose instrumentation would slow what it measures.
     $coverage = if ($NoCoverage) { @() } else { @('--coverage', '--coverage-output-format', 'cobertura') }
     $arguments = @(
-        '--configuration', $Context.Configuration,
-        '--filter-trait', "Category=$Tier"
-    ) + $ExtraFilter + $coverage + @(
+        '--configuration', $Context.Configuration
+    ) + @(Get-TierFilterArguments $Tier -Smoke:$Smoke) + $ExtraFilter + $coverage + @(
         '--results-directory', $results,
         '--report-trx',
         # Exit code 8 means that no test matched the filter. A tier that has no tests yet is not a failure.

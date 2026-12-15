@@ -41,6 +41,9 @@ jobs:
           cache: npm
           cache-dependency-path: Prism-RAG/package-lock.json
 
+      # The end-to-end tier builds and starts the images of both architectures (ImageTests).
+      - uses: docker/setup-qemu-action@v3
+
       - name: ci-nightly
         run: ./build.ps1 ci-nightly -Configuration Release
 

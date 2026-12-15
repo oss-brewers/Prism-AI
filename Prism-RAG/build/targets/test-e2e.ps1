@@ -2,5 +2,4 @@
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-$extra = if ($Context.Smoke) { @('--filter-trait', 'Smoke=true') } else { @() }
-Invoke-TestTier -Context $Context -Tier 'E2E' -ExtraFilter $extra
+Invoke-TestTier -Context $Context -Tier 'E2E' -Smoke:([bool]$Context.Smoke)
