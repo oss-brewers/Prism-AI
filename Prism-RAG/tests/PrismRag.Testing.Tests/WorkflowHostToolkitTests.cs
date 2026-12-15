@@ -117,6 +117,21 @@ public sealed class InMemoryWorkflowHostTests
     }
 
     [Fact]
+    public async Task A_host_disposed_of_with_its_container__ends_quietly__when_a_run_comes_to_rest_at_that_moment()
+    {
+        // The container is closed before the services in it are disposed of, so the run no longer finds its observer (D-R1-84).
+        var observer = new ClosedContainerObserver();
+        var host = InMemoryWorkflowHost.Create(new InMemoryWorkflowHostState(), new KitWorkflows(), observer, new FakeTimeProvider());
+        await host.StartAsync(new HostStartRequest(RunId.New(), WorkspaceId.New(), KitWorkflows.Ref(KitWorkflows.Linear), KitWorkflows.Input("closing"), HostStartMode.Interactive), Cancellation);
+        await observer.Called.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        var disposal = host.DisposeAsync().AsTask();
+        observer.Close.SetResult();
+
+        await FluentActions.Awaiting(() => disposal).Should().NotThrowAsync();
+    }
+
+    [Fact]
     public async Task A_run_without_an_observer__completes__and_its_holder_is_released()
     {
         var state = new InMemoryWorkflowHostState();
@@ -150,6 +165,20 @@ public sealed class InMemoryWorkflowHostTests
         (await store.RetrieveIndexAsync("session", first)).Should().ContainSingle().Which.CheckpointId.Should().Be(second.CheckpointId);
         (await store.RetrieveCheckpointAsync("session", second)).GetProperty("step").GetInt32().Should().Be(1);
         await FluentActions.Awaiting(async () => await store.RetrieveCheckpointAsync("other", second)).Should().ThrowAsync<KeyNotFoundException>();
+    }
+}
+
+file sealed class ClosedContainerObserver : IHostRunObserver
+{
+    public TaskCompletionSource Called { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Close { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async ValueTask OnRestingAsync(HostRunState state, CancellationToken cancellationToken)
+    {
+        Called.SetResult();
+        await Close.Task.WaitAsync(cancellationToken);
+        throw new ObjectDisposedException(nameof(IServiceProvider));
     }
 }
 

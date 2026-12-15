@@ -113,34 +113,56 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # A whole project can take longer than the six hours a hosted runner allows, so the large ones are tested in parts. No
+  # part is judged by itself: the job mutation-gate adds up the parts of each project (D-R1-85).
   mutation:
-    name: mutation (${{ matrix.project }})
+    name: mutation (${{ matrix.project }} ${{ matrix.part }})
     runs-on: ubuntu-latest
-    # Just under what a hosted runner allows, until the first whole runs show what each project takes.
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # The account runs a limited number of jobs at once; this leaves room for the suites and for a push's ci-pr.
-      max-parallel: 8
+      # The account runs 20 jobs at once; this leaves room for the suites and for a push's ci-pr.
+      max-parallel: 12
       matrix:
-        project:
-          - PrismRag.SharedKernel
-          - PrismRag.AI
-          - PrismRag.Identity
-          - PrismRag.Models
-          - PrismRag.Knowledge
-          - PrismRag.Ingestion
-          - PrismRag.Compilation
-          - PrismRag.Retrieval
-          - PrismRag.Conversations
-          - PrismRag.Agents
-          - PrismRag.Memory
-          - PrismRag.Connectors
-          - PrismRag.Channels
-          - PrismRag.Platform
-          - PrismRag.Plugins.Chunking
-          - PrismRag.Plugins.Analysis.Standard
-          - PrismRag.Plugins.Nodes
+        include:
+          - { project: PrismRag.SharedKernel, part: 1-of-1 }
+          - { project: PrismRag.AI, part: 1-of-2 }
+          - { project: PrismRag.AI, part: 2-of-2 }
+          - { project: PrismRag.Identity, part: 1-of-4 }
+          - { project: PrismRag.Identity, part: 2-of-4 }
+          - { project: PrismRag.Identity, part: 3-of-4 }
+          - { project: PrismRag.Identity, part: 4-of-4 }
+          - { project: PrismRag.Models, part: 1-of-3 }
+          - { project: PrismRag.Models, part: 2-of-3 }
+          - { project: PrismRag.Models, part: 3-of-3 }
+          - { project: PrismRag.Knowledge, part: 1-of-4 }
+          - { project: PrismRag.Knowledge, part: 2-of-4 }
+          - { project: PrismRag.Knowledge, part: 3-of-4 }
+          - { project: PrismRag.Knowledge, part: 4-of-4 }
+          - { project: PrismRag.Ingestion, part: 1-of-4 }
+          - { project: PrismRag.Ingestion, part: 2-of-4 }
+          - { project: PrismRag.Ingestion, part: 3-of-4 }
+          - { project: PrismRag.Ingestion, part: 4-of-4 }
+          - { project: PrismRag.Compilation, part: 1-of-1 }
+          - { project: PrismRag.Retrieval, part: 1-of-2 }
+          - { project: PrismRag.Retrieval, part: 2-of-2 }
+          - { project: PrismRag.Conversations, part: 1-of-3 }
+          - { project: PrismRag.Conversations, part: 2-of-3 }
+          - { project: PrismRag.Conversations, part: 3-of-3 }
+          - { project: PrismRag.Agents, part: 1-of-3 }
+          - { project: PrismRag.Agents, part: 2-of-3 }
+          - { project: PrismRag.Agents, part: 3-of-3 }
+          - { project: PrismRag.Memory, part: 1-of-1 }
+          - { project: PrismRag.Connectors, part: 1-of-3 }
+          - { project: PrismRag.Connectors, part: 2-of-3 }
+          - { project: PrismRag.Connectors, part: 3-of-3 }
+          - { project: PrismRag.Channels, part: 1-of-1 }
+          - { project: PrismRag.Platform, part: 1-of-3 }
+          - { project: PrismRag.Platform, part: 2-of-3 }
+          - { project: PrismRag.Platform, part: 3-of-3 }
+          - { project: PrismRag.Plugins.Chunking, part: 1-of-1 }
+          - { project: PrismRag.Plugins.Analysis.Standard, part: 1-of-1 }
+          - { project: PrismRag.Plugins.Nodes, part: 1-of-1 }
     defaults:
       run:
         shell: pwsh
@@ -166,16 +188,41 @@ jobs:
           dotnet tool restore
 
       - name: mutation
-        run: ./build.ps1 mutation -Project ${{ matrix.project }} -Configuration Release
+        run: ./build.ps1 mutation -Project ${{ matrix.project }} -Part ${{ matrix.part }} -Configuration Release
 
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mutation-${{ matrix.project }}
+          name: mutation-${{ matrix.project }}-${{ matrix.part }}
           path: Prism-RAG/artifacts/mutation/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The gate of release criterion E3-8: every core project, whole, at 70 % or more. Its summary lists every score.
+  mutation-gate:
+    name: mutation gate
+    runs-on: ubuntu-latest
+    needs: mutation
+    if: ${{ !cancelled() }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-*
+          merge-multiple: true
+          path: Prism-RAG/artifacts/mutation
+
+      - name: mutation gate
+        run: ./build.ps1 mutation -Check
 
   next-sdk:
     name: build on the .NET 11 SDK (non-blocking)

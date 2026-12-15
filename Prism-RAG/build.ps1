@@ -25,7 +25,7 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
 
-    # Verify only, change nothing (status, notices).
+    # Verify only, change nothing (status, notices); judge the reports that are there (mutation).
     [switch]$Check,
 
     # Apply fixes instead of reporting them (format).
@@ -38,7 +38,10 @@ param(
     [switch]$Changed,
 
     # Run the pull-request subset (test-e2e).
-    [switch]$Smoke
+    [switch]$Smoke,
+
+    # Run one part of each project, such as 2-of-4 (mutation).
+    [string]$Part
 )
 
 Set-StrictMode -Version Latest
@@ -129,6 +132,7 @@ $context = @{
     Update        = [bool]$Update
     Changed       = [bool]$Changed
     Smoke         = [bool]$Smoke
+    Part          = $Part
 }
 
 . (Join-Path $targetsDirectory '_common.ps1')

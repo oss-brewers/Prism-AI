@@ -77,10 +77,21 @@ Describe 'nightly.yml' {
         Get-MatrixValues 'suite' | Should -Be $expected
     }
 
-    It 'has a mutation job for every core project' {
+    It 'has a mutation job for every part of every core project' {
+        # D-R1-85: a part without a job would be missing from the gate, and a project without one would not be tested.
         $thresholds = Get-Content -Raw (Join-Path $solutionRoot 'build/coverage-thresholds.json') | ConvertFrom-Json
+        $jobs = @([regex]::Matches($workflow, '- \{ project: (\S+), part: (\d+)-of-(\d+) \}') |
+                ForEach-Object { [pscustomobject]@{ Project = $_.Groups[1].Value; Number = [int]$_.Groups[2].Value; Of = [int]$_.Groups[3].Value } })
 
-        Get-MatrixValues 'project' | Should -Be @($thresholds.groups.core.assemblies)
+        @($jobs.Project | Select-Object -Unique) | Should -Be @($thresholds.groups.core.assemblies)
+        foreach ($project in ($jobs | Group-Object Project)) {
+            $project.Group.Number | Should -Be @(1..$project.Group[0].Of) -Because $project.Name
+            @($project.Group.Of | Select-Object -Unique).Count | Should -Be 1 -Because $project.Name
+        }
+    }
+
+    It 'judges the mutation of whole projects, after every part' {
+        $workflow | Should -Match '(?s)\n  mutation-gate:.*needs: mutation\b.*build\.ps1 mutation -Check'
     }
 
     It 'gives no job more than the six hours of a hosted runner' {

@@ -413,9 +413,10 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
         {
             await IdleAsync().ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
         {
-            // An execution stopped by the kill.
+            // An execution stopped by the kill, or one that came to rest as the container closed around it: the container
+            // refuses to answer before it disposes of the services in it, this one among them (D-R1-84).
         }
 
         _lifetime.Dispose();

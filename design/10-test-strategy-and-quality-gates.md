@@ -126,7 +126,7 @@ The web workspace has its own small test kit under `src/Web/prismrag-web/src/tes
 ### 5.3 Rules against hollow coverage
 
 - A test without a meaningful assertion fails review; an analyzer flags tests with no assertion.
-- Mutation testing on core projects exposes tests that execute but do not verify.
+- Mutation testing on core projects exposes tests that execute but do not verify. Mutants that only change the argument of `ConfigureAwait` are left out of the score: the hosts have no synchronisation context, so they change nothing and no test can notice them. They show whether the run can be believed: a project also fails when more than a quarter of them count as caught, since its tests then failed for another reason.
 - Conformance kits assert behaviour, not just reach.
 - Golden files are reviewed as part of the change; unreviewed snapshot updates fail CI.
 
@@ -218,7 +218,7 @@ flowchart LR
 |---|---|---|---|
 | **Pull request** | Every push to a pull request | All of the above; evaluation and browser tiers when relevant paths change; mutation on changed core files | ≤ 25 min |
 | **Main** | Merge to main | Pull-request stages + publish preview packages and images | ≤ 30 min |
-| **Nightly** | Schedule | Full conformance matrix, full end-to-end, chaos, browser, evaluation, benchmarks, mutation (one job for each core project), .NET 11 forward-compatibility build, all side by side; the pull-request stages are not repeated | ≤ 3 h for each suite; mutation has up to 350 minutes for each project until its times are known |
+| **Nightly** | Schedule | Full conformance matrix, full end-to-end, chaos, browser, evaluation, benchmarks, mutation (the large core projects in parts, one job each, and a last job that applies the gate to whole projects), .NET 11 forward-compatibility build, all side by side; the pull-request stages are not repeated | ≤ 3 h for each suite; 350 min for each mutation job |
 | **Weekly** | Schedule | Load, chaos and the one-hour soak (`performance.yml`), dependency refresh report (`weekly.yml`), Live tier | — |
 | **Release** | Tag (`.github/workflows/release.yml`; started by hand, a dry run that publishes nothing); the 72-hour soak and the release-profile load run are dispatched (`performance.yml`) before the tag | `ci-pr` and `release-check` once the last nightly run passed; the release tier (upgrade test from the previous release, restore drill); images for both architectures with their SBOM and scan, signed keyless through the workflow's OIDC identity and attested; NuGet packages by trusted publishing; release notes from the changes (`release-notes`); the documentation site (`docs-build`). The soak's and the release-profile load run's results are attested by the release manager (WP-9.9, WP-9.12) | — |
 

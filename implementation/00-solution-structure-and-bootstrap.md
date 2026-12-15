@@ -389,7 +389,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `api-check` | Verifies public-API baselines |
 | `coverage` | Merges all .NET coverage files and the web workspace's Cobertura report with ReportGenerator into one Cobertura file + HTML |
 | `coverage-gate` | Applies `build/coverage-thresholds.json` to the merged report; computes changed-line coverage against the merge base |
-| `mutation` | Runs Stryker.NET on core projects (`-Changed` limits to files changed since the merge base) |
+| `mutation` | Runs Stryker.NET on core projects (`-Changed` limits to files changed since the merge base; `-Part 2-of-4` runs one part of a project, and `-Check` applies the gate to the reports of all its parts) |
 | `bench` | Runs the `Perf` tests whose class ends in `Bench`, without coverage, and compares their figures with the runner's baseline in `tests/perf/baselines` (15 % regression fails; `-Update` records one) (WP-9.9) |
 | `scan` | Vulnerable-package check for NuGet and npm (`npm audit --omit=dev` fails on high or critical), secret scan |
 | `scan-history` | Secret scan of the whole git history with Gitleaks (MIT) in its pinned image, from a bare mirror of the committed history; values redacted; reviewed fixtures listed by fingerprint in `build/gitleaks-ignore.txt` (WP-9.10) |
@@ -451,7 +451,7 @@ One workflow file per pipeline under `.github/workflows` at the repository root,
 | `pr-eval` | `test-eval` | Only when retrieval, chunking, parsing, enrichment or prompt files change |
 | `pr-mutation` | `mutation -Changed` | Only when core projects change |
 | `main` | `ci-pr`, `pack`, `images` | Publishes preview packages and images |
-| `nightly` | Each suite of `ci-nightly` in a job of its own, `mutation` in one job for each core project, and a build on the .NET 11 SDK (non-blocking) | No job could hold `ci-pr` and the suites within a hosted runner's six hours. Publishes the conformance compatibility table and evaluation report |
+| `nightly` | Each suite of `ci-nightly` in a job of its own, `mutation` in one job for each part of each core project with a gate job after them, and a build on the .NET 11 SDK (non-blocking) | No job could hold `ci-pr` and the suites within a hosted runner's six hours. Publishes the conformance compatibility table and evaluation report |
 | `weekly` | Load, chaos, Live tier, dependency freshness report | Uses secrets for the Live tier |
 | `release` | Everything, soak, upgrade test, restore drill, signing | Triggered by tag |
 

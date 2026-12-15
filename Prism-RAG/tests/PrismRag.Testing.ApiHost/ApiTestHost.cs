@@ -163,11 +163,27 @@ public sealed class ApiTestHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(options.Settings);
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins, .. (options.PostgresSearch ? new[] { typeof(PrismRag.Plugins.Search.Postgres.SearchPostgresPlugin).Assembly } : [])]));
         options.Configure?.Invoke(builder);
-        var app = builder.Build();
-        app.UsePrismRagApi();
-        await app.StartAsync(cancellationToken).ConfigureAwait(false);
+        var host = new ApiTestHost(builder.Build(), database, address) { _contentRoot = contentRoot };
+        try
+        {
+            await host.RunAsync(cancellationToken).ConfigureAwait(false);
+            return host;
+        }
+        catch
+        {
+            // The caller gets no host to dispose of, and what a half-started one holds would stay for the life of the test
+            // process. Its watchers of configuration files did, in a mutation run, until no host could start (D-R1-83).
+            await host.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
 
-        var settings = app.Services.GetRequiredService<ISettings>();
+    private async Task RunAsync(CancellationToken cancellationToken)
+    {
+        App.UsePrismRagApi();
+        await App.StartAsync(cancellationToken).ConfigureAwait(false);
+
+        var settings = App.Services.GetRequiredService<ISettings>();
         foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute, ApiSettings.InferencePerMinute, ApiSettings.InferenceConcurrencyPerWorkspace, ApiSettings.UploadConcurrencyPerWorkspace })
         {
             var raised = await settings.SetAsync(limit, 1_000_000, null, cancellationToken).ConfigureAwait(false);
@@ -176,8 +192,6 @@ public sealed class ApiTestHost : IAsyncDisposable
                 throw new InvalidOperationException($"The rate limit could not be raised: {raised.Error.Code}: {raised.Error.Message}");
             }
         }
-
-        return new ApiTestHost(app, database, address) { _contentRoot = contentRoot };
     }
 
     /// <summary>A handler that sends requests to the host: into the test server, or over the network to its port.</summary>
@@ -188,12 +202,18 @@ public sealed class ApiTestHost : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        await App.StopAsync().ConfigureAwait(false);
-        await App.DisposeAsync().ConfigureAwait(false);
-        NpgsqlConnection.ClearAllPools();
-        if (_contentRoot is not null)
+        try
         {
-            Directory.Delete(_contentRoot, recursive: true);
+            await App.StopAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await App.DisposeAsync().ConfigureAwait(false);
+            NpgsqlConnection.ClearAllPools();
+            if (_contentRoot is not null)
+            {
+                Directory.Delete(_contentRoot, recursive: true);
+            }
         }
     }
 
