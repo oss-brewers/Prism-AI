@@ -55,7 +55,7 @@ public static class NodeReference
         var facts = new List<string>();
         if (type.BodyScope is not null || type.UiHints.ContainsKey("container"))
         {
-            facts.Add("a container: its body is a graph of its own");
+            facts.Add("is a container: its body is a graph of its own");
         }
 
         if (type.RequestPorts.Count > 0)
@@ -75,7 +75,7 @@ public static class NodeReference
 
         if (facts.Count > 0)
         {
-            page.Append("It is ").Append(string.Join("; ", facts)).Append(".\n\n");
+            page.Append("It ").Append(string.Join("; ", facts)).Append(".\n\n");
         }
 
         var ports = type.Outputs.Select(port => $"`{port.Name}` ({port.DataType})").ToList();

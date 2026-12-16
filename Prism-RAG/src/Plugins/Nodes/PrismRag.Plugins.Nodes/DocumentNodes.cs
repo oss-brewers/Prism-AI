@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -26,7 +27,7 @@ public sealed record GeneratedDocument(string Name, string MediaType, ReadOnlyMe
 /// The writers of the document generator (FR-AGT-028): text and Markdown as they are, HTML from Markdown, DOCX with a
 /// paragraph per line and headings, XLSX with a sheet of rows, and PDF with the text set on A4 pages.
 /// </summary>
-public static class DocumentWriters
+public static partial class DocumentWriters
 {
     /// <summary>The formats.</summary>
     public static IReadOnlyList<string> Formats { get; } = ["pdf", "docx", "xlsx", "html", "markdown", "txt"];
@@ -120,10 +121,9 @@ public static class DocumentWriters
                 var row = new Row { RowIndex = (uint)(index + 1) };
                 foreach (var value in rows[index])
                 {
-                    var number = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed);
-                    row.Append(number
-                        ? new Cell { DataType = CellValues.Number, CellValue = new CellValue(parsed.ToString(CultureInfo.InvariantCulture)) }
-                        : new Cell { DataType = CellValues.InlineString, InlineString = new InlineString(new Text(value)) });
+                    row.Append(IsNumber(value)
+                        ? new Cell { DataType = CellValues.Number, CellValue = new CellValue(value) }
+                        : new Cell { DataType = CellValues.InlineString, InlineString = new InlineString(new Text(value) { Space = SpaceProcessingModeValues.Preserve }) });
                 }
 
                 data.Append(row);
@@ -136,6 +136,13 @@ public static class DocumentWriters
 
         return stream.ToArray();
     }
+
+    // Text is a number of a sheet only when the sheet keeps all of it: a code such as 007 or a telephone number with its
+    // plus sign is text, and so is a number of more than the fifteen digits a spreadsheet keeps (D-R1-90).
+    private static bool IsNumber(string value) => NumberPattern().IsMatch(value) && value.Count(char.IsAsciiDigit) <= 15;
+
+    [GeneratedRegex(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex NumberPattern();
 
     // A PDF of the text on A4 pages in Helvetica, 11 points, lines wrapped at 90 characters, 56 lines a page. The text is
     // written in the WinAnsi encoding of the standard fonts; a character outside it is set as '?'.

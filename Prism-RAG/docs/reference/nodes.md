@@ -12,7 +12,7 @@ Every node type a canvas can use, as the catalogue (`GET /api/v1/catalog/nodes`)
 
 Answers with a model, its tools, other agents and the datasets it is given.
 
-It is may wait for a person: approval.
+It may wait for a person: approval.
 
 **Ports:** `default` (message)
 
@@ -57,7 +57,7 @@ It is may wait for a person: approval.
 
 Asks the user, and waits for the answer.
 
-It is may wait for a person: input.
+It may wait for a person: input.
 
 **Ports:** `default` (message)
 
@@ -124,7 +124,7 @@ Routes by the category a model chooses for a text.
 
 Runs Python or JavaScript in the sandbox and hands on what it returns.
 
-It is runs code in the operator's sandbox.
+It runs code in the operator's sandbox.
 
 **Ports:** `default` (message)
 
@@ -482,7 +482,7 @@ Splits a text by delimiters, or merges values into a text by a template.
 
 Calls one tool with the arguments given.
 
-It is may wait for a person: approval.
+It may wait for a person: approval.
 
 **Ports:** `default` (message)
 
