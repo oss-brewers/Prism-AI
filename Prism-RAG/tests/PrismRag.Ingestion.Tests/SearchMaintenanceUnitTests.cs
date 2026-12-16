@@ -70,14 +70,15 @@ public sealed class SearchMaintenanceUnitTests
         public Task<CollectionStats> GetStatsAsync(CollectionName name, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    // Models by name: an embedding model of 32 dimensions, one without a width, a chat model, and one that cannot be resolved.
-    private sealed class Models : IModelResolver
+    // Models by name: an embedding model of 32 dimensions, one without a width, a chat model, one whose gateway is away, and one that cannot be resolved.
+    internal sealed class Models : IModelResolver
     {
         public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => model.Model switch
         {
             "embed" => ValueTask.FromResult(new ModelDescriptor(model.Model, ModelCapabilities.Embedding, EmbeddingDimensions: 32)),
             "widthless" => ValueTask.FromResult(new ModelDescriptor(model.Model, ModelCapabilities.Embedding)),
             "chat" => ValueTask.FromResult(new ModelDescriptor(model.Model, ModelCapabilities.Chat)),
+            "away" => throw new PrismRag.Abstractions.Errors.TransientPortException("The model gateway cannot be reached."),
             _ => throw new ModelResolutionException(Error.Unexpected(ModelsErrorCodes.ProviderUnavailable, "The instance is gone.")),
         };
 

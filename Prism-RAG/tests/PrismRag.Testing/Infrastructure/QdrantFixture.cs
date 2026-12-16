@@ -19,6 +19,11 @@ public class QdrantFixture : IAsyncLifetime
     private readonly IContainer _container = new ContainerBuilder(DefaultImage)
         .WithPortBinding(GrpcPort, assignRandomHostPort: true)
         .WithPortBinding(HttpPort, assignRandomHostPort: true)
+
+        // Its warnings and errors go to the test host's output: a server that stopped in the middle of a run left nothing
+        // that said why (D-R1-94).
+        .WithEnvironment("QDRANT__LOG_LEVEL", "WARN")
+        .WithOutputConsumer(Consume.RedirectStdoutAndStderrToConsole())
         .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(HttpPort).ForPath("/readyz")))
         .Build();
 

@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Errors;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Ingestion.Maintenance;
 using PrismRag.Knowledge.Contracts;
+using PrismRag.Models.Contracts;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -48,6 +50,20 @@ internal sealed class EmptyDatasets : IDatasetCatalog
     public Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SearchableDataset>>([]);
 }
 
+/// <summary>A catalogue that is away, as a store that stopped is.</summary>
+internal sealed class AwayDatasets : IDatasetCatalog
+{
+    private static TransientPortException Away => new("The search store cannot be reached.");
+
+    public Task<IReadOnlyList<SearchableDataset>> ReadableAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken) => throw Away;
+
+    public Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken) => throw Away;
+
+    public Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken) => throw Away;
+
+    public Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken) => throw Away;
+}
+
 [Trait("Category", "Component")]
 public sealed class SearchMaintenanceJobHandlerTests
 {
@@ -77,10 +93,10 @@ public sealed class SearchMaintenanceJobHandlerTests
         return row;
     }
 
-    private static Task<JobOutcome> HandleAsync(IngestionHarness harness, Guid operation) =>
+    private static Task<JobOutcome> HandleAsync(IngestionHarness harness, Guid operation, int attempt = 1) =>
         harness.InAsync(services => services.GetRequiredService<SearchMaintenanceJobHandler>().HandleAsync(
             new SearchMaintenanceJob(harness.Workspace, operation),
-            new JobContext(SearchMaintenanceJob.Envelope(harness.Workspace, operation, IdFactory.System), 1, 3),
+            new JobContext(SearchMaintenanceJob.Envelope(harness.Workspace, operation, IdFactory.System), attempt, 3),
             TestContext.Current.CancellationToken));
 
     private static Task<SearchOperation> ReadAsync(IngestionHarness harness, Guid operation) =>
@@ -126,6 +142,36 @@ public sealed class SearchMaintenanceJobHandlerTests
         _operations.Failed.Should().ContainSingle();
         after.FailedAt.Should().NotBeNull();
         after.FinishedAt.Should().BeNull("a failed re-embedding is carried on when it is asked for again");
+    }
+
+    [Fact]
+    public async Task A_store_that_stays_away__is_tried_again__and_ends_the_operation_at_the_last_attempt()
+    {
+        await using var harness = await IngestionHarness.CreateAsync(configure: services => services.AddSingleton<IOperationTracker>(_operations).AddSingleton<IDatasetCatalog, AwayDatasets>());
+        var row = await AddAsync(harness, SearchOperationKinds.Rebuild, "{}");
+
+        await FluentActions.Awaiting(() => HandleAsync(harness, row.Id, attempt: 2)).Should().ThrowAsync<TransientPortException>("the queue tries it again");
+        var meanwhile = (await ReadAsync(harness, row.Id)).FinishedAt;
+        var failedMeanwhile = _operations.Failed.Count;
+        var outcome = await HandleAsync(harness, row.Id, attempt: 3);
+
+        (meanwhile, failedMeanwhile).Should().Be((null, 0));
+        outcome.Should().BeOfType<FailedJobOutcome>().Which.Reason.Should().Contain("cannot be reached");
+        _operations.Failed.Should().ContainSingle("an operation nothing works on any more is not shown as running").Which.Operation.Should().Be(row.Id);
+        (await ReadAsync(harness, row.Id)).FinishedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_reembedding_given_up__can_be_carried_on()
+    {
+        await using var harness = await IngestionHarness.CreateAsync(configure: services => services.AddSingleton<IOperationTracker>(_operations).AddSingleton<IDatasetCatalog, AwayDatasets>().AddSingleton<IModelResolver>(new SearchMaintenanceUnitTests.Models()));
+        var row = await AddAsync(harness, SearchOperationKinds.Reembed, """{"model":"away@main@scripted"}""");
+
+        var outcome = await HandleAsync(harness, row.Id, attempt: 3);
+        var after = await ReadAsync(harness, row.Id);
+
+        outcome.Should().BeOfType<FailedJobOutcome>();
+        (after.FailedAt is not null, after.FinishedAt).Should().Be((true, null), "asking again starts it anew, where a running one would be the answer for ever");
     }
 
     [Fact]

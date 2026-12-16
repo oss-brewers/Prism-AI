@@ -271,10 +271,11 @@ internal sealed class SearchMaintenanceJobHandler(IngestionDbContext context, Se
                 _ => throw new PermanentPortException($"The maintenance operation {row.Kind} is not known."),
             };
         }
-        catch (Exception failure) when (failure is not (OperationCanceledException or TransientPortException))
+        catch (Exception failure) when (!cancellationToken.IsCancellationRequested && (jobContext.IsLastAttempt || failure is not (OperationCanceledException or TransientPortException)))
         {
-            // A failure that would fail again ends the operation, where a passing one is tried again by the queue; a
-            // re-embedding keeps its row, so that it can be carried on.
+            // A failure that would fail again ends the operation, where a passing one is tried again by the queue, until its
+            // last attempt: nothing works on the operation after that, so it must not stay running (D-R1-95). A re-embedding
+            // keeps its row, so that it can be carried on.
             await operations.FailAsync(row.Id, Error.Unprocessable("search.maintenance_failed", failure.Message), cancellationToken).ConfigureAwait(false);
             if (row.Kind == SearchOperationKinds.Reembed)
             {
