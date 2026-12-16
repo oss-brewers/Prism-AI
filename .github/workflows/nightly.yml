@@ -90,8 +90,21 @@ jobs:
       - uses: docker/setup-qemu-action@v3
         if: matrix.suite == 'e2e'
 
+      # Playwright refreshes every package source of the runner before it installs the libraries its browsers need. They
+      # come from Ubuntu; Microsoft's source answered 403 once, which failed the suite before a test ran (D-R1-87).
+      - name: Leave only Ubuntu's package sources
+        if: matrix.suite == 'ui'
+        shell: bash
+        working-directory: .
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/azure-cli.*
+
       - name: ci-nightly
         run: ./build.ps1 ci-nightly -Project ${{ matrix.suite }} -Configuration Release
+
+      # On GitHub's shared machines the speed targets are reported, not enforced (D-R1-77): this is where they are seen.
+      - name: Figures of the benchmarks
+        if: always() && matrix.suite == 'bench'
+        run: Get-ChildItem artifacts/perf -Recurse -Filter summary.md | ForEach-Object { Get-Content -Raw $_.FullName } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Disk usage
         if: failure()

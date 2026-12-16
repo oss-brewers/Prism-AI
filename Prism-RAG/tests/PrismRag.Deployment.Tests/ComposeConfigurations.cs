@@ -69,8 +69,12 @@ public static partial class Compose
         try
         {
             using var process = Process.Start(new ProcessStartInfo("docker", "compose version") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false });
-            process!.WaitForExit(30_000);
-            return process.ExitCode == 0;
+
+            // Every test of the Compose files reads this one answer, and Docker that has just started can take half a
+            // minute to give it on a busy machine (D-R1-89).
+            return process!.WaitForExit(TimeSpan.FromMinutes(3))
+                ? process.ExitCode == 0
+                : throw new TimeoutException("'docker compose version' did not answer within three minutes.");
         }
         catch (System.ComponentModel.Win32Exception)
         {

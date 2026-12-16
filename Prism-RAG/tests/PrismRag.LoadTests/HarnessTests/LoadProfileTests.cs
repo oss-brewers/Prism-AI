@@ -53,6 +53,32 @@ public sealed class LoadProfileTests
     }
 
     [Fact]
+    public void A_shared_runner__reports_the_speed_targets__and_enforces_every_other_gate_it_did_before()
+    {
+        foreach (var profile in new[] { LoadProfile.Smoke, LoadProfile.Weekly })
+        {
+            var shared = profile.OnRunner("github-hosted");
+
+            foreach (var gate in Gates.All)
+            {
+                var speed = gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal);
+                shared.Enforces(gate).Should().Be(!speed && profile.Enforces(gate), "{0} {1}", gate.Requirement, gate.Name);
+            }
+
+            shared.Enforces(Gates.RetrievalP50).Should().BeFalse();
+            shared.Enforces(Gates.BurstServerErrors).Should().BeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("self-hosted")]
+    public void Any_other_machine__enforces_the_speed_targets(string? environment)
+    {
+        LoadProfile.Smoke.OnRunner(environment).Enforces(Gates.RetrievalP50).Should().BeTrue();
+    }
+
+    [Fact]
     public void An_unknown_profile__is_refused()
     {
         var named = () => LoadProfile.Named("nightly");

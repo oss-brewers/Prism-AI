@@ -10,7 +10,7 @@ namespace PrismRag.Plugins.Parsing.Pdf.Tests;
 
 /// <summary>
 /// NFR-PERF-010 for parsing alone: a text PDF parses at 60 pages a minute or more. The tier <c>Perf</c> runs with the
-/// benchmarks (WP-9.9), not with every build; the rate it prints is the baseline.
+/// benchmarks (WP-9.9), not with every build; the rate it prints is the baseline. A shared runner only reports it.
 /// </summary>
 [Trait("Category", "Perf")]
 public sealed class PdfTextThroughputBench
@@ -31,7 +31,12 @@ public sealed class PdfTextThroughputBench
         var perMinute = Pages / clock.Elapsed.TotalMinutes;
         TestContext.Current.TestOutputHelper?.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Pages} pages in {clock.Elapsed.TotalSeconds:0.00} s: {perMinute:0} pages/min"));
         document.Blocks.OfType<HeadingBlock>().Should().HaveCount(Pages);
-        perMinute.Should().BeGreaterThanOrEqualTo(60);
+
+        // On GitHub's shared machines a speed target is reported, above, and not enforced (D-R1-77).
+        if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")
+        {
+            perMinute.Should().BeGreaterThanOrEqualTo(60);
+        }
     }
 
     // A document of numbered pages, each a heading and four paragraphs of eight lines, about 500 words a page.

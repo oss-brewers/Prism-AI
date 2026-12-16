@@ -70,6 +70,8 @@ The version change of a rolling upgrade, with the migration step before it, is t
 | Soak | 5 min, a sample each 10 s | 1 h, a sample each minute | 72 h, a sample each 5 min |
 | Gates not enforced | Scale efficiency and 1,000 streams per host, which one machine cannot show: reported | none | none |
 
+On GitHub's shared runners (`RUNNER_ENVIRONMENT` is `github-hosted`) the speed targets, NFR-PERF-001 to 010, are reported as well, whatever the profile: such a machine's speed changes from run to run. Every other gate stays enforced there. The targets are enforced everywhere else, and the reference hardware decides whether they are met.
+
 `PRISMRAG_LOAD_SOAK` sets another soak time (`02:00:00`), and `PRISMRAG_LOAD_CORPUS` another single-workspace corpus: `r1` (100,000 chunks, the MVP's figure of roadmap E1-3) or `postgres-scale` (5 million chunks, at which the PostgreSQL search store must still meet NFR-PERF-001: NFR-SCALE-004).
 
 The generator writes synthetic text whose words follow the long tail of real text (a vocabulary of 20,000 words drawn by Zipf's law): function words in every chunk, the rare words a question names in few. A corpus whose every word is common would make keyword search match nearly every chunk, which no real corpus does.

@@ -132,8 +132,15 @@ public sealed record LoadProfile
     public required TimeSpan SoakSample { get; init; }
 
     /// <summary>
+    /// The variable GitHub Actions sets on its runners: <c>github-hosted</c> on the shared machines of GitHub, and
+    /// <c>self-hosted</c> on one's own.
+    /// </summary>
+    public const string RunnerVariable = "RUNNER_ENVIRONMENT";
+
+    /// <summary>
     /// The profile the environment names, with its soak as <see cref="SoakVariable"/> sets it and its corpus as
-    /// <see cref="CorpusVariable"/> names it.
+    /// <see cref="CorpusVariable"/> names it. On a shared machine (<see cref="RunnerVariable"/>) the speed targets are
+    /// reported, not enforced.
     /// </summary>
     public static LoadProfile FromEnvironment()
     {
@@ -143,6 +150,7 @@ public sealed record LoadProfile
             profile = profile.WithCorpus(ReferenceCorpusSpec.Named(corpus));
         }
 
+        profile = profile.OnRunner(Environment.GetEnvironmentVariable(RunnerVariable));
         return TimeSpan.TryParse(Environment.GetEnvironmentVariable(SoakVariable), System.Globalization.CultureInfo.InvariantCulture, out var soak) ? profile.WithSoak(soak) : profile;
     }
 
@@ -158,6 +166,16 @@ public sealed record LoadProfile
 
     /// <summary>The profile with another single-workspace corpus.</summary>
     public LoadProfile WithCorpus(ReferenceCorpusSpec corpus) => this with { Corpus = corpus };
+
+    /// <summary>
+    /// The profile on a runner of the kind given: on GitHub's shared machines the speed targets (NFR-PERF) are reported,
+    /// not enforced, since how fast such a machine is changes from run to run (D-R1-77). What does not depend on its speed
+    /// stays enforced, such as the errors under a burst, the fair share and the growth of memory.
+    /// </summary>
+    /// <param name="environment">The value of <see cref="RunnerVariable"/>; null elsewhere than on GitHub Actions.</param>
+    public LoadProfile OnRunner(string? environment) => string.Equals(environment, "github-hosted", StringComparison.Ordinal)
+        ? this with { _reported = Gates.All.Where(gate => !Enforces(gate) || gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal)).ToHashSet() }
+        : this;
 
     /// <summary>The profile with another soak duration.</summary>
     public LoadProfile WithSoak(TimeSpan duration) => this with { SoakDuration = duration };
