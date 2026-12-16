@@ -13,6 +13,12 @@ on:
 permissions:
   contents: read
 
+# One run at a time: two take more machines than the account has, and a push's ci-pr waits behind both. A run that starts
+# meanwhile, by hand or on the schedule, waits for the one before it.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
 env:
   DOTNET_NOLOGO: 'true'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
