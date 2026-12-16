@@ -16,7 +16,7 @@ Each module in `01-architecture-overview.md` section 6 is a bounded context that
 | **Agents** | `Agent` → `AgentVersion`; `AgentSession`; `Run` → `RunEvent`, `PendingRequest`; `Webhook`; `Schedule`; `McpServer`; `ToolCredential` | Published versions are immutable. Run events are append-only with gap-free sequence per run. |
 | **Memory** | `Memory` → `MemoryMessage`, `MemoryItem` | Embedding model and types are fixed once messages exist. Size limit enforced with FIFO eviction. |
 | **Connectors** | `DataSource` → `Link`; `SyncRun`; `SourceItem` | One active sync per link. Source item identity is (link, external id). |
-| **Channels** | `Channel`; `ChannelConversation` | One session per platform conversation. |
+| **Channels** | `Channel`; `ChannelConversation` | One session per platform conversation, whose messages are answered one at a time. |
 | **Platform** | `Setting`; `AuditEvent`; `Quota`; `WebhookSubscription` → `Delivery`; `Operation` | Audit events are append-only. |
 
 ## 2. Core entity relationships

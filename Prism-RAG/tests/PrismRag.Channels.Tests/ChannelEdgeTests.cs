@@ -7,8 +7,10 @@ using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Channels.Application;
 using PrismRag.Conformance;
+using PrismRag.Conversations.Contracts;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
+using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Channels.Tests;
@@ -195,15 +197,76 @@ public sealed class ChannelEdgeTests(ChannelsApiHost host) : IClassFixture<Chann
         await second.ReconcileAsync(Cancellation);
     }
 
-    // Answers a message of a channel as a worker of the channels queue would.
-    private async Task<JobOutcome> HandleAsync(string channel, string conversation)
+    [Fact]
+    public async Task A_message_whose_conversation_is_being_answered__is_put_off__and_answered_once_it_is_free()
     {
-        var message = new InboundMessage { MessageId = $"m-{IdFactory.System.NewGuid():N}", ConversationKey = conversation, SenderId = "u1", Text = "hello", ReceivedAt = TimeProvider.System.GetUtcNow() };
+        using var owner = await host.OwnerAsync();
+        var channel = await host.ChannelAsync(owner);
+        var conversation = $"busy-{IdFactory.System.NewGuid():N}";
+        var leases = host.Host.App.Services.GetRequiredService<ILeaseProvider>();
+        var lease = (await leases.TryAcquireAsync(ChannelMessageJobHandler.LeaseOf(Guid.Parse(channel), conversation), TimeSpan.FromMinutes(1), Cancellation))!;
+
+        var outcome = await HandleAsync(channel, conversation);
+        await Task.Delay(2500, Cancellation);
+        var whileBusy = host.Platform.Received.Count(message => message.Conversation == conversation);
+        await lease.ReleaseAsync(Cancellation);
+        var replies = await host.RepliesAsync(conversation, 1);
+
+        outcome.Should().Be(JobOutcome.Completed, "the message waits in the queue, not in a worker");
+        whileBusy.Should().Be(0);
+        replies.Should().Equal("You said: hello");
+        (await leases.TryAcquireAsync(ChannelMessageJobHandler.LeaseOf(Guid.Parse(channel), $"{conversation}-other"), TimeSpan.FromSeconds(5), Cancellation)).Should().NotBeNull("another conversation is not held up");
+    }
+
+    [Fact]
+    public async Task A_message_whose_session_answers_a_question_of_the_owner__is_put_off_too__and_not_apologised_for()
+    {
+        using var owner = await host.OwnerAsync();
+        var channel = await host.ChannelAsync(owner);
+        var conversation = $"owner-{IdFactory.System.NewGuid():N}";
+
+        var outcome = await HandleAsync(channel, conversation, replaced: new BusyAssistant());
+        var replies = await host.RepliesAsync(conversation, 1);
+
+        outcome.Should().Be(JobOutcome.Completed);
+        replies.Should().Equal("You said: hello");
+    }
+
+    [Fact]
+    public async Task A_message_whose_conversation_stays_busy__is_given_up_after_an_hour()
+    {
+        using var owner = await host.OwnerAsync();
+        var channel = await host.ChannelAsync(owner);
+        var conversation = $"stuck-{IdFactory.System.NewGuid():N}";
+
+        var outcome = await HandleAsync(channel, conversation, age: TimeSpan.FromMinutes(61), replaced: new BusyAssistant());
+
+        outcome.Should().BeOfType<FailedJobOutcome>().Which.Reason.Should().Contain("busy");
+    }
+
+    /// <summary>The services of the host, with an assistant whose conversation is answering already.</summary>
+    private sealed class BusyAssistant : IAssistantCompletionService
+    {
+        public Task<Result<ICompletionStream>> StartAsync(WorkspaceId workspace, AssistantId assistant, CompletionRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult<Result<ICompletionStream>>(Error.Conflict(CompletionErrors.InProgress, "The conversation is answering a question already."));
+
+        public Task<IReadOnlyList<AssistantSummary>> ListAssistantsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<AssistantSummary>>([]);
+    }
+
+    private sealed class Replacing(IServiceProvider services, IAssistantCompletionService completions) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(IAssistantCompletionService) ? completions : services.GetService(serviceType);
+    }
+
+    // Answers a message of a channel as a worker of the channels queue would.
+    private async Task<JobOutcome> HandleAsync(string channel, string conversation, TimeSpan age = default, IAssistantCompletionService? replaced = null)
+    {
+        var message = new InboundMessage { MessageId = $"m-{IdFactory.System.NewGuid():N}", ConversationKey = conversation, SenderId = "u1", Text = "hello", ReceivedAt = TimeProvider.System.GetUtcNow() - age };
         var job = new ChannelMessageJob(WorkspaceId.Parse(host.Team), Guid.Parse(channel), message);
         var envelope = new JobEnvelope { JobId = IdFactory.System.NewGuid().ToString("N"), Queue = ChannelMessageJob.Queue, JobType = ChannelMessageJob.JobType, Workspace = job.Workspace, Routing = new Dictionary<string, string>(StringComparer.Ordinal) };
         JobOutcome outcome = JobOutcome.Completed;
         await host.InTeamAsync(async services =>
-            outcome = await ActivatorUtilities.CreateInstance<ChannelMessageJobHandler>(services).HandleAsync(job, new JobContext(envelope, 1, 3), Cancellation));
+            outcome = await ActivatorUtilities.CreateInstance<ChannelMessageJobHandler>(services, replaced is null ? services : new Replacing(services, replaced)).HandleAsync(job, new JobContext(envelope, 1, 3), Cancellation));
         return outcome;
     }
 }

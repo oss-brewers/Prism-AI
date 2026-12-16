@@ -68,6 +68,7 @@ public sealed class ChannelsApiHost : IAsyncLifetime
                 ["PrismRag:Jobs:Queues:channels:Concurrency"] = "2",
                 ["PrismRag:Channels:Dispatch:MinimumInterval"] = "00:00:00.010",
                 ["PrismRag:Channels:Dispatch:Backoff"] = "00:00:00.010",
+                ["PrismRag:Channels:Runtime:Lease"] = "00:00:47",
             },
             Configure = builder =>
             {

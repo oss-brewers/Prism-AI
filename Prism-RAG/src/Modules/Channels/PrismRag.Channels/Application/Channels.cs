@@ -301,16 +301,28 @@ internal sealed record ChannelMessageJob(WorkspaceId Workspace, Guid Channel, In
     {
         ArgumentNullException.ThrowIfNull(jobs);
         ArgumentNullException.ThrowIfNull(message);
-        jobs.Schedule(context, new JobEnvelope
-        {
-            JobId = IdFactory.System.NewGuid().ToString("N"),
-            Queue = Queue,
-            JobType = JobType,
-            Workspace = workspace,
-            FairShareKey = workspace.ToString(),
-            Routing = new Dictionary<string, string>(StringComparer.Ordinal) { ["channel"] = channel.ToString(), ["message"] = JsonSerializer.Serialize(message, _json) },
-        }, new EnqueueOptions { DeduplicationKey = $"channels.message:{channel:N}:{message.MessageId}" });
+        jobs.Schedule(context, Envelope(workspace, channel, message), new EnqueueOptions { DeduplicationKey = $"channels.message:{channel:N}:{message.MessageId}" });
     }
+
+    /// <summary>
+    /// Schedules the answer again for when its conversation is free. It has no deduplication key: the job that puts it off
+    /// still holds the message's own, under which the new one would be dropped.
+    /// </summary>
+    public void Postpone(IJobScheduler jobs, DbContext context, TimeSpan delay)
+    {
+        ArgumentNullException.ThrowIfNull(jobs);
+        jobs.Schedule(context, Envelope(Workspace, Channel, Message), new EnqueueOptions { Delay = delay });
+    }
+
+    private static JobEnvelope Envelope(WorkspaceId workspace, Guid channel, InboundMessage message) => new()
+    {
+        JobId = IdFactory.System.NewGuid().ToString("N"),
+        Queue = Queue,
+        JobType = JobType,
+        Workspace = workspace,
+        FairShareKey = workspace.ToString(),
+        Routing = new Dictionary<string, string>(StringComparer.Ordinal) { ["channel"] = channel.ToString(), ["message"] = JsonSerializer.Serialize(message, _json) },
+    };
 }
 
 /// <summary>
@@ -341,7 +353,9 @@ internal sealed class ChannelInbox(IServiceScopeFactory scopes, Guid channel, Wo
 /// <summary>
 /// The answer of a message (FR-CH-003, FR-CH-004): the platform's conversation is found, or begun, with the session that
 /// answers it; the channel's assistant or agent answers as the user who made the channel, in the session; and the answer
-/// is sent back through the dispatcher.
+/// is sent back through the dispatcher. The messages of a conversation are answered one at a time, under a lease, since a
+/// session answers one question at a time: a message that finds its conversation busy is put off for a moment, without
+/// holding a worker or using up its attempts (D-R1-88).
 /// </summary>
 internal sealed partial class ChannelMessageJobHandler(
     ChannelsDbContext context,
@@ -353,6 +367,16 @@ internal sealed partial class ChannelMessageJobHandler(
 {
     // The run event of a piece of an agent's answer (the AI runtime's content.delta).
     private const string ContentDelta = "content.delta";
+
+    // How long the lease of a conversation lasts unless it is renewed, which it is while its message is answered.
+    private static readonly TimeSpan _lease = TimeSpan.FromMinutes(1);
+
+    // How soon a message looks again whether its busy conversation is free, and how long after it came it is given up.
+    private static readonly TimeSpan _again = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan _patience = TimeSpan.FromHours(1);
+
+    /// <summary>The name of the lease under which a conversation's messages are answered.</summary>
+    public static string LeaseOf(Guid channel, string conversation) => $"channels.conversation:{channel:N}:{ContentHash.OfString(conversation)}";
 
     public async Task<JobOutcome> HandleAsync(ChannelMessageJob job, JobContext jobContext, CancellationToken cancellationToken)
     {
@@ -367,28 +391,46 @@ internal sealed partial class ChannelMessageJobHandler(
             return JobOutcome.Fail($"The channel plugin {channel.PluginId} is not enabled.");
         }
 
+        if (await services.GetRequiredService<ILeaseProvider>().TryAcquireAsync(LeaseOf(channel.Id, job.Message.ConversationKey), _lease, cancellationToken).ConfigureAwait(false) is not { } lease)
+        {
+            return await PostponeAsync(job, cancellationToken).ConfigureAwait(false);
+        }
+
+        using var answering = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var kept = KeepAsync(lease, answering.Token);
+        try
+        {
+            return await AnswerAsync(channel, plugin, job, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await answering.CancelAsync().ConfigureAwait(false);
+            await kept.ConfigureAwait(false);
+            await lease.ReleaseAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<JobOutcome> AnswerAsync(Channel channel, IChatChannel plugin, ChannelMessageJob job, CancellationToken cancellationToken)
+    {
         var now = clock.GetUtcNow();
         var conversation = await context.Conversations.FirstOrDefaultAsync(candidate => candidate.ChannelId == channel.Id && candidate.ConversationKey == job.Message.ConversationKey, cancellationToken).ConfigureAwait(false);
         if (conversation is null)
         {
             conversation = new ChannelConversation { Id = IdFactory.System.NewGuid(), WorkspaceId = channel.WorkspaceId, ChannelId = channel.Id, ConversationKey = job.Message.ConversationKey, CreatedAt = now, LastMessageAt = now };
             context.Conversations.Add(conversation);
-            try
-            {
-                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (DbUpdateException)
-            {
-                // Another message of the conversation began it first.
-                context.ChangeTracker.Clear();
-                conversation = await context.Conversations.FirstAsync(candidate => candidate.ChannelId == channel.Id && candidate.ConversationKey == job.Message.ConversationKey, cancellationToken).ConfigureAwait(false);
-            }
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         string answer;
         using (WorkspaceScope.Begin(channel.WorkspaceId, channel.OwnerId, WorkspaceRole.Admin))
         {
             var answered = await AnswerAsync(channel, conversation, job.Message, cancellationToken).ConfigureAwait(false);
+            if (answered.IsFailure && answered.Error.Code == CompletionErrors.InProgress)
+            {
+                // The channel's owner is asking something in the same conversation, in the web client.
+                return await PostponeAsync(job, cancellationToken).ConfigureAwait(false);
+            }
+
             if (answered.IsFailure)
             {
                 LogFailed(logger, channel.Id, answered.Error.Message);
@@ -404,6 +446,35 @@ internal sealed partial class ChannelMessageJobHandler(
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await dispatcher.SendAsync(plugin, ChannelService.Config(channel), job.Message.ConversationKey, answer, job.Message.MessageId, cancellationToken).ConfigureAwait(false);
         return JobOutcome.Completed;
+    }
+
+    private async Task<JobOutcome> PostponeAsync(ChannelMessageJob job, CancellationToken cancellationToken)
+    {
+        if (clock.GetUtcNow() - job.Message.ReceivedAt > _patience)
+        {
+            return JobOutcome.Fail($"The conversation was busy for more than {_patience}.");
+        }
+
+        job.Postpone(services.GetRequiredService<IJobScheduler>(), context, _again);
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return JobOutcome.Completed;
+    }
+
+    // Renews the lease until the message is answered, however long the answer takes.
+    private async Task KeepAsync(ILease lease, CancellationToken answered)
+    {
+        try
+        {
+            do
+            {
+                await Task.Delay(_lease / 3, clock, answered).ConfigureAwait(false);
+            }
+            while (await lease.RenewAsync(_lease, answered).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException)
+        {
+            // The message is answered.
+        }
     }
 
     // The answer of the channel's assistant or agent, in the conversation's session.

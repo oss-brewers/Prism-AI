@@ -146,6 +146,24 @@ public sealed class S3BlobStoreTests(S3Server server) : IClassFixture<S3Server>
     }
 
     [Fact]
+    public async Task A_copy_in_parts__has_the_content__the_type_and_the_metadata_of_its_source()
+    {
+        // S3 copies at most 5 GiB in one request; the limits are lowered to what a test can copy (a part is at least 5 MiB).
+        using var store = new S3BlobStore(server.Options(), TimeProvider.System) { SingleCopyLimit = 5 * 1024 * 1024, CopyPartSize = 5 * 1024 * 1024 };
+        var (source, copy) = (BlobKey.Temporary(_workspace, "large.bin"), BlobKey.Temporary(_workspace, "large-copy.bin"));
+        var content = new byte[(12 * 1024 * 1024) + 17];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(content);
+        await store.PutAsync(source, new NonSeekable(content), new BlobPutOptions { ContentType = "application/pdf" }, Cancellation);
+
+        await store.CopyAsync(source, copy, Cancellation);
+
+        (await ReadAsync(store, copy, null)).Should().Equal(content);
+        var info = (await store.HeadAsync(copy, Cancellation))!;
+        info.ContentType.Should().Be("application/pdf");
+        info.Hash.Should().Be(ContentHash.OfBytes(content), "a copy keeps the metadata of its source, the hash among it, whatever its size");
+    }
+
+    [Fact]
     public async Task A_write_in_parts_without_overwrite__over_an_existing_blob__fails_and_keeps_the_first()
     {
         using var store = new S3BlobStore(server.Options(partSizeMegabytes: 5), TimeProvider.System);

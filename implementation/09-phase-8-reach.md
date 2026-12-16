@@ -191,7 +191,7 @@ A connector that lists everything on each sync gives as each batch's checkpoint 
 | `PrismRag.Conformance` | `ChatChannelConformanceTests<TFixture>` (`TCK-CHANNEL`), `ChannelFixture`, `FakePlatform`, `FakeChatChannel`, `RecordingInbox` | Signature verification; inbound mapping; a message up to the limit sent whole, in order; rate limit as `ThrottledPortException`; a long-lived connection delivering until closed |
 | `PrismRag.Abstractions` | `IChannelConnection` | The optional connection a long-lived channel returns, whose `Completion` tells the runtime it dropped |
 | `PrismRag.Channels` (Domain) | `Channel` (aggregate), `ChannelConversation` | Plugin id, target (assistant or agent), config, secret, enabled; platform conversation key → session mapping; group behaviour (mention-only default) |
-| (Application) | `ChannelInbox : IChannelInbox`, `ChannelMessageJob` and its handler (queue `channels`) | Inbound message queued (once per platform message), so a webhook is answered at once → resolve the conversation's session → `IAssistantCompletionService` or `IAgentCompletions` as the user who made the channel → the answer to the dispatcher |
+| (Application) | `ChannelInbox : IChannelInbox`, `ChannelMessageJob` and its handler (queue `channels`) | Inbound message queued (once per platform message), so a webhook is answered at once → resolve the conversation's session → `IAssistantCompletionService` or `IAgentCompletions` as the user who made the channel → the answer to the dispatcher. A conversation's messages are answered one at a time, under a lease; one that finds it busy goes back to the queue for a second, for an hour at most |
 | | `ChannelDispatcher` | Outbound formatting per descriptor limits; splitting long messages in order; per-platform rate limiting; retry with backoff |
 | | `ChannelRuntimeService` (role `channels`) | Reconciles enabled channels with running connections (long-lived transports); reconnect with backoff; runtime status |
 | | `ChannelService`, `ChannelCatalog` | Create, update (the plugin kept), enable (the plugin validates first), disable, delete; settings against the plugin's schema; the secret in the secret store |
@@ -204,6 +204,9 @@ A connector that lists everything on each sync gives as each batch's checkpoint 
 | Test class | Tier | Cases |
 |---|---|---|
 | `ChannelInboxTests` | Component (fake platform, scripted model) | message → reply · each platform conversation has its own session · unmentioned group message ignored by default · mention-all mode replies |
+| `ChannelMessageTests`, `ChannelEdgeTests` | Component | messages of one conversation arriving at once all answered, in one session · a message whose conversation is busy put off · a delivery repeated answered once · webhook body limit · secret deleted with its channel |
+| `ChannelRuntimeTests`, `ChannelDeliveryTests` | Component, Unit (fake time) | waits between connection attempts and between send attempts · a connection that is well kept · leases given back · where a long answer is cut |
+| `ChannelContractTests`, `ChannelModelTests` | Component, Unit | routes as in the API description · changes audited · the model as its last migration |
 | `ChannelDispatcherTests` | Unit | long answer split at platform limit in order · formatting downgraded per descriptor · rate limit respected · retry on transient error |
 | `ChannelRuntimeServiceTests` | Component (fake time) | enabling starts a connection · disabling stops it · dropped connection reconnects with backoff · status reflects last error · two hosts do not both connect (lease) |
 | `ChannelWebhookEndpointTests` | Component | unsigned request rejected · valid request accepted quickly and processed asynchronously |

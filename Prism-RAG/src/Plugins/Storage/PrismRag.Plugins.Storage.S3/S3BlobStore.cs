@@ -25,10 +25,6 @@ internal sealed class S3BlobStore : IBlobStore, IDisposable
     /// <summary>The metadata key the SHA-256 of the content is kept under.</summary>
     internal const string HashMetadata = "prismrag-sha256";
 
-    // The largest object a single copy request copies; a larger one is copied in parts.
-    private const long SingleCopyLimit = 5L * 1024 * 1024 * 1024;
-    private const long CopyPartSize = 512L * 1024 * 1024;
-
     private readonly IAmazonS3 _client;
     private readonly bool _ownsClient;
     private readonly string _bucket;
@@ -64,6 +60,12 @@ internal sealed class S3BlobStore : IBlobStore, IDisposable
 
     /// <summary>The bucket.</summary>
     public string Bucket => _bucket;
+
+    /// <summary>The largest object a single copy request copies, 5 GiB on S3; a larger one is copied in parts.</summary>
+    internal long SingleCopyLimit { get; init; } = 5L * 1024 * 1024 * 1024;
+
+    /// <summary>The size of each part of a copy in parts.</summary>
+    internal long CopyPartSize { get; init; } = 512L * 1024 * 1024;
 
     /// <inheritdoc />
     public async Task<BlobInfo> PutAsync(BlobKey key, Stream content, BlobPutOptions? options, CancellationToken cancellationToken)
@@ -390,6 +392,14 @@ internal sealed class S3BlobStore : IBlobStore, IDisposable
     private async Task CopyInPartsAsync(BlobKey source, BlobKey destination, BlobInfo info, CancellationToken cancellationToken)
     {
         var start = new InitiateMultipartUploadRequest { BucketName = _bucket, Key = ObjectKey(destination), ContentType = info.ContentType };
+
+        // A single copy request keeps the metadata by itself; an upload in parts has only what it is started with.
+        var described = await CallAsync(() => _client.GetObjectMetadataAsync(new GetObjectMetadataRequest { BucketName = _bucket, Key = ObjectKey(source) }, cancellationToken), source).ConfigureAwait(false);
+        foreach (var name in described.Metadata.Keys)
+        {
+            start.Metadata[name] = described.Metadata[name];
+        }
+
         var upload = await CallAsync(() => _client.InitiateMultipartUploadAsync(start, cancellationToken), destination).ConfigureAwait(false);
         try
         {
