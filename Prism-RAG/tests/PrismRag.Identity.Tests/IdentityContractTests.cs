@@ -1,0 +1,35 @@
+using Microsoft.EntityFrameworkCore;
+using PrismRag.Infrastructure.Migrations.Postgres;
+using PrismRag.Testing.ApiHost;
+using PrismRag.Testing.Infrastructure;
+
+namespace PrismRag.Identity.Tests;
+
+/// <summary>The module's database model against its migrations: every table, column, length and index.</summary>
+[Trait("Category", "Unit")]
+public sealed class IdentityModelTests
+{
+    [Fact]
+    public async Task The_model__matches_its_last_migration()
+    {
+        await using var context = ModuleContexts.Identity("Host=localhost;Database=never_opened");
+
+        context.Database.HasPendingModelChanges().Should().BeFalse("a change of the model needs a migration");
+    }
+}
+
+/// <summary>The module's routes, their names and their groups, against the committed API description.</summary>
+[Trait("Category", "Component")]
+public sealed class IdentityContractTests(PostgresFixture server) : IClassFixture<PostgresFixture>
+{
+    [Fact]
+    public async Task The_routes__are_in_the_api_description()
+    {
+        await using var host = await ApiTestHost.StartAsync(server, cancellationToken: TestContext.Current.CancellationToken);
+
+        var routes = ModuleRoutes.Mapped(host, typeof(IdentityModule).Assembly);
+
+        routes.Should().HaveCount(79, "a route that goes, or comes, is a change of the API");
+        ModuleRoutes.Described().Should().Contain(routes);
+    }
+}

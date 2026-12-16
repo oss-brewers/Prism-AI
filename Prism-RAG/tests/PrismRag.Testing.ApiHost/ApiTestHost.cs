@@ -75,6 +75,9 @@ public sealed class ApiTestHost : IAsyncDisposable
     /// <summary>A password the host accepts.</summary>
     public const string Password = "a long enough passphrase";
 
+    private static readonly SemaphoreSlim _firstMigration = new(1, 1);
+    private static volatile bool _modelsMade;
+
     private string? _contentRoot;
 
     private ApiTestHost(WebApplication app, string database, Uri address)
@@ -106,7 +109,7 @@ public sealed class ApiTestHost : IAsyncDisposable
         if (database is null)
         {
             database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
+            await MigrateInTurnAsync(database, cancellationToken).ConfigureAwait(false);
         }
 
         if (options.PostgresSearch && options.Database is null)
@@ -287,6 +290,32 @@ public sealed class ApiTestHost : IAsyncDisposable
                 }
             }
         }
+    }
+
+    // The first host of a process migrates alone: EF Core makes each context's design-time model on its first use and
+    // shares it, and hosts that migrated side by side met one that another was still making (D-R1-96). Once every model is
+    // there, hosts migrate side by side.
+    private static async Task MigrateInTurnAsync(string database, CancellationToken cancellationToken)
+    {
+        if (!_modelsMade)
+        {
+            await _firstMigration.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (!_modelsMade)
+                {
+                    await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
+                    _modelsMade = true;
+                    return;
+                }
+            }
+            finally
+            {
+                _firstMigration.Release();
+            }
+        }
+
+        await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task MigrateAsync(string database, CancellationToken cancellationToken)

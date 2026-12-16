@@ -19,7 +19,32 @@ public static partial class ModuleRoutes
     public static IReadOnlyList<string> Mapped(ApiTestHost host, string tag) =>
         [.. Of(host, tag).SelectMany(endpoint => Methods(endpoint).Select(method => $"{method} {Template(endpoint)} {Name(endpoint)}")).Order(StringComparer.Ordinal)];
 
-    /// <summary>The module's routes as <c>openapi/v1.json</c> describes them, in the form of <see cref="Mapped"/>.</summary>
+    /// <summary>
+    /// The routes whose handlers are in a module's assembly, in the form of <see cref="Mapped(ApiTestHost, string)"/> with
+    /// their tag after it; those the description leaves out are left out here too. For a module that shares its tags.
+    /// </summary>
+    /// <param name="host">The running host.</param>
+    /// <param name="module">The module's assembly.</param>
+    public static IReadOnlyList<string> Mapped(ApiTestHost host, System.Reflection.Assembly module)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return [.. host.App.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<System.Reflection.MethodInfo>()?.DeclaringType?.Assembly == module
+                && endpoint.Metadata.GetMetadata<IExcludeFromDescriptionMetadata>()?.ExcludeFromDescription is not true)
+            .SelectMany(endpoint => Methods(endpoint).Select(method => $"{method} {Template(endpoint)} {Name(endpoint)} [{string.Join(", ", endpoint.Metadata.GetOrderedMetadata<ITagsMetadata>().SelectMany(tags => tags.Tags).Distinct(StringComparer.Ordinal))}]"))
+            .Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>Every route <c>openapi/v1.json</c> describes, in the form of <see cref="Mapped(ApiTestHost, System.Reflection.Assembly)"/>.</summary>
+    public static IReadOnlyList<string> Described()
+    {
+        using var description = JsonDocument.Parse(File.ReadAllText(Path.Combine(SolutionRoot(), "openapi", "v1.json")));
+        return [.. description.RootElement.GetProperty("paths").EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject().Where(operation => operation.Value.ValueKind == JsonValueKind.Object && operation.Value.TryGetProperty("operationId", out _))
+                .Select(operation => $"{operation.Name.ToUpperInvariant()} {path.Name} {operation.Value.GetProperty("operationId").GetString()} [{string.Join(", ", operation.Value.TryGetProperty("tags", out var tags) ? tags.EnumerateArray().Select(tag => tag.GetString()) : [])}]"))];
+    }
+
+    /// <summary>The module's routes as <c>openapi/v1.json</c> describes them, in the form of <see cref="Mapped(ApiTestHost, string)"/>.</summary>
     /// <param name="tag">The module's tag.</param>
     public static IReadOnlyList<string> Described(string tag)
     {

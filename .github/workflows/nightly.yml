@@ -148,17 +148,28 @@ jobs:
           - { project: PrismRag.SharedKernel, part: 1-of-1 }
           - { project: PrismRag.AI, part: 1-of-2 }
           - { project: PrismRag.AI, part: 2-of-2 }
-          - { project: PrismRag.Identity, part: 1-of-4 }
-          - { project: PrismRag.Identity, part: 2-of-4 }
-          - { project: PrismRag.Identity, part: 3-of-4 }
-          - { project: PrismRag.Identity, part: 4-of-4 }
-          - { project: PrismRag.Models, part: 1-of-3 }
-          - { project: PrismRag.Models, part: 2-of-3 }
-          - { project: PrismRag.Models, part: 3-of-3 }
-          - { project: PrismRag.Knowledge, part: 1-of-4 }
-          - { project: PrismRag.Knowledge, part: 2-of-4 }
-          - { project: PrismRag.Knowledge, part: 3-of-4 }
-          - { project: PrismRag.Knowledge, part: 4-of-4 }
+          - { project: PrismRag.Identity, part: 1-of-8 }
+          - { project: PrismRag.Identity, part: 2-of-8 }
+          - { project: PrismRag.Identity, part: 3-of-8 }
+          - { project: PrismRag.Identity, part: 4-of-8 }
+          - { project: PrismRag.Identity, part: 5-of-8 }
+          - { project: PrismRag.Identity, part: 6-of-8 }
+          - { project: PrismRag.Identity, part: 7-of-8 }
+          - { project: PrismRag.Identity, part: 8-of-8 }
+          - { project: PrismRag.Models, part: 1-of-4 }
+          - { project: PrismRag.Models, part: 2-of-4 }
+          - { project: PrismRag.Models, part: 3-of-4 }
+          - { project: PrismRag.Models, part: 4-of-4 }
+          - { project: PrismRag.Knowledge, part: 1-of-10 }
+          - { project: PrismRag.Knowledge, part: 2-of-10 }
+          - { project: PrismRag.Knowledge, part: 3-of-10 }
+          - { project: PrismRag.Knowledge, part: 4-of-10 }
+          - { project: PrismRag.Knowledge, part: 5-of-10 }
+          - { project: PrismRag.Knowledge, part: 6-of-10 }
+          - { project: PrismRag.Knowledge, part: 7-of-10 }
+          - { project: PrismRag.Knowledge, part: 8-of-10 }
+          - { project: PrismRag.Knowledge, part: 9-of-10 }
+          - { project: PrismRag.Knowledge, part: 10-of-10 }
           - { project: PrismRag.Ingestion, part: 1-of-4 }
           - { project: PrismRag.Ingestion, part: 2-of-4 }
           - { project: PrismRag.Ingestion, part: 3-of-4 }
