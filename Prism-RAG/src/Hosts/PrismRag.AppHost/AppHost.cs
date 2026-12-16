@@ -32,7 +32,7 @@ var blobs = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", 
 // enabled, as the source a migration copies from, with its connection string under its own settings. The plugins the
 // model adds are enabled from index 100, past the hosts' own lists in their development settings.
 var qdrant = string.Equals(builder.Configuration["PrismRag:AppHost:Search"], "qdrant", StringComparison.OrdinalIgnoreCase)
-    ? builder.AddContainer("qdrant", "qdrant/qdrant", "v1.20.0")
+    ? builder.AddContainer("qdrant", "qdrant/qdrant", "v1.20.4")
         .WithEndpoint(targetPort: 6334, name: "grpc", scheme: "http")
         .WithHttpEndpoint(targetPort: 6333, name: "http")
         .WithHttpHealthCheck("/readyz", endpointName: "http")

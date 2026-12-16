@@ -107,6 +107,7 @@ jobs:
           df -h
           sudo du -xsh "$GITHUB_WORKSPACE"/Prism-RAG/* "$GITHUB_WORKSPACE"/.nuget /tmp /var/lib/docker 2>/dev/null | sort -h | tail -25 || true
           docker system df || true
+          sudo dmesg --ctime | grep -iE 'out of memory|oom-kill|killed process' || echo 'no process ended for want of memory'
 
       # The coverage reports that hold the migrator, when the run fails (D-R1-64): on this runner the migrator's integration
       # tests pass but their coverage did not reach the merged report (2026-12-13). The reports are too large to keep them all.

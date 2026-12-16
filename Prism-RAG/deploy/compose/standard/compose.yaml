@@ -265,7 +265,7 @@ services:
   # ---- optional services ----------------------------------------------------------------------------------------
   qdrant:
     profiles: [qdrant]
-    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.4}
     restart: unless-stopped
     volumes:
       - qdrant:/qdrant/storage

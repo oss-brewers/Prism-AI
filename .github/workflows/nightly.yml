@@ -119,6 +119,7 @@ jobs:
         run: |
           df -h /
           docker system df || true
+          sudo dmesg --ctime | grep -iE 'out of memory|oom-kill|killed process' || echo 'no process ended for want of memory'
 
       - name: Upload reports
         if: always()
@@ -206,8 +207,20 @@ jobs:
           dotnet restore PrismRag.slnx -p:LockedRestore=true
           dotnet tool restore
 
+      # The memory every two minutes, in the log itself: a machine that runs out of it is shut down with the files that
+      # would say so (D-R1-94).
       - name: mutation
-        run: ./build.ps1 mutation -Project ${{ matrix.project }} -Part ${{ matrix.part }} -Configuration Release
+        shell: bash
+        run: |
+          while sleep 120; do echo "memory: $(free -m | awk 'NR == 2 { print $3 " of " $2 " MB" }'), most: $(ps -eo rss,comm --sort=-rss | awk 'NR > 1 && NR < 6 { printf "%s %d MB  ", $2, $1 / 1024 }')"; done &
+          sampler=$!
+          trap 'kill "$sampler"' EXIT
+          pwsh -NoProfile -File ./build.ps1 mutation -Project ${{ matrix.project }} -Part ${{ matrix.part }} -Configuration Release
+
+      - name: Processes the system ended for want of memory
+        if: failure()
+        shell: bash
+        run: sudo dmesg --ctime | grep -iE 'out of memory|oom-kill|killed process' || echo none
 
       - name: Upload the report
         if: always()

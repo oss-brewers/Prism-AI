@@ -11,7 +11,7 @@ namespace PrismRag.Testing.Infrastructure;
 public class QdrantFixture : IAsyncLifetime
 {
     /// <summary>The image the fixture runs.</summary>
-    public const string DefaultImage = "qdrant/qdrant:v1.20.0";
+    public const string DefaultImage = "qdrant/qdrant:v1.20.4";
 
     private const int GrpcPort = 6334;
     private const int HttpPort = 6333;

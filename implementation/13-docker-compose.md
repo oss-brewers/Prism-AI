@@ -318,7 +318,7 @@ services:
   # ---- optional services ------------------------------------------------------------
   qdrant:
     profiles: [qdrant]
-    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.4}
     restart: unless-stopped
     volumes: [qdrant:/qdrant/storage]
     healthcheck:
@@ -499,7 +499,7 @@ services:
 
   qdrant:
     profiles: [qdrant]
-    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.4}
     ports: ['127.0.0.1:6333:6333', '127.0.0.1:6334:6334']
     healthcheck:
       test: ['CMD-SHELL', "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
