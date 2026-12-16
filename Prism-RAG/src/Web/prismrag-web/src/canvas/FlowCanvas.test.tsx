@@ -91,6 +91,28 @@ describe('FlowCanvas', () => {
     expect(store.getState().nodes.some((node) => node.id === 'answer')).toBe(true);
   });
 
+  it('goes on from the closest node after a deletion, and a key held down deletes one node only', async () => {
+    const store = show();
+    await card('kb');
+    act(() => {
+      store.getState().focus('kb');
+    });
+
+    press('Delete');
+    const next = store.getState().focusedId;
+    expect(next).toBe('sorry');
+    expect(
+      store
+        .getState()
+        .nodes.filter((node) => node.selected)
+        .map((node) => node.id),
+    ).toEqual([next]);
+    expect(screen.getByTestId('canvas-status')).toHaveTextContent('Retrieval');
+    const left = store.getState().nodes.length;
+    press('Delete', { repeat: true });
+    expect(store.getState().nodes).toHaveLength(left);
+  });
+
   it('keeps the rest of the keyboard model: move, duplicate, copy and paste, configure, escape', async () => {
     const store = show();
     await card('kb');

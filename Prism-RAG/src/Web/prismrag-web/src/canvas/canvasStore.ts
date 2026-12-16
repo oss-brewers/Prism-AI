@@ -5,6 +5,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { defaultConfig, exhaustedTypes, isContainer } from './catalogue';
 import { canvasToDocument, cardSize, containerSize, dragHandleClass, type CanvasContent } from './canvasSerializer';
+import { closest } from './keyboard';
 import { checkConnection, type ConnectionRequest, type ConnectionVerdict } from './connection';
 import {
   defaultPort,
@@ -607,10 +608,18 @@ export function createCanvasStore(
         const { nodes, edges, focusedId } = get();
         const selectedNodes = nodes.filter((node) => node.selected).map((node) => node.id);
         const selectedEdges = edges.filter((edge) => edge.selected).map((edge) => edge.id);
-        if (selectedNodes.length > 0) {
-          get().removeNodes(selectedNodes);
-        } else if (focusedId !== null) {
-          get().removeNodes([focusedId]);
+        if (selectedNodes.length > 0 || focusedId !== null) {
+          get().removeNodes(selectedNodes.length > 0 ? selectedNodes : undefined);
+
+          // The keyboard goes on from the node closest to the one that had the focus, and the view follows it: it would
+          // otherwise stay on an empty place (D-R1-92). What was announced stays the removal.
+          if (focusedId !== null && get().focusedId === null) {
+            const next = closest(nodes, focusedId, get().nodes)?.id ?? null;
+            set((state) => ({
+              focusedId: next,
+              nodes: selectOnly(state.nodes, new Set(next === null ? [] : [next])),
+            }));
+          }
         } else if (selectedEdges.length > 0) {
           get().removeEdges(selectedEdges);
         }

@@ -11,7 +11,7 @@ import {
   type OnConnectEnd,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCanvas, useCanvasStoreApi } from './canvasStore';
@@ -22,6 +22,9 @@ import { ContainerCard, StepCard } from './NodeCard';
 import { NodePalette, type PaletteTarget } from './NodePalette';
 
 // Declared once, outside the component: a new object on every render would make the library rebuild every node.
+/** How long the view takes to move to the node in focus, in milliseconds. */
+const moveDuration = 150;
+
 const nodeTypes: NodeTypes = { step: StepCard, container: ContainerCard };
 
 const useStyles = makeStyles({
@@ -176,7 +179,9 @@ export function FlowCanvas({ label, onReady }: FlowCanvasProps) {
     [flow],
   );
 
-  // The focused node is kept in view as the keyboard moves the focus.
+  // The focused node is kept in view as the keyboard moves the focus. While the view is still moving to the last one, where
+  // it is now says nothing about where it will be, so it is sent to the new one.
+  const movingUntil = useRef(0);
   useEffect(() => {
     if (focusedId === null) {
       return;
@@ -193,9 +198,14 @@ export function FlowCanvas({ label, onReady }: FlowCanvasProps) {
       const top = y * view.zoom + view.y;
       if (
         pane &&
-        (left < 0 || top < 0 || left + width * view.zoom > pane.width || top + height * view.zoom > pane.height)
+        (performance.now() < movingUntil.current ||
+          left < 0 ||
+          top < 0 ||
+          left + width * view.zoom > pane.width ||
+          top + height * view.zoom > pane.height)
       ) {
-        void flow.setCenter(x + width / 2, y + height / 2, { zoom: view.zoom, duration: 150 });
+        movingUntil.current = performance.now() + moveDuration;
+        void flow.setCenter(x + width / 2, y + height / 2, { zoom: view.zoom, duration: moveDuration });
       }
     }
   }, [flow, focusedId]);

@@ -118,7 +118,9 @@ const useStyles = makeStyles({
   progress: { margin: 0, paddingLeft: tokens.spacingHorizontalL, color: tokens.colorNeutralForeground2 },
   composer: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   composerRow: { display: 'flex', columnGap: tokens.spacingHorizontalS, alignItems: 'end' },
-  grow: { flexGrow: 1 },
+  // A text box is as wide as its twenty columns, in the system's font, unless it is told to shrink (D-R1-76).
+  grow: { flexGrow: 1, minWidth: 0 },
+  question: { width: '100%', minWidth: 0, '& textarea': { width: '100%', minWidth: 0 } },
   // A choice is as wide as its longest option unless it is told to shrink, and a translation's may be wider than a phone.
   choices: { flexWrap: 'wrap', rowGap: tokens.spacingVerticalS },
   choice: { minWidth: 0, maxWidth: '100%' },
@@ -557,6 +559,7 @@ function Thread({
         <div className={styles.composerRow}>
           <Field label={t('chat.question')} className={styles.grow}>
             <Textarea
+              className={styles.question}
               value={draft}
               resize="vertical"
               onChange={(_, data) => {

@@ -62,6 +62,29 @@ export function nearest(
   return best;
 }
 
+/** The remaining node closest to one that was removed, in any direction. */
+export function closest(
+  before: readonly StepNode[],
+  removedId: string,
+  remaining: readonly StepNode[],
+): StepNode | undefined {
+  const byId = new Map(before.map((node) => [node.id, node]));
+  const removed = byId.get(removedId);
+  if (!removed) {
+    return undefined;
+  }
+
+  const origin = centre(removed, byId);
+  const distance = (node: StepNode) => {
+    const { x, y } = centre(node, byId);
+    return Math.hypot(x - origin.x, y - origin.y);
+  };
+  return remaining.reduce<StepNode | undefined>(
+    (best, node) => (best === undefined || distance(node) < distance(best) ? node : best),
+    undefined,
+  );
+}
+
 const arrows: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -148,7 +171,11 @@ export function handleCanvasKey(store: CanvasStore, event: KeyboardEvent): boole
   }
 
   if (event.key === 'Delete' || event.key === 'Backspace') {
-    state.deleteSelection();
+    // The focus moves on to the next node, which a key held down must not delete as well.
+    if (!event.repeat) {
+      state.deleteSelection();
+    }
+
     return handled();
   }
 

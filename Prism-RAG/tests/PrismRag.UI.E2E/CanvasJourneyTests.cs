@@ -435,8 +435,42 @@ public sealed class CanvasAccessibilityTests(CanvasFixture fixture) : IClassFixt
         await Canvas.Surface(page).FocusAsync();
         await page.Keyboard.PressAsync("ArrowLeft");
         await page.Keyboard.PressAsync("Delete");
+
+        // Only what is in view is in the page, so the whole canvas is brought into view before its nodes are counted.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Fit the canvas to the window" }).ClickAsync();
         await Assertions.Expect(Canvas.Nodes(page)).ToHaveCountAsync(2);
         await Assertions.Expect(Canvas.Edges(page)).ToHaveCountAsync(1);
         await Canvas.SavedAsync(page);
+    }
+
+    [Fact]
+    public async Task After_a_deletion__the_view_goes_to_the_next_node__and_not_to_an_empty_place()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var agent = await fixture.CreateAgentAsync("Zoomed agent", cancellation);
+        var (context, page) = await fixture.SignInAsync();
+        await using var _ = context;
+        await Canvas.OpenAsync(page, agent);
+        await Canvas.Surface(page).FocusAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        var message = page.GetByRole(AriaRole.Region, new() { Name = "Add a node" }).GetByRole(AriaRole.Button, new() { Name = "Message", Exact = true });
+        await message.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.Keyboard.PressAsync("Enter");
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(page.GetByTestId("canvas-status")).ToContainTextAsync("Message");
+
+        // So close that a node fills the view and its neighbours are out of it.
+        for (var step = 0; step < 8; step++)
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Zoom in" }).ClickAsync(new() { Force = true });
+        }
+
+        // The view is on its way to the node when it is deleted (D-R1-92).
+        await Canvas.Surface(page).FocusAsync();
+        await page.Keyboard.PressAsync("ArrowLeft");
+        await page.Keyboard.PressAsync("Delete");
+
+        await Assertions.Expect(page.Locator(".react-flow__node.selected")).ToBeInViewportAsync(new() { Ratio = 0.5f, Timeout = 10_000 });
     }
 }
