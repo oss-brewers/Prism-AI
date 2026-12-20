@@ -25,6 +25,10 @@ $core = @($thresholds['groups']['core']['assemblies'])
 $root = Join-Path $Context.ArtifactsRoot 'mutation'
 $part = if ($Context.Part) { ConvertTo-MutationPart $Context.Part } else { $null }
 
+# The tests of a project are those of the test project beside it. The canvas's building blocks of PrismRag.AI (the body of
+# a container, an agent's run, citations) are tested where the nodes built on them are, so those tests count as well.
+$alsoTestedBy = @{ 'PrismRag.AI' = @('PrismRag.Plugins.Nodes.Tests') }
+
 $selected = @(@($Context.Projects) + @($Context.Project) | Where-Object { $_ })
 $names = if ($selected.Count -gt 0) { $selected } else { $core }
 
@@ -73,7 +77,7 @@ if ($Context.Check) {
 $targets = foreach ($name in $names) {
     $source = Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src') -Recurse -Filter "$name.csproj" | Select-Object -First 1
     $tests = Join-Path $Context.SolutionRoot "tests/$name.Tests/$name.Tests.csproj"
-    if ($source -and (Test-Path -LiteralPath $tests)) { [pscustomobject]@{ Name = $name; Source = $source.FullName; Tests = $tests } }
+    if ($source -and (Test-Path -LiteralPath $tests)) { [pscustomobject]@{ Name = $name; Source = $source.FullName; Tests = @($tests) + @($alsoTestedBy[$name] | Where-Object { $_ } | ForEach-Object { Resolve-TestProject $Context $_ }) } }
 }
 $targets = @($targets)
 
@@ -104,8 +108,8 @@ foreach ($target in $targets) {
 
     $arguments = @(
         '--config-file', (Join-Path $Context.SolutionRoot 'build/stryker-config.json'),
-        '--project', (Split-Path -Leaf $target.Source),
-        '--test-project', $target.Tests,
+        '--project', (Split-Path -Leaf $target.Source)
+        @($target.Tests | ForEach-Object { '--test-project', $_ })
         # The test projects run on Microsoft.Testing.Platform and have no VSTest host.
         '--test-runner', 'mtp',
         # The gate is applied below, to all the parts of a project at once.
@@ -129,7 +133,7 @@ foreach ($target in $targets) {
         foreach ($file in (Select-MutationPart -Files $files -Number $part.Number -Of $part.Of)) { $arguments += @('--mutate', $file) }
     }
 
-    Push-Location -LiteralPath (Split-Path -Parent $target.Tests)
+    Push-Location -LiteralPath (Split-Path -Parent $target.Tests[0])
     try { Invoke-Tool dotnet tool run dotnet-stryker -- @arguments }
     finally { Pop-Location }
 }

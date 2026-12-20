@@ -202,6 +202,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A job of the run on f8296d6 ended with no space left; what fills the disk is not known yet (D-R1-94).
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia*             /opt/hostedtoolcache/Python /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/Java_*             /usr/lib/jvm /usr/share/miniconda /usr/local/share/chromium /opt/microsoft/msedge /opt/az /usr/share/az_* || true
+          docker system prune --all --force || true
+          df -h
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.400'
@@ -218,12 +227,12 @@ jobs:
           dotnet restore PrismRag.slnx -p:LockedRestore=true
           dotnet tool restore
 
-      # The memory every two minutes, in the log itself: a machine that runs out of it is shut down with the files that
-      # would say so (D-R1-94).
+      # The disk and the memory every two minutes, in the log itself: a machine that runs out of either is shut down with
+      # the files that would say so (D-R1-94).
       - name: mutation
         shell: bash
         run: |
-          while sleep 120; do echo "memory: $(free -m | awk 'NR == 2 { print $3 " of " $2 " MB" }'), most: $(ps -eo rss,comm --sort=-rss | awk 'NR > 1 && NR < 6 { printf "%s %d MB  ", $2, $1 / 1024 }')"; done &
+          while sleep 120; do echo "disk: $(df -BG --output=used,avail / | awk 'NR == 2 { print $1 " used, " $2 " left" }'), docker: $(docker system df --format '{{.Type}} {{.Size}}' | tr '\n' ' ') memory: $(free -m | awk 'NR == 2 { print $3 " of " $2 " MB" }'), most: $(ps -eo rss,comm --sort=-rss | awk 'NR > 1 && NR < 6 { printf "%s %d MB  ", $2, $1 / 1024 }')"; done &
           sampler=$!
           trap 'kill "$sampler"' EXIT
           pwsh -NoProfile -File ./build.ps1 mutation -Project ${{ matrix.project }} -Part ${{ matrix.part }} -Configuration Release

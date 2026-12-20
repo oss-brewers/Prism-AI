@@ -178,3 +178,29 @@ Describe 'Invoke-SolutionTests' {
         Get-Content -Raw (Join-Path $PSScriptRoot '../../build/targets/_common.ps1') | Should -Not -Match 'Invoke-Tool dotnet test --solution'
     }
 }
+
+Describe 'Invoke-ToolPatiently' {
+    It 'tries a command again until it succeeds' {
+        $script:calls = 0
+        Mock Invoke-Tool { $script:calls++; if ($script:calls -lt 3) { throw 'the network was away' } }
+
+        Invoke-ToolPatiently -Command @('docker', 'build', '.') -PauseSeconds 0
+
+        Should -Invoke Invoke-Tool -Times 3 -Exactly
+    }
+
+    It 'gives up after the last attempt, with its failure' {
+        Mock Invoke-Tool { throw 'the network was away' }
+
+        { Invoke-ToolPatiently -Command @('docker', 'build', '.') -Attempts 2 -PauseSeconds 0 } | Should -Throw 'the network was away'
+        Should -Invoke Invoke-Tool -Times 2 -Exactly
+    }
+
+    It 'passes the command on as it was given' {
+        Mock Invoke-Tool { $script:given = $args }
+
+        Invoke-ToolPatiently -Command (@('docker', 'build') + @('--tag', 'a:1', '--tag', 'b:2') + 'folder') -PauseSeconds 0
+
+        $script:given | Should -Be @('docker', 'build', '--tag', 'a:1', '--tag', 'b:2', 'folder')
+    }
+}

@@ -121,7 +121,8 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             }
 
             using var publish = Process.Start(start)!;
-            var output = await publish.StandardOutput.ReadToEndAsync();
+            var error = publish.StandardError.ReadToEndAsync();
+            var output = await publish.StandardOutput.ReadToEndAsync() + await error;
             await publish.WaitForExitAsync();
             publish.ExitCode.Should().Be(0, output);
         }

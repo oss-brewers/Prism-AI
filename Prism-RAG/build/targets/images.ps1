@@ -77,7 +77,7 @@ foreach ($platform in $platforms) {
             Copy-Item -LiteralPath (Join-Path $Context.SolutionRoot 'deploy/images/sandbox-executor/Dockerfile') -Destination $build
             $docker = if ($platform -eq 'linux-arm64') { 'linux/arm64' } else { 'linux/amd64' }
             $tagArguments = @($tags | ForEach-Object { '--tag'; "prismrag/${name}:$_" })
-            Invoke-Tool docker build --platform $docker @tagArguments $build
+            Invoke-ToolPatiently -Command (@('docker', 'build', '--platform', $docker) + $tagArguments + $build)
         }
         else {
             $arguments = @(

@@ -124,7 +124,10 @@ public sealed class ExecutorSandboxFixture : CodeSandboxFixture
         }
 
         using var build = Process.Start(new ProcessStartInfo("pwsh", ["-NoProfile", "-File", "build.ps1", "images", "-Project", "sandbox-executor"]) { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true })!;
-        var output = await build.StandardOutput.ReadToEndAsync();
+
+        // Both streams: Docker says why a build failed on the second (D-R1-97).
+        var error = build.StandardError.ReadToEndAsync();
+        var output = await build.StandardOutput.ReadToEndAsync() + await error;
         await build.WaitForExitAsync();
         if (build.ExitCode != 0)
         {

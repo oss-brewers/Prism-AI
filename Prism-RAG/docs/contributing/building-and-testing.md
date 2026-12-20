@@ -140,7 +140,7 @@ npx vitest run src/app/HomePage.test.tsx
 ./build.ps1 mutation -Project PrismRag.SharedKernel
 ```
 
-Stryker.NET changes the code in small ways and checks that a test notices. A test run that takes a minute longer than it did without the mutant is stopped and counts as a kill, so look at the number of timeouts beside the score: many of them mean slow tests, not good ones. A project fails below 70 % of mutants killed; reports go to `artifacts/mutation/<project>`. Without `-Project` it runs every core project that has a test project.
+Stryker.NET changes the code in small ways and checks that a test notices. A test run that takes a minute longer than it did without the mutant is stopped and counts as a kill, so look at the number of timeouts beside the score: many of them mean slow tests, not good ones. The tests that count are those of the test project beside the source project, and for `PrismRag.AI` also `PrismRag.Plugins.Nodes.Tests`. A project fails below 70 % of mutants killed; reports go to `artifacts/mutation/<project>`. Without `-Project` it runs every core project that has a test project.
 
 A large project takes many hours. `-Part 2-of-4` tests the second of four parts and judges nothing; once every part has run, `./build.ps1 mutation -Project <project> -Check` adds the reports up and applies the gate. The gate leaves out the mutants that only change the argument of `ConfigureAwait`, which change nothing in a host without a synchronisation context, so its score is higher than the one in Stryker's report. A score is refused when more than a quarter of those mutants count as caught: the tests then failed for a reason of their own, which the logs under `logs/test-servers` of the report show.
 

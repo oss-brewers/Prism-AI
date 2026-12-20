@@ -232,7 +232,8 @@ public class ComposeFixture : IAsyncLifetime
             }
 
             using var publish = Process.Start(start) ?? throw new InvalidOperationException("dotnet did not start.");
-            var output = await publish.StandardOutput.ReadToEndAsync();
+            var error = publish.StandardError.ReadToEndAsync();
+            var output = await publish.StandardOutput.ReadToEndAsync() + await error;
             await publish.WaitForExitAsync();
             if (publish.ExitCode != 0)
             {

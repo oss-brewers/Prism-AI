@@ -15,6 +15,9 @@ public sealed class TemplateRendererTests
         ["conv"] = J.Of(new { tier = "gold", note = (string?)null }),
     };
 
+    // What a filter does has nothing to do with the two seconds a template has, which a busy machine can use up.
+    private static readonly TemplateLimits _patient = new(Timeout: TimeSpan.FromMinutes(1));
+
     private static ValueTask<string> RenderAsync(string template, TemplateLimits? limits = null) => new TemplateRenderer(limits).RenderAsync(template, _model, Cancellation);
 
     [Fact]
@@ -44,6 +47,98 @@ public sealed class TemplateRendererTests
     public async Task Allowed_filters__apply(string template, string expected)
     {
         (await RenderAsync(template)).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("append: '!'", "a b", "a b!")]
+    [InlineData("prepend: '!'", "a b", "!a b")]
+    [InlineData("capitalize", "a b", "A b")]
+    [InlineData("downcase", "A B", "a b")]
+    [InlineData("upcase", "a b", "A B")]
+    [InlineData("strip", " a ", "a")]
+    [InlineData("lstrip", " a ", "a ")]
+    [InlineData("rstrip", " a ", " a")]
+    [InlineData("replace: 'a', 'o'", "a ba", "o bo")]
+    [InlineData("replace_first: 'a', 'o'", "a ba", "o ba")]
+    [InlineData("replace_last: 'a', 'o'", "a ba", "a bo")]
+    [InlineData("remove: 'a'", "a ba", " b")]
+    [InlineData("remove_first: 'a'", "a ba", " ba")]
+    [InlineData("remove_last: 'a'", "a ba", "a b")]
+    [InlineData("strip_html", "<i>a</i> b", "a b")]
+    [InlineData("escape", "<a> & b", "&lt;a&gt; &amp; b")]
+    [InlineData("escape_once", "&lt;a&gt; & b", "&lt;a&gt; &amp; b")]
+    [InlineData("url_encode", "a b&c", "a+b%26c")]
+    [InlineData("url_decode", "a+b%26c", "a b&c")]
+    [InlineData("truncate: 5", "abcdefgh", "ab...")]
+    [InlineData("truncatewords: 2", "a b c d", "a b...")]
+    [InlineData("slice: 1, 2", "abcd", "bc")]
+    [InlineData("size", "abcd", "4")]
+    [InlineData("split: ' ' | first", "a b c", "a")]
+    [InlineData("split: ' ' | last", "a b c", "c")]
+    [InlineData("split: ' ' | join: '-'", "a b c", "a-b-c")]
+    [InlineData("split: ' ' | reverse | join: '-'", "a b c", "c-b-a")]
+    [InlineData("split: ' ' | sort | join: '-'", "b c a", "a-b-c")]
+    [InlineData("split: ' ' | sort_natural | join: '-'", "b C a", "a-b-C")]
+    [InlineData("split: ' ' | uniq | join: '-'", "a b a", "a-b")]
+    [InlineData("split: ' ' | concat: kb.empty | size", "a b", "2")]
+    [InlineData("plus: 2", "5", "7")]
+    [InlineData("minus: 2", "5", "3")]
+    [InlineData("times: 2", "5", "10")]
+    [InlineData("divided_by: 2", "5", "2")]
+    [InlineData("modulo: 3", "5", "2")]
+    [InlineData("round", "5.5", "6")]
+    [InlineData("ceil", "5.1", "6")]
+    [InlineData("floor", "5.9", "5")]
+    [InlineData("abs", "-5", "5")]
+    [InlineData("at_least: 7", "5", "7")]
+    [InlineData("at_most: 3", "5", "3")]
+    [InlineData("date: '%Y'", "2026-12-16", "2026")]
+    [InlineData("base64_encode", "a?>", "YT8+")]
+    [InlineData("base64_decode", "YT8+", "a?>")]
+    [InlineData("base64_url_safe_encode", "a?>", "YT8-")]
+    [InlineData("base64_url_safe_decode", "YT8-", "a?>")]
+    public async Task Each_filter_of_the_allow_list__does_what_its_name_says(string filter, string value, string expected)
+    {
+        var model = new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["x"] = J.Of(new { v = value }), ["kb"] = _model["kb"] };
+
+        var rendered = await new TemplateRenderer(_patient).RenderAsync($"{{{{ x.v | {filter} }}}}", model, Cancellation);
+
+        rendered.Should().Be(expected);
+        TemplateRenderer.Check($"{{{{ x.v | {filter} }}}}").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Filters_of_lists_and_lines__do_what_their_names_say()
+    {
+        var model = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        {
+            ["x"] = J.Of(new { lines = "a\nb", rows = new object?[] { new { n = 1, ok = true }, new { n = 2, ok = false }, null } }),
+        };
+        async Task<string> Render(string template) => await new TemplateRenderer(_patient).RenderAsync(template, model, Cancellation);
+
+        (await Render("{{ x.lines | strip_newlines }}")).Should().Be("ab");
+        (await Render("{{ x.lines | newline_to_br }}")).Should().Contain("<br").And.Contain("a").And.Contain("b");
+        (await Render("{{ x.rows | compact | size }} of {{ x.rows | size }}")).Should().Be("2 of 3");
+        (await Render("{{ x.rows | compact | where: 'ok', true | map: 'n' | join: ',' }}")).Should().Be("1");
+        (await Render("{{ x.rows | compact | sum: 'n' }}")).Should().Be("3");
+        (await Render("{% if x.rows[0].ok %}yes{% endif %}{% if x.rows[1].ok %}no{% endif %}")).Should().Be("yes", "a truth value stays one");
+    }
+
+    [Fact]
+    public async Task A_refusal__says_what_was_refused_and_which_limit()
+    {
+        async Task<string> Refused(string template, TemplateLimits? limits = null) =>
+            (await FluentActions.Awaiting(async () => await RenderAsync(template, limits)).Should().ThrowAsync<TemplateException>()).Which.Message;
+
+        (await Refused("{% include 'x' %}")).Should().Be("The tag 'include' is not allowed in a template.");
+        (await Refused("{% for %}")).Should().StartWith("The template's syntax is wrong: ").And.HaveLength("The template's syntax is wrong: ".Length + TemplateRenderer.Check("{% for %}").Single().Length);
+        (await Refused("{{ sys.query | shell }}")).Should().StartWith("The template uses a filter that is not allowed: ").And.Contain("shell");
+        (await Refused("{% for i in (1..1000) %}xxxxxxxxxx{% endfor %}", new TemplateLimits(MaximumOutputCharacters: 500))).Should().Be("The template rendered more than 500 characters.");
+        (await Refused("{% for i in (1..50000) %}{% endfor %}", new TemplateLimits(MaximumSteps: 1_000))).Should().Be("The template took more than 1000 steps.");
+        (await Refused($"{{% for i in (1..{TemplateRenderer.MaximumCollectionSize + 1}) %}}{{% endfor %}}")).Should().Be($"The template made a list of more than {TemplateRenderer.MaximumCollectionSize} items.");
+        new TemplateException().Message.Should().Be("The template cannot be rendered.");
+        new TemplateLimits().EffectiveTimeout.Should().Be(TemplateLimits.DefaultTimeout);
+        new TemplateLimits(Timeout: TimeSpan.FromSeconds(9)).EffectiveTimeout.Should().Be(TimeSpan.FromSeconds(9));
     }
 
     [Fact]

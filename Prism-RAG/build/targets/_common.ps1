@@ -29,6 +29,24 @@ function Invoke-Tool {
 }
 
 <#
+    Runs a command that depends on the network, such as an image build that downloads its base, and tries it again when it
+    fails: three times in all, with a pause between. The last failure is the target's (D-R1-97).
+#>
+function Invoke-ToolPatiently([Parameter(Mandatory)][object[]]$Command, [int]$Attempts = 3, [int]$PauseSeconds = 20) {
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            Invoke-Tool @Command
+            return
+        }
+        catch {
+            if ($attempt -ge $Attempts) { throw }
+            Write-Host "Attempt $attempt of $Attempts failed: $($_.Exception.Message) Trying again in $PauseSeconds s."
+            Start-Sleep -Seconds $PauseSeconds
+        }
+    }
+}
+
+<#
     Runs another target. A target that is in the plan but has no script yet fails with the work package that delivers it.
 #>
 function Invoke-Target {

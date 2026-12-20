@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
@@ -14,7 +13,7 @@ public sealed class IdentityModelTests
     {
         await using var context = ModuleContexts.Identity("Host=localhost;Database=never_opened");
 
-        context.Database.HasPendingModelChanges().Should().BeFalse("a change of the model needs a migration");
+        ModuleModel.HasPendingChanges(context).Should().BeFalse("a change of the model needs a migration");
     }
 }
 

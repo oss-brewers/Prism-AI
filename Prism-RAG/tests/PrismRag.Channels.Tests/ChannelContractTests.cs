@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -17,7 +16,7 @@ public sealed class ChannelModelTests
     {
         await using var context = ModuleContexts.Channels("Host=localhost;Database=never_opened");
 
-        context.Database.HasPendingModelChanges().Should().BeFalse("a change of the model needs a migration");
+        ModuleModel.HasPendingChanges(context).Should().BeFalse("a change of the model needs a migration");
     }
 }
 
