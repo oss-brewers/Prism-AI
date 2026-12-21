@@ -75,6 +75,10 @@ public static class DeploymentSettings
                     Database = database["Name"] ?? "prismrag",
                     Username = database["OwnerUser"] ?? database["User"],
                     Password = password,
+
+                    // The images carry no Kerberos library: the driver's attempt at GSS encryption would only log an
+                    // error at every start (D-R1-99). A deployment that needs Kerberos gives the whole connection string.
+                    GssEncryptionMode = GssEncryptionMode.Disable,
                 };
                 derived[connection] = builder.ConnectionString;
             }

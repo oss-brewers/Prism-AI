@@ -102,9 +102,10 @@ foreach ($platform in $platforms) {
 
 # The vulnerabilities in each image, from its archive, in one run of the scanner: its database is downloaded once,
 # inside the container (a database in a folder shared from Windows cannot be written). The archives go afterwards.
+# The scanner's own limit of 5 minutes ran out on a loaded machine while it read the api image (D-R1-99).
 Write-Step "Scanning $($built.Count) image(s)"
 try {
-    $scan = @($built | ForEach-Object { "trivy image --quiet --format json --output /work/scan/$_.json --input /work/$_.tar || exit 1" }) -join '; '
+    $scan = @($built | ForEach-Object { "trivy image --quiet --timeout 20m --format json --output /work/scan/$_.json --input /work/$_.tar || exit 1" }) -join '; '
     Invoke-Tool docker run --rm -v "${artifacts}:/work" -e TRIVY_CACHE_DIR=/tmp/trivy --entrypoint sh (Get-PinnedImage trivy $pins) -c $scan
 }
 finally {

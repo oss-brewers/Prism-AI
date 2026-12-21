@@ -41,6 +41,7 @@ public sealed class DeploymentSettingsTests : IDisposable
         connection.Database.Should().Be("prismrag");
         connection.Username.Should().Be("prismrag_owner");
         connection.Password.Should().Be("s3cret pass", "the line break an editor adds is not part of the secret");
+        connection.GssEncryptionMode.Should().Be(GssEncryptionMode.Disable, "the images have no Kerberos library, and trying it logs an error at every start (D-R1-99)");
         derived["PrismRag:Plugins:JobQueue:Options:ConnectionString"].Should().Be(derived["ConnectionStrings:prismrag"]);
         derived["PrismRag:Plugins:SecretStore:Options:ConnectionString"].Should().Be(derived["ConnectionStrings:prismrag"]);
         derived.Should().NotContainKey("PrismRag:Plugins:SearchIndex:Options:ConnectionString", "a plugin's own database wins");

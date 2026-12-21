@@ -567,6 +567,8 @@ All ports bind to loopback, and every service has a health check (WP-9.7), so `u
 
 Secrets are never environment variables: they are files under `deploy/compose/secrets/` mounted as Compose secrets and read through the `…File` settings.
 
+The database given as parts (`PrismRag__Database__Host`, `Name`, `OwnerUser`, `PasswordFile`) becomes a connection string with GSS encryption off: the images carry no Kerberos library, and the driver's attempt at it logged an error at every start (D-R1-99). A deployment that needs Kerberos gives `ConnectionStrings__prismrag` whole, from an image that has the library.
+
 ## 7. Operations
 
 | Task | Command |
