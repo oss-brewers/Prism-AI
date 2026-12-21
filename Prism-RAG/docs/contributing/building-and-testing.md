@@ -144,6 +144,15 @@ Stryker.NET changes the code in small ways and checks that a test notices. A tes
 
 A large project takes many hours. `-Part 2-of-4` tests the second of four parts and judges nothing; once every part has run, `./build.ps1 mutation -Project <project> -Check` adds the reports up and applies the gate. The gate leaves out the mutants that only change the argument of `ConfigureAwait`, which change nothing in a host without a synchronisation context, so its score is higher than the one in Stryker's report. A score is refused when more than a quarter of those mutants count as caught: the tests then failed for a reason of their own, which the logs under `logs/test-servers` of the report show.
 
+The pipeline tests every mutant once a week, in parts (`mutation.yml`; run it by hand for a release candidate), and keeps the reports. Each night it tests only what changed since that run's commit, with `-Changed` and `COVERAGE_BASE` set to the commit, and the gate takes the result of every other mutant from the weekly reports, which it finds under `artifacts/mutation-baseline`. To do the same here, put a weekly run's `mutation-baseline` artifact there, then:
+
+```powershell
+$env:COVERAGE_BASE = '<the weekly run''s commit>'
+./build.ps1 mutation -Project PrismRag.Channels -Changed
+```
+
+A project in which nothing changed since that commit is not run again: its weekly result stands.
+
  It is part of `ci-nightly`, not `ci-pr`.
 
 ## Things that are easy to get wrong

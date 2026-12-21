@@ -95,7 +95,7 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 
 ### Mutation
 
-`mutation` runs Stryker.NET on each core project that has a test project; a project fails below 70 % of mutants killed (the target is 80 %). It runs nightly. `PrismRag.SharedKernel` scored 86.2 % when the gate was introduced. Mutants that only change the argument of `ConfigureAwait` do not count, since they change nothing; a project whose tests "catch" them all the same fails whatever its score is.
+`mutation` runs Stryker.NET on each core project that has a test project; a project fails below 70 % of mutants killed (the target is 80 %). Every mutant is tested once a week (`mutation.yml`, and by hand for a release candidate); each night only what changed since that run, with every other result taken from it. `PrismRag.SharedKernel` scored 86.2 % when the gate was introduced. Mutants that only change the argument of `ConfigureAwait` do not count, since they change nothing; a project whose tests "catch" them all the same fails whatever its score is.
 
 ### Supply chain
 
@@ -119,8 +119,9 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 | Workflow | Trigger | Runs |
 |---|---|---|
 | [`ci.yml`](../../../.github/workflows/ci.yml) | Every push to `master`, every pull request, manual | `./build.ps1 ci-pr -Configuration Release` on `ubuntu-latest` with .NET SDK 10.0.400 and the Node.js of `.nvmrc`; uploads test results and coverage; on a pull request, comments the coverage table |
-| `nightly.yml` | Daily at 02:00 UTC, manual | Each suite of `ci-nightly` in a job of its own (`./build.ps1 ci-nightly -Project <suite>`), `mutation` in one job for each part of each core project, then `mutation gate`, whose summary lists every score, and a non-blocking build on the .NET 11 SDK. It does not repeat `ci-pr` |
+| `nightly.yml` | Daily at 02:00 UTC, manual | Each suite of `ci-nightly` in a job of its own (`./build.ps1 ci-nightly -Project <suite>`), `mutation -Changed` in one job for each core project, since the commit of the latest weekly mutation run, then `mutation gate`, which takes the result of every mutant that did not change from that run, whose summary lists every score, and a non-blocking build on the .NET 11 SDK. It does not repeat `ci-pr` |
 | `weekly.yml` | Mondays at 04:00 UTC | A report of packages with newer versions; changes nothing |
+| `mutation.yml` | Saturdays at 00:00 UTC, manual (for each release candidate) | `mutation` in one job for each part of each core project, then `mutation gate`; keeps the reports as the artifact `mutation-baseline` for the nightly runs |
 | `release.yml` | A tag `v*` | `ci-pr`, `pack`, `images`. It stops at `images`, which does not exist yet (WP-4.12), so no release can be cut by accident |
 
 Work goes straight to `master`, so `ci.yml` is the gate after the fact: check it after every push.

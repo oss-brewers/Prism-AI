@@ -1,5 +1,6 @@
 # The arithmetic of the mutation gate, kept apart from the target that runs Stryker so that it can be tested: how a
-# project is divided into parts, what the reports of the parts add up to, and whether the result can be believed.
+# project is divided into parts, what the reports of the parts add up to, how a run of the changes completes a run of
+# every mutant, and whether the result can be believed.
 
 Set-StrictMode -Version Latest
 
@@ -8,6 +9,9 @@ $script:LeastHarmless = 20
 
 # The share of harmless mutants a sound run may count as caught: a few are, by a test that fails now and then.
 $script:MostCaught = 0.25
+
+# The statuses of a mutant that was tested.
+$script:Tested = @('Killed', 'Timeout', 'Survived', 'NoCoverage')
 
 <# Reads "2-of-4" into its two numbers. #>
 function ConvertTo-MutationPart {
@@ -103,6 +107,65 @@ function Measure-Mutation {
     }
 }
 
+
+<# A mutant's identity in a file that did not change: its kind, its replacement and where it is. #>
+function Get-MutantKey([System.Collections.IDictionary]$Mutant) {
+    $start = $Mutant['location']['start']
+    $end = $Mutant['location']['end']
+    return "$($Mutant['mutatorName'])|$($Mutant['replacement'])|$($start['line']):$($start['column'])|$(if ($end) { "$($end['line']):$($end['column'])" })"
+}
+
+<# The path of a report's file from the root of its project, so that the reports of two machines name a file alike. #>
+function Get-ReportFilePath([System.Collections.IDictionary]$Report, [string]$Path) {
+    $root = $Report['projectRoot']
+    if ($root -and $Path.StartsWith($root, [System.StringComparison]::Ordinal)) { $Path = $Path.Substring($root.Length) }
+    return $Path.Replace('\', '/').TrimStart('/')
+}
+
+<#
+    The report of a project as it stands now, from a run of all its mutants (the baseline: its only report, or one for
+    each part) and a later run of only what changed since the baseline's commit (Stryker's --since).
+
+    The later run names every file of the project as it is now; a file removed since the baseline is not in the result. A
+    file whose text changed has all its mutants tested again, so it is taken from the later run as it is. In a file whose
+    text is the same, each mutant keeps the later run's result if that run tested it (a test that covers it changed), and
+    takes the baseline's otherwise. This does not depend on how the later run marks a mutant it left alone.
+#>
+function Merge-MutationReport {
+    param([Parameter(Mandatory)][System.Collections.IDictionary[]]$Baseline, [Parameter(Mandatory)][System.Collections.IDictionary]$Latest)
+
+    $earlier = @{}
+    foreach ($report in $Baseline) {
+        foreach ($entry in $report['files'].GetEnumerator()) {
+            $path = Get-ReportFilePath $report $entry.Key
+            if (-not $earlier.ContainsKey($path)) { $earlier[$path] = @{ Source = $entry.Value['source']; Mutants = [ordered]@{} } }
+            foreach ($mutant in $entry.Value['mutants']) {
+                # A part's report also names the files of the other parts, with their mutants untested.
+                if ($mutant['status'] -in $script:Tested) { $earlier[$path].Mutants[(Get-MutantKey $mutant)] = $mutant }
+            }
+        }
+    }
+
+    $files = [ordered]@{}
+    foreach ($entry in $Latest['files'].GetEnumerator()) {
+        $path = Get-ReportFilePath $Latest $entry.Key
+        $before = $earlier[$path]
+        if ($null -eq $before -or $before.Source -cne $entry.Value['source']) {
+            $files[$path] = @{ source = $entry.Value['source']; mutants = @($entry.Value['mutants']) }
+            continue
+        }
+
+        $mutants = [ordered]@{}
+        foreach ($mutant in $entry.Value['mutants']) { $mutants[(Get-MutantKey $mutant)] = $mutant }
+        foreach ($earlierMutant in $before.Mutants.GetEnumerator()) {
+            $now = $mutants[$earlierMutant.Key]
+            if ($null -eq $now -or $now['status'] -notin $script:Tested) { $mutants[$earlierMutant.Key] = $earlierMutant.Value }
+        }
+        $files[$path] = @{ source = $entry.Value['source']; mutants = @($mutants.Values) }
+    }
+    return @{ files = $files }
+}
+
 <# Why a project does not pass, or nothing when it does. #>
 function Get-MutationProblem {
     param([Parameter(Mandatory)][object]$Measured, [Parameter(Mandatory)][double]$BreakAt)
@@ -115,4 +178,4 @@ function Get-MutationProblem {
     return $null
 }
 
-Export-ModuleMember -Function ConvertTo-MutationPart, Select-MutationPart, Read-MutationReport, Measure-Mutation, Get-MutationProblem
+Export-ModuleMember -Function ConvertTo-MutationPart, Select-MutationPart, Read-MutationReport, Measure-Mutation, Merge-MutationReport, Get-MutationProblem

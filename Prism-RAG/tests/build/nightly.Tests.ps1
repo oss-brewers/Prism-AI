@@ -4,6 +4,8 @@ BeforeAll {
     $solutionRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
     $context = @{ SolutionRoot = $solutionRoot; Project = $null; Projects = $null; Configuration = 'Release'; Changed = $false; Smoke = $false; Update = $false }
     $workflow = [System.IO.File]::ReadAllText((Join-Path $solutionRoot '../.github/workflows/nightly.yml'))
+    $weekly = [System.IO.File]::ReadAllText((Join-Path $solutionRoot '../.github/workflows/mutation.yml'))
+    $core = @((Get-Content -Raw (Join-Path $solutionRoot 'build/coverage-thresholds.json') | ConvertFrom-Json).groups.core.assemblies)
 
     # The values of a matrix list written one per line ("        suite:" and then "          - name").
     function Get-MatrixValues([string]$Name) {
@@ -77,25 +79,42 @@ Describe 'nightly.yml' {
         Get-MatrixValues 'suite' | Should -Be $expected
     }
 
-    It 'has a mutation job for every part of every core project' {
+    It 'has a mutation job for every core project, from the weekly baseline' {
+        # D-R1-100: each night tests what changed since the weekly run of every mutant.
+        Get-MatrixValues 'project' | Should -Be $core
+        $workflow | Should -Match '(?s)\n  mutation:.*needs: mutation-baseline\b.*COVERAGE_BASE: \$\{\{ needs\.mutation-baseline\.outputs\.commit \}\}.*fetch-depth: 0.*name: mutation-baseline\s+run-id:.*build\.ps1 mutation -Project \$\{\{ matrix\.project \}\} -Changed'
+    }
+
+    It 'judges the mutation of whole projects, after every job, on the baseline and the changes' {
+        $workflow | Should -Match '(?s)\n  mutation-gate:.*needs: \[mutation-baseline, mutation\].*path: Prism-RAG/artifacts/mutation-baseline.*build\.ps1 mutation -Check'
+    }
+
+    It 'gives no job more than the six hours of a hosted runner' {
+        foreach ($limit in [regex]::Matches($workflow, 'timeout-minutes: (\d+)')) {
+            [int]$limit.Groups[1].Value | Should -BeLessThan 360
+        }
+    }
+}
+
+Describe 'mutation.yml' {
+    It 'has a job for every part of every core project' {
         # D-R1-85: a part without a job would be missing from the gate, and a project without one would not be tested.
-        $thresholds = Get-Content -Raw (Join-Path $solutionRoot 'build/coverage-thresholds.json') | ConvertFrom-Json
-        $jobs = @([regex]::Matches($workflow, '- \{ project: (\S+), part: (\d+)-of-(\d+) \}') |
+        $jobs = @([regex]::Matches($weekly, '- \{ project: (\S+), part: (\d+)-of-(\d+) \}') |
                 ForEach-Object { [pscustomobject]@{ Project = $_.Groups[1].Value; Number = [int]$_.Groups[2].Value; Of = [int]$_.Groups[3].Value } })
 
-        @($jobs.Project | Select-Object -Unique) | Should -Be @($thresholds.groups.core.assemblies)
+        @($jobs.Project | Select-Object -Unique) | Should -Be $core
         foreach ($project in ($jobs | Group-Object Project)) {
             $project.Group.Number | Should -Be @(1..$project.Group[0].Of) -Because $project.Name
             @($project.Group.Of | Select-Object -Unique).Count | Should -Be 1 -Because $project.Name
         }
     }
 
-    It 'judges the mutation of whole projects, after every part' {
-        $workflow | Should -Match '(?s)\n  mutation-gate:.*needs: mutation\b.*build\.ps1 mutation -Check'
+    It 'judges whole projects after every part, and keeps the reports for the nightly runs whatever the gate finds' {
+        $weekly | Should -Match '(?s)\n  mutation-gate:.*needs: mutation\b.*name: mutation-baseline\s+path: Prism-RAG/artifacts/mutation/\*\*/mutation-report\.json.*build\.ps1 mutation -Check'
     }
 
     It 'gives no job more than the six hours of a hosted runner' {
-        foreach ($limit in [regex]::Matches($workflow, 'timeout-minutes: (\d+)')) {
+        foreach ($limit in [regex]::Matches($weekly, 'timeout-minutes: (\d+)')) {
             [int]$limit.Groups[1].Value | Should -BeLessThan 360
         }
     }

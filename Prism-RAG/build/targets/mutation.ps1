@@ -2,10 +2,13 @@
 # test notices. A project fails when fewer than 70 % of the mutants are caught.
 #
 # -Project <name> runs one project (the source project's name, for example PrismRag.SharedKernel).
-# -Changed limits the mutants to files changed since the base commit.
+# -Changed limits the mutants to those changed since the base commit (COVERAGE_BASE, or origin/master): those of changed
+#  files and those that a changed test covers. A project in which neither changed is not run; its earlier result stands.
 # -Part 2-of-4 tests the second of four parts of each project and judges nothing: a whole project can take longer than
 #  the six hours of a hosted runner. Once the reports of every part are under artifacts/mutation, -Check adds them up.
-# -Check tests nothing: it applies the gate to the reports that are there, and prints every score.
+# -Check tests nothing: it applies the gate to the reports that are there, and prints every score. With a run of every
+#  mutant under artifacts/mutation-baseline (the weekly run's reports), a project is judged on the run of its changes,
+#  and every mutant that run did not test takes its result from the baseline (D-R1-100; Merge-MutationReport).
 #
 # build/stryker-config.json gives each test run a minute beyond the time it took without a mutant. Stryker's own five
 # seconds are not enough for tests that start a host or a database: it stopped them, and counts a run it stopped as a
@@ -23,6 +26,9 @@ $breakAt = 70
 $thresholds = Read-CoverageThresholds -Path (Join-Path $Context.SolutionRoot 'build/coverage-thresholds.json')
 $core = @($thresholds['groups']['core']['assemblies'])
 $root = Join-Path $Context.ArtifactsRoot 'mutation'
+$baselineRoot = Join-Path $Context.ArtifactsRoot 'mutation-baseline'
+# Written in place of a report when nothing of a project changed since the base commit.
+$unchangedMark = 'unchanged-since.txt'
 $part = if ($Context.Part) { ConvertTo-MutationPart $Context.Part } else { $null }
 
 # The tests of a project are those of the test project beside it. The canvas's building blocks of PrismRag.AI (the body of
@@ -32,9 +38,9 @@ $alsoTestedBy = @{ 'PrismRag.AI' = @('PrismRag.Plugins.Nodes.Tests') }
 $selected = @(@($Context.Projects) + @($Context.Project) | Where-Object { $_ })
 $names = if ($selected.Count -gt 0) { $selected } else { $core }
 
-# The reports of a project: its only one, or one for each part. Throws when a part is missing.
-function Get-Reports([string]$Name) {
-    $folder = Join-Path $root $Name
+# The reports of a project under a root: its only one, or one for each part. Throws when a part is missing.
+function Get-Reports([string]$Root, [string]$Name) {
+    $folder = Join-Path $Root $Name
     $whole = Join-Path $folder 'reports/mutation-report.json'
     if (Test-Path -LiteralPath $whole) { return , @($whole) }
 
@@ -48,11 +54,25 @@ function Get-Reports([string]$Name) {
         })
 }
 
+# The reports to judge a project on: its own, or, with a baseline, the baseline completed by the run of the changes.
+function Get-ProjectReports([string]$Name) {
+    if (-not (Test-Path -LiteralPath (Join-Path $baselineRoot $Name))) {
+        if (Test-Path -LiteralPath (Join-Path $root "$Name/$unchangedMark")) { throw 'nothing changed since the base commit, and there is no baseline under artifacts/mutation-baseline to judge it on' }
+        return , @(Get-Reports $root $Name | ForEach-Object { $_ } | ForEach-Object { Read-MutationReport $_ })
+    }
+
+    $baseline = @(Get-Reports $baselineRoot $Name | ForEach-Object { $_ } | ForEach-Object { Read-MutationReport $_ })
+    $latest = Join-Path $root "$Name/reports/mutation-report.json"
+    if (Test-Path -LiteralPath $latest) { return , @(Merge-MutationReport -Baseline $baseline -Latest (Read-MutationReport $latest)) }
+    if (Test-Path -LiteralPath (Join-Path $root "$Name/$unchangedMark")) { return , $baseline }
+    throw 'the run of the changes since the baseline left no report'
+}
+
 # Prints the score of each project and fails when one of them does not pass.
 function Assert-Mutation([string[]]$Projects) {
     $rows = foreach ($name in $Projects) {
         try {
-            $measured = Measure-Mutation @(Get-Reports $name | ForEach-Object { $_ } | ForEach-Object { Read-MutationReport $_ })
+            $measured = Measure-Mutation (Get-ProjectReports $name)
             [pscustomobject]@{ Project = $name; Score = ('{0:0.00} %' -f $measured.Score); Caught = $measured.Killed; TimedOut = $measured.Timeout; Missed = $measured.Survived; NotCovered = $measured.NoCoverage; Problem = Get-MutationProblem $measured $breakAt }
         }
         catch { [pscustomobject]@{ Project = $name; Score = '-'; Caught = $null; TimedOut = $null; Missed = $null; NotCovered = $null; Problem = $_.Exception.Message } }
@@ -123,7 +143,18 @@ foreach ($target in $targets) {
     )
     if ($Context.Changed) {
         $base = if ($env:COVERAGE_BASE) { $env:COVERAGE_BASE } else { 'origin/master' }
-        $arguments += @('--since', $base)
+        # The mutants Stryker would test: those of the project's files, and those its tests cover.
+        $watched = @(Split-Path -Parent $target.Source) + @($target.Tests | ForEach-Object { Split-Path -Parent $_ })
+        git diff --quiet $base HEAD -- @watched
+        if ($LASTEXITCODE -eq 0) {
+            New-Item -ItemType Directory -Force -Path $output | Out-Null
+            [System.IO.File]::WriteAllText((Join-Path $output $unchangedMark), "$base`n")
+            Write-Host "Nothing of $($target.Name) or its tests changed since $base."
+            continue
+        }
+        if ($LASTEXITCODE -ne 1) { throw "git could not compare $base with HEAD. A clone needs the history back to that commit." }
+        # Stryker takes the commit only after a colon: "--since <commit>" would compare with master.
+        $arguments += "--since:$base"
     }
     if ($part) {
         $sourceFolder = Split-Path -Parent $target.Source

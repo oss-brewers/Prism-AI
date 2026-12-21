@@ -2,7 +2,7 @@
 # SDK to learn early about anything it breaks. That last job never fails the run. The run does not repeat ci-pr, which
 # every push runs (ci.yml): it takes close to four hours, and no job could hold it and the suites as well (D-R1-72).
 # Prism-RAG/tests/build/nightly.Tests.ps1 holds the two lists below to the suites of ./build.ps1 ci-nightly and to the
-# core projects of build/coverage-thresholds.json.
+# core projects of build/coverage-thresholds.json. Every mutant is tested weekly, in mutation.yml.
 name: nightly
 
 on:
@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: read
+  # The weekly mutation run's reports, the baseline of the nightly one.
+  actions: read
 
 # One run at a time: two take more machines than the account has, and a push's ci-pr waits behind both. A run that starts
 # meanwhile, by hand or on the schedule, waits for the one before it.
@@ -133,67 +135,64 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # A whole project can take longer than the six hours a hosted runner allows, so the large ones are tested in parts. No
-  # part is judged by itself: the job mutation-gate adds up the parts of each project (D-R1-85).
-  mutation:
-    name: mutation (${{ matrix.project }} ${{ matrix.part }})
+  # Mutation tests only what changed since the weekly run of every mutant (mutation.yml): the mutants of changed files
+  # and those a changed test covers, one job for each core project. Every other mutant takes its result from that run's
+  # reports, the artifact mutation-baseline (the owner's decision of 2026-12-20, D-R1-100). A project in which nothing
+  # changed is not run.
+  mutation-baseline:
+    name: mutation baseline
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
+      commit: ${{ steps.find.outputs.commit }}
+    steps:
+      - name: Find the latest weekly run's reports
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          found=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=mutation-baseline&per_page=20" \
+            --jq '[.artifacts[] | select(.expired | not)][0] | select(.) | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
+          if [ -z "$found" ]; then
+            echo "::error::No weekly mutation run has left its reports yet: run the workflow mutation (mutation.yml)."
+            exit 1
+          fi
+          echo "run-id=${found% *}" >> "$GITHUB_OUTPUT"
+          echo "commit=${found#* }" >> "$GITHUB_OUTPUT"
+          echo "The baseline is run ${found% *}, on ${found#* }."
+
+  mutation:
+    name: mutation (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    needs: mutation-baseline
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # The account runs 20 jobs at once; this leaves room for the suites and for a push's ci-pr.
-      max-parallel: 12
+      # The account runs 20 jobs at once; this leaves room for the suites, the weekly run and a push's ci-pr.
+      max-parallel: 8
       matrix:
-        include:
-          - { project: PrismRag.SharedKernel, part: 1-of-1 }
-          - { project: PrismRag.AI, part: 1-of-2 }
-          - { project: PrismRag.AI, part: 2-of-2 }
-          - { project: PrismRag.Identity, part: 1-of-8 }
-          - { project: PrismRag.Identity, part: 2-of-8 }
-          - { project: PrismRag.Identity, part: 3-of-8 }
-          - { project: PrismRag.Identity, part: 4-of-8 }
-          - { project: PrismRag.Identity, part: 5-of-8 }
-          - { project: PrismRag.Identity, part: 6-of-8 }
-          - { project: PrismRag.Identity, part: 7-of-8 }
-          - { project: PrismRag.Identity, part: 8-of-8 }
-          - { project: PrismRag.Models, part: 1-of-4 }
-          - { project: PrismRag.Models, part: 2-of-4 }
-          - { project: PrismRag.Models, part: 3-of-4 }
-          - { project: PrismRag.Models, part: 4-of-4 }
-          - { project: PrismRag.Knowledge, part: 1-of-10 }
-          - { project: PrismRag.Knowledge, part: 2-of-10 }
-          - { project: PrismRag.Knowledge, part: 3-of-10 }
-          - { project: PrismRag.Knowledge, part: 4-of-10 }
-          - { project: PrismRag.Knowledge, part: 5-of-10 }
-          - { project: PrismRag.Knowledge, part: 6-of-10 }
-          - { project: PrismRag.Knowledge, part: 7-of-10 }
-          - { project: PrismRag.Knowledge, part: 8-of-10 }
-          - { project: PrismRag.Knowledge, part: 9-of-10 }
-          - { project: PrismRag.Knowledge, part: 10-of-10 }
-          - { project: PrismRag.Ingestion, part: 1-of-4 }
-          - { project: PrismRag.Ingestion, part: 2-of-4 }
-          - { project: PrismRag.Ingestion, part: 3-of-4 }
-          - { project: PrismRag.Ingestion, part: 4-of-4 }
-          - { project: PrismRag.Compilation, part: 1-of-1 }
-          - { project: PrismRag.Retrieval, part: 1-of-2 }
-          - { project: PrismRag.Retrieval, part: 2-of-2 }
-          - { project: PrismRag.Conversations, part: 1-of-3 }
-          - { project: PrismRag.Conversations, part: 2-of-3 }
-          - { project: PrismRag.Conversations, part: 3-of-3 }
-          - { project: PrismRag.Agents, part: 1-of-3 }
-          - { project: PrismRag.Agents, part: 2-of-3 }
-          - { project: PrismRag.Agents, part: 3-of-3 }
-          - { project: PrismRag.Memory, part: 1-of-1 }
-          - { project: PrismRag.Connectors, part: 1-of-3 }
-          - { project: PrismRag.Connectors, part: 2-of-3 }
-          - { project: PrismRag.Connectors, part: 3-of-3 }
-          - { project: PrismRag.Channels, part: 1-of-1 }
-          - { project: PrismRag.Platform, part: 1-of-3 }
-          - { project: PrismRag.Platform, part: 2-of-3 }
-          - { project: PrismRag.Platform, part: 3-of-3 }
-          - { project: PrismRag.Plugins.Chunking, part: 1-of-1 }
-          - { project: PrismRag.Plugins.Analysis.Standard, part: 1-of-1 }
-          - { project: PrismRag.Plugins.Nodes, part: 1-of-1 }
+        project:
+          - PrismRag.SharedKernel
+          - PrismRag.AI
+          - PrismRag.Identity
+          - PrismRag.Models
+          - PrismRag.Knowledge
+          - PrismRag.Ingestion
+          - PrismRag.Compilation
+          - PrismRag.Retrieval
+          - PrismRag.Conversations
+          - PrismRag.Agents
+          - PrismRag.Memory
+          - PrismRag.Connectors
+          - PrismRag.Channels
+          - PrismRag.Platform
+          - PrismRag.Plugins.Chunking
+          - PrismRag.Plugins.Analysis.Standard
+          - PrismRag.Plugins.Nodes
+    env:
+      # The commit the changes are counted from.
+      COVERAGE_BASE: ${{ needs.mutation-baseline.outputs.commit }}
     defaults:
       run:
         shell: pwsh
@@ -201,6 +200,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Back to the baseline's commit, to compare with it.
+          fetch-depth: 0
 
       # A job of the run on f8296d6 ended with no space left; what fills the disk is not known yet (D-R1-94).
       - name: Free disk space
@@ -227,6 +229,14 @@ jobs:
           dotnet restore PrismRag.slnx -p:LockedRestore=true
           dotnet tool restore
 
+      - name: Download the baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: mutation-baseline
+          run-id: ${{ needs.mutation-baseline.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: Prism-RAG/artifacts/mutation-baseline
+
       # The disk and the memory every two minutes, in the log itself: a machine that runs out of either is shut down with
       # the files that would say so (D-R1-94).
       - name: mutation
@@ -235,7 +245,7 @@ jobs:
           while sleep 120; do echo "disk: $(df -BG --output=used,avail / | awk 'NR == 2 { print $1 " used, " $2 " left" }'), docker: $(docker system df --format '{{.Type}} {{.Size}}' | tr '\n' ' ') memory: $(free -m | awk 'NR == 2 { print $3 " of " $2 " MB" }'), most: $(ps -eo rss,comm --sort=-rss | awk 'NR > 1 && NR < 6 { printf "%s %d MB  ", $2, $1 / 1024 }')"; done &
           sampler=$!
           trap 'kill "$sampler"' EXIT
-          pwsh -NoProfile -File ./build.ps1 mutation -Project ${{ matrix.project }} -Part ${{ matrix.part }} -Configuration Release
+          pwsh -NoProfile -File ./build.ps1 mutation -Project ${{ matrix.project }} -Changed -Configuration Release
 
       - name: Processes the system ended for want of memory
         if: failure()
@@ -246,17 +256,18 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mutation-${{ matrix.project }}-${{ matrix.part }}
+          name: mutation-${{ matrix.project }}
           path: Prism-RAG/artifacts/mutation/
           if-no-files-found: ignore
           retention-days: 14
 
-  # The gate of release criterion E3-8: every core project, whole, at 70 % or more. Its summary lists every score.
+  # The gate of release criterion E3-8: every core project, whole, at 70 % or more: the baseline completed by the night's
+  # runs of the changes. Its summary lists every score.
   mutation-gate:
     name: mutation gate
     runs-on: ubuntu-latest
-    needs: mutation
-    if: ${{ !cancelled() }}
+    needs: [mutation-baseline, mutation]
+    if: ${{ !cancelled() && needs.mutation-baseline.result == 'success' }}
     timeout-minutes: 15
     defaults:
       run:
@@ -266,10 +277,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Download the baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: mutation-baseline
+          run-id: ${{ needs.mutation-baseline.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: Prism-RAG/artifacts/mutation-baseline
+
       - name: Download the reports
         uses: actions/download-artifact@v4
         with:
-          pattern: mutation-*
+          pattern: mutation-PrismRag.*
           merge-multiple: true
           path: Prism-RAG/artifacts/mutation
 

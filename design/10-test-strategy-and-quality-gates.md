@@ -113,7 +113,7 @@ The web workspace has its own small test kit under `src/Web/prismrag-web/src/tes
 | Plugins | ≥ 80 % | ≥ 70 % | Measured in the conformance and integration tiers |
 | Web workspace (`prismrag-web/src` and `@prismrag/client`), excluding generated API types and test helpers | ≥ 80 % | ≥ 70 % | Every pull request touching the web client |
 | **Changed lines** in a pull request | ≥ 90 % | — | Every pull request |
-| Mutation score, core projects | ≥ 70 % (break), ≥ 80 % (target) | — | Nightly; pull requests touching core projects run Stryker on changed files only |
+| Mutation score, core projects | ≥ 70 % (break), ≥ 80 % (target) | — | Every mutant weekly and for each release candidate; nightly, what changed since the weekly run, with every other result taken from it; pull requests touching core projects run Stryker on changed files only |
 
 ### 5.2 Mechanics
 
@@ -218,8 +218,8 @@ flowchart LR
 |---|---|---|---|
 | **Pull request** | Every push to a pull request | All of the above; evaluation and browser tiers when relevant paths change; mutation on changed core files | ≤ 25 min |
 | **Main** | Merge to main | Pull-request stages + publish preview packages and images | ≤ 30 min |
-| **Nightly** | Schedule | Full conformance matrix, full end-to-end, chaos, browser, evaluation, benchmarks, mutation (the large core projects in parts, one job each, and a last job that applies the gate to whole projects), .NET 11 forward-compatibility build, all side by side; the pull-request stages are not repeated | ≤ 3 h for each suite; 350 min for each mutation job |
-| **Weekly** | Schedule | Load, chaos and the one-hour soak (`performance.yml`), dependency refresh report (`weekly.yml`), Live tier | — |
+| **Nightly** | Schedule | Full conformance matrix, full end-to-end, chaos, browser, evaluation, benchmarks, mutation of what changed since the weekly run of every mutant (one job for each core project, and a last job that applies the gate to whole projects, taking every result that did not change from the weekly run), .NET 11 forward-compatibility build, all side by side; the pull-request stages are not repeated | ≤ 3 h for each suite; 350 min for each mutation job |
+| **Weekly** | Schedule | Load, chaos and the one-hour soak (`performance.yml`), dependency refresh report (`weekly.yml`), Live tier; every mutant of every core project in parts, with the gate over whole projects (`mutation.yml`, also run by hand for each release candidate), whose reports are the nightly run's baseline | 350 min for each mutation job |
 | **Release** | Tag (`.github/workflows/release.yml`; started by hand, a dry run that publishes nothing); the 72-hour soak and the release-profile load run are dispatched (`performance.yml`) before the tag | `ci-pr` and `release-check` once the last nightly run passed; the release tier (upgrade test from the previous release, restore drill); images for both architectures with their SBOM and scan, signed keyless through the workflow's OIDC identity and attested; NuGet packages by trusted publishing; release notes from the changes (`release-notes`); the documentation site (`docs-build`). The soak's and the release-profile load run's results are attested by the release manager (WP-9.9, WP-9.12) | — |
 
 Every stage is a script under `build/` callable locally (`./build.ps1 <target>`), so the pipeline and a developer machine run the same commands.
