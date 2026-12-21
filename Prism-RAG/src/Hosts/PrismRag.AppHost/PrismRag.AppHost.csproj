@@ -22,6 +22,11 @@
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
 
+  <!-- The Aspire hosting packages ask for YamlDotNet 18.1.0, which GHSA-r5w3-c3gf-w53h names (D-R1-103). -->
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Api/PrismRag.Api.csproj" />
     <ProjectReference Include="../PrismRag.Migrator/PrismRag.Migrator.csproj" />

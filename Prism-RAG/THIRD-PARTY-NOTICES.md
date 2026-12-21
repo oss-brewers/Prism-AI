@@ -341,7 +341,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | VersOne.Epub | 3.3.6 | Unlicense |
 | xunit.v3.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
-| YamlDotNet | 18.1.0 | MIT |
+| YamlDotNet | 18.1.2 | MIT |
 
 ### npm packages (256)
 
