@@ -142,6 +142,9 @@ public sealed class WorkspaceHandlerEdgeTests(PostgresFixture server) : IAsyncLi
         await _api.SendAsUserAsync(new CreateWorkspaceCommand(_owner, "Alpha"));
         var (_, ann) = await _api.SignedInAsync("ann@example.com", "Ann Viewer");
         await JoinAsync(ann, "ann@example.com", "viewer");
+
+        // The invitations sent while setting up share one instant, which the list orders by their random identifiers.
+        _time.Advance(TimeSpan.FromMinutes(1));
         var first = (await _api.SendAsUserAsync(new InviteMemberCommand(_owner, _team, "first@example.com", null))).Value;
         _time.Advance(TimeSpan.FromMinutes(1));
         var second = (await _api.SendAsUserAsync(new InviteMemberCommand(_owner, _team, "second@example.com", null))).Value;
