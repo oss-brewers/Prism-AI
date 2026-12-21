@@ -319,6 +319,37 @@ public sealed class QdrantStoreTests : IAsyncLifetime
         return (index, scope, name);
     }
 
+    // D-R1-94: Qdrant plans a min_should through every combination of its conditions, and ran out of memory planning 9 of
+    // a question's 30 terms. Past the bound the share is tested by the store; below it by Qdrant; both find the same.
+    [Fact]
+    public async Task A_share_of_many_terms__is_matched_without_qdrant_planning_every_combination__as_a_share_of_few_terms_is()
+    {
+        var name = new CollectionName($"qt_{Guid.CreateVersion7():N}"[..30]);
+        await _store.EnsureCollectionAsync(new CollectionSpec(name,
+        [
+            FieldSpec.Keyword(IndexFields.Kind), FieldSpec.Text(IndexFields.Text), FieldSpec.Text(IndexFields.Title), FieldSpec.Keyword(IndexFields.Language),
+            FieldSpec.Integer(IndexFields.Ordinal), FieldSpec.Keyword(IndexFields.SourceUrl), FieldSpec.Json(IndexFields.Metadata), FieldSpec.DenseVector(IndexFields.Vector, 3),
+        ]), Cancellation);
+        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var index = _store.GetIndex(name);
+        var words = Enumerable.Range(0, 30).Select(number => $"zz{(char)('a' + (number / 26))}{(char)('a' + (number % 26))}").ToArray();
+        await index.UpsertAsync(
+        [
+            Record(scope, "all", [1, 0, 0], string.Join(' ', words)),
+            Record(scope, "nine", [1, 0, 0], string.Join(' ', words.Take(9))),
+            Record(scope, "eight", [1, 0, 0], string.Join(' ', words.Take(8))),
+            Record(scope, "one", [1, 0, 0], words[0]),
+        ], Cancellation);
+
+        var many = await index.SearchAsync(new SearchRequest(scope) { Lexical = new LexicalQuery { Terms = [.. words.Select(word => new WeightedTerm(word))], MinimumShouldMatch = 0.3, K = 10 } }, Cancellation);
+        var few = await index.SearchAsync(new SearchRequest(scope) { Lexical = new LexicalQuery { Terms = [.. words.Take(10).Select(word => new WeightedTerm(word))], MinimumShouldMatch = 0.9, K = 10 } }, Cancellation);
+
+        QdrantSearchIndex.Combinations(30, 9, QdrantSearchIndex.MaximumMinShouldCombinations).Should().BeGreaterThan(QdrantSearchIndex.MaximumMinShouldCombinations, "9 of 30 terms are past the bound");
+        QdrantSearchIndex.Combinations(10, 9, QdrantSearchIndex.MaximumMinShouldCombinations).Should().Be(10, "9 of 10 terms are within it");
+        many.Hits.Select(hit => hit.Record.Id).Should().BeEquivalentTo("all", "nine");
+        few.Hits.Select(hit => hit.Record.Id).Should().BeEquivalentTo("all", "nine");
+    }
+
     private static IndexRecord Record(IndexScope scope, string id, float[] vector, string text = "", int ordinal = 0) => new()
     {
         Id = id,

@@ -101,6 +101,19 @@ internal sealed class LexicalEncoder
         return new EncodedTerm(weight, entries);
     }
 
+    /// <summary>
+    /// How many of the query terms the record holds in the fields given: the terms of its payload that a condition on them
+    /// would match, worked out again from its text.
+    /// </summary>
+    public int Matched(IndexRecord record, IReadOnlyList<EncodedTerm> terms, IReadOnlyList<FieldBoost> fields)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(terms);
+        ArgumentNullException.ThrowIfNull(fields);
+        var held = Encode(record.Fields, [.. fields.Select(field => field.Field)]).Indices.ToHashSet();
+        return terms.Count(term => term.Entries.Any(entry => held.Contains(entry.Index)));
+    }
+
     /// <summary>The forms of a query term in a language: the tokens it analyses into, each once.</summary>
     public IReadOnlyList<string> Forms(string text, string language) =>
         [.. AnalyzerFor(language).Analyze(text, AnalysisMode.Index).Select(token => token.Text).Distinct(StringComparer.Ordinal)];

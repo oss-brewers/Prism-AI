@@ -32,6 +32,13 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
     /// </summary>
     public const int RetestPage = 256;
 
+    /// <summary>
+    /// The most combinations of a share of the terms that a search asks Qdrant to match itself; past it the share is
+    /// tested here. On Qdrant 1.20.4, 4,368 combinations (5 of 16 terms) cost 40 ms and 735,471 (8 of 24) cost 3.5 s and
+    /// a gigabyte (D-R1-94).
+    /// </summary>
+    public const long MaximumMinShouldCombinations = 10_000;
+
     /// <summary>How many records of a search's page one call reads in full, with their vectors when asked for.</summary>
     public const int PageReadBatch = 64;
 
@@ -565,14 +572,23 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
             }
 
             var conditions = leg.Conditions.Clone();
-            if (required > 1)
+            Func<IndexRecord, bool>? enough = null;
+            if (required > 1 && Combinations(encoded.Count, required, MaximumMinShouldCombinations) <= MaximumMinShouldCombinations)
             {
                 var minimum = new MinShould { MinCount = (ulong)required };
                 minimum.Conditions.AddRange(encoded.Select(TermCondition));
                 conditions.MinShould = minimum;
             }
+            else if (required > 1)
+            {
+                // Qdrant plans a min_should through every combination of its conditions: 30 terms of which 9 must match
+                // are 14 million combinations, and the server ran out of memory planning one (D-R1-94). Past the bound
+                // Qdrant is asked for the records with any of the terms, and those with too few are passed over here.
+                conditions.Must.Add(Match(PayloadCodec.TermsKey, [.. encoded.SelectMany(term => term.Entries).Select(entry => (long)entry.Index).Distinct()]));
+                enough = record => encoder.Matched(record, encoded, fields) >= required;
+            }
 
-            termHits = await QueryAsync(leg, conditions, Sparse(encoded.SelectMany(term => term.Entries)), CollectionLayout.LexicalVector, query.K, null, null, cancellationToken).ConfigureAwait(false);
+            termHits = await QueryAsync(leg, conditions, Sparse(encoded.SelectMany(term => term.Entries)), CollectionLayout.LexicalVector, query.K, null, enough, cancellationToken).ConfigureAwait(false);
         }
 
         var phraseScores = new Dictionary<string, (SearchHit Hit, double Score)>(StringComparer.Ordinal);
@@ -671,6 +687,23 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
                 return found.Count > needed ? found[..needed] : found;
             }
         }
+    }
+
+    /// <summary>
+    /// The number of ways to choose <paramref name="k"/> of <paramref name="n"/>, or a number past
+    /// <paramref name="limit"/> as soon as it passes it, so that it never overflows.
+    /// </summary>
+    internal static long Combinations(int n, int k, long limit)
+    {
+        k = Math.Min(k, n - k);
+        long result = 1;
+        for (var i = 1; i <= k && result <= limit; i++)
+        {
+            // C(n - k + i, i) from C(n - k + i - 1, i - 1): exact at every step.
+            result = result * (n - k + i) / i;
+        }
+
+        return k < 0 ? 0 : result;
     }
 
     private static Condition TermCondition(EncodedTerm term) => Match(PayloadCodec.TermsKey, [.. term.Entries.Select(entry => (long)entry.Index).Distinct()]);
