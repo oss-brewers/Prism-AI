@@ -42,14 +42,18 @@ jobs:
           - { project: PrismRag.AI, part: 2-of-4 }
           - { project: PrismRag.AI, part: 3-of-4 }
           - { project: PrismRag.AI, part: 4-of-4 }
-          - { project: PrismRag.Identity, part: 1-of-8 }
-          - { project: PrismRag.Identity, part: 2-of-8 }
-          - { project: PrismRag.Identity, part: 3-of-8 }
-          - { project: PrismRag.Identity, part: 4-of-8 }
-          - { project: PrismRag.Identity, part: 5-of-8 }
-          - { project: PrismRag.Identity, part: 6-of-8 }
-          - { project: PrismRag.Identity, part: 7-of-8 }
-          - { project: PrismRag.Identity, part: 8-of-8 }
+          - { project: PrismRag.Identity, part: 1-of-12 }
+          - { project: PrismRag.Identity, part: 2-of-12 }
+          - { project: PrismRag.Identity, part: 3-of-12 }
+          - { project: PrismRag.Identity, part: 4-of-12 }
+          - { project: PrismRag.Identity, part: 5-of-12 }
+          - { project: PrismRag.Identity, part: 6-of-12 }
+          - { project: PrismRag.Identity, part: 7-of-12 }
+          - { project: PrismRag.Identity, part: 8-of-12 }
+          - { project: PrismRag.Identity, part: 9-of-12 }
+          - { project: PrismRag.Identity, part: 10-of-12 }
+          - { project: PrismRag.Identity, part: 11-of-12 }
+          - { project: PrismRag.Identity, part: 12-of-12 }
           - { project: PrismRag.Models, part: 1-of-4 }
           - { project: PrismRag.Models, part: 2-of-4 }
           - { project: PrismRag.Models, part: 3-of-4 }
