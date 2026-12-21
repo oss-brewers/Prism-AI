@@ -35,6 +35,33 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
     public async ValueTask DisposeAsync() => await _harness.DisposeAsync();
 
     [Fact]
+    public async Task Users_created_or_erased_together__each_keep_preferences_of_their_own()
+    {
+        var now = _harness.Time.GetUtcNow();
+        var (first, second) = (UserId.New(), UserId.New());
+
+        await WithContextAsync(async context =>
+        {
+            context.Users.Add(User.CreateExternal(first, "first.together@example.com", "First", now).Value);
+            context.Users.Add(User.CreateExternal(second, "second.together@example.com", "Second", now).Value);
+            return await context.SaveChangesAsync(Cancellation);
+        });
+        await WithContextAsync(async context =>
+        {
+            foreach (var user in await context.Users.Where(user => user.Id == first || user.Id == second).ToListAsync(Cancellation))
+            {
+                user.ChangeProfile(null, "fr-FR", null, null).IsSuccess.Should().BeTrue();
+                user.Erase(now);
+            }
+
+            return await context.SaveChangesAsync(Cancellation);
+        });
+
+        var preferences = await WithContextAsync(context => context.Users.AsNoTracking().Where(user => user.Id == first || user.Id == second).Select(user => user.Preferences).ToListAsync(Cancellation));
+        preferences.Should().HaveCount(2).And.AllBeEquivalentTo(new { Locale = "en-GB", TimeZone = "UTC", Theme = "system" });
+    }
+
+    [Fact]
     public async Task Passkey_store__finds_active_users_by_id_and_address__and_names_them_by_their_address()
     {
         var ada = await RegisterAsync("ada@example.com");

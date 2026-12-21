@@ -50,8 +50,11 @@ internal sealed record UserPreferences(string Locale, string TimeZone, string Th
     /// <summary>The themes there are.</summary>
     public static readonly IReadOnlyList<string> Themes = ["system", "light", "dark"];
 
-    /// <summary>What a new user starts with.</summary>
-    public static UserPreferences Default { get; } = new("en-GB", "UTC", "system");
+    /// <summary>
+    /// What a new user starts with: a new instance each time, since the preferences are an owned entity, which EF Core
+    /// tracks by instance; one instance shared by two users saved together left the second without preferences (D-R1-101).
+    /// </summary>
+    public static UserPreferences Default => new("en-GB", "UTC", "system");
 
     /// <summary>The preferences with the given members changed, each checked; null members are kept.</summary>
     public Result<UserPreferences> With(string? locale, string? timeZone, string? theme)
