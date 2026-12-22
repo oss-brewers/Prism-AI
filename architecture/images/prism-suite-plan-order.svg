@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1402 470" width="1402" height="470" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Order of the simplification plan: A, decide and name, comes first; B, Prism AI Workflow, and C, Prism-RAG 1.0, run side by side; D, Prism-Agents 1.0, needs both; E, Prism-RAG's next release, needs B and D; F, suite assets, comes last.">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
+<rect x="0" y="0" width="1402" height="470" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Order of the work</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Six phases. An arrow means the phase it starts from must finish first.</text>
+<rect x="36" y="190" width="226" height="110" rx="12" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<circle cx="62" cy="218" r="13" fill="#4B5563"/>
+<text x="62.0" y="223.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">A</text>
+<text x="84.0" y="223.0" font-size="14.5" fill="#111827" font-weight="700" text-anchor="start">Decide and name</text>
+<text x="54.0" y="254.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">ownership map, suite contract,</text>
+<text x="54.0" y="271.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">the spike and the probe</text>
+<rect x="312" y="110" width="226" height="110" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<circle cx="338" cy="138" r="13" fill="#B45309"/>
+<text x="338.0" y="143.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">B</text>
+<text x="360.0" y="143.0" font-size="14.5" fill="#B45309" font-weight="700" text-anchor="start">Prism AI Workflow</text>
+<text x="330.0" y="174.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">PostgreSQL, MAF 1.29,</text>
+<text x="330.0" y="191.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">tool approvals, deletion</text>
+<rect x="312" y="290" width="226" height="110" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+<circle cx="338" cy="318" r="13" fill="#6D28D9"/>
+<text x="338.0" y="323.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">C</text>
+<text x="360.0" y="323.0" font-size="14.5" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG 1.0</text>
+<text x="330.0" y="354.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">ships as built</text>
+<rect x="588" y="290" width="226" height="110" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="614" cy="318" r="13" fill="#1D4ED8"/>
+<text x="614.0" y="323.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">D</text>
+<text x="636.0" y="323.0" font-size="14.5" fill="#1D4ED8" font-weight="700" text-anchor="start">Prism-Agents 1.0</text>
+<text x="606.0" y="354.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">by extraction,</text>
+<text x="606.0" y="371.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">on Prism AI Workflow</text>
+<rect x="864" y="110" width="226" height="110" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+<circle cx="890" cy="138" r="13" fill="#6D28D9"/>
+<text x="890.0" y="143.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">E</text>
+<text x="912.0" y="143.0" font-size="14.5" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG next release</text>
+<text x="882.0" y="174.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">adopts Prism-Agents and</text>
+<text x="882.0" y="191.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">Prism AI Workflow, deletes</text>
+<text x="882.0" y="208.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">its duplicates</text>
+<rect x="1140" y="110" width="226" height="110" rx="12" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<circle cx="1166" cy="138" r="13" fill="#4B5563"/>
+<text x="1166.0" y="143.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">F</text>
+<text x="1188.0" y="143.0" font-size="14.5" fill="#111827" font-weight="700" text-anchor="start">Suite assets</text>
+<text x="1158.0" y="174.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">and operator guide</text>
+<path d="M263 225 H287.0 V165 H309" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M263 265 H287.0 V345 H309" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M539 195 H563.0 V320 H585" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M539 345 H585" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M539 150 H861" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M815 345 H839.0 V195 H861" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M1091 165 H1137" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="594.7" y="129.0" width="212.6" height="18.0" rx="3" fill="#FFFFFF"/>
+<text x="701.0" y="141.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">becomes Prism-RAG's default host</text>
+<text x="36.0" y="440.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">B and C do not depend on each other and run side by side. D starts from the code of Prism-RAG 1.0, which is why it follows C.</text>
+<rect x="1274.32" y="58" width="16" height="16" rx="4" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="1296.3" y="70.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">whole suite</text>
+<rect x="1151.6799999999998" y="58" width="16" height="16" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="1173.7" y="70.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-Agents</text>
+<rect x="1049.1999999999998" y="58" width="16" height="16" rx="4" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+<text x="1071.2" y="70.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-RAG</text>
+<rect x="899.1999999999998" y="58" width="16" height="16" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="921.2" y="70.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism AI Workflow</text>
+<text x="881.2" y="70.0" font-size="12" fill="#4B5563" font-weight="600" text-anchor="end">Phase works on:</text>
+</svg>

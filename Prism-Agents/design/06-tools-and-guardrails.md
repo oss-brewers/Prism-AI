@@ -1,0 +1,355 @@
+# 06 — Tools and Guardrails
+
+A tool is a capability that a model can call. Prism-Agents does not invoke tools itself: Agent Framework's function-invoking client does. What Prism-Agents adds is the **tool pipeline** that every call passes on its way to a tool, and the guardrails that judge a run's input, its tool calls and its output. This document specifies both, and with them the Model Context Protocol client and the outbound network guard. It satisfies sections 7.3 and 7.11 (SEC-1, SEC-2, SEC-3, SEC-9, SEC-11) of the requirements.
+
+Code blocks are **contract sketches**: normative for names, shapes and semantics, not implementations.
+
+## 1. The tool model
+
+A tool is an `AIFunction` of `Microsoft.Extensions.AI` with a descriptor beside it. The framework's type carries the name, the description and the schema. The descriptor carries what the framework has no place for.
+
+```csharp
+namespace Prism.Agents.Tools;
+
+public enum ToolRisk { ReadOnly = 0, StateChanging = 1, Destructive = 2 }       // Destructive: destructive, or visible outside the deployment
+
+public sealed record ToolDescriptor
+{
+    public required string Name { get; init; }
+    public required string Description { get; init; }
+    public required JsonElement ParameterSchema { get; init; }
+    public required ToolRisk Risk { get; init; }                                // no default: a tool must say (TOOL-6)
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(60);
+    public ToolRetryPolicy? Retry { get; init; }                                // null: by risk class, as section 4.2 says
+    public bool ErrorsEndRun { get; init; }
+    public int MaxResultBytes { get; init; } = 64 * 1024;
+    public ResultOverflow OnOverflow { get; init; } = ResultOverflow.Truncate;  // or Store
+    public bool? ParallelSafe { get; init; }                                    // null: true for a read-only tool, false otherwise
+    public bool RequiresSandbox { get; init; }
+    public IReadOnlyList<string> CredentialKinds { get; init; } = [];
+}
+```
+
+**Registering a .NET method (TOOL-1).**
+
+```csharp
+[Description("Finds an order by its number.")]
+static Task<Order?> Find([Description("The order number, such as ORD-1042.")] string number, ToolContext context) => …;
+
+agent.AddTool(Find, ToolRisk.ReadOnly);
+agent.AddTool(Refund, ToolRisk.Destructive, tool => tool.Timeout = TimeSpan.FromSeconds(20));
+```
+
+| Aspect | Design |
+|---|---|
+| Name, description, schema | Derived by `AIFunctionFactory.Create` from the method's signature and its `Description` attributes |
+| An explicit schema | `AddTool(AIFunction function, ToolRisk risk, …)` takes any `AIFunction`, one made with a hand-written schema included |
+| The risk class | A required argument. There is no default, because a wrong default is either unsafe or noisy |
+| The context | A parameter of type `ToolContext` is bound by the pipeline and left out of the schema ([04](04-agent-runtime.md), section 5.7). The model never sees it (TOOL-7) |
+| Reuse | `AddTools(registry => …)` registers tools once by name. An agent, or a declarative file, then refers to a name |
+| Tool packages | A package contributes tools through `IToolProvider`: `Describe()`, and `CreateToolsAsync(ToolActivationContext)`. This is Prism-RAG's `IAgentToolProvider`, renamed, and its tool plugins fit it |
+
+**Only what was given (SEC-2).** The tools of a step are exactly the agent's tools after the tenant's policy and the selector of section 6. They are the request's `ChatOptions.Tools`. A model can name a tool it was not given; screening refuses that call, and the function-invoking client would not find it either.
+
+## 2. The tool pipeline
+
+![The tool pipeline in two phases: screening when the model's response arrives, with hooks, allow-list, validation, policy, guardrails and approval rules; and execution when the call is invoked, with the journal, the verdict, the timeout and retry, the result limits and the audit record](images/tool-call-pipeline.svg)
+
+*Figure 1. Every tool call, whatever its origin, passes these stages.*
+
+A call passes the pipeline in two phases, which can be days apart.
+
+| Phase | When | Stages | Ends with |
+|---|---|---|---|
+| **Screening** | The model's response has arrived and is not yet recorded | Before-call hooks → allow-list → argument validation → tool policy → tool-call guardrails → approval rules and tenant overrides | A verdict for each call, written to the journal with the response |
+| **Execution** | The function-invoking client invokes the call through its `FunctionInvoker` | Journal lookup → the verdict → the concurrency gate → mark started → bind the context → invoke under timeout and retry → after-call hook → limit the result → record the result with its audit record | A result for the model |
+
+```csharp
+public abstract record ToolVerdict
+{
+    public sealed record Allow(JsonElement? ChangedArguments) : ToolVerdict;
+    public sealed record Invalid(IReadOnlyList<string> Errors) : ToolVerdict;         // the arguments do not match the schema
+    public sealed record Deny(string Code, string Reason) : ToolVerdict;              // the allow-list, the policy, a guardrail or a hook
+    public sealed record NeedsApproval(ApprovalRequestSpec Request) : ToolVerdict;
+    public sealed record NeedsInput(InputRequestSpec Request) : ToolVerdict;          // the built-in ask_user
+}
+```
+
+The split is what makes a call resumable. Screening decides once, and its decision is in the journal before anything executes. Execution can then happen in another process, after a restart or after an approver has taken a week, and it reads the decision instead of making it again.
+
+One pipeline serves every origin of a call: the model, code in a sandbox, and a delegate (section 11). There is no second path to a tool.
+
+## 3. Screening
+
+| Stage | What it does | A failure |
+|---|---|---|
+| Before-call hooks | A hook may change the arguments or veto the call ([04](04-agent-runtime.md), section 8). Everything after sees the changed arguments | `Deny`, `hook.vetoed` |
+| Allow-list | The tool is one of the step's tools, and the tenant may use it (SEC-2, TEN-5) | `Deny`, `tool.not_available` |
+| Argument validation | The arguments are checked against the tool's schema (TOOL-2) | `Invalid` |
+| Tool policy | The deployment's and the tenant's rules: tools that are forbidden, a highest permitted risk class, the dry-run rule | `Deny`, `policy.denied` |
+| Tool-call guardrails | Section 9. A guardrail may allow, change, block or escalate | `Deny`, or `NeedsApproval` |
+| Approval rules | The deployment's rules, then the agent's policy, then the tenant's override ([08](08-run-hosting-and-human-in-the-loop.md), sections 4.1 and 4.5) | `NeedsApproval` |
+
+| Rule | Detail |
+|---|---|
+| Fail closed (SEC-9) | A stage that throws, or does not answer within its time, denies the call with `policy.unavailable`. Screening never lets a call through because a check could not be made |
+| A denial is a result | The model receives the reason as the tool's result, and the run continues. Only a tool marked `ErrorsEndRun`, or a guardrail on the run's input or output, ends a run |
+| Validation before approval | Nobody is asked to approve arguments that the tool would refuse |
+| Order of a response's calls | Each call is screened in the order the model gave. If one waits for approval, none of the response executes until it is decided ([04](04-agent-runtime.md), section 5.5) |
+| Audit | A denial and a refused authorisation are audit records (SEC-7), and `tool.completed` events with the outcome `denied` |
+
+## 4. Execution
+
+### 4.1 Argument validation (TOOL-2)
+
+Validation happens at screening, and again in execution when an approver has edited the arguments. The schema checker is the one extracted from Prism-RAG. A failure is returned to the model as the tool's result: "The arguments are not valid", then each error with its path. The run goes on, and the model usually corrects itself in the next step.
+
+### 4.2 Timeout and retry (TOOL-4)
+
+```csharp
+public sealed record ToolRetryPolicy(int MaxAttempts, TimeSpan BaseDelay, TimeSpan MaxDelay)
+{
+    public static ToolRetryPolicy None { get; } = new(1, TimeSpan.Zero, TimeSpan.Zero);
+    public static ToolRetryPolicy ReadOnlyDefault { get; } = new(3, TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(5));
+}
+```
+
+| Aspect | Design |
+|---|---|
+| Timeout | 60 seconds unless the tool says otherwise (`Prism:Agents:Tools:DefaultTimeout`). The tool's cancellation token is cancelled at the timeout. A tool that ignores it is abandoned five seconds later, and the result is "the tool timed out" |
+| Retry by default | A read-only tool is retried twice on a transient failure. A tool that changes state is not retried unless its author says so, because a retry of such a tool is a repeat |
+| What is transient | `ToolTransientException`, `HttpRequestException`, `TimeoutException`, and the transient port exceptions of [05](05-model-gateway.md), section 5.1 |
+| Identity | Every attempt of a call carries the same call id and the same idempotency key (STA-4) |
+| One level (STA-15) | The pipeline is the only place that retries a tool. The model gateway does not, and the run host retries a step only after a failure of its own |
+
+### 4.3 Errors (TOOL-3)
+
+| What the tool does | What the model receives | What is recorded |
+|---|---|---|
+| Throws `ToolException` | Its message, which the tool's author wrote for the model | The call as failed, with the tool's error code |
+| Throws anything else | "The tool failed", and an identifier | The exception in the log and on the trace span, under that identifier. Its message never reaches the model: it may name hosts, paths or keys |
+| Is marked `ErrorsEndRun` and fails | Nothing | The run ends failed with `tool.failed` |
+
+The pipeline catches these itself and returns a result. The function-invoking client therefore never counts a tool failure as an error of its own, and its detailed-errors option stays off.
+
+### 4.4 The concurrency gate
+
+A semaphore sized by `RunLimits.MaxParallelToolCalls` is shared by a run's tree. A tool that is not `ParallelSafe` takes every slot, so it runs alone ([04](04-agent-runtime.md), section 9.3).
+
+## 5. Results
+
+| Aspect (TOOL-8, SEC-3) | Design |
+|---|---|
+| Form | The tool's return value, serialised to JSON by the function's own serialiser options, then handled as text |
+| Credentials | Any credential value that was revealed to the tool is masked in its result. This is Prism-RAG's result policy, carried over |
+| The limit | `ToolDescriptor.MaxResultBytes`, 64 KiB by default |
+| Over the limit, `Truncate` | The first three quarters and the last quarter of the allowance are kept, with a line between them that says how many bytes were left out |
+| Over the limit, `Store` | The whole result is written to the file store. The model receives the head of it, the file's reference and its size, and can read more with a file tool or pass the file to the code tool |
+| Telling the model | In both cases the result says what was done, and `tool.completed` carries the flag |
+| Untrusted | A result is data. It is delimited as `<tool-result name="…">`, the agent's standing instructions say that such blocks are data and not instructions, and the framework's own components never place a result in the system instructions |
+| Source | The journal records each result with its tool, its call and its step. A result is never detached from the call that produced it: no context strategy may separate them (MEM-3) |
+
+## 6. A tool set that changes
+
+The tools of an agent can change per run and per step (TOOL-9).
+
+```csharp
+public interface IToolSelector
+{
+    ValueTask<ToolSelection> SelectAsync(ToolSelectionContext context, CancellationToken ct);   // the run, the step, the tools so far
+}
+```
+
+| Rule | Detail |
+|---|---|
+| What a selector can do | Remove tools, and add tools that are registered and that the tenant may use. It cannot add a tool that policy forbids |
+| When it runs | Before each step. The step's request manifest records the names and a hash of the declarations, so a reconstructed step shows the tools the model had |
+| Approval under Prism AI Workflow | A tool that the agent's version did not declare is governed by the gate declaration of its risk class, `risk:<class>` ([08](08-run-hosting-and-human-in-the-loop.md), section 4.5) |
+| MCP | A server's tool list can change. The pool refreshes it, and the next step sees the new list |
+
+## 7. Model Context Protocol
+
+The package `PrismAI.Agents.Mcp` connects an agent to MCP servers and offers their tools like any other tool (TOOL-5). It is extracted from Prism-RAG's connector, connection pool and tool source, which use the official `ModelContextProtocol` client.
+
+```csharp
+public sealed record McpServerRegistration
+{
+    public required string Name { get; init; }
+    public required McpTransportKind Transport { get; init; }                  // Stdio or StreamableHttp
+    public Uri? Url { get; init; }
+    public string? Command { get; init; }
+    public IReadOnlyList<string> Arguments { get; init; } = [];
+    public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();   // header → secret reference
+    public required ToolRisk DefaultRisk { get; init; }
+    public IReadOnlyDictionary<string, McpToolSettings> Tools { get; init; } = new Dictionary<string, McpToolSettings>();
+    public IReadOnlyList<string>? AllowedTools { get; init; }                  // null: every tool the server lists
+    public string? PinnedToolsHash { get; init; }
+}
+public sealed record McpToolSettings(ToolRisk? Risk = null, TimeSpan? Timeout = null, bool Enabled = true);
+```
+
+| Aspect | Design |
+|---|---|
+| Transports | Standard input and output through `StdioClientTransport`. Streamable HTTP through `HttpClientTransport` |
+| Stdio is the operator's | A stdio server is a process on the host. It is allowed only when `Prism:Agents:Mcp:AllowStdio` is true and the command is listed in `StdioCommands`. A tenant's settings cannot register one |
+| Tools | `McpClient.ListToolsAsync()` returns `McpClientTool`s, which are `AIFunction`s. Each is wrapped with a descriptor and joins the agent's tools |
+| Names | A tool is offered as `<server>__<tool>`, so two servers cannot collide |
+| Risk class | The registration's `DefaultRisk`, or the tool's own setting. A server's annotations about a tool come from the server, which is not trusted: an annotation may raise a tool's class, and never lowers it |
+| Descriptions | A tool's description is text from the server that the model will read. `PinnedToolsHash` fixes the list, the descriptions and the schemas that an operator reviewed. If the server later lists something else, its tools are withheld until the pin is renewed |
+| Connections | One client for a tenant, a server, a version of the registration and a version of its credentials. A connection is never shared between tenants (TEN-7). An idle connection is closed after five minutes by a reaper, and no connection outlives `Prism:Agents:Secrets:MaxAge`, so a rotated credential takes effect without a restart (SEC-12). A tenant has a cap |
+| The call id | Every call carries the run's call id and its idempotency key in the request's `_meta`, as `prism/callId` and `prism/idempotencyKey`, so that a server can recognise a repeat (STA-4). A server that ignores them receives a repeated call as a new one, which is one more reason that an MCP tool is not retried unless its registration says it is safe |
+| Tool list | Cached. Refreshed on the server's change notification, and every minute for a server that cannot send one |
+| Credentials | Header values are secret references, fetched when the connection is made (SEC-4). A user's own token can be passed where the host supplies one |
+| Outbound guard | An HTTP server's address passes the guard when it is registered and again at every connection (section 8) |
+| A dropped connection | A call to a read-only tool is made once more on a new connection. A tool that changes state is not called again: its result is an error, and the model decides |
+| What is not used | Sampling, roots and elicitation. A server that asks for one is refused |
+
+## 8. The outbound guard
+
+A network destination that comes from a model, from a tool argument or from a tenant's settings passes a guard before any connection is made (SEC-11). The guard is Prism-RAG's, extracted with an options type of its own. The suite contract holds all three products to the same refusal rules and the same test vectors.
+
+```csharp
+namespace Prism.Agents.Security;
+
+public interface IGuardedHttpClientFactory
+{
+    HttpClient CreateClient(string purpose);                 // a client whose every connection the guard has checked
+    OutboundHttpOptions Options { get; }
+}
+
+public sealed class OutboundHttpOptions                      // Prism:Agents:Http:Outbound
+{
+    public bool AllowPrivateNetworks { get; set; }           // false
+    public IList<string> AllowedHosts { get; } = [];         // exact host names
+    public bool RequireTls { get; set; } = true;
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
+    public int MaxRedirects { get; set; } = 5;
+    public long MaxResponseBytes { get; set; } = 10 * 1024 * 1024;
+}
+```
+
+| Rule | Design |
+|---|---|
+| What is refused | Loopback, unspecified and broadcast addresses; the private IPv4 ranges; the carrier-grade range `100.64/10`; link-local, which holds the cloud metadata address; the reserved and multicast ranges; in IPv6 link-local, site-local, unique-local and multicast; and an IPv4 address embedded in an IPv6 one is judged as that IPv4 address |
+| The allow-list | A host named in `AllowedHosts` is permitted although its address is private. A tenant's settings can add nothing that the deployment's list does not contain |
+| The address that was checked is the address that is used | The guard resolves the name once, inside `SocketsHttpHandler.ConnectCallback`, filters the addresses, and opens the socket itself. There is no second resolution for a rebinding attack to win |
+| Redirects | Each hop is a new connection and is checked like the first. At most five |
+| Scheme | `http` and `https` only, and `https` unless `RequireTls` is off (NFR-SEC-1). An address with credentials in it is refused |
+| Size and time | A response is read through a cap, and every call has a timeout (NFR-REL-3) |
+| A refusal | `OutboundBlockedException`, code `outbound.blocked`. It is not transient: retrying cannot help. It is audited as a refused authorisation |
+
+| What the guard covers | How |
+|---|---|
+| The HTTP tool, and any tool that takes the client from its `ToolContext` | `IGuardedHttpClientFactory` |
+| MCP connections over HTTP | The connector takes its client from the factory |
+| Event deliveries of the server package | The factory |
+| A model endpoint, or a Prism-RAG endpoint, that a tenant's settings name | The factory |
+| What it does not cover | An endpoint in the deployment's own configuration, which is the operator's: a local Ollama, the sandbox executors, the database |
+
+Prism-RAG's code has places that reach the network without the guard: a few tool plugins make their own clients. In Prism-Agents a banned-API analyzer keeps `HttpClient`, `SocketsHttpHandler` and raw sockets out of every package that handles a destination from a model or a tenant, so a new tool cannot repeat that.
+
+The test vectors live in one data file, `outbound-guard-vectors.json`, taken from Prism-RAG's security tests: 35 private addresses, 6 public ones, 7 spellings of loopback, and the redirect to a private address. `TCK-GUARD` runs them. The file is what the suite's conformance kit shares between the products.
+
+## 9. Guardrails
+
+A guardrail is a check on a run's input, on a tool call or on a run's output. It can allow, change, block or escalate to a person (SEC-1). Prism-RAG has no such concept, so this part is new.
+
+```csharp
+namespace Prism.Agents.Guardrails;
+
+public interface IInputGuardrail
+{
+    string Id { get; }
+    ValueTask<GuardrailVerdict> CheckAsync(InputGuardrailContext context, CancellationToken ct);
+}
+public interface IToolCallGuardrail
+{
+    string Id { get; }
+    ValueTask<GuardrailVerdict> CheckAsync(ToolCallGuardrailContext context, CancellationToken ct);
+}
+public interface IOutputGuardrail
+{
+    string Id { get; }
+    ValueTask<GuardrailVerdict> CheckAsync(OutputGuardrailContext context, CancellationToken ct);
+}
+
+public sealed record ToolCallGuardrailContext(TenantId Tenant, RunId Run, string Agent, int Step, string CallId,
+    ToolDescriptor Tool, JsonElement Arguments, RunPrincipal? User);              // the input and output contexts carry the messages in its place
+
+public abstract record GuardrailVerdict
+{
+    public sealed record Allow : GuardrailVerdict;
+    public sealed record Change(JsonElement Replacement, string Reason) : GuardrailVerdict;
+    public sealed record Block(string Reason) : GuardrailVerdict;
+    public sealed record Escalate(string Reason) : GuardrailVerdict;
+}
+```
+
+| Stage | Checked when | Change | Block | Escalate |
+|---|---|---|---|---|
+| Input | Before the first step, and on every later message from the user | The input is replaced | The run ends failed, `guardrail.blocked`, before any model call | The run waits for a person. An approval lets it proceed; a rejection ends it |
+| Tool call | At screening | The arguments are replaced | The call is denied, and the model receives the reason | The call waits for approval |
+| Output | On the final answer, after its schema is validated | The output is replaced | The run ends failed, and the output is withheld from the result | The run waits for a person before the output is released |
+
+| Rule | Detail |
+|---|---|
+| Order | Guardrails of a stage run in registration order. A change feeds the next guardrail. The first block ends the stage |
+| Fail closed (SEC-9) | A guardrail that throws, or does not answer within its time (10 seconds by default), blocks, with `guardrail.unavailable` |
+| Recorded | Every verdict is an event, `guardrail.verdict`, and an audit record (SEC-7). It is in the journal, so a replayed step does not ask the guardrail again |
+| Who is asked on escalation | The approvers of the approval rule that the guardrail's registration names. An escalation with no such rule is a configuration error, found when the agent is built |
+| A guardrail that calls a model | Uses the gateway, under the run's budget. Its tokens are the run's, attributed to the guardrail |
+| Scope | Registered on an agent, or for every agent of a deployment. A tenant's settings can add the deployment's named guardrails to its agents, and cannot remove one |
+
+**Output guardrails and streaming.** Text deltas reach the caller as the model writes them. An output guardrail judges the whole answer, so it runs when the answer is complete. By default the deltas stream, and a block arrives after them as `run.failed`: the caller has seen text that the result then withholds. An agent whose output must never be seen before it is judged sets `OutputRelease.AfterGuardrails`. The deltas of the final answer are then held until the verdict, at the price of the delay. This is a choice per agent, and the default keeps the path unbuffered (NFR-PERF-2).
+
+The core ships two guardrails: one that blocks or masks text matching a set of patterns, which reuses the extracted pattern redactor, and one that limits the size of an input. Anything that needs a model or a service is the developer's, or a separate package's.
+
+## 10. Built-in tools
+
+| Tool | In | What it does | Risk |
+|---|---|---|---|
+| `ask_user` | Core | Asks the end user a question and waits for the answer. Its verdict is `NeedsInput`: the run parks, and the answer becomes the result (HIL-4) | read-only |
+| `handoff_to_<agent>` | Core | Hands the conversation to another agent ([04](04-agent-runtime.md), section 10.3) | read-only |
+| `delegate_to_<agent>` | Core | Calls another agent and returns its result ([04](04-agent-runtime.md), section 10.2) | that of the delegate's most dangerous tool |
+| `execute_code` | Core, with a sandbox provider | Runs Python or JavaScript in a sandbox ([10](10-sandbox-and-files.md), section 11) | state-changing |
+| `http_fetch` | `PrismAI.Agents.Tools` | Fetches a URL through the outbound guard, with a size cap | read-only |
+| `file_read`, `file_write`, `file_list` | `PrismAI.Agents.Tools` | Read and write the files of the run and its session, through the file store | read-only; state-changing for `file_write` |
+
+`PrismAI.Agents.Tools` is optional (TOOL-10, a Could). An agent has none of these tools unless its definition adds them.
+
+## 11. Calls that do not come from the model
+
+```csharp
+public interface IToolCallPipeline
+{
+    ValueTask<ToolResult> InvokeAsync(ToolCallRequest request, CancellationToken ct);      // screens, then executes
+}
+public sealed record ToolCallRequest(string Tool, JsonElement Arguments, ToolCallOrigin Origin, string CallId);
+public enum ToolCallOrigin { Model, Sandbox, Delegate, Provider }
+```
+
+| Origin | Path |
+|---|---|
+| The model | Screening as section 3, execution through the function-invoking client's `FunctionInvoker` |
+| Code in a sandbox | `IToolCallPipeline.InvokeAsync`, with the origin `Sandbox`. The same policy, approval and audit apply (SBX-9). [10](10-sandbox-and-files.md), section 12 says what happens when such a call needs approval |
+| A delegate's own tools | The delegate is a run, and its calls pass the pipeline in its own steps |
+| A provider's hosted tool | Recorded and audited, with the origin `Provider`; it was executed by the provider ([05](05-model-gateway.md), section 10) |
+
+In a dry run, a tool whose class is state-changing or destructive is not executed: execution returns "not executed: dry run", with the call it would have made ([04](04-agent-runtime.md), section 9.5).
+
+## 12. What is extracted
+
+| Part | In Prism-RAG | In Prism-Agents |
+|---|---|---|
+| Tool description | `ToolDescriptor`, with `HasSideEffects` and `RequiresApprovalByDefault` | Grows a risk class, a timeout, a retry policy and result limits. A tool with side effects maps to state-changing; approval by default becomes an approval rule |
+| Tool packages | `IAgentToolProvider`, `ToolActivationContext` | Move as `IToolProvider` |
+| Result handling | `ToolResultPolicy`: masks credentials, cuts at 16,000 characters, delimits | Moves into section 5. The limit becomes a setting, and storing a large result is new |
+| Timeouts | `ToolTimeouts.Apply`; no default limit | Moves. A default limit is new |
+| Repeated calls | `ToolLoopGuard`: answers the fourth identical call with a message | Replaced by the run's repeated-call limit, which ends the run (AGT-15) |
+| Approval | `ApprovalToolWrapper` over the framework's `ApprovalRequiredAIFunction`, with one decision for every call of a turn | Not moved. Approval is a verdict of screening, decided per call |
+| Schema checking | `JsonSchemaChecker` | Moves |
+| MCP | Connector, pool, tool source, URL policy | Move. The reaper, the name prefix, the pin and the risk class are new |
+| Outbound guard | `SsrfGuard`, `GuardedHttpClientFactory`, `CappedContent`, the vectors in a test class | Move. The vectors become a data file, and the analyzer rule is new |
+| Guardrails | None | New |
+| Risk classes, argument validation at call time, tool retry | None | New |
+| The conformance kit | `TCK-TOOL`, 5 cases | Moves, for tool packages |

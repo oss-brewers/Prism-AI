@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Layers of tenant isolation, from the outside in: the tenant resolver, store interfaces that require a tenant, the PostgreSQL adapter that sets the tenant for each transaction, row-level security, database roles, and the isolation test suite that attacks all of them.">
+<title>Prism-Agents: tenant isolation layers</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1280" height="640" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Tenant isolation, layer by layer</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">A request has to pass every layer. A defect in one is caught by the next.</text>
+<rect x="36.0" y="104.0" width="880.0" height="68.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="62.0" cy="138.0" r="13" fill="#1D4ED8"/>
+<text x="62.0" y="142.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<text x="88.0" y="132.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Resolution</text>
+<text x="88.0" y="152.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" font-style="italic">ITenantResolver, supplied by the host</text>
+<text x="366.0" y="132.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">A run for which no tenant is resolved is refused. A single-tenant host gets one default tenant and</text>
+<text x="366.0" y="148.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">writes no tenancy code.</text>
+<rect x="36.0" y="182.0" width="880.0" height="68.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="62.0" cy="216.0" r="13" fill="#1D4ED8"/>
+<text x="62.0" y="220.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<text x="88.0" y="210.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Store interfaces</text>
+<text x="88.0" y="230.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" font-style="italic">the tenant is a required argument</text>
+<text x="366.0" y="210.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">No operation reads or writes across tenants, except management operations with a permission of</text>
+<text x="366.0" y="226.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">their own, which are audited.</text>
+<rect x="36.0" y="260.0" width="880.0" height="68.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="62.0" cy="294.0" r="13" fill="#1D4ED8"/>
+<text x="62.0" y="298.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<text x="88.0" y="288.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Process</text>
+<text x="88.0" y="308.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" font-style="italic">nothing is shared between tenants</text>
+<text x="366.0" y="288.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">Provider clients and their credentials, MCP connections, cache entries and sandboxes are keyed by</text>
+<text x="366.0" y="304.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">tenant and never handed to another.</text>
+<rect x="36.0" y="338.0" width="880.0" height="68.0" rx="10" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<circle cx="62.0" cy="372.0" r="13" fill="#4B5563"/>
+<text x="62.0" y="376.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<text x="88.0" y="366.0" font-size="14" fill="#111827" font-weight="700" text-anchor="start">Database session</text>
+<text x="88.0" y="386.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" font-style="italic">the adapter names the tenant in every transaction</text>
+<text x="366.0" y="366.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">set_config('prism.tenant_id', …, true) is sent with the statements it protects, so the setting cannot</text>
+<text x="366.0" y="382.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">outlive its transaction.</text>
+<rect x="36.0" y="416.0" width="880.0" height="68.0" rx="10" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<circle cx="62.0" cy="450.0" r="13" fill="#4B5563"/>
+<text x="62.0" y="454.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<text x="88.0" y="444.0" font-size="14" fill="#111827" font-weight="700" text-anchor="start">Row-level security</text>
+<text x="88.0" y="464.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" font-style="italic">a policy on every tenant-owned table</text>
+<text x="366.0" y="444.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">A query issued without a tenant returns no rows. The run host's tables carry the same policy as the</text>
+<text x="366.0" y="460.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">tables of Prism-Agents.</text>
+<rect x="36.0" y="494.0" width="880.0" height="68.0" rx="10" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<circle cx="62.0" cy="528.0" r="13" fill="#4B5563"/>
+<text x="62.0" y="532.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<text x="88.0" y="522.0" font-size="14" fill="#111827" font-weight="700" text-anchor="start">Database roles</text>
+<text x="88.0" y="542.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" font-style="italic">the runtime role owns nothing</text>
+<text x="366.0" y="522.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">It cannot bypass a policy, change the schema, or update or delete an audit record. Migrations run</text>
+<text x="366.0" y="538.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">under a separate, privileged role.</text>
+<rect x="950.0" y="104.0" width="294.0" height="458.0" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="968.0" y="134.0" font-size="15" fill="#B91C1C" font-weight="700" text-anchor="start">Isolation suite</text>
+<text x="968.0" y="154.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">attacks every layer, on every store adapter</text>
+<text x="968.0" y="188.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Two tenants with data of the same shape.</text>
+<text x="968.0" y="206.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">From tenant A, with B's identifiers:</text>
+<circle cx="974" cy="232" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="236.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">read, list, update and delete every record type</text>
+<circle cx="974" cy="251" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="255.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">guessed and forged identifiers</text>
+<circle cx="974" cy="270" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="274.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">a transaction with no tenant set</text>
+<circle cx="974" cy="289" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="293.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">a transaction that names another tenant</text>
+<circle cx="974" cy="308" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="312.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">raw SQL under the runtime role</text>
+<circle cx="974" cy="327" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="331.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">the run host's tables: instances, events,</text>
+<text x="986.0" y="350.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">checkpoints, requests, approvals</text>
+<circle cx="974" cy="365" r="2.5" fill="#B91C1C"/>
+<text x="986.0" y="369.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">files, checkpoints and audit records</text>
+<text x="968.0" y="410.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">Every answer must be: not found, refused,</text>
+<text x="968.0" y="428.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">or no rows. No data of B may appear.</text>
+<line x1="947.0" y1="138.0" x2="921.0" y2="138.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<line x1="947.0" y1="216.0" x2="921.0" y2="216.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<line x1="947.0" y1="294.0" x2="921.0" y2="294.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<line x1="947.0" y1="372.0" x2="921.0" y2="372.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<line x1="947.0" y1="450.0" x2="921.0" y2="450.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<line x1="947.0" y1="528.0" x2="921.0" y2="528.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<rect x="36.0" y="598.0" width="16.0" height="16.0" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="60.0" y="610.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">in Prism-Agents</text>
+<rect x="200.0" y="598.0" width="16.0" height="16.0" rx="4" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="224.0" y="610.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">in PostgreSQL</text>
+<text x="380.0" y="610.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">A tenant can also be given a database of its own, through a connection resolver, for isolation or data residency.</text>
+</svg>

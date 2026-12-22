@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 890" width="1280" height="890" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The model gateway as a stack of chat-client decorators: above it the framework's function-invoking client, the step journal and the context strategy; then budget, fallback, usage and cost, retry, redaction, telemetry, model metadata and rate limiting; and at the bottom the provider's client.">
+<title>Prism-Agents: the model gateway</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1280" height="890" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">The model gateway</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Every model call passes these decorators, outermost first. Each is an IChatClient around the next.</text>
+<text x="150.0" y="100.0" font-size="11" fill="#6B7280" font-weight="700" letter-spacing="1.3" text-anchor="start">ABOVE THE GATEWAY</text>
+<rect x="150.0" y="108.0" width="700.0" height="46.0" rx="10" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="166.0" y="128.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">FunctionInvokingChatClient</text>
+<text x="166.0" y="145.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">the framework's loop: invokes the tools a response asks for</text>
+<rect x="150.0" y="162.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="166.0" y="182.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">StepJournalChatClient</text>
+<text x="166.0" y="199.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">replays the recorded response of a step, or records a new one and screens its calls</text>
+<rect x="150.0" y="216.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="166.0" y="236.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">ContextStrategyChatClient</text>
+<text x="166.0" y="253.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">applies the context strategy, then checks that no tool call lost its result</text>
+<line x1="854.0" y1="185.0" x2="894.0" y2="185.0" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="902.0" y="179.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start">A replayed step stops here:</text>
+<text x="902.0" y="196.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">the provider is not called, nothing is</text>
+<text x="902.0" y="212.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">reserved, no usage is recorded.</text>
+<text x="150.0" y="284.0" font-size="11" fill="#1D4ED8" font-weight="700" letter-spacing="1.3" text-anchor="start">THE GATEWAY</text>
+<rect x="150.0" y="292.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="124.0" cy="315.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="319.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<text x="166.0" y="312.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">BudgetChatClient</text>
+<text x="166.0" y="329.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">refuses what the run cannot afford; reserves, then settles with the usage</text>
+<rect x="150.0" y="346.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="124.0" cy="369.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="373.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<text x="166.0" y="366.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">FallbackChatClient</text>
+<text x="166.0" y="383.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">tries the next model when the one before has failed for good</text>
+<rect x="150.0" y="400.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="124.0" cy="423.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="427.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<text x="166.0" y="420.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">UsageMeteringChatClient</text>
+<text x="166.0" y="437.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">one record per model tried: tokens, cost, outcome, attempts</text>
+<rect x="150.0" y="454.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="124.0" cy="477.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="481.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<text x="166.0" y="474.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">RetryChatClient</text>
+<text x="166.0" y="491.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">transient failures: backoff with jitter, honours retry-after</text>
+<rect x="150.0" y="508.0" width="700.0" height="46.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<circle cx="124.0" cy="531.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="535.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<text x="166.0" y="528.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">RedactionChatClient</text>
+<text x="166.0" y="545.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">optional: rewrites outbound text</text>
+<rect x="150.0" y="562.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="124.0" cy="585.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="589.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<text x="166.0" y="582.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">OpenTelemetryChatClient</text>
+<text x="166.0" y="599.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">a span and metrics for each attempt; content off by default</text>
+<rect x="150.0" y="616.0" width="700.0" height="46.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<circle cx="124.0" cy="639.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="643.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+<text x="166.0" y="636.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">ModelMetadataChatClient</text>
+<text x="166.0" y="653.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">names the provider and the model for telemetry</text>
+<rect x="150.0" y="670.0" width="700.0" height="46.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<circle cx="124.0" cy="693.0" r="12" fill="#1D4ED8"/>
+<text x="124.0" y="697.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
+<text x="166.0" y="690.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">RateLimitingChatClient</text>
+<text x="166.0" y="707.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">optional: requests and tokens a minute, per tenant and connection</text>
+<path d="M864.0 296.0 L876.0 296.0 L876.0 442.0 L864.0 442.0" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="890.0" y="357.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">Made for each call:</text>
+<text x="890.0" y="373.5" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">they carry the run, its</text>
+<text x="890.0" y="390.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">budget and its tenant.</text>
+<path d="M864.0 458.0 L876.0 458.0 L876.0 712.0 L864.0 712.0" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="890.0" y="541.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">Built once and cached for a</text>
+<text x="890.0" y="557.5" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">tenant, a connection, a model,</text>
+<text x="890.0" y="574.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">a credential version and a</text>
+<text x="890.0" y="590.5" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">content-capture choice.</text>
+<text x="890.0" y="607.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start"></text>
+<text x="890.0" y="623.5" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">A cached client expires with</text>
+<text x="890.0" y="640.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">its credential.</text>
+<rect x="150.0" y="738.0" width="700.0" height="52.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<circle cx="124.0" cy="764.0" r="12" fill="#374151"/>
+<text x="124.0" y="768.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
+<text x="166.0" y="760.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">The provider's client</text>
+<text x="166.0" y="778.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">the SDK's IChatClient under an error-mapping decorator; the SDK's own retries are off</text>
+<line x1="500.0" y1="792.0" x2="500.0" y2="820.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="330.0" y="822.0" width="340.0" height="40.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="500.0" y="847.0" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">Anthropic · OpenAI · Ollama</text>
+<line x1="70.0" y1="112.0" x2="70.0" y2="782.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<text x="62.0" y="330.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">request</text>
+<line x1="92.0" y1="782.0" x2="92.0" y2="116.0" stroke="#6B7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrf)"/>
+<text x="110" y="520" font-size="11.5" fill="#4B5563" transform="rotate(-90 110 520)" text-anchor="middle">each streamed update is forwarded at once</text>
+</svg>

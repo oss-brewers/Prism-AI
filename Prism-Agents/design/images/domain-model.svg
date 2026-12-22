@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 760" width="1340" height="760" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Entities of Prism-Agents by the place that holds them: session and message in the conversation; agent version, run, step, tool call, context item, usage record, file and audit record in the stores of Prism-Agents; instance, checkpoint, event, approval, request and gate policy in the run host.">
+<title>Prism-Agents: domain model</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="760" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">What is stored, and how it hangs together</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Every box is a table. Every row carries its tenant, except an agent version.</text>
+<rect x="36.0" y="104.0" width="296.0" height="540.0" rx="14" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.2"/>
+<text x="54.0" y="130.0" font-size="14" fill="#111827" font-weight="700" text-anchor="start">Conversation</text>
+<text x="54.0" y="148.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">through the framework's extension points</text>
+<rect x="352.0" y="104.0" width="508.0" height="540.0" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="370.0" y="130.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">What only Prism-Agents knows</text>
+<text x="370.0" y="148.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">its own store interfaces</text>
+<rect x="880.0" y="104.0" width="424.0" height="540.0" rx="14" fill="#FFFBEB" stroke="#B45309" stroke-width="1.2"/>
+<text x="898.0" y="130.0" font-size="14" fill="#B45309" font-weight="700" text-anchor="start">Execution</text>
+<text x="898.0" y="148.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">the run host's stores</text>
+<rect x="60.0" y="176.0" width="248.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#4B5563" stroke-width="1.5"/>
+<text x="74.0" y="202.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Session</text>
+<text x="74.0" y="221.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">the history that runs share</text>
+<rect x="60.0" y="300.0" width="248.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#4B5563" stroke-width="1.5"/>
+<text x="74.0" y="326.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Message</text>
+<text x="74.0" y="345.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">one entry, in order</text>
+<line x1="184.0" y1="240.0" x2="184.0" y2="296.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="187.0" y="261.5" width="61.7" height="17.5" rx="3" fill="#F3F4F6"/>
+<text x="192.0" y="273.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">1 to many</text>
+<rect x="376.0" y="176.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="390.0" y="202.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Agent version</text>
+<text x="390.0" y="221.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">name, version, configuration hash</text>
+<rect x="628.0" y="176.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="642.0" y="202.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Run</text>
+<text x="642.0" y="221.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">one execution; may have a parent</text>
+<rect x="376.0" y="300.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="390.0" y="326.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Context item</text>
+<text x="390.0" y="345.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">what a provider supplied, with sources</text>
+<rect x="628.0" y="300.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="642.0" y="326.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Step</text>
+<text x="642.0" y="345.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">one model call and its response</text>
+<rect x="376.0" y="424.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="390.0" y="450.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Usage record</text>
+<text x="390.0" y="469.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">tokens and cost of one model call</text>
+<rect x="628.0" y="424.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="642.0" y="450.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Tool call</text>
+<text x="642.0" y="469.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">arguments, verdict, decision, result</text>
+<rect x="376.0" y="548.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="390.0" y="574.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">File</text>
+<text x="390.0" y="593.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">received or produced by a run</text>
+<rect x="628.0" y="548.0" width="208.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="642.0" y="574.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Audit record</text>
+<text x="642.0" y="593.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">one fact, chained to the previous</text>
+<line x1="732.0" y1="240.0" x2="732.0" y2="296.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="735.0" y="261.5" width="61.7" height="17.5" rx="3" fill="#EFF6FF"/>
+<text x="740.0" y="273.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">1 to many</text>
+<line x1="732.0" y1="364.0" x2="732.0" y2="420.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="735.0" y="385.5" width="61.7" height="17.5" rx="3" fill="#EFF6FF"/>
+<text x="740.0" y="397.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">1 to many</text>
+<line x1="626.0" y1="331.0" x2="588.0" y2="331.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="626.0" y1="207.0" x2="588.0" y2="207.0" stroke="#6B7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrf)"/>
+<rect x="586.7" y="187.5" width="38.6" height="17.5" rx="3" fill="#EFF6FF"/>
+<text x="606.0" y="199.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">under</text>
+<path d="M658.0 364.0 L658.0 398.0 L480.0 398.0 L480.0 420.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M672.0 488.0 L672.0 544.0" fill="none" stroke="#6B7280" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrf)"/>
+<rect x="675.0" y="509.5" width="96.8" height="17.5" rx="3" fill="#EFF6FF"/>
+<text x="680.0" y="521.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">audited, by hash</text>
+<path d="M308.0 196.0 L330.0 196.0 L330.0 164.0 L692.0 164.0 L692.0 172.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="582.6" y="147.5" width="54.7" height="17.5" rx="3" fill="#EFF6FF"/>
+<text x="610.0" y="159.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">has runs</text>
+<path d="M642.0 240.0 L642.0 260.0 L364.0 260.0 L364.0 579.0 L372.0 579.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="904.0" y="176.0" width="376.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="918.0" y="202.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Instance</text>
+<text x="918.0" y="221.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">status, lease, latest checkpoint; the authority for a run</text>
+<rect x="904.0" y="300.0" width="180.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="918.0" y="326.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Checkpoint</text>
+<text x="918.0" y="345.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">a cursor, per step</text>
+<rect x="1100.0" y="300.0" width="180.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="1114.0" y="326.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Event</text>
+<text x="1114.0" y="345.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">the run's history</text>
+<rect x="904.0" y="424.0" width="180.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="918.0" y="450.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Approval</text>
+<text x="918.0" y="469.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">request and decisions</text>
+<rect x="1100.0" y="424.0" width="180.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="1114.0" y="450.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Request</text>
+<text x="1114.0" y="469.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">a question, parked</text>
+<rect x="904.0" y="548.0" width="376.0" height="62.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="918.0" y="574.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Gate policy</text>
+<text x="918.0" y="593.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">a tenant's approval policy, per agent version and tool</text>
+<line x1="1092.0" y1="240.0" x2="1092.0" y2="455.0" stroke="#374151" stroke-width="2"/>
+<line x1="1092.0" y1="331.0" x2="1085.0" y2="331.0" stroke="#374151" stroke-width="2"/>
+<line x1="1092.0" y1="331.0" x2="1099.0" y2="331.0" stroke="#374151" stroke-width="2"/>
+<line x1="1092.0" y1="455.0" x2="1085.0" y2="455.0" stroke="#374151" stroke-width="2"/>
+<line x1="1092.0" y1="455.0" x2="1099.0" y2="455.0" stroke="#374151" stroke-width="2"/>
+<line x1="838.0" y1="207.0" x2="900.0" y2="207.0" stroke="#B45309" stroke-width="2" marker-end="url(#arrw)"/>
+<rect x="850.3" y="186.5" width="39.5" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="870.0" y="198.0" font-size="11.5" fill="#111827" font-weight="600" text-anchor="middle">run id</text>
+<line x1="838.0" y1="455.0" x2="900.0" y2="455.0" stroke="#B45309" stroke-width="2" marker-end="url(#arrw)"/>
+<rect x="835.9" y="434.5" width="68.1" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="870.0" y="446.0" font-size="11.5" fill="#111827" font-weight="600" text-anchor="middle">approval id</text>
+<rect x="36.0" y="672.0" width="1268.0" height="56.0" rx="12" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="56.0" y="696.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start">Deleting a session</text>
+<text x="56.0" y="714.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">removes its messages, its runs, their steps, tool calls, context items and files, and the run host's records of each run.</text>
+<text x="1284.0" y="696.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="end">What stays</text>
+<text x="1284.0" y="714.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="end">audit records and usage records: they hold identifiers and hashes, never content.</text>
+</svg>

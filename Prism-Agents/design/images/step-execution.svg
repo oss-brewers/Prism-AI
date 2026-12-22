@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 832" width="1280" height="832" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Sequence of one step of an agent run: the run host advances the stepper, which reads the journal, calls the model through the gateway, screens and records the requested calls, executes them through the tool pipeline, records each result, commits the step and returns an outcome to the host.">
+<title>One step</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1280" height="832" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">One step</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">One model call and the tool calls its response requests. T1 to T5 are the writes to the journal; T2 records decisions after a wait.</text>
+<line x1="140.0" y1="128.0" x2="140.0" y2="762.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="52.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#B45309"/>
+<text x="140.0" y="117.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="middle">Run host</text>
+<line x1="390.0" y1="128.0" x2="390.0" y2="762.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="302.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#1D4ED8"/>
+<text x="390.0" y="117.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="middle">Stepper</text>
+<line x1="640.0" y1="128.0" x2="640.0" y2="762.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="552.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#1D4ED8"/>
+<text x="640.0" y="117.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="middle">Journal and stores</text>
+<line x1="890.0" y1="128.0" x2="890.0" y2="762.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="802.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="890.0" y="117.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Model gateway</text>
+<line x1="1140.0" y1="128.0" x2="1140.0" y2="762.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="1052.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#1D4ED8"/>
+<text x="1140.0" y="117.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="middle">Tool pipeline</text>
+<line x1="143.0" y1="172.0" x2="386.0" y2="172.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="202.5" y="149.7" width="149.9" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="207.5" y="162.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Advance, with the cursor</text>
+<circle cx="191.5" cy="157.5" r="10" fill="#374151"/>
+<text x="191.5" y="161.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<line x1="393.0" y1="216.0" x2="636.0" y2="216.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="379.4" y="193.7" width="296.2" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="384.4" y="206.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Read the journal view, the history and the counters</text>
+<circle cx="368.4" cy="201.5" r="10" fill="#374151"/>
+<text x="368.4" y="205.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<line x1="393.0" y1="260.0" x2="886.0" y2="260.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="521.6" y="237.7" width="261.8" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="526.6" y="250.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Call the model: budget reserved, then settled</text>
+<circle cx="510.6" cy="245.5" r="10" fill="#374151"/>
+<text x="510.6" y="249.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<line x1="887.0" y1="304.0" x2="394.0" y2="304.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="505.4" y="281.7" width="296.2" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="510.4" y="294.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">The response; each delta is forwarded as it arrives</text>
+<circle cx="494.4" cy="289.5" r="10" fill="#374151"/>
+<text x="494.4" y="293.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<path d="M394 348 h44 v22 h-42" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="473.0" y="350.7" width="395.9" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="478.0" y="363.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Screen each requested call: hooks, policy, guardrails, approval rules</text>
+<circle cx="462.0" cy="358.5" r="10" fill="#374151"/>
+<text x="462.0" y="362.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<line x1="393.0" y1="404.0" x2="636.0" y2="404.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="407.5" y="381.7" width="240.0" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="412.5" y="394.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">T1 · record the response and the verdicts</text>
+<circle cx="396.5" cy="389.5" r="10" fill="#374151"/>
+<text x="396.5" y="393.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<line x1="393.0" y1="456.0" x2="1136.0" y2="456.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="625.2" y="433.7" width="304.6" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="630.2" y="446.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Invoke each call through the function-invoking client</text>
+<circle cx="614.2" cy="441.5" r="10" fill="#374151"/>
+<text x="614.2" y="445.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+<line x1="1137.0" y1="500.0" x2="644.0" y2="500.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="734.0" y="477.7" width="339.0" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="739.0" y="490.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">T3 · mark the call started, where the tool can change state</text>
+<circle cx="723.0" cy="485.5" r="10" fill="#374151"/>
+<text x="723.0" y="489.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
+<line x1="1137.0" y1="544.0" x2="644.0" y2="544.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="781.7" y="521.7" width="243.5" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="786.7" y="534.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">T4 · record the result with its audit record</text>
+<circle cx="770.7" cy="529.5" r="10" fill="#374151"/>
+<text x="770.7" y="533.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
+<line x1="1137.0" y1="588.0" x2="394.0" y2="588.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="651.2" y="565.7" width="254.5" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="656.2" y="578.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">The result; Terminate is set on the last call</text>
+<circle cx="640.2" cy="573.5" r="10" fill="#374151"/>
+<text x="640.2" y="577.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
+<line x1="393.0" y1="640.0" x2="636.0" y2="640.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="360.9" y="617.7" width="333.2" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="365.9" y="630.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">T5 · commit the step: messages, usage, quotas, counters</text>
+<circle cx="349.9" cy="625.5" r="10" fill="#374151"/>
+<text x="349.9" y="629.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">11</text>
+<line x1="387.0" y1="684.0" x2="144.0" y2="684.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="199.0" y="661.7" width="159.0" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="204.0" y="674.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Continue, Wait or Finished</text>
+<circle cx="188.0" cy="669.5" r="10" fill="#374151"/>
+<text x="188.0" y="673.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">12</text>
+<path d="M144 728 h44 v22 h-42" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="223.0" y="730.7" width="194.1" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="228.0" y="743.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Checkpoint, under a durable host</text>
+<circle cx="212.0" cy="738.5" r="10" fill="#374151"/>
+<text x="212.0" y="742.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">13</text>
+<line x1="36.0" y1="794.0" x2="76.0" y2="794.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<text x="84.0" y="798.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">call</text>
+<line x1="126.0" y1="794.0" x2="166.0" y2="794.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<text x="174.0" y="798.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">reply</text>
+<text x="1244.0" y="798.0" font-size="12" fill="#111827" font-weight="600" text-anchor="end">A step that is entered again reads the journal first: a recorded response is not asked for again, a recorded result is not executed again</text>
+</svg>

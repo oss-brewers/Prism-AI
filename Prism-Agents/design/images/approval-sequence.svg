@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1308 1032" width="1308" height="1032" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Sequence of a tool-call approval under the Prism AI Workflow host: the model asks for a tool call, Prism-Agents journals the response and raises an approval, the run parks with no process held, an approver decides, the run resumes from its checkpoint, replays the journalled response and executes the call.">
+<title>A tool call that needs approval</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1308" height="1032" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">A tool call that needs approval</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Under the Prism AI Workflow host. A rejection takes the same path: its reason becomes the tool result, and the run continues.</text>
+<rect x="26.0" y="422.0" width="1256.0" height="56.0" rx="10" fill="#FEF3C7"/>
+<text x="654.0" y="454.0" font-size="12.5" fill="#92400E" font-weight="600" text-anchor="middle">Parked: no process, thread or lease is held while the approver decides, for minutes or for days, across restarts</text>
+<line x1="124.0" y1="128.0" x2="124.0" y2="962.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="36.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<circle cx="62.0" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
+<path d="M52.0 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
+<text x="136.0" y="117.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Approver</text>
+<line x1="336.0" y1="128.0" x2="336.0" y2="962.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="248.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="336.0" y="117.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Host application</text>
+<line x1="548.0" y1="128.0" x2="548.0" y2="962.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="460.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#1D4ED8"/>
+<text x="548.0" y="117.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-Agents</text>
+<line x1="760.0" y1="128.0" x2="760.0" y2="962.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="672.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#B45309"/>
+<text x="760.0" y="117.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Workflow</text>
+<line x1="972.0" y1="128.0" x2="972.0" y2="962.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="884.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="972.0" y="117.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Model provider</text>
+<line x1="1184.0" y1="128.0" x2="1184.0" y2="962.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="1096.0" y="92.0" width="176.0" height="40.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1184.0" y="117.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Tool</text>
+<line x1="551.0" y1="172.0" x2="968.0" y2="172.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="709.8" y="149.7" width="125.5" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="714.8" y="162.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Model call for step k</text>
+<circle cx="698.8" cy="157.5" r="10" fill="#374151"/>
+<text x="698.8" y="161.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<line x1="969.0" y1="216.0" x2="552.0" y2="216.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="715.2" y="193.7" width="116.6" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="720.2" y="206.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Asks for a tool call</text>
+<circle cx="704.2" cy="201.5" r="10" fill="#374151"/>
+<text x="704.2" y="205.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<path d="M552 260 h44 v22 h-42" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="631.0" y="262.7" width="371.1" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="636.0" y="275.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Journal the response, then screen the call: policy says approval</text>
+<circle cx="620.0" cy="270.5" r="10" fill="#374151"/>
+<text x="620.0" y="274.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<line x1="551.0" y1="316.0" x2="756.0" y2="316.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="533.2" y="293.7" width="266.6" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="538.2" y="306.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Raise an approval: assignees, quorum, expiry</text>
+<circle cx="522.2" cy="301.5" r="10" fill="#374151"/>
+<text x="522.2" y="305.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<line x1="551.0" y1="360.0" x2="756.0" y2="360.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="529.3" y="337.7" width="274.5" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="534.3" y="350.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Send the step's approvals to the decisions port</text>
+<circle cx="518.3" cy="345.5" r="10" fill="#374151"/>
+<text x="518.3" y="349.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<line x1="757.0" y1="404.0" x2="340.0" y2="404.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="438.9" y="381.7" width="245.3" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="443.9" y="394.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">approval.requested, then the run is parked</text>
+<circle cx="427.9" cy="389.5" r="10" fill="#374151"/>
+<text x="427.9" y="393.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<line x1="127.0" y1="508.0" x2="332.0" y2="508.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="92.1" y="485.7" width="300.8" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="97.1" y="498.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Approve, reject with a reason, or edit the arguments</text>
+<circle cx="81.1" cy="493.5" r="10" fill="#374151"/>
+<text x="81.1" y="497.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+<line x1="339.0" y1="552.0" x2="756.0" y2="552.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="403.7" y="529.7" width="313.6" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="408.7" y="542.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Apply the decision: assignee and quorum are checked</text>
+<circle cx="392.7" cy="537.5" r="10" fill="#374151"/>
+<text x="392.7" y="541.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
+<line x1="757.0" y1="596.0" x2="552.0" y2="596.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="614.7" y="573.7" width="105.7" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="619.7" y="586.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">approval.decided</text>
+<circle cx="603.7" cy="581.5" r="10" fill="#374151"/>
+<text x="603.7" y="585.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
+<line x1="551.0" y1="640.0" x2="756.0" y2="640.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="518.5" y="617.7" width="296.0" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="523.5" y="630.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Answer the request with every decision of the step</text>
+<circle cx="507.5" cy="625.5" r="10" fill="#374151"/>
+<text x="507.5" y="629.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
+<line x1="757.0" y1="684.0" x2="552.0" y2="684.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="564.9" y="661.7" width="205.2" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="569.9" y="674.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Resume step k from its checkpoint</text>
+<circle cx="553.9" cy="669.5" r="10" fill="#374151"/>
+<text x="553.9" y="673.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">11</text>
+<path d="M552 728 h44 v22 h-42" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="631.0" y="730.7" width="353.7" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="636.0" y="743.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Replay the journalled response: the model is not asked again</text>
+<circle cx="620.0" cy="738.5" r="10" fill="#374151"/>
+<text x="620.0" y="742.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">12</text>
+<line x1="551.0" y1="784.0" x2="1180.0" y2="784.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="697.1" y="761.7" width="362.8" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="702.1" y="774.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Execute with the same call id, and the edited arguments if any</text>
+<circle cx="686.1" cy="769.5" r="10" fill="#374151"/>
+<text x="686.1" y="773.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">13</text>
+<line x1="1181.0" y1="828.0" x2="552.0" y2="828.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="856.6" y="805.7" width="45.9" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="861.6" y="818.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Result</text>
+<circle cx="845.6" cy="813.5" r="10" fill="#374151"/>
+<text x="845.6" y="817.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">14</text>
+<path d="M552 872 h44 v22 h-42" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="631.0" y="874.7" width="318.0" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="636.0" y="887.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Record the result and the audit record, commit the step</text>
+<circle cx="620.0" cy="882.5" r="10" fill="#374151"/>
+<text x="620.0" y="886.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">15</text>
+<line x1="551.0" y1="928.0" x2="756.0" y2="928.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="542.2" y="905.7" width="248.7" height="18.3" rx="3" fill="#FFFFFF"/>
+<text x="547.2" y="918.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start">Next step: superstep boundary, checkpoint</text>
+<circle cx="531.2" cy="913.5" r="10" fill="#374151"/>
+<text x="531.2" y="917.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">16</text>
+<line x1="36.0" y1="994.0" x2="76.0" y2="994.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<text x="84.0" y="998.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">call</text>
+<line x1="126.0" y1="994.0" x2="166.0" y2="994.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<text x="174.0" y="998.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">reply</text>
+<text x="1272.0" y="998.0" font-size="12" fill="#111827" font-weight="600" text-anchor="end">The approval sits in the same queue as the approvals of business workflows</text>
+</svg>

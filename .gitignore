@@ -1,0 +1,35 @@
+# Reference material (local clones of upstream source used for analysis)
+/references/
+
+# Secrets and local environment
+credentials.txt
+*.env
+.env.local
+.env.*.local
+*.pfx
+*.publishsettings
+
+# .NET / Visual Studio build output
+.vs/
+bin/
+obj/
+*.binlog
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor, IDE and OS files
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+.DS_Store
+Thumbs.db

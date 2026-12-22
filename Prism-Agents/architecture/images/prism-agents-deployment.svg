@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 812" width="1340" height="812" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Three deployment shapes of Prism-Agents: embedded in one process with in-memory stores; a durable service of several instances on PostgreSQL with Prism AI Workflow and a container sandbox; and a scaled shape with run workers, a highly available PostgreSQL and a pool of remote sandbox executors.">
+<title>Prism-Agents: deployment shapes</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="812" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Deployment shapes</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">The same agent code in all three. The step from one shape to the next is a change of packages and configuration.</text>
+<rect x="36.0" y="100.0" width="410.0" height="610.0" rx="14" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+<circle cx="64.0" cy="130.0" r="13" fill="#1D4ED8"/>
+<text x="64.0" y="134.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<text x="86.0" y="135.0" font-size="16" fill="#111827" font-weight="700" text-anchor="start">Embedded</text>
+<text x="58.0" y="160.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">development, tests, short interactive runs</text>
+<rect x="465.0" y="100.0" width="410.0" height="610.0" rx="14" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+<circle cx="493.0" cy="130.0" r="13" fill="#1D4ED8"/>
+<text x="493.0" y="134.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<text x="515.0" y="135.0" font-size="16" fill="#111827" font-weight="700" text-anchor="start">Durable service</text>
+<text x="487.0" y="160.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">most production use</text>
+<rect x="894.0" y="100.0" width="410.0" height="610.0" rx="14" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+<circle cx="922.0" cy="130.0" r="13" fill="#1D4ED8"/>
+<text x="922.0" y="134.0" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<text x="944.0" y="135.0" font-size="16" fill="#111827" font-weight="700" text-anchor="start">Scaled, code off the host</text>
+<text x="916.0" y="160.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">many tenants, untrusted code kept away from data</text>
+<rect x="58.0" y="182.0" width="366.0" height="152.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="72.0" y="206.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Host process</text>
+<text x="410.0" y="206.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">one</text>
+<rect x="72.0" y="218.0" width="106.1" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="125.0" y="233.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">your application</text>
+<rect x="72.0" y="244.0" width="118.4" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="131.2" y="259.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">Prism-Agents core</text>
+<rect x="72.0" y="270.0" width="122.2" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="133.1" y="285.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">in-process run host</text>
+<rect x="72.0" y="296.0" width="112.9" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="128.4" y="311.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">in-memory stores</text>
+<rect x="58.0" y="380.0" width="366.0" height="50.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="241.0" y="410.0" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">Model provider, or the scripted fake</text>
+<line x1="241.0" y1="336.0" x2="241.0" y2="377.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<text x="58.0" y="476.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">No service besides a model provider. Nothing is durable: a run</text>
+<text x="58.0" y="493.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">does not survive a restart, and an approval waits in memory until</text>
+<text x="58.0" y="510.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the caller answers it.</text>
+<text x="58.0" y="612.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">Packages</text>
+<text x="58.0" y="632.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">PrismAI.Agents</text>
+<text x="58.0" y="648.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">PrismAI.Agents.Models.Anthropic, .OpenAI or .Ollama</text>
+<text x="58.0" y="664.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">PrismAI.Agents.Testing (the fake)</text>
+<rect x="487.0" y="182.0" width="366.0" height="152.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="501.0" y="206.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Host process</text>
+<text x="839.0" y="206.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">two or more</text>
+<rect x="501.0" y="218.0" width="106.1" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="554.0" y="233.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">your application</text>
+<rect x="501.0" y="244.0" width="242.6" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="622.3" y="259.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">Prism-Agents core and PostgreSQL stores</text>
+<rect x="501.0" y="270.0" width="165.3" height="22.0" rx="11.0" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="583.7" y="285.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">Prism AI Workflow run host</text>
+<rect x="501.0" y="296.0" width="163.3" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="582.7" y="311.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">container sandbox provider</text>
+<path d="M487.0 382 V478 a103.0 14 0 0 0 206 0 V382" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+<ellipse cx="590" cy="382" rx="103.0" ry="14" fill="#E5E7EB" stroke="#374151" stroke-width="1.5"/>
+<text x="590.0" y="418.0" font-size="14" fill="#111827" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<rect x="533.0" y="428.0" width="102.5" height="20.0" rx="10.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="584.3" y="442.0" font-size="11" fill="#1D4ED8" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">prism_agents</text>
+<rect x="526.0" y="452.0" width="115.9" height="20.0" rx="10.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="584.0" y="466.0" font-size="11" fill="#B45309" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">prism_workflow</text>
+<rect x="711.0" y="382.0" width="142.0" height="96.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="723.0" y="408.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start">Container engine</text>
+<text x="723.0" y="428.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">gVisor or Kata</text>
+<text x="723.0" y="443.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">Containers runtime</text>
+<line x1="590.0" y1="336.0" x2="590.0" y2="366.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="782.0" y1="336.0" x2="782.0" y2="379.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="487.0" y="506.0" width="366.0" height="38.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="670.0" y="530.0" font-size="12.5" fill="#111827" font-weight="600" text-anchor="middle">Model provider</text>
+<text x="487.0" y="566.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Any instance resumes any run. One backup of the database covers</text>
+<text x="487.0" y="583.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">every table.</text>
+<text x="487.0" y="612.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">Packages</text>
+<text x="487.0" y="632.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">+ PrismAI.Agents.Stores.PostgreSql</text>
+<text x="487.0" y="648.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">+ PrismAI.Agents.PrismWorkflow</text>
+<text x="487.0" y="664.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">+ PrismAI.Agents.Sandbox.Container</text>
+<rect x="916.0" y="182.0" width="177.0" height="126.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="930.0" y="206.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">API instances</text>
+<text x="1079.0" y="206.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">n</text>
+<rect x="930.0" y="218.0" width="98.9" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="979.5" y="233.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">your endpoints</text>
+<rect x="930.0" y="244.0" width="92.4" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="976.2" y="259.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">Prism-Agents</text>
+<rect x="930.0" y="270.0" width="119.3" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="989.6" y="285.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">starts and streams</text>
+<rect x="1105.0" y="182.0" width="177.0" height="126.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="1119.0" y="206.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Run workers</text>
+<text x="1268.0" y="206.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">n</text>
+<rect x="1119.0" y="218.0" width="92.4" height="22.0" rx="11.0" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1165.2" y="233.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">Prism-Agents</text>
+<rect x="1119.0" y="244.0" width="145.7" height="22.0" rx="11.0" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="1191.8" y="259.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">Prism AI Workflow host</text>
+<rect x="1119.0" y="270.0" width="134.5" height="22.0" rx="11.0" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="1186.3" y="285.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">dispatcher, sweepers</text>
+<path d="M916.0 356 V426 a90.0 14 0 0 0 180 0 V356" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+<ellipse cx="1006" cy="356" rx="90.0" ry="14" fill="#E5E7EB" stroke="#374151" stroke-width="1.5"/>
+<text x="1006.0" y="392.0" font-size="14" fill="#111827" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<text x="1006.0" y="410.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">highly available</text>
+<rect x="1105.0" y="348.0" width="177.0" height="106.0" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1117.0" y="370.0" font-size="13" fill="#B91C1C" font-weight="700" text-anchor="start">Executor pool</text>
+<text x="1117.0" y="388.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">separate machines:</text>
+<text x="1117.0" y="403.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">executor service,</text>
+<text x="1117.0" y="418.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">container engine,</text>
+<text x="1117.0" y="433.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">sandbox image</text>
+<line x1="1006.0" y1="310.0" x2="1006.0" y2="339.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="1193.5" y1="310.0" x2="1193.5" y2="345.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="1196.5" y="322.0" width="46.3" height="17.0" rx="3" fill="#FAFAFB"/>
+<text x="1201.5" y="333.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">HTTPS</text>
+<rect x="916.0" y="476.0" width="366.0" height="66.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="930.0" y="498.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">Optional</text>
+<rect x="930.0" y="508.0" width="78.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="969.0" y="523.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Prism-RAG</text>
+<rect x="1014.0" y="508.0" width="148.3" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1088.2" y="523.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">OpenTelemetry collector</text>
+<rect x="1168.3" y="508.0" width="94.9" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1215.8" y="523.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">object storage</text>
+<text x="916.0" y="566.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Untrusted code never runs on a machine that holds tenant data or</text>
+<text x="916.0" y="583.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">credentials.</text>
+<text x="916.0" y="612.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">Packages</text>
+<text x="916.0" y="632.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">+ PrismAI.Agents.Sandbox.Remote</text>
+<text x="916.0" y="648.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">+ the executor image, on the pool</text>
+<text x="916.0" y="664.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">+ PrismAI.Agents.PrismRag (optional)</text>
+<rect x="36.0" y="738.0" width="16.0" height="16.0" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="60.0" y="750.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-Agents</text>
+<rect x="166.0" y="738.0" width="16.0" height="16.0" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="190.0" y="750.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism AI Workflow</text>
+<rect x="306.0" y="738.0" width="16.0" height="16.0" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+<text x="330.0" y="750.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">runs untrusted code</text>
+<text x="36.0" y="778.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Inside the Prism AI suite, Prism-RAG is the host application, and the Minimal, Standard and Scale profiles of the suite architecture are shapes 2 and 3 with Prism-RAG's roles added.</text>
+</svg>

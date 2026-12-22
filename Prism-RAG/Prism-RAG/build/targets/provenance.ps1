@@ -4,8 +4,8 @@
 # more that is the same whatever its line breaks, indentation, punctuation and case, is a finding, unless
 # build/provenance.json leaves its file out or accepts it with a reason. Any other finding fails the target.
 #
-# The clone is the one under ../references whose remote belongs neither to Microsoft nor to the owner's organisation, or
-# the folder PRISMRAG_REFERENCE_PATH names. Without one there is nothing to compare with, and the target says so and
+# The clone is the one whose remote belongs neither to Microsoft nor to the owner's organisation, under references/ in the
+# repository or, failing that, under ../references beside it; or the folder PRISMRAG_REFERENCE_PATH names. Without one there is nothing to compare with, and the target says so and
 # passes. The report, under artifacts/provenance, names the reference only as "the reference implementation" and its
 # commit, so that it can be handed on as it is.
 param([Parameter(Mandatory)][hashtable]$Context)
@@ -13,9 +13,10 @@ param([Parameter(Mandatory)][hashtable]$Context)
 Import-Module (Join-Path $PSScriptRoot '../lib/Provenance.psm1') -Force
 
 $repositoryRoot = (& git -C $Context.SolutionRoot rev-parse --show-toplevel).Trim()
-$reference = if ($env:PRISMRAG_REFERENCE_PATH) { $env:PRISMRAG_REFERENCE_PATH } else { Find-ReferenceClone -Root (Join-Path $repositoryRoot 'references') }
+$searched = @((Join-Path $repositoryRoot 'references'), (Join-Path (Split-Path -Parent $repositoryRoot) 'references'))
+$reference = if ($env:PRISMRAG_REFERENCE_PATH) { $env:PRISMRAG_REFERENCE_PATH } else { Find-ReferenceClone -Root $searched }
 if (-not $reference -or -not [System.IO.Directory]::Exists($reference)) {
-    Write-Host 'No clone of the reference implementation was found under references/ (or at PRISMRAG_REFERENCE_PATH), so there is nothing to compare with.'
+    Write-Host 'No clone of the reference implementation was found under references/ in the repository or ../references beside it (or at PRISMRAG_REFERENCE_PATH), so there is nothing to compare with.'
     exit 0
 }
 

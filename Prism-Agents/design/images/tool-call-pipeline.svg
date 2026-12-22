@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 700" width="1340" height="700" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The tool pipeline in two phases. Screening, when the model's response arrives: hooks, allow-list, argument validation, tool policy, guardrails and approval rules, ending in a verdict that is recorded. Execution, when the call is invoked: journal lookup, the verdict, the concurrency gate, mark started, invoke under timeout and retry, the after-call hook, the result limit, and the recorded result with its audit record.">
+<title>Prism-Agents: the tool pipeline</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="700" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">The tool pipeline</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">One path to every tool, in two phases that can be days apart. Screening decides once; execution reads the decision.</text>
+<text x="36.0" y="118.0" font-size="11" fill="#6B7280" font-weight="700" letter-spacing="1.3" text-anchor="start">A CALL COMES FROM</text>
+<rect x="36.0" y="132.0" width="170.0" height="50.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="50.0" y="154.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start">The model</text>
+<text x="50.0" y="171.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">through FunctionInvoker</text>
+<rect x="36.0" y="192.0" width="170.0" height="50.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="50.0" y="214.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start">Code in a sandbox</text>
+<text x="50.0" y="231.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">through the bridge</text>
+<rect x="36.0" y="252.0" width="170.0" height="50.0" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="50.0" y="274.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start">A delegate</text>
+<text x="50.0" y="291.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">in its own run</text>
+<rect x="234.0" y="104.0" width="1070.0" height="190.0" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="250.0" y="130.0" font-size="14.5" fill="#1D4ED8" font-weight="700" text-anchor="start">1 · Screening</text>
+<text x="358.0" y="130.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">when the model's response has arrived, before it is recorded</text>
+<rect x="250.0" y="146.0" width="132.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="316.0" y="170.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Before-call hooks</text>
+<text x="316.0" y="188.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">may change the</text>
+<text x="316.0" y="202.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">arguments, or veto</text>
+<line x1="383.0" y1="183.0" x2="393.0" y2="183.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="396.0" y="146.0" width="132.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="462.0" y="170.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Allow-list</text>
+<text x="462.0" y="188.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">a tool the agent was</text>
+<text x="462.0" y="202.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">given, and may use</text>
+<line x1="529.0" y1="183.0" x2="539.0" y2="183.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="542.0" y="146.0" width="132.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="608.0" y="170.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Validation</text>
+<text x="608.0" y="188.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">arguments against</text>
+<text x="608.0" y="202.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">the tool's schema</text>
+<line x1="675.0" y1="183.0" x2="685.0" y2="183.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="688.0" y="146.0" width="132.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="754.0" y="170.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Tool policy</text>
+<text x="754.0" y="188.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">deployment and</text>
+<text x="754.0" y="202.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">tenant rules</text>
+<line x1="821.0" y1="183.0" x2="831.0" y2="183.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="834.0" y="146.0" width="132.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="900.0" y="170.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Guardrails</text>
+<text x="900.0" y="188.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">allow, change,</text>
+<text x="900.0" y="202.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">block, escalate</text>
+<line x1="967.0" y1="183.0" x2="977.0" y2="183.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="980.0" y="146.0" width="132.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="1046.0" y="170.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Approval rules</text>
+<text x="1046.0" y="188.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">the agent's, then</text>
+<text x="1046.0" y="202.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">the tenant's</text>
+<line x1="1113.0" y1="183.0" x2="1127.0" y2="183.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1130.0" y="140.0" width="158.0" height="86.0" rx="10" fill="#1D4ED8"/>
+<text x="1144.0" y="164.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="start">Verdict</text>
+<text x="1144.0" y="182.0" font-size="11" fill="#DBEAFE" font-weight="normal" text-anchor="start">allow · invalid · deny</text>
+<text x="1144.0" y="197.0" font-size="11" fill="#DBEAFE" font-weight="normal" text-anchor="start">needs approval · needs input</text>
+<text x="250.0" y="252.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">T1</text>
+<text x="274.0" y="252.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">The verdict of every call is written to the journal with the response. A check that fails or times out denies the call.</text>
+<text x="274.0" y="272.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">A denial is the tool's result: the model reads the reason, and the run goes on.</text>
+<rect x="234.0" y="310.0" width="1070.0" height="34.0" rx="10" fill="#FEF3C7"/>
+<text x="769.0" y="332.0" font-size="12.3" fill="#92400E" font-weight="600" text-anchor="middle">Between the two: nothing, or a park for approval, a restart, another process, a week</text>
+<rect x="234.0" y="360.0" width="1070.0" height="232.0" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="250.0" y="386.0" font-size="14.5" fill="#1D4ED8" font-weight="700" text-anchor="start">2 · Execution</text>
+<text x="362.0" y="386.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">when the function-invoking client invokes the call</text>
+<rect x="250.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="312.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Journal</text>
+<text x="312.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">a recorded result</text>
+<text x="312.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">is returned as it is</text>
+<line x1="376.0" y1="439.0" x2="384.0" y2="439.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="387.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="449.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Verdict</text>
+<text x="449.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">deny, invalid and</text>
+<text x="449.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">rejection end here</text>
+<line x1="513.0" y1="439.0" x2="521.0" y2="439.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="524.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="586.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Concurrency</text>
+<text x="586.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">a shared gate;</text>
+<text x="586.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">unsafe tools run alone</text>
+<line x1="650.0" y1="439.0" x2="658.0" y2="439.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="661.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="723.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Mark started</text>
+<text x="723.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">T3, for a tool that</text>
+<text x="723.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">can change state</text>
+<line x1="787.0" y1="439.0" x2="795.0" y2="439.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="798.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="860.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Invoke</text>
+<text x="860.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">context bound;</text>
+<text x="860.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">timeout and retry</text>
+<line x1="924.0" y1="439.0" x2="932.0" y2="439.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="935.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="997.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">After-call hook</text>
+<text x="997.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">may change</text>
+<text x="997.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">the result</text>
+<line x1="1061.0" y1="439.0" x2="1069.0" y2="439.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1072.0" y="402.0" width="125.0" height="74.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="1134.5" y="426.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="middle">Limit</text>
+<text x="1134.5" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">mask credentials;</text>
+<text x="1134.5" y="458.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">truncate or store</text>
+<rect x="760.0" y="494.0" width="528.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="774.0" y="518.0" font-size="12.5" fill="#111827" font-weight="700" text-anchor="start">Record</text>
+<text x="824.0" y="518.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">T4</text>
+<text x="774.0" y="538.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">The result and the audit record of the call, in one transaction.</text>
+<text x="774.0" y="553.5" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">A call with a result is never executed again.</text>
+<line x1="1134.0" y1="478.0" x2="1134.0" y2="491.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="250.0" y="494.0" width="470.0" height="76.0" rx="10" fill="#1D4ED8"/>
+<text x="264.0" y="518.0" font-size="13" fill="#FFFFFF" font-weight="700" text-anchor="start">Result for the model</text>
+<text x="264.0" y="537.0" font-size="11" fill="#DBEAFE" font-weight="normal" text-anchor="start">delimited as data, never as instructions;</text>
+<text x="264.0" y="552.0" font-size="11" fill="#DBEAFE" font-weight="normal" text-anchor="start">Terminate is set on the last call of the response</text>
+<line x1="758.0" y1="532.0" x2="724.0" y2="532.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<path d="M208.0 157.0 L230.0 157.0" fill="none" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M208.0 217.0 L224.0 217.0 L224.0 183.0 L230.0 183.0" fill="none" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M208.0 277.0 L232.0 277.0 L232.0 209.0 L230.0 209.0" fill="none" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="36.0" y="640.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Every stage is the same for every origin: code in a sandbox cannot reach a tool by a shorter path than the model can.</text>
+<text x="36.0" y="662.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Stages marked T1, T3 and T4 write to the step journal. Each denial, each execution and each refused authorisation is an audit record.</text>
+</svg>

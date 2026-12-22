@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="State diagram of a run: pending, running, waiting for approval, waiting for input and suspended, and the terminal states completed, failed and cancelled, with the transitions between them.">
+<title>Prism-Agents: run status</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1280" height="720" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">The status of a run</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">A fixed set of eight. The run host is the authority for it; the run record of Prism-Agents is a projection.</text>
+<circle cx="60" cy="321" r="8" fill="#374151"/>
+<line x1="69.0" y1="321.0" x2="106.0" y2="321.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110.0" y="290.0" width="190.0" height="62.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="205.0" y="317.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle">pending</text>
+<text x="205.0" y="336.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">waiting for an instance to claim it</text>
+<rect x="480.0" y="290.0" width="210.0" height="62.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="585.0" y="317.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle">running</text>
+<text x="585.0" y="336.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">a host instance holds the lease</text>
+<rect x="500.0" y="118.0" width="230.0" height="62.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="615.0" y="145.0" font-size="14" fill="#B45309" font-weight="700" text-anchor="middle">waiting for approval</text>
+<text x="615.0" y="164.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">parked: holds no process</text>
+<rect x="500.0" y="462.0" width="230.0" height="62.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="615.0" y="489.0" font-size="14" fill="#B45309" font-weight="700" text-anchor="middle">waiting for input</text>
+<text x="615.0" y="508.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">parked: holds no process</text>
+<rect x="110.0" y="462.0" width="190.0" height="62.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="205.0" y="489.0" font-size="14" fill="#B45309" font-weight="700" text-anchor="middle">suspended</text>
+<text x="205.0" y="508.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">paused by an operator</text>
+<rect x="990.0" y="146.0" width="210.0" height="54.0" rx="12" fill="#374151"/>
+<text x="1095.0" y="171.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">completed</text>
+<text x="1095.0" y="189.0" font-size="11" fill="#E5E7EB" font-weight="normal" text-anchor="middle">a final answer</text>
+<rect x="990.0" y="294.0" width="210.0" height="54.0" rx="12" fill="#374151"/>
+<text x="1095.0" y="319.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">failed</text>
+<text x="1095.0" y="337.0" font-size="11" fill="#E5E7EB" font-weight="normal" text-anchor="middle">a limit, an error or a block</text>
+<rect x="990.0" y="448.0" width="210.0" height="54.0" rx="12" fill="#374151"/>
+<text x="1095.0" y="473.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">cancelled</text>
+<text x="1095.0" y="491.0" font-size="11" fill="#E5E7EB" font-weight="normal" text-anchor="middle">by a caller or an operator</text>
+<line x1="302.0" y1="321.0" x2="476.0" y2="321.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="364.1" y="301.5" width="51.9" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="390.0" y="313.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">claimed</text>
+<line x1="530.0" y1="288.0" x2="530.0" y2="184.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="533.0" y="222.5" width="99.5" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="538.0" y="234.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">needs a decision</text>
+<line x1="660.0" y1="182.0" x2="660.0" y2="286.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="663.0" y="238.5" width="113.7" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="668.0" y="250.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">every decision is in</text>
+<line x1="530.0" y1="354.0" x2="530.0" y2="458.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="533.0" y="392.5" width="80.7" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="538.0" y="404.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">asks the user</text>
+<line x1="660.0" y1="460.0" x2="660.0" y2="356.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="663.0" y="408.5" width="107.3" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="668.0" y="420.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">the answer arrives</text>
+<path d="M494.0 354.0 L494.0 484.0 L304.0 484.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="326.8" y="464.5" width="142.4" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="398.0" y="476.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">suspend, at the next step</text>
+<line x1="205.0" y1="460.0" x2="205.0" y2="356.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="208.0" y="400.5" width="48.3" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="213.0" y="412.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">resume</text>
+<path d="M520 288 C520 240 466 240 486 284" fill="none" stroke="#6B7280" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrf)"/>
+<text x="460.0" y="244.0" font-size="11.3" fill="#6B7280" font-weight="normal" text-anchor="end">process lost: another instance</text>
+<text x="460.0" y="259.0" font-size="11.3" fill="#6B7280" font-weight="normal" text-anchor="end">resumes from the last checkpoint</text>
+<path d="M692.0 306.0 L950.0 306.0 L950.0 173.0 L986.0 173.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M692.0 321.0 L986.0 321.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M692.0 336.0 L900.0 336.0 L900.0 468.0 L986.0 468.0" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M732.0 134.0 L1226.0 134.0 L1226.0 321.0 L1204.0 321.0" fill="none" stroke="#6B7280" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrf)"/>
+<rect x="785.3" y="114.5" width="149.5" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="860.0" y="126.0" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="middle">an expiry that ends the run</text>
+<path d="M732.0 493.0 L986.0 493.0" fill="none" stroke="#6B7280" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrf)"/>
+<rect x="756.9" y="473.5" width="116.3" height="17.5" rx="3" fill="#FFFFFF"/>
+<text x="815.0" y="485.0" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="middle">cancel while parked</text>
+<rect x="36.0" y="602.0" width="1208.0" height="96.0" rx="10" fill="#FAFAFB" stroke="#E5E7EB" stroke-width="1"/>
+<text x="54.0" y="628.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">failed carries the reason the run ended</text>
+<rect x="54.0" y="638.0" width="71.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="89.5" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">step limit</text>
+<rect x="131.0" y="638.0" width="87.9" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="175.0" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">token budget</text>
+<rect x="224.9" y="638.0" width="81.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="265.8" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">cost budget</text>
+<rect x="312.7" y="638.0" width="71.7" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="348.5" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">time limit</text>
+<rect x="390.4" y="638.0" width="91.4" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="436.1" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">loop detected</text>
+<rect x="487.8" y="638.0" width="115.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="545.7" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">model or tool error</text>
+<rect x="609.6" y="638.0" width="98.4" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="658.8" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">guardrail block</text>
+<rect x="714.0" y="638.0" width="92.3" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="760.2" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">output invalid</text>
+<rect x="812.3" y="638.0" width="154.7" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="889.7" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">agent version unavailable</text>
+<rect x="973.0" y="638.0" width="106.4" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1026.2" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">quota exhausted</text>
+<rect x="1085.5" y="638.0" width="107.3" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1139.1" y="653.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">approval expired</text>
+<text x="54.0" y="684.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">An operation that the status does not allow is refused: answering a run that is not waiting, resuming one that is not suspended, cancelling one that has ended.</text>
+</svg>

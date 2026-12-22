@@ -52,6 +52,18 @@ Describe 'Find-ReferenceClone' {
         New-Clone $root 'b' 'https://github.com/someone-else/b.git'
         { Find-ReferenceClone -Root $root } | Should -Throw '*More than one clone*PRISMRAG_REFERENCE_PATH*'
     }
+
+    It 'looks in each folder in turn and takes the clone from the first that holds one' {
+        $inside = Join-Path $TestDrive 'inside'
+        $beside = Join-Path $TestDrive 'beside'
+        New-Clone $inside 'framework' 'https://github.com/microsoft/agent-framework.git'
+        New-Clone $beside 'other' 'https://github.com/someone-else/product.git'
+
+        Find-ReferenceClone -Root (Join-Path $TestDrive 'missing'), $inside, $beside | Should -Be (Join-Path $beside 'other')
+
+        New-Clone $inside 'own' 'https://github.com/someone/own.git'
+        Find-ReferenceClone -Root $inside, $beside | Should -Be (Join-Path $inside 'own')
+    }
 }
 
 Describe 'Get-ProvenanceMatch' {

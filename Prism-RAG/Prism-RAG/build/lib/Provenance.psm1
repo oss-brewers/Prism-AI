@@ -5,7 +5,7 @@
 
 Set-StrictMode -Version Latest
 
-# The organisations whose clones under references/ are not the reference implementation: the framework's and the owner's.
+# The organisations whose clones are not the reference implementation: the framework's and the owner's.
 $script:OtherOwners = @('microsoft', 'oss-brewers')
 
 if (-not ('PrismRagBuild.ProvenanceIndex' -as [type])) {
@@ -177,21 +177,25 @@ function Get-RepositoryOwner {
 }
 
 <#
-    The clone of the reference implementation under a folder: the one whose remote belongs neither to Microsoft nor to the
-    owner's organisation. Nothing when there is none; an error when there are several, which would make the scan guess.
+    The clone of the reference implementation under the first of the folders that holds one: the clone whose remote belongs
+    neither to Microsoft nor to the owner's organisation. A folder that does not exist is passed over. Nothing when no folder
+    holds one; an error when one folder holds several, which would make the scan guess.
 #>
 function Find-ReferenceClone {
-    param([Parameter(Mandatory)][string]$Root)
+    param([Parameter(Mandatory)][string[]]$Root)
 
-    if (-not [System.IO.Directory]::Exists($Root)) { return $null }
-    $found = @(foreach ($folder in [System.IO.Directory]::GetDirectories($Root)) {
-            $url = & git -C $folder remote get-url origin 2>$null
-            if ($LASTEXITCODE -ne 0 -or -not $url) { continue }
-            $owner = Get-RepositoryOwner "$url"
-            if ($owner -and $owner -notin $script:OtherOwners) { $folder }
-        })
-    if ($found.Count -gt 1) { throw "More than one clone under $Root could be the reference implementation: $($found -join ', '). Set PRISMRAG_REFERENCE_PATH to the one to compare with." }
-    return $found | Select-Object -First 1
+    foreach ($candidate in $Root) {
+        if (-not [System.IO.Directory]::Exists($candidate)) { continue }
+        $found = @(foreach ($folder in [System.IO.Directory]::GetDirectories($candidate)) {
+                $url = & git -C $folder remote get-url origin 2>$null
+                if ($LASTEXITCODE -ne 0 -or -not $url) { continue }
+                $owner = Get-RepositoryOwner "$url"
+                if ($owner -and $owner -notin $script:OtherOwners) { $folder }
+            })
+        if ($found.Count -gt 1) { throw "More than one clone under $candidate could be the reference implementation: $($found -join ', '). Set PRISMRAG_REFERENCE_PATH to the one to compare with." }
+        if ($found.Count -eq 1) { return $found[0] }
+    }
+    return $null
 }
 
 <# Whether a path (relative, with forward slashes) is one the scan leaves out, and why. #>

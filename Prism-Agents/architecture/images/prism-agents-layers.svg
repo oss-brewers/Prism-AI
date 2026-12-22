@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 1000" width="1340" height="1000" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Layers of Prism-Agents: entry points on top; the core with its run pipeline, model gateway and tool pipeline and the services they share; Microsoft Agent Framework and Microsoft.Extensions.AI beneath, which run the agent loop; and at the bottom the ports, each with the adapters that ship in separate packages.">
+<title>Prism-Agents: layers</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="1000" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Layers: what Prism-Agents adds, what the framework runs, what plugs in</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Prism-Agents is middleware around Microsoft Agent Framework's agent loop, and a set of ports. It builds no loop and no graph engine of its own.</text>
+<text x="36.0" y="112.0" font-size="11" fill="#6B7280" font-weight="700" letter-spacing="1.3" text-anchor="start">ENTRY POINTS</text>
+<rect x="36.0" y="124.0" width="305.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.5"/>
+<text x="50.0" y="147.1" font-size="13" fill="#111827" font-weight="700" text-anchor="start">IAgentRunner</text>
+<text x="50.0" y="165.5" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">start, stream and cancel a run;</text>
+<text x="50.0" y="181.6" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">the API a host application calls</text>
+<rect x="357.0" y="124.0" width="305.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.5"/>
+<text x="371.0" y="147.1" font-size="13" fill="#111827" font-weight="700" text-anchor="start">PrismAgent : AIAgent</text>
+<text x="371.0" y="165.5" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">the same agent as a framework agent:</text>
+<text x="371.0" y="181.6" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">in a workflow, as a tool, behind hosting</text>
+<rect x="678.0" y="124.0" width="305.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.5"/>
+<text x="692.0" y="147.1" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Management services</text>
+<text x="692.0" y="165.5" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">runs, approvals, tenants, settings,</text>
+<text x="692.0" y="181.6" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">audit export; each needs a permission</text>
+<rect x="999.0" y="124.0" width="305.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.5"/>
+<text x="1013.0" y="147.1" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Server package · CLI</text>
+<text x="1013.0" y="165.5" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">optional: runs over HTTP with streaming;</text>
+<text x="1013.0" y="181.6" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">migrate, run and trace from a terminal</text>
+<rect x="36.0" y="224.0" width="1268.0" height="360.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<path d="M36 264 V236 a12 12 0 0 1 12 -12 H1292 a12 12 0 0 1 12 12 V264 Z" fill="#1D4ED8"/>
+<text x="54.0" y="249.8" font-size="16" fill="#FFFFFF" font-weight="700" text-anchor="start">Prism-Agents core</text>
+<text x="1286.0" y="248.0" font-size="10.5" fill="#FFFFFF" font-weight="700" letter-spacing="1.3" text-anchor="end">PRISM.AGENTS · PRISM.AGENTS.ABSTRACTIONS</text>
+<rect x="56.0" y="280.0" width="398.7" height="168.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="70.0" y="304.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Run pipeline</text>
+<text x="70.0" y="322.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">around one run, and the tree of agents it starts</text>
+<rect x="70.0" y="334.0" width="132.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="136.3" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">tenant and admission</text>
+<rect x="208.6" y="334.0" width="105.3" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="261.2" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">idempotent start</text>
+<rect x="319.9" y="334.0" width="117.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="378.7" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">limits and budgets</text>
+<rect x="70.0" y="362.0" width="101.9" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="121.0" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">input guardrails</text>
+<rect x="177.9" y="362.0" width="106.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="231.2" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">step sequencing</text>
+<rect x="290.4" y="362.0" width="94.9" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="337.8" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">loop detection</text>
+<rect x="70.0" y="390.0" width="151.9" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="145.9" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">output schema and repair</text>
+<rect x="227.9" y="390.0" width="108.1" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="281.9" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">output guardrails</text>
+<rect x="70.0" y="418.0" width="130.1" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="135.0" y="433.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">run events and result</text>
+<rect x="470.7" y="280.0" width="398.7" height="168.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="484.7" y="304.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Model gateway</text>
+<text x="484.7" y="322.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">around every model call, as IChatClient middleware</text>
+<rect x="484.7" y="334.0" width="169.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="569.5" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">step journal: replay or record</text>
+<rect x="660.2" y="334.0" width="152.1" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="736.3" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">budget reserve and settle</text>
+<rect x="484.7" y="362.0" width="104.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="536.9" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">fallback models</text>
+<rect x="595.1" y="362.0" width="100.3" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="645.2" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">usage and cost</text>
+<rect x="701.4" y="362.0" width="69.5" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="736.1" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">redaction</text>
+<rect x="776.8" y="362.0" width="70.1" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="811.9" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">telemetry</text>
+<rect x="484.7" y="390.0" width="112.3" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="540.8" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">retry with backoff</text>
+<rect x="603.0" y="390.0" width="113.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="659.7" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">capability checks</text>
+<rect x="722.4" y="390.0" width="133.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="789.2" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">credentials per tenant</text>
+<rect x="885.3" y="280.0" width="398.7" height="168.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="899.3" y="304.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Tool pipeline</text>
+<text x="899.3" y="322.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">around every tool call, as function middleware</text>
+<rect x="899.3" y="334.0" width="128.1" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="963.4" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">allow-list and policy</text>
+<rect x="1033.4" y="334.0" width="113.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1090.1" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">approval decision</text>
+<rect x="1152.9" y="334.0" width="118.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1212.2" y="349.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">tool-call guardrails</text>
+<rect x="899.3" y="362.0" width="123.8" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="961.2" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">argument validation</text>
+<rect x="1029.1" y="362.0" width="108.8" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1083.5" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">timeout and retry</text>
+<rect x="1143.9" y="362.0" width="100.3" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1194.0" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">outbound guard</text>
+<rect x="899.3" y="390.0" width="84.2" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="941.4" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">result limits</text>
+<rect x="989.5" y="390.0" width="86.1" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1032.5" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">result record</text>
+<rect x="1081.6" y="390.0" width="82.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1122.9" y="405.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">audit record</text>
+<rect x="56.0" y="462.0" width="1228.0" height="100.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+<text x="70.0" y="486.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="start">Shared services</text>
+<text x="186.0" y="486.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">every pipeline reads the same run context: tenant, user, run, session, step, budget, cancellation</text>
+<rect x="70.0" y="498.0" width="162.2" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="151.1" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Tenant settings and quotas</text>
+<rect x="238.2" y="498.0" width="174.5" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="325.4" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Agent catalogue and versions</text>
+<rect x="418.7" y="498.0" width="80.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="458.9" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Audit chain</text>
+<rect x="505.1" y="498.0" width="95.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="552.8" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Secrets cache</text>
+<rect x="606.5" y="498.0" width="118.2" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="665.6" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Content encryption</text>
+<rect x="730.7" y="498.0" width="108.6" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="785.0" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Lifecycle events</text>
+<rect x="845.3" y="498.0" width="147.9" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="919.2" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Errors with stable codes</text>
+<rect x="999.1" y="498.0" width="95.4" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="1046.8" y="513.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Health checks</text>
+<rect x="70.0" y="526.0" width="187.2" height="22.0" rx="11.0" fill="#F8FAFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="163.6" y="541.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Telemetry: traces, metrics, logs</text>
+<rect x="36.0" y="614.0" width="1268.0" height="122.0" rx="12" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="54.0" y="642.0" font-size="15" fill="#111827" font-weight="700" text-anchor="start">Microsoft Agent Framework and Microsoft.Extensions.AI</text>
+<text x="54.0" y="661.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">run the loop: call the model, invoke the tools it asks for, return the results, repeat</text>
+<rect x="54.0" y="672.0" width="105.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="106.5" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">ChatClientAgent</text>
+<rect x="165.0" y="672.0" width="164.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="247.4" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">FunctionInvokingChatClient</text>
+<rect x="335.8" y="672.0" width="79.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="375.3" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">IChatClient</text>
+<rect x="420.8" y="672.0" width="78.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="459.9" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">AIFunction</text>
+<rect x="505.1" y="672.0" width="114.7" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="562.4" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">AIContextProvider</text>
+<rect x="625.7" y="672.0" width="124.3" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="687.9" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">ChatHistoryProvider</text>
+<rect x="756.0" y="672.0" width="81.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="796.8" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">compaction</text>
+<rect x="843.6" y="672.0" width="198.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="943.0" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Workflow · Executor · RequestPort</text>
+<rect x="1048.3" y="672.0" width="98.4" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="1097.5" y="687.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">agent as a tool</text>
+<rect x="54.0" y="700.0" width="183.3" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1"/>
+<text x="145.7" y="715.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">OpenTelemetry instrumentation</text>
+<line x1="255.3" y1="586.0" x2="255.3" y2="611.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="670.0" y1="586.0" x2="670.0" y2="611.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="1084.7" y1="586.0" x2="1084.7" y2="611.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="262.3" y="591.7" width="41.5" height="17.3" rx="3" fill="#FFFFFF"/>
+<text x="267.3" y="603.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">wraps</text>
+<text x="36.0" y="770.0" font-size="11" fill="#6B7280" font-weight="700" letter-spacing="1.3" text-anchor="start">PORTS, AND THE ADAPTERS THAT SHIP IN SEPARATE PACKAGES</text>
+<rect x="36.0" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="48.0" y="804.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">IModelProvider</text>
+<text x="48.0" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">models</text>
+<rect x="48.0" y="834.0" width="70.8" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="83.4" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Anthropic</text>
+<rect x="48.0" y="857.0" width="58.9" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="77.4" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">OpenAI</text>
+<rect x="48.0" y="880.0" width="58.3" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="77.1" y="894.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Ollama</text>
+<rect x="48.0" y="903.0" width="88.8" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="92.4" y="917.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">scripted fake</text>
+<rect x="218.9" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="230.9" y="804.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Store interfaces</text>
+<text x="230.9" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">what only Prism-Agents holds</text>
+<rect x="230.9" y="834.0" width="76.1" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="268.9" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">in memory</text>
+<rect x="230.9" y="857.0" width="83.5" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="272.6" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">PostgreSQL</text>
+<rect x="401.7" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+<text x="413.7" y="804.0" font-size="12.3" fill="#B45309" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">IRunHost</text>
+<text x="413.7" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">keeps a run alive</text>
+<rect x="413.7" y="834.0" width="75.6" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="451.5" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">in process</text>
+<rect x="413.7" y="857.0" width="118.1" height="21.0" rx="10.5" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="472.7" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Prism AI Workflow</text>
+<rect x="584.6" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="596.6" y="804.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">ISandboxProvider</text>
+<text x="596.6" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">runs untrusted code</text>
+<rect x="596.6" y="834.0" width="69.5" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="631.3" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">container</text>
+<rect x="596.6" y="857.0" width="104.4" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="648.8" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">remote executor</text>
+<rect x="767.4" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
+<text x="779.4" y="804.0" font-size="12.3" fill="#6D28D9" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">AIContextProvider</text>
+<text x="779.4" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">knowledge and memory</text>
+<rect x="779.4" y="834.0" width="78.0" height="21.0" rx="10.5" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1"/>
+<text x="818.4" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">Prism-RAG</text>
+<rect x="779.4" y="857.0" width="85.3" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="822.1" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">any provider</text>
+<rect x="950.3" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="962.3" y="804.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">AIFunction</text>
+<text x="962.3" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">tools</text>
+<rect x="962.3" y="834.0" width="95.2" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1009.9" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">.NET methods</text>
+<rect x="962.3" y="857.0" width="87.7" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1006.1" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">MCP servers</text>
+<rect x="1133.1" y="780.0" width="170.9" height="150.0" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="1145.1" y="804.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start">Host interfaces</text>
+<text x="1145.1" y="822.0" font-size="11.2" fill="#4B5563" font-weight="normal" text-anchor="start">supplied by the host</text>
+<rect x="1145.1" y="834.0" width="98.4" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1194.4" y="848.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">tenant resolver</text>
+<rect x="1145.1" y="857.0" width="85.1" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1187.7" y="871.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">permissions</text>
+<rect x="1145.1" y="880.0" width="59.8" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1175.0" y="894.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">secrets</text>
+<rect x="1145.1" y="903.0" width="46.6" height="21.0" rx="10.5" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1168.5" y="917.6" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">keys</text>
+<text x="36.0" y="972.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Dependencies point down. The core references the framework and no adapter; only the host's composition root names an adapter package.</text>
+</svg>

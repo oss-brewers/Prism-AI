@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 716" width="1340" height="716" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Where state lives: conversation history through Microsoft Agent Framework's storage extension points, execution state in the run host's stores, and what only Prism-Agents knows in its own stores; PostgreSQL implements all three, in one database with one schema per product.">
+<title>Prism-Agents: where state lives</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="716" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Where state lives</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Three places, each behind an interface. PostgreSQL implements all three by default, so one backup covers a deployment.</text>
+<rect x="36.0" y="104.0" width="410.0" height="318.0" rx="12" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<path d="M36 142 V116 a12 12 0 0 1 12 -12 H434 a12 12 0 0 1 12 12 V142 Z" fill="#4B5563"/>
+<text x="54.0" y="128.6" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="start">Conversation</text>
+<text x="54.0" y="166.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start" font-style="italic">through the framework's storage extension points</text>
+<text x="54.0" y="188.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">ChatHistoryProvider · AgentSession</text>
+<rect x="54.0" y="202.0" width="69.4" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="1"/>
+<text x="88.7" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">sessions</text>
+<rect x="129.4" y="202.0" width="122.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="1"/>
+<text x="190.4" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">messages, in order</text>
+<rect x="257.4" y="202.0" width="148.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="1"/>
+<text x="331.5" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">serialised session state</text>
+<rect x="54.0" y="230.0" width="216.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#4B5563" stroke-width="1"/>
+<text x="162.0" y="245.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">the agent that holds the conversation</text>
+<text x="54.0" y="326.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">What successive runs share. History is always read from here, never</text>
+<text x="54.0" y="343.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">from a provider's own conversation storage, so an agent behaves the</text>
+<text x="54.0" y="360.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">same on every provider.</text>
+<rect x="465.0" y="104.0" width="410.0" height="318.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<path d="M465 142 V116 a12 12 0 0 1 12 -12 H863 a12 12 0 0 1 12 12 V142 Z" fill="#B45309"/>
+<text x="483.0" y="128.6" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="start">Execution</text>
+<text x="483.0" y="166.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start" font-style="italic">in the run host's stores</text>
+<text x="483.0" y="188.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">IRunHost · Prism AI Workflow's store interfaces</text>
+<rect x="483.0" y="202.0" width="160.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="563.3" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">instance, status and lease</text>
+<rect x="649.6" y="202.0" width="85.5" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="692.4" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">checkpoints</text>
+<rect x="741.2" y="202.0" width="90.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="786.2" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">event history</text>
+<rect x="483.0" y="230.0" width="111.5" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="538.7" y="245.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">pending requests</text>
+<rect x="600.5" y="230.0" width="149.9" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="675.4" y="245.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">approvals and decisions</text>
+<rect x="756.4" y="230.0" width="90.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="801.4" y="245.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">gate policies</text>
+<text x="483.0" y="326.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">The authority for where a run stands, who holds it and what it waits</text>
+<text x="483.0" y="343.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">for. A checkpoint holds a cursor into the journal on the right, never</text>
+<text x="483.0" y="360.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">message content.</text>
+<rect x="894.0" y="104.0" width="410.0" height="318.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<path d="M894 142 V116 a12 12 0 0 1 12 -12 H1292 a12 12 0 0 1 12 12 V142 Z" fill="#1D4ED8"/>
+<text x="912.0" y="128.6" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="start">What only Prism-Agents knows</text>
+<text x="912.0" y="166.0" font-size="12.3" fill="#111827" font-weight="normal" text-anchor="start" font-style="italic">in its own store interfaces</text>
+<text x="912.0" y="188.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">IRunStore · IStepJournal · IAuditStore · IFileStore · …</text>
+<rect x="912.0" y="202.0" width="73.9" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="948.9" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">run record</text>
+<rect x="991.9" y="202.0" width="180.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1081.9" y="217.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">step journal: model responses</text>
+<rect x="912.0" y="230.0" width="132.9" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="978.4" y="245.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">tool calls and results</text>
+<rect x="1050.9" y="230.0" width="183.7" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1142.7" y="245.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">context supplied, with sources</text>
+<rect x="912.0" y="258.0" width="114.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="969.1" y="273.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">usage and quotas</text>
+<rect x="1032.2" y="258.0" width="99.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1082.1" y="273.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">tenant settings</text>
+<rect x="1138.0" y="258.0" width="80.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1178.0" y="273.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">audit chain</text>
+<rect x="1224.1" y="258.0" width="45.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1246.7" y="273.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">files</text>
+<text x="912.0" y="326.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">The run record is a projection of the instance, and adds the agent and</text>
+<text x="912.0" y="343.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">its version, the session, usage and the reason the run ended. The</text>
+<text x="912.0" y="360.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">journal is what makes a resumed step repeat nothing it has already</text>
+<text x="912.0" y="377.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">done.</text>
+<text x="884.5" y="520.0" font-size="1" fill="#111827" font-weight="normal" text-anchor="start"></text>
+<rect x="36.0" y="446.0" width="1268.0" height="46.0" rx="10" fill="#FAFAFB" stroke="#E5E7EB" stroke-width="1"/>
+<text x="54.0" y="474.0" font-size="12.3" fill="#111827" font-weight="700" text-anchor="start">Tied together by</text>
+<rect x="186.0" y="457.0" width="191.5" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="281.8" y="472.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">tenant id: the same in every row</text>
+<rect x="383.5" y="457.0" width="249.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="508.0" y="472.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">run id: the idempotency key of the instance</text>
+<rect x="638.5" y="457.0" width="76.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="676.7" y="472.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">session id</text>
+<rect x="721.0" y="457.0" width="158.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="800.4" y="472.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">step index and tool-call id</text>
+<rect x="885.8" y="457.0" width="80.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1"/>
+<text x="925.9" y="472.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">approval id</text>
+<path d="M390.0 536 V650 a280.0 14 0 0 0 560 0 V536" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+<ellipse cx="670.0" cy="536" rx="280.0" ry="14" fill="#E5E7EB" stroke="#374151" stroke-width="1.5"/>
+<text x="670.0" y="572.0" font-size="15" fill="#111827" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<text x="670.0" y="590.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">one database, row-level security on every tenant-owned table</text>
+<rect x="494.0" y="602.0" width="149.5" height="21.0" rx="10.5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="568.7" y="616.5" font-size="11" fill="#1D4ED8" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">schema prism_agents</text>
+<rect x="676.0" y="602.0" width="162.9" height="21.0" rx="10.5" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="757.5" y="616.5" font-size="11" fill="#B45309" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">schema prism_workflow</text>
+<text x="36.0" y="566.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">In-memory implementations</text>
+<text x="36.0" y="584.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">of all three ship in the core,</text>
+<text x="36.0" y="600.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="start">for development and tests.</text>
+<text x="1304.0" y="566.0" font-size="12" fill="#111827" font-weight="700" text-anchor="end">Other databases and object storage</text>
+<text x="1304.0" y="584.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="end">arrive as separate packages,</text>
+<text x="1304.0" y="600.0" font-size="11.8" fill="#4B5563" font-weight="normal" text-anchor="end">each held to the same conformance suite.</text>
+<line x1="241.0" y1="424.0" x2="241.0" y2="443.0" stroke="#6B7280" stroke-width="1.5"/>
+<line x1="670.0" y1="424.0" x2="670.0" y2="443.0" stroke="#6B7280" stroke-width="1.5"/>
+<line x1="1099.0" y1="424.0" x2="1099.0" y2="443.0" stroke="#6B7280" stroke-width="1.5"/>
+</svg>

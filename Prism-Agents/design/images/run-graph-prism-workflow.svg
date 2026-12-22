@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 800" width="1340" height="800" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The workflow graph of an agent run on Prism AI Workflow: a start node, a turn node that loops on itself once per step so that each step ends at a checkpoint, a request port on which the run parks until the approvals of a step are decided, a request port for questions to the user, a finish node, and gate declarations per tool that carry approval policy.">
+<title>Prism-Agents: the run graph on Prism AI Workflow</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="800" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">An agent run as a Prism AI Workflow instance</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">One workflow per agent version. The loop is a cycle in the graph, so every step is a superstep and ends at a checkpoint.</text>
+<rect x="36.0" y="104.0" width="850.0" height="470.0" rx="14" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+<text x="56.0" y="130.0" font-size="11" fill="#6B7280" font-weight="700" letter-spacing="1.3" text-anchor="start">WORKFLOW AGENT.&lt;NAME&gt; · VERSION = AGENT VERSION</text>
+<rect x="66.0" y="300.0" width="150.0" height="62.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="141.0" y="326.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">start</text>
+<text x="141.0" y="346.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">reads the run cursor</text>
+<rect x="286.0" y="254.0" width="300.0" height="150.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+<text x="436.0" y="282.0" font-size="15" fill="#1D4ED8" font-weight="700" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">turn</text>
+<text x="436.0" y="304.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">one step of the agent:</text>
+<text x="436.0" y="320.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">model call, screening, tool calls,</text>
+<text x="436.0" y="336.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">journal, step commit</text>
+<rect x="356.0" y="362.0" width="149.4" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="430.7" y="377.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the engine, not the graph</text>
+<rect x="706.0" y="354.0" width="150.0" height="62.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+<text x="781.0" y="380.0" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">finish</text>
+<text x="781.0" y="400.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">yields the outcome</text>
+<rect x="286.0" y="142.0" width="300.0" height="76.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+<text x="436.0" y="168.0" font-size="14" fill="#B45309" font-weight="700" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">decisions</text>
+<text x="436.0" y="188.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">request port: parks until the approvals</text>
+<text x="436.0" y="203.5" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">of this step are decided</text>
+<rect x="286.0" y="450.0" width="300.0" height="76.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+<text x="436.0" y="476.0" font-size="14" fill="#B45309" font-weight="700" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">input</text>
+<text x="436.0" y="496.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">request port: parks until the user</text>
+<text x="436.0" y="511.5" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="middle">answers a question</text>
+<line x1="218.0" y1="331.0" x2="282.0" y2="331.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="588.0" y1="385.0" x2="702.0" y2="385.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="620.0" y="365.5" width="52.0" height="17.5" rx="3" fill="#FAFAFB"/>
+<text x="646.0" y="377.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">finished</text>
+<line x1="376.0" y1="252.0" x2="376.0" y2="222.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="496.0" y1="220.0" x2="496.0" y2="250.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="283.4" y="224.5" width="89.6" height="17.5" rx="3" fill="#FAFAFB"/>
+<text x="368.0" y="236.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">needs approval</text>
+<rect x="499.0" y="224.5" width="51.2" height="17.5" rx="3" fill="#FAFAFB"/>
+<text x="504.0" y="236.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">decided</text>
+<line x1="376.0" y1="406.0" x2="376.0" y2="446.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="496.0" y1="448.0" x2="496.0" y2="408.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="292.3" y="422.5" width="80.7" height="17.5" rx="3" fill="#FAFAFB"/>
+<text x="368.0" y="434.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="end">asks the user</text>
+<rect x="499.0" y="422.5" width="60.8" height="17.5" rx="3" fill="#FAFAFB"/>
+<text x="504.0" y="434.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">answered</text>
+<path d="M588 270 C664 244 664 338 590 314" fill="none" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#arrb)"/>
+<text x="656.0" y="276.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start">next step</text>
+<text x="656.0" y="292.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">superstep boundary:</text>
+<text x="656.0" y="307.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">a checkpoint</text>
+<text x="66.0" y="548.0" font-size="12" fill="#111827" font-weight="700" text-anchor="start">Declared for policy, never traversed</text>
+<rect x="306.0" y="531.0" width="142.8" height="22.0" rx="11.0" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="377.4" y="546.0" font-size="11" fill="#111827" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">tool:search_orders</text>
+<rect x="454.8" y="531.0" width="136.1" height="22.0" rx="11.0" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="522.8" y="546.0" font-size="11" fill="#111827" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">tool:refund_order</text>
+<rect x="596.8" y="531.0" width="129.4" height="22.0" rx="11.0" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+<text x="661.5" y="546.0" font-size="11" fill="#111827" font-weight="normal" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, monospace">risk:destructive</text>
+<text x="66.0" y="568.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">A gate declaration per tool, and per risk class for tools that are bound at run time. Tenants tighten them through Prism AI Workflow's node configuration.</text>
+<rect x="908.0" y="104.0" width="396.0" height="226.0" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<path d="M908 140 V116 a12 12 0 0 1 12 -12 H1292 a12 12 0 0 1 12 12 V140 Z" fill="#B45309"/>
+<text x="926.0" y="127.2" font-size="14.5" fill="#FFFFFF" font-weight="700" text-anchor="start">Prism AI Workflow owns</text>
+<rect x="924.0" y="154.0" width="152.7" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1000.4" y="169.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the lease and its renewal</text>
+<rect x="1082.7" y="154.0" width="173.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1169.3" y="169.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">one checkpoint per superstep</text>
+<rect x="924.0" y="182.0" width="164.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1006.1" y="197.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">resumption on any instance</text>
+<rect x="1094.2" y="182.0" width="165.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1176.8" y="197.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the park: no process is held</text>
+<rect x="924.0" y="210.0" width="187.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1017.6" y="225.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the approval queue and its rules</text>
+<rect x="1117.2" y="210.0" width="108.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1171.3" y="225.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the event history</text>
+<rect x="924.0" y="238.0" width="160.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1004.4" y="253.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">retry after a process failure</text>
+<rect x="1090.8" y="238.0" width="114.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+<text x="1147.8" y="253.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">drain at shutdown</text>
+<rect x="908.0" y="348.0" width="396.0" height="226.0" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<path d="M908 384 V360 a12 12 0 0 1 12 -12 H1292 a12 12 0 0 1 12 12 V384 Z" fill="#1D4ED8"/>
+<text x="926.0" y="371.2" font-size="14.5" fill="#FFFFFF" font-weight="700" text-anchor="start">Prism-Agents owns</text>
+<rect x="924.0" y="398.0" width="110.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="979.3" y="413.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">what a step does</text>
+<rect x="1040.6" y="398.0" width="229.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1155.2" y="413.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the journal that makes a step repeatable</text>
+<rect x="924.0" y="426.0" width="158.1" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1003.0" y="441.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">which calls need approval</text>
+<rect x="1088.1" y="426.0" width="164.9" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1170.5" y="441.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">what the approver is shown</text>
+<rect x="924.0" y="454.0" width="131.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="989.8" y="469.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">limits across the tree</text>
+<rect x="1061.6" y="454.0" width="147.6" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="1135.4" y="469.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">the final failure decision</text>
+<rect x="924.0" y="482.0" width="129.2" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1"/>
+<text x="988.6" y="497.1" font-size="11.3" fill="#111827" font-weight="normal" text-anchor="middle">run record and usage</text>
+<rect x="36.0" y="600.0" width="1268.0" height="112.0" rx="12" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="54.0" y="628.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">How a run maps onto an instance</text>
+<text x="54.0" y="654.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start">run id</text>
+<text x="184.0" y="654.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the instance's idempotency key and correlation id</text>
+<text x="694.0" y="654.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start">tenant</text>
+<text x="824.0" y="654.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the instance's tenant</text>
+<text x="54.0" y="680.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start">agent and version</text>
+<text x="184.0" y="680.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">workflow name and version, resolved by a source on every claim</text>
+<text x="694.0" y="680.0" font-size="12" fill="#1D4ED8" font-weight="700" text-anchor="start">run cursor</text>
+<text x="824.0" y="680.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the instance's context and the message on the loop: run, step, format version</text>
+<rect x="36.0" y="758.0" width="16.0" height="16.0" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="60.0" y="770.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">a node of Prism-Agents</text>
+<rect x="232.0" y="758.0" width="16.0" height="16.0" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="256.0" y="770.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">a Prism AI Workflow or framework construct</text>
+<text x="1304.0" y="770.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="end">In process, the same turn runs in a plain loop: no instance, no checkpoint, no durability.</text>
+</svg>

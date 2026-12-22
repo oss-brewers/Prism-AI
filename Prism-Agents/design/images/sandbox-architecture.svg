@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 724" width="1340" height="724" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The code sandbox: the code tool asks the provider port for a sandbox of one tenant and one session; the container provider runs it through a container engine whose runtime is chosen by configuration; the remote provider sends it over HTTPS to an executor service on separate machines; files enter and leave through the file store.">
+<title>Prism-Agents: the sandbox</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker><marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="arrp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D28D9"/></marker><marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker><marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#047857"/></marker></defs>
+<rect x="0" y="0" width="1340" height="724" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">The code sandbox</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Model-written code is treated as hostile. It runs only behind the provider port, and policy sets how strong the isolation must be.</text>
+<rect x="590.0" y="104.0" width="714.0" height="72.0" rx="12" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="608.0" y="130.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">The default image</text>
+<text x="608.0" y="150.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">Python, Node.js and a documented set of libraries. Built, scanned and signed in the release pipeline,</text>
+<text x="608.0" y="166.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start">and named by digest. Both providers run it. A sandbox installs nothing at run time.</text>
+<rect x="36.0" y="104.0" width="500.0" height="470.0" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="56.0" y="130.0" font-size="11" fill="#1D4ED8" font-weight="700" letter-spacing="1.3" text-anchor="start">HOST PROCESS · HOLDS TENANT DATA AND CREDENTIALS</text>
+<rect x="56.0" y="150.0" width="220.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="70.0" y="174.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">execute_code</text>
+<text x="70.0" y="192.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">a tool: policy, approval</text>
+<text x="70.0" y="206.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">and audit apply to it</text>
+<rect x="56.0" y="254.0" width="220.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="70.0" y="278.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">Sandbox policy</text>
+<text x="70.0" y="296.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">minimum isolation, limits,</text>
+<text x="70.0" y="310.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">network list; per tenant</text>
+<rect x="56.0" y="364.0" width="220.0" height="190.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="70.0" y="388.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">File store</text>
+<text x="70.0" y="406.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">the tool copies files in and</text>
+<text x="70.0" y="420.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">collects what a program wrote;</text>
+<text x="70.0" y="435.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">streams, with size limits;</text>
+<text x="70.0" y="449.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">SHA-256 verified on read</text>
+<text x="70.0" y="464.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start"></text>
+<text x="70.0" y="478.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">PostgreSQL by default,</text>
+<text x="70.0" y="493.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">object storage as a package</text>
+<rect x="296.0" y="150.0" width="220.0" height="76.0" rx="10" fill="#1D4ED8" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="310.0" y="174.0" font-size="12.8" fill="#FFFFFF" font-weight="700" text-anchor="start" font-family="Cascadia Mono, Consolas, Menlo, monospace">ISandboxProvider</text>
+<text x="310.0" y="192.0" font-size="11" fill="#DBEAFE" font-weight="normal" text-anchor="start">one tenant, one session;</text>
+<text x="310.0" y="206.5" font-size="11" fill="#DBEAFE" font-weight="normal" text-anchor="start">reports the level that runs</text>
+<rect x="296.0" y="254.0" width="220.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="310.0" y="278.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">Container provider</text>
+<text x="310.0" y="296.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">through the engine's API;</text>
+<text x="310.0" y="310.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">runtime by configuration</text>
+<rect x="296.0" y="404.0" width="220.0" height="76.0" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="310.0" y="428.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">Remote provider</text>
+<text x="310.0" y="446.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">protocol 1.1 over HTTPS;</text>
+<text x="310.0" y="460.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">one POST per execution</text>
+<line x1="277.0" y1="188.0" x2="293.0" y2="188.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<line x1="166.0" y1="252.0" x2="166.0" y2="229.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<path d="M54.0 188.0 L45.0 188.0 L45.0 434.0 L53.0 434.0" fill="none" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="366.0" y1="228.0" x2="366.0" y2="251.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<path d="M466.0 228.0 L466.0 242.0 L528.0 242.0 L528.0 442.0 L519.0 442.0" fill="none" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="590.0" y="254.0" width="230.0" height="76.0" rx="10" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="604.0" y="278.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">Container engine</text>
+<text x="604.0" y="296.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">runtime: the default,</text>
+<text x="604.0" y="310.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">gVisor or Kata Containers</text>
+<rect x="880.0" y="254.0" width="200.0" height="76.0" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="894.0" y="278.0" font-size="12.8" fill="#B91C1C" font-weight="700" text-anchor="start">Sandbox</text>
+<text x="894.0" y="296.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">hostile code</text>
+<text x="894.0" y="310.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">one tenant, one session</text>
+<line x1="517.0" y1="292.0" x2="587.0" y2="292.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="521.1" y="273.2" width="63.7" height="16.8" rx="3" fill="#FFFFFF"/>
+<text x="553.0" y="284.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">engine API</text>
+<line x1="822.0" y1="292.0" x2="877.0" y2="292.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<text x="1104.0" y="276.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">On a developer's machine:</text>
+<text x="1104.0" y="291.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">the default runtime.</text>
+<text x="1104.0" y="306.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">In production: a stronger one,</text>
+<text x="1104.0" y="321.0" font-size="11.3" fill="#4B5563" font-weight="normal" text-anchor="start">by configuration alone.</text>
+<rect x="566.0" y="372.0" width="738.0" height="140.0" rx="14" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="584.0" y="396.0" font-size="11" fill="#B91C1C" font-weight="700" letter-spacing="1.3" text-anchor="start">SEPARATE MACHINES · NO TENANT DATA, NO CREDENTIALS</text>
+<rect x="590.0" y="414.0" width="230.0" height="76.0" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="604.0" y="438.0" font-size="12.8" fill="#1D4ED8" font-weight="700" text-anchor="start">Executor service</text>
+<text x="604.0" y="456.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">runs each request through</text>
+<text x="604.0" y="470.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">the container provider</text>
+<rect x="866.0" y="414.0" width="190.0" height="76.0" rx="10" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="880.0" y="438.0" font-size="12.8" fill="#111827" font-weight="700" text-anchor="start">Container engine</text>
+<text x="880.0" y="456.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">on the executor's</text>
+<text x="880.0" y="470.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">own machine</text>
+<rect x="1100.0" y="414.0" width="184.0" height="76.0" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1114.0" y="438.0" font-size="12.8" fill="#B91C1C" font-weight="700" text-anchor="start">Sandbox</text>
+<text x="1114.0" y="456.0" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">hostile code</text>
+<text x="1114.0" y="470.5" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start">isolation is reported</text>
+<line x1="517.0" y1="452.0" x2="587.0" y2="452.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="536.2" y="433.2" width="45.6" height="16.8" rx="3" fill="#FFFFFF"/>
+<text x="559.0" y="444.0" font-size="10.8" fill="#4B5563" font-weight="normal" text-anchor="middle">HTTPS</text>
+<line x1="822.0" y1="452.0" x2="863.0" y2="452.0" stroke="#374151" stroke-width="1.6" marker-end="url(#arr)"/>
+<line x1="1058.0" y1="452.0" x2="1097.0" y2="452.0" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrr)"/>
+<rect x="566.0" y="528.0" width="738.0" height="46.0" rx="10" fill="#FAFAFB" stroke="#E5E7EB" stroke-width="1"/>
+<text x="584.0" y="556.0" font-size="11.8" fill="#111827" font-weight="600" text-anchor="start">A sandbox below the minimum level is refused, and so is a request that needs a control its provider lacks.</text>
+<rect x="36.0" y="596.0" width="1268.0" height="70.0" rx="12" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="56.0" y="624.0" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start">Every sandbox</text>
+<rect x="190.0" y="608.0" width="236.4" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="308.2" y="623.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">no network unless a destination is listed</text>
+<rect x="432.4" y="608.0" width="168.6" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="516.7" y="623.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">no credentials, no host files</text>
+<rect x="607.0" y="608.0" width="188.3" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="701.2" y="623.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">a non-root user, a read-only root</text>
+<rect x="801.3" y="608.0" width="160.5" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="881.6" y="623.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">an image pinned by digest</text>
+<rect x="967.8" y="608.0" width="82.5" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1009.1" y="623.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">finite limits</text>
+<rect x="1056.3" y="608.0" width="154.1" height="22.0" rx="11.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+<text x="1133.4" y="623.1" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle">destroyed at its idle limit</text>
+<rect x="36.0" y="684.0" width="16.0" height="16.0" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="60.0" y="696.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-Agents</text>
+<rect x="170.0" y="684.0" width="16.0" height="16.0" rx="4" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
+<text x="194.0" y="696.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">a container engine</text>
+<rect x="336.0" y="684.0" width="16.0" height="16.0" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+<text x="360.0" y="696.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">runs or holds hostile code</text>
+</svg>

@@ -1,0 +1,325 @@
+# 10 — Sandbox and Files
+
+Code that a model or a user wrote runs only inside a sandbox, behind one provider interface (SEC-5, SBX-1). Version 1.0 ships a code execution tool for Python and JavaScript, two sandbox providers, an executor service, a default image, and the file store that carries files in and out (decision D6). This document specifies them. It satisfies sections 7.12, 7.13 and 10 of the requirements.
+
+The code is treated as hostile. Text that a model reads — a document, a web page, a tool result — can steer what it writes.
+
+Code blocks are **contract sketches**: normative for names, shapes and semantics, not implementations.
+
+## 1. The model and the port
+
+![The sandbox: the code tool asks the provider port for a sandbox that belongs to one tenant and one session; a container provider runs it through a container engine with the runtime chosen by configuration, and a remote provider sends it to an executor pool on separate machines; files enter and leave through the file store](images/sandbox-architecture.svg)
+
+*Figure 1. The sandbox, its two providers and the file store.*
+
+```csharp
+namespace Prism.Agents.Sandbox;
+
+public enum SandboxIsolation { None = 0, SharedKernel = 1, UserSpaceKernel = 2, VirtualMachine = 3 }
+
+public interface ISandboxProvider
+{
+    SandboxProviderDescriptor Descriptor { get; }                            // id, languages, capabilities, platforms
+    ValueTask<SandboxIsolation> ProbeIsolationAsync(CancellationToken ct);   // what the runtime really is (SBX-3)
+    ValueTask<ISandbox> AcquireAsync(SandboxSpec spec, CancellationToken ct);
+    ValueTask<HealthReport> CheckHealthAsync(CancellationToken ct);
+}
+
+public interface ISandbox : IAsyncDisposable                                 // one tenant, one session
+{
+    string Id { get; }
+    SandboxIsolation Isolation { get; }                                      // as established for this sandbox
+    string ImageDigest { get; }
+    bool IsNew { get; }                                                      // false when the session's sandbox was kept
+    ValueTask CopyInAsync(string name, Stream content, long length, CancellationToken ct);
+    ValueTask<SandboxExecution> ExecuteAsync(SandboxRequest request, CancellationToken ct);
+    ValueTask<IReadOnlyList<SandboxFileInfo>> ListOutputAsync(CancellationToken ct);
+    ValueTask<Stream> CopyOutAsync(string name, CancellationToken ct);
+}
+
+public sealed record SandboxSpec(TenantId Tenant, SessionId Session, string Language, SandboxIsolation MinimumIsolation,
+    SandboxLimits Limits, SandboxNetwork Network, TimeSpan IdleLimit);
+
+public sealed record SandboxRequest(string Language, string Code)
+{
+    public IReadOnlyDictionary<string, JsonElement> Inputs { get; init; } = new Dictionary<string, JsonElement>();
+}
+
+public sealed record SandboxExecution(int ExitCode, string StandardOutput, string StandardError, JsonElement? Result,
+    TimeSpan Duration, bool TimedOut, bool OutputTruncated);
+
+[Flags] public enum SandboxCapabilities
+{
+    None = 0, FileInput = 1, FileOutput = 2, Sessions = 4, NetworkAllowList = 8, StreamedFiles = 16, HostToolCalls = 32
+}
+```
+
+| Rule | Design |
+|---|---|
+| One interface (SBX-1) | The code tool reaches a sandbox through `ISandboxProvider` and nothing else. No package of the framework executes model-written or user-written code in the host process or directly on the host. A banned-API rule keeps process start, dynamic compilation and dynamic assembly loading out of every package but the providers |
+| No provider, no code (SBX-11) | Without a registered provider the code tool does not exist. Building an agent that names it fails with `sandbox.unavailable`, and the error says which package to add. There is no fallback |
+| From one execution to a session | Prism-RAG's port runs one program and returns. This port acquires a sandbox, runs any number of programs in it, and disposes of it. A provider that keeps nothing between executions implements `AcquireAsync` as "make a new one" and does not declare `Sessions` |
+
+## 2. Isolation levels and policy
+
+| Level | Meaning | Example runtimes |
+|---|---|---|
+| Shared kernel | The sandbox shares the host's kernel. One kernel flaw exposes the host | An OCI engine's default runtime |
+| User-space kernel | System calls are served by a kernel in user space | gVisor |
+| Virtual machine | Each sandbox has a kernel of its own in a virtual machine | Kata Containers |
+
+**Policy sets the minimum (SBX-2).**
+
+| Aspect | Design |
+|---|---|
+| Where it is set | `Prism:Agents:Sandbox:MinimumIsolation` for the deployment. A tenant's settings may raise it and cannot lower it |
+| The default | User-space kernel in a multi-tenant deployment. Shared kernel where the host declared itself single-tenant |
+| Refusing | A provider whose probed level is below the minimum is refused when an agent with the code tool is built, and again for every sandbox, with `sandbox.isolation_too_low`. The error names the level found and the level required |
+| Lowering on purpose | An operator can set the minimum to shared kernel in a multi-tenant deployment. The start-up log says so at warning level, every time |
+
+**The level that is reported is the level that runs (SBX-3).** A provider does not repeat its configuration.
+
+| Provider | How the level is established |
+|---|---|
+| Container | After a sandbox's container is created, the provider reads from the engine which runtime that container was given, and maps the runtime's name to a level. It then runs a check inside the sandbox: the kernel release that the sandbox sees is compared with the kernel release of the engine's host. If they are the same, the level is shared kernel whatever the runtime is called. A runtime the map does not know is shared kernel |
+| Remote | What the executor reports for the sandbox. An executor that reports nothing is shared kernel (section 8) |
+
+`ProbeIsolationAsync` does this once with a throw-away sandbox, for the build-time check. `ISandbox.Isolation` is the result for one sandbox, and is what the audit record states.
+
+## 3. Sessions
+
+A sandbox belongs to one tenant and one session (SBX-4).
+
+| Rule | Design |
+|---|---|
+| Key | Tenant, session and image. `AcquireAsync` returns the sandbox kept for that key, or makes one |
+| Kept between steps and runs | Up to `IdleLimit` without use, ten minutes by default, and at most one hour in all |
+| Destroyed with its files | A reaper removes a sandbox when either limit passes, and at the end of a session. The provider marks each sandbox with its tenant, its session and its expiry, so that a process that starts after another died can find and remove what was left |
+| Never given to another | The key is the only way to a sandbox. Nothing hands one tenant's or one session's sandbox to another, and the conformance suite tries |
+| A pool | May hold only sandboxes that have never run code. The container provider keeps a small pool of created, unstarted containers per image and limit set; one is bound to a tenant and a session when it is taken, and never returns |
+| Several instances | A container lives on the host that made it. A run that resumes on another instance gets a new sandbox. What must survive that is files, and files do: every output is copied to the file store after each execution, and the session's files are copied into a new sandbox (section 11). What a program kept in memory is gone, and the tool's result says that the sandbox was reset |
+
+## 4. Limits
+
+Each execution has finite default limits (SBX-6). A tenant's policy can lower them.
+
+| Limit | Default | In a container |
+|---|---|---|
+| Processors | 1 | The engine's CPU quota |
+| Processor time | 60 seconds | A limit on the processes' CPU time |
+| Memory | 512 MiB, swap included | The engine's memory limit, with swap set equal so that none is added |
+| Processes | 64 | The engine's process limit |
+| Disk | 256 MiB for the work folder, 64 MiB for the temporary folder | A sized volume where the engine supports one, and a file-size limit on the processes; the temporary folder is a sized memory file system |
+| Wall-clock time | 60 seconds | The provider stops the program at the limit, and reports `TimedOut` |
+| Output | 1 MiB for each of the two streams | The provider keeps the first megabyte and goes on reading and discarding, so a flood cannot block the program or fill memory |
+| A file | 16 MiB in, 16 MiB out | Checked at copy |
+| Files of one execution | 64 MiB | Checked at copy |
+
+The keys are under `Prism:Agents:Sandbox:Limits`. A limit that was reached is in the execution's result and in its audit record.
+
+## 5. Network
+
+| Rule (SBX-5) | Design |
+|---|---|
+| None by default | A sandbox has no network interface but its own loopback |
+| Named destinations | A tenant's policy can allow destinations, each a host and a port, within the deployment's own list. A provider that cannot enforce a list does not declare `NetworkAllowList`, and a request that needs one is refused |
+| How a list is enforced | The sandbox joins a network that routes nowhere except to an egress proxy that the provider starts for it. The proxy accepts a connection only to a listed host and port, resolves the name itself, and applies the refusal rules of the outbound guard to the address ([06](06-tools-and-guardrails.md), section 8). The sandbox has no resolver of its own |
+| Never reachable | The host's loopback interface, the container engine, cloud metadata addresses and the framework's database. With no network there is no route to any of them. With a list, each is a private or link-local address that the proxy refuses, and none of them can be put on a list: the policy check refuses a destination that resolves into those ranges. The proxy also refuses, by address, every endpoint that the deployment itself is configured with, the database and the container engine first among them, so that a database at a public address is as far out of reach as one at a private address |
+| The engine's socket | Is never mounted into a sandbox |
+
+## 6. What enters and what leaves
+
+| Rule (SBX-7) | Design |
+|---|---|
+| Environment | A sandbox gets a fixed, minimal environment: a path, a home folder, a locale. No variable of the host's is passed on |
+| Credentials | None. A sandbox has no secret of the tenant, the deployment or the engine |
+| Files | None from the host. A file enters through `CopyInAsync` and leaves through `CopyOutAsync`, each with a size limit, and both ends are the file store of section 15 |
+| The code | Arrives as a file in the work folder, with the inputs as a JSON file beside it |
+| The result | A program may define `main`. What it returns is serialised to a result file and returned as `SandboxExecution.Result`. This is Prism-RAG's convention, kept |
+
+## 7. The container provider
+
+`PrismAI.Agents.Sandbox.Container` runs each sandbox through an OCI container engine, over the engine's API (SBX-12). It is extracted from Prism-RAG's container sandbox.
+
+| Aspect | Design |
+|---|---|
+| Engine | Any engine that offers the Docker Engine API. On Windows and macOS the engine runs containers inside a Linux virtual machine; the provider supports those platforms for development (NFR-PRT-1) |
+| Runtime | Chosen by `Prism:Agents:Sandbox:Container:Runtime`. Empty means the engine's default, for a developer's machine. `runsc` selects gVisor; a Kata runtime name selects Kata Containers. One provider and one image serve all three, so the step from a laptop to a multi-tenant deployment is a change of configuration |
+| Runs as (SBX-8) | The unprivileged user `65534`, on a read-only root file system |
+| Privileges | Every capability dropped, `no-new-privileges` set, the engine's default system-call filter kept |
+| Image | Pinned by digest. A reference with a tag and no digest is refused, with `sandbox.image_not_pinned` |
+| Writable places | The work folder, which is a fresh volume, and a temporary folder in memory, mounted `noexec` and `nosuid` |
+| Network | None, unless section 5 applies |
+| Logs | The engine keeps none of the container's output; the provider reads the streams itself |
+| Clean-up | The container and its volume are removed when the sandbox is disposed of, and what an earlier process left behind is removed at start-up |
+
+What Prism-RAG's provider already does is kept as it is: the user, the read-only root, the dropped capabilities, `no-new-privileges`, the memory, CPU and process limits, the in-memory temporary folder, the fresh volume, the cut of both output streams, and the warm pool. What is added: the choice of runtime, the reported isolation level, sessions with a reaper, the egress proxy, the disk and CPU-time limits, and the refusal of an unpinned image.
+
+## 8. The remote provider and its protocol
+
+`PrismAI.Agents.Sandbox.Remote` sends executions to executors on separate machines. It keeps untrusted code off the machines that hold tenant data and credentials, and lets Prism-Agents and Prism-RAG share executors (SBX-13).
+
+### 8.1 The protocol as Prism-RAG defines it
+
+| Route | Request | Answer |
+|---|---|---|
+| `POST {url}/execute` | `{ language, code, inputs, files: [{ name, content }], timeoutMs, memoryBytes, allowNetwork }`, where `content` is base64 | `{ exitCode, stdout, stderr, result, files, durationMs, timedOut }`. 400 with `{ error }` for a request it refuses. 401 without a valid token |
+| `GET {url}/health` | — | `{ languages }` |
+
+Members are in camel case. A bearer token is sent when one is configured. The protocol has no version, no statement of isolation, a network flag that is on or off, and two limits.
+
+### 8.2 The extension
+
+Version 1.1 adds what SBX-2 to SBX-6 need. Every addition is optional, so each side works with an older peer: an older executor ignores request members it does not know, and an older client ignores answer members it does not know.
+
+| Addition | Form |
+|---|---|
+| A capabilities route | `GET {url}/capabilities` answers `{ protocolVersion, isolation, languages, imageDigest, sessions, fileStreams, network: { allowList }, limits: { timeoutMs, memoryBytes, cpuCount, cpuTimeMs, processes, diskBytes, outputBytes, fileBytes } }`. The limits are the most the executor will grant |
+| Isolation | `isolation` is `shared-kernel`, `user-space-kernel` or `virtual-machine`: in the capabilities, and in each answer for the sandbox that ran |
+| Limits | The request gains `limits: { cpuCount, cpuTimeMs, processes, diskBytes, outputBytes }` beside the existing `timeoutMs` and `memoryBytes`. The answer gains `limitsApplied` and `outputTruncated` |
+| Network | The request gains `network: { mode, destinations }`, where `mode` is `none` or `allowList`. `allowNetwork` stays, and is false unless the mode is `allowList` |
+| Sessions | The request gains `session: { id, idleSeconds }`. The id is derived from the tenant and the session by a hash, so an executor never learns either and can never join two tenants. The answer gains `sessionReset` |
+| Files | Where `fileStreams` is true: `PUT {url}/sessions/{id}/files/{name}` and `GET` of the same, with a body that is the file. Otherwise files travel inline, as before |
+| A refusal | 422 with `{ error, code, control }`, where `control` names what the executor cannot do |
+
+### 8.3 What the client does
+
+| Rule | Design |
+|---|---|
+| An executor that reports no isolation level | Is treated as shared kernel. That includes every executor that answers 404 to the capabilities route, which is every executor of protocol 1.0 |
+| A request that needs a control the executor lacks | Is refused by the client, before anything is sent, with `sandbox.control_unavailable` and the control's name. The client does not rely on an executor to refuse what it does not understand |
+| An executor of protocol 1.0 | Cannot apply the process, disk, CPU-time and output limits of section 4, and names no image. Every execution needs those limits (SBX-6), so the client refuses such an executor. A deployment that accepts the risk, and whose minimum is shared kernel, sets `Prism:Agents:Sandbox:Remote:AllowProtocol10`. An execution then runs under the two limits that 1.0 has, and its audit record says that the others, and the image, were not reported |
+| One POST per execution | An execution is not safe to repeat, so the execute call is never retried. The health and capabilities calls are |
+| Timeout | The client waits for the execution's wall-clock limit and a margin, then gives up |
+| Transport | TLS, and a bearer token from the secret provider. An executor's address is the operator's configuration, not a tenant's |
+| Files | Streamed where the executor offers it. Inline otherwise, encoded as the request is written, so that no file is held whole in memory (ART-3), within the executor's size cap |
+
+### 8.4 Who owns the protocol
+
+Open question 1 of the requirements asks which product owns the protocol's definition. The design position is that it moves to Prism-Agents with the sandbox, as the simplification plan moves the sandbox itself. The definition is published as a versioned document with an OpenAPI description. Prism-RAG's executor stays valid as it is, at protocol 1.0, and Prism-RAG adopts 1.1 when it takes its sandbox from Prism-Agents. ADR-012 records this as proposed.
+
+## 9. The executor service
+
+Version 1.0 ships an executor for the remote provider (SBX-17).
+
+| Aspect | Design |
+|---|---|
+| What it is | A small ASP.NET Core application, `Prism.Agents.Sandbox.Executor`, published as a container image. It is an application, not a package that a host references |
+| What it exposes | Protocol 1.1: the three routes of section 8 and the file routes |
+| How it runs code | Through the container provider of section 7, against the engine on its own machine. Its isolation level is therefore that provider's probed level, and it reports it |
+| What its machine holds | An engine, the sandbox image, and a token. No tenant data, no credential of a tenant, no route to the database |
+| Concurrency | A limit on simultaneous sandboxes; a request beyond it is answered 429 with a time to retry |
+| Authentication | The bearer token, compared in constant time. An executor with no token configured refuses to start outside development |
+| In its place | A Prism-RAG executor that implements protocol 1.1 can be used in its place. Its executor of today speaks 1.0: it runs programs as child processes inside its own container, reports no isolation level and applies two limits. The client refuses it unless the deployment allows protocol 1.0 on purpose (section 8.3), and then only where the minimum is shared kernel |
+
+## 10. The default image
+
+| Aspect (SBX-16) | Design |
+|---|---|
+| Content | Python and Node.js on a slim base, a documented set of libraries for calculation, data analysis, plotting and document conversion, and the small runner that calls `main` and writes the result |
+| The list | `images/sandbox/packages.md` in the repository names every library and its version. It is the documentation of the image and the input of its build |
+| Build | In the release pipeline, for the processor architectures the release supports |
+| Scan | For known vulnerabilities before each release. A finding of high or critical severity fails the release |
+| Identity | Signed, with a bill of materials. The container provider's default configuration names the image by the digest of that release |
+| Adding packages | A sandbox has no network by default, so nothing is installed at run time. An operator builds an image from the default one and configures its digest |
+
+## 11. The code execution tool
+
+`execute_code` is the built-in tool through which an agent runs code (SBX-12).
+
+| Argument | Meaning |
+|---|---|
+| `language` | `python` or `javascript` |
+| `code` | The program |
+| `files` | References to files of the run or the session to copy in |
+
+| Step | What happens |
+|---|---|
+| 1 | The call passes the tool pipeline like any other. Its risk class is state-changing by default, so approval and guardrails can be written against it |
+| 2 | The tool reads the sandbox policy in effect for the run's tenant: the minimum isolation, the limits and the network list |
+| 3 | It acquires the sandbox of the tenant and the session. If the sandbox is new and the session has files, they are copied in |
+| 4 | It copies in the files the call names, from the file store, and executes |
+| 5 | It copies every file in the output folder to the file store, as files of the run |
+| 6 | It returns the exit status, the two output streams, the result, the references of the output files, and whether the sandbox was reset. The result is limited like any tool result |
+| 7 | The audit record of section 13 is written with the call's result |
+
+## 12. Host tools called from code
+
+When code inside a sandbox calls a tool of the host, the call passes the same policy, approval and audit as a call that the model makes directly (SBX-9).
+
+| Aspect | Design |
+|---|---|
+| The contract | A provider that lets sandboxed code call host tools declares `SandboxCapabilities.HostToolCalls`, and routes every such call to `IToolCallPipeline.InvokeAsync` with the origin `Sandbox` ([06](06-tools-and-guardrails.md), section 11). It has no other way to a tool |
+| Which tools | Only the agent's tools that are marked callable from code |
+| A call that needs approval | Under the in-process host it can wait, within the execution's time limit. Under a durable host a run cannot park inside a program that is running, so the call is refused with `tool.approval_unavailable`, the program receives an error, and the model can make the call itself |
+| Conformance | The sandbox suite has cases for a provider that declares the capability: a denied tool is denied, an audited call is audited, an undeclared tool is unreachable |
+| Version 1.0 | Neither shipped provider declares the capability. Code in a sandbox cannot call a host tool in 1.0. The rule is met because there is no path that could break it, and the contract is in place for a provider that adds one. ADR-024 records the choice, and the question is listed for the owner |
+
+## 13. Audit
+
+Every execution is audited (SBX-10, SEC-7).
+
+| Field of `sandbox.execution` | Content |
+|---|---|
+| Tenant, actor, run, time, outcome | As every audit record ([09](09-tenancy-security-and-audit.md), section 8) |
+| Provider | The provider's id, and the executor's address for a remote one |
+| Isolation level | As established for the sandbox that ran, not as configured |
+| Image digest | Of the image that ran |
+| Code | The SHA-256 of the program. The program itself is in the journal, as the tool call's arguments |
+| Limits | The limits in effect, and any that was reached |
+| Network | None, or the list |
+| Exit status and duration | As returned |
+
+The record is written in the transaction that records the tool call's result. Each execution also has a trace span and counts in the sandbox metrics ([11](11-observability-hosting-and-operations.md), sections 2 and 3).
+
+## 14. Other ways to run code
+
+| Option | Status | Note |
+|---|---|---|
+| Kubernetes pods with a runtime class | Could, a separate package (SBX-14) | The form that gVisor and Kata Containers take in a cluster |
+| A managed session service | Could, a separate package | Strong isolation, tied to one cloud |
+| Agent Framework's Hyperlight integration | Could, when it is stable | A preview today. Tool calls from its guest bypass function middleware, which is where the tool pipeline is attached; section 12's contract is what it would have to meet |
+| A model provider's own code tool | Should (SBX-15) | Permitted or forbidden per tenant, forbidden by default, audited like a tool call ([05](05-model-gateway.md), section 10) |
+
+Every further provider passes the suite of section 16, and is bound by sections 1 to 6.
+
+## 15. Files and artifacts
+
+Files that a run receives or produces are kept in a file store behind an interface (ART-1). Code execution passes files in and out through it, so it ships with the sandbox.
+
+| Requirement | Design |
+|---|---|
+| ART-1: what a file records | Its tenant, the run that produced it, its session, its size, its media type and a SHA-256 checksum. `IFileStore.WriteAsync` computes the size and the checksum as it writes |
+| ART-1: verified when read | `OpenReadAsync` returns a stream that hashes what passes through it. When the last byte has been read, a mismatch throws `FileIntegrityException`, code `file.corrupt`. A consumer that copies a file somewhere removes what it copied when that happens |
+| ART-2: no service beyond PostgreSQL | The default store keeps content in `file_chunks`, 256 KiB a row ([02](02-domain-and-data-design.md), section 4.8). The in-memory store serves development |
+| ART-2: object storage | An adapter is a separate package that implements `IFileStore` and passes its conformance suite. None is needed for version 1.0 |
+| ART-3: streams | Writing reads the source a chunk at a time, and reading yields a chunk at a time. No file is held whole in memory, in the store or on the way to a sandbox |
+| ART-3: limits | 64 MiB for a file and 256 MiB for the files of one run, under `Prism:Agents:Files`. A tenant's settings can lower them. A write that passes a limit is cut off and removed |
+| ART-4: access | Reading or changing a file needs the tenant that owns it, and the permission that reading the run needs, `runs.read_content` |
+| ART-4: retention and deletion | A file goes with its run: when the run's retention period passes, when the run or its session is deleted, and when the tenant is deleted (MEM-6, NFR-SEC-2) |
+| Names | A file's name is a label. It never becomes a path on a host: the store keys content by the file's id, and a provider writes it into a sandbox under a name with every separator removed |
+| Encryption | Chunks are encrypted like other content when a key provider is registered ([02](02-domain-and-data-design.md), section 9). The checksum is of the content before encryption |
+
+## 16. Conformance, and what is extracted
+
+`TCK-SANDBOX` is an abstract suite in `PrismAI.Agents.Conformance`. Each provider passes it with each runtime it supports, and the remote provider passes it against the executor of section 9 (EXT-7; release criterion 6).
+
+| Group | Cases |
+|---|---|
+| Carried over from Prism-RAG's kit of 12 | Descriptor and health; standard output; a result from inputs; a failing program is a result, not an exception; the time limit; the output limit; the memory limit; files in and out; nothing is left from one execution to the next where no session is asked for; the network is closed; cancellation; an unknown language is refused |
+| Added | The level a provider reports is the level of the runtime in use, and a sandbox below the minimum is refused. A session's sandbox is kept and is given to no other session or tenant. A sandbox is destroyed at its idle limit, with its files. The process, disk and CPU-time limits hold. A network list admits its destinations and nothing else. No variable or file of the host is visible. An unpinned image is refused. The audit record has every field of section 13. A pool never hands out a sandbox that has run code |
+| The escape set | From Prism-RAG's security tests: host files and the engine's socket, outbound network and name resolution, internal and metadata addresses, a fork bomb, a memory bomb, an endless loop, an output flood, and the calls that leave a container when they are allowed |
+
+`TCK-EXECUTOR` is the same idea for the other side of the protocol: it drives an executor over HTTP and checks protocol 1.0, and 1.1 where the executor claims it. Prism-RAG's executor can be held to it.
+
+| Part | In Prism-RAG | In Prism-Agents |
+|---|---|---|
+| The port | `ICodeSandbox`: one execution | `ISandboxProvider` and `ISandbox`: sessions, levels, limits, a network policy |
+| The container provider | `ContainerSandbox`, on the Docker Engine API, hardened | Moves, with the additions of section 7 |
+| The remote provider | `RemoteSandbox` and its three records | Moves, and speaks 1.1 |
+| The executor | A host that runs programs as child processes | Rewritten, as an application over the container provider: child processes of one container cannot give each tenant and session a sandbox of its own, at a level that is reported. Prism-RAG's remains usable as a 1.0 peer where a deployment allows it |
+| The image | Two stock images, pinned by digest | One image that the project builds, scans and signs |
+| Choosing a provider | From Prism-RAG's settings and plugin registry | Rewritten: .NET configuration and tenant policy |
+| Sessions, isolation levels, a network list, the audit of an execution | None | New |
+| The kit and the escape tests | `TCK-SANDBOX`, 12 cases; `SandboxEscapeTests` | Move and grow |
+| Files | Prism-RAG's blob store, by key | `IFileStore`, new, with a PostgreSQL default |

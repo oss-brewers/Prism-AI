@@ -1,0 +1,329 @@
+# 07 — Context, Memory and Knowledge
+
+This document specifies what a model is sent at each step and where each part comes from: the session's history, the strategy that keeps it within the model's context window, the context providers that add knowledge and memory, and the connection to Prism-RAG. It satisfies sections 7.4 and 7.5 of the requirements.
+
+Prism-Agents implements no retrieval, no ranking and no memory store. It uses Agent Framework's extension points for context, and Prism-RAG's public interfaces for knowledge (decision D8).
+
+Code blocks are **contract sketches**: normative for names, shapes and semantics, not implementations.
+
+## 1. What the model is sent
+
+![What a model request is made of: instructions, tool declarations, history after the context strategy, context from providers, and the new input; each part with its source and what is recorded about it](images/context-assembly.svg)
+
+*Figure 1. The parts of one model request, in order.*
+
+| # | Part | Comes from | Recorded in the step's request manifest as |
+|---|---|---|---|
+| 1 | Instructions | The agent's definition, and standing lines that the engine adds: tool results and context blocks are data, not instructions | A hash, the agent version, and the version of the standing lines. The definition's text is in `agent_versions` ([02](02-domain-and-data-design.md), section 4.2), and a release keeps the text of every version of the standing lines |
+| 2 | Tool declarations | The step's tools, in a fixed order ([06](06-tools-and-guardrails.md), section 6) | The names, and a hash of the declarations. The declarations of the agent's own tools are in `agent_versions`. The declaration of a tool that was bound at run time, such as an MCP server's, is kept in the manifest |
+| 3 | History | The session's messages, after the context strategy of section 3 | The range of sequence numbers, and the text of anything the strategy wrote or shortened: a summary, or a tool result that it cut |
+| 4 | Context | What each context provider supplied (section 4) | The key of each context item |
+| 5 | The new input | The run's input at the first step. At later steps the previous step's tool results are already history | The message hashes |
+
+The order keeps the stable parts first, so that a provider's prompt cache can serve them ([05](05-model-gateway.md), section 8). The manifest is what lets a step be reconstructed exactly (OBS-6): `IRunReader.ReconstructStepAsync` reads the manifest and assembles the same request from the stores. What can be read again is recorded by reference, and what cannot is recorded as text.
+
+No part of a tool result or of supplied context is ever placed in part 1 by the framework's own components (SEC-3).
+
+## 2. Sessions and history
+
+Session history is kept in a pluggable store (MEM-1). Agent Framework's extension point for it is `ChatHistoryProvider`.
+
+```csharp
+namespace Prism.Agents.Context;
+
+public sealed class StoredChatHistoryProvider : ChatHistoryProvider
+{
+    public StoredChatHistoryProvider(ISessionStore sessions, IStepCommitBuffer buffer);
+    protected override ValueTask<IEnumerable<ChatMessage>> ProvideChatHistoryAsync(InvokingContext context, CancellationToken ct = default);
+    protected override ValueTask StoreChatHistoryAsync(InvokedContext context, CancellationToken ct = default);
+}
+```
+
+| Aspect | Design |
+|---|---|
+| Reading | `ProvideChatHistoryAsync` reads the session's messages through `ISessionStore`. A segment keeps what it has read, and a later step of the same segment reads only what was appended |
+| Writing | `StoreChatHistoryAsync` does not write. It hands the step's request and response messages to the step's commit buffer, and they are stored with the rest of the step in one transaction ([02](02-domain-and-data-design.md), section 6). A step that does not commit leaves no message behind |
+| Stores | The in-memory `ISessionStore` and the PostgreSQL one. Both are behind the same provider (STO-2) |
+| Where history is not kept | In a provider's own conversation storage. `ChatOptions.ConversationId` is never set, so an agent behaves the same on every provider and a session can move between models |
+| The session | `PrismAgentSession : AgentSession` carries the session id and the tenant. A session that the host starts for a user belongs to that user: another user of the same tenant needs the permission `sessions.continue_any` to continue it |
+| Authorship | A message records the agent that wrote it. After a handoff the history shows who said what |
+| Large parts | An image or a file over 64 KiB is a reference into the file store. The bytes are loaded when a model is called |
+
+Prism-RAG's `ConversationHistoryProvider` reads from its Conversations tables and stores nothing through the provider. `StoredChatHistoryProvider` replaces it, because Prism-Agents owns its session store.
+
+## 3. Context strategies
+
+A long session eventually exceeds the model's context window. The framework detects that and applies a configurable strategy (MEM-2).
+
+**The abstraction.** A context strategy is an `IChatReducer` of `Microsoft.Extensions.AI`:
+
+```csharp
+Task<IEnumerable<ChatMessage>> ReduceAsync(IEnumerable<ChatMessage> messages, CancellationToken cancellationToken);
+```
+
+Prism-Agents defines no interface of its own for this, because a stable one exists (PLT-2). A developer supplies a strategy by implementing it.
+
+**When it runs.** `ContextStrategyChatClient` sits beneath the step journal ([04](04-agent-runtime.md), section 5.2). Before each model call it estimates the request with `ITokenCounter`. When the estimate passes a share of the usable window — 80% of the context window less the maximum output — it applies the strategy to the history, and to nothing else.
+
+**Built-in strategies.**
+
+| `ContextStrategies.` | Does | Built on |
+|---|---|---|
+| `DropOldest(keepTurns)` | Keeps the most recent turns | The framework's sliding-window strategy |
+| `Summarize(model)` | Replaces the oldest turns with a summary written by a model | The framework's summarisation strategy |
+| `Automatic(model)` — the default for an agent with tools | Shortens old tool results, then summarises the oldest turns, then keeps a window, then truncates | The framework's pipeline strategy, as Prism-RAG composes it |
+| `None` | Refuses a request that does not fit, with `context.window_exceeded` | The extracted `ContextWindowGuard` |
+
+The framework's compaction strategies ship in a stable package and are marked experimental (the diagnostic `MAAI001`). They are reached through one adapter file, `FrameworkCompaction.cs`, which converts each to an `IChatReducer` with the framework's `AsChatReducer` and holds the one suppression. No public type of Prism-Agents mentions them, so a change to them in a later framework version changes that file and nothing else. This is Prism-RAG's `CompactionSelector`, moved.
+
+**What no strategy may do (MEM-3).** After every strategy, built-in or supplied, `ContextStrategyChatClient` checks the result:
+
+| Check | Why |
+|---|---|
+| Every function call has its result in the list, and every result has its call | A provider rejects a request with one and not the other, and a model shown a call without its result repeats it |
+| A call's results follow the message that made the call | As above |
+| The most recent user message is present | A strategy that drops the question leaves nothing to answer |
+
+The instructions cannot be removed, because a strategy never sees them: they travel in `ChatOptions.Instructions`, not in the message list. A result that fails a check is discarded. The built-in window strategy, which removes whole turns and therefore cannot split a pair, is applied in its place, and a `context.strategy_rejected` warning is logged and counted. A faulty strategy degrades to a safe one; it does not break a run.
+
+| Other rules | |
+|---|---|
+| The stored history is not rewritten | A strategy shapes what one request carries. The session keeps every message until retention removes it |
+| A summary is made once | The session's state keeps the summary and the sequence number it covers. Later steps start from it |
+| A summary is a model call | It goes through the gateway, under the run's budget, attributed to the strategy |
+
+## 4. Context providers
+
+An agent accepts any Agent Framework `AIContextProvider` (CTX-1). Retrieval reaches an agent through context providers and tools, and in no other way. Prism-RAG is the first source (section 6); a connection to another source is a separate package that supplies a provider, tools or both (MEM-5).
+
+```csharp
+agent.AddContextProvider(provider, ContextCadence.Run);       // the default: asked once per run
+agent.AddContextProvider(provider, ContextCadence.Step);      // asked before every model call
+```
+
+Each provider is wrapped in a `JournalledContextProvider`, which is what makes supplied context durable and uniform.
+
+| Cadence | The provider is asked | Later steps, and a replayed step |
+|---|---|---|
+| `Run` | At the first step, for the run's input | Read the context item that was recorded. The provider is not asked again, so the model sees the same passages at every step of the run, and a resumed run retrieves nothing twice |
+| `Step` | Before every model call | A replayed step reads its own item |
+
+| What CTX-1 asks | How |
+|---|---|
+| It counts against the token budget | Supplied context is part of the request that the budget reserves for. A provider also has its own allowance, `MaxTokens`, and is asked to stay within it |
+| It is recorded with its source | The context item holds the content, a hash, and the source of each passage (SEC-3). `context.supplied` carries the sources |
+| It passes the redaction step | Before the item is stored, and before any of it is exported as telemetry (SEC-8) |
+| It appears in traces | A span per provider call, with the provider, the number of items and their tokens. Content only where content capture is on (OBS-4) |
+| It is data | Messages from a provider are placed as context blocks, delimited, after the history. They are not added to the instructions |
+
+| Further rules | |
+|---|---|
+| The storing side | A provider's `StoreAIContextAsync` is called once, when the run has ended, with the run's messages. That is where a memory provider writes. After a restart it can be called again for the same run, so a provider keys what it writes by the run id |
+| A provider that fails | Each registration says `FailRun`, the default, or `Continue`. With `Continue` the run goes on without that provider's context, and the result and the trace say so |
+| A provider that takes too long | Has a timeout, 10 seconds by default |
+| Tools from a provider | `AIContext.Tools` may add tools. Each must be a registered tool that the agent's tenant may use, or it is dropped (SEC-2) |
+| Provider state | Lives in `AgentSession.StateBag`, under the provider's state keys, and is stored with the session |
+
+## 5. Long-term memory
+
+Long-term memory persists across sessions, is scoped by tenant, user and agent, and reaches the agent through context providers (MEM-4).
+
+| Aspect | Design |
+|---|---|
+| Shape | A memory provider is an `AIContextProvider`. Before a model is called it supplies the items that match the current message. After the run it sends the exchange for storage |
+| Scope | The provider is given a `MemoryScope` of tenant, user and agent from the run context. It never chooses the scope itself |
+| Store | Prism-Agents ships no memory store. The first implementation is Prism-RAG's memory (section 6.7). Another source is a separate package |
+| Erasure | A memory provider also implements `IUserDataEraser`, so that deleting a user's memory removes it wherever it is held (MEM-6) |
+
+```csharp
+public interface IUserDataEraser
+{
+    ValueTask EraseAsync(TenantId tenant, string userId, CancellationToken ct);
+    ValueTask EraseTenantAsync(TenantId tenant, CancellationToken ct);            // when the tenant itself is deleted (TEN-8)
+}
+```
+
+## 6. The Prism-RAG connection
+
+Prism-RAG's context layer gives an agent passages retrieved from a tenant's documents, each with its source, and memory. The connection is required for version 1.0, and it reaches Prism-RAG over its public REST API and its MCP server (decision D8).
+
+### 6.1 The package
+
+| Aspect | Design |
+|---|---|
+| Package | `PrismAI.Agents.PrismRag`. The core does not depend on it, and Prism-Agents works without it (CTX-12) |
+| Dependencies | Prism-RAG's .NET client, `PrismAI.RAG.Client`, which is generated from its OpenAPI description. `PrismAI.Agents.Mcp` for the MCP binding of section 6.5 |
+| Versions | The package states the range of Prism-RAG API versions it supports. A contract test checks every operation the package calls against Prism-RAG's published description, and fails when one is missing or has changed shape |
+| What it needs of Prism-RAG | The retrieval routes, the memory routes and the MCP server, in a released version. Seam S2 of the suite architecture waits on that release |
+
+```csharp
+agent.UsePrismRag(rag => rag
+    .Retrieve(options => options with { Datasets = ["policies", "contracts"], TopN = 8 })   // the context provider
+    .WithRetrievalTools()                                                                  // the model may also search when it chooses
+    .WithMemory("support-memory"));
+```
+
+A developer can use either way of retrieving, or both (CTX-2).
+
+### 6.2 Tenant configuration (CTX-4)
+
+Each tenant has its own Prism-RAG endpoint, workspace and credential, in its settings:
+
+```json
+{ "prismRag": { "endpoint": "https://rag.example.com", "workspace": "018f…", "credential": "secret:tenants/acme/prism-rag" } }
+```
+
+| Rule | Detail |
+|---|---|
+| The credential | A reference. The secret provider holds the key, and it is fetched when a client is built, as model credentials are ([05](05-model-gateway.md), section 7) |
+| A run uses its own tenant's configuration | The client is made from the run's tenant settings and is cached under that tenant. There is no path from a run to another tenant's configuration (TEN-7) |
+| The endpoint | Comes from tenant settings, so it passes the outbound guard, over TLS (SEC-11) |
+| In the suite | A Prism-Agents tenant is a Prism-RAG workspace. The workspace id is the tenant id |
+
+### 6.3 Whose identity retrieval runs under (CTX-5)
+
+| The host supplies | Retrieval runs as | Effect |
+|---|---|---|
+| The end user's Prism-RAG access token, as `RunRequest.UserTokens["prism-rag"]` | That user | Prism-RAG's dataset permissions and document access lists apply |
+| Nothing | The tenant's API key | The key's own scope applies |
+
+| Rule | Detail |
+|---|---|
+| The audit record says which | `knowledge.retrieve` carries `identity: user` or `identity: tenant_key` |
+| The binding follows the identity | A run that retrieves as a user uses the REST binding for its retrieval tools, whatever binding the agent names, because Prism-RAG's MCP endpoint takes a key and not a user's token (section 6.5). An agent that requires the user's identity and allows only the MCP binding is refused when it is built |
+| A token is never stored | It is held in memory for the segment that received it. It is in no journal, checkpoint or event |
+| A durable run that resumes later | Has no token. `IUserTokenProvider`, which the host implements, is asked for a fresh one for the run's user. A run that began as a user and can get no token fails its retrieval. It does not fall back to the tenant's key, which could see more than the user may |
+
+```csharp
+public interface IUserTokenProvider
+{
+    ValueTask<string?> GetTokenAsync(TenantId tenant, RunPrincipal user, string audience, CancellationToken ct);
+}
+```
+
+### 6.4 The context provider (CTX-2, CTX-3)
+
+`PrismRagContextProvider : AIContextProvider` retrieves passages for the current message before the model is called.
+
+```csharp
+public sealed record PrismRagRetrievalOptions
+{
+    public required IReadOnlyList<string> Datasets { get; init; }
+    public int? TopN { get; init; }
+    public double? SimilarityThreshold { get; init; }
+    public double? KeywordWeight { get; init; }
+    public string? RerankModel { get; init; }
+    public JsonElement? MetadataCondition { get; init; }
+    public IReadOnlyList<string>? CrossLanguages { get; init; }
+    public int PassageTokenBudget { get; init; } = 4_000;
+    public bool Cite { get; init; } = true;
+    public KnowledgeFailure OnUnavailable { get; init; } = KnowledgeFailure.FailRun;
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(10);
+}
+```
+
+| Step | What happens |
+|---|---|
+| 1 | The provider sends the user's message and the options to Prism-RAG's retrieval route. Every option but the last four is passed on as it is: Prism-Agents does no retrieval and no ranking of its own |
+| 2 | It fits the passages into `PassageTokenBudget`, in the order Prism-RAG ranked them, and drops what does not fit |
+| 3 | It numbers each passage in the run's source registry (section 6.6) and returns them as one delimited context block, with the instruction to cite by number |
+| 4 | The wrapper of section 4 records the block and the sources as a context item |
+
+Its cadence is `Run`: it retrieves for the run's input, once.
+
+### 6.5 Retrieval tools (CTX-2, CTX-6)
+
+The model can also search when it chooses to. The tools are the five that Prism-RAG's MCP server offers.
+
+| Tool | Does | Risk |
+|---|---|---|
+| `retrieve` | Ranked passages for a question, from named datasets | read-only |
+| `read_chunks` | The text of named chunks, with neighbours, in reading order | read-only |
+| `list_datasets` | The datasets available to the agent | read-only |
+| `list_documents` | The documents of a dataset, with their status | read-only |
+| `search_metadata` | The documents that match metadata conditions | read-only |
+
+| Binding | How | When |
+|---|---|---|
+| REST, the default | The tools are `AIFunction`s in this package that call the REST API through the client | Always possible. Needed for retrieval as the end user, because the REST API accepts a user's token |
+| MCP | The tools come from Prism-RAG's own MCP endpoint, through `PrismAI.Agents.Mcp` | Where the tenant's API key is the identity, and a deployment prefers that Prism-RAG define the tools |
+
+**Only the configured datasets (CTX-6).** In both bindings each tool is wrapped. An argument that names a dataset outside the agent's list is refused at validation, and the model is told which datasets it has. `list_datasets` returns the configured datasets and no others. `read_chunks` names documents and chunks, not datasets, so its arguments alone cannot be judged: the wrapper accepts a document only if an earlier call of the same run returned it from a configured dataset, as a passage of `retrieve` or a row of `list_documents` or `search_metadata`. The source registry holds those, and any other document is refused. The wrapper is in Prism-Agents, so the limit holds even where Prism-RAG's key could read more.
+
+Each passage that a tool returns joins the source registry, so the model cites a passage the same way wherever it came from.
+
+### 6.6 Sources and citations (CTX-7, CTX-8)
+
+```csharp
+public sealed record SourceReference(int Number, string Dataset, string Document, string? DocumentName, string Chunk,
+    IReadOnlyList<int> Pages, JsonElement? Positions, double Score, Uri? Url);
+```
+
+| Aspect | Design |
+|---|---|
+| What is kept | Everything Prism-RAG returns about where a passage came from: dataset, document, chunk, pages or positions, and score (CTX-7) |
+| The registry | One per run. It gives each passage a number that is unique in the run, whether the context provider or a tool supplied it |
+| The result | `RunResult.Sources` lists the sources supplied at each step |
+| Citing | Passages are given to the model numbered, with instructions to cite as `[n]` |
+| Checking | When the run ends, every marker in the answer is looked up in the registry. A marker that names a passage not supplied in this run is removed from the answer |
+| Structured citations | `RunResult.Citations`: each remaining marker, its place in the answer and its source (CTX-8) |
+
+Prism-RAG's own citation attribution, which matches sentences to passages after the fact, stays in Prism-RAG. This design checks markers and does not infer them.
+
+### 6.7 Memory (CTX-9)
+
+`PrismRagMemoryProvider : AIContextProvider, IUserDataEraser` makes a Prism-RAG memory serve as an agent's long-term memory.
+
+| Moment | What it does |
+|---|---|
+| Before the model is called | Searches the configured memory for items that match the current message, scoped to the run's user and agent, and supplies them |
+| After the run | Sends the exchange to Prism-RAG for storage. Prism-RAG extracts what it keeps |
+| On deletion of a user's memory | Calls Prism-RAG's forget operation for that user (MEM-6) |
+
+### 6.8 When Prism-RAG cannot be reached (CTX-10)
+
+| Rule | Detail |
+|---|---|
+| Timeout | Every call has one: 10 seconds by default |
+| Retry | The policy of a read-only tool: two more attempts on a transient failure ([06](06-tools-and-guardrails.md), section 4.2) |
+| `KnowledgeFailure.FailRun`, the default | The run ends failed, `knowledge.unavailable`. An agent that was built to answer from documents does not answer without them |
+| `KnowledgeFailure.Continue` | The run continues without the passages. The result's sources for that step say that knowledge was unavailable, and the trace span is marked |
+| A retrieval tool | Returns an error result, as any tool does. The model can try again or say that it could not look |
+
+### 6.9 Telemetry and audit (CTX-11)
+
+| Signal | Content |
+|---|---|
+| A trace span for each retrieval | Tenant, the identity used, the datasets, the number of passages, the duration |
+| An audit record, `knowledge.retrieve` | The same, with the run and the hash of the query |
+| Passage text | Only where content capture is on (OBS-4) |
+| The trace context | `traceparent` is sent on every call to Prism-RAG, over REST and MCP, so that its spans join the run's trace |
+
+### 6.10 Inside a Prism-RAG host (CTX-13)
+
+When Prism-Agents runs inside Prism-RAG, as it will once Prism-RAG's assistants run on it, there is no network between them. Prism-RAG's own `KnowledgeContextProvider` and `MemoryContextProvider` are `AIContextProvider`s, and are attached to an agent directly with `AddContextProvider`. They get the journal, the budget and the audit of section 4 like any provider. This is a Could, and needs nothing from this package.
+
+### 6.11 What is in scope
+
+Retrieval and memory are in scope, as open question 2 of the requirements assumes. Attachments and prompt variables stay in Prism-RAG: they belong to its assistants, and an agent defined in code has its own instructions and its own files.
+
+## 7. Deletion and isolation
+
+| Requirement | Design |
+|---|---|
+| MEM-6: deleting a session | [02](02-domain-and-data-design.md), section 10: messages, state, runs with their journals and context items, files, and the run host's records. Audit records remain |
+| MEM-6: deleting a user's memory | Every registered `IUserDataEraser` is called. `ITenantAdministration.DeleteUserMemoryAsync` runs it as an operation that survives a restart, and audits it |
+| MEM-7: one tenant cannot read another's data | Every store call names the tenant, and the database enforces it ([09](09-tenancy-security-and-audit.md), section 4). A context provider is given its scope from the run and has no way to ask for another. Clients and caches are keyed by tenant |
+
+## 8. What is extracted
+
+| Part | In Prism-RAG | In Prism-Agents |
+|---|---|---|
+| History provider | `ConversationHistoryProvider`, over the Conversations tables | Replaced by `StoredChatHistoryProvider`, over the session store |
+| Strategy selection | `CompactionSelector`, `ContextWindowGuard` | Move, behind `IChatReducer` |
+| The check on a strategy's result | None | New (MEM-3) |
+| Recording what a provider supplied | A run source collector, for citations | New, for every provider: `JournalledContextProvider` |
+| Knowledge retrieval | `KnowledgeContextProvider`, in process, over the retrieval service | Stays in Prism-RAG. Prism-Agents reaches it over the API, or attaches it in process |
+| Passage formatting | `KnowledgeFormatter`: source blocks after a line that calls them reference material | The pattern is reused for context blocks |
+| Citation attribution | In Prism-RAG's Retrieval module | Stays. Prism-Agents checks markers only |
+| Memory | `MemoryContextProvider`, in process | Stays. `PrismRagMemoryProvider` is its counterpart over the API |
