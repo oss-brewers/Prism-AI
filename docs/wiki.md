@@ -738,7 +738,7 @@ public sealed class OrderWorkflow
 ## Authoring with the DSL
 
 > **Reference:** the normative definition of a document is the JSON Schema,
-> [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Workflows/blob/master/docs/schema/prism-workflow-dsl-1.0.json), served at `GET /dsl/schema`.
+> [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/schema/prism-workflow-dsl-1.0.json), served at `GET /dsl/schema`.
 > `GET /dsl/nodes` and `GET /dsl/functions` list the node kinds and PrEx functions a host offers.
 
 Everything above authors a workflow in C#. This authors one as a **JSON document**: validated against
@@ -1318,7 +1318,7 @@ builder.AddEdge(prepare, approve).AddEdge(approve, dispatch);
 
 The engine's own events from these executors are recorded too. See [Events from framework executors](#events-from-framework-executors).
 
-The design and its reasoning are in the embedded-host design document. The adapter spike that settled what Agent Framework permits is in [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Workflows/blob/master/spikes/framework-executor-adapter/REPORT.md).
+The design and its reasoning are in the embedded-host design document. The adapter spike that settled what Agent Framework permits is in [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/spikes/framework-executor-adapter/REPORT.md).
 
 ### Answering request ports
 
@@ -2238,7 +2238,7 @@ Packaging is declared in each project file. The root `Directory.Build.props` set
 
 `.github/workflows/publish-package.yml` publishes on a `v*` tag or by manual dispatch. It resolves the version from the workflow input, then the tag, then the `<Version>` in the project file. It runs the full suite with Docker required, then pushes both packages and their symbols to nuget.org. It authenticates through nuget.org trusted publishing: the job exchanges its GitHub OIDC token for an API key valid for one hour, so no long-lived key is stored. Two things must exist before the first tag:
 
-- a trusted publishing policy on nuget.org for owner `oss-brewers`, repository `Prism-Workflows`, workflow file `publish-package.yml`;
+- a trusted publishing policy on nuget.org for owner `oss-brewers`, repository `Prism-Workflow`, workflow file `publish-package.yml`;
 - the repository secret `NUGET_USER`, holding the nuget.org profile name (not the email address) of the account that owns the policy.
 
 A prerelease for integration work is a prerelease tag (`v1.1.0-beta.1`). The push uses `--skip-duplicate`, so re-running a tag is harmless.
@@ -2543,38 +2543,38 @@ Every shape this wiki describes has a working example in the test suites, each r
 so none can drift from what the runtime actually does:
 
 - **C# definitions.**
-  - [`HostFixture.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/HostFixture.cs): linear, gated,
+  - [`HostFixture.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/HostFixture.cs): linear, gated,
     tenant-configurable and audited workflows.
-  - [`CodeAuthoringFixture.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/CodeAuthoringFixture.cs):
+  - [`CodeAuthoringFixture.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/CodeAuthoringFixture.cs):
     every gate variation (quorum, assignees, segregation of duties, modification, each expiry action),
     a raw node, a `Gate<T>` in front of a raw node, retry and escalation classifiers, context
     validation.
-  - [`CodeCompositionTests.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/CodeCompositionTests.cs):
+  - [`CodeCompositionTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/CodeCompositionTests.cs):
     middleware composition and version resolution.
-  - [`NotificationPipelineTests.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/NotificationPipelineTests.cs):
+  - [`NotificationPipelineTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/NotificationPipelineTests.cs):
     an LLM node and notifications.
-  - [`SourcedWorkflowTests.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/SourcedWorkflowTests.cs):
+  - [`SourcedWorkflowTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/SourcedWorkflowTests.cs):
     a workflow served by a source.
-  - [`FrameworkExecutorAdapterTests.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.UnitTests/FrameworkExecutorAdapterTests.cs)
-    and [`FrameworkExecutorEventTests.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.UnitTests/FrameworkExecutorEventTests.cs):
+  - [`FrameworkExecutorAdapterTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.UnitTests/FrameworkExecutorAdapterTests.cs)
+    and [`FrameworkExecutorEventTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.UnitTests/FrameworkExecutorEventTests.cs):
     raw Agent Framework executors and an `AIAgent` in a graph.
 - **DSL documents.**
-  - [`DslDocuments.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/DslDocuments.cs): one document per
+  - [`DslDocuments.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/DslDocuments.cs): one document per
     conversion the interpreter performs, covering linear, branch, fan-out and fan-in, gates,
     notifications, triggers, audit and failure rules.
-  - [`DslAuthoringDocuments.cs`](https://github.com/oss-brewers/Prism-Workflows/blob/master/tests/Prism.Workflows.IntegrationTests/DslAuthoringDocuments.cs):
+  - [`DslAuthoringDocuments.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/DslAuthoringDocuments.cs):
     gate, failure-rule and node-option variations.
-- **The deployed example.** [`Workflows/ExampleOrder`](https://github.com/oss-brewers/Prism-Workflows/tree/master/src/Prism.Workflows.Service/Workflows/ExampleOrder)
+- **The deployed example.** [`Workflows/ExampleOrder`](https://github.com/oss-brewers/Prism-Workflow/tree/master/src/Prism.Workflows.Service/Workflows/ExampleOrder)
   in the service host: a complete audited workflow, as a deployment would ship one.
 
 ## Related documents
 
-- [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Workflows/blob/master/docs/schema/prism-workflow-dsl-1.0.json) - The DSL's normative JSON Schema
-- [`README.md`](https://github.com/oss-brewers/Prism-Workflows/blob/master/README.md) - Short setup and API overview
-- [`Dockerfile`](https://github.com/oss-brewers/Prism-Workflows/blob/master/Dockerfile) - Container build
-- [`container.yml`](https://github.com/oss-brewers/Prism-Workflows/blob/master/.github/workflows/container.yml) - GHCR publishing workflow
-- [`ci.yml`](https://github.com/oss-brewers/Prism-Workflows/blob/master/.github/workflows/ci.yml) - Build, test and pack workflow
-- [`publish-package.yml`](https://github.com/oss-brewers/Prism-Workflows/blob/master/.github/workflows/publish-package.yml) - Package publishing workflow: nuget.org on a tag, or GitHub Packages on demand
-- [`release.yml`](https://github.com/oss-brewers/Prism-Workflows/blob/master/.github/workflows/release.yml) - Release tagging workflow
-- [`src/Prism.Workflows.Testing/README.md`](https://github.com/oss-brewers/Prism-Workflows/blob/master/src/Prism.Workflows.Testing/README.md) - Writing a storage provider's contract test class
-- [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Workflows/blob/master/spikes/framework-executor-adapter/REPORT.md) - The spike behind `Node(Executor)`
+- [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/schema/prism-workflow-dsl-1.0.json) - The DSL's normative JSON Schema
+- [`README.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/README.md) - Short setup and API overview
+- [`Dockerfile`](https://github.com/oss-brewers/Prism-Workflow/blob/master/Dockerfile) - Container build
+- [`container.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/container.yml) - GHCR publishing workflow
+- [`ci.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/ci.yml) - Build, test and pack workflow
+- [`publish-package.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/publish-package.yml) - Package publishing workflow: nuget.org on a tag, or GitHub Packages on demand
+- [`release.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/release.yml) - Release tagging workflow
+- [`src/Prism.Workflows.Testing/README.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/src/Prism.Workflows.Testing/README.md) - Writing a storage provider's contract test class
+- [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/spikes/framework-executor-adapter/REPORT.md) - The spike behind `Node(Executor)`
