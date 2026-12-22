@@ -14,7 +14,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ghcr.io/oss-brewers/prism-flowline
+  IMAGE_NAME: ghcr.io/oss-brewers/prism-workflow
 
 jobs:
   publish:

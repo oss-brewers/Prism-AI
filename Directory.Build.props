@@ -10,7 +10,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <InvariantGlobalization>true</InvariantGlobalization>
 
-    <!-- Only Prism.Flowline ships as a package; it opts back in explicitly. This keeps the deployable
+    <!-- Only Prism.Workflows ships as a package; it opts back in explicitly. This keeps the deployable
          host and the test projects out of `dotnet pack` at the solution level. -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>

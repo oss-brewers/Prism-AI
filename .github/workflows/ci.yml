@@ -62,8 +62,8 @@ jobs:
 
       # Pulled up front so an image pull that is slow or rate-limited fails as a pull, rather than
       # inside a test as an inscrutable container-start timeout. Kept in step with the images named
-      # in tests/Prism.Flowline.BrokerTests/BrokerFixtures.cs and
-      # tests/Prism.Flowline.StoreTests/SqlServerFixture.cs.
+      # in tests/Prism.Workflows.BrokerTests/BrokerFixtures.cs and
+      # tests/Prism.Workflows.StoreTests/SqlServerFixture.cs.
       - name: Pre-pull test container images
         run: |
           docker pull redis:7-alpine
@@ -87,10 +87,10 @@ jobs:
       - name: Pack
         run: |
           VERSION="${{ steps.gitversion.outputs.NuGetVersionV2 }}-ci.${{ github.run_number }}"
-          for project in src/Prism.Flowline/Prism.Flowline.csproj src/Prism.Flowline.Testing/Prism.Flowline.Testing.csproj \
-            src/Prism.Flowline.Stores.SqlServer/Prism.Flowline.Stores.SqlServer.csproj \
-            src/Prism.Flowline.Cache.Redis/Prism.Flowline.Cache.Redis.csproj \
-            src/Prism.Flowline.Messaging.RabbitMQ/Prism.Flowline.Messaging.RabbitMQ.csproj; do
+          for project in src/Prism.Workflows/Prism.Workflows.csproj src/Prism.Workflows.Testing/Prism.Workflows.Testing.csproj \
+            src/Prism.Workflows.Stores.SqlServer/Prism.Workflows.Stores.SqlServer.csproj \
+            src/Prism.Workflows.Cache.Redis/Prism.Workflows.Cache.Redis.csproj \
+            src/Prism.Workflows.Messaging.RabbitMQ/Prism.Workflows.Messaging.RabbitMQ.csproj; do
             dotnet pack "$project" --configuration Release -p:Version=${VERSION} -o artifacts
           done
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"

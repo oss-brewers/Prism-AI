@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The SSE writer takes an HttpContext, so the backplane test needs the ASP.NET Core types to
+         drive the real streaming path rather than a stand-in for it. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="FluentAssertions" Version="6.12.2" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.0.0" />
+    <PackageReference Include="Testcontainers.Redis" Version="4.17.0" />
+    <PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The adapters under test, and the framework whose contracts they implement. Deliberately
+         not the host: these tests are about the transports, and pulling in a deployable would
+         make them depend on its wiring. -->
+    <ProjectReference Include="../../src/Prism.Workflows/Prism.Workflows.csproj" />
+    <ProjectReference Include="../../src/Prism.Workflows.Cache.Redis/Prism.Workflows.Cache.Redis.csproj" />
+    <ProjectReference Include="../../src/Prism.Workflows.Messaging.RabbitMQ/Prism.Workflows.Messaging.RabbitMQ.csproj" />
+
+    <!-- The cache contract the Redis store is held to. -->
+    <ProjectReference Include="../../src/Prism.Workflows.Testing/Prism.Workflows.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/DockerProbe.cs" Link="Shared/DockerProbe.cs" />
+    <Compile Include="../Shared/ContractCaseName.cs" Link="Shared/ContractCaseName.cs" />
+    <Using Include="Prism.Workflows.TestSupport" />
+  </ItemGroup>
+</Project>

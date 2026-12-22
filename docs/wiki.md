@@ -1,6 +1,6 @@
-# Prism Flowline Wiki
+# Prism Workflow Wiki
 
-Prism Flowline is a .NET 10 workflow runtime and HTTP host built on Microsoft Agent Framework workflows. It turns a graph-based workflow definition into a managed workflow instance with a lifecycle, ownership, retries, checkpoints, approvals, events, logs, and operator controls.
+Prism Workflow is a .NET 10 workflow runtime and HTTP host built on Microsoft Agent Framework workflows. It turns a graph-based workflow definition into a managed workflow instance with a lifecycle, ownership, retries, checkpoints, approvals, events, logs, and operator controls.
 
 This page is the repository-level technical wiki. It documents the implementation in this repository. The product and technical design documents in this directory describe the broader target architecture; where the target and current implementation differ, this page calls out the difference.
 
@@ -22,7 +22,7 @@ This page is the repository-level technical wiki. It documents the implementatio
   - [Node kinds](#node-kinds) · [Custom nodes](#custom-nodes--the-extension-seam) · [Validation](#validation)
 - [Workflow audit records](#workflow-audit-records)
 - [Registering workflows and middleware](#registering-workflows-and-middleware)
-- [Embedding Flowline](#embedding-flowline) — [sources](#workflows-the-host-was-not-composed-with) · [framework executors](#framework-executors-as-nodes) · [request ports](#answering-request-ports) · [interactive starts and roles](#interactive-starts-and-process-roles) · [proving a store](#proving-a-store)
+- [Embedding Prism Workflow](#embedding-prism-workflow) — [sources](#workflows-the-host-was-not-composed-with) · [framework executors](#framework-executors-as-nodes) · [request ports](#answering-request-ports) · [interactive starts and roles](#interactive-starts-and-process-roles) · [proving a store](#proving-a-store)
 - [Instance lifecycle](#instance-lifecycle)
 - [Retries and failure classification](#retries-and-failure-classification)
 - [Checkpoints and resumption](#checkpoints-and-resumption)
@@ -48,8 +48,8 @@ This page is the repository-level technical wiki. It documents the implementatio
 | --- | --- |
 | Runtime | .NET 10 / ASP.NET Core minimal API |
 | Workflow engine | `Microsoft.Agents.AI.Workflows` |
-| Workflow registration | Dependency injection through `AddWorkflow<T>()` or `AddWorkflow(IWorkflowDefinition)`, or resolved at run time from an `IWorkflowDefinitionSource` (see [Embedding Flowline](#embedding-flowline)) |
-| Persistence | In-memory stores by default; SQL Server stores in `Prism.Flowline.Stores.SqlServer`; every store held to the contracts in `Prism.Flowline.Testing` |
+| Workflow registration | Dependency injection through `AddWorkflow<T>()` or `AddWorkflow(IWorkflowDefinition)`, or resolved at run time from an `IWorkflowDefinitionSource` (see [Embedding Prism Workflow](#embedding-prism-workflow)) |
+| Persistence | In-memory stores by default; SQL Server stores in `Prism.Workflows.Stores.SqlServer`; every store held to the contracts in `Prism.Workflows.Testing` |
 | Checkpoint cadence | Superstep by default; `None`, `SuperStep`, and `Manual` are supported |
 | Ownership | Dispatcher and lease abstractions are used by the host; the default stores are process-local |
 | Events | Sequenced per-instance event store plus optional event bus and SSE relay; nodes emit their own via `Runtime.Notify`, and a definition sets its emission policy |
@@ -57,13 +57,13 @@ This page is the repository-level technical wiki. It documents the implementatio
 | Approvals | Durable approval contracts and in-memory coordinator/store, with decision and expiry handling |
 | Middleware | Workflow-level and executor-level pipelines, for host executors and for Agent Framework executors attached with `Node(Executor)` |
 | Audit records | A workflow declares the shape of its own audit record; the runtime hands every node a recorder and stores entries generically |
-| Library | `src/Prism.Flowline` — headless framework: runtime, dispatch, executors, middleware, in-memory stores, HTTP API |
-| Infrastructure adapters | `src/Prism.Flowline.Stores.SqlServer`, `src/Prism.Flowline.Cache.Redis` and `src/Prism.Flowline.Messaging.RabbitMQ`. Each implements the framework's contracts over one technology and depends on nothing but the framework and its own client |
-| Store contract | `src/Prism.Flowline.Testing`: one runnable contract per store interface, with no test-framework dependency, so any provider can prove its stores |
-| Service host | `src/Prism.Flowline.Service` — control-plane UI, the SQLite audit-record store, and startup wiring that selects the adapters |
-| Packages | `OssBrewers.Prism.Flowline` and `OssBrewers.Prism.Flowline.Testing` on nuget.org |
+| Library | `src/Prism.Workflows` — headless framework: runtime, dispatch, executors, middleware, in-memory stores, HTTP API |
+| Infrastructure adapters | `src/Prism.Workflows.Stores.SqlServer`, `src/Prism.Workflows.Cache.Redis` and `src/Prism.Workflows.Messaging.RabbitMQ`. Each implements the framework's contracts over one technology and depends on nothing but the framework and its own client |
+| Store contract | `src/Prism.Workflows.Testing`: one runnable contract per store interface, with no test-framework dependency, so any provider can prove its stores |
+| Service host | `src/Prism.Workflows.Service` — control-plane UI, the SQLite audit-record store, and startup wiring that selects the adapters |
+| Packages | `OssBrewers.Prism.Workflows` and `OssBrewers.Prism.Workflows.Testing` on nuget.org |
 | Container | Multi-stage .NET 10 image listening on port 8080 |
-| Image publishing | GitHub Actions publishes `ghcr.io/oss-brewers/prism-flowline` |
+| Image publishing | GitHub Actions publishes `ghcr.io/oss-brewers/prism-workflow` |
 
 ## Current implementation status
 
@@ -83,7 +83,7 @@ The repository contains a working runtime, API host, control plane, built-in exe
 - `InMemoryDomainEventSubscriptionStore`
 - `InProcessDomainEventBroker`
 
-The store interfaces are the substitution boundary for durable infrastructure. A production deployment must provide shared, durable implementations before relying on process loss recovery or multiple replicas. `Prism.Flowline.Stores.SqlServer` supplies them for SQL Server, and the service host selects it when `Prism:SqlServer:ConnectionString` is set. Both the in-memory and the SQL Server stores pass every contract in `Prism.Flowline.Testing`. See [Proving a store](#proving-a-store).
+The store interfaces are the substitution boundary for durable infrastructure. A production deployment must provide shared, durable implementations before relying on process loss recovery or multiple replicas. `Prism.Workflows.Stores.SqlServer` supplies them for SQL Server, and the service host selects it when `Prism:SqlServer:ConnectionString` is set. Both the in-memory and the SQL Server stores pass every contract in `Prism.Workflows.Testing`. See [Proving a store](#proving-a-store).
 
 The runner records the checkpoint the engine commits after each superstep on the instance, and every continuation — after an approval, an answer to a request, a retry or a lost lease — resumes from it on whichever replica claims the instance. See [Checkpoints and resumption](#checkpoints-and-resumption).
 
@@ -159,25 +159,25 @@ The default in-memory stores are suitable for development and tests. They do not
 
 | Project | Responsibility |
 | --- | --- |
-| `src/Prism.Flowline` | Headless framework: workflow contracts, runtime, dispatch, executors, middleware, in-memory store defaults, the DSL, and the HTTP API endpoints. Packaged as `OssBrewers.Prism.Flowline` |
-| `src/Prism.Flowline.Testing` | The store contracts, one per store interface, runnable under any test framework. Packaged as `OssBrewers.Prism.Flowline.Testing` |
-| `src/Prism.Flowline.Stores.SqlServer` | SQL Server stores over EF Core: instances, events, logs, approvals, gate policies, audit, blobs and checkpoints |
-| `src/Prism.Flowline.Cache.Redis` | Redis cache adapter: cache store, SSE backplane, cross-replica notifications |
-| `src/Prism.Flowline.Messaging.RabbitMQ` | RabbitMQ messaging adapter: domain-event broker and control channel |
-| `src/Prism.Flowline.Service` | Deployable host: control-plane UI, the SQLite audit-record store, service registration that selects the adapters, and the workflow definitions this deployment runs |
-| `tests/Prism.Flowline.UnitTests` | Runtime tests, plus every store contract run against the in-memory stores; references the library only |
-| `tests/Prism.Flowline.DslTests` | DSL parsing, validation, PrEx and interpretation |
-| `tests/Prism.Flowline.IntegrationTests` | Real host, HTTP endpoint, control-plane, run-time source, package and architecture-boundary tests |
-| `tests/Prism.Flowline.BrokerTests` | Redis and RabbitMQ adapters against real servers (Testcontainers) |
-| `tests/Prism.Flowline.StoreTests` | Every store contract against the SQL Server stores on a Testcontainers SQL Server |
-| `tests/Prism.Flowline.ChaosTests` | Failure and lifecycle resilience tests |
-| `tests/Prism.Flowline.LoadTests` | Load-oriented test project |
+| `src/Prism.Workflows` | Headless framework: workflow contracts, runtime, dispatch, executors, middleware, in-memory store defaults, the DSL, and the HTTP API endpoints. Packaged as `OssBrewers.Prism.Workflows` |
+| `src/Prism.Workflows.Testing` | The store contracts, one per store interface, runnable under any test framework. Packaged as `OssBrewers.Prism.Workflows.Testing` |
+| `src/Prism.Workflows.Stores.SqlServer` | SQL Server stores over EF Core: instances, events, logs, approvals, gate policies, audit, blobs and checkpoints |
+| `src/Prism.Workflows.Cache.Redis` | Redis cache adapter: cache store, SSE backplane, cross-replica notifications |
+| `src/Prism.Workflows.Messaging.RabbitMQ` | RabbitMQ messaging adapter: domain-event broker and control channel |
+| `src/Prism.Workflows.Service` | Deployable host: control-plane UI, the SQLite audit-record store, service registration that selects the adapters, and the workflow definitions this deployment runs |
+| `tests/Prism.Workflows.UnitTests` | Runtime tests, plus every store contract run against the in-memory stores; references the library only |
+| `tests/Prism.Workflows.DslTests` | DSL parsing, validation, PrEx and interpretation |
+| `tests/Prism.Workflows.IntegrationTests` | Real host, HTTP endpoint, control-plane, run-time source, package and architecture-boundary tests |
+| `tests/Prism.Workflows.BrokerTests` | Redis and RabbitMQ adapters against real servers (Testcontainers) |
+| `tests/Prism.Workflows.StoreTests` | Every store contract against the SQL Server stores on a Testcontainers SQL Server |
+| `tests/Prism.Workflows.ChaosTests` | Failure and lifecycle resilience tests |
+| `tests/Prism.Workflows.LoadTests` | Load-oriented test project |
 | `spikes/framework-executor-adapter` | Throw-away spike behind `Node(Executor)`, outside the solution; its `REPORT.md` records the findings |
 
 Folders inside each project:
 
 ```
-src/Prism.Flowline/               src/Prism.Flowline.Service/
+src/Prism.Workflows/               src/Prism.Workflows.Service/
   Abstractions/                 ControlPlane/      Razor Pages backing services
   Api/                          Infrastructure/
   Core/                           Auditing/        SQLite audit-record store and migrations
@@ -188,12 +188,12 @@ src/Prism.Flowline/               src/Prism.Flowline.Service/
   Persistence/                  Program.cs
                                 PrismServiceCollectionExtensions.cs
 
-src/Prism.Flowline.Cache.Redis/      src/Prism.Flowline.Messaging.RabbitMQ/
+src/Prism.Workflows.Cache.Redis/      src/Prism.Workflows.Messaging.RabbitMQ/
   RedisCacheAdapter.cs                  RabbitMqMessagingAdapter.cs
   RedisNotificationBus.cs               RabbitMqDomainEventBroker.cs
   RedisServiceCollectionExtensions.cs   RabbitMqServiceCollectionExtensions.cs
 
-src/Prism.Flowline.Stores.SqlServer/      src/Prism.Flowline.Testing/
+src/Prism.Workflows.Stores.SqlServer/      src/Prism.Workflows.Testing/
   SqlServerStores.cs                         <Store>Contract.cs    one per store interface
   SqlServerInfrastructureStores.cs           StoreContractContext.cs, ContractCase.cs
   SqlServerServiceCollectionExtensions.cs    README.md             writing a provider's test class
@@ -208,10 +208,10 @@ MVC, Entity Framework, or any transport client, and a consumer that references i
 without inheriting a UI or a storage choice.
 
 An **adapter** implements the framework's contracts over one technology. It references
-`Prism.Flowline` and its own client library, and nothing else of ours. In particular it does not
+`Prism.Workflows` and its own client library, and nothing else of ours. In particular it does not
 reference a host — a transport that did would be tied to one deployment and reusable only by copying
 it — and the adapters do not reference each other, so choosing Redis never drags in an AMQP client. The three are
-`Prism.Flowline.Stores.SqlServer`, `Prism.Flowline.Cache.Redis` and `Prism.Flowline.Messaging.RabbitMQ`.
+`Prism.Workflows.Stores.SqlServer`, `Prism.Workflows.Cache.Redis` and `Prism.Workflows.Messaging.RabbitMQ`.
 
 The **service** supplies what is specific to one deployment: the operator UI, the SQLite
 audit-record store, and the startup code that selects an adapter. It references all three adapters so
@@ -231,12 +231,12 @@ dependencies.
 - each adapter depends on the framework and its own client library only;
 - the only framework contract the host implements itself is the SQLite audit-record store;
 - the host must define no framework extension points (workflow definitions, host executors,
-  middleware) outside a declared `Prism.Flowline.Service.Workflows.<Name>` namespace.
+  middleware) outside a declared `Prism.Workflows.Service.Workflows.<Name>` namespace.
 
 That last carve-out is what lets a workflow ship inside the host assembly without the rule reading
 as "the shell may grow behaviour of its own".
 
-Workflow authors should normally reference the `OssBrewers.Prism.Flowline` package and its `Prism.Flowline.Abstractions` namespace,
+Workflow authors should normally reference the `OssBrewers.Prism.Workflows` package and its `Prism.Workflows.Abstractions` namespace,
 then register their definitions in the application host.
 
 ## Getting started
@@ -250,9 +250,9 @@ then register their definitions in the application host.
 ### Build and test
 
 ```bash
-dotnet restore Prism.Flowline.slnx
-dotnet build Prism.Flowline.slnx
-dotnet test Prism.Flowline.slnx
+dotnet restore Prism.Workflows.slnx
+dotnet build Prism.Workflows.slnx
+dotnet test Prism.Workflows.slnx
 ```
 
 For the CI-equivalent Release coverage run:
@@ -265,7 +265,7 @@ dotnet test --configuration Release --no-build --collect:"XPlat Code Coverage"
 ### Run the API host
 
 ```bash
-dotnet run --project src/Prism.Flowline.Service/Prism.Flowline.Service.csproj
+dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj
 ```
 
 The host exposes:
@@ -328,7 +328,7 @@ public interface IWorkflowDefinition<TContext, TResult> : IWorkflowDefinition
 A minimal definition looks like this:
 
 ```csharp
-using Prism.Flowline.Abstractions;
+using Prism.Workflows.Abstractions;
 using Microsoft.Agents.AI.Workflows;
 
 public sealed record GreetingContext(string Name);
@@ -738,7 +738,7 @@ public sealed class OrderWorkflow
 ## Authoring with the DSL
 
 > **Reference:** the normative definition of a document is the JSON Schema,
-> [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Flowline/blob/master/docs/schema/prism-workflow-dsl-1.0.json), served at `GET /dsl/schema`.
+> [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/schema/prism-workflow-dsl-1.0.json), served at `GET /dsl/schema`.
 > `GET /dsl/nodes` and `GET /dsl/functions` list the node kinds and PrEx functions a host offers.
 
 Everything above authors a workflow in C#. This authors one as a **JSON document**: validated against
@@ -1097,7 +1097,7 @@ if (Runtime.Audit is { } audit)
 **3. Storage stays generic.** `IAuditRecordStore` holds a root row and a stream of entries whose
 section kind is a string and whose payload is opaque JSON. A new workflow with a completely different
 record needs no schema change. The framework default is `InMemoryAuditRecordStore`;
-`Prism.Flowline.Service` displaces it with a SQLite-backed store under `Prism:AuditRecords`.
+`Prism.Workflows.Service` displaces it with a SQLite-backed store under `Prism:AuditRecords`.
 
 Guarantees the recorder makes:
 
@@ -1120,7 +1120,7 @@ as what is done.
 
 ### The worked example
 
-`src/Prism.Flowline.Service/Workflows/ExampleOrder` is a runnable version of everything above, registered
+`src/Prism.Workflows.Service/Workflows/ExampleOrder` is a runnable version of everything above, registered
 by the host as workflow `example-order`. The work it does is deliberately dull — plan, price each
 line, total — because the point is the auditing around it.
 
@@ -1199,7 +1199,7 @@ definition private to one tenant. Sourced workflows are not listed by `GET /work
 registry's resolution order, caching and the promises a source makes are in
 [Workflows the host was not composed with](#workflows-the-host-was-not-composed-with).
 
-`AddPrism(...)` registers the workflow host, built-in middleware, background services, control-plane UI, and the default in-memory stores. Set `Prism:SqlServer:ConnectionString` to replace the in-memory stores with the EF Core SQL Server implementations in `Prism.Flowline.Stores.SqlServer` (registration refuses to start under `InvariantGlobalization=true`, which SqlClient cannot connect under), and set `Prism:Redis:ConnectionString` to enable Redis Streams, cross-replica control messages, and the cross-service event broker.
+`AddPrism(...)` registers the workflow host, built-in middleware, background services, control-plane UI, and the default in-memory stores. Set `Prism:SqlServer:ConnectionString` to replace the in-memory stores with the EF Core SQL Server implementations in `Prism.Workflows.Stores.SqlServer` (registration refuses to start under `InvariantGlobalization=true`, which SqlClient cannot connect under), and set `Prism:Redis:ConnectionString` to enable Redis Streams, cross-replica control messages, and the cross-service event broker.
 
 ### Middleware ordering
 
@@ -1226,11 +1226,11 @@ public sealed class CustomExecutorMiddleware : IExecutorMiddleware
 
 Middleware can use `ExecutorInvocationContext.Items` and the shared `MiddlewareContextKeys` values for per-invocation data such as outbound call capture, LLM usage, and prompt version.
 
-## Embedding Flowline
+## Embedding Prism Workflow
 
-Flowline can run as the engine beneath another platform rather than as the host itself. A platform that keeps its workflows in its own database, compiles them from a canvas, and owns its tenants embeds Flowline like this:
+Prism Workflow can run as the engine beneath another platform rather than as the host itself. A platform that keeps its workflows in its own database, compiles them from a canvas, and owns its tenants embeds Prism Workflow like this:
 
-> **The embedding host owns the definitions, the tenants and the database. Flowline owns the run.**
+> **The embedding host owns the definitions, the tenants and the database. Prism Workflow owns the run.**
 
 Calling `AddWorkflowHost` without `MapWorkflowApi` registers the runtime and exposes no routes. What follows covers three things: where definitions come from, which executors run, and what a store must do.
 
@@ -1300,7 +1300,7 @@ ExecutorBinding review = context.Node(compiledNode, gate => gate
 An adapter stands in the graph in the executor's place, with the same id and the same accepted, sent and yielded types, so the graph is wired exactly as it would be with `RawNode`. Each message is handled as a host executor handles one: the gate is evaluated, the run parks or the message is rejected, and the executor middleware pipeline runs, with the wrapped executor at its centre. The node is listed in the catalog as configurable, so a tenant can gate it without the canvas declaring a gate.
 
 - **The event stream is unchanged.** A wrapped executor produces the same events, in the same order and with the same ids, as the same executor bound raw. Invocations of every attached executor are recorded from the engine's own events, in stream order; a delivery that parks announces itself first, so its `executor.invoked` always precedes the approval it raises.
-- **Lifecycle hooks are forwarded.** Executors that keep state in fields and save it in `OnCheckpointingAsync` survive a resume. The forwarding uses reflection over five `protected internal` hooks. If an Agent Framework upgrade renames one, a Flowline test fails, and the adapter refuses to construct rather than silently losing state.
+- **Lifecycle hooks are forwarded.** Executors that keep state in fields and save it in `OnCheckpointingAsync` survive a resume. The forwarding uses reflection over five `protected internal` hooks. If an Agent Framework upgrade renames one, a Prism Workflow test fails, and the adapter refuses to construct rather than silently losing state.
 - **Middleware observes, but cannot redirect.** Middleware sees the wrapped executor's result, exception and elapsed time. It cannot replace what the executor has already sent.
 
 **A gate in front of what cannot carry one.** `AIAgent` bindings, request ports and sub-workflow bindings are factories, not executor instances, so the adapter does not apply to them. Bind them with `RawNode`, and put a gate in front:
@@ -1318,7 +1318,7 @@ builder.AddEdge(prepare, approve).AddEdge(approve, dispatch);
 
 The engine's own events from these executors are recorded too. See [Events from framework executors](#events-from-framework-executors).
 
-The design and its reasoning are in the embedded-host design document. The adapter spike that settled what Agent Framework permits is in [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Flowline/blob/master/spikes/framework-executor-adapter/REPORT.md).
+The design and its reasoning are in the embedded-host design document. The adapter spike that settled what Agent Framework permits is in [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/spikes/framework-executor-adapter/REPORT.md).
 
 ### Answering request ports
 
@@ -1381,7 +1381,7 @@ switched off; `AddBackgroundServices()` with no argument runs them all, as befor
 
 ### Proving a store
 
-A host that brings its own database brings its own stores. `Prism.Flowline.Testing` holds one contract per store interface: instances, events, approvals, gate policies, logs, audit, audit records, blobs, domain-event subscriptions, checkpoints and the cache. Each contract states as runnable cases the rules the interface remarks describe: optimistic transitions, terminal states that stay terminal, a claim that hands each instance to one replica under contention, gap-free event sequences, one winning decision.
+A host that brings its own database brings its own stores. `Prism.Workflows.Testing` holds one contract per store interface: instances, events, approvals, gate policies, logs, audit, audit records, blobs, domain-event subscriptions, checkpoints and the cache. Each contract states as runnable cases the rules the interface remarks describe: optimistic transitions, terminal states that stay terminal, a claim that hands each instance to one replica under contention, gap-free event sequences, one winning decision.
 
 ```csharp
 var contract = new InstanceStoreContract(context =>
@@ -1393,11 +1393,11 @@ foreach (ContractCase @case in contract.Cases)
 }
 ```
 
-The package depends on `Prism.Flowline` alone and on no test framework or assertion library, so it runs under xunit 2 or 3, NUnit, MSTest or a console loop. A failed case throws `StoreContractException` naming the rule. Each case gets a fresh context with its own clock and its own tenant and ids, so a provider's whole suite can share one database. The package README walks through writing a provider's test class.
+The package depends on `Prism.Workflows` alone and on no test framework or assertion library, so it runs under xunit 2 or 3, NUnit, MSTest or a console loop. A failed case throws `StoreContractException` naming the rule. Each case gets a fresh context with its own clock and its own tenant and ids, so a provider's whole suite can share one database. The package README walks through writing a provider's test class.
 
 The request-port store has its contract too (`ExternalRequestStoreContract`): a second raise keeps the first record, and of concurrent answers exactly one wins.
 
-Both stores in this repository are held to every contract. The in-memory stores run them in `Prism.Flowline.UnitTests`, and the SQL Server stores (`Prism.Flowline.Stores.SqlServer`) run them in `Prism.Flowline.StoreTests` on a Testcontainers SQL Server. The SQL Server run, the first time those stores were ever tested, found and fixed a dozen defects, from a claim that was not atomic to lease renewal that never checked the owner.
+Both stores in this repository are held to every contract. The in-memory stores run them in `Prism.Workflows.UnitTests`, and the SQL Server stores (`Prism.Workflows.Stores.SqlServer`) run them in `Prism.Workflows.StoreTests` on a Testcontainers SQL Server. The SQL Server run, the first time those stores were ever tested, found and fixed a dozen defects, from a claim that was not atomic to lease renewal that never checked the owner.
 
 ## Instance lifecycle
 
@@ -1750,7 +1750,7 @@ The run loop records or streams every event the engine raises; none is dropped. 
 | `WorkflowOutputEvent` | `workflow.output` | Stored |
 | `WorkflowWarningEvent`, `SubworkflowWarningEvent` | `workflow.warning` — `message`, and `subworkflowId` for the latter | Stored |
 | `SubworkflowErrorEvent` | `executor.failed` against the sub-workflow's node, then the workflow's failure classification | Stored |
-| `WorkflowStartedEvent`, and the framework's internal halt signals | Nothing: Flowline records its own `workflow.started`, and a halt is how a gate parks | — |
+| `WorkflowStartedEvent`, and the framework's internal halt signals | Nothing: Prism Workflow records its own `workflow.started`, and a halt is how a gate parks | — |
 | `RequestInfoEvent` | `request.pending`, once per request; the run then parks (see [Answering request ports](#answering-request-ports)) | Stored |
 | Any other event, including an executor's own `WorkflowEvent` or `ExecutorEvent` subclass | `custom.<type-name-in-kebab-case>` (`ShipmentBookedEvent` becomes `custom.shipment-booked`) with `executorId`, `eventType`, the serialised `data`, and `properties`: every public property of the event, named as its type names them, when it serialises | Stored |
 
@@ -1870,7 +1870,7 @@ Broker activity is reported onto the instance's own event stream as `event.trigg
 
 ## HTTP API
 
-The API is implemented in `src/Prism.Flowline/Api/Endpoints.cs`. Error responses use ASP.NET Core problem details and validation problem details where applicable.
+The API is implemented in `src/Prism.Workflows/Api/Endpoints.cs`. Error responses use ASP.NET Core problem details and validation problem details where applicable.
 
 ### Health
 
@@ -2107,11 +2107,11 @@ Configuration is bound from the `WorkflowHost` section. Defaults are defined in 
 }
 ```
 
-`Registry:ResolvedCapacity` bounds how many definitions from an `IWorkflowDefinitionSource` one replica holds; see [Embedding Flowline](#embedding-flowline).
+`Registry:ResolvedCapacity` bounds how many definitions from an `IWorkflowDefinitionSource` one replica holds; see [Embedding Prism Workflow](#embedding-prism-workflow).
 
 ### Host-supplied sections
 
-`WorkflowHost` is the framework's own section. `Prism.Flowline.Service` reads further sections that
+`WorkflowHost` is the framework's own section. `Prism.Workflows.Service` reads further sections that
 select the concrete infrastructure it substitutes for the in-memory defaults:
 
 ```json
@@ -2225,11 +2225,11 @@ The options distinguish instance, checkpoint, event, and audit retention. With i
 
 ## NuGet package
 
-The framework library ships as `OssBrewers.Prism.Flowline` on nuget.org, and the store-contract kit as `OssBrewers.Prism.Flowline.Testing` beside it. The package ids carry the organisation prefix because nuget.org reserves the `Prism.` prefix for the Prism Library's owners. The assemblies and namespaces are `Prism.Flowline` and `Prism.Flowline.Testing`. Neither needs a feed or a credential to restore. The deployable host (`Prism.Flowline.Service`) and the infrastructure adapters are deliberately not packaged. The host is a reference implementation of how to wire concrete infrastructure and host the control-plane UI.
+The framework library ships as `OssBrewers.Prism.Workflows` on nuget.org, and the store-contract kit as `OssBrewers.Prism.Workflows.Testing` beside it. The package ids carry the organisation prefix because nuget.org reserves the `Prism.` prefix for the Prism Library's owners. The assemblies and namespaces are `Prism.Workflows` and `Prism.Workflows.Testing`. Neither needs a feed or a credential to restore. The deployable host (`Prism.Workflows.Service`) and the infrastructure adapters are deliberately not packaged. The host is a reference implementation of how to wire concrete infrastructure and host the control-plane UI.
 
 ```bash
-dotnet add package OssBrewers.Prism.Flowline
-dotnet add package OssBrewers.Prism.Flowline.Testing   # in a storage provider's test project
+dotnet add package OssBrewers.Prism.Workflows
+dotnet add package OssBrewers.Prism.Workflows.Testing   # in a storage provider's test project
 ```
 
 Packaging is declared in each project file. The root `Directory.Build.props` sets `IsPackable=false`, so a solution-level `dotnet pack` emits only the two packages that opt back in. Each package embeds its own README and the MIT licence, ships XML documentation, and produces a `.snupkg` symbol package alongside.
@@ -2238,7 +2238,7 @@ Packaging is declared in each project file. The root `Directory.Build.props` set
 
 `.github/workflows/publish-package.yml` publishes on a `v*` tag or by manual dispatch. It resolves the version from the workflow input, then the tag, then the `<Version>` in the project file. It runs the full suite with Docker required, then pushes both packages and their symbols to nuget.org. It authenticates through nuget.org trusted publishing: the job exchanges its GitHub OIDC token for an API key valid for one hour, so no long-lived key is stored. Two things must exist before the first tag:
 
-- a trusted publishing policy on nuget.org for owner `oss-brewers`, repository `Prism-Flowline`, workflow file `publish-package.yml`;
+- a trusted publishing policy on nuget.org for owner `oss-brewers`, repository `Prism-Workflow`, workflow file `publish-package.yml`;
 - the repository secret `NUGET_USER`, holding the nuget.org profile name (not the email address) of the account that owns the policy.
 
 A prerelease for integration work is a prerelease tag (`v1.1.0-beta.1`). The push uses `--skip-duplicate`, so re-running a tag is harmless.
@@ -2248,30 +2248,30 @@ The repository's own `nuget.config` clears every other source and lists nuget.or
 To verify a package locally before publishing:
 
 ```bash
-dotnet pack src/Prism.Flowline -c Release -o artifacts
-dotnet pack src/Prism.Flowline.Testing -c Release -o artifacts
+dotnet pack src/Prism.Workflows -c Release -o artifacts
+dotnet pack src/Prism.Workflows.Testing -c Release -o artifacts
 ```
 
 ## Containers and GHCR
 
 The root `Dockerfile` is a multi-stage build:
 
-1. Restore and publish `src/Prism.Flowline.Service/Prism.Flowline.Service.csproj` with the .NET 10 SDK image.
+1. Restore and publish `src/Prism.Workflows.Service/Prism.Workflows.Service.csproj` with the .NET 10 SDK image.
 2. Copy the publish output into the .NET 10 ASP.NET runtime image.
-3. Listen on port 8080 and run `Prism.Flowline.Service.dll`.
+3. Listen on port 8080 and run `Prism.Workflows.Service.dll`.
 
 Build and run locally:
 
 ```bash
-docker build -t prism-flowline:local .
-docker run --rm -p 8080:8080 prism-flowline:local
+docker build -t prism-workflow:local .
+docker run --rm -p 8080:8080 prism-workflow:local
 curl http://localhost:8080/health/live
 ```
 
 The workflow `.github/workflows/container.yml` publishes to:
 
 ```text
-ghcr.io/oss-brewers/prism-flowline
+ghcr.io/oss-brewers/prism-workflow
 ```
 
 It authenticates with the workflow `GITHUB_TOKEN` and requires `packages: write`. It runs on pushes to `master`, `v*` tags, and manual dispatch. Tags include `latest` on `master`, the Git tag on version-tag pushes, and an immutable `sha-...` tag.
@@ -2282,7 +2282,7 @@ flowchart LR
   Manual[Manual dispatch] --> Actions
   Actions --> Buildx[Docker Buildx]
   Buildx --> Login[GHCR login with GITHUB_TOKEN]
-  Login --> Image[ghcr.io/oss-brewers/prism-flowline]
+  Login --> Image[ghcr.io/oss-brewers/prism-workflow]
   Image --> Latest[latest on master]
   Image --> Version[version tag]
   Image --> Sha[sha-* immutable tag]
@@ -2291,8 +2291,8 @@ flowchart LR
 To pull the latest main image:
 
 ```bash
-docker pull ghcr.io/oss-brewers/prism-flowline:latest
-docker run --rm -p 8080:8080 ghcr.io/oss-brewers/prism-flowline:latest
+docker pull ghcr.io/oss-brewers/prism-workflow:latest
+docker run --rm -p 8080:8080 ghcr.io/oss-brewers/prism-workflow:latest
 ```
 
 The package visibility and first-publish behavior are governed by GitHub repository/package settings. A repository administrator may need to make the package public or grant access to consumers after the first publish.
@@ -2312,7 +2312,7 @@ The solution includes several test layers:
 | Load tests | Throughput-oriented test project |
 
 Every suite except the broker and store tests runs with no external dependency, which is what keeps
-a clone testable on a fresh machine. `Prism.Flowline.BrokerTests` and `Prism.Flowline.StoreTests` are the
+a clone testable on a fresh machine. `Prism.Workflows.BrokerTests` and `Prism.Workflows.StoreTests` are the
 deliberate exceptions. A transport or storage claim that has never touched the real thing is not a
 verified claim. No in-memory double can tell you whether a Redis consumer group, an AMQP topic exchange
 or a SQL Server claim under contention behaves the way the abstraction says it does.
@@ -2327,25 +2327,25 @@ Common commands:
 
 ```bash
 # All tests
-dotnet test Prism.Flowline.slnx
+dotnet test Prism.Workflows.slnx
 
 # Release test run with coverage
 dotnet test --configuration Release --no-build --collect:"XPlat Code Coverage"
 
 # One project
-dotnet test tests/Prism.Flowline.UnitTests/Prism.Flowline.UnitTests.csproj
+dotnet test tests/Prism.Workflows.UnitTests/Prism.Workflows.UnitTests.csproj
 
 # The distributed brokers against real Redis and RabbitMQ (needs Docker)
-dotnet test tests/Prism.Flowline.BrokerTests/Prism.Flowline.BrokerTests.csproj
+dotnet test tests/Prism.Workflows.BrokerTests/Prism.Workflows.BrokerTests.csproj
 
 # The store contracts against a real SQL Server (needs Docker)
-dotnet test tests/Prism.Flowline.StoreTests/Prism.Flowline.StoreTests.csproj
+dotnet test tests/Prism.Workflows.StoreTests/Prism.Workflows.StoreTests.csproj
 
 # Everything, failing rather than skipping when Docker is missing
-PRISM_REQUIRE_DOCKER=true dotnet test Prism.Flowline.slnx
+PRISM_REQUIRE_DOCKER=true dotnet test Prism.Workflows.slnx
 
 # One test by name
-dotnet test tests/Prism.Flowline.UnitTests/Prism.Flowline.UnitTests.csproj \
+dotnet test tests/Prism.Workflows.UnitTests/Prism.Workflows.UnitTests.csproj \
   --filter "FullyQualifiedName~WorkflowRunnerTests"
 ```
 
@@ -2360,11 +2360,11 @@ dotnet test --configuration Release --no-build
 
 ### Workflow definition sources
 
-Implement `IWorkflowDefinitionSource` and register it with `AddWorkflowSource` when workflows live in your own storage rather than in the composition root. The registry asks the source for any workflow it was not composed with, holds what it returns per owner, name and version, and enforces tenant privacy. The four promises a source must keep are in [Embedding Flowline](#workflows-the-host-was-not-composed-with).
+Implement `IWorkflowDefinitionSource` and register it with `AddWorkflowSource` when workflows live in your own storage rather than in the composition root. The registry asks the source for any workflow it was not composed with, holds what it returns per owner, name and version, and enforces tenant privacy. The four promises a source must keep are in [Embedding Prism Workflow](#workflows-the-host-was-not-composed-with).
 
 ### Custom persistence
 
-Implement the store interfaces used by `AddWorkflowHost`, including instance, event, log, approval, request-port request, gate policy, audit, audit record, blob, and checkpoint contracts. `Prism.Flowline.Stores.SqlServer` is a complete worked example. Then prove the implementation against `OssBrewers.Prism.Flowline.Testing`, which states each of the invariants below, and more, as runnable cases (see [Proving a store](#proving-a-store)). In summary:
+Implement the store interfaces used by `AddWorkflowHost`, including instance, event, log, approval, request-port request, gate policy, audit, audit record, blob, and checkpoint contracts. `Prism.Workflows.Stores.SqlServer` is a complete worked example. Then prove the implementation against `OssBrewers.Prism.Workflows.Testing`, which states each of the invariants below, and more, as runnable cases (see [Proving a store](#proving-a-store)). In summary:
 
 - Instance updates use optimistic concurrency.
 - Terminal state is not overwritten by a losing writer.
@@ -2379,7 +2379,7 @@ Implement the store interfaces used by `AddWorkflowHost`, including instance, ev
 
 Implement `IAuditRecordStore` when records must outlive the process or be queried outside the host.
 Keep the payload opaque — the value of the contract is that a new workflow with a different record
-shape needs no schema change. `Prism.Flowline.Service/Infrastructure/Auditing` is a worked example: an EF
+shape needs no schema change. `Prism.Workflows.Service/Infrastructure/Auditing` is a worked example: an EF
 Core SQLite store with a unique index on `(InstanceId, SectionKind, Key)`, registered through
 `AddSqliteAuditRecords()`, which removes the framework's in-memory registration rather than racing it.
 
@@ -2407,7 +2407,7 @@ An envelope marked `Transient` must be relayed but **not** persisted, and carrie
 
 ### Custom event brokers
 
-Implement `IMessagingAdapter` to carry messaging over a transport of your choosing — AWS, Azure Service Bus, Kafka, NATS. The adapter supplies every messaging capability (`IDomainEventBroker` and `IControlChannel`), so registering it substitutes them together and the framework needs no change to accommodate a new transport. `RabbitMqMessagingAdapter` is the worked example; `Prism.Flowline.Messaging.AWS` would follow exactly the same shape.
+Implement `IMessagingAdapter` to carry messaging over a transport of your choosing — AWS, Azure Service Bus, Kafka, NATS. The adapter supplies every messaging capability (`IDomainEventBroker` and `IControlChannel`), so registering it substitutes them together and the framework needs no change to accommodate a new transport. `RabbitMqMessagingAdapter` is the worked example; `Prism.Workflows.Messaging.AWS` would follow exactly the same shape.
 
 Three obligations:
 
@@ -2429,7 +2429,7 @@ A checkpoint cannot atomically cover every external side effect. An executor may
 
 ### Executor middleware boundary
 
-The Agent Framework does not expose a generic interception seam for arbitrary executors. Prism Flowline therefore owns the middleware and gate seam: `HostExecutor<TIn, TOut>` for executors written for Flowline, and an adapter for Agent Framework executor instances attached with `Node(Executor)`. The adapter forwards the executor's lifecycle hooks by reflection over five `protected internal` methods, guarded by a test that fails if a framework upgrade renames one. Bindings that are factories rather than instances (`AIAgent`, request ports, sub-workflows) cannot be wrapped. They run without executor middleware and are gated from in front with `Gate<T>`.
+The Agent Framework does not expose a generic interception seam for arbitrary executors. Prism Workflow therefore owns the middleware and gate seam: `HostExecutor<TIn, TOut>` for executors written for Prism Workflow, and an adapter for Agent Framework executor instances attached with `Node(Executor)`. The adapter forwards the executor's lifecycle hooks by reflection over five `protected internal` methods, guarded by a test that fails if a framework upgrade renames one. Bindings that are factories rather than instances (`AIAgent`, request ports, sub-workflows) cannot be wrapped. They run without executor middleware and are gated from in front with `Gate<T>`.
 
 ### Pinned workflow versions
 
@@ -2543,38 +2543,38 @@ Every shape this wiki describes has a working example in the test suites, each r
 so none can drift from what the runtime actually does:
 
 - **C# definitions.**
-  - [`HostFixture.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/HostFixture.cs): linear, gated,
+  - [`HostFixture.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/HostFixture.cs): linear, gated,
     tenant-configurable and audited workflows.
-  - [`CodeAuthoringFixture.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/CodeAuthoringFixture.cs):
+  - [`CodeAuthoringFixture.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/CodeAuthoringFixture.cs):
     every gate variation (quorum, assignees, segregation of duties, modification, each expiry action),
     a raw node, a `Gate<T>` in front of a raw node, retry and escalation classifiers, context
     validation.
-  - [`CodeCompositionTests.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/CodeCompositionTests.cs):
+  - [`CodeCompositionTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/CodeCompositionTests.cs):
     middleware composition and version resolution.
-  - [`NotificationPipelineTests.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/NotificationPipelineTests.cs):
+  - [`NotificationPipelineTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/NotificationPipelineTests.cs):
     an LLM node and notifications.
-  - [`SourcedWorkflowTests.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/SourcedWorkflowTests.cs):
+  - [`SourcedWorkflowTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/SourcedWorkflowTests.cs):
     a workflow served by a source.
-  - [`FrameworkExecutorAdapterTests.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.UnitTests/FrameworkExecutorAdapterTests.cs)
-    and [`FrameworkExecutorEventTests.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.UnitTests/FrameworkExecutorEventTests.cs):
+  - [`FrameworkExecutorAdapterTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.UnitTests/FrameworkExecutorAdapterTests.cs)
+    and [`FrameworkExecutorEventTests.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.UnitTests/FrameworkExecutorEventTests.cs):
     raw Agent Framework executors and an `AIAgent` in a graph.
 - **DSL documents.**
-  - [`DslDocuments.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/DslDocuments.cs): one document per
+  - [`DslDocuments.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/DslDocuments.cs): one document per
     conversion the interpreter performs, covering linear, branch, fan-out and fan-in, gates,
     notifications, triggers, audit and failure rules.
-  - [`DslAuthoringDocuments.cs`](https://github.com/oss-brewers/Prism-Flowline/blob/master/tests/Prism.Flowline.IntegrationTests/DslAuthoringDocuments.cs):
+  - [`DslAuthoringDocuments.cs`](https://github.com/oss-brewers/Prism-Workflow/blob/master/tests/Prism.Workflows.IntegrationTests/DslAuthoringDocuments.cs):
     gate, failure-rule and node-option variations.
-- **The deployed example.** [`Workflows/ExampleOrder`](https://github.com/oss-brewers/Prism-Flowline/tree/master/src/Prism.Flowline.Service/Workflows/ExampleOrder)
+- **The deployed example.** [`Workflows/ExampleOrder`](https://github.com/oss-brewers/Prism-Workflow/tree/master/src/Prism.Workflows.Service/Workflows/ExampleOrder)
   in the service host: a complete audited workflow, as a deployment would ship one.
 
 ## Related documents
 
-- [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Flowline/blob/master/docs/schema/prism-workflow-dsl-1.0.json) - The DSL's normative JSON Schema
-- [`README.md`](https://github.com/oss-brewers/Prism-Flowline/blob/master/README.md) - Short setup and API overview
-- [`Dockerfile`](https://github.com/oss-brewers/Prism-Flowline/blob/master/Dockerfile) - Container build
-- [`container.yml`](https://github.com/oss-brewers/Prism-Flowline/blob/master/.github/workflows/container.yml) - GHCR publishing workflow
-- [`ci.yml`](https://github.com/oss-brewers/Prism-Flowline/blob/master/.github/workflows/ci.yml) - Build, test and pack workflow
-- [`publish-package.yml`](https://github.com/oss-brewers/Prism-Flowline/blob/master/.github/workflows/publish-package.yml) - Package publishing workflow: nuget.org on a tag, or GitHub Packages on demand
-- [`release.yml`](https://github.com/oss-brewers/Prism-Flowline/blob/master/.github/workflows/release.yml) - Release tagging workflow
-- [`src/Prism.Flowline.Testing/README.md`](https://github.com/oss-brewers/Prism-Flowline/blob/master/src/Prism.Flowline.Testing/README.md) - Writing a storage provider's contract test class
-- [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Flowline/blob/master/spikes/framework-executor-adapter/REPORT.md) - The spike behind `Node(Executor)`
+- [`schema/prism-workflow-dsl-1.0.json`](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/schema/prism-workflow-dsl-1.0.json) - The DSL's normative JSON Schema
+- [`README.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/README.md) - Short setup and API overview
+- [`Dockerfile`](https://github.com/oss-brewers/Prism-Workflow/blob/master/Dockerfile) - Container build
+- [`container.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/container.yml) - GHCR publishing workflow
+- [`ci.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/ci.yml) - Build, test and pack workflow
+- [`publish-package.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/publish-package.yml) - Package publishing workflow: nuget.org on a tag, or GitHub Packages on demand
+- [`release.yml`](https://github.com/oss-brewers/Prism-Workflow/blob/master/.github/workflows/release.yml) - Release tagging workflow
+- [`src/Prism.Workflows.Testing/README.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/src/Prism.Workflows.Testing/README.md) - Writing a storage provider's contract test class
+- [`spikes/framework-executor-adapter/REPORT.md`](https://github.com/oss-brewers/Prism-Workflow/blob/master/spikes/framework-executor-adapter/REPORT.md) - The spike behind `Node(Executor)`

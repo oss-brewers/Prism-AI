@@ -2,8 +2,8 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY . .
-RUN dotnet restore src/Prism.Flowline.Service/Prism.Flowline.Service.csproj
-RUN dotnet publish src/Prism.Flowline.Service/Prism.Flowline.Service.csproj \
+RUN dotnet restore src/Prism.Workflows.Service/Prism.Workflows.Service.csproj
+RUN dotnet publish src/Prism.Workflows.Service/Prism.Workflows.Service.csproj \
     --configuration Release \
     --no-restore \
     --output /app/publish \
@@ -17,4 +17,4 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
 EXPOSE 8080
 
 COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "Prism.Flowline.Service.dll"]
+ENTRYPOINT ["dotnet", "Prism.Workflows.Service.dll"]
