@@ -7,7 +7,7 @@
   <PropertyGroup Label="Package">
     <IsPackable>true</IsPackable>
     <PackageId>OssBrewers.Prism.Workflows.Cache.Redis</PackageId>
-    <Version>2.0.0</Version>
+    <Version>1.0.0</Version>
     <Title>Prism Workflow - Redis cache adapter</Title>
     <Authors>OSS Brewers</Authors>
     <Company>oss-brewers</Company>
