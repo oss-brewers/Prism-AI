@@ -572,7 +572,7 @@ public static class HostEventMapping { /* Map(WorkflowEvent) -> HostEventData(Ki
 public interface IWorkflowSource                  // implemented by PrismRag.AI, called by a host: rebuilds the graph for a start, a resume or a recovery
 { ValueTask<Workflow> BuildAsync(WorkflowRef reference, RunId run, WorkspaceId workspace, CancellationToken ct); }   // built for that one run (WP-6.1)
 
-public interface IHostRunObserver                 // implemented by PrismRag.AI, called by a host at least once whenever a run comes to rest
+public interface IHostRunObserver                 // implemented by PrismRag.AI, called by a host at least once whenever a run comes to rest, unless the run has left that rest before it is told
 { ValueTask OnRestingAsync(HostRunState state, CancellationToken ct); }
 
 public interface IContextProviderFactory         // contributes AIContextProvider instances to agents

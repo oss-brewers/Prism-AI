@@ -387,7 +387,7 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 | Requests and approvals | Validates a reply against what the node asked for | Keeps pending requests; a reply resumes the run on any replica |
 | Limits | Steps, time and tokens, enforced by `NodeExecutor` inside the workflow | Stops an execution segment whose token was cancelled |
 | Child runs | Deterministic child run ids; starts and awaits them through the host | Treats a child as any other run |
-| Completion | Publishes `RunCompleted` through the outbox, from `IHostRunObserver` | Calls the observer, at least once, whenever a run comes to rest |
+| Completion | Publishes `RunCompleted` through the outbox, from `IHostRunObserver` | Calls the observer, at least once, whenever a run comes to rest and is still at that rest when the host tells it |
 
 **Host events.** A host stores events in a form that survives a process: a kind, the executor it concerns, and a JSON payload.
 
@@ -415,7 +415,7 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 | `ObserveAsync` | Flowline's event store read after a sequence, woken at once by this replica's in-process notification bus and read at an interval (`ObserveInterval`, 250 ms) for events another replica stores; it ends once the instance rests and its resting event (`workflow.waiting`, `workflow.terminated`, `instance.cancelled`) is read. Each Flowline event is one host event with the same sequence (`FlowlineEventMapper`); one it has no kind for is `custom` with its type kept |
 | `GetStateAsync` | The instance store and the request store |
 | `IWorkflowSource` | `SourceBackedWorkflowRegistry`, a Flowline workflow source: the workflow `<kind>/<definition>` at the version of the definition's hash is resolved when it is first asked for, and its graph built by the platform for every execution. It fails rather than retries, and it stores its agents' updates (`LogAgentUpdates`) |
-| `IHostRunObserver` | `RestingRunNotifier`, a notification sink on the replica that made the transition: it tells the observer after the status is written and before the resting event is stored, so an observer of the run's events finds the platform's projection written |
+| `IHostRunObserver` | `RestingRunNotifier`, a notification sink on the replica that made the transition: it tells the observer after the status is written and before the resting event is stored, so an observer of the run's events finds the platform's projection written. A rest the run has already left when the observer would be told (a reply on another replica resumed it first) is not reported, as a late report would set the projection back; the next rest is (D-R1-104) |
 | Checkpoints | The platform's checkpoint store, under Flowline's sessions: Flowline names a session by its instance, the platform by its run (`RunCheckpointStore`). Every execution runs inside the platform's scope of the run's workspace (`RunScopeMiddleware`) |
 
 | Flowline needs | The plugin supplies |

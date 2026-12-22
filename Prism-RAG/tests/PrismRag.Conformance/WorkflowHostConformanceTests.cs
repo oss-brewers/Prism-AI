@@ -136,6 +136,7 @@ public abstract class WorkflowHostConformanceTests<TFixture>(TFixture fixture) :
     {
         var (run, workspace, tag) = await StartAsync(Fixture.First, KitWorkflows.Request);
         await UntilRestAsync(Fixture.First, run, workspace);
+        await UntilToldAsync(run, HostRunStatus.Suspended);
         var request = (await Fixture.First.GetStateAsync(run, workspace, Cancellation))!.Pending.Single();
 
         await Fixture.Second.ReplyAsync(run, workspace, new HostReply(request.RequestId, KitWorkflows.Answer(tag, "yes")), Cancellation);
@@ -339,6 +340,19 @@ public abstract class WorkflowHostConformanceTests<TFixture>(TFixture fixture) :
         }
 
         return events;
+    }
+
+    // What the platform waits for before anyone can reply: it shows a run as suspended once the observer of runs has
+    // been told. A reply that came sooner could resume the run before the host told the observer of the rest, which it
+    // then no longer reports, as the run has moved past it.
+    private async Task UntilToldAsync(RunId run, HostRunStatus status)
+    {
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        patience.CancelAfter(_patience);
+        while (!Fixture.Observer.For(run).Any(rested => rested.Status == status))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), patience.Token);
+        }
     }
 
     private static List<JsonElement> Outputs(IEnumerable<HostEvent> events) => [.. events.Where(hostEvent => hostEvent.Kind == HostEventKinds.RunOutput).Select(hostEvent => hostEvent.Payload)];
