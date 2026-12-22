@@ -10,16 +10,24 @@ namespace PrismRag.Conformance;
 public sealed class RecordingRunObserver : IHostRunObserver
 {
     private readonly ConcurrentQueue<HostRunState> _states = new();
+    private readonly ConcurrentDictionary<(RunId Run, HostRunStatus Status), TaskCompletionSource> _told = new();
 
     /// <summary>The resting states of a run, in the order they were reported.</summary>
     public IReadOnlyList<HostRunState> For(RunId run) => [.. _states.Where(state => state.Run == run)];
+
+    /// <summary>Completes once the observer has been told that the run rests in the status.</summary>
+    public Task UntilToldAsync(RunId run, HostRunStatus status, CancellationToken cancellationToken) => Told(run, status).Task.WaitAsync(cancellationToken);
 
     /// <inheritdoc />
     public ValueTask OnRestingAsync(HostRunState state, CancellationToken cancellationToken)
     {
         _states.Enqueue(state);
+        Told(state.Run, state.Status).TrySetResult();
         return ValueTask.CompletedTask;
     }
+
+    private TaskCompletionSource Told(RunId run, HostRunStatus status) =>
+        _told.GetOrAdd((run, status), _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 }
 
 /// <summary>The fixture of <c>TCK-WORKFLOWHOST</c>: two replicas of the host on one store, both with the <c>runs</c> role.</summary>
@@ -349,10 +357,7 @@ public abstract class WorkflowHostConformanceTests<TFixture>(TFixture fixture) :
     {
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
         patience.CancelAfter(_patience);
-        while (!Fixture.Observer.For(run).Any(rested => rested.Status == status))
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), patience.Token);
-        }
+        await Fixture.Observer.UntilToldAsync(run, status, patience.Token);
     }
 
     private static List<JsonElement> Outputs(IEnumerable<HostEvent> events) => [.. events.Where(hostEvent => hostEvent.Kind == HostEventKinds.RunOutput).Select(hostEvent => hostEvent.Payload)];
