@@ -8,7 +8,7 @@ inputs:
   ref:
     description: The commit of Prism-Workflow that Prism-RAG is built against.
     required: false
-    default: 1a52965d27219c1d0f137923b9e488ed269e59d3
+    default: f5105d817a1a9c7d5aee81551a586a358fb69a9c
 runs:
   using: composite
   steps:
