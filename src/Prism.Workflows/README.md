@@ -163,7 +163,7 @@ a new implementation can be checked against the same rules the in-memory stores 
 
 ## Links
 
-- [Repository](https://github.com/oss-brewers/Prism-Workflows)
-- [Wiki](https://github.com/oss-brewers/Prism-Workflows/blob/master/docs/wiki.md)
+- [Repository](https://github.com/oss-brewers/Prism-Workflow)
+- [Wiki](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md)
 
 Licensed under Apache-2.0.
