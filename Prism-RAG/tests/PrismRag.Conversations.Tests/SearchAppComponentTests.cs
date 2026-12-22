@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.AI;
 using PrismRag.Client;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Retrieval.Contracts;
@@ -143,6 +144,55 @@ public sealed class SearchServiceTests : IClassFixture<SearchHost>, IDisposable
         Names(empty).Should().Equal("results", "done");
         Names(refused).Should().Equal("section.failed", "done");
         refused[0].Data.GetProperty("code").GetString().Should().Be("retrieval.models_mismatch");
+    }
+
+    [Fact]
+    public async Task Each_section_that_fails__is_named_with_its_code_and_why__and_a_failed_retrieval_says_what_failed()
+    {
+        using var owner = await _fixture.OwnerAsync();
+        var app = await SearchHost.AppAsync(owner);
+        for (var section = 0; section < 3; section++)
+        {
+            _fixture.Chats.Enqueue(new ScriptedChatClient().Throw(new InvalidOperationException("down")));
+        }
+
+        var (_, _, failed, _) = await SearchHost.SearchAsync(owner, $"api/v1/search-apps/{app}/search", new { query = "leave" });
+        _fixture.Knowledge.Failure = PrismRag.SharedKernel.Error.Unprocessable("retrieval.models_mismatch", "The datasets use different embedding models.");
+        var (_, _, refused, _) = await SearchHost.SearchAsync(owner, $"api/v1/search-apps/{app}/search", new { query = "leave" });
+
+        Names(failed).Should().Equal("results", "section.failed", "section.failed", "section.failed", "done");
+        failed.Skip(1).Take(3).Select(found => (found.Data.GetProperty("section").GetString(), found.Data.GetProperty("code").GetString(), found.Data.GetProperty("detail").GetString())).Should().Equal(
+            ("summary", "search.section_failed", "The summary could not be written."),
+            ("related", "search.section_failed", "The related could not be written."),
+            ("mindmap", "search.section_failed", "The mindmap could not be written."));
+        (refused[0].Data.GetProperty("section").GetString(), refused[0].Data.GetProperty("detail").GetString()).Should().Be(("results", "The datasets use different embedding models."));
+    }
+
+    [Fact]
+    public async Task The_model__writes_at_the_app_s_temperature__the_related_searches_and_mind_map_as_JSON__from_each_result_s_document_and_headings()
+    {
+        using var owner = await _fixture.OwnerAsync();
+        var dataset = await ConversationsHost.DatasetAsync(owner);
+        var (created, body, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/search-apps", new { name = "Warm search", datasets = new[] { dataset }, chatModel = ConversationsHost.ChatModel, features = new { summary = true, related = true, mindMap = true }, temperature = 0.3 });
+        created.Should().Be(HttpStatusCode.Created, body.ToString());
+        var summary = _fixture.Script.AnswerStreaming("Annual leave is 25 days [ID:1].");
+        var related = _fixture.Answer("""{"queries": ["sick leave"]}""");
+        var mindMap = _fixture.Answer("""{"label": "x", "children": [{"label": "Annual leave"}]}""");
+
+        var (status, _, events, text) = await SearchHost.SearchAsync(owner, $"api/v1/search-apps/{body.GetProperty("id").GetString()}/search", new { query = "How much leave?" });
+
+        status.Should().Be(HttpStatusCode.OK, text);
+        Names(events).Should().EndWith(["summary.completed", "related", "mindmap", "done"]);
+        summary.Requests.Single().Options!.Temperature.Should().Be(0.3f);
+        foreach (var client in new[] { related, mindMap })
+        {
+            var options = client.Requests.Single().Options!;
+            options.Temperature.Should().Be(0.3f);
+            options.ResponseFormat.Should().BeOfType<ChatResponseFormatJson>();
+        }
+
+        var seen = Publishing.Seen(mindMap.Requests.Single());
+        seen.Should().Contain("- Leave policy.pdf: Leave > Annual").And.Contain("- Sickness.pdf").And.NotContain("Sickness.pdf:", "a result without headings is named by its document alone");
     }
 
     [Fact]

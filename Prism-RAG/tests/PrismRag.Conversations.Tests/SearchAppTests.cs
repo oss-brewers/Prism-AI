@@ -98,6 +98,42 @@ public sealed class SearchAppTests
     }
 
     [Fact]
+    public void A_search__may_be_as_long_and_its_page_as_large_or_small_as_their_limits__and_no_more__and_each_refusal_says_why()
+    {
+        var app = Create(Valid()).Value;
+        var longest = new string('q', SearchService.MaximumQueryLength);
+
+        var accepted = SearchService.Plan(app, new SearchQueryRequest(longest) { PageSize = SearchService.MaximumPageSize });
+        var smallest = SearchService.Plan(app, new SearchQueryRequest("leave") { PageSize = 1 });
+        var tooLong = SearchService.Plan(app, new SearchQueryRequest(longest + "q"));
+        var tooLarge = SearchService.Plan(app, new SearchQueryRequest("leave") { PageSize = SearchService.MaximumPageSize + 1 });
+        var empty = SearchService.Plan(app, new SearchQueryRequest("leave") { PageSize = 0 });
+        var none = SearchService.Plan(app, new SearchQueryRequest(null!) { Page = 0 });
+        var narrowApp = Create(Valid(new SearchFeatures(Summary: false, Related: false, MindMap: false))).Value;
+        var tooMany = SearchService.Plan(narrowApp, new SearchQueryRequest("leave") { Features = new SearchFeatures(MindMap: true) });
+
+        (accepted.Value.Query.Length, accepted.Value.PageSize).Should().Be((SearchService.MaximumQueryLength, SearchService.MaximumPageSize));
+        smallest.Value.PageSize.Should().Be(1);
+        Message(tooLong.Error, "query").Should().Be("Say what to look for, in at most 2000 characters.");
+        Message(tooLarge.Error, "pageSize").Should().Be("A page holds 1 to 50 results.");
+        Fields(empty.Error).Should().Equal("pageSize");
+        Fields(none.Error).Should().BeEquivalentTo("query", "page");
+        Message(none.Error, "page").Should().Be("The first page is 1.");
+        Message(tooMany.Error, "features").Should().Be("Ask only for the features the search app has on.");
+        tooMany.Error.Code.Should().Be(SearchAppErrors.Invalid);
+    }
+
+    [Fact]
+    public void An_answer_with_a_closing_brace_and_no_opening_one__has_no_related_searches_and_no_mind_map()
+    {
+        FluentActions.Invoking(() => SearchService.Related("queries: } none", "q")).Should().Throw<InvalidOperationException>().WithMessage("The model gave no related searches.");
+        FluentActions.Invoking(() => SearchService.MindMap("} {", "q")).Should().Throw<InvalidOperationException>().WithMessage("The model gave no mind map.");
+        SearchService.Related("```json\n{\"queries\": [\"carry over\"]}\n```", "q").Should().Equal("carry over");
+    }
+
+    private static string Message(Error error, string field) => ((ValidationError)error).Errors[field].Single();
+
+    [Fact]
     public void Results__are_grouped_by_document__in_the_order_of_each_document_s_best_result()
     {
         var annual = ScriptedKnowledge.Chunk("a1", "Annual leave is 25 days.", "Leave.pdf", 0.9);

@@ -370,6 +370,39 @@ public sealed class ConversationTitleJobTests(ConversationsHost fixture) : IClas
     }
 
     [Fact]
+    public async Task The_model_is_asked_for_a_short_title__from_the_first_exchange__or_from_the_question_alone_while_it_has_no_answer()
+    {
+        var (assistant, conversation, user, editor) = await ExchangedAsync("What is the notice period?");
+        using var signedIn = editor;
+        await ConversationSeeds.ExchangeAsync(fixture, user, conversation, "And for managers?", "Three months.", TimeProvider.System.GetUtcNow().AddMinutes(1));
+        var unanswered = await ConversationSeeds.ConversationAsync(editor, assistant);
+        await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
+        {
+            using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team), user, WorkspaceRole.Owner);
+            var context = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            var id = ConversationId.Parse(unanswered);
+            var found = await context.Conversations.Include(found => found.Messages).SingleAsync(found => found.Id == id, Cancellation);
+            found.AppendUser(IdFactory.System.NewGuid(), "Is parking free?", TimeProvider.System.GetUtcNow()).IsSuccess.Should().BeTrue();
+            await context.SaveChangesAsync(Cancellation);
+        }
+
+        using var exchanged = new ScriptedChatClient().Reply("Notice period");
+        using var asked = new ScriptedChatClient().Reply("Free parking");
+
+        await RunAsync(conversation, user, exchanged);
+        await RunAsync(unanswered, user, asked);
+
+        var first = exchanged.Requests.Should().ContainSingle().Subject;
+        first.Messages[0].Role.Should().Be(ChatRole.System);
+        first.Messages[0].Text.Should().Contain("short titles").And.Contain("at most eight words");
+        first.LastUserText.Should().Be("Question: What is the notice period?\nAnswer: Twenty-five days.", "the title comes from the first exchange");
+        first.Options!.Temperature.Should().Be(0.2f);
+        asked.Requests.Should().ContainSingle().Which.LastUserText.Should().Be("Question: Is parking free?");
+        (await TitleAsync(editor, assistant, conversation)).Should().Be("Notice period");
+        (await TitleAsync(editor, assistant, unanswered)).Should().Be("Free parking");
+    }
+
+    [Fact]
     public async Task A_conversation_its_user_renamed__keeps_its_name__and_the_model_is_not_asked()
     {
         var (assistant, conversation, user, editor) = await ExchangedAsync();

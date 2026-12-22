@@ -390,6 +390,8 @@ public sealed class ConversationTitleTests
 
         envelope.Queue.Should().Be(ConversationTitleJob.Queue);
         envelope.JobType.Should().Be(ConversationTitleJob.JobType);
+        ConversationTitleJob.JobType.Should().Be("conversations.title");
+        envelope.JobId.Should().MatchRegex("^[0-9a-f]{32}$");
         job.Should().Be(new ConversationTitleJob(workspace, conversation));
         FluentActions.Invoking(() => ConversationTitleJob.FromEnvelope(null!)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => ConversationTitleJob.Envelope(workspace, conversation, null!)).Should().Throw<ArgumentNullException>();
