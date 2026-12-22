@@ -80,10 +80,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Workflow hosts">
-    <!-- Prism Flowline as a workflow host (WP-6.18, ADR-028). 1.1.1 is the first release with the request ports,
-         checkpoint resumption and the dispatcher's stop fix; the contract kit is for the plugin's store tests only. -->
-    <PackageVersion Include="OssBrewers.Prism.Flowline" Version="1.1.1" />
-    <PackageVersion Include="OssBrewers.Prism.Flowline.Testing" Version="1.1.1" />
+    <!-- Prism Workflow as a workflow host (WP-6.18, ADR-028). 2.0.0 is 1.1.1, the first release with the request ports,
+         checkpoint resumption and the dispatcher's stop fix, renamed from Prism Flowline (package IDs and namespaces
+         only). The contract kit is for the plugin's store tests only. -->
+    <PackageVersion Include="OssBrewers.Prism.Workflows" Version="2.0.0" />
+    <PackageVersion Include="OssBrewers.Prism.Workflows.Testing" Version="2.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Framework-coupled (10.0.x line)">

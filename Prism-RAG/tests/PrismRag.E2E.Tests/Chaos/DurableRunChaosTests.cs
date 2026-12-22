@@ -247,7 +247,7 @@ internal sealed record ChaosEvent(long Id, string Type, string Data);
 /// Durable runs when hosts die (WP-6.17; design 04 §6.6, design 10 §2, chaos tier): the API host killed during a
 /// streamed run, a worker killed during a detached run, and every host restarted while runs wait for a person. No run is
 /// lost, and the effect of a node that finished before the loss does not happen twice. They run on the built-in workflow
-/// host, the one this release ships; the Flowline host joins them with WP-6.18.
+/// host, the one this release ships; the Prism Workflow host joins them with WP-6.18.
 /// </summary>
 [Trait("Category", "Chaos")]
 public sealed class DurableRunChaosTests : IAsyncLifetime

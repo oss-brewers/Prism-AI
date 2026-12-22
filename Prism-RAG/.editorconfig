@@ -211,11 +211,11 @@ dotnet_diagnostic.CA2100.severity = none
 dotnet_diagnostic.CA2100.severity = none
 
 # CA2100: the stores' statements are built from their own constant fragments; every value goes in as a parameter, and the only name put into SQL text is the role, checked to be a plain identifier.
-[src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/Stores/**.cs]
+[src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/Stores/**.cs]
 dotnet_diagnostic.CA2100.severity = none
 
 # CA2100: the only name put into SQL is the migrator's history table, which MigrationsHistory.TableFor allows to be a plain identifier only.
-[src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/Composition/FlowlineSchemaCheck.cs]
+[src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/Composition/PrismWorkflowSchemaCheck.cs]
 dotnet_diagnostic.CA2100.severity = none
 
 # CA2000: a file the store opens passes to the stream it returns, or to an await-using block; the analyser does not follow it through the helper that opens it.

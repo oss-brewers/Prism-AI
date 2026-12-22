@@ -56,7 +56,7 @@ public sealed class ApiTestHostOptions
 
     /// <summary>
     /// The schemas of plugins to install on a new database after the platform's own, each script recorded as the
-    /// migrator records it, such as the Flowline workflow host's.
+    /// migrator records it, such as the Prism Workflow host's.
     /// </summary>
     public IReadOnlyList<PluginSchema> PluginSchemas { get; init; } = [];
 }

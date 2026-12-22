@@ -150,7 +150,7 @@ A plugin id is words of lower-case letters and digits, hyphenated at will, with 
       "Cache":       { "Provider": "memory" },
       "SecretStore": { "Provider": "dataprotection" },
       "Sandbox":     { "Provider": "none" },
-      "WorkflowHost": { "Provider": "inprocess" },   // "flowline" selects Prism Flowline (ADR-028)
+      "WorkflowHost": { "Provider": "inprocess" },   // "prismworkflow" selects Prism Workflow (ADR-028)
       "Catalogue": {
         "parsing.pdf": { "LayoutModelPack": "default", "RenderDpi": 200 },
         "models.openai-compatible": { "DefaultTimeoutSeconds": 120 }
@@ -730,7 +730,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | Workflow nodes | — | `nodes.builtin` | R3 |
 | Sandbox | `none` | `sandbox.container`, `sandbox.remote`, hosted services | R3 |
 | Content scanners | — | `scanning.clamd` (our own client of the clamd protocol, for a scanning daemon the operator runs; no daemon code shipped) | R3 |
-| Workflow host | `workflowhost.inprocess` | `workflowhost.flowline` (Prism Flowline 1.1.1, with its seven stores on PostgreSQL; ADR-028), `workflowhost.memory` (tests) | R1 / R4 |
+| Workflow host | `workflowhost.inprocess` | `workflowhost.prismworkflow` (Prism Workflow 1.1.1, with its seven stores on PostgreSQL; ADR-028), `workflowhost.memory` (tests) | R1 / R4 |
 | Connectors | — | Tiers in FR-CON-010 | R4–R5 |
 | Channels | — | Teams, Slack, Discord, Telegram, WhatsApp; others optional | R4–R5 |
 

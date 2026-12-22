@@ -211,7 +211,7 @@ Payload types implement `IIntegrationEventPayload` with a `static abstract strin
 
 ### WorkflowHost — `IWorkflowHost` (designed)
 
-Not in contract 1.0 yet. WP-3.15 adds `PortId.WorkflowHost` (the twenty-fourth port id), `IWorkflowHost` and its records in `PrismRag.Abstractions.Agents`, `AddWorkflowHost`, the in-memory host and `TCK-WORKFLOWHOST`; the built-in provider `workflowhost.inprocess` (key `inprocess`) arrives with WP-3.6, and `workflowhost.flowline` (Prism Flowline) with WP-6.18 (R3). See [Agent tools, nodes and context providers](agent-tools-nodes-and-context-providers.md#the-workflow-host-port).
+Not in contract 1.0 yet. WP-3.15 adds `PortId.WorkflowHost` (the twenty-fourth port id), `IWorkflowHost` and its records in `PrismRag.Abstractions.Agents`, `AddWorkflowHost`, the in-memory host and `TCK-WORKFLOWHOST`; the built-in provider `workflowhost.inprocess` (key `inprocess`) arrives with WP-3.6, and `workflowhost.prismworkflow` (Prism Workflow) with WP-6.18 (R3). See [Agent tools, nodes and context providers](agent-tools-nodes-and-context-providers.md#the-workflow-host-port).
 
 ## Catalogue ports
 

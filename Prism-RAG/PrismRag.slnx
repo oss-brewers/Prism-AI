@@ -193,8 +193,8 @@
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/WorkflowHost/">
-    <Project Path="src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/PrismRag.Plugins.WorkflowHost.Flowline.csproj" />
-    <Project Path="tests/PrismRag.Plugins.WorkflowHost.Flowline.Tests/PrismRag.Plugins.WorkflowHost.Flowline.Tests.csproj" />
+    <Project Path="src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
+    <Project Path="tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />

@@ -19,8 +19,8 @@
     <ProjectReference Include="../../Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <ProjectReference Include="../../Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <ProjectReference Include="../../Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
-    <!-- The schema flowline of the Flowline workflow host (WP-6.18): created whether or not a host enables the plugin. -->
-    <ProjectReference Include="../../Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/PrismRag.Plugins.WorkflowHost.Flowline.csproj" />
+    <!-- The schema prism_workflow of the Prism Workflow host (WP-6.18): created whether or not a host enables the plugin. -->
+    <ProjectReference Include="../../Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
   </ItemGroup>
 
 </Project>

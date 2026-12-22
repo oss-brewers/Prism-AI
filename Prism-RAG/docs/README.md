@@ -19,7 +19,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 | **A plugin author** | Add a model provider, store, parser, connector, tool or node | [Extending Prism-RAG](extending/README.md) → [Port reference](extending/port-reference.md) → [Writing a plugin](extending/writing-a-plugin.md) → [Conformance kits](extending/conformance-kits.md) |
 | **An operator** | Deploy, configure, secure and monitor it | [Operating Prism-RAG](operate/README.md) → [Deployment profiles](operate/deployment-profiles.md) → [Deploying Prism-RAG](deploy/README.md) → [Configuration](operate/configuration.md) → [Security hardening](operate/security-hardening.md) → [Backup and restore](operate/backup-and-restore.md) → [Upgrade](deploy/upgrade.md) |
 | **Assessing compliance** | Show an auditor or a data-protection officer what the product does and the proof of it | [Compliance evidence pack](compliance/evidence-pack.md) → [Controls mapping](compliance/controls-mapping.md) → [Data-flow inventory](operate/data-flow-inventory.md) → [Security hardening](operate/security-hardening.md) |
-| **Planning the suite** | See how Prism-RAG and Prism Flowline fit together, and what the suite offers | [The Prism AI Suite](Prism-AI/README.md) → [Suite architecture](Prism-AI/suite-architecture.md) → [The offering](Prism-AI/offering.md) → [Flowline as the workflow host](Prism-AI/flowline-as-workflow-host.md) |
+| **Planning the suite** | See how Prism-RAG and Prism Workflow fit together, and what the suite offers | [The Prism AI Suite](Prism-AI/README.md) → [Suite architecture](Prism-AI/suite-architecture.md) → [The offering](Prism-AI/offering.md) → [Prism Workflow as the workflow host](Prism-AI/prism-workflow-as-workflow-host.md) |
 | **A contributor** | Build the source, run the tests, deliver a work package | [Run it locally](getting-started/run-locally.md) → [Contributing](contributing/README.md) → [Building and testing](contributing/building-and-testing.md) → [Specifications and work packages](contributing/specifications-and-work-packages.md) |
 
 ## The wiki at a glance
@@ -34,7 +34,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 | [Compliance](compliance/evidence-pack.md) | The evidence pack of a release and the controls mapping to ISO/IEC 27001:2022, SOC 2 and the GDPR | Auditors, data-protection officers, security teams |
 | [Deploying](deploy/README.md) | The images, the Docker Compose and Kubernetes deployments, air-gapped sites, TLS, sizing and upgrades | Operators |
 | [Contributing](contributing/README.md) | Repository layout, the build, tests and quality gates, conventions, how the plan is executed | Contributors |
-| [Prism AI Suite](Prism-AI/README.md) | Prism-RAG and Prism Flowline together: the suite's architecture, its offering, and Flowline as Prism-RAG's workflow host | Evaluators, architects, decision-makers |
+| [Prism AI Suite](Prism-AI/README.md) | Prism-RAG and Prism Workflow together: the suite's architecture, its offering, and Prism Workflow as Prism-RAG's workflow host | Evaluators, architects, decision-makers |
 | Reference | [Glossary](reference/glossary.md), [FAQ](reference/faq.md), the [node reference](reference/nodes.md), the [configuration options](reference/options.md) and [accessibility and languages](reference/accessibility.md) | Everyone; the node reference for whoever builds agents and pipelines, the options for operators |
 | [What works today](current-status.md) | What is built, what is next, and how to check progress yourself | Everyone |
 
@@ -51,7 +51,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 - **Compliance**: [Evidence pack](compliance/evidence-pack.md) · [Controls mapping](compliance/controls-mapping.md)
 - **Deploying**: [Index](deploy/README.md) · [Images](deploy/images.md) · [Minimal profile](deploy/minimal.md) · [Standard profile](deploy/standard.md) · [Kubernetes](deploy/kubernetes.md) · [Air-gapped](deploy/air-gapped.md) · [TLS and reverse proxy](deploy/tls-and-reverse-proxy.md) · [Sizing](deploy/sizing.md) · [Upgrade](deploy/upgrade.md)
 - **Contributing**: [Index](contributing/README.md) · [Repository layout](contributing/repository-layout.md) · [Building and testing](contributing/building-and-testing.md) · [Quality gates](contributing/quality-gates.md) · [Specifications and work packages](contributing/specifications-and-work-packages.md) · [Coding conventions](contributing/coding-conventions.md) · [Adding a language](contributing/adding-a-language.md) · [Writing these docs](contributing/writing-docs.md)
-- **Prism AI Suite**: [Index](Prism-AI/README.md) · [Suite architecture](Prism-AI/suite-architecture.md) · [The offering](Prism-AI/offering.md) · [Flowline as Prism-RAG's workflow host](Prism-AI/flowline-as-workflow-host.md)
+- **Prism AI Suite**: [Index](Prism-AI/README.md) · [Suite architecture](Prism-AI/suite-architecture.md) · [The offering](Prism-AI/offering.md) · [Prism Workflow as Prism-RAG's workflow host](Prism-AI/prism-workflow-as-workflow-host.md)
 - **Reference**: [Glossary](reference/glossary.md) · [FAQ](reference/faq.md) · [Node reference](reference/nodes.md) · [Configuration options](reference/options.md) · [Accessibility and languages](reference/accessibility.md)
 
 </details>

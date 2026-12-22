@@ -29,7 +29,7 @@
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 |
-| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 |
+| 3.14 | Probe — Prism Workflow as a workflow host | S | 0.6 |
 | 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 |
 
 ---
@@ -511,17 +511,17 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 
 ---
 
-### WP-3.14 — Probe: Prism Flowline as a workflow host
+### WP-3.14 — Probe: Prism Workflow as a workflow host
 
 **Requirements:** ADR-028, the conditions of its third point (enabling; it proves no requirement by itself) · **Depends on:** 0.6 · **Size:** S · *Time-boxed: 1 week*
 
-**Precondition outside this repository.** Prism Flowline targets .NET 10 and the Agent Framework version pinned in `Directory.Packages.props` (met at Flowline `d315645`, on 2026-11-25). Until then this work package cannot start, and it does not hold up the phase: WP-3.15 is then built from design 04 §6.7 as it stands, and whatever the probe later finds is brought in as an addition to the port.
+**Precondition outside this repository.** Prism Workflow targets .NET 10 and the Agent Framework version pinned in `Directory.Packages.props` (met at Prism Workflow `d315645`, on 2026-11-25). Until then this work package cannot start, and it does not hold up the phase: WP-3.15 is then built from design 04 §6.7 as it stands, and whatever the probe later finds is brought in as an addition to the port.
 
-**Code** — `spikes/flowline` (throw-away; a test project outside the solution that takes its package versions from the central list and references the Flowline library by project path or by a locally packed package)
+**Code** — `spikes/prism-workflow` (throw-away; a test project outside the solution that takes its package versions from the central list and references the Prism Workflow library by project path or by a locally packed package)
 
 | Item | Content |
 |---|---|
-| Harness | Flowline's runtime registered without its HTTP interface, on its in-memory stores, beside a `WorkflowBuilder` graph made the way the canvas compiler makes one: framework executors with message handlers, a conditional edge, a fan-out with a barrier, a request port, and an executor that emits a custom event and agent updates from a scripted chat client |
+| Harness | Prism Workflow's runtime registered without its HTTP interface, on its in-memory stores, beside a `WorkflowBuilder` graph made the way the canvas compiler makes one: framework executors with message handlers, a conditional edge, a fan-out with a barrier, a request port, and an executor that emits a custom event and agent updates from a scripted chat client |
 | Nine questions | The questions of design 04 §6.7, each answered by a test that passes, fails, or cannot be written, with the reason |
 | Two replicas | Two service providers on shared in-memory stores, to try a reply and a take-over on another replica |
 
@@ -529,8 +529,8 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 
 | Question | Pass |
 |---|---|
-| 1. One copy of the framework | The harness loads Flowline and the pinned framework; no assembly of the framework is loaded twice |
-| 2. Workflows not known at start-up | A workflow first named after the host has started runs, resumes and recovers; or the report shows the change Flowline needs |
+| 1. One copy of the framework | The harness loads Prism Workflow and the pinned framework; no assembly of the framework is loaded twice |
+| 2. Workflows not known at start-up | A workflow first named after the host has started runs, resumes and recovers; or the report shows the change Prism Workflow needs |
 | 3. Raw framework executors | Their custom events are stored and delivered in order; the report states whether a gate can be placed on them |
 | 4. Agent updates | Every update of the scripted agent arrives as an event, in order |
 | 5. Request ports | The instance suspends with no task running; a reply given on the second replica resumes it; a second reply changes nothing |
@@ -539,11 +539,11 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 | 8. Runtime without its interface | Nothing listens on HTTP; background services start only where they are asked to |
 | 9. Package and licences | The library and its dependencies restore from a feed without a credential; every licence is on the permitted list |
 
-**Deliverable:** `spikes/flowline/REPORT.md` with the nine answers, the changes Flowline would need, the changes to `IWorkflowHost` the answers call for, and a recommendation on the third point of ADR-028.
+**Deliverable:** `spikes/prism-workflow/REPORT.md` with the nine answers, the changes Prism Workflow would need, the changes to `IWorkflowHost` the answers call for, and a recommendation on the third point of ADR-028.
 
 **Done when:** the report is reviewed, and either the conditions of ADR-028, third point, are confirmed and WP-6.18 can be planned in detail, or a new decision record withdraws the provider and keeps the port.
 
-**Re-run on 2026-12-12** against Flowline 1.1.0 from a local folder feed (Flowline branch `host-platform-changes`, not yet published), which carries the changes of the report's section 3. The questions that asserted a limit of 1.0.0 now assert what 1.1.0 does, and all ten tests pass: a reply on the second replica resumes the instance from the checkpoint that holds the request and a second reply changes nothing (5); the node before a gate runs once across the approval (2b); agent updates are stored with sequences (4); a start with `ClaimImmediately` has its first event within 2 ms (6); background services are chosen one by one (8). The conditions of ADR-028 hold, the fourth once 1.1.0 is on nuget.org (report, section 6).
+**Re-run on 2026-12-12** against Flowline 1.1.0 from a local folder feed (Prism Workflow branch `host-platform-changes`, not yet published), which carries the changes of the report's section 3. The questions that asserted a limit of 1.0.0 now assert what 1.1.0 does, and all ten tests pass: a reply on the second replica resumes the instance from the checkpoint that holds the request and a second reply changes nothing (5); the node before a gate runs once across the approval (2b); agent updates are stored with sequences (4); a start with `ClaimImmediately` has its first event within 2 ms (6); background services are chosen one by one (8). The conditions of ADR-028 hold, the fourth once 1.1.0 is on nuget.org (report, section 6).
 
 ---
 

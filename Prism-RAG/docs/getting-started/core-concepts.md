@@ -135,7 +135,7 @@ See [Chat assistants](../guide/chat-assistants.md).
 - A **run** is one execution of an agent or pipeline. A **checkpoint** is a saved state from which a run can resume. A run that needs a person, for example an approval, suspends and resumes when the person answers (*human-in-the-loop*).
 - A **session** is an agent's conversational state across runs.
 - Agents have **versions**. A published version can be called through the API, embedded in a website, or bound to a chat platform.
-- Runs are executed by a **workflow host**. The built-in host needs only PostgreSQL; Prism Flowline is an optional alternative.
+- Runs are executed by a **workflow host**. The built-in host needs only PostgreSQL; Prism Workflow is an optional alternative.
 
 See [Agents and workflows](../guide/agents-and-workflows.md) and [Tools, MCP and sandbox](../guide/tools-mcp-and-sandbox.md).
 

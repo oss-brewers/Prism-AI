@@ -17,7 +17,7 @@ BeforeAll {
 Describe 'Get-RepositoryOwner' {
     It 'reads the owner of <Url>' -ForEach @(
         @{ Url = 'https://github.com/microsoft/agent-framework.git'; Owner = 'microsoft' },
-        @{ Url = 'git@github.com:oss-brewers/Prism-Flowline.git'; Owner = 'oss-brewers' },
+        @{ Url = 'git@github.com:oss-brewers/Prism-Workflow.git'; Owner = 'oss-brewers' },
         @{ Url = 'https://gitlab.example.com/Someone-Else/thing'; Owner = 'someone-else' }) {
         Get-RepositoryOwner $Url | Should -Be $Owner
     }
@@ -36,7 +36,7 @@ Describe 'Find-ReferenceClone' {
     It 'takes the clone whose remote is neither the framework''s nor the owner''s organisation''s' {
         $root = Join-Path $TestDrive 'one'
         New-Clone $root 'framework' 'https://github.com/microsoft/agent-framework.git'
-        New-Clone $root 'flowline' 'https://github.com/oss-brewers/Prism-Flowline.git'
+        New-Clone $root 'prism-workflow' 'https://github.com/oss-brewers/Prism-Workflow.git'
         New-Clone $root 'other' 'https://github.com/someone-else/product.git'
 
         Find-ReferenceClone -Root $root | Should -Be (Join-Path $root 'other')

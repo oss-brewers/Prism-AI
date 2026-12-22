@@ -698,19 +698,19 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:websearch.searxng:Endpoint` | a URI | none | The address of the SearXNG instance; searches fail until it is set. |
 | `PrismRag:Plugins:Catalogue:websearch.searxng:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:15` | How long a search may take. |
 
-## `PrismRag:Plugins:Catalogue:workflowhost.flowline`
+## `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow`
 
 | Key | Values | Default | Description |
 |---|---|---|---|
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:ApplicationRole` | text | none | The role the stores' sessions take, so that the row-level policies apply; empty for the platform's. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:ApprovalSweepInterval` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:00:30` | How often Flowline's sweeper applies the expiry of approvals set by policy. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:ClaimBatchSize` | a whole number, 1 to 1000 | `10` | How many instances one claim of the dispatcher takes at most. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:ConnectionString` | text | none | The database of Flowline's stores: the platform's own, whose migrator created the schema `flowline`. Empty, the default, for the platform's connection string. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:InstanceInterface` | `true` or `false` | `false` | Whether Flowline's own instance interface is mapped under `/internal/flowline` (FR-EXT-010): read only, for platform administrators, so that a run is found by its run id (the instance's correlation id) beside the instances of Flowline's other hosts. Off by default. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:LeaseDuration` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:01:00` | How long a lease lasts; it is renewed at a third of that. A replica that died is taken over after it. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:MaximumConcurrentRuns` | a whole number, 1 to 10000 | `100` | How many runs one replica executes at once. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:ObserveInterval` | a duration, `[d.]hh:mm:ss`, 00:00:00.010 to 00:01:00 | `00:00:00.2500000` | How often an observer reads a run's events that another replica stores; this replica's wake it at once. |
-| `PrismRag:Plugins:Catalogue:workflowhost.flowline:Replica` | text | none | The replica's name, as its leases carry it; the machine and process when empty. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:ApplicationRole` | text | none | The role the stores' sessions take, so that the row-level policies apply; empty for the platform's. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:ApprovalSweepInterval` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:00:30` | How often Prism Workflow's sweeper applies the expiry of approvals set by policy. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:ClaimBatchSize` | a whole number, 1 to 1000 | `10` | How many instances one claim of the dispatcher takes at most. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:ConnectionString` | text | none | The database of Prism Workflow's stores: the platform's own, whose migrator created the schema `prism_workflow`. Empty, the default, for the platform's connection string. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:InstanceInterface` | `true` or `false` | `false` | Whether Prism Workflow's own instance interface is mapped under `/internal/prism-workflow` (FR-EXT-010): read only, for platform administrators, so that a run is found by its run id (the instance's correlation id) beside the instances of Prism Workflow's other hosts. Off by default. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:LeaseDuration` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:01:00` | How long a lease lasts; it is renewed at a third of that. A replica that died is taken over after it. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:MaximumConcurrentRuns` | a whole number, 1 to 10000 | `100` | How many runs one replica executes at once. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:ObserveInterval` | a duration, `[d.]hh:mm:ss`, 00:00:00.010 to 00:01:00 | `00:00:00.2500000` | How often an observer reads a run's events that another replica stores; this replica's wake it at once. |
+| `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:Replica` | text | none | The replica's name, as its leases carry it; the machine and process when empty. |
 
 ## `PrismRag:Plugins:Catalogue:workflowhost.inprocess`
 
@@ -918,10 +918,10 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `PrismRag:Plugins:WorkflowHost:Options:ApplicationRole` | text | none | The role the stores' sessions take, so that the row-level policies apply; empty for the platform's. |
-| `PrismRag:Plugins:WorkflowHost:Options:ApprovalSweepInterval` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:00:30` | How often Flowline's sweeper applies the expiry of approvals set by policy. |
+| `PrismRag:Plugins:WorkflowHost:Options:ApprovalSweepInterval` | a duration, `[d.]hh:mm:ss`, 00:00:01 to 01:00:00 | `00:00:30` | How often Prism Workflow's sweeper applies the expiry of approvals set by policy. |
 | `PrismRag:Plugins:WorkflowHost:Options:ClaimBatchSize` | a whole number, 1 to 1000 | `10` | How many instances one claim of the dispatcher takes at most. |
-| `PrismRag:Plugins:WorkflowHost:Options:ConnectionString` | text | none | The database of Flowline's stores: the platform's own, whose migrator created the schema `flowline`. Empty, the default, for the platform's connection string. |
-| `PrismRag:Plugins:WorkflowHost:Options:InstanceInterface` | `true` or `false` | `false` | Whether Flowline's own instance interface is mapped under `/internal/flowline` (FR-EXT-010): read only, for platform administrators, so that a run is found by its run id (the instance's correlation id) beside the instances of Flowline's other hosts. Off by default. |
+| `PrismRag:Plugins:WorkflowHost:Options:ConnectionString` | text | none | The database of Prism Workflow's stores: the platform's own, whose migrator created the schema `prism_workflow`. Empty, the default, for the platform's connection string. |
+| `PrismRag:Plugins:WorkflowHost:Options:InstanceInterface` | `true` or `false` | `false` | Whether Prism Workflow's own instance interface is mapped under `/internal/prism-workflow` (FR-EXT-010): read only, for platform administrators, so that a run is found by its run id (the instance's correlation id) beside the instances of Prism Workflow's other hosts. Off by default. |
 | `PrismRag:Plugins:WorkflowHost:Options:LeaseDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How long a lease lasts without renewal; a replica renews it at a third of that, and looks for runs to take at half of it. |
 | `PrismRag:Plugins:WorkflowHost:Options:MaximumConcurrentRuns` | a whole number, 1 to 10000 | `100` | How many runs one replica executes at once. |
 | `PrismRag:Plugins:WorkflowHost:Options:ObserveInterval` | a duration, `[d.]hh:mm:ss`, 00:00:00.010 to 00:01:00 | `00:00:00.2500000` | How often an observer reads a run's events that another replica stores; this replica's wake it at once. |

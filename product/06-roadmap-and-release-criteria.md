@@ -40,7 +40,7 @@ Status of each capability family by release (● delivered, ◐ partial, ○ not
 | OpenAI-compatible API | ● | ● | ● | ● | ● |
 | Publish and embed | ○ | ○ | ● | ● | ● |
 | Agent canvas, nodes, runs | ○ | ○ | ● | ● | ● |
-| Choice of workflow host (built-in, Prism Flowline) | ○ | ○ | ◐ | ● | ● |
+| Choice of workflow host (built-in, Prism Workflow) | ○ | ○ | ◐ | ● | ● |
 | Tools, MCP client, code sandbox | ○ | ○ | ● | ● | ● |
 | Custom ingestion pipelines | ○ | ○ | ● | ● | ● |
 | Admin console, CLI, usage | ◐ | ◐ | ● | ● | ● |
@@ -57,7 +57,7 @@ Status of each capability family by release (● delivered, ◐ partial, ○ not
 | SSO provisioning, fine-grained permissions, quotas | ○ | ○ | ○ | ◐ | ● |
 | Migration toolkit | ○ | ○ | ○ | ○ | ● |
 
-The Prism Flowline host (FR-EXT-010) moved from R3 to R4 on 2026-12-11, under the rule of its work package (WP-6.18): the changes to Flowline that it needs (decision D12 of `todo.md`) are not made, and release 1.0 does not wait for them. R3 ships the workflow-host port with the built-in host.
+The Prism Workflow host (FR-EXT-010) moved from R3 to R4 on 2026-12-11, under the rule of its work package (WP-6.18): the changes to Prism Workflow that it needs (decision D12 of `todo.md`) are not made, and release 1.0 does not wait for them. R3 ships the workflow-host port with the built-in host.
 
 ## 3. MVP definition (R1)
 

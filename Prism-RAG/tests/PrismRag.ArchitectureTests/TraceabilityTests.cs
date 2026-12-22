@@ -42,7 +42,7 @@ public sealed partial class TraceabilityTests
     /// <summary>The requirements of the R2 and R3 families that moved to a later release, with the decision that moved them.</summary>
     private static readonly HashSet<string> _movedOut = new(StringComparer.Ordinal)
     {
-        "FR-EXT-010", // Prism Flowline as workflow host: R4 under the rule of WP-6.18 (2026-12-11).
+        "FR-EXT-010", // Prism Workflow as workflow host: R4 under the rule of WP-6.18 (2026-12-11).
     };
 
     /// <summary>The non-functional requirements of a later release, or shown by an attestation rather than a test or gate.</summary>

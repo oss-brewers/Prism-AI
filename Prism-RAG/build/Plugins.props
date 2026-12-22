@@ -109,11 +109,11 @@
   </ItemGroup>
 
   <!--
-    Prism Flowline as a workflow host (WP-6.18, release R4): it serves the workflow host port once the deployment selects
-    the provider flowline; until then nothing of it is built at run time.
+    Prism Workflow as a workflow host (WP-6.18, release R4): it serves the workflow host port once the deployment selects
+    the provider prismworkflow; until then nothing of it is built at run time.
   -->
   <ItemGroup Label="R4" Condition="'$(PrismRagParserHost)' != 'true'">
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/PrismRag.Plugins.WorkflowHost.Flowline.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
   </ItemGroup>
 
   <!--

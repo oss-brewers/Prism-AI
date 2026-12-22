@@ -193,7 +193,7 @@ A message's references and feedback are kept as JSON on the message (WP-4.7): th
 | `RetrieveCheckpointAsync(sessionId, key)` | Select by (`run_id`, `checkpoint_id`) |
 | `RetrieveIndexAsync(sessionId, withParent)` | Select ids for the run, optionally filtered by parent, in the order they were made (`position`, an identity column: neither the time nor a version 7 id orders two checkpoints of one millisecond) |
 
-Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps the latest checkpoint of finished runs and deletes the rest. The checkpoint store serves every workflow host (ADR-028). The other tables that keep a run alive — the lease columns of `runs`, `run_events`, `pending_requests` — belong to the built-in host; the Prism Flowline host keeps the corresponding records in a schema of its own, `flowline`, in the same database (document 04, section 6.7).
+Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps the latest checkpoint of finished runs and deletes the rest. The checkpoint store serves every workflow host (ADR-028). The other tables that keep a run alive — the lease columns of `runs`, `run_events`, `pending_requests` — belong to the built-in host; the Prism Workflow host keeps the corresponding records in a schema of its own, `prism_workflow`, in the same database (document 04, section 6.7).
 
 ### 4.9 Memory, Connectors, Channels
 

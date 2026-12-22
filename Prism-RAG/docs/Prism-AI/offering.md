@@ -4,15 +4,15 @@
 
 ## In short
 
-The suite offers two things an organisation adopting AI needs: **knowledge it can trust** (Prism-RAG) and **processes it can govern** (Prism Flowline). This page lists what each product offers, area by area, with an honest status: *Built* means on the product's main branch and tested; *Designed — WP-x.y (Rn)* means specified in full and scheduled, but not usable yet. Prism-RAG's statuses come from its [status tracker](../../../implementation/STATUS.md); Flowline's from its own [README](https://github.com/oss-brewers/Prism-Flowline#readme) and [wiki](https://github.com/oss-brewers/Prism-Flowline/blob/master/docs/wiki.md#current-implementation-status).
+The suite offers two things an organisation adopting AI needs: **knowledge it can trust** (Prism-RAG) and **processes it can govern** (Prism Workflow). This page lists what each product offers, area by area, with an honest status: *Built* means on the product's main branch and tested; *Designed — WP-x.y (Rn)* means specified in full and scheduled, but not usable yet. Prism-RAG's statuses come from its [status tracker](../../../implementation/STATUS.md); Prism Workflow's from its own [README](https://github.com/oss-brewers/Prism-Workflow#readme) and [wiki](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md#current-implementation-status).
 
 ## Who the suite is for
 
 | Organisation | Starts with | Adds |
 |---|---|---|
-| A .NET shop that wants answers from its own documents, with sources | Prism-RAG: datasets, retrieval, chat assistants | Flowline when answers must feed an approved process |
-| A team automating regulated or long-running processes | Flowline: workflows, gates, audit records | Prism-RAG when a step needs evidence from documents |
-| A platform team that wants one place to operate every AI workflow | Both, with Flowline hosting Prism-RAG's runs | — |
+| A .NET shop that wants answers from its own documents, with sources | Prism-RAG: datasets, retrieval, chat assistants | Prism Workflow when answers must feed an approved process |
+| A team automating regulated or long-running processes | Prism Workflow: workflows, gates, audit records | Prism-RAG when a step needs evidence from documents |
+| A platform team that wants one place to operate every AI workflow | Both, with Prism Workflow hosting Prism-RAG's runs | — |
 
 ## Prism-RAG
 
@@ -34,14 +34,14 @@ A self-hostable knowledge and agent platform for .NET. See [What is Prism-RAG?](
 
 Deployment: one container and PostgreSQL at the smallest, scaling out to separate workers and specialised stores; see [deployment profiles](../operate/deployment-profiles.md). Licence: Apache 2.0.
 
-## Prism Flowline
+## Prism Workflow
 
-A .NET workflow runtime and HTTP host for durable, observable workflow instances, built on Agent Framework workflows. See its [README](https://github.com/oss-brewers/Prism-Flowline#readme).
+A .NET workflow runtime and HTTP host for durable, observable workflow instances, built on Agent Framework workflows. See its [README](https://github.com/oss-brewers/Prism-Workflow#readme).
 
 | Area | What it offers | Status |
 |---|---|---|
 | **Authoring** | Workflows in C# (`IWorkflowDefinition`) or as JSON documents in the Prism DSL (`prism.workflow/1.0`), validated against a published schema; node kinds `transform`, `http`, `llm`, `delay`, `approval`, `publish`, `wait-event`, `fan-in`, `custom` | Built |
-| **Durable execution** | Version resolution, bounded concurrency, leases, retries with failure classification, checkpoints, cancellation, suspend and resume, retry and rerun | Built; the [wiki](https://github.com/oss-brewers/Prism-Flowline/blob/master/docs/wiki.md#current-implementation-status) names one gap: an instance parked on an approval re-runs its graph from the start after the decision |
+| **Durable execution** | Version resolution, bounded concurrency, leases, retries with failure classification, checkpoints, cancellation, suspend and resume, retry and rerun | Built; the [wiki](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md#current-implementation-status) names one gap: an instance parked on an approval re-runs its graph from the start after the decision |
 | **Human approval gates** | Gates on any node, always or under a predicate; assignees, quorum, expiry with `deadStop`, `reject`, `autoApprove` or `escalate`; segregation of duties; locked gates as floors | Built |
 | **Per-tenant configuration** | Tenants change whether each node runs autonomously or waits for approval, per workflow version, without a redeploy | Built (API only; not yet in the control plane) |
 | **Events and history** | A durable, gap-free event log per instance; server-sent events with `Last-Event-ID` catch-up; notification levels per workflow | Built |
@@ -49,31 +49,31 @@ A .NET workflow runtime and HTTP host for durable, observable workflow instances
 | **Model calls** | `LlmExecutor` with `llm.completed` per call (model, prompt version, tokens, cost, latency), optional streamed deltas, cost drift | Built |
 | **Audit records** | Per-workflow records of plan, input and output sections, read back with the instance's state | Built |
 | **Operations** | Control plane (dashboard, workflow catalogue, instance detail with a live graph and event stream, approval queue), health probes, OpenTelemetry | Built |
-| **Embedding** | The runtime without its HTTP interface beneath another platform: workflows from a run-time source, Agent Framework executors with gates, every engine event recorded, store contracts for a host's own stores | Built (Flowline's commit `d315645`, 2026-11-25) |
+| **Embedding** | The runtime without its HTTP interface beneath another platform: workflows from a run-time source, Agent Framework executors with gates, every engine event recorded, store contracts for a host's own stores | Built (Prism Workflow's commit `d315645`, 2026-11-25) |
 | **Durable infrastructure** | SQL Server stores, Redis Streams and broker, RabbitMQ broker; in-memory stores by default (development only) | Built |
 
-Delivery: the library `OssBrewers.Prism.Flowline` on nuget.org with its contract kit `OssBrewers.Prism.Flowline.Testing`; the reference host as a container image, `ghcr.io/oss-brewers/prism-flowline`. Licence: MIT.
+Delivery: the library `OssBrewers.Prism.Workflows` on nuget.org with its contract kit `OssBrewers.Prism.Workflows.Testing`; the reference host as a container image, `ghcr.io/oss-brewers/prism-workflow`. Licence: MIT.
 
 ## Together
 
 | Capability | How | Status |
 |---|---|---|
-| A Flowline workflow that asks Prism-RAG for cited evidence before an approver decides | Seam ① of the [architecture](suite-architecture.md#the-three-seams): an `http` or custom node calling Prism-RAG's API with an API key | The coupling works today; Prism-RAG's retrieval and chat routes are designed for R1 |
-| A Prism-RAG agent that hands a decision to a governed business process | Seam ②: an HTTP or MCP tool, or a canvas node, calling Flowline's API | Prism-RAG's HTTP and MCP tools are designed for R3; no work package names Flowline yet |
-| Prism-RAG's agent, ingestion and compilation runs executed by Flowline, on PostgreSQL in Prism-RAG's database | Seam ③: the `workflowhost.flowline` provider beneath `IWorkflowHost` | Designed — WP-6.18 (R3), after the probe WP-3.14 |
-| One operations surface for the workflows of both products | Flowline's instance interface showing Prism-RAG's runs by their run id | Built — WP-6.18 (R3), read only, off by default |
-| Approval policies set per Prism-RAG workspace outside the canvas | Flowline's per-tenant gate policies, with the workspace as tenant | Designed — WP-6.18 (R3) |
+| A Prism Workflow workflow that asks Prism-RAG for cited evidence before an approver decides | Seam ① of the [architecture](suite-architecture.md#the-three-seams): an `http` or custom node calling Prism-RAG's API with an API key | The coupling works today; Prism-RAG's retrieval and chat routes are designed for R1 |
+| A Prism-RAG agent that hands a decision to a governed business process | Seam ②: an HTTP or MCP tool, or a canvas node, calling Prism Workflow's API | Prism-RAG's HTTP and MCP tools are designed for R3; no work package names Prism Workflow yet |
+| Prism-RAG's agent, ingestion and compilation runs executed by Prism Workflow, on PostgreSQL in Prism-RAG's database | Seam ③: the `workflowhost.prismworkflow` provider beneath `IWorkflowHost` | Designed — WP-6.18 (R3), after the probe WP-3.14 |
+| One operations surface for the workflows of both products | Prism Workflow's instance interface showing Prism-RAG's runs by their run id | Built — WP-6.18 (R3), read only, off by default |
+| Approval policies set per Prism-RAG workspace outside the canvas | Prism Workflow's per-tenant gate policies, with the workspace as tenant | Designed — WP-6.18 (R3) |
 
 ## Licensing and support
 
-| | Prism-RAG | Prism Flowline |
+| | Prism-RAG | Prism Workflow |
 |---|---|---|
 | Licence | Apache 2.0 | MIT |
 | Third-party licences | Checked by the `scan` gate against a permitted list; see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md) | Listed in its repository |
-| When embedded | Flowline's licence must pass Prism-RAG's licence gate (ADR-024), question 9 of the probe WP-3.14 | — |
+| When embedded | Prism Workflow's licence must pass Prism-RAG's licence gate (ADR-024), question 9 of the probe WP-3.14 | — |
 | Support | Self-hosted, open source; no commercial support offering is described in either repository | |
 
 ## Related
 
-- [The Prism AI Suite](README.md) · [Suite architecture](suite-architecture.md) · [Flowline as Prism-RAG's workflow host](flowline-as-workflow-host.md)
+- [The Prism AI Suite](README.md) · [Suite architecture](suite-architecture.md) · [Prism Workflow as Prism-RAG's workflow host](prism-workflow-as-workflow-host.md)
 - [What works today](../current-status.md) · [Roadmap and release criteria](../../../product/06-roadmap-and-release-criteria.md) · [Functional requirements](../../../product/02-functional-requirements.md)

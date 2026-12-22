@@ -56,5 +56,5 @@
 | **Tool** | A function an agent can call. |
 | **Top N** | The number of chunks returned or supplied to the model. |
 | **Transformer** | The pipeline stage that performs enrichment. |
-| **Workflow host** | The port behind which workflow runs are executed, kept durable, suspended, resumed and recovered. The built-in host runs on PostgreSQL alone; Prism Flowline is an optional one. |
+| **Workflow host** | The port behind which workflow runs are executed, kept durable, suspended, resumed and recovered. The built-in host runs on PostgreSQL alone; Prism Workflow is an optional one. |
 | **Workspace** | The tenancy boundary that owns resources, members, model configuration and usage. |

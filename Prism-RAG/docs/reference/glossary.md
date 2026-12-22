@@ -83,8 +83,8 @@ One-line definitions of the words used across the platform and this wiki, in alp
 | **pgvector** | The PostgreSQL extension for vector search, used by the default search store. |
 | **Pipeline (ingestion pipeline)** | The graph of stages that processes a document: Parser, Chunker, Transformer, Compiler, Indexer. |
 | **Plugin** | A replaceable implementation of one or more ports. See [Extending Prism-RAG](../extending/README.md). |
-| **Prism AI Suite** | The name for Prism-RAG and Prism Flowline used together: knowledge with citations, and governed, durable processes. Not a product of its own. See [The Prism AI Suite](../Prism-AI/README.md). |
-| **Prism Flowline** | A .NET workflow runtime and HTTP host of the same owner, built on Agent Framework workflows, with approval gates, an event history and an event broker. Designed as an optional workflow host of Prism-RAG (ADR-028). See [Flowline as Prism-RAG's workflow host](../Prism-AI/flowline-as-workflow-host.md). |
+| **Prism AI Suite** | The name for Prism-RAG and Prism Workflow used together: knowledge with citations, and governed, durable processes. Not a product of its own. See [The Prism AI Suite](../Prism-AI/README.md). |
+| **Prism Workflow** | A .NET workflow runtime and HTTP host of the same owner, built on Agent Framework workflows, with approval gates, an event history and an event broker. Designed as an optional workflow host of Prism-RAG (ADR-028). See [Prism Workflow as Prism-RAG's workflow host](../Prism-AI/prism-workflow-as-workflow-host.md). |
 | **Port** | A published contract through which the platform reaches an external dependency or a processing step. See [Port reference](../extending/port-reference.md). |
 | **Problem details** | The standard JSON error format (`application/problem+json`, RFC 9457) every API error uses. |
 | **Provider key** | The short name under which a plugin registers an infrastructure port implementation, for example `postgres` or `filesystem`, and by which configuration selects it. |
@@ -114,7 +114,7 @@ One-line definitions of the words used across the platform and this wiki, in alp
 | **Usage sink** | The port that receives metered usage (tokens, calls) for export. |
 | **Work package (WP)** | One unit of the build plan, `WP-<phase>.<n>`, with its tests, code, coverage and checks. See [Specifications and work packages](../contributing/specifications-and-work-packages.md). |
 | **Worker** | `PrismRag.Worker`, the host that runs background roles. |
-| **Workflow host** | The port behind which workflow runs are executed, kept durable, suspended, resumed and recovered. The built-in host runs on PostgreSQL alone; Prism Flowline is an optional one. |
+| **Workflow host** | The port behind which workflow runs are executed, kept durable, suspended, resumed and recovered. The built-in host runs on PostgreSQL alone; Prism Workflow is an optional one. |
 | **Workspace** | The tenancy boundary that owns resources, members, model configuration and usage. |
 
 ## Related

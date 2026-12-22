@@ -1,6 +1,6 @@
 # Agents and workflows
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the canvas, nodes, runs, checkpoints, human-in-the-loop, publishing, webhooks, templates and custom ingestion pipelines are built (Phase 6, WP-6.1 to WP-6.17, in review, release R3); Prism Flowline as the workflow host waits for WP-6.18; Execute SQL, data and list operations, document generator, scheduled triggers and multi-agent presets arrive with WP-8.10 (R4); the memory nodes are built (WP-7.8, in review, R4).
+**Level:** Beginner → Advanced · **Status:** Partly available — the canvas, nodes, runs, checkpoints, human-in-the-loop, publishing, webhooks, templates and custom ingestion pipelines are built (Phase 6, WP-6.1 to WP-6.17, in review, release R3); Prism Workflow as the workflow host waits for WP-6.18; Execute SQL, data and list operations, document generator, scheduled triggers and multi-agent presets arrive with WP-8.10 (R4); the memory nodes are built (WP-7.8, in review, R4).
 
 ## In short
 
@@ -21,7 +21,7 @@ The same canvas builds **custom ingestion pipelines**, which control how documen
 | **Session** | A conversation with a conversational agent: its message history and conversation variables across runs. |
 | **Checkpoint** | A saved snapshot of a run's state at a step boundary, so the run can resume after a pause or a crash. |
 | **Human-in-the-loop** | A run that pauses to ask a person for input or approval and resumes when they answer. |
-| **Workflow host** | The engine that executes runs. The built-in host needs only PostgreSQL; Prism Flowline can be selected instead (WP-6.18). |
+| **Workflow host** | The engine that executes runs. The built-in host needs only PostgreSQL; Prism Workflow can be selected instead (WP-6.18). |
 
 ## Building an agent
 
@@ -257,7 +257,7 @@ API keys need the `agents:run` scope to run agents. The CLI (WP-9.4, awaiting re
 
 ### Choice of workflow host
 
-Runs of agents, ingestion pipelines and compilation all go through one port, the **workflow host** (FR-EXT-009). The built-in host keeps runs, events and checkpoints in PostgreSQL. **Prism Flowline**, another project of the same owner, can be selected by configuration (FR-EXT-010, WP-6.18, R3, after the WP-3.14 probe): its records stay in the platform's database under the same workspace isolation, and a run started in Prism-RAG is visible by its run id through Flowline's own instance interface. Runs behave identically on either host. See [AI runtime](../architecture/ai-runtime.md).
+Runs of agents, ingestion pipelines and compilation all go through one port, the **workflow host** (FR-EXT-009). The built-in host keeps runs, events and checkpoints in PostgreSQL. **Prism Workflow**, another project of the same owner, can be selected by configuration (FR-EXT-010, WP-6.18, R3, after the WP-3.14 probe): its records stay in the platform's database under the same workspace isolation, and a run started in Prism-RAG is visible by its run id through Prism Workflow's own instance interface. Runs behave identically on either host. See [AI runtime](../architecture/ai-runtime.md).
 
 ## Related
 

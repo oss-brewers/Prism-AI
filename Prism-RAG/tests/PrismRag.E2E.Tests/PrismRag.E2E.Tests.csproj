@@ -52,8 +52,8 @@
     <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
-    <!-- The Flowline workflow host (WP-6.18): journey J3 and the platform end to end with it selected. -->
-    <ProjectReference Include="../../src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline/PrismRag.Plugins.WorkflowHost.Flowline.csproj" />
+    <!-- The Prism Workflow host (WP-6.18): journey J3 and the platform end to end with it selected. -->
+    <ProjectReference Include="../../src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
   </ItemGroup>
 
 </Project>

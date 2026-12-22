@@ -217,7 +217,7 @@ The platform's own providers are built into `PrismRag.AI` and the modules rather
 
 ## The workflow host port
 
-**Status:** Designed — not in contract 1.0. The port, its in-memory implementation and `TCK-WORKFLOWHOST` arrive with WP-3.15 (R1); the built-in host with WP-3.6 (R1); the Prism Flowline host with WP-6.18 (R3). Decision: [ADR-028](../../../design/09-architecture-decision-records.md).
+**Status:** Designed — not in contract 1.0. The port, its in-memory implementation and `TCK-WORKFLOWHOST` arrive with WP-3.15 (R1); the built-in host with WP-3.6 (R1); the Prism Workflow host with WP-6.18 (R3). Decision: [ADR-028](../../../design/09-architecture-decision-records.md).
 
 Every run (an agent run, a pipeline run, a compilation run) goes through `IWorkflowRunService` in `PrismRag.AI`. That service owns what a run *means* to the product: the definition version, admission and quotas, the `runs` row, public run events, limits. The **workflow host** owns what keeps a run *alive*: executing supersteps, which replica holds the run, pending requests, the stored event history, and take-over after a crash.
 
@@ -251,7 +251,7 @@ Providers, selected by `PrismRag:Plugins:WorkflowHost:Provider` (required once t
 |---|---|---|
 | `workflowhost.inprocess` — runs in the API and worker hosts with the PostgreSQL tables `runs`, `run_events`, `pending_requests`, `workflow_checkpoints` | `inprocess` | Designed — WP-3.6 (R1) |
 | `workflowhost.memory` — in `testing.memory`, two instances can share state to stand for two replicas | `memory` | Designed — WP-3.15 (R1) |
-| `workflowhost.flowline` — Prism Flowline, the repository owner's durable workflow host on Agent Framework, with six stores on PostgreSQL under row-level security | `flowline` | Designed — WP-6.18 (R3), after the probe WP-3.14, which waits for Flowline to move to .NET 10 and the pinned Agent Framework version |
+| `workflowhost.prismworkflow` — Prism Workflow, the repository owner's durable workflow host on Agent Framework, with six stores on PostgreSQL under row-level security | `prismworkflow` | Designed — WP-6.18 (R3), after the probe WP-3.14, which waits for Prism Workflow to move to .NET 10 and the pinned Agent Framework version |
 
 `TCK-WORKFLOWHOST` will prove, on the kit's own workflows: events in order with gap-free sequences, stored before delivery; late observers replay then follow, on another replica too; a request suspends the run with no process holding it, and a reply resumes it elsewhere, a second reply ignored; cancel while running and while suspended; take-over from the last checkpoint without repeating finished supersteps; never two replicas on one run; idempotent start; detached starts picked up; the observer called for every resting state; no cross-workspace access.
 

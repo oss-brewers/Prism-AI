@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prism Workflow as a workflow host (plugin workflowhost.prismworkflow, provider key prismworkflow; ADR-028, design document 04,
+    section 6.7, WP-6.18). Prism Workflow's runtime runs without its HTTP interface under the platform's IWorkflowHost; its
+    stores are on PostgreSQL in the platform's database, in a schema of their own that the migrator creates from the
+    scripts in PrismWorkflowSchema. The classes under Stores use Npgsql and Prism Workflow's contracts and no type of the platform,
+    so that they can move into a package of Prism Workflow's own later.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="OssBrewers.Prism.Workflows" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <!-- The run's workspace scope, the platform's database settings and the host roles. -->
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+</Project>

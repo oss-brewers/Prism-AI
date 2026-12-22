@@ -277,7 +277,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | OpenTelemetry.Instrumentation.AspNetCore | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
-| OssBrewers.Prism.Flowline | 1.1.1 | MIT |
+| OssBrewers.Prism.Workflows | 1.1.1 | MIT |
 | Parlot | 2.3.1 | BSD-3-Clause |
 | PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
@@ -733,8 +733,8 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | NJsonSchema.Extensions | 0.2.0 | MIT |
 | NSubstitute | 6.2.0 | BSD-3-Clause |
 | NSwag.Core | 13.16.1 | MIT |
-| OssBrewers.Prism.Flowline | 1.1.0 | MIT |
-| OssBrewers.Prism.Flowline.Testing | 1.1.1 | MIT |
+| OssBrewers.Prism.Workflows | 1.1.0 | MIT |
+| OssBrewers.Prism.Workflows.Testing | 1.1.1 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |
 | RandomDataGenerator.Net | 1.0.19.1 | MIT |

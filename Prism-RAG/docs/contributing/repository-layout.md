@@ -116,7 +116,7 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only, never a module or `PrismR
 | Processing | — | `PrismRag.Plugins.Chunking`, `.Enrichment`, `.Compilation`, `.Analysis.Standard`, `.Analysis.Cjk` |
 | Agents | — | `PrismRag.Plugins.Nodes`, `.Tools.*`, `.WebSearch.<Provider>` |
 | Sandbox | — | `PrismRag.Plugins.Sandbox.Container`, `.Remote` |
-| Workflow host | — | `PrismRag.Plugins.WorkflowHost.Flowline` |
+| Workflow host | — | `PrismRag.Plugins.WorkflowHost.PrismWorkflow` |
 | Connectors, Channels | — | `PrismRag.Plugins.Connectors.<Source>`, `PrismRag.Plugins.Channels.<Platform>` |
 
 Until the real providers exist, the hosts also compile in the in-memory providers of `tests/PrismRag.Testing` (the "walking skeleton" group of `build/Plugins.props`), which only the development settings enable.
