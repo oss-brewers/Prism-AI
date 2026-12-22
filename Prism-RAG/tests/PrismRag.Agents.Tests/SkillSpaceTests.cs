@@ -92,6 +92,47 @@ public sealed class SkillIndexerTests(AgentsHost fixture) : IClassFixture<Agents
     }
 
     [Fact]
+    public async Task What_the_index_cannot_take__is_reported_with_why__and_a_skill_at_the_root_keeps_its_license_and_compatibility()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var folder = await SkillSeeds.FolderAsync(owner,
+        [
+            ("SKILL.md", "---\nname: root-skill\ndescription: Lives at the root of the folder.\nlicense: MIT\ncompatibility: python3\n---\nDo it.\n"),
+            ("notes.md", "Read me."),
+            ("picture.png", "not really a picture"),
+            ("huge.txt", new string('h', (1024 * 1024) + 1)),
+            ("large/SKILL.md", SkillSeeds.Skill("large-skill", "Too long to read.", new string('l', 256 * 1024))),
+            ("nameless/SKILL.md", SkillSeeds.Skill("Not A Name", "Its name breaks the rules.")),
+            ("silent/SKILL.md", "---\nname: silent-skill\n---\nNo description.\n"),
+            ("twin/SKILL.md", SkillSeeds.Skill("root-skill", "The root's name again.")),
+            ("plain/SKILL.md", "---\nname: plain-skill\ndescription: Gives its license and compatibility empty.\nlicense:\ncompatibility:\n---\nFollow these steps.\n"),
+        ]);
+
+        var space = await SkillSeeds.SpaceAsync(owner, folder);
+        var id = space.GetProperty("id").GetString();
+        var (_, root, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/skill-spaces/{id}/skills/root-skill");
+        var (_, plain, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/skill-spaces/{id}/skills/plain-skill");
+
+        var issues = space.GetProperty("issues").EnumerateArray().ToDictionary(issue => issue.GetProperty("path").GetString()!, issue => issue.GetProperty("message").GetString()!);
+        issues.Keys.Should().BeEquivalentTo("picture.png", "huge.txt", "large/SKILL.md", "nameless/SKILL.md", "silent/SKILL.md", "twin/SKILL.md");
+        issues["picture.png"].Should().Be("The file is neither a text resource nor a Python or JavaScript script, so an agent cannot use it.");
+        issues["huge.txt"].Should().Be("A file of a skill has at most 1 MiB.");
+        issues["large/SKILL.md"].Should().Be("A SKILL.md has at most 256 KiB.");
+        issues["nameless/SKILL.md"].Should().StartWith("The front matter's name is not valid: ");
+        issues["silent/SKILL.md"].Should().StartWith("The front matter's description is not valid: ");
+        issues["twin/SKILL.md"].Should().Be("Another skill of the space is named 'root-skill'.");
+        space.GetProperty("skillCount").GetInt32().Should().Be(2);
+        root.GetProperty("folder").GetString().Should().BeEmpty();
+        root.GetProperty("resources").EnumerateArray().Select(item => item.GetString()).Should().Equal("notes.md");
+        root.GetProperty("license").GetString().Should().Be("MIT");
+        root.GetProperty("compatibility").GetString().Should().Be("python3");
+        root.GetProperty("instructions").GetString().Should().Be("Do it.");
+        plain.GetProperty("resources").GetArrayLength().Should().Be(0);
+        plain.GetProperty("license").ValueKind.Should().Be(JsonValueKind.Null);
+        plain.GetProperty("compatibility").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task Indexing_again__follows_the_folder__and_a_space_is_renamed_described_and_deleted()
     {
         using var owner = await fixture.OwnerAsync();
@@ -142,6 +183,37 @@ public sealed class SkillIndexerTests(AgentsHost fixture) : IClassFixture<Agents
         byViewer.Should().Be(HttpStatusCode.Forbidden);
         unknownSkill.Should().Be(HttpStatusCode.NotFound);
         readable.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_space_s_name_and_description__may_be_as_long_as_their_limits__and_it_may_keep_its_name__but_not_take_another_s()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var folder = await SkillSeeds.FolderAsync(owner, [("a/SKILL.md", SkillSeeds.Skill("alpha", "Does alpha."))]);
+        var marker = IdFactory.System.NewGuid().ToString("N");
+        var longest = marker + new string('n', 100 - marker.Length);
+        var other = (await SkillSeeds.SpaceAsync(owner, folder)).GetProperty("name").GetString();
+
+        var (created, space, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, "api/v1/skill-spaces", new { name = longest, folderId = folder, description = new string('d', 1000) });
+        var (tooLong, tooLongBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, "api/v1/skill-spaces", new { name = longest + "n", folderId = folder, description = new string('d', 1001) });
+        var id = space.GetProperty("id").GetString();
+        var (kept, _, _) = await AgentsHost.SendAsync(owner, HttpMethod.Patch, $"api/v1/skill-spaces/{id}", new { name = longest, description = "Described again." });
+        var (taken, takenBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Patch, $"api/v1/skill-spaces/{id}", new { name = other });
+        var (blank, blankBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Patch, $"api/v1/skill-spaces/{id}", new { name = " ", description = new string('d', 1001) });
+        var (missing, _, _) = await AgentsHost.SendAsync(owner, HttpMethod.Patch, $"api/v1/skill-spaces/{IdFactory.System.NewGuid()}", new { name = "Anything" });
+        var (_, after, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, "api/v1/skill-spaces");
+
+        created.Should().Be(HttpStatusCode.Created);
+        tooLong.Should().Be(HttpStatusCode.BadRequest);
+        tooLongBody.GetProperty("errors").GetProperty("name")[0].GetString().Should().Be("A name has 1 to 100 characters.");
+        tooLongBody.GetProperty("errors").GetProperty("description")[0].GetString().Should().Be("A description has at most 1000 characters.");
+        kept.Should().Be(HttpStatusCode.OK);
+        taken.Should().Be(HttpStatusCode.Conflict);
+        takenBody.GetProperty("code").GetString().Should().Be("skill_space.name_taken");
+        blank.Should().Be(HttpStatusCode.BadRequest);
+        blankBody.GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("name", "description");
+        missing.Should().Be(HttpStatusCode.NotFound);
+        after.EnumerateArray().Single(item => item.GetProperty("id").GetString() == id).GetProperty("description").GetString().Should().Be("Described again.");
     }
 
     [Fact]
@@ -206,6 +278,29 @@ public sealed class SkillSearchTests(AgentsHost fixture) : IClassFixture<AgentsH
 
         empty.Should().Be(HttpStatusCode.BadRequest);
         body.GetProperty("code").GetString().Should().Be("skill_space.invalid");
+        body.GetProperty("errors").GetProperty("q")[0].GetString().Should().Be("Give the words to search for.");
         tooMany.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task A_search__asks_for_1_to_50_hits__ties_go_by_name__and_a_skill_without_the_words_is_no_hit()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var marker = IdFactory.System.NewGuid().ToString("N")[..8];
+        var folder = await SkillSeeds.FolderAsync(owner,
+        [
+            ("b/SKILL.md", SkillSeeds.Skill($"bravo-{marker}", "Second by name.")),
+            ("a/SKILL.md", SkillSeeds.Skill($"alpha-{marker}", "First by name.")),
+            ("c/SKILL.md", SkillSeeds.Skill("unrelated", "Holds none of the words.")),
+        ]);
+        var space = (await SkillSeeds.SpaceAsync(owner, folder)).GetProperty("id").GetString();
+
+        var (most, hits, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/skills/search?q={marker}&spaceId={space}&top=50");
+        var (none, noneBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/skills/search?q={marker}&top=0");
+
+        most.Should().Be(HttpStatusCode.OK);
+        hits.EnumerateArray().Select(hit => hit.GetProperty("name").GetString()).Should().Equal($"alpha-{marker}", $"bravo-{marker}");
+        none.Should().Be(HttpStatusCode.BadRequest);
+        noneBody.GetProperty("errors").GetProperty("top")[0].GetString().Should().Be("Ask for 1 to 50 hits.");
     }
 }
