@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Prism.Workflows.Cache.Redis</RootNamespace>
     <AssemblyName>Prism.Workflows.Cache.Redis</AssemblyName>
@@ -6,7 +6,7 @@
 
   <PropertyGroup Label="Package">
     <IsPackable>true</IsPackable>
-    <PackageId>OssBrewers.Prism.Workflows.Cache.Redis</PackageId>
+    <PackageId>PrismAI.Workflow.Cache.Redis</PackageId>
     <Version>1.0.0</Version>
     <Title>Prism Workflow - Redis cache adapter</Title>
     <Authors>OSS Brewers</Authors>

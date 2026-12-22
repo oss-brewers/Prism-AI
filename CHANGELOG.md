@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the `OssBrewers.Prism.Workflows` packages are recorded here: the framework, its store
+All notable changes to the `PrismAI.Workflow` packages are recorded here: the framework, its store
 contracts (`.Testing`) and the infrastructure adapters (`.Stores.SqlServer`, `.Cache.Redis`,
 `.Messaging.RabbitMQ`), which share one version. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the packages use
@@ -24,7 +24,7 @@ configuration keys and the workflow document format are those of Prism Flowline 
 
 ### Changed from Prism Flowline 1.1.1 (breaking)
 
-- **Package IDs.** `OssBrewers.Prism.Flowline` is now `OssBrewers.Prism.Workflows`, and each adapter follows:
+- **Package IDs.** `OssBrewers.Prism.Flowline` is now `PrismAI.Workflow`, and each adapter follows:
   `.Testing`, `.Stores.SqlServer`, `.Cache.Redis` and `.Messaging.RabbitMQ`. The `OssBrewers.Prism.Flowline.*`
   packages are deprecated at 1.1.1 and get no further releases.
 - **Namespaces and assemblies.** `Prism.Flowline.*` is now `Prism.Workflows.*`. The plural keeps the namespace
@@ -40,7 +40,7 @@ configuration keys and the workflow document format are those of Prism Flowline 
 
 ### Moving from Prism Flowline
 
-1. Replace each `OssBrewers.Prism.Flowline*` package reference with the matching `OssBrewers.Prism.Workflows*`
+1. Replace each `OssBrewers.Prism.Flowline*` package reference with the matching `PrismAI.Workflow*`
    one at 1.0.0.
 2. Replace `Prism.Flowline` with `Prism.Workflows` in `using` directives and fully qualified names.
 3. Rename the telemetry source in `AddSource` and `AddMeter`, and in dashboards, from `Prism.Flowline` to

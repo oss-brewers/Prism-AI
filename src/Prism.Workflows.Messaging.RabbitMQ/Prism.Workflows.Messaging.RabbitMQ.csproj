@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Prism.Workflows.Messaging.RabbitMQ</RootNamespace>
     <AssemblyName>Prism.Workflows.Messaging.RabbitMQ</AssemblyName>
@@ -6,7 +6,7 @@
 
   <PropertyGroup Label="Package">
     <IsPackable>true</IsPackable>
-    <PackageId>OssBrewers.Prism.Workflows.Messaging.RabbitMQ</PackageId>
+    <PackageId>PrismAI.Workflow.Messaging.RabbitMQ</PackageId>
     <Version>1.0.0</Version>
     <Title>Prism Workflow - RabbitMQ messaging adapter</Title>
     <Authors>OSS Brewers</Authors>

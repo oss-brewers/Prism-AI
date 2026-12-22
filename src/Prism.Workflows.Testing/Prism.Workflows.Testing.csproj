@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Prism.Workflows.Testing</RootNamespace>
     <AssemblyName>Prism.Workflows.Testing</AssemblyName>
@@ -6,7 +6,7 @@
 
   <PropertyGroup Label="Package">
     <IsPackable>true</IsPackable>
-    <PackageId>OssBrewers.Prism.Workflows.Testing</PackageId>
+    <PackageId>PrismAI.Workflow.Testing</PackageId>
     <Version>1.0.0</Version>
     <Title>Prism Workflow - store contract for provider authors</Title>
     <Authors>OSS Brewers</Authors>
