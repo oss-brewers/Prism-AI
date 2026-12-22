@@ -21,6 +21,9 @@
 bin/
 obj/
 /Prism-RAG/artifacts/
+# The package cache the workflows keep in the workspace (NUGET_PACKAGES). A mutation run of the changes since a commit
+# reads every file of the workspace git does not ignore, and this one filled its memory (D-R1-105).
+/.nuget/
 *.binlog
 
 # --- Test, coverage and analysis output --------------------------------------

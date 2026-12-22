@@ -85,6 +85,14 @@ Describe 'nightly.yml' {
         $workflow | Should -Match '(?s)\n  mutation:.*needs: mutation-baseline\b.*COVERAGE_BASE: \$\{\{ needs\.mutation-baseline\.outputs\.commit \}\}.*fetch-depth: 0.*name: mutation-baseline\s+run-id:.*build\.ps1 mutation -Project \$\{\{ matrix\.project \}\} -Changed'
     }
 
+    It 'keeps the package cache out of the changes a mutation run reads' {
+        # D-R1-105: Stryker's diff since a commit holds the files of the workspace that git does not ignore, and the package
+        # cache the workflows keep there filled the memory of the mutation run of every changed project.
+        $workflow | Should -Match 'NUGET_PACKAGES: \$\{\{ github\.workspace \}\}/\.nuget/packages'
+        git -C (Join-Path $solutionRoot '..') check-ignore -q -- .nuget/packages/any/1.0.0/any.nupkg
+        $LASTEXITCODE | Should -Be 0
+    }
+
     It 'judges the mutation of whole projects, after every job, on the baseline and the changes' {
         $workflow | Should -Match '(?s)\n  mutation-gate:.*needs: \[mutation-baseline, mutation\].*path: Prism-RAG/artifacts/mutation-baseline.*build\.ps1 mutation -Check'
     }
