@@ -298,6 +298,36 @@ public sealed class FeedbackExportTests : IClassFixture<CompletionsHost>, IDispo
         notTheirs.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task The_range__holds_an_answer_given_at_its_start_but_not_one_at_its_end__and_the_answers_come_in_the_order_they_were_given()
+    {
+        using var owner = await _fixture.OwnerAsync();
+        var assistant = await CompletionsHost.AssistantAsync(owner, new { name = "Ranged" });
+        _fixture.Answer("First answer.");
+        var (_, first, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "One?", stream = false });
+        var conversation = first.GetProperty("conversation").GetProperty("id").GetString();
+        _fixture.Answer("Second answer.");
+        var (_, second, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "Two?", stream = false, conversation });
+        var answers = new[] { first, second }.Select(body => body.GetProperty("answer").GetProperty("id").GetString()!).ToList();
+        foreach (var answer in answers.AsEnumerable().Reverse())
+        {
+            (await ConversationsHost.SendAsync(owner, HttpMethod.Put, $"api/v1/assistants/{assistant}/conversations/{conversation}/messages/{answer}/feedback", new { rating = 1 })).Status.Should().Be(HttpStatusCode.OK);
+        }
+
+        var all = Rows(await ExportAsync(owner, assistant, string.Empty));
+        var firstAnsweredAt = Uri.EscapeDataString(all[0][2]);
+        var fromFirst = Rows(await ExportAsync(owner, assistant, $"?from={firstAnsweredAt}"));
+        var toFirst = Rows(await ExportAsync(owner, assistant, $"?to={firstAnsweredAt}"));
+
+        all.Select(row => row[1]).Should().Equal(answers, "the answers come in the order they were given, not rated");
+        all.Select(row => row[5]).Should().Equal("One?", "Two?");
+        fromFirst.Select(row => row[1]).Should().Equal(answers, "an answer given at the start of the range is in it");
+        toFirst.Should().BeEmpty("an answer given at the end of the range is not in it");
+    }
+
+    private static List<string[]> Rows(string csv) =>
+        [.. csv.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n').Split('\n').Skip(1).Select(line => line.Split(','))];
+
     private static async Task<string> ExportAsync(PrismRagClient client, string assistant, string query)
     {
         using var response = await client.Http.GetAsync(new Uri($"api/v1/assistants/{assistant}/feedback:export{query}", UriKind.Relative), Publishing.Cancellation);
@@ -356,6 +386,8 @@ public sealed class AttachmentTextAndExportCellTests
     [InlineData("@cmd", "'@cmd")]
     [InlineData("\tx", "'\tx")]
     [InlineData("\rx", "\"'\rx\"")]
+    [InlineData("\"quoted\"", "\"\"\"quoted\"\"\"")]
+    [InlineData(",lead", "\",lead\"")]
     public void An_export_cell__is_quoted_when_it_must_be__and_never_read_as_a_formula(string? value, string cell) =>
         FeedbackExport.Cell(value).Should().Be(cell);
 }

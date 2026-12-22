@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
+using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
@@ -301,5 +302,36 @@ public sealed class ModelChoiceTests : IClassFixture<ChatFeaturesHost>, IDisposa
         events.Select(item => item.Name).Should().Contain(CompletionEvents.Completed);
         malformed.Should().Be(HttpStatusCode.BadRequest);
         embedding.Should().Be(HttpStatusCode.UnprocessableEntity, embeddingBody);
+    }
+}
+
+/// <summary>The parts of the chat's extras that need no model: a web result as a passage, and the follow-up questions in an answer (FR-CHAT-016, FR-CHAT-017).</summary>
+[Trait("Category", "Unit")]
+public sealed class ChatExtrasTests
+{
+    [Fact]
+    public void A_web_result__is_a_passage_of_its_page_text__or_its_extract_without_one__scored_by_its_provider_or_zero()
+    {
+        var url = new Uri("https://example.org/leave");
+
+        var withPage = WebKnowledge.Chunk(new WebResult("Leave", url, "Extract.") { Content = "The whole page.", Score = 0.7 });
+        var withoutPage = WebKnowledge.Chunk(new WebResult("Leave", url, "Extract.") { Content = " " });
+
+        (withPage.Text, withPage.Relevance, withPage.Kind).Should().Be(("Leave\nThe whole page.", 0.7, "web"));
+        (withoutPage.Text, withoutPage.Relevance).Should().Be(("Leave\nExtract.", 0d));
+    }
+
+    [Fact]
+    public void The_follow_up_questions__are_three_at_most__distinct__1_to_500_characters__and_none_without_a_JSON_object()
+    {
+        var longest = new string('q', 500);
+        var answer = $$"""{"questions": ["", "{{new string('x', 501)}}", "{{longest}}", "A?", "a?", 7, "B?", "C?"]}""";
+
+        RelatedQuestions.Parse(answer).Should().Equal(longest, "A?", "B?");
+        RelatedQuestions.Parse("{\"questions\": [\"Only?\"]} trailing").Should().Equal("Only?");
+        RelatedQuestions.Parse("} {").Should().BeEmpty();
+        RelatedQuestions.Parse("no object }").Should().BeEmpty();
+        RelatedQuestions.Parse("{\"other\": []}").Should().BeEmpty();
+        RelatedQuestions.Parse(null).Should().BeEmpty();
     }
 }

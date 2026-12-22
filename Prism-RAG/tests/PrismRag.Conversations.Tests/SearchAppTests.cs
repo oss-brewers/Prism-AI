@@ -56,6 +56,42 @@ public sealed class SearchAppTests
         Fields(Create(Valid() with { Datasets = [.. Enumerable.Range(0, 33).Select(_ => DatasetId.New())] }).Error).Should().Equal("datasets");
     }
 
+    [Fact]
+    public void Settings_at_their_limits__are_accepted__and_each_setting_past_them_is_refused_with_why()
+    {
+        var most = Create(Valid() with
+        {
+            Name = new string('n', SearchApp.MaximumNameLength),
+            Description = new string('d', SearchApp.MaximumDescriptionLength),
+            Datasets = [.. Enumerable.Range(0, SearchApp.MaximumDatasets).Select(_ => DatasetId.New())],
+            Temperature = 2,
+        });
+        var coldest = Create(Valid() with { Temperature = 0 });
+        var failed = Create(new SearchAppRequest(new string('n', SearchApp.MaximumNameLength + 1))
+        {
+            Description = new string('d', SearchApp.MaximumDescriptionLength + 1),
+            Datasets = [DatasetId.New(), default(DatasetId)],
+            Retrieval = RetrievalSettings.Default with { SimilarityThreshold = -0.5 },
+            Temperature = -0.1,
+            ChatModel = "gpt",
+            SharingScope = "public",
+        });
+        var unnamed = Create(Valid() with { Name = null! });
+
+        most.IsSuccess.Should().BeTrue();
+        most.Value.Datasets.Should().HaveCount(SearchApp.MaximumDatasets);
+        coldest.Value.Temperature.Should().Be(0);
+        var errors = ((ValidationError)failed.Error).Errors;
+        errors["name"].Should().Equal("Give the search app a name of at most 128 characters.");
+        errors["description"].Should().Equal("A description has at most 2000 characters.");
+        errors["datasets"].Should().Equal("Name 1 to 32 datasets to search, none of them empty.");
+        errors["retrieval.similarityThreshold"].Should().Equal("from 0 to 1.");
+        errors["temperature"].Should().Equal("The temperature is from 0 to 2.");
+        errors["chatModel"].Should().Equal("Write the model as model@instance@provider, such as gpt-4o-mini@main@openai.");
+        errors["sharingScope"].Should().Equal("The sharing scope is private or workspace.");
+        Fields(unnamed.Error).Should().Equal("name");
+    }
+
     [Theory]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
