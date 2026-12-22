@@ -103,6 +103,17 @@ public sealed class MemoryTests
         new MemoryOptions().Problem().Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(MemoryAggregate.MinimumSizeLimitBytes, 1, 0.0, true)]
+    [InlineData(MemoryAggregate.MinimumSizeLimitBytes - 1, 1, 0.0, false)]
+    [InlineData(Largest, 500, 1.0, true)]
+    [InlineData(Largest, 501, 1.0, false)]
+    [InlineData(Largest, 0, 1.0, false)]
+    [InlineData(Largest, 40, -0.01, false)]
+    [InlineData(Largest, 40, 1.01, false)]
+    public void The_settings__allow_their_bounds_and_nothing_past_them(long largest, int batch, double similarity, bool valid) =>
+        (new MemoryOptions { MaximumSizeLimitBytes = largest, ExtractionBatch = batch, DuplicateSimilarity = similarity }.Problem() is null).Should().Be(valid);
+
     [Fact]
     public void The_extraction_settings__keep_a_temperature_from_0_to_1_and_the_prompts_of_kept_types()
     {

@@ -157,6 +157,35 @@ public sealed class MemoryExtractionTests
     }
 
     [Fact]
+    public async Task A_memory_over_its_limit__forgets_its_items_with_its_messages_in_the_order_they_came__and_leaves_other_memories_alone()
+    {
+        await using var harness = await MemoryHarness.CreateAsync();
+        var log = await harness.MemoryAsync(new MemoryRequest("Log") { Types = [MemoryTypes.Raw, MemoryTypes.Semantic], SizeLimitBytes = 64 * 1024 });
+        var other = await harness.MemoryAsync(new MemoryRequest("Other") { Types = [MemoryTypes.Raw, MemoryTypes.Semantic] });
+        harness.Chat.Items[MemoryTypes.Semantic] = [ExtractingChatClient.Item("Dana prefers green tea.", [1]), ExtractingChatClient.Item("Robin keeps bees.", [1])];
+        var first = (await harness.WriteAsync(log.Id, User("I prefer green tea and Robin keeps bees."))).Messages.Single();
+        await harness.WriteAsync(other.Id, User("I prefer green tea and Robin keeps bees.", at: _yesterday.AddDays(-1)));
+        await harness.ExtractAsync(log.Id);
+        await harness.ExtractAsync(other.Id);
+        harness.Chat.Items.Clear();
+        var later = harness.Clock.GetUtcNow().AddHours(1);
+        var written = new List<Guid>();
+        for (var at = 0; at < 4; at++)
+        {
+            written.AddRange((await harness.WriteAsync(log.Id, User($"note{at} " + new string((char)('a' + at), 20 * 1024), at: later.AddMinutes(at)))).Messages);
+        }
+
+        await harness.ExtractAsync(log.Id);
+
+        (await harness.CountAsync($"SELECT count(*) FROM memory_items WHERE memory_id = '{log.Id}'")).Should().Be(0, "the items came before the notes");
+        (await harness.CountAsync($"SELECT count(*) FROM memory_messages WHERE memory_id = '{log.Id}'")).Should().Be(3, "the first message, its items and the oldest note make up the excess");
+        (await harness.CountAsync($"SELECT count(*) FROM memory_messages WHERE id IN ('{first}', '{written[0]}')")).Should().Be(0);
+        (await harness.CountAsync($"SELECT size_bytes FROM memories WHERE id = '{log.Id}'")).Should().Be(await harness.CountAsync($"SELECT sum(size_bytes) FROM memory_messages WHERE memory_id = '{log.Id}'"));
+        (await harness.CountAsync($"SELECT count(*) FROM memory_messages WHERE memory_id = '{other.Id}'")).Should().Be(1, "another memory's older message is not this one's to forget");
+        (await harness.CountAsync($"SELECT count(*) FROM memory_items WHERE memory_id = '{other.Id}'")).Should().Be(2);
+    }
+
+    [Fact]
     public async Task A_memory_deleted_while_its_job_runs__ends_the_job__a_memory_changed_meanwhile_is_tried_again()
     {
         await using var harness = await MemoryHarness.CreateAsync();
