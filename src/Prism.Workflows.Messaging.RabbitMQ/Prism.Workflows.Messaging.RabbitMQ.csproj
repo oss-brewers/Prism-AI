@@ -18,7 +18,7 @@
       workflows in separate services can publish and subscribe to each other.
     </Description>
     <PackageTags>workflow;agent-framework;durable;rabbitmq;amqp;messaging;events;dotnet</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

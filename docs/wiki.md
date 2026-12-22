@@ -2232,7 +2232,7 @@ dotnet add package OssBrewers.Prism.Workflows
 dotnet add package OssBrewers.Prism.Workflows.Testing   # in a storage provider's test project
 ```
 
-Packaging is declared in each project file. The root `Directory.Build.props` sets `IsPackable=false`, so a solution-level `dotnet pack` emits only the two packages that opt back in. Each package embeds its own README and the MIT licence, ships XML documentation, and produces a `.snupkg` symbol package alongside.
+Packaging is declared in each project file. The root `Directory.Build.props` sets `IsPackable=false`, so a solution-level `dotnet pack` emits only the two packages that opt back in. Each package embeds its own README and the Apache-2.0 licence, ships XML documentation, and produces a `.snupkg` symbol package alongside.
 
 `.github/workflows/ci.yml` packs both packages on every push and pull request as a `<gitversion>-ci.<run>` workflow artifact. That proves every build still packs and gives integration work something to restore locally. It never publishes: nuget.org versions are permanent, and a package per commit would bury the real releases.
 

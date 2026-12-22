@@ -5,7 +5,7 @@
 [![NuGet](https://img.shields.io/nuget/vpre/OssBrewers.Prism.Workflows?logo=nuget&label=nuget)](https://www.nuget.org/packages/OssBrewers.Prism.Workflows)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Agent Framework 1.28.0](https://img.shields.io/badge/Agent%20Framework-1.28.0-0078D4)](https://www.nuget.org/packages/Microsoft.Agents.AI.Workflows/1.28.0)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Prism Workflow is a .NET workflow runtime and HTTP host for durable, observable workflow instances. It provides workflow version resolution, bounded concurrency, retries, checkpoints, approvals, event history, server-sent events, a topic event broker for event-driven pipelines, cancellation, reruns, and redacted audit/logging surfaces.
 

@@ -20,7 +20,7 @@
       framework it already uses. Depends on Prism.Workflows and nothing else.
     </Description>
     <PackageTags>workflow;agent-framework;testing;contract;conformance;storage;provider</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

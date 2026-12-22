@@ -9,8 +9,16 @@ Prism Flowline, under the package IDs `OssBrewers.Prism.Flowline.*`, and their e
 
 ## 2.0.0 - Unreleased
 
-Prism Flowline is now **Prism Workflow**, a name that says what it offers. The rename is the only change:
-behaviour, the HTTP API, the configuration keys and the workflow document format are those of 1.1.1.
+Prism Flowline is now **Prism Workflow**, a name that says what it offers, and the packages move from MIT to
+Apache-2.0. The rename and the licence are the only changes: behaviour, the HTTP API, the configuration keys and
+the workflow document format are those of 1.1.1.
+
+### Changed
+
+- **Licence.** Prism Workflow is now licensed under Apache-2.0, the licence the other Prism suite products use.
+  Releases up to 1.1.x, published as Prism Flowline, stay under MIT; 2.0.0 and every later release are
+  Apache-2.0. The `PackageLicenseExpression` of every package and the `LICENSE` file shipped in each package
+  change with it.
 
 ### Changed (breaking)
 

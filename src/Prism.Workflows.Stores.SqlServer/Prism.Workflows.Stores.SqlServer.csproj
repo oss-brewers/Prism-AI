@@ -19,7 +19,7 @@
       suite as the in-memory ones (OssBrewers.Prism.Workflows.Testing).
     </Description>
     <PackageTags>workflow;agent-framework;durable;storage;sqlserver;efcore;checkpoints;dotnet</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

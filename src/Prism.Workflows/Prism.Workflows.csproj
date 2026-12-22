@@ -23,7 +23,7 @@
       and interprets it onto the same runtime a compiled definition uses.
     </Description>
     <PackageTags>workflow;orchestration;durable;agent-framework;ai;approvals;saga;dsl;json-schema;declarative;dotnet;aspnetcore</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

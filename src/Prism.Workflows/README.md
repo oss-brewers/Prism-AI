@@ -166,4 +166,4 @@ a new implementation can be checked against the same rules the in-memory stores 
 - [Repository](https://github.com/oss-brewers/Prism-Workflow)
 - [Wiki](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md)
 
-MIT licensed.
+Licensed under Apache-2.0.

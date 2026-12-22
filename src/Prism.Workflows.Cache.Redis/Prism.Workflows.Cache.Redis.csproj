@@ -18,7 +18,7 @@
       framework's in-memory cache adapter, so an event stream can be read from any replica.
     </Description>
     <PackageTags>workflow;agent-framework;durable;redis;cache;streams;sse;backplane;dotnet</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
