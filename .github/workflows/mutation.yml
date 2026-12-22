@@ -58,22 +58,30 @@ jobs:
           - { project: PrismRag.Models, part: 2-of-4 }
           - { project: PrismRag.Models, part: 3-of-4 }
           - { project: PrismRag.Models, part: 4-of-4 }
-          - { project: PrismRag.Knowledge, part: 1-of-16 }
-          - { project: PrismRag.Knowledge, part: 2-of-16 }
-          - { project: PrismRag.Knowledge, part: 3-of-16 }
-          - { project: PrismRag.Knowledge, part: 4-of-16 }
-          - { project: PrismRag.Knowledge, part: 5-of-16 }
-          - { project: PrismRag.Knowledge, part: 6-of-16 }
-          - { project: PrismRag.Knowledge, part: 7-of-16 }
-          - { project: PrismRag.Knowledge, part: 8-of-16 }
-          - { project: PrismRag.Knowledge, part: 9-of-16 }
-          - { project: PrismRag.Knowledge, part: 10-of-16 }
-          - { project: PrismRag.Knowledge, part: 11-of-16 }
-          - { project: PrismRag.Knowledge, part: 12-of-16 }
-          - { project: PrismRag.Knowledge, part: 13-of-16 }
-          - { project: PrismRag.Knowledge, part: 14-of-16 }
-          - { project: PrismRag.Knowledge, part: 15-of-16 }
-          - { project: PrismRag.Knowledge, part: 16-of-16 }
+          - { project: PrismRag.Knowledge, part: 1-of-24 }
+          - { project: PrismRag.Knowledge, part: 2-of-24 }
+          - { project: PrismRag.Knowledge, part: 3-of-24 }
+          - { project: PrismRag.Knowledge, part: 4-of-24 }
+          - { project: PrismRag.Knowledge, part: 5-of-24 }
+          - { project: PrismRag.Knowledge, part: 6-of-24 }
+          - { project: PrismRag.Knowledge, part: 7-of-24 }
+          - { project: PrismRag.Knowledge, part: 8-of-24 }
+          - { project: PrismRag.Knowledge, part: 9-of-24 }
+          - { project: PrismRag.Knowledge, part: 10-of-24 }
+          - { project: PrismRag.Knowledge, part: 11-of-24 }
+          - { project: PrismRag.Knowledge, part: 12-of-24 }
+          - { project: PrismRag.Knowledge, part: 13-of-24 }
+          - { project: PrismRag.Knowledge, part: 14-of-24 }
+          - { project: PrismRag.Knowledge, part: 15-of-24 }
+          - { project: PrismRag.Knowledge, part: 16-of-24 }
+          - { project: PrismRag.Knowledge, part: 17-of-24 }
+          - { project: PrismRag.Knowledge, part: 18-of-24 }
+          - { project: PrismRag.Knowledge, part: 19-of-24 }
+          - { project: PrismRag.Knowledge, part: 20-of-24 }
+          - { project: PrismRag.Knowledge, part: 21-of-24 }
+          - { project: PrismRag.Knowledge, part: 22-of-24 }
+          - { project: PrismRag.Knowledge, part: 23-of-24 }
+          - { project: PrismRag.Knowledge, part: 24-of-24 }
           - { project: PrismRag.Ingestion, part: 1-of-6 }
           - { project: PrismRag.Ingestion, part: 2-of-6 }
           - { project: PrismRag.Ingestion, part: 3-of-6 }
