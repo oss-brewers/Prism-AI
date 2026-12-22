@@ -92,9 +92,12 @@ jobs:
           - { project: PrismRag.Compilation, part: 2-of-2 }
           - { project: PrismRag.Retrieval, part: 1-of-2 }
           - { project: PrismRag.Retrieval, part: 2-of-2 }
-          - { project: PrismRag.Conversations, part: 1-of-3 }
-          - { project: PrismRag.Conversations, part: 2-of-3 }
-          - { project: PrismRag.Conversations, part: 3-of-3 }
+          - { project: PrismRag.Conversations, part: 1-of-6 }
+          - { project: PrismRag.Conversations, part: 2-of-6 }
+          - { project: PrismRag.Conversations, part: 3-of-6 }
+          - { project: PrismRag.Conversations, part: 4-of-6 }
+          - { project: PrismRag.Conversations, part: 5-of-6 }
+          - { project: PrismRag.Conversations, part: 6-of-6 }
           - { project: PrismRag.Agents, part: 1-of-10 }
           - { project: PrismRag.Agents, part: 2-of-10 }
           - { project: PrismRag.Agents, part: 3-of-10 }
@@ -106,12 +109,16 @@ jobs:
           - { project: PrismRag.Agents, part: 9-of-10 }
           - { project: PrismRag.Agents, part: 10-of-10 }
           - { project: PrismRag.Memory, part: 1-of-1 }
-          - { project: PrismRag.Connectors, part: 1-of-6 }
-          - { project: PrismRag.Connectors, part: 2-of-6 }
-          - { project: PrismRag.Connectors, part: 3-of-6 }
-          - { project: PrismRag.Connectors, part: 4-of-6 }
-          - { project: PrismRag.Connectors, part: 5-of-6 }
-          - { project: PrismRag.Connectors, part: 6-of-6 }
+          - { project: PrismRag.Connectors, part: 1-of-10 }
+          - { project: PrismRag.Connectors, part: 2-of-10 }
+          - { project: PrismRag.Connectors, part: 3-of-10 }
+          - { project: PrismRag.Connectors, part: 4-of-10 }
+          - { project: PrismRag.Connectors, part: 5-of-10 }
+          - { project: PrismRag.Connectors, part: 6-of-10 }
+          - { project: PrismRag.Connectors, part: 7-of-10 }
+          - { project: PrismRag.Connectors, part: 8-of-10 }
+          - { project: PrismRag.Connectors, part: 9-of-10 }
+          - { project: PrismRag.Connectors, part: 10-of-10 }
           - { project: PrismRag.Channels, part: 1-of-1 }
           - { project: PrismRag.Platform, part: 1-of-3 }
           - { project: PrismRag.Platform, part: 2-of-3 }
