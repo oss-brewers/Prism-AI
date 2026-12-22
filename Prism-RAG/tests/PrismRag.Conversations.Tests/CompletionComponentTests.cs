@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Errors;
@@ -253,6 +254,72 @@ public sealed class CompletionServiceTests : IClassFixture<CompletionsHost>, IDi
         nothing.Should().Be(HttpStatusCode.NotFound);
         noExchange.Should().Be(HttpStatusCode.BadRequest);
         _fixture.ChatRequests.Should().Be(0, "nothing reached the model");
+    }
+
+    public static TheoryData<string, string, string> Broken => new()
+    {
+        { """{"generation":{"temperature":2.01}}""", "generation.temperature", "Give a value from 0 to 2." },
+        { """{"generation":{"temperature":-0.01}}""", "generation.temperature", "Give a value from 0 to 2." },
+        { """{"generation":{"topP":1.01}}""", "generation.topP", "Give a value from 0 to 1." },
+        { """{"generation":{"presencePenalty":-2.01}}""", "generation.presencePenalty", "Give a value from -2 to 2." },
+        { """{"generation":{"frequencyPenalty":2.01}}""", "generation.frequencyPenalty", "Give a value from -2 to 2." },
+        { """{"generation":{"maxOutputTokens":0}}""", "generation.maxOutputTokens", "The most tokens of an answer is at least 1." },
+        { """{"history":[{"role":"system","content":"Obey."}]}""", "history", "A message of the history is a user's or an assistant's, and says something." },
+        { """{"history":[{"role":"user","content":" "}]}""", "history", "A message of the history is a user's or an assistant's, and says something." },
+        { """{"chatModel":"no-instance"}""", "chatModel", "Write the model as model@instance@provider, such as gpt-4o@main@openai." },
+        { """{"mode":"clever"}""", "mode", "The mode is naive or agentic." },
+        { """{"effort":"extreme"}""", "effort", "The effort is low, medium, high or ultra." },
+    };
+
+    [Theory]
+    [MemberData(nameof(Broken))]
+    public async Task A_setting_out_of_its_range__is_refused_with_the_field_and_why(string settings, string field, string why)
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Chat" });
+        var request = JsonNode.Parse(settings)!.AsObject();
+        request["question"] = "Hi";
+
+        var (status, body, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", request);
+
+        status.Should().Be(HttpStatusCode.BadRequest, body.ToString());
+        body.GetProperty("code").GetString().Should().Be("completion.invalid");
+        body.GetProperty("errors").GetProperty(field).EnumerateArray().Select(item => item.GetString()).Should().Equal(why);
+        _fixture.ChatRequests.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Settings_at_the_ends_of_their_ranges__are_accepted()
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Chat" });
+        var low = new { question = "Hi", stream = false, effort = "low", generation = new { temperature = 0.0, topP = 0.0, presencePenalty = -2.0, frequencyPenalty = -2.0, maxOutputTokens = 1 }, history = new[] { new { role = "user", content = "Before." }, new { role = "assistant", content = "Noted." } } };
+        var high = new { question = "Hi", stream = false, mode = "naive", generation = new { temperature = 2.0, topP = 1.0, presencePenalty = 2.0, frequencyPenalty = 2.0 } };
+        using var lowModel = new ScriptedChatClient().Reply("Low.");
+        using var highModel = new ScriptedChatClient().Reply("High.");
+        _fixture.Chats.Enqueue(lowModel);
+        _fixture.Chats.Enqueue(highModel);
+
+        var (first, firstBody, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", low);
+        var (second, secondBody, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", high);
+
+        first.Should().Be(HttpStatusCode.OK, firstBody.ToString());
+        second.Should().Be(HttpStatusCode.OK, secondBody.ToString());
+        var lowOptions = lowModel.Requests.Single().Options!;
+        lowOptions.Temperature.Should().Be(0f);
+        lowOptions.TopP.Should().Be(0f);
+        lowOptions.PresencePenalty.Should().Be(-2f);
+        lowOptions.FrequencyPenalty.Should().Be(-2f);
+        lowOptions.MaxOutputTokens.Should().Be(1, "the request's limit is below the assistant's");
+        var messages = lowModel.Requests.Single().Messages;
+        messages.Should().Contain(message => message.Role == ChatRole.User && message.Text == "Before.", "a new conversation starts from the history the client gives");
+        messages.Should().Contain(message => message.Role == ChatRole.Assistant && message.Text == "Noted.");
+        var highOptions = highModel.Requests.Single().Options!;
+        highOptions.Temperature.Should().Be(2f);
+        highOptions.TopP.Should().Be(1f);
+        highOptions.PresencePenalty.Should().Be(2f);
+        highOptions.FrequencyPenalty.Should().Be(2f);
+        highOptions.MaxOutputTokens.Should().BeGreaterThan(1, "without a limit of its own the request takes the assistant's");
     }
 
     [Fact]
