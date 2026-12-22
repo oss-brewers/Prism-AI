@@ -1,0 +1,6 @@
+flowchart TD
+  item_input["item:input (Start)"];
+  text_shout["text:shout"];
+  iteration_each_output["iteration:each:output"];
+  item_input --> text_shout;
+  text_shout -. conditional .-> iteration_each_output;

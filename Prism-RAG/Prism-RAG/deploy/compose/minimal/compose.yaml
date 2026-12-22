@@ -1,0 +1,162 @@
+# The Minimal profile (implementation document 13, section 3): one application container with every role, and
+# PostgreSQL for the relational store, search, queue and leases; blobs on a named volume. The quick start uses it.
+#
+#   prismrag admin compose init deploy/compose     # the secret files, and .env from .env.example
+#   docker compose -f deploy/compose/minimal/compose.yaml up -d --wait
+name: prismrag
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: prismrag
+      POSTGRES_USER: prismrag_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U prismrag_owner -d prismrag']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  # The application runs as the non-root user of its image (uid 1654), which a new named volume does not let write.
+  # This step gives that user the volumes, once, and exits; it has no network.
+  volumes-init:
+    image: ${BUSYBOX_IMAGE:-busybox:1.37}
+    restart: 'no'
+    command: ['chown', '-R', '1654:1654', '/var/lib/prismrag/blobs', '/var/lib/prismrag/models']
+    volumes:
+      - blobs:/var/lib/prismrag/blobs
+      - models:/var/lib/prismrag/models
+    network_mode: none
+
+  migrator:
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    restart: 'no'
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment: &prismrag-db
+      PrismRag__Database__Host: postgres
+      PrismRag__Database__Name: prismrag
+      PrismRag__Database__OwnerUser: prismrag_owner
+      PrismRag__Database__PasswordFile: /run/secrets/postgres_password
+      PrismRag__Plugins__SearchIndex__Provider: postgres
+    secrets: [postgres_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+  prismrag:
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/api:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrator: { condition: service_completed_successfully }
+      volumes-init: { condition: service_completed_successfully }
+    environment:
+      <<: *prismrag-db
+      ASPNETCORE_HTTP_PORTS: '8080'
+      PrismRag__Host__Roles: all
+      # The job queues the host serves: none unless named.
+      PrismRag__Jobs__Queues__ingestion__Concurrency: ${PRISMRAG_INGESTION_CONCURRENCY:-1}
+      PrismRag__Jobs__Queues__conversations__Concurrency: '2'
+      PrismRag__Jobs__Queues__memory__Concurrency: '2'
+      PrismRag__Jobs__Queues__connectors__Concurrency: '5'
+      PrismRag__Jobs__Queues__channels__Concurrency: '4'
+      PrismRag__Jobs__Queues__webhooks__Concurrency: '4'
+      PrismRag__PublicUrl: ${PRISMRAG_PUBLIC_URL:-http://localhost:8080}
+      # The plugins of the profile; a production host loads only those it is told to.
+      PrismRag__Plugins__Load__Enabled__0: queue.postgres
+      PrismRag__Plugins__Load__Enabled__1: search.postgres
+      PrismRag__Plugins__Load__Enabled__2: storage.filesystem
+      PrismRag__Plugins__Load__Enabled__3: secrets.dataprotection
+      PrismRag__Plugins__Load__Enabled__4: analysis.standard
+      PrismRag__Plugins__Load__Enabled__5: parsing.text
+      PrismRag__Plugins__Load__Enabled__6: parsing.web
+      PrismRag__Plugins__Load__Enabled__7: parsing.office
+      PrismRag__Plugins__Load__Enabled__8: parsing.pdf
+      PrismRag__Plugins__Load__Enabled__9: chunking.builtin
+      PrismRag__Plugins__Load__Enabled__10: models.openai
+      PrismRag__Plugins__Load__Enabled__11: models.openai-compatible
+      PrismRag__Plugins__Load__Enabled__12: models.ollama
+      PrismRag__Plugins__Load__Enabled__13: workflowhost.inprocess
+      PrismRag__Plugins__Load__Enabled__14: nodes.builtin
+      PrismRag__Plugins__Load__Enabled__15: tools.retrieval
+      PrismRag__Plugins__Load__Enabled__16: tools.http
+      PrismRag__Plugins__Load__Enabled__17: tools.web
+      PrismRag__Plugins__Load__Enabled__18: tools.scholar
+      PrismRag__Plugins__Load__Enabled__19: tools.email
+      PrismRag__Plugins__Load__Enabled__20: tools.mcp
+      PrismRag__Plugins__Load__Enabled__21: tools.code
+      PrismRag__Plugins__Load__Enabled__22: sandbox.container
+      PrismRag__Plugins__Load__Enabled__23: sandbox.remote
+      PrismRag__Plugins__Load__Enabled__24: connector.s3
+      PrismRag__Plugins__Load__Enabled__25: connector.azure-blob
+      PrismRag__Plugins__Load__Enabled__26: connector.gcs
+      PrismRag__Plugins__Load__Enabled__27: connector.webdav
+      PrismRag__Plugins__Load__Enabled__28: connector.sitemap
+      PrismRag__Plugins__Load__Enabled__29: connector.rss
+      PrismRag__Plugins__Load__Enabled__30: connector.rest
+      PrismRag__Plugins__Load__Enabled__31: connector.sharepoint
+      PrismRag__Plugins__Load__Enabled__32: connector.onedrive
+      PrismRag__Plugins__Load__Enabled__33: connector.google-drive
+      PrismRag__Plugins__Load__Enabled__34: connector.confluence
+      PrismRag__Plugins__Load__Enabled__35: connector.notion
+      PrismRag__Plugins__Load__Enabled__36: connector.github
+      PrismRag__Plugins__Load__Enabled__37: channel.teams
+      PrismRag__Plugins__Load__Enabled__38: channel.slack
+      PrismRag__Plugins__Load__Enabled__39: channel.slack-socket
+      PrismRag__Plugins__Load__Enabled__40: channel.discord
+      PrismRag__Plugins__Load__Enabled__41: channel.telegram
+      PrismRag__Plugins__Load__Enabled__42: channel.telegram-polling
+      PrismRag__Plugins__Load__Enabled__43: channel.whatsapp
+      PrismRag__Plugins__Load__Enabled__44: tools.sql
+      PrismRag__Plugins__JobQueue__Provider: postgres
+      PrismRag__Plugins__EventBus__Provider: postgres
+      PrismRag__Plugins__Leases__Provider: postgres
+      PrismRag__Plugins__BlobStore__Provider: filesystem
+      PrismRag__Plugins__BlobStore__Options__Root: /var/lib/prismrag/blobs
+      PrismRag__Plugins__SecretStore__Provider: dataprotection
+      PrismRag__Plugins__WorkflowHost__Provider: inprocess
+      # Encrypts both key rings in the database: the secret store's and the hosts' own (cookies, anti-forgery, embed tokens).
+      PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
+      PrismRag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
+      # Sign-in over plain HTTP, for a deployment reached on this machine only; .env.example sets it for the quick start.
+      PrismRag__Security__AllowPlainHttp: ${PRISMRAG_ALLOW_PLAIN_HTTP:-false}
+      PrismRag__Identity__Registration: ${PRISMRAG_REGISTRATION:-closed}
+      PrismRag__Telemetry__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    secrets: [postgres_password, key_encryption_key, bootstrap_token]
+    volumes:
+      - blobs:/var/lib/prismrag/blobs
+      - models:/var/lib/prismrag/models
+    ports:
+      - '${PRISMRAG_HTTP_PORT:-8080}:8080'
+    healthcheck:
+      test: ['CMD', 'dotnet', 'PrismRag.Api.dll', '--healthcheck']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+volumes:
+  pgdata:
+  blobs:
+  models:
+
+networks:
+  backend:
+
+secrets:
+  postgres_password: { file: ../secrets/postgres_password }
+  key_encryption_key: { file: ../secrets/key_encryption_key }
+  bootstrap_token: { file: ../secrets/bootstrap_token }

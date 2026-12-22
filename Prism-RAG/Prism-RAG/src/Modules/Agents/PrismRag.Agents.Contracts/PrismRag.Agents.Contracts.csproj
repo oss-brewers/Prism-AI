@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Agents module: the views and requests of an agent, its draft, its versions, its export and its
+    templates (WP-6.3), and the catalogues of node and tool types; the error codes and the kinds of resource.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

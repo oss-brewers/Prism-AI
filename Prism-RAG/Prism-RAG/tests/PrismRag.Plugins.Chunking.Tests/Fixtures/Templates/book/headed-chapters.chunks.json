@@ -1,0 +1,18 @@
+[
+  {
+    "id": "du4f4rmz2bniiyh2iajcuhmf5x",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "The long voyage\nChapter 1 The harbour\nThe ship left the harbour at dawn.\nGulls followed it out to sea.\nChapter 2 The storm\nOn the third day the wind rose.\nBy night the waves broke over the deck.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["The long voyage"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 65,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

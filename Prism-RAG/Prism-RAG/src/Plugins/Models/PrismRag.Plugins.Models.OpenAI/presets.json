@@ -1,0 +1,63 @@
+[
+  {
+    "name": "gpt-4o",
+    "capabilities": ["chat", "streaming", "tools", "structured-output", "vision"],
+    "contextWindow": 128000,
+    "maxOutputTokens": 16384,
+    "tokenizer": "o200k_base"
+  },
+  {
+    "name": "gpt-4o-mini",
+    "capabilities": ["chat", "streaming", "tools", "structured-output", "vision"],
+    "contextWindow": 128000,
+    "maxOutputTokens": 16384,
+    "tokenizer": "o200k_base"
+  },
+  {
+    "name": "gpt-4.1",
+    "capabilities": ["chat", "streaming", "tools", "structured-output", "vision"],
+    "contextWindow": 1047576,
+    "maxOutputTokens": 32768,
+    "tokenizer": "o200k_base"
+  },
+  {
+    "name": "gpt-4.1-mini",
+    "capabilities": ["chat", "streaming", "tools", "structured-output", "vision"],
+    "contextWindow": 1047576,
+    "maxOutputTokens": 32768,
+    "tokenizer": "o200k_base"
+  },
+  {
+    "name": "o3-mini",
+    "capabilities": ["chat", "streaming", "tools", "structured-output", "reasoning"],
+    "contextWindow": 200000,
+    "maxOutputTokens": 100000,
+    "tokenizer": "o200k_base"
+  },
+  {
+    "name": "text-embedding-3-small",
+    "capabilities": ["embedding"],
+    "contextWindow": 8191,
+    "dimensions": 1536,
+    "selectableDimensions": [512, 1024, 1536],
+    "tokenizer": "cl100k_base"
+  },
+  {
+    "name": "text-embedding-3-large",
+    "capabilities": ["embedding"],
+    "contextWindow": 8191,
+    "dimensions": 3072,
+    "selectableDimensions": [256, 1024, 3072],
+    "tokenizer": "cl100k_base"
+  },
+  {
+    "name": "text-embedding-ada-002",
+    "capabilities": ["embedding"],
+    "contextWindow": 8191,
+    "dimensions": 1536,
+    "tokenizer": "cl100k_base"
+  },
+  { "name": "whisper-1", "capabilities": ["speech-to-text"] },
+  { "name": "tts-1", "capabilities": ["text-to-speech"] },
+  { "name": "tts-1-hd", "capabilities": ["text-to-speech"] }
+]

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The PDF parsers: the parser kit on their fixtures, their own tests and rules, the layout quality and their throughput. -->
+
+  <PropertyGroup>
+    <!-- The kit (Conformance), the parsers' own behaviour and rules (Unit, Component), the layout quality (Eval) and throughput (Perf). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <!-- The layout-aware mode (WP-5.3): the generated page set with its truth, and the layout analyser for the quality test. -->
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.LayoutGolden/PrismRag.Fixtures.LayoutGolden.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,82 @@
+{
+  "slug": "file-iteration",
+  "locale": "en",
+  "title": "Iteration over files",
+  "description": "Reads each file you attach and summarises it, then sums them up.",
+  "category": "automation",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "Attach the files to go through."
+        }
+      },
+      {
+        "id": "each",
+        "type": "iteration",
+        "name": "Each file",
+        "config": {
+          "items": "{{sys.files}}",
+          "maxConcurrency": 4,
+          "outputs": [
+            {
+              "name": "summaries",
+              "value": "{{summarise.content}}"
+            }
+          ]
+        },
+        "body": {
+          "nodes": [
+            {
+              "id": "summarise",
+              "type": "agent",
+              "name": "Summarise",
+              "config": {
+                "systemPrompt": "You summarise one file in three sentences.",
+                "userPrompt": "File: {{item.item}}"
+              }
+            }
+          ],
+          "edges": []
+        }
+      },
+      {
+        "id": "overview",
+        "type": "agent",
+        "name": "Overview",
+        "config": {
+          "systemPrompt": "You sum up summaries of several files in one paragraph.",
+          "userPrompt": "Request: {{sys.query}}\nSummaries: {{each.summaries}}"
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Reply",
+        "config": {
+          "text": "{{overview.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "each"
+      },
+      {
+        "from": "each",
+        "to": "overview"
+      },
+      {
+        "from": "overview",
+        "to": "reply"
+      }
+    ]
+  }
+}

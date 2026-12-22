@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "eml",
+    "parserId": "email.eml",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Release notes 4.2",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: releases@example.org\nTo: users@example.org\nDate: 2026-11-22 08:00:00 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Version 4.2 brings three changes:",
+      "order": 2
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Faster search",
+      "order": 3
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "A new export format",
+      "order": 4
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Fixes for the mobile app",
+      "order": 5
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "caption": "The new export dialog",
+      "order": 6
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attachment: changes.csv",
+      "order": 7
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Change": "Faster search",
+        "Area": "Search"
+      },
+      "rowIndex": 0,
+      "order": 8
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Change": "New export format",
+        "Area": "Export"
+      },
+      "rowIndex": 1,
+      "order": 9
+    }
+  ]
+}

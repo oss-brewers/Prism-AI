@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The abstract conformance suites (TCK-*) that every implementation of a port must pass.
+    It ships to plugin authors, so it is a library, not a test project: it holds test classes for others
+    to derive from, and no runner.
+  -->
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismAI.RAG.Conformance</PackageId>
+    <Title>Prism AI RAG - conformance kits for plugin authors</Title>
+    <Description>Conformance kits for Prism-RAG plugins: the abstract test suites every implementation of a port must pass.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;testing;plugins;conformance</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="AwesomeAssertions" />
+    <!-- The scripted HTTP server of the model kits (TCK-MODEL-*, WP-2.5); the minimal package, without the compiler the full one brings. -->
+    <PackageReference Include="WireMock.Net.Minimal" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="AwesomeAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

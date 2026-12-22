@@ -1,0 +1,23 @@
+# The API behind the cluster's ingress controller, with TLS from the secret prismrag-tls (made by cert-manager or by hand).
+# Streamed answers (text/event-stream) must not be buffered and uploads reach 1 GiB: the overlay sets the controller's
+# annotations for that (overlays/scale has those of ingress-nginx). The API trusts forwarded headers only from the
+# networks in PrismRag:ForwardedHeaders:KnownNetworks, which the overlay sets to the controller's pod network.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prismrag-api
+spec:
+  tls:
+    - hosts: [prismrag.example.com]
+      secretName: prismrag-tls
+  rules:
+    - host: prismrag.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: prismrag-api
+                port:
+                  name: http

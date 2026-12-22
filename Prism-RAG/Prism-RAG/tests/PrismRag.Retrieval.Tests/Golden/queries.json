@@ -1,0 +1,1182 @@
+[
+  {
+    "query": "What is the annual leave policy?",
+    "language": "en",
+    "normalized": "the annual leave policy",
+    "terms": [
+      {
+        "text": "annual",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "leave",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "policy",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "the",
+        "weight": 0.0084,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["annual", "leave"],
+        "slop": 2,
+        "weight": 0.4958
+      },
+      {
+        "terms": ["leave", "policy"],
+        "slop": 2,
+        "weight": 0.4958
+      }
+    ],
+    "lexical": {
+      "terms": 4,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "How do I reset my password on the VPN client v2.1?",
+    "language": "en",
+    "normalized": "reset my password on the vpn client v2.1",
+    "terms": [
+      {
+        "text": "v2.1",
+        "weight": 0.3003,
+        "stopWord": false,
+        "identifier": true
+      },
+      {
+        "text": "vpn",
+        "weight": 0.2252,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "reset",
+        "weight": 0.1502,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "password",
+        "weight": 0.1502,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "client",
+        "weight": 0.1502,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "my",
+        "weight": 0.0115,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "on",
+        "weight": 0.0086,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "the",
+        "weight": 0.0038,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": ["v", "2", "1"],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["reset", "password"],
+        "slop": 2,
+        "weight": 0.2252
+      },
+      {
+        "terms": ["password", "vpn"],
+        "slop": 2,
+        "weight": 0.3379
+      },
+      {
+        "terms": ["vpn", "client"],
+        "slop": 2,
+        "weight": 0.3379
+      },
+      {
+        "terms": ["client", "v2.1"],
+        "slop": 2,
+        "weight": 0.4505
+      }
+    ],
+    "lexical": {
+      "terms": 11,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "\"expense report\" deadline",
+    "language": "en",
+    "normalized": "expense report deadline",
+    "terms": [
+      {
+        "text": "expense",
+        "weight": 0.375,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "report",
+        "weight": 0.375,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "deadline",
+        "weight": 0.25,
+        "stopWord": false,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["expense", "report"],
+        "slop": 2,
+        "weight": 0.5625
+      },
+      {
+        "terms": ["report", "deadline"],
+        "slop": 2,
+        "weight": 0.5625
+      },
+      {
+        "terms": ["expense", "report"],
+        "slop": 0,
+        "weight": 0.5625
+      }
+    ],
+    "lexical": {
+      "terms": 3,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Who approved invoice INV-2024-0042",
+    "language": "en",
+    "normalized": "approved invoice inv-2024-0042",
+    "terms": [
+      {
+        "text": "inv-2024-0042",
+        "weight": 0.5,
+        "stopWord": false,
+        "identifier": true
+      },
+      {
+        "text": "approv",
+        "weight": 0.25,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "invoice",
+        "weight": 0.25,
+        "stopWord": false,
+        "identifier": false
+      }
+    ],
+    "fine": ["inv", "2024", "0042"],
+    "synonyms": [
+      {
+        "term": "invoice",
+        "synonym": "bill",
+        "weight": 0.05
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["approv", "invoice"],
+        "slop": 2,
+        "weight": 0.375
+      },
+      {
+        "terms": ["invoice", "inv-2024-0042"],
+        "slop": 2,
+        "weight": 0.75
+      }
+    ],
+    "lexical": {
+      "terms": 7,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "cheap cars in Berlin",
+    "language": "en",
+    "normalized": "cheap cars in berlin",
+    "terms": [
+      {
+        "text": "berlin",
+        "weight": 0.4232,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "cheap",
+        "weight": 0.2822,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "car",
+        "weight": 0.2822,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "in",
+        "weight": 0.0124,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "car",
+        "synonym": "automobile",
+        "weight": 0.0564
+      },
+      {
+        "term": "car",
+        "synonym": "vehicle",
+        "weight": 0.0564
+      },
+      {
+        "term": "car",
+        "synonym": "motorcar",
+        "weight": 0.0564
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["cheap", "car"],
+        "slop": 2,
+        "weight": 0.4232
+      },
+      {
+        "terms": ["car", "berlin"],
+        "slop": 2,
+        "weight": 0.6349
+      }
+    ],
+    "lexical": {
+      "terms": 7,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Wie viele Urlaubstage habe ich im ersten Jahr?",
+    "language": "de",
+    "normalized": "urlaubstage habe ich im ersten jahr",
+    "terms": [
+      {
+        "text": "urlaubstag",
+        "weight": 0.368,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "jahr",
+        "weight": 0.368,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "erst",
+        "weight": 0.2453,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "hab",
+        "weight": 0.0062,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "ich",
+        "weight": 0.0062,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "im",
+        "weight": 0.0062,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["urlaubstag", "erst"],
+        "slop": 2,
+        "weight": 0.552
+      },
+      {
+        "terms": ["erst", "jahr"],
+        "slop": 2,
+        "weight": 0.552
+      }
+    ],
+    "lexical": {
+      "terms": 6,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Was ist der Unterschied zwischen Gehalt und Lohn",
+    "language": "de",
+    "normalized": "der unterschied zwischen gehalt und lohn",
+    "terms": [
+      {
+        "text": "unterschied",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "gehalt",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "lohn",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "der",
+        "weight": 0.0055,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "zwisch",
+        "weight": 0.0055,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "und",
+        "weight": 0.0055,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "gehalt",
+        "synonym": "vergutung",
+        "weight": 0.0656
+      },
+      {
+        "term": "gehalt",
+        "synonym": "entgelt",
+        "weight": 0.0656
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["unterschied", "gehalt"],
+        "slop": 2,
+        "weight": 0.4917
+      },
+      {
+        "terms": ["gehalt", "lohn"],
+        "slop": 2,
+        "weight": 0.4917
+      }
+    ],
+    "lexical": {
+      "terms": 8,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Fehler 0x80070005 beim Update",
+    "language": "de",
+    "normalized": "fehler 0x80070005 beim update",
+    "terms": [
+      {
+        "text": "0x80070005",
+        "weight": 0.3333,
+        "stopWord": false,
+        "identifier": true
+      },
+      {
+        "text": "fehl",
+        "weight": 0.25,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "updat",
+        "weight": 0.25,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "beim",
+        "weight": 0.1667,
+        "stopWord": false,
+        "identifier": false
+      }
+    ],
+    "fine": ["0", "x", "80070005"],
+    "synonyms": [
+      {
+        "term": "fehl",
+        "synonym": "storung",
+        "weight": 0.05
+      },
+      {
+        "term": "fehl",
+        "synonym": "irrtum",
+        "weight": 0.05
+      },
+      {
+        "term": "fehl",
+        "synonym": "defekt",
+        "weight": 0.05
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["fehl", "0x80070005"],
+        "slop": 2,
+        "weight": 0.5
+      },
+      {
+        "terms": ["0x80070005", "beim"],
+        "slop": 2,
+        "weight": 0.5
+      },
+      {
+        "terms": ["beim", "updat"],
+        "slop": 2,
+        "weight": 0.375
+      }
+    ],
+    "lexical": {
+      "terms": 10,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Arbeitsvertrag Kündigungsfrist",
+    "language": "de",
+    "normalized": "arbeitsvertrag kündigungsfrist",
+    "terms": [
+      {
+        "text": "arbeitsvertrag",
+        "weight": 0.5,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "kundigungsfrist",
+        "weight": 0.5,
+        "stopWord": false,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["arbeitsvertrag", "kundigungsfrist"],
+        "slop": 2,
+        "weight": 0.75
+      }
+    ],
+    "lexical": {
+      "terms": 2,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "\"mobiles Arbeiten\" Regelung",
+    "language": "de",
+    "normalized": "mobiles arbeiten regelung",
+    "terms": [
+      {
+        "text": "mobil",
+        "weight": 0.3333,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "arbeit",
+        "weight": 0.3333,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "regelung",
+        "weight": 0.3333,
+        "stopWord": false,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["mobil", "arbeit"],
+        "slop": 2,
+        "weight": 0.5
+      },
+      {
+        "terms": ["arbeit", "regelung"],
+        "slop": 2,
+        "weight": 0.5
+      },
+      {
+        "terms": ["mobil", "arbeit"],
+        "slop": 0,
+        "weight": 0.5
+      }
+    ],
+    "lexical": {
+      "terms": 3,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Quelle est la politique de congés payés ?",
+    "language": "fr",
+    "normalized": "la politique de congés payés",
+    "terms": [
+      {
+        "text": "politiqu",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "cong",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "paye",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "la",
+        "weight": 0.0083,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "de",
+        "weight": 0.0083,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["politiqu", "cong"],
+        "slop": 2,
+        "weight": 0.4917
+      },
+      {
+        "terms": ["cong", "paye"],
+        "slop": 2,
+        "weight": 0.4917
+      }
+    ],
+    "lexical": {
+      "terms": 5,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Comment puis-je changer mon mot de passe",
+    "language": "fr",
+    "normalized": "changer mon mot de passe",
+    "terms": [
+      {
+        "text": "chang",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "mot",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "pas",
+        "weight": 0.3278,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "mon",
+        "weight": 0.0083,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "de",
+        "weight": 0.0083,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["chang", "mot"],
+        "slop": 2,
+        "weight": 0.4917
+      },
+      {
+        "terms": ["mot", "pas"],
+        "slop": 2,
+        "weight": 0.4917
+      }
+    ],
+    "lexical": {
+      "terms": 5,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "facture fournisseur en retard",
+    "language": "fr",
+    "normalized": "facture fournisseur en retard",
+    "terms": [
+      {
+        "text": "factur",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "fournisseur",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "retard",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "en",
+        "weight": 0.0084,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "factur",
+        "synonym": "note",
+        "weight": 0.0661
+      },
+      {
+        "term": "factur",
+        "synonym": "addition",
+        "weight": 0.0661
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["factur", "fournisseur"],
+        "slop": 2,
+        "weight": 0.4958
+      },
+      {
+        "terms": ["fournisseur", "retard"],
+        "slop": 2,
+        "weight": 0.4958
+      }
+    ],
+    "lexical": {
+      "terms": 6,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "erreur 404 sur le portail",
+    "language": "fr",
+    "normalized": "erreur 404 sur le portail",
+    "terms": [
+      {
+        "text": "404",
+        "weight": 0.4937,
+        "stopWord": false,
+        "identifier": true
+      },
+      {
+        "text": "erreur",
+        "weight": 0.2469,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "portail",
+        "weight": 0.2469,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "sur",
+        "weight": 0.0063,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "le",
+        "weight": 0.0063,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "erreur",
+        "synonym": "faut",
+        "weight": 0.0494
+      },
+      {
+        "term": "erreur",
+        "synonym": "defaut",
+        "weight": 0.0494
+      },
+      {
+        "term": "erreur",
+        "synonym": "pann",
+        "weight": 0.0494
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["erreur", "404"],
+        "slop": 2,
+        "weight": 0.7406
+      },
+      {
+        "terms": ["404", "portail"],
+        "slop": 2,
+        "weight": 0.7406
+      }
+    ],
+    "lexical": {
+      "terms": 8,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Qu'est-ce que la note de frais",
+    "language": "fr",
+    "normalized": "la note de frais",
+    "terms": [
+      {
+        "text": "note",
+        "weight": 0.4877,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "frai",
+        "weight": 0.4877,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "la",
+        "weight": 0.0123,
+        "stopWord": true,
+        "identifier": false
+      },
+      {
+        "text": "de",
+        "weight": 0.0123,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["note", "frai"],
+        "slop": 2,
+        "weight": 0.7315
+      }
+    ],
+    "lexical": {
+      "terms": 4,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "¿Cuántos días de vacaciones tengo?",
+    "language": "es",
+    "normalized": "¿cuántos días de vacaciones tengo",
+    "terms": [
+      {
+        "text": "cuant",
+        "weight": 0.3315,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "dia",
+        "weight": 0.221,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "vacacion",
+        "weight": 0.221,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "teng",
+        "weight": 0.221,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "de",
+        "weight": 0.0056,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "vacacion",
+        "synonym": "permi",
+        "weight": 0.0442
+      },
+      {
+        "term": "vacacion",
+        "synonym": "descan",
+        "weight": 0.0442
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["cuant", "dia"],
+        "slop": 2,
+        "weight": 0.4972
+      },
+      {
+        "terms": ["dia", "vacacion"],
+        "slop": 2,
+        "weight": 0.3315
+      },
+      {
+        "terms": ["vacacion", "teng"],
+        "slop": 2,
+        "weight": 0.3315
+      }
+    ],
+    "lexical": {
+      "terms": 7,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "Cómo puedo solicitar un permiso",
+    "language": "es",
+    "normalized": "solicitar un permiso",
+    "terms": [
+      {
+        "text": "solicitar",
+        "weight": 0.4937,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "permi",
+        "weight": 0.4937,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "un",
+        "weight": 0.0125,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [],
+    "phrases": [
+      {
+        "terms": ["solicitar", "permi"],
+        "slop": 2,
+        "weight": 0.7406
+      }
+    ],
+    "lexical": {
+      "terms": 3,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "contrato de trabajo temporal",
+    "language": "es",
+    "normalized": "contrato de trabajo temporal",
+    "terms": [
+      {
+        "text": "contrat",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "trabaj",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "temporal",
+        "weight": 0.3305,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "de",
+        "weight": 0.0084,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "contrat",
+        "synonym": "acuerd",
+        "weight": 0.0661
+      },
+      {
+        "term": "contrat",
+        "synonym": "conveni",
+        "weight": 0.0661
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["contrat", "trabaj"],
+        "slop": 2,
+        "weight": 0.4958
+      },
+      {
+        "terms": ["trabaj", "temporal"],
+        "slop": 2,
+        "weight": 0.4958
+      }
+    ],
+    "lexical": {
+      "terms": 6,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "error de conexión VPN",
+    "language": "es",
+    "normalized": "error de conexión vpn",
+    "terms": [
+      {
+        "text": "vpn",
+        "weight": 0.4255,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "error",
+        "weight": 0.2837,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "conexion",
+        "weight": 0.2837,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "de",
+        "weight": 0.0072,
+        "stopWord": true,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "error",
+        "synonym": "fall",
+        "weight": 0.0567
+      },
+      {
+        "term": "error",
+        "synonym": "falt",
+        "weight": 0.0567
+      },
+      {
+        "term": "error",
+        "synonym": "averi",
+        "weight": 0.0567
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["error", "conexion"],
+        "slop": 2,
+        "weight": 0.4255
+      },
+      {
+        "terms": ["conexion", "vpn"],
+        "slop": 2,
+        "weight": 0.6382
+      }
+    ],
+    "lexical": {
+      "terms": 7,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  },
+  {
+    "query": "\"horario flexible\" empleados",
+    "language": "es",
+    "normalized": "horario flexible empleados",
+    "terms": [
+      {
+        "text": "horari",
+        "weight": 0.375,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "flexibl",
+        "weight": 0.375,
+        "stopWord": false,
+        "identifier": false
+      },
+      {
+        "text": "emplead",
+        "weight": 0.25,
+        "stopWord": false,
+        "identifier": false
+      }
+    ],
+    "fine": [],
+    "synonyms": [
+      {
+        "term": "emplead",
+        "synonym": "trabajador",
+        "weight": 0.05
+      },
+      {
+        "term": "emplead",
+        "synonym": "personal",
+        "weight": 0.05
+      },
+      {
+        "term": "emplead",
+        "synonym": "colaborador",
+        "weight": 0.05
+      }
+    ],
+    "phrases": [
+      {
+        "terms": ["horari", "flexibl"],
+        "slop": 2,
+        "weight": 0.5625
+      },
+      {
+        "terms": ["flexibl", "emplead"],
+        "slop": 2,
+        "weight": 0.5625
+      },
+      {
+        "terms": ["horari", "flexibl"],
+        "slop": 0,
+        "weight": 0.5625
+      }
+    ],
+    "lexical": {
+      "terms": 6,
+      "fields": ["keywords^30", "questions^20", "title^2", "text^2"],
+      "minimumShouldMatch": 0.3
+    }
+  }
+]

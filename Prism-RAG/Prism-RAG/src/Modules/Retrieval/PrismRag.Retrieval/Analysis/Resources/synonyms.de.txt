@@ -1,0 +1,9 @@
+# Synonyme je Begriff (gefaltet), die nächsten zuerst. Eine Grundtabelle; ein Arbeitsbereich ergänzt eigene.
+auto = wagen, fahrzeug, kraftfahrzeug
+urlaub = ferien, freizeit
+gehalt = lohn, vergütung, entgelt
+mitarbeiter = angestellter, beschäftigter, personal
+rechnung = faktura, abrechnung
+fehler = störung, irrtum, defekt
+vertrag = vereinbarung, abkommen
+arzt = mediziner, doktor

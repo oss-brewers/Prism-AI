@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Agents module (Phase 6): agent definitions, drafts, published versions, import and export, templates and the
+    catalogues of node and tool types (WP-6.3); sessions and runs follow (WP-6.4). Everything here is internal except
+    AgentsModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
+    <InternalsVisibleTo Include="PrismRag.Agents.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Templates/*.json" LogicalName="PrismRag.Agents.Templates.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The cron expressions of agent schedules (WP-8.10), as the connectors read theirs. -->
+    <PackageReference Include="Cronos" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
+    <ProjectReference Include="../../Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
+    <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <!-- The file manager's folders, which skill spaces are made over (WP-10.6). -->
+    <ProjectReference Include="../../Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

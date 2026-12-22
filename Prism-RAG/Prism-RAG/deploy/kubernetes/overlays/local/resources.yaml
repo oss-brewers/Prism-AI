@@ -1,0 +1,54 @@
+# Less memory and processor than a production cluster gives, so that the profile fits on one machine.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prismrag-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prismrag-worker-ingestion
+spec:
+  template:
+    spec:
+      containers:
+        - name: worker
+          env:
+            - name: PrismRag__ParserHost__PoolSize
+              value: '1'
+            - name: PrismRag__ParserHost__MemoryLimitMegabytes
+              value: '1024'
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prismrag-worker-background
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: worker
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi

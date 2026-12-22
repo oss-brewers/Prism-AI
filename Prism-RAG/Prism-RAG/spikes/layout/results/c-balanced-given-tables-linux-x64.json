@@ -1,0 +1,5831 @@
+{
+  "pack": "c-balanced",
+  "set": "golden",
+  "pages": 60,
+  "givenTables": true,
+  "truthListsMerged": false,
+  "multiColumn": true,
+  "dpi": 200,
+  "wordSnap": 1.5,
+  "environment": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "architecture": "X64",
+    "runtime": ".NET 10.0.15",
+    "processors": 8,
+    "threads": 8,
+    "processorsAllowed": 8,
+    "memoryArena": true,
+    "onnxRuntime": "1.32.0"
+  },
+  "loadMilliseconds": 6306,
+  "warmUpMilliseconds": 18131,
+  "wallSeconds": 133.1,
+  "peakWorkingSetMiB": 2001,
+  "summary": {
+    "all": {
+      "pages": 60,
+      "misclassified": 0,
+      "regionF1": 0.9923,
+      "regionF1AnyClass": 0.9981,
+      "regionF1ByClass": {
+        "caption": {
+          "f1": 0.925,
+          "precision": 1,
+          "recall": 0.8605,
+          "truth": 43
+        },
+        "figure": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 22
+        },
+        "footer": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 60
+        },
+        "header": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 60
+        },
+        "list": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 13
+        },
+        "table": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 21
+        },
+        "text": {
+          "f1": 0.9914,
+          "precision": 0.9829,
+          "recall": 1,
+          "truth": 576
+        },
+        "title": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 239
+        }
+      },
+      "readingOrderSuccessor": 1,
+      "readingOrderPairwise": 1,
+      "pagesInPerfectOrder": 60,
+      "readingOrderByCategory": {
+        "figure": 1,
+        "single-column": 1,
+        "table-bordered": 1,
+        "table-borderless": 1,
+        "two-column": 1
+      },
+      "characterAccuracy": 0.9976,
+      "characterAccuracyByLanguage": {
+        "de": 1,
+        "en": 1,
+        "zh": 0.9834
+      },
+      "tables": 21,
+      "tablesFound": 21,
+      "cellStructureF1": 0.9866,
+      "cellContentF1": 0.953,
+      "cellContentF1ByKind": {
+        "table-bordered": 1,
+        "table-borderless": 0.8756
+      },
+      "meanMilliseconds": 2188,
+      "medianMilliseconds": 1466,
+      "slowestMilliseconds": 5099,
+      "pagesPerMinute": 27.4,
+      "meanMillisecondsByStage": {
+        "embedded-text": 25,
+        "render": 76,
+        "layout": 933,
+        "lines": 0,
+        "tables": 180,
+        "order": 0,
+        "text-detection": 249,
+        "text-recognition": 725
+      }
+    },
+    "digital": {
+      "pages": 40,
+      "misclassified": 0,
+      "regionF1": 0.9935,
+      "regionF1AnyClass": 0.9993,
+      "regionF1ByClass": {
+        "caption": {
+          "f1": 0.9259,
+          "precision": 1,
+          "recall": 0.8621,
+          "truth": 29
+        },
+        "figure": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 15
+        },
+        "footer": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 40
+        },
+        "header": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 40
+        },
+        "list": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 8
+        },
+        "table": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 14
+        },
+        "text": {
+          "f1": 0.9936,
+          "precision": 0.9872,
+          "recall": 1,
+          "truth": 386
+        },
+        "title": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 161
+        }
+      },
+      "readingOrderSuccessor": 1,
+      "readingOrderPairwise": 1,
+      "pagesInPerfectOrder": 40,
+      "readingOrderByCategory": {
+        "figure": 1,
+        "single-column": 1,
+        "table-bordered": 1,
+        "table-borderless": 1,
+        "two-column": 1
+      },
+      "characterAccuracy": 0.9997,
+      "characterAccuracyByLanguage": {
+        "de": 1,
+        "en": 1,
+        "zh": 0.9977
+      },
+      "tables": 14,
+      "tablesFound": 14,
+      "cellStructureF1": 0.9842,
+      "cellContentF1": 0.9356,
+      "cellContentF1ByKind": {
+        "table-bordered": 1,
+        "table-borderless": 0.8399
+      },
+      "meanMilliseconds": 1171,
+      "medianMilliseconds": 807,
+      "slowestMilliseconds": 4124,
+      "pagesPerMinute": 51.2,
+      "meanMillisecondsByStage": {
+        "embedded-text": 36,
+        "render": 58,
+        "layout": 901,
+        "lines": 0,
+        "tables": 175,
+        "order": 0
+      }
+    },
+    "scanned": {
+      "pages": 20,
+      "misclassified": 0,
+      "regionF1": 0.9898,
+      "regionF1AnyClass": 0.9956,
+      "regionF1ByClass": {
+        "caption": {
+          "f1": 0.9231,
+          "precision": 1,
+          "recall": 0.8571,
+          "truth": 14
+        },
+        "figure": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 7
+        },
+        "footer": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 20
+        },
+        "header": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 20
+        },
+        "list": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 5
+        },
+        "table": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 7
+        },
+        "text": {
+          "f1": 0.987,
+          "precision": 0.9744,
+          "recall": 1,
+          "truth": 190
+        },
+        "title": {
+          "f1": 1,
+          "precision": 1,
+          "recall": 1,
+          "truth": 78
+        }
+      },
+      "readingOrderSuccessor": 1,
+      "readingOrderPairwise": 1,
+      "pagesInPerfectOrder": 20,
+      "readingOrderByCategory": {
+        "figure": 1,
+        "single-column": 1,
+        "table-bordered": 1,
+        "table-borderless": 1,
+        "two-column": 1
+      },
+      "characterAccuracy": 0.9934,
+      "characterAccuracyByLanguage": {
+        "de": 0.9999,
+        "en": 1,
+        "zh": 0.9535
+      },
+      "tables": 7,
+      "tablesFound": 7,
+      "cellStructureF1": 0.9919,
+      "cellContentF1": 0.9919,
+      "cellContentF1ByKind": {
+        "table-bordered": 1,
+        "table-borderless": 0.9748
+      },
+      "meanMilliseconds": 4223,
+      "medianMilliseconds": 4174,
+      "slowestMilliseconds": 5099,
+      "pagesPerMinute": 14.2,
+      "meanMillisecondsByStage": {
+        "embedded-text": 1,
+        "render": 112,
+        "layout": 997,
+        "text-detection": 748,
+        "text-recognition": 2176,
+        "tables": 189,
+        "order": 0
+      }
+    }
+  },
+  "perPage": [
+    {
+      "id": "d01-single-column-en",
+      "category": "single-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 12,
+      "successorPairsKept": 12,
+      "orderedPairs": 78,
+      "orderedPairsKept": 78,
+      "truthCharacters": 2257,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 46.2606,
+        "render": 20.0723,
+        "layout": 1149.0471,
+        "lines": 0.337,
+        "tables": 0.0037,
+        "order": 0.0261
+      },
+      "totalMilliseconds": 1218.9256
+    },
+    {
+      "id": "d02-single-column-de",
+      "category": "single-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 12,
+      "successorPairsKept": 12,
+      "orderedPairs": 78,
+      "orderedPairsKept": 78,
+      "truthCharacters": 2322,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 61.3009,
+        "render": 23.7086,
+        "layout": 734.8409,
+        "lines": 0.3026,
+        "tables": 0.0033,
+        "order": 0.0267
+      },
+      "totalMilliseconds": 820.2327
+    },
+    {
+      "id": "d03-single-column-zh",
+      "category": "single-column",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 11,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 15,
+      "successorPairsKept": 15,
+      "orderedPairs": 120,
+      "orderedPairsKept": 120,
+      "truthCharacters": 1037,
+      "characterErrors": 3,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 68.0958,
+        "render": 70.6914,
+        "layout": 795.7421,
+        "lines": 0.0697,
+        "tables": 0.0073,
+        "order": 0.0386
+      },
+      "totalMilliseconds": 934.7013
+    },
+    {
+      "id": "d04-single-column-en",
+      "category": "single-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 3074,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 41.2248,
+        "render": 27.5638,
+        "layout": 735.7879,
+        "lines": 0.4169,
+        "tables": 0.0624,
+        "order": 0.0462
+      },
+      "totalMilliseconds": 805.1531
+    },
+    {
+      "id": "d05-single-column-de",
+      "category": "single-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2312,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 44.3472,
+        "render": 31.9587,
+        "layout": 700.9257,
+        "lines": 0.4541,
+        "tables": 0.0044,
+        "order": 0.0249
+      },
+      "totalMilliseconds": 777.7896
+    },
+    {
+      "id": "d06-single-column-zh",
+      "category": "single-column",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 15,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 22,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 19,
+      "successorPairsKept": 19,
+      "orderedPairs": 190,
+      "orderedPairsKept": 190,
+      "truthCharacters": 911,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 74.2899,
+        "render": 57.6093,
+        "layout": 771.2673,
+        "lines": 0.0806,
+        "tables": 0.0029,
+        "order": 0.0583
+      },
+      "totalMilliseconds": 903.3531
+    },
+    {
+      "id": "d07-single-column-en",
+      "category": "single-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 15,
+      "successorPairsKept": 15,
+      "orderedPairs": 120,
+      "orderedPairsKept": 120,
+      "truthCharacters": 2481,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 24.6895,
+        "render": 30.246,
+        "layout": 741.6563,
+        "lines": 0.2736,
+        "tables": 0.0039,
+        "order": 0.7438
+      },
+      "totalMilliseconds": 797.672
+    },
+    {
+      "id": "d08-single-column-de",
+      "category": "single-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 9,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2476,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 36.082,
+        "render": 27.4324,
+        "layout": 730.3395,
+        "lines": 0.2994,
+        "tables": 0.005,
+        "order": 0.0336
+      },
+      "totalMilliseconds": 794.2957
+    },
+    {
+      "id": "d09-single-column-zh",
+      "category": "single-column",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 18,
+      "successorPairsKept": 18,
+      "orderedPairs": 171,
+      "orderedPairsKept": 171,
+      "truthCharacters": 928,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 19.1492,
+        "render": 63.5895,
+        "layout": 723.5956,
+        "lines": 0.0899,
+        "tables": 0.0031,
+        "order": 0.0609
+      },
+      "totalMilliseconds": 806.5265
+    },
+    {
+      "id": "d10-single-column-en",
+      "category": "single-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 2686,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 48.9116,
+        "render": 37.6724,
+        "layout": 725.6659,
+        "lines": 0.3824,
+        "tables": 0.0041,
+        "order": 0.0491
+      },
+      "totalMilliseconds": 812.7244
+    },
+    {
+      "id": "d11-two-column-de",
+      "category": "two-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 12,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 19,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 16,
+      "successorPairsKept": 16,
+      "orderedPairs": 136,
+      "orderedPairsKept": 136,
+      "truthCharacters": 3179,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 20.1147,
+        "render": 20.0226,
+        "layout": 744.9468,
+        "lines": 0.3864,
+        "tables": 0.0032,
+        "order": 0.0945
+      },
+      "totalMilliseconds": 785.6306
+    },
+    {
+      "id": "d12-two-column-zh",
+      "category": "two-column",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 18,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 27,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 24,
+      "successorPairsKept": 24,
+      "orderedPairs": 300,
+      "orderedPairsKept": 300,
+      "truthCharacters": 1336,
+      "characterErrors": 4,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 31.8532,
+        "render": 72.416,
+        "layout": 744.5894,
+        "lines": 0.1821,
+        "tables": 0.004,
+        "order": 0.5918
+      },
+      "totalMilliseconds": 849.6732
+    },
+    {
+      "id": "d13-two-column-en",
+      "category": "two-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 17,
+      "successorPairsKept": 17,
+      "orderedPairs": 153,
+      "orderedPairsKept": 153,
+      "truthCharacters": 3287,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 33.7116,
+        "render": 24.4346,
+        "layout": 736.3284,
+        "lines": 0.4086,
+        "tables": 0.0039,
+        "order": 2.4629
+      },
+      "totalMilliseconds": 797.4502
+    },
+    {
+      "id": "d14-two-column-de",
+      "category": "two-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 17,
+      "successorPairsKept": 17,
+      "orderedPairs": 153,
+      "orderedPairsKept": 153,
+      "truthCharacters": 3273,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 25.3071,
+        "render": 35.6996,
+        "layout": 729.9006,
+        "lines": 0.4069,
+        "tables": 0.0047,
+        "order": 0.1085
+      },
+      "totalMilliseconds": 791.4635
+    },
+    {
+      "id": "d15-two-column-zh",
+      "category": "two-column",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 18,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 28,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 25,
+      "successorPairsKept": 25,
+      "orderedPairs": 325,
+      "orderedPairsKept": 325,
+      "truthCharacters": 1189,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 19.7735,
+        "render": 75.2085,
+        "layout": 735.3829,
+        "lines": 0.1105,
+        "tables": 0.0033,
+        "order": 0.2563
+      },
+      "totalMilliseconds": 830.7674
+    },
+    {
+      "id": "d16-two-column-en",
+      "category": "two-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 2913,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 31.438,
+        "render": 21.1623,
+        "layout": 665.7624,
+        "lines": 0.3449,
+        "tables": 0.0035,
+        "order": 0.0673
+      },
+      "totalMilliseconds": 718.8125
+    },
+    {
+      "id": "d17-two-column-de",
+      "category": "two-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 11,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 15,
+      "successorPairsKept": 15,
+      "orderedPairs": 120,
+      "orderedPairsKept": 120,
+      "truthCharacters": 3069,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 30.4425,
+        "render": 23.6714,
+        "layout": 631.2575,
+        "lines": 0.2756,
+        "tables": 0.0027,
+        "order": 3.1472
+      },
+      "totalMilliseconds": 688.8921
+    },
+    {
+      "id": "d18-two-column-zh",
+      "category": "two-column",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 17,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 26,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 23,
+      "successorPairsKept": 23,
+      "orderedPairs": 276,
+      "orderedPairsKept": 276,
+      "truthCharacters": 1312,
+      "characterErrors": 4,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 14.4014,
+        "render": 63.6438,
+        "layout": 718.2925,
+        "lines": 0.101,
+        "tables": 0.0027,
+        "order": 0.1335
+      },
+      "totalMilliseconds": 796.6023
+    },
+    {
+      "id": "d19-two-column-en",
+      "category": "two-column",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 12,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 19,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 16,
+      "successorPairsKept": 16,
+      "orderedPairs": 136,
+      "orderedPairsKept": 136,
+      "truthCharacters": 2584,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 55.9126,
+        "render": 24.8941,
+        "layout": 683.3897,
+        "lines": 0.3294,
+        "tables": 0.0037,
+        "order": 0.0754
+      },
+      "totalMilliseconds": 764.6384
+    },
+    {
+      "id": "d20-two-column-de",
+      "category": "two-column",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 12,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 15,
+      "successorPairsKept": 15,
+      "orderedPairs": 120,
+      "orderedPairsKept": 120,
+      "truthCharacters": 3514,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 20.1515,
+        "render": 21.749,
+        "layout": 670.3706,
+        "lines": 0.3838,
+        "tables": 0.0046,
+        "order": 0.0905
+      },
+      "totalMilliseconds": 712.7804
+    },
+    {
+      "id": "d21-table-bordered-zh",
+      "category": "table-bordered",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 627,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 67,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 67,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 2,
+      "tablesFound": 2,
+      "milliseconds": {
+        "embedded-text": 16.3013,
+        "render": 49.6159,
+        "layout": 678.3114,
+        "lines": 0.0751,
+        "tables": 909.6148,
+        "order": 0.0509
+      },
+      "totalMilliseconds": 1654.2077
+    },
+    {
+      "id": "d22-table-borderless-en",
+      "category": "table-borderless",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1882,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 26.0241,
+        "render": 18.3935,
+        "layout": 975.4855,
+        "lines": 1.6777,
+        "tables": 486.9042,
+        "order": 0.0281
+      },
+      "totalMilliseconds": 1508.5484
+    },
+    {
+      "id": "d23-table-bordered-de",
+      "category": "table-bordered",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 9,
+      "successorPairsKept": 9,
+      "orderedPairs": 45,
+      "orderedPairsKept": 45,
+      "truthCharacters": 2147,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 37,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 37,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 34.8196,
+        "render": 83.7973,
+        "layout": 1129.9953,
+        "lines": 0.1848,
+        "tables": 466.8685,
+        "order": 0.0271
+      },
+      "totalMilliseconds": 1715.723
+    },
+    {
+      "id": "d24-table-borderless-zh",
+      "category": "table-borderless",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.7777777777777778,
+          "recall": 1,
+          "f1": 0.875
+        },
+        "caption": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 2,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 594,
+      "characterErrors": 7,
+      "cellStructure": {
+        "right": 36,
+        "wrong": 4,
+        "missed": 5,
+        "precision": 0.9,
+        "recall": 0.8780487804878049,
+        "f1": 0.8888888888888888
+      },
+      "cellContent": {
+        "right": 16,
+        "wrong": 24,
+        "missed": 25,
+        "precision": 0.4,
+        "recall": 0.3902439024390244,
+        "f1": 0.3950617283950617
+      },
+      "truthTables": 2,
+      "tablesFound": 2,
+      "milliseconds": {
+        "embedded-text": 12.5298,
+        "render": 256.684,
+        "layout": 1058.5208,
+        "lines": 0.1127,
+        "tables": 946.7999,
+        "order": 0.0416
+      },
+      "totalMilliseconds": 2274.7244
+    },
+    {
+      "id": "d25-table-bordered-en",
+      "category": "table-bordered",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1951,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 34.8277,
+        "render": 24.0822,
+        "layout": 1106.7377,
+        "lines": 0.228,
+        "tables": 816.3376,
+        "order": 0.039
+      },
+      "totalMilliseconds": 1982.2929
+    },
+    {
+      "id": "d26-table-borderless-de",
+      "category": "table-borderless",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2111,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 25,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 25,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 72.3613,
+        "render": 84.5237,
+        "layout": 2331.0941,
+        "lines": 0.272,
+        "tables": 762.9017,
+        "order": 0.0333
+      },
+      "totalMilliseconds": 3251.2237
+    },
+    {
+      "id": "d27-table-bordered-zh",
+      "category": "table-bordered",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 726,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 91,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 91,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 2,
+      "tablesFound": 2,
+      "milliseconds": {
+        "embedded-text": 75.9294,
+        "render": 304.7865,
+        "layout": 2778.0783,
+        "lines": 0.1051,
+        "tables": 965.1821,
+        "order": 0.0348
+      },
+      "totalMilliseconds": 4124.152
+    },
+    {
+      "id": "d28-table-borderless-en",
+      "category": "table-borderless",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2307,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 40,
+        "wrong": 2,
+        "missed": 2,
+        "precision": 0.9523809523809523,
+        "recall": 0.9523809523809523,
+        "f1": 0.9523809523809523
+      },
+      "cellContent": {
+        "right": 40,
+        "wrong": 2,
+        "missed": 2,
+        "precision": 0.9523809523809523,
+        "recall": 0.9523809523809523,
+        "f1": 0.9523809523809523
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 19.8635,
+        "render": 30.8094,
+        "layout": 1184.5798,
+        "lines": 0.3249,
+        "tables": 805.0194,
+        "order": 0.036
+      },
+      "totalMilliseconds": 2040.706
+    },
+    {
+      "id": "d29-table-bordered-de",
+      "category": "table-bordered",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 10,
+      "successorPairsKept": 10,
+      "orderedPairs": 55,
+      "orderedPairsKept": 55,
+      "truthCharacters": 2123,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 30,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 30,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 85.8112,
+        "render": 26.8945,
+        "layout": 1091.8981,
+        "lines": 0.2248,
+        "tables": 261.4181,
+        "order": 0.024
+      },
+      "totalMilliseconds": 1466.3014
+    },
+    {
+      "id": "d30-table-borderless-zh",
+      "category": "table-borderless",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.7777777777777778,
+          "recall": 1,
+          "f1": 0.875
+        },
+        "caption": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 2,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 17,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 14,
+      "successorPairsKept": 14,
+      "orderedPairs": 105,
+      "orderedPairsKept": 105,
+      "truthCharacters": 745,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 40,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 40,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 2,
+      "tablesFound": 2,
+      "milliseconds": {
+        "embedded-text": 29.4644,
+        "render": 264.5781,
+        "layout": 1061.3952,
+        "lines": 0.0752,
+        "tables": 573.3457,
+        "order": 0.0552
+      },
+      "totalMilliseconds": 1928.9425
+    },
+    {
+      "id": "d31-figure-en",
+      "category": "figure",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2026,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 33.7426,
+        "render": 64.3981,
+        "layout": 1218.8203,
+        "lines": 0.2148,
+        "tables": 0.3392,
+        "order": 0.0313
+      },
+      "totalMilliseconds": 1317.5796
+    },
+    {
+      "id": "d32-figure-de",
+      "category": "figure",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1703,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 38.4687,
+        "render": 36.351,
+        "layout": 726.2389,
+        "lines": 0.2115,
+        "tables": 0.0066,
+        "order": 0.0674
+      },
+      "totalMilliseconds": 801.3737
+    },
+    {
+      "id": "d33-figure-zh",
+      "category": "figure",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 720,
+      "characterErrors": 2,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 13.5959,
+        "render": 46.1958,
+        "layout": 693.3631,
+        "lines": 0.0671,
+        "tables": 0.0074,
+        "order": 0.031
+      },
+      "totalMilliseconds": 753.2903
+    },
+    {
+      "id": "d34-figure-en",
+      "category": "figure",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 16,
+      "successorPairsKept": 16,
+      "orderedPairs": 136,
+      "orderedPairsKept": 136,
+      "truthCharacters": 2467,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 52.8681,
+        "render": 27.646,
+        "layout": 714.653,
+        "lines": 0.344,
+        "tables": 0.0101,
+        "order": 0.1616
+      },
+      "totalMilliseconds": 795.805
+    },
+    {
+      "id": "d35-figure-de",
+      "category": "figure",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 8,
+      "successorPairsKept": 8,
+      "orderedPairs": 36,
+      "orderedPairsKept": 36,
+      "truthCharacters": 1518,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 37.4393,
+        "render": 24.013,
+        "layout": 737.8198,
+        "lines": 0.1603,
+        "tables": 0.0064,
+        "order": 0.0191
+      },
+      "totalMilliseconds": 799.4854
+    },
+    {
+      "id": "d36-figure-zh",
+      "category": "figure",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 11,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 22,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 17,
+      "successorPairsKept": 17,
+      "orderedPairs": 153,
+      "orderedPairsKept": 153,
+      "truthCharacters": 819,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 15.7782,
+        "render": 69.0992,
+        "layout": 716.9406,
+        "lines": 0.0915,
+        "tables": 0.0067,
+        "order": 0.1548
+      },
+      "totalMilliseconds": 802.1141
+    },
+    {
+      "id": "d37-figure-en",
+      "category": "figure",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1960,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 26.8357,
+        "render": 32.5983,
+        "layout": 923.7549,
+        "lines": 0.2411,
+        "tables": 0.0086,
+        "order": 0.0325
+      },
+      "totalMilliseconds": 983.5077
+    },
+    {
+      "id": "d38-figure-de",
+      "category": "figure",
+      "language": "de",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 16,
+      "successorPairsKept": 16,
+      "orderedPairs": 136,
+      "orderedPairsKept": 136,
+      "truthCharacters": 2560,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 33.9324,
+        "render": 38.0307,
+        "layout": 700.9459,
+        "lines": 0.3212,
+        "tables": 0.0075,
+        "order": 0.1346
+      },
+      "totalMilliseconds": 773.4086
+    },
+    {
+      "id": "d39-figure-zh",
+      "category": "figure",
+      "language": "zh",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 9,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.9,
+          "recall": 1,
+          "f1": 0.9473684210526315
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 17,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9444444444444444,
+        "recall": 1,
+        "f1": 0.9714285714285714
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 633,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 16.6653,
+        "render": 48.8104,
+        "layout": 653.4098,
+        "lines": 0.0597,
+        "tables": 0.0055,
+        "order": 0.0414
+      },
+      "totalMilliseconds": 719.0827
+    },
+    {
+      "id": "d40-figure-en",
+      "category": "figure",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 17,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 12,
+      "successorPairsKept": 12,
+      "orderedPairs": 78,
+      "orderedPairsKept": 78,
+      "truthCharacters": 1849,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 34.8656,
+        "render": 25.3068,
+        "layout": 672.7378,
+        "lines": 0.2366,
+        "tables": 0.0055,
+        "order": 0.0808
+      },
+      "totalMilliseconds": 733.2582
+    },
+    {
+      "id": "s01-single-column-en",
+      "category": "single-column",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 12,
+      "successorPairsKept": 12,
+      "orderedPairs": 78,
+      "orderedPairsKept": 78,
+      "truthCharacters": 2257,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.6227,
+        "render": 127.504,
+        "layout": 758.4558,
+        "text-detection": 708.0832,
+        "text-recognition": 2019.9912,
+        "tables": 0.087,
+        "order": 0.0358
+      },
+      "totalMilliseconds": 3614.8173
+    },
+    {
+      "id": "s02-single-column-de",
+      "category": "single-column",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 12,
+      "successorPairsKept": 12,
+      "orderedPairs": 78,
+      "orderedPairsKept": 78,
+      "truthCharacters": 2322,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.7815,
+        "render": 77.4328,
+        "layout": 939.5718,
+        "text-detection": 686.591,
+        "text-recognition": 2143.1904,
+        "tables": 0.0836,
+        "order": 0.0421
+      },
+      "totalMilliseconds": 3847.7274
+    },
+    {
+      "id": "s03-single-column-zh",
+      "category": "single-column",
+      "language": "zh",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 11,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 15,
+      "successorPairsKept": 15,
+      "orderedPairs": 120,
+      "orderedPairsKept": 120,
+      "truthCharacters": 1037,
+      "characterErrors": 61,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.6773,
+        "render": 89.106,
+        "layout": 893.3867,
+        "text-detection": 695.1083,
+        "text-recognition": 2418.6395,
+        "tables": 0.0513,
+        "order": 0.0509
+      },
+      "totalMilliseconds": 4097.1003
+    },
+    {
+      "id": "s04-single-column-en",
+      "category": "single-column",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 3074,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.695,
+        "render": 84.922,
+        "layout": 969.0015,
+        "text-detection": 739.8246,
+        "text-recognition": 2525.341,
+        "tables": 0.0424,
+        "order": 0.0715
+      },
+      "totalMilliseconds": 4319.967
+    },
+    {
+      "id": "s05-single-column-de",
+      "category": "single-column",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2312,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.4521,
+        "render": 83.2964,
+        "layout": 929.7452,
+        "text-detection": 718.5829,
+        "text-recognition": 2020.7927,
+        "tables": 0.0569,
+        "order": 0.0399
+      },
+      "totalMilliseconds": 3752.9984
+    },
+    {
+      "id": "s06-two-column-de",
+      "category": "two-column",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 12,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 19,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 16,
+      "successorPairsKept": 16,
+      "orderedPairs": 136,
+      "orderedPairsKept": 136,
+      "truthCharacters": 3179,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.7164,
+        "render": 95.4065,
+        "layout": 907.0811,
+        "text-detection": 674.531,
+        "text-recognition": 2287.8313,
+        "tables": 0.0658,
+        "order": 0.0895
+      },
+      "totalMilliseconds": 3965.7548
+    },
+    {
+      "id": "s07-two-column-zh",
+      "category": "two-column",
+      "language": "zh",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 18,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 27,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 24,
+      "successorPairsKept": 24,
+      "orderedPairs": 300,
+      "orderedPairsKept": 300,
+      "truthCharacters": 1336,
+      "characterErrors": 60,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.5813,
+        "render": 82.5604,
+        "layout": 1020.9844,
+        "text-detection": 695.3384,
+        "text-recognition": 2370.7408,
+        "tables": 0.0694,
+        "order": 3.2607
+      },
+      "totalMilliseconds": 4173.5754
+    },
+    {
+      "id": "s08-two-column-en",
+      "category": "two-column",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 17,
+      "successorPairsKept": 17,
+      "orderedPairs": 153,
+      "orderedPairsKept": 153,
+      "truthCharacters": 3287,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.4295,
+        "render": 86.8142,
+        "layout": 896.1205,
+        "text-detection": 627.8949,
+        "text-recognition": 2271.7792,
+        "tables": 0.0773,
+        "order": 0.1667
+      },
+      "totalMilliseconds": 3883.3222
+    },
+    {
+      "id": "s09-two-column-de",
+      "category": "two-column",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 17,
+      "successorPairsKept": 17,
+      "orderedPairs": 153,
+      "orderedPairsKept": 153,
+      "truthCharacters": 3273,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.6554,
+        "render": 96.4156,
+        "layout": 936.4661,
+        "text-detection": 713.8335,
+        "text-recognition": 2803.9742,
+        "tables": 0.1146,
+        "order": 0.1324
+      },
+      "totalMilliseconds": 4551.6307
+    },
+    {
+      "id": "s10-two-column-zh",
+      "category": "two-column",
+      "language": "zh",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 18,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 28,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 25,
+      "successorPairsKept": 25,
+      "orderedPairs": 325,
+      "orderedPairsKept": 325,
+      "truthCharacters": 1189,
+      "characterErrors": 41,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.7404,
+        "render": 95.8912,
+        "layout": 1166.4429,
+        "text-detection": 822.8951,
+        "text-recognition": 2764.6652,
+        "tables": 0.0674,
+        "order": 0.1801
+      },
+      "totalMilliseconds": 4850.9329
+    },
+    {
+      "id": "s11-table-bordered-zh",
+      "category": "table-bordered",
+      "language": "zh",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.8333333333333334,
+          "recall": 1,
+          "f1": 0.9090909090909091
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 627,
+      "characterErrors": 41,
+      "cellStructure": {
+        "right": 67,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 67,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 2,
+      "tablesFound": 2,
+      "milliseconds": {
+        "embedded-text": 0.5385,
+        "render": 97.1015,
+        "layout": 948.291,
+        "text-detection": 765.1961,
+        "text-recognition": 1520.5541,
+        "tables": 1002.4681,
+        "order": 0.0887
+      },
+      "totalMilliseconds": 4334.2833
+    },
+    {
+      "id": "s12-table-borderless-en",
+      "category": "table-borderless",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1882,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 18,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 1.0692,
+        "render": 116.0412,
+        "layout": 1157.4682,
+        "text-detection": 832.0119,
+        "text-recognition": 1813.1579,
+        "tables": 401.8768,
+        "order": 0.0401
+      },
+      "totalMilliseconds": 4321.732
+    },
+    {
+      "id": "s13-table-bordered-de",
+      "category": "table-bordered",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.9230769230769231
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9230769230769231,
+        "recall": 1,
+        "f1": 0.96
+      },
+      "successorPairs": 9,
+      "successorPairsKept": 9,
+      "orderedPairs": 45,
+      "orderedPairsKept": 45,
+      "truthCharacters": 2147,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 37,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 37,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 0.8994,
+        "render": 179.7383,
+        "layout": 1226.992,
+        "text-detection": 781.7174,
+        "text-recognition": 1961.0005,
+        "tables": 524.0481,
+        "order": 0.0458
+      },
+      "totalMilliseconds": 4674.4818
+    },
+    {
+      "id": "s14-table-borderless-zh",
+      "category": "table-borderless",
+      "language": "zh",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.7777777777777778,
+          "recall": 1,
+          "f1": 0.875
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9411764705882353,
+        "recall": 1,
+        "f1": 0.9696969696969697
+      },
+      "successorPairs": 13,
+      "successorPairsKept": 13,
+      "orderedPairs": 91,
+      "orderedPairsKept": 91,
+      "truthCharacters": 594,
+      "characterErrors": 26,
+      "cellStructure": {
+        "right": 40,
+        "wrong": 2,
+        "missed": 1,
+        "precision": 0.9523809523809523,
+        "recall": 0.975609756097561,
+        "f1": 0.963855421686747
+      },
+      "cellContent": {
+        "right": 40,
+        "wrong": 2,
+        "missed": 1,
+        "precision": 0.9523809523809523,
+        "recall": 0.975609756097561,
+        "f1": 0.963855421686747
+      },
+      "truthTables": 2,
+      "tablesFound": 2,
+      "milliseconds": {
+        "embedded-text": 0.6989,
+        "render": 270.5587,
+        "layout": 964.4718,
+        "text-detection": 719.3181,
+        "text-recognition": 1764.5832,
+        "tables": 958.4599,
+        "order": 0.0674
+      },
+      "totalMilliseconds": 4678.1927
+    },
+    {
+      "id": "s15-table-bordered-en",
+      "category": "table-bordered",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.875,
+          "recall": 1,
+          "f1": 0.9333333333333333
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9333333333333333,
+        "recall": 1,
+        "f1": 0.9655172413793104
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1951,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 1,
+      "tablesFound": 1,
+      "milliseconds": {
+        "embedded-text": 0.7538,
+        "render": 142.2282,
+        "layout": 1019.6683,
+        "text-detection": 736.5604,
+        "text-recognition": 2144.7425,
+        "tables": 890.1596,
+        "order": 0.0396
+      },
+      "totalMilliseconds": 4934.2375
+    },
+    {
+      "id": "s16-figure-en",
+      "category": "figure",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 2026,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.5906,
+        "render": 134.6237,
+        "layout": 986.9498,
+        "text-detection": 1008.8573,
+        "text-recognition": 2967.4533,
+        "tables": 0.0445,
+        "order": 0.016
+      },
+      "totalMilliseconds": 5098.5705
+    },
+    {
+      "id": "s17-figure-de",
+      "category": "figure",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 1703,
+      "characterErrors": 1,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.7583,
+        "render": 96.4237,
+        "layout": 1187.9623,
+        "text-detection": 794.3507,
+        "text-recognition": 1657.2559,
+        "tables": 0.0719,
+        "order": 0.0369
+      },
+      "totalMilliseconds": 3736.9325
+    },
+    {
+      "id": "s18-figure-zh",
+      "category": "figure",
+      "language": "zh",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 11,
+      "successorPairsKept": 11,
+      "orderedPairs": 66,
+      "orderedPairsKept": 66,
+      "truthCharacters": 720,
+      "characterErrors": 27,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.8429,
+        "render": 107.4207,
+        "layout": 1075.2327,
+        "text-detection": 760.1096,
+        "text-recognition": 2053.7681,
+        "tables": 0.0817,
+        "order": 0.0134
+      },
+      "totalMilliseconds": 3997.5017
+    },
+    {
+      "id": "s19-figure-en",
+      "category": "figure",
+      "language": "en",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 21,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 16,
+      "successorPairsKept": 16,
+      "orderedPairs": 136,
+      "orderedPairsKept": 136,
+      "truthCharacters": 2467,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.732,
+        "render": 88.9165,
+        "layout": 947.7222,
+        "text-detection": 732.9706,
+        "text-recognition": 2160.8484,
+        "tables": 0.0622,
+        "order": 0.0479
+      },
+      "totalMilliseconds": 3931.3314
+    },
+    {
+      "id": "s20-figure-de",
+      "category": "figure",
+      "language": "de",
+      "scanned": true,
+      "classifiedScanned": true,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 8,
+      "successorPairsKept": 8,
+      "orderedPairs": 36,
+      "orderedPairsKept": 36,
+      "truthCharacters": 1518,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.5427,
+        "render": 93.2524,
+        "layout": 1015.2758,
+        "text-detection": 737.0209,
+        "text-recognition": 1841.5124,
+        "tables": 0.1494,
+        "order": 0.3095
+      },
+      "totalMilliseconds": 3688.177
+    }
+  ]
+}

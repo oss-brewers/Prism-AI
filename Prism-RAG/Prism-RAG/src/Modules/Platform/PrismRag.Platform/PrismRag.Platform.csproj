@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Platform module: runtime settings, the audit log, long-running operations and the system information
+    (WP-1.11). Everything here is internal except PlatformModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context; the tests reach the internals. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
+    <InternalsVisibleTo Include="PrismRag.Platform.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

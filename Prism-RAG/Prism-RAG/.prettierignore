@@ -1,0 +1,38 @@
+# Build and test output
+artifacts/
+**/bin/
+**/obj/
+**/dist/
+**/coverage/
+**/node_modules/
+
+# Spikes: downloaded assets, working files and the result files their harnesses write
+spikes/*/.assets/
+spikes/*/.work/
+spikes/*/results/
+# The layout model pack and fonts that ./build.ps1 layout-assets installs: their checksums must not change
+.layout/
+
+# Generated files
+package-lock.json
+**/packages.lock.json
+**/schema.d.ts
+src/Clients/PrismRag.Client/Generated/
+THIRD-PARTY-NOTICES.md
+openapi/
+
+# The compatibility fixtures (WP-9.12): exports and stored checkpoints exactly as a release wrote them, whose bytes are
+# hashed or compared
+tests/fixtures/canvas/
+tests/fixtures/checkpoints/
+
+# Formatted by other tools, or prose that Prettier would re-flow
+*.md
+*.cs
+*.csproj
+*.props
+*.targets
+*.slnx
+*.config
+*.ps1
+*.sh

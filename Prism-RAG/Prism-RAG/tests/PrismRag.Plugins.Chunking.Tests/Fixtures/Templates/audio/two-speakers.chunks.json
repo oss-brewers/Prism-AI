@@ -1,0 +1,20 @@
+[
+  {
+    "id": "aevi7pzdpr7pc54qiaylpdeupo",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Alice: Good morning, everyone.\nBob: Morning. Shall we start with the budget?\nAlice: Yes, the budget was approved yesterday.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 41,
+    "fields": {
+      "blockTypes": ["mediaSegment"],
+      "start": 0,
+      "end": 21
+    }
+  }
+]

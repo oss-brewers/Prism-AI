@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "tsv",
+    "parserId": "text.csv",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "table",
+      "html": "<table><tr><th>id</th><th>term</th><th>definition</th></tr><tr><td>1</td><td>solar</td><td>Energy from the sun</td></tr><tr><td>2</td><td>wind</td><td>Energy from moving air</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "id",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "term",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "definition",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "solar",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "Energy from the sun",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "wind",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "Energy from moving air",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 0
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "csv",
+    "parserId": "text.csv",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "record",
+      "fields": {
+        "Id": "1001",
+        "Product": "Desk lamp",
+        "Price": "24.50",
+        "Added": "2026-03-01",
+        "In stock": "true",
+        "Category": "Lighting"
+      },
+      "rowIndex": 0,
+      "order": 0
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Id": "1002",
+        "Product": "Office chair",
+        "Price": "149.00",
+        "Added": "2026-03-04",
+        "In stock": "false",
+        "Category": "Furniture"
+      },
+      "rowIndex": 1,
+      "order": 1
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Id": "1003",
+        "Product": "Monitor arm",
+        "Price": "59.90",
+        "Added": "2026-03-11",
+        "In stock": "true",
+        "Category": "Accessories"
+      },
+      "rowIndex": 2,
+      "order": 2
+    }
+  ]
+}

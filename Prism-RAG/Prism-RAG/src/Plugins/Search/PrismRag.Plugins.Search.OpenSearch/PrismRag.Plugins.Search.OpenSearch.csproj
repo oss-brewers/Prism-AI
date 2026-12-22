@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The search store on OpenSearch (plugin search.opensearch, design document 02, section 5): one index per
+    collection shared by every workspace and routed by workspace, the engine's own language analysers and BM25 for the
+    lexical leg, knn_vector fields on the Lucene engine for the dense leg. The REST interface is called through the host's HTTP client
+    factory; the query language is the source shared with search.elasticsearch (../SearchEngineShared).
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <Compile Include="../SearchEngineShared/*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

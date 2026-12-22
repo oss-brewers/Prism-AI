@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Channels module (WP-8.6): assistants and agents on chat platforms through the channel plugins, the webhook route,
+    the job that answers a message, the dispatcher, and the runtime of long-lived connections. Everything here is
+    internal except ChannelsModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
+    <InternalsVisibleTo Include="PrismRag.Channels.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Channels.Contracts/PrismRag.Channels.Contracts.csproj" />
+    <ProjectReference Include="../../Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
+    <ProjectReference Include="../../Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

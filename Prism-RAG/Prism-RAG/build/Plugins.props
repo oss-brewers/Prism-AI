@@ -1,0 +1,144 @@
+<Project>
+
+  <!--
+    First-party plugins compiled into the hosts. One PrismRagPlugin item per plugin project, grouped by
+    the release that introduces it. The hosts import this file and turn every item into a project
+    reference, so adding a plugin to a build is a one-line change here.
+
+    Example:
+      <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+  -->
+
+  <!--
+    The parsing plugins. The parser host (PrismRagParserHost) compiles in these alone: it runs the parsers that ask for
+    isolation, and their layout analysers, and nothing else.
+  -->
+  <ItemGroup Label="R1 parsing">
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="R2 parsing">
+    <!-- The layout analyser on ONNX models (WP-5.2); it runs in the parser host. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+    <!-- The email parsers (WP-5.4). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
+    <!-- The image and audio parsers (WP-5.5). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
+    <!-- The alternative parsers (WP-5.6): each reads nothing until it is configured. The MarkItDown adapter, on a preview library, is not compiled into the hosts: a deployment adds it as a dynamic plugin. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Vision/PrismRag.Plugins.Parsing.Vision.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.DocumentIntelligence/PrismRag.Plugins.Parsing.DocumentIntelligence.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Docling/PrismRag.Plugins.Parsing.Docling.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="R1" Condition="'$(PrismRagParserHost)' != 'true'">
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <!-- The CJK analyser (WP-5.14): it serves Chinese, Japanese and Korean once it is enabled. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <!-- The built-in enrichers (WP-5.9). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+    <!-- The built-in knowledge compilers (WP-7.4): the tree, the page index and the mind map. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <!-- The scale-out stores, cache and brokers (WP-9.6): each serves its port once the deployment selects it. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.S3/PrismRag.Plugins.Storage.S3.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.AzureBlob/PrismRag.Plugins.Storage.AzureBlob.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.Gcs/PrismRag.Plugins.Storage.Gcs.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Cache/PrismRag.Plugins.Cache.Redis/PrismRag.Plugins.Cache.Redis.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Nats/PrismRag.Plugins.Queue.Nats.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.AzureServiceBus/PrismRag.Plugins.Queue.AzureServiceBus.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <!-- The secret stores on vaults (WP-10.3): each serves the port once the deployment selects it. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.Vault/PrismRag.Plugins.Secrets.Vault.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.AzureKeyVault/PrismRag.Plugins.Secrets.AzureKeyVault.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.Aws/PrismRag.Plugins.Secrets.Aws.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
+    <!-- The rerank models over HTTP (WP-5.10). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
+    <!-- The vendor model providers (WP-9.5): each offers its models once an instance of it is added. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.AzureOpenAI/PrismRag.Plugins.Models.AzureOpenAI.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
+    <!-- The search store on Qdrant (WP-5.13): it reads nothing until it is enabled and selected, or named as the target of a migration. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <!-- The search stores on Elasticsearch and OpenSearch (WP-10.3): each reads nothing until it is enabled and selected, or named as the target of a migration. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
+    <!-- The search store on Azure AI Search and the bridge over Microsoft.Extensions.VectorData connectors (WP-10.3): each reads nothing until it is enabled and selected. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.AzureAISearch/PrismRag.Plugins.Search.AzureAISearch.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.VectorData/PrismRag.Plugins.Search.VectorData.csproj" />
+    <!-- The flow and data nodes of agent canvases (WP-6.5). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <!-- The tools and the HTTP request node (WP-6.8); the web search providers read nothing until they are configured. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Scholar/PrismRag.Plugins.Tools.Scholar.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
+    <!-- The tools of the MCP servers a workspace registers (WP-6.9). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
+    <!-- The Code node and tool, and the sandboxes they run in (WP-6.10); a sandbox runs code only once an administrator selects it. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Code/PrismRag.Plugins.Tools.Code.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Sql/PrismRag.Plugins.Tools.Sql.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Container/PrismRag.Plugins.Sandbox.Container.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
+    <!-- The reference content scanner over the clamd protocol (WP-9.10, FR-FILE-008): it scans nothing until it is enabled. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj" />
+    <!-- The storage and web connectors (WP-8.3). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Storage/PrismRag.Plugins.Connectors.Storage.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />
+    <!-- The productivity connectors (WP-8.4). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
+    <!-- The chat channel adapters (WP-8.7). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Channels/PrismRag.Plugins.Channels/PrismRag.Plugins.Channels.csproj" />
+    <!-- The declarative-workflow adapter (WP-10.6): it maps its routes once it is enabled. The A2A and AG-UI adapters, on preview packages, are not compiled in: a deployment adds them as dynamic plugins. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
+    <!-- The built-in workflow host (workflowhost.inprocess) is part of the AI runtime. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+  <!--
+    Prism Workflow as a workflow host (WP-6.18, release R4): it serves the workflow host port once the deployment selects
+    the provider prismworkflow; until then nothing of it is built at run time.
+  -->
+  <ItemGroup Label="R4" Condition="'$(PrismRagParserHost)' != 'true'">
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
+  </ItemGroup>
+
+  <!--
+    The walking skeleton. Until a real code sandbox exists (the PostgreSQL search store and queue and the
+    file-system blob store arrived in Phases 1 to 3), the hosts get the in-memory providers of the test
+    toolkit, so that they start at all. Nothing enables them outside the Development settings, and a build that must
+    not carry them sets PrismRagIncludeTestPlugins to false. This group goes when the real providers arrive.
+  -->
+  <ItemGroup Label="Walking skeleton" Condition="'$(PrismRagIncludeTestPlugins)' != 'false' And '$(PrismRagParserHost)' != 'true'">
+    <PrismRagPlugin Include="$(SolutionRoot)tests/PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references" Condition="'@(PrismRagPlugin)' != ''">
+    <ProjectReference Include="@(PrismRagPlugin)" />
+  </ItemGroup>
+
+  <!--
+    The host names each plugin assembly in its own metadata. The plugin catalogue reads those names at
+    start-up, so a plugin is found although no code of the host mentions a type of it, and without a scan
+    of the output folder. A plugin assembly is named after its project file.
+  -->
+  <Target Name="PrismRagNamePluginAssemblies" BeforeTargets="GetAssemblyAttributes" Condition="'@(PrismRagPlugin)' != ''">
+    <ItemGroup>
+      <AssemblyMetadata Include="PrismRag.Plugin" Value="%(PrismRagPlugin.Filename)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

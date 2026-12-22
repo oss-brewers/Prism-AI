@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The public HTTP host. It can also run every background role, which is what the Minimal profile does.
+    A published build embeds the React web client under wwwroot.
+  -->
+
+  <PropertyGroup>
+    <!-- Back-end-only publish: dotnet publish -p:BuildWebClient=false -->
+    <BuildWebClient Condition="'$(BuildWebClient)' == ''">true</BuildWebClient>
+    <!-- Reuse an existing node_modules instead of a clean install: -p:WebClientSkipInstall=true -->
+    <WebClientSkipInstall Condition="'$(WebClientSkipInstall)' == ''">false</WebClientSkipInstall>
+    <WebClientDirectory>$(SolutionRoot)src/Web/prismrag-web/</WebClientDirectory>
+    <ContainerRepository>prismrag/api</ContainerRepository>
+    <!-- The host listens on 8080 (ASPNETCORE_HTTP_PORTS of the base image). -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The security suites build the host as production does. -->
+    <InternalsVisibleTo Include="PrismRag.Api.Tests" />
+    <InternalsVisibleTo Include="PrismRag.Security.Tests" />
+    <InternalsVisibleTo Include="PrismRag.Testing.ApiHost" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
+    <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+    <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
+    <ProjectReference Include="../../Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+    <ProjectReference Include="../../Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
+    <ProjectReference Include="../../Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
+    <ProjectReference Include="../../Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
+    <ProjectReference Include="../../Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
+    <!-- The parser host, installed next to this host: an ingestion role runs isolated parsers in it (WP-5.1). -->
+    <ProjectReference Include="../PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(SolutionRoot)build/Plugins.props" />
+
+  <!--
+    Builds the web client and adds its output to the publish directory under wwwroot.
+    Nothing is written to the source tree, so wwwroot never needs an ignore rule.
+  -->
+  <Target Name="PublishWebClient" AfterTargets="ComputeFilesToPublish" Condition="'$(BuildWebClient)' == 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(SolutionRoot)" Condition="'$(WebClientSkipInstall)' != 'true'" />
+    <Exec Command="npm run build --workspace prismrag-web" WorkingDirectory="$(SolutionRoot)" />
+    <ItemGroup>
+      <_WebClientFile Include="$(WebClientDirectory)dist/**" />
+      <ResolvedFileToPublish Include="@(_WebClientFile->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot/%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+    <Error Condition="'@(_WebClientFile)' == ''" Text="The web client build produced no files in $(WebClientDirectory)dist." />
+  </Target>
+
+</Project>

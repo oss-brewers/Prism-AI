@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "msg",
+    "parserId": "email.msg",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Contract for review",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: Grace <grace@example.org>\nTo: legal@example.org\nCc: ada@example.org\nDate: 2026-11-21 14:02:00 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Please review the attached contract by Tuesday.",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attachment: contract.docx",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Service contract",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "The supplier provides support on working days.",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Either party may end the contract with a month's notice.",
+      "order": 6
+    }
+  ]
+}

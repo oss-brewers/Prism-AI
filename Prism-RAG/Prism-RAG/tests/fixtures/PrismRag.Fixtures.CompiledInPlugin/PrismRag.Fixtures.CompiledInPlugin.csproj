@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plugin the plugin-loader tests reference at build time, the way a host references a first-party
+    plugin. The second metadata entry names an assembly that does not exist, for the test of that failure.
+  -->
+
+  <ItemGroup>
+    <AssemblyMetadata Include="PrismRag.Plugin" Value="PrismRag.Fixtures.NoSuchAssembly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

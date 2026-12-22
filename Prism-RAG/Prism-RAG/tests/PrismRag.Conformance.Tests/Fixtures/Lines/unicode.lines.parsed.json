@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "lines",
+    "parserId": "kit.lines"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "café naïve",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "太陽",
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

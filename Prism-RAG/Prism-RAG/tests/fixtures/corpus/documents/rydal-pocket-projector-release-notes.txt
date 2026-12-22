@@ -1,0 +1,7 @@
+Rydal Pocket Projector release notes
+
+Firmware 4.7.2 for the Rydal Pocket Projector was released in June 2026.
+
+The update fixes pairing with older phones and adds voice prompts in Welsh.
+
+Install updates from the Rydal Home app.

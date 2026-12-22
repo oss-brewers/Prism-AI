@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "epub",
+    "parserId": "web.epub",
+    "parserVersion": "1.0",
+    "title": "Three Short Letters"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "First letter",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "The first letter opens the book.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Second letter",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The second letter sits in the middle.",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Third letter",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "The third letter comes last in the spine although its file comes first in the manifest.",
+      "order": 5
+    }
+  ],
+  "outline": [
+    {
+      "level": 1,
+      "title": "First letter",
+      "blockOrder": 0
+    },
+    {
+      "level": 1,
+      "title": "Second letter",
+      "blockOrder": 2
+    },
+    {
+      "level": 1,
+      "title": "Third letter",
+      "blockOrder": 4
+    }
+  ],
+  "images": [],
+  "warnings": []
+}

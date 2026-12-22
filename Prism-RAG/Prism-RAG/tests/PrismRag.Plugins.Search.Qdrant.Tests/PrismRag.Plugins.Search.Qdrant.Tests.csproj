@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Qdrant search plugin against Qdrant in a container: the search kit and its masked runs, and the plugin's translators and encoders. -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the kit (Conformance) and the translators and encoders (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

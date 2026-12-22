@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The built-in chunkers (plugin chunking.builtin, design document 05, section 8): the token chunker of the General
+    template and the chunker of the One template. Pure managed code without dependencies of its own.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

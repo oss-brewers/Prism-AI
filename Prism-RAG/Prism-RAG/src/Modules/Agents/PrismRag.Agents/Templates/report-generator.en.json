@@ -1,0 +1,75 @@
+{
+  "slug": "report-generator",
+  "locale": "en",
+  "title": "Report generator",
+  "description": "Gathers what your datasets say about a topic and writes a structured report.",
+  "category": "writing",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "task",
+          "inputs": [
+            {
+              "name": "topic",
+              "label": "Topic",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "audience",
+              "label": "Audience",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sources",
+        "type": "retrieval",
+        "name": "Sources",
+        "config": {
+          "query": "{{begin.topic}}",
+          "topN": 12
+        }
+      },
+      {
+        "id": "writer",
+        "type": "agent",
+        "name": "Report writer",
+        "config": {
+          "systemPrompt": "You write reports with a summary, findings and open questions, citing the sources you are given.",
+          "userPrompt": "Topic: {{begin.topic}}\nAudience: {{begin.audience}}\nSources: {{sources.formalized_content}}",
+          "citations": true
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Report",
+        "config": {
+          "text": "{{writer.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "sources"
+      },
+      {
+        "from": "sources",
+        "to": "writer"
+      },
+      {
+        "from": "writer",
+        "to": "reply"
+      }
+    ]
+  }
+}

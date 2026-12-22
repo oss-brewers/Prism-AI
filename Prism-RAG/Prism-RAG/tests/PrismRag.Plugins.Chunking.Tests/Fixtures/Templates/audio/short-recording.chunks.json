@@ -1,0 +1,20 @@
+[
+  {
+    "id": "n4uedyj2uxkdoryygmsoi5ouo3",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Welcome to the weekly meeting.\nFirst, the release is on schedule.\nSecond, the new office opens in May.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 34,
+    "fields": {
+      "blockTypes": ["mediaSegment"],
+      "start": 0,
+      "end": 15
+    }
+  }
+]

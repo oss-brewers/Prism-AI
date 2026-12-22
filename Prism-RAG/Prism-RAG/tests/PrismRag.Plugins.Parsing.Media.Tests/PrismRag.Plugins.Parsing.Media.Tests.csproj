@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The media parsers: images with a scripted layout analyser, audio with a scripted speech-to-text model. -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "wzvajmyjt6q6zgy3bypmffe3mr",
+    "kind": "Figure",
+    "ordinal": 0,
+    "text": "The town hall\nA stone building with a clock tower under a blue sky.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": "img-1",
+    "tokenCount": 23,
+    "fields": {
+      "blockTypes": ["figure"]
+    }
+  }
+]

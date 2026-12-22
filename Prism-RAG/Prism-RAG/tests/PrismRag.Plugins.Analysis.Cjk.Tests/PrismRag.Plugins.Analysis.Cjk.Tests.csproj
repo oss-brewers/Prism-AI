@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The CJK text analyser: the analyser kit on Chinese, Japanese, Korean and mixed samples, and its own tests. -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the kit (Conformance) and the analyser's own behaviour (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

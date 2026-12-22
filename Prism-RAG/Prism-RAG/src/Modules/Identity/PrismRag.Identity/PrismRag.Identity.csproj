@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Identity module: users, local authentication, sessions and bootstrap (WP-1.7); workspaces, members and
+    invitations follow (WP-1.8). Everything here is internal except IdentityModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context; the tests reach the internals. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
+    <!-- The test host issues embed tokens for the tests of the routes they open, before the routes that issue them exist. -->
+    <InternalsVisibleTo Include="PrismRag.Testing.ApiHost" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The emails the module sends, in each language the platform speaks (WP-9.11). -->
+    <EmbeddedResource Include="Localization/*.json" LogicalName="PrismRag.Identity.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Argon2id for passwords (FR-ID-002): the framework has no memory-hard hash. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

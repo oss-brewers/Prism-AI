@@ -1,0 +1,18 @@
+[
+  {
+    "id": "6n5fzbmsio3c735whooiih5d4t",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "1 Introduction\nThe scanner reads paper documents into the archive.\n2 Installation\n2.1 Drivers\nInstall the driver before connecting the scanner.\n2.2 Cables\nUse the USB cable that came in the box.\n3 Use\nPlace the page face down and press Scan.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["1 Introduction"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 81,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

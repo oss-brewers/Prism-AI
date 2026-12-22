@@ -1,0 +1,5 @@
+id	user_id	tenant_id	role	invited_by	status	llm_id	embd_id	asr_id	img2txt_id	rerank_id	tts_id
+ut-1	u-alice	u-alice	owner	u-alice	1	scripted-chat@FixtureAI	scripted-embed@FixtureAI				NULL
+ut-2	u-bob	u-alice	normal	u-alice	1						NULL
+ut-3	u-bob	u-bob	owner	u-bob	1						NULL
+ut-4	u-carol	u-alice	invite	u-alice	1						NULL

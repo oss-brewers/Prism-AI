@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "epub",
+    "parserId": "web.epub",
+    "parserVersion": "1.0",
+    "title": "A Field Guide to Rivers",
+    "author": "Rowan Ashby"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sources",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "A river begins at its source, often a spring or a melting glacier high in the hills.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Small streams join to form the upper course.",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Courses",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "The middle course is wider and slower.",
+      "order": 4
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Meanders",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Bends in the river are called meanders; they migrate across the flood plain over time.",
+      "order": 6
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Mouths",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "At its mouth a river meets the sea, sometimes through a delta or an estuary.",
+      "order": 8
+    }
+  ],
+  "outline": [
+    {
+      "level": 1,
+      "title": "Sources",
+      "blockOrder": 0
+    },
+    {
+      "level": 1,
+      "title": "Courses",
+      "blockOrder": 3
+    },
+    {
+      "level": 2,
+      "title": "Meanders",
+      "blockOrder": 3
+    },
+    {
+      "level": 1,
+      "title": "Mouths",
+      "blockOrder": 7
+    }
+  ],
+  "images": [],
+  "warnings": []
+}

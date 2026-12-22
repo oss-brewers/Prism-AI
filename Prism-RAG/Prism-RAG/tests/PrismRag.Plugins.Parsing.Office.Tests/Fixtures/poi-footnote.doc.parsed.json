@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "doc",
+    "parserId": "office.legacy",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Test text",
+      "order": 0
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Footnotes",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "TestFootnote",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

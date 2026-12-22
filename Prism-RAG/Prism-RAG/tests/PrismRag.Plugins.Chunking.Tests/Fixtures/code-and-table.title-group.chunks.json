@@ -1,0 +1,101 @@
+[
+  {
+    "id": "pcreozuiqlqwm4kkzwzh2vnyng",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Configuration\n{ \"mode\": \"fast\" }",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 11,
+    "fields": {
+      "blockTypes": ["heading", "code"],
+      "searchable": false
+    }
+  },
+  {
+    "id": "folz4igzrzbvoqhcztkmht6lwm",
+    "kind": "Child",
+    "ordinal": 1,
+    "text": "Configuration",
+    "indexText": null,
+    "parentId": "pcreozuiqlqwm4kkzwzh2vnyng",
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 5,
+    "fields": {
+      "blockTypes": ["heading", "code"]
+    }
+  },
+  {
+    "id": "gx7pplode5lmyrmvpe4zrvqxci",
+    "kind": "Child",
+    "ordinal": 2,
+    "text": "{ \"mode\": \"fast\" }",
+    "indexText": null,
+    "parentId": "pcreozuiqlqwm4kkzwzh2vnyng",
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 6,
+    "fields": {
+      "blockTypes": ["heading", "code"]
+    }
+  },
+  {
+    "id": "ifpzssgnko7eknja4z2sz43il4",
+    "kind": "Table",
+    "ordinal": 3,
+    "text": "Setting\tDefault\nmode\tfast\nretries\t3",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 12,
+    "fields": {
+      "blockTypes": ["table"],
+      "html": "<table><tr><th>Setting</th><th>Default</th></tr><tr><td>mode</td><td>fast</td></tr><tr><td>retries</td><td>3</td></tr></table>"
+    }
+  },
+  {
+    "id": "4whspfz5r2ee47h4ltgs5gyxbp",
+    "kind": "Text",
+    "ordinal": 4,
+    "text": "indented code block",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 7,
+    "fields": {
+      "blockTypes": ["code"],
+      "searchable": false
+    }
+  },
+  {
+    "id": "wijy4ux6mkmukonslmzo62fi4d",
+    "kind": "Child",
+    "ordinal": 5,
+    "text": "indented code block",
+    "indexText": null,
+    "parentId": "4whspfz5r2ee47h4ltgs5gyxbp",
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 7,
+    "fields": {
+      "blockTypes": ["code"]
+    }
+  }
+]

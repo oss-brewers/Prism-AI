@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The search store over Microsoft.Extensions.VectorData connectors: the search kit and its masked run against two
+    connectors (the in-memory store, and PostgreSQL with pgvector in a container), and the plugin's codec and filter.
+  -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the kit (Conformance) and the codec, filter and plugin (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.VectorData/PrismRag.Plugins.Search.VectorData.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

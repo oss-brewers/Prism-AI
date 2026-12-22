@@ -1,0 +1,50 @@
+#nullable enable
+PrismRag.Plugins.Sdk.PluginSchema
+PrismRag.Plugins.Sdk.PluginSchema.<Clone>$() -> PrismRag.Plugins.Sdk.PluginSchema!
+PrismRag.Plugins.Sdk.PluginSchema.Component.get -> string!
+PrismRag.Plugins.Sdk.PluginSchema.Component.init -> void
+PrismRag.Plugins.Sdk.PluginSchema.Deconstruct(out string! Component, out System.Collections.Generic.IReadOnlyList<PrismRag.Plugins.Sdk.PluginSchemaScript!>! Scripts) -> void
+PrismRag.Plugins.Sdk.PluginSchema.Equals(PrismRag.Plugins.Sdk.PluginSchema? other) -> bool
+PrismRag.Plugins.Sdk.PluginSchema.PluginSchema(string! Component, System.Collections.Generic.IReadOnlyList<PrismRag.Plugins.Sdk.PluginSchemaScript!>! Scripts) -> void
+PrismRag.Plugins.Sdk.PluginSchema.Scripts.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Plugins.Sdk.PluginSchemaScript!>!
+PrismRag.Plugins.Sdk.PluginSchema.Scripts.init -> void
+PrismRag.Plugins.Sdk.PluginSchemaScript
+PrismRag.Plugins.Sdk.PluginSchemaScript.<Clone>$() -> PrismRag.Plugins.Sdk.PluginSchemaScript!
+PrismRag.Plugins.Sdk.PluginSchemaScript.Deconstruct(out string! Id, out string! Sql) -> void
+PrismRag.Plugins.Sdk.PluginSchemaScript.Equals(PrismRag.Plugins.Sdk.PluginSchemaScript? other) -> bool
+PrismRag.Plugins.Sdk.PluginSchemaScript.Id.get -> string!
+PrismRag.Plugins.Sdk.PluginSchemaScript.Id.init -> void
+PrismRag.Plugins.Sdk.PluginSchemaScript.PluginSchemaScript(string! Id, string! Sql) -> void
+PrismRag.Plugins.Sdk.PluginSchemaScript.Sql.get -> string!
+PrismRag.Plugins.Sdk.PluginSchemaScript.Sql.init -> void
+PrismRag.Plugins.Sdk.PluginTelemetry
+PrismRag.Plugins.Sdk.PrismRagPluginBase
+PrismRag.Plugins.Sdk.PrismRagPluginBase.Manifest.get -> PrismRag.Abstractions.Plugins.PluginManifest!
+PrismRag.Plugins.Sdk.PrismRagPluginBase.PrismRagPluginBase(string! id, string! displayName, params PrismRag.Abstractions.Plugins.PortId[]! implements) -> void
+PrismRag.Plugins.Sdk.ReasoningNormalizer
+PrismRag.Plugins.Sdk.ReasoningNormalizer.Flush() -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIContent!>!
+PrismRag.Plugins.Sdk.ReasoningNormalizer.Push(string! chunk) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIContent!>!
+PrismRag.Plugins.Sdk.ReasoningNormalizer.ReasoningNormalizer(string! openTag = "<think>", string! closeTag = "</think>") -> void
+abstract PrismRag.Plugins.Sdk.PrismRagPluginBase.Register(PrismRag.Abstractions.Plugins.IPluginBuilder! builder) -> void
+const PrismRag.Plugins.Sdk.PluginTelemetry.Prefix = "PrismRag.Plugin." -> string!
+const PrismRag.Plugins.Sdk.PluginTelemetry.Wildcard = "PrismRag.Plugin.*" -> string!
+override PrismRag.Plugins.Sdk.PluginSchema.Equals(object? obj) -> bool
+override PrismRag.Plugins.Sdk.PluginSchema.GetHashCode() -> int
+override PrismRag.Plugins.Sdk.PluginSchema.ToString() -> string!
+override PrismRag.Plugins.Sdk.PluginSchemaScript.Equals(object? obj) -> bool
+override PrismRag.Plugins.Sdk.PluginSchemaScript.GetHashCode() -> int
+override PrismRag.Plugins.Sdk.PluginSchemaScript.ToString() -> string!
+static PrismRag.Plugins.Sdk.PluginSchema.operator !=(PrismRag.Plugins.Sdk.PluginSchema? left, PrismRag.Plugins.Sdk.PluginSchema? right) -> bool
+static PrismRag.Plugins.Sdk.PluginSchema.operator ==(PrismRag.Plugins.Sdk.PluginSchema? left, PrismRag.Plugins.Sdk.PluginSchema? right) -> bool
+static PrismRag.Plugins.Sdk.PluginSchemaScript.operator !=(PrismRag.Plugins.Sdk.PluginSchemaScript? left, PrismRag.Plugins.Sdk.PluginSchemaScript? right) -> bool
+static PrismRag.Plugins.Sdk.PluginSchemaScript.operator ==(PrismRag.Plugins.Sdk.PluginSchemaScript? left, PrismRag.Plugins.Sdk.PluginSchemaScript? right) -> bool
+static PrismRag.Plugins.Sdk.PluginTelemetry.CreateActivitySource(PrismRag.Abstractions.Plugins.PluginManifest! manifest) -> System.Diagnostics.ActivitySource!
+static PrismRag.Plugins.Sdk.PluginTelemetry.CreateMeter(PrismRag.Abstractions.Plugins.PluginManifest! manifest) -> System.Diagnostics.Metrics.Meter!
+static PrismRag.Plugins.Sdk.PluginTelemetry.SourceName(string! pluginId) -> string!
+static PrismRag.Plugins.Sdk.ReasoningNormalizer.Normalize(string! text, string! openTag = "<think>", string! closeTag = "</think>") -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIContent!>!
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.HasNativeDependencies.get -> bool
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.License.get -> string?
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.OptionsType.get -> System.Type?
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.RequiresPlugins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.Stability.get -> PrismRag.Abstractions.Plugins.PluginStability
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.Version.get -> System.Version!

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xml",
+    "parserId": "text.xml",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "title",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Quarterly figures",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "summary",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Revenue rose.",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "details",
+      "order": 4
+    },
+    {
+      "type": "code",
+      "codeLanguage": "xml",
+      "text": "<details>\n  <item>North</item>\n  <item>South</item>\n</details>",
+      "order": 5
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

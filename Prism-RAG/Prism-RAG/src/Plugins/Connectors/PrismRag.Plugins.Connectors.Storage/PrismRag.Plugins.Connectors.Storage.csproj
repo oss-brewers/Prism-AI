@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The storage connectors (WP-8.3): S3-compatible object stores, Azure Blob Storage, Google Cloud Storage and WebDAV,
+    each a plugin (connector.s3, connector.azure-blob, connector.gcs, connector.webdav) over the guarded HTTP client.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../ConnectorShared.cs" Link="ConnectorShared.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Plugins.Connectors.Storage.Tests" />
+  </ItemGroup>
+
+</Project>

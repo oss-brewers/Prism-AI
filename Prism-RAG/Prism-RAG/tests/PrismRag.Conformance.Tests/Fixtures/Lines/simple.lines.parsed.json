@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "lines",
+    "parserId": "kit.lines"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "first line",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "second line",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "third line after a gap",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

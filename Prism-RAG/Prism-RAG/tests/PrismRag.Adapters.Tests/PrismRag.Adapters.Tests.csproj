@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The protocol adapters (WP-10.6): the Agent-to-Agent and AG-UI adapters, loaded through the plugin host into an API
+    on a test server, over published agents whose runs a fake of the Agents module's completions scripts. The adapters
+    use the framework's preview hosting, so this project is listed in build/PreviewAdapters.txt.
+  -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the adapters on a test server with the completions faked (Unit), and in the API host (Component). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+  </ItemGroup>
+
+</Project>

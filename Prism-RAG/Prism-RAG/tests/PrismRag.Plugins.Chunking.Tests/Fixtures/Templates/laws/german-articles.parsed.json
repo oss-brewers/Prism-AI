@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Kapitel 1 Allgemeines",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Artikel 1 Zweck",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Dieses Gesetz regelt den Schutz von Daten.",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Artikel 2 Begriffe",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Im Sinne dieses Gesetzes sind Daten alle Angaben.",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Kapitel 2 Pflichten",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Artikel 3 Auskunft",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "Jede Person hat ein Recht auf Auskunft.",
+      "order": 7
+    }
+  ]
+}

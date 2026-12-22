@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Covers PrismRag.Infrastructure and the plugin SDK. -->
+
+  <PropertyGroup>
+    <!-- This project holds two tiers: unit tests, and the component test of the plugin template. Each class says which it is. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Names a plugin assembly the way a host does, so that PluginCatalog.FromHost can be tested on this assembly. -->
+    <AssemblyMetadata Include="PrismRag.Plugin" Value="PrismRag.Fixtures.CompiledInPlugin" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- Property tests of the token counters and budgets (WP-2.4). -->
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />
+    <!-- Built, and its assembly copied to the fixtures folder of the output, but not referenced. -->
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest"
+                      TargetPath="fixtures/PrismRag.Fixtures.DynamicPlugin.dll" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest"
+                      TargetPath="fixtures/PrismRag.Fixtures.DynamicDependency.dll" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "docling.remote",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Safety",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Fire exits are marked in green.",
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

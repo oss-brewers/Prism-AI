@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A web search provider over the Brave Search API, which needs a key (plugin websearch.brave, WP-6.8).
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../SearchHttp.cs" Link="SearchHttp.cs" />
+  </ItemGroup>
+
+</Project>

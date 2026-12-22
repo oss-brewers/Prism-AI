@@ -1,0 +1,5 @@
+id	email	nickname	password	access_token	language	is_active	is_superuser	status	create_time
+u-alice	alice@example.com	Alice	fixture-hash-not-real	NULL	English	1	0	1	1764579600000
+u-bob	bob@example.com	Bob	fixture-hash-not-real	NULL	English	1	0	1	1764579600000
+u-carol	carol@example.com	Carol	NULL	NULL	German	0	0	1	1764579600000
+u-dave	dave@example.com	Dave	NULL	NULL	English	1	0	0	1764579600000

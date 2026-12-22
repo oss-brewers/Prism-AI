@@ -1,0 +1,87 @@
+{
+  "$comment": "The tools of the deployment targets and tests (WP-9.7), pinned by version and checksum. Binaries are downloaded into artifacts/tools/<name>-<version> and checked against the SHA-256 here; images run with Docker, pinned by digest (kubeconform among them: it fetches its schemas itself, and a container reaches them on every machine); manifests are applied to a test cluster. All are Apache-2.0. ./build.ps1 deploy-assets, ./build.ps1 images, ./build.ps1 python-client (the generator of the Python client, WP-9.4) and the end-to-end tests read this file.",
+  "binaries": {
+    "kubectl": {
+      "version": "1.37.3",
+      "licence": "Apache-2.0",
+      "platforms": {
+        "windows-amd64": {
+          "url": "https://dl.k8s.io/release/v1.37.3/bin/windows/amd64/kubectl.exe",
+          "sha256": "98ee2ce86421b2e2ff24b4d3c081883487694371b8ca2e40e125f413677a5337",
+          "file": "kubectl.exe"
+        },
+        "linux-amd64": {
+          "url": "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl",
+          "sha256": "9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c",
+          "file": "kubectl"
+        },
+        "linux-arm64": {
+          "url": "https://dl.k8s.io/release/v1.37.3/bin/linux/arm64/kubectl",
+          "sha256": "da160b41491cc5c5e575d78bb665810fb900f70fad666d834094b24ec56d304f",
+          "file": "kubectl"
+        }
+      }
+    },
+    "kind": {
+      "version": "0.33.0",
+      "licence": "Apache-2.0",
+      "platforms": {
+        "windows-amd64": {
+          "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-windows-amd64",
+          "sha256": "4b22adaa135368c5a465d56bbd8e520cbea87272a06ca00b6078e7b81515c9fc",
+          "file": "kind.exe"
+        },
+        "linux-amd64": {
+          "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+          "sha256": "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d",
+          "file": "kind"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-arm64",
+          "sha256": "20022bee6cfcd5086cb7234d218e3454e6090022f2a8f55d1fa7fcf42c3867a2",
+          "file": "kind"
+        }
+      }
+    }
+  },
+  "images": {
+    "kubeconform": {
+      "image": "ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e",
+      "licence": "Apache-2.0"
+    },
+    "gitleaks": {
+      "image": "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+      "licence": "MIT"
+    },
+    "trivy": {
+      "image": "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+      "licence": "Apache-2.0"
+    },
+    "syft": {
+      "image": "anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a",
+      "licence": "Apache-2.0"
+    },
+    "openapiGenerator": {
+      "image": "openapitools/openapi-generator-cli:v7.17.0@sha256:868b97eb4e5080d2cdfd5b3eeaa4d52e4bbb7c56f14e234b08b0b0bc4f38a78f",
+      "licence": "Apache-2.0"
+    },
+    "kindNode": {
+      "image": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+      "licence": "Apache-2.0"
+    }
+  },
+  "manifests": {
+    "keda": {
+      "version": "2.21.1",
+      "url": "https://github.com/kedacore/keda/releases/download/v2.21.1/keda-2.21.1.yaml",
+      "sha256": "a84d4e6a53df3ad88f6a69e3288b6cbbd699746f9deaea8c7237cbc345061d58",
+      "licence": "Apache-2.0"
+    }
+  },
+  "schemas": {
+    "kubeconform": [
+      "default",
+      "https://raw.githubusercontent.com/datreeio/CRDs-catalog/a156431e79b70bc42c4a280a90abc1d5f1045e69/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+    ]
+  }
+}

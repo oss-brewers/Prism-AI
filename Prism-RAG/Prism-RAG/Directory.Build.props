@@ -1,0 +1,99 @@
+<Project>
+
+  <!-- Prism Workflow is referenced from source until its packages are on nuget.org (WP-6.18): a clone of
+       oss-brewers/Prism-Workflow beside the repository, as ../Prism-Workflow from the repository root, which is where the
+       pipeline's action checkout-prism-workflow puts it. Set PrismWorkflowRoot, ending in a slash, to use a clone elsewhere. -->
+  <PropertyGroup>
+    <PrismWorkflowRoot Condition="'$(PrismWorkflowRoot)' == '' And Exists('$(MSBuildThisFileDirectory)../../Prism-Workflow/Prism.Workflows.slnx')">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../Prism-Workflow'))</PrismWorkflowRoot>
+  </PropertyGroup>
+
+  <!-- The solution root is this folder (Prism-RAG/). The specifications sit beside it at the repository root.
+       Where a project sits under the solution root decides what kind of project it is. -->
+  <PropertyGroup>
+    <SolutionRoot>$(MSBuildThisFileDirectory)</SolutionRoot>
+    <_RelativeProjectDirectory>$([MSBuild]::MakeRelative('$(SolutionRoot)', '$(MSBuildProjectDirectory)').Replace('\', '/'))/</_RelativeProjectDirectory>
+    <IsSourceProject Condition="$(_RelativeProjectDirectory.StartsWith('src/'))">true</IsSourceProject>
+    <IsHostProject Condition="$(_RelativeProjectDirectory.StartsWith('src/Hosts/'))">true</IsHostProject>
+    <!-- Stand-alone operator tools, such as the migration toolkit (WP-10.5): consoles beside the product, not part of a host. -->
+    <IsToolProject Condition="$(_RelativeProjectDirectory.StartsWith('tools/'))">true</IsToolProject>
+    <_IsUnderTests Condition="$(_RelativeProjectDirectory.StartsWith('tests/'))">true</_IsUnderTests>
+    <!-- PrismRag.Testing and PrismRag.Conformance live under tests/ but are libraries, not test projects. -->
+    <IsTestProject Condition="'$(_IsUnderTests)' == 'true' And ($(MSBuildProjectName.EndsWith('Tests')) Or $(MSBuildProjectName.EndsWith('.E2E')) Or '$(MSBuildProjectName)' == 'PrismRag.FrameworkProbe')">true</IsTestProject>
+    <IsPublicApiProject Condition="'$(MSBuildProjectName)' == 'PrismRag.SharedKernel' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions.Agents' Or '$(MSBuildProjectName)' == 'PrismRag.Plugins.Sdk' Or '$(MSBuildProjectName)' == 'PrismRag.Client' Or $(MSBuildProjectName.EndsWith('.Contracts'))">true</IsPublicApiProject>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Language and framework">
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Localisation is a product requirement, so culture data stays in. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Product">
+    <Product>Prism-RAG</Product>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    The container images of the hosts (implementation document 13, section 2; ./build.ps1 images): the SDK's container
+    support, no Dockerfile, on the chiselled ASP.NET runtime pinned by digest: its -extra variant, which carries the ICU
+    culture data that localisation needs (the plain one runs in globalization-invariant mode, D-R1-32). The image runs as the non-root user
+    'app' (uid 1654) that the base image defines. It has no shell, so the API host checks its own health when it is run
+    with the healthcheck argument.
+  -->
+  <PropertyGroup Label="Container images" Condition="'$(IsHostProject)' == 'true'">
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8</ContainerBaseImage>
+    <ContainerImageTags Condition="'$(ContainerImageTags)' == ''">$(VersionPrefix)</ContainerImageTags>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Continuous integration" Condition="'$(CI)' == 'true' Or '$(GITHUB_ACTIONS)' == 'true' Or '$(TF_BUILD)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Quality">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>All</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- On for every project: the unused-using rule (IDE0005) only runs in a build when this is on.
+         Missing-comment warnings (CS1591) are switched off for test projects in .editorconfig. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible Condition="'$(MSBuildProjectName)' == 'PrismRag.SharedKernel' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions' Or '$(MSBuildProjectName)' == 'PrismRag.Client'">true</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Packages">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!--
+      Every project has a lock file, except the AOT-compatible ones. Those get the trimming analyzers as an
+      implicit package whose version comes from the SDK that builds them, not from this repository, so
+      their lock files would differ from one machine to the next. Their other packages are still pinned
+      exactly in Directory.Packages.props.
+    -->
+    <RestorePackagesWithLockFile Condition="'$(IsAotCompatible)' != 'true'">true</RestorePackagesWithLockFile>
+    <!-- ./build.ps1 restore passes LockedRestore; the command-line switch would also force the projects that have no lock file. -->
+    <RestoreLockedMode Condition="'$(IsAotCompatible)' != 'true' And ('$(LockedRestore)' == 'true' Or '$(ContinuousIntegrationBuild)' == 'true')">true</RestoreLockedMode>
+    <!--
+      A restore for one runtime (./build.ps1 pack publishes the CLI self-contained) needs runtime packs that the committed
+      lock files of the portable build do not list: it names a folder for lock files of its own, one a project.
+    -->
+    <NuGetLockFilePath Condition="'$(PrismRagLockFileDirectory)' != ''">$(PrismRagLockFileDirectory)/$(MSBuildProjectName).packages.lock.json</NuGetLockFilePath>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- Known-vulnerability findings stay visible as warnings. The scan target is the gate for them,
+         so that a newly published advisory does not stop every local build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Test projects" Condition="'$(IsTestProject)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <!-- Every test in the assembly is a unit test unless the project says otherwise. -->
+    <DefaultTestCategory>Unit</DefaultTestCategory>
+  </PropertyGroup>
+
+</Project>

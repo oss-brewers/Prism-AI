@@ -1,0 +1,131 @@
+{
+  "slug": "multi-agent-supervisor",
+  "locale": "en",
+  "title": "Multi-agent supervisor",
+  "description": "A supervisor sends each request to a researcher or a writer and reviews what comes back.",
+  "category": "research",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "Tell me what you need; my team will take it from here."
+        }
+      },
+      {
+        "id": "supervisor",
+        "type": "categorize",
+        "name": "Supervisor",
+        "config": {
+          "query": "{{sys.query}}",
+          "instructions": "Send research questions to the researcher and writing tasks to the writer.",
+          "categories": [
+            {
+              "name": "research",
+              "description": "Finding out facts, comparing options, gathering evidence"
+            },
+            {
+              "name": "writing",
+              "description": "Drafting, rewriting or editing a text"
+            }
+          ]
+        }
+      },
+      {
+        "id": "researcher",
+        "type": "agent",
+        "name": "Researcher",
+        "config": {
+          "systemPrompt": "You are the team's researcher. Answer with the facts and how sure you are of each.",
+          "userPrompt": "{{sys.query}}",
+          "tools": ["web_search"]
+        }
+      },
+      {
+        "id": "writer",
+        "type": "agent",
+        "name": "Writer",
+        "config": {
+          "systemPrompt": "You are the team's writer. Write clearly and briefly.",
+          "userPrompt": "{{sys.query}}"
+        }
+      },
+      {
+        "id": "review_research",
+        "type": "agent",
+        "name": "Review research",
+        "config": {
+          "systemPrompt": "You are the supervisor. Check the researcher's answer and give the user the final version.",
+          "userPrompt": "Request: {{sys.query}}\nResearcher: {{researcher.content}}"
+        }
+      },
+      {
+        "id": "review_writing",
+        "type": "agent",
+        "name": "Review writing",
+        "config": {
+          "systemPrompt": "You are the supervisor. Check the writer's draft and give the user the final version.",
+          "userPrompt": "Request: {{sys.query}}\nWriter: {{writer.content}}"
+        }
+      },
+      {
+        "id": "research_reply",
+        "type": "message",
+        "name": "Research reply",
+        "config": {
+          "text": "{{review_research.content}}"
+        }
+      },
+      {
+        "id": "writing_reply",
+        "type": "message",
+        "name": "Writing reply",
+        "config": {
+          "text": "{{review_writing.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "supervisor"
+      },
+      {
+        "from": "supervisor",
+        "to": "researcher",
+        "port": "research"
+      },
+      {
+        "from": "supervisor",
+        "to": "researcher",
+        "port": "default"
+      },
+      {
+        "from": "researcher",
+        "to": "review_research"
+      },
+      {
+        "from": "review_research",
+        "to": "research_reply"
+      },
+      {
+        "from": "supervisor",
+        "to": "writer",
+        "port": "writing"
+      },
+      {
+        "from": "writer",
+        "to": "review_writing"
+      },
+      {
+        "from": "review_writing",
+        "to": "writing_reply"
+      }
+    ]
+  }
+}

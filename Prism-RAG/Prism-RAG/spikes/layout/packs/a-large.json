@@ -1,0 +1,116 @@
+{
+  "id": "a-large",
+  "description": "Transformer layout and table models with the server-size text models: the upper bound on quality, and on cost.",
+  "layout": {
+    "kind": "detr",
+    "model": {
+      "file": "heron/layout.onnx",
+      "name": "docling-layout-heron (RT-DETR v2), the publisher's ONNX export",
+      "source": "https://huggingface.co/docling-project/docling-layout-heron-onnx/resolve/40bde044036bb181c130ddf6c51792187268748f/model.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "59c81a3a2923042d85034ffc487f8f47e4854117e879aef89b2b9f728fb4922a"
+    },
+    "flattenPaper": false,
+    "inputHeight": 640,
+    "inputWidth": 640,
+    "labels": [
+      "caption",
+      "footnote",
+      "formula",
+      "list_item",
+      "page_footer",
+      "page_header",
+      "picture",
+      "section_header",
+      "table",
+      "text",
+      "title",
+      "document_index",
+      "code",
+      "checkbox_selected",
+      "checkbox_unselected",
+      "form",
+      "key_value_region"
+    ],
+    "classMap": {
+      "caption": "caption",
+      "footnote": "text",
+      "formula": "formula",
+      "list_item": "list",
+      "page_footer": "footer",
+      "page_header": "header",
+      "picture": "figure",
+      "section_header": "title",
+      "table": "table",
+      "text": "text",
+      "title": "title",
+      "document_index": "text",
+      "code": "text",
+      "form": "text",
+      "key_value_region": "text"
+    }
+  },
+  "textDetection": {
+    "model": {
+      "file": "ppocr5s/det.onnx",
+      "name": "PP-OCRv5 server text detection, the publisher's ONNX export",
+      "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_server_det_onnx/resolve/dcf248c4dcc064c6d030db241255f9e8fbc6733a/inference.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "10803475a591f7dc623e24670fb5752ec94d39a1f8cf069aac1b6f0ce19cfc85"
+    },
+    "limitSide": 1280,
+    "threshold": 0.3,
+    "boxThreshold": 0.6,
+    "unclipRatio": 1.5
+  },
+  "textRecognition": [
+    {
+      "languages": ["en", "de"],
+      "model": {
+        "file": "ppocr5m/rec-latin.onnx",
+        "name": "PP-OCRv5 mobile text recognition, Latin script, the publisher's ONNX export",
+        "source": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.onnx",
+        "licence": "Apache-2.0",
+        "sha256": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498"
+      },
+      "dictionary": {
+        "file": "ppocr5m/rec-latin.yml",
+        "name": "Configuration of the Latin recogniser; it holds the character dictionary",
+        "source": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.yml",
+        "licence": "Apache-2.0",
+        "sha256": "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84"
+      },
+      "batchSize": 8
+    },
+    {
+      "languages": ["zh", "*"],
+      "model": {
+        "file": "ppocr5s/rec.onnx",
+        "name": "PP-OCRv5 server text recognition, Chinese, Japanese and English, the publisher's ONNX export",
+        "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_server_rec_onnx/resolve/b70df217f4fd99d14f970bad092cebe7d74cc4d1/inference.onnx",
+        "licence": "Apache-2.0",
+        "sha256": "d9dc333c9c7b042c6dffb8e33d72b6f65c9c1d463d0a3c2f78174fea55e94752"
+      },
+      "dictionary": {
+        "file": "ppocr5s/rec.yml",
+        "name": "Configuration of the server recogniser; it holds the character dictionary",
+        "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_server_rec_onnx/resolve/b70df217f4fd99d14f970bad092cebe7d74cc4d1/inference.yml",
+        "licence": "Apache-2.0",
+        "sha256": "2c719dba044c4e2228aef8ff92f5f575394d75d24c16de096a33b7cfd902f66d"
+      },
+      "batchSize": 8
+    }
+  ],
+  "tableStructure": {
+    "kind": "objects",
+    "model": {
+      "file": "tatr/table.onnx",
+      "name": "Table Transformer, structure recognition, third-party ONNX conversion",
+      "source": "https://huggingface.co/Xenova/table-transformer-structure-recognition/resolve/5387550de655512721e1b88e4e42117001ba4813/onnx/model.onnx",
+      "licence": "MIT (the original model; the conversion states no licence of its own)",
+      "sha256": "2c90a63298df61006a45267932f47b345a8b104ce53fd504eacf11aee3c05a41"
+    },
+    "threshold": 0.5,
+    "padding": 8
+  }
+}

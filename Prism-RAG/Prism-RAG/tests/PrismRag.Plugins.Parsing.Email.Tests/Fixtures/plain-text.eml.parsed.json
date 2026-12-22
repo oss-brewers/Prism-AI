@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "eml",
+    "parserId": "email.eml",
+    "parserVersion": "1.0",
+    "title": "Notes on the engine",
+    "author": "\"Ada Lovelace\" <ada@example.org>"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Notes on the engine",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: \"Ada Lovelace\" <ada@example.org>\nTo: \"Charles Babbage\" <charles@example.org>\nCc: \"Mary Somerville\" <mary@example.org>\nDate: 2026-11-03 09:15:00 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Dear Charles,",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The second table of the engine's notes is ready for review.\nIt lists the Bernoulli numbers to the eighth.",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "With kind regards,\nAda",
+      "order": 4
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

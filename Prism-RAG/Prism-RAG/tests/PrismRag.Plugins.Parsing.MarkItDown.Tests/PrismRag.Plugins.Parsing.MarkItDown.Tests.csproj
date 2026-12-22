@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The MarkItDown adapter, on a reader that answers a document made in the test. -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the kit (Conformance) and the parser's own behaviour (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.MarkItDown/PrismRag.Plugins.Parsing.MarkItDown.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

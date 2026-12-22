@@ -1,0 +1,110 @@
+html,
+body,
+#root,
+.canvas {
+  height: 100%;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+.canvas:focus-visible {
+  outline: 2px solid #0f6cbd;
+  outline-offset: -2px;
+}
+
+.card {
+  box-sizing: border-box;
+  width: 220px;
+  height: 112px;
+  padding: 8px 12px;
+  border: 1px solid #c8c6c4;
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.card--agent {
+  border-left-color: #0f6cbd;
+}
+
+.card--retrieval {
+  border-left-color: #107c10;
+}
+
+.card--tool {
+  border-left-color: #c239b3;
+}
+
+.card--switch {
+  border-left-color: #f7630c;
+}
+
+.card--selected,
+.container--selected {
+  outline: 2px solid #0f6cbd;
+  outline-offset: 2px;
+}
+
+.card--connecting {
+  outline: 2px dashed #f7630c;
+  outline-offset: 2px;
+}
+
+.card__title,
+.container__title {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.card__settings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #605e5c;
+  line-height: 1.5;
+}
+
+.container {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px;
+  border: 1px dashed #8a8886;
+  border-radius: 8px;
+  background: rgb(15 108 189 / 4%);
+}
+
+.handle {
+  width: 10px;
+  height: 10px;
+}
+
+.handle--message {
+  background: #0f6cbd;
+}
+
+.handle--chunks {
+  background: #107c10;
+}
+
+.status {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: #323130;
+  color: #fff;
+  font-size: 12px;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status--connecting {
+  background: #f7630c;
+}

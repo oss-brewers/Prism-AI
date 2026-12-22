@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "eml",
+    "parserId": "email.eml",
+    "parserVersion": "1.0",
+    "title": "Release checklist",
+    "author": "\"Grace Hopper\" <grace@example.org>"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Release checklist",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: \"Grace Hopper\" <grace@example.org>\nTo: team@example.org\nDate: 2026-11-04 14:30:00 -05:00",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Release checklist",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Before the release:",
+      "order": 3
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Run the gate",
+      "order": 4
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Tag the build",
+      "order": 5
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Step</th><th>Owner</th></tr><tr><td>Gate</td><td>Grace</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Step",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Owner",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Gate",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "Grace",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "Build chart",
+      "order": 7
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "caption": "chart.png",
+      "order": 8
+    }
+  ],
+  "outline": [],
+  "images": [
+    {
+      "id": "img-1",
+      "key": "<scrubbed>",
+      "mediaType": "image/png",
+      "width": 0,
+      "height": 0
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EF Core base context and interceptors, tenancy, outbox and inbox, unit of work, cache setup, the
+    plugin loader, the SSRF-guarded HTTP client and resilience registration, and the token counters and budgets
+    that fit a prompt to a model's context window (WP-2.4).
+  -->
+
+  <ItemGroup>
+    <!-- The titles of problem documents in each language the platform speaks (WP-9.11). -->
+    <EmbeddedResource Include="Localization/*.json" LogicalName="PrismRag.Infrastructure.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The workspace resolution middleware is ASP.NET Core middleware. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <!-- Validation of request bodies (WP-1.11). -->
+    <PackageReference Include="FluentValidation" />
+    <!-- Exact token counts for the tiktoken encodings (WP-2.4). -->
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.Cl100kBase" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" />
+    <!-- The resilience pipelines of the model providers' HTTP clients (WP-2.8). -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <!-- The span and log processors, and the per-workspace OTLP exporters of the trace export (WP-9.8). -->
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+    <!-- For the audit filter and the runtime settings the conventions of WP-1.11 read. -->
+    <ProjectReference Include="../../Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <!-- The token counter contracts the counters of Text implement (WP-2.4). -->
+    <ProjectReference Include="../../Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

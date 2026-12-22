@@ -1,0 +1,164 @@
+{
+  "slug": "customer-support",
+  "locale": "en",
+  "title": "Customer support with routing",
+  "description": "Routes each question to product help from your datasets, an order lookup, or a polite answer for the rest.",
+  "category": "support",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "Hi! How can I help you today?"
+        }
+      },
+      {
+        "id": "route",
+        "type": "categorize",
+        "name": "Route",
+        "config": {
+          "query": "{{sys.query}}",
+          "categories": [
+            {
+              "name": "product",
+              "description": "Questions about the product, its features and how to use it",
+              "examples": ["How do I reset my password?"]
+            },
+            {
+              "name": "order",
+              "description": "Questions about an order, its status or its delivery",
+              "examples": ["Where is my order A-17?"]
+            },
+            {
+              "name": "other",
+              "description": "Anything else"
+            }
+          ]
+        }
+      },
+      {
+        "id": "manual",
+        "type": "retrieval",
+        "name": "Product manual",
+        "config": {
+          "query": "{{sys.query}}"
+        }
+      },
+      {
+        "id": "product_answer",
+        "type": "agent",
+        "name": "Product answer",
+        "config": {
+          "systemPrompt": "You are a friendly support assistant. Answer from the product manual only, and say so when it does not cover the question.",
+          "userPrompt": "Question: {{sys.query}}\nManual: {{manual.formalized_content}}"
+        }
+      },
+      {
+        "id": "order_lookup",
+        "type": "http-request",
+        "name": "Order lookup",
+        "config": {
+          "method": "GET",
+          "url": "https://orders.example.com/api/orders?q={{sys.query}}",
+          "responseType": "auto",
+          "onError": {
+            "action": "branch"
+          }
+        }
+      },
+      {
+        "id": "order_answer",
+        "type": "agent",
+        "name": "Order answer",
+        "config": {
+          "systemPrompt": "You tell a customer where their order stands, from the order system's answer, in two sentences.",
+          "userPrompt": "Question: {{sys.query}}\nOrder system: {{order_lookup.body}}"
+        }
+      },
+      {
+        "id": "order_unavailable",
+        "type": "message",
+        "name": "Order lookup failed",
+        "config": {
+          "text": "I could not reach the order system just now. Please try again in a few minutes."
+        }
+      },
+      {
+        "id": "product_reply",
+        "type": "message",
+        "name": "Product reply",
+        "config": {
+          "text": "{{product_answer.content}}"
+        }
+      },
+      {
+        "id": "order_reply",
+        "type": "message",
+        "name": "Order reply",
+        "config": {
+          "text": "{{order_answer.content}}"
+        }
+      },
+      {
+        "id": "other_reply",
+        "type": "message",
+        "name": "Other reply",
+        "config": {
+          "text": "I can help with the product and with orders. Could you tell me more about what you need?"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "route"
+      },
+      {
+        "from": "route",
+        "to": "manual",
+        "port": "product"
+      },
+      {
+        "from": "manual",
+        "to": "product_answer"
+      },
+      {
+        "from": "product_answer",
+        "to": "product_reply"
+      },
+      {
+        "from": "route",
+        "to": "order_lookup",
+        "port": "order"
+      },
+      {
+        "from": "order_lookup",
+        "to": "order_answer"
+      },
+      {
+        "from": "order_lookup",
+        "to": "order_unavailable",
+        "port": "error"
+      },
+      {
+        "from": "order_answer",
+        "to": "order_reply"
+      },
+      {
+        "from": "route",
+        "to": "other_reply",
+        "port": "other"
+      },
+      {
+        "from": "route",
+        "to": "other_reply",
+        "port": "default"
+      }
+    ]
+  }
+}

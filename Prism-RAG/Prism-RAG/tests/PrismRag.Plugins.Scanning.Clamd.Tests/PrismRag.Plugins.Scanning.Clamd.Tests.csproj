@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The clamd-protocol content scanner (WP-9.10, FR-FILE-008) against a fake daemon of the tests' own that speaks the
+    protocol on a loopback port (Unit): no daemon is installed or run.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

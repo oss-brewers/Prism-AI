@@ -1,0 +1,35 @@
+{
+  "status": "succeeded",
+  "analyzeResult": {
+    "apiVersion": "2024-11-30",
+    "modelId": "prebuilt-layout",
+    "content": "Dear reader,\nThank you for your letter about the new tariff.\nYours faithfully, The customer team\n1",
+    "languages": [{ "locale": "en", "confidence": 0.99, "spans": [{ "offset": 0, "length": 90 }] }],
+    "pages": [{ "pageNumber": 1, "width": 8.2639, "height": 11.6944, "unit": "inch" }],
+    "paragraphs": [
+      {
+        "content": "Dear reader,",
+        "spans": [{ "offset": 0, "length": 12 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 1.08, 1.86, 1.08, 1.86, 1.19, 1.0, 1.19] }]
+      },
+      {
+        "content": "Thank you for your letter about the new tariff.",
+        "spans": [{ "offset": 13, "length": 47 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 1.27, 5.8, 1.27, 5.8, 1.57, 1.0, 1.57] }]
+      },
+      {
+        "content": "Yours faithfully, The customer team",
+        "spans": [{ "offset": 61, "length": 35 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 2.23, 2.32, 2.23, 2.32, 2.53, 1.0, 2.53] }]
+      },
+      {
+        "role": "pageNumber",
+        "content": "1",
+        "spans": [{ "offset": 97, "length": 1 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [4.03, 11.02, 4.1, 11.02, 4.1, 11.11, 4.03, 11.11] }]
+      }
+    ],
+    "tables": [],
+    "figures": []
+  }
+}

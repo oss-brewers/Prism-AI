@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the Agents module: the agent, its versions and the canvas helpers (Unit), and the agent routes against the
+    API host on a test server with the scripted model provider, stub node types and PostgreSQL in a container (Component).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
+  </ItemGroup>
+
+</Project>

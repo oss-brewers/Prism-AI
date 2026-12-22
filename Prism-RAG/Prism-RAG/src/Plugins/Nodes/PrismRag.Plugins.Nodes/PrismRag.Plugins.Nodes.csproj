@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The built-in nodes of agent canvases (plugin nodes.builtin): Begin, Message, Await response, Switch, Text, Variable
+    assigner and Variable aggregator (WP-6.5); Agent, Categorize and Retrieval (WP-6.6); the Loop, Iteration and Parallel containers and their compilers (WP-6.7). Each is a factory, an executor
+    on the AI runtime's NodeExecutor, and the JSON Schema of its configuration.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
+
+</Project>

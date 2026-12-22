@@ -1,0 +1,386 @@
+#nullable enable
+PrismRag.Memory.Contracts.IMemoryService
+PrismRag.Memory.Contracts.IMemoryService.SearchAsync(PrismRag.Memory.Contracts.MemoryQuery! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryHit!>!>>!
+PrismRag.Memory.Contracts.IMemoryService.WriteAsync(System.Guid memory, System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageInput!>! messages, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Memory.Contracts.MemoryWriteReceipt!>>!
+PrismRag.Memory.Contracts.MemoryDto
+PrismRag.Memory.Contracts.MemoryDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryDto!
+PrismRag.Memory.Contracts.MemoryDto.ChatModel.get -> string?
+PrismRag.Memory.Contracts.MemoryDto.ChatModel.init -> void
+PrismRag.Memory.Contracts.MemoryDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Memory.Contracts.MemoryDto.CreatedAt.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! EmbeddingModel, out string? ChatModel, out System.Collections.Generic.IReadOnlyList<string!>! Types, out long SizeLimitBytes, out long SizeBytes, out string! ForgettingPolicy, out string! Isolation, out PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, out string! SharingScope, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out bool Locked, out long Messages, out long Items, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryDto.Description.get -> string?
+PrismRag.Memory.Contracts.MemoryDto.Description.init -> void
+PrismRag.Memory.Contracts.MemoryDto.EmbeddingModel.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.EmbeddingModel.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Equals(PrismRag.Memory.Contracts.MemoryDto? other) -> bool
+PrismRag.Memory.Contracts.MemoryDto.Extraction.get -> PrismRag.Memory.Contracts.MemoryExtractionDto!
+PrismRag.Memory.Contracts.MemoryDto.Extraction.init -> void
+PrismRag.Memory.Contracts.MemoryDto.ForgettingPolicy.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.ForgettingPolicy.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Id.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryDto.Id.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Isolation.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.Isolation.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Items.get -> long
+PrismRag.Memory.Contracts.MemoryDto.Items.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Locked.get -> bool
+PrismRag.Memory.Contracts.MemoryDto.Locked.init -> void
+PrismRag.Memory.Contracts.MemoryDto.MemoryDto(System.Guid Id, string! Name, string? Description, string! EmbeddingModel, string? ChatModel, System.Collections.Generic.IReadOnlyList<string!>! Types, long SizeLimitBytes, long SizeBytes, string! ForgettingPolicy, string! Isolation, PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, string! SharingScope, PrismRag.SharedKernel.Ids.UserId OwnerUserId, bool Locked, long Messages, long Items, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryDto.Messages.get -> long
+PrismRag.Memory.Contracts.MemoryDto.Messages.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Name.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.Name.init -> void
+PrismRag.Memory.Contracts.MemoryDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Memory.Contracts.MemoryDto.OwnerUserId.init -> void
+PrismRag.Memory.Contracts.MemoryDto.SharingScope.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.SharingScope.init -> void
+PrismRag.Memory.Contracts.MemoryDto.SizeBytes.get -> long
+PrismRag.Memory.Contracts.MemoryDto.SizeBytes.init -> void
+PrismRag.Memory.Contracts.MemoryDto.SizeLimitBytes.get -> long
+PrismRag.Memory.Contracts.MemoryDto.SizeLimitBytes.init -> void
+PrismRag.Memory.Contracts.MemoryDto.Types.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Memory.Contracts.MemoryDto.Types.init -> void
+PrismRag.Memory.Contracts.MemoryDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Memory.Contracts.MemoryDto.UpdatedAt.init -> void
+PrismRag.Memory.Contracts.MemoryErrors
+PrismRag.Memory.Contracts.MemoryExtractionDto
+PrismRag.Memory.Contracts.MemoryExtractionDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryExtractionDto!
+PrismRag.Memory.Contracts.MemoryExtractionDto.Deconstruct(out double Temperature, out System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptDto!>! Prompts) -> void
+PrismRag.Memory.Contracts.MemoryExtractionDto.Equals(PrismRag.Memory.Contracts.MemoryExtractionDto? other) -> bool
+PrismRag.Memory.Contracts.MemoryExtractionDto.MemoryExtractionDto(double Temperature, System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptDto!>! Prompts) -> void
+PrismRag.Memory.Contracts.MemoryExtractionDto.Prompts.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptDto!>!
+PrismRag.Memory.Contracts.MemoryExtractionDto.Prompts.init -> void
+PrismRag.Memory.Contracts.MemoryExtractionDto.Temperature.get -> double
+PrismRag.Memory.Contracts.MemoryExtractionDto.Temperature.init -> void
+PrismRag.Memory.Contracts.MemoryExtractionRequest
+PrismRag.Memory.Contracts.MemoryExtractionRequest.<Clone>$() -> PrismRag.Memory.Contracts.MemoryExtractionRequest!
+PrismRag.Memory.Contracts.MemoryExtractionRequest.Equals(PrismRag.Memory.Contracts.MemoryExtractionRequest? other) -> bool
+PrismRag.Memory.Contracts.MemoryExtractionRequest.MemoryExtractionRequest() -> void
+PrismRag.Memory.Contracts.MemoryExtractionRequest.Prompts.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptRequest!>?
+PrismRag.Memory.Contracts.MemoryExtractionRequest.Prompts.init -> void
+PrismRag.Memory.Contracts.MemoryExtractionRequest.Temperature.get -> double?
+PrismRag.Memory.Contracts.MemoryExtractionRequest.Temperature.init -> void
+PrismRag.Memory.Contracts.MemoryHit
+PrismRag.Memory.Contracts.MemoryHit.<Clone>$() -> PrismRag.Memory.Contracts.MemoryHit!
+PrismRag.Memory.Contracts.MemoryHit.At.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryHit.At.init -> void
+PrismRag.Memory.Contracts.MemoryHit.Content.get -> string!
+PrismRag.Memory.Contracts.MemoryHit.Content.init -> void
+PrismRag.Memory.Contracts.MemoryHit.Deconstruct(out System.Guid Memory, out System.Guid Id, out string! Type, out string! Content, out double Score) -> void
+PrismRag.Memory.Contracts.MemoryHit.EndUser.get -> string?
+PrismRag.Memory.Contracts.MemoryHit.EndUser.init -> void
+PrismRag.Memory.Contracts.MemoryHit.Equals(PrismRag.Memory.Contracts.MemoryHit? other) -> bool
+PrismRag.Memory.Contracts.MemoryHit.Id.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryHit.Id.init -> void
+PrismRag.Memory.Contracts.MemoryHit.Memory.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryHit.Memory.init -> void
+PrismRag.Memory.Contracts.MemoryHit.MemoryHit(System.Guid Memory, System.Guid Id, string! Type, string! Content, double Score) -> void
+PrismRag.Memory.Contracts.MemoryHit.Score.get -> double
+PrismRag.Memory.Contracts.MemoryHit.Score.init -> void
+PrismRag.Memory.Contracts.MemoryHit.Type.get -> string!
+PrismRag.Memory.Contracts.MemoryHit.Type.init -> void
+PrismRag.Memory.Contracts.MemoryIsolations
+PrismRag.Memory.Contracts.MemoryItemDto
+PrismRag.Memory.Contracts.MemoryItemDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryItemDto!
+PrismRag.Memory.Contracts.MemoryItemDto.AgentId.get -> string?
+PrismRag.Memory.Contracts.MemoryItemDto.AgentId.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.At.get -> System.DateTimeOffset
+PrismRag.Memory.Contracts.MemoryItemDto.At.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.Content.get -> string!
+PrismRag.Memory.Contracts.MemoryItemDto.Content.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Memory.Contracts.MemoryItemDto.CreatedAt.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.Deconstruct(out System.Guid Id, out string! Type, out string! Content, out System.Collections.Generic.IReadOnlyList<System.Guid>! SourceMessageIds, out string? EndUser, out string? AgentId, out string? SessionId, out System.DateTimeOffset At, out System.DateTimeOffset? ValidFrom, out System.DateTimeOffset? ValidTo, out bool Forgotten, out int SizeBytes, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryItemDto.EndUser.get -> string?
+PrismRag.Memory.Contracts.MemoryItemDto.EndUser.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.Equals(PrismRag.Memory.Contracts.MemoryItemDto? other) -> bool
+PrismRag.Memory.Contracts.MemoryItemDto.Forgotten.get -> bool
+PrismRag.Memory.Contracts.MemoryItemDto.Forgotten.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.Id.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryItemDto.Id.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.MemoryItemDto(System.Guid Id, string! Type, string! Content, System.Collections.Generic.IReadOnlyList<System.Guid>! SourceMessageIds, string? EndUser, string? AgentId, string? SessionId, System.DateTimeOffset At, System.DateTimeOffset? ValidFrom, System.DateTimeOffset? ValidTo, bool Forgotten, int SizeBytes, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryItemDto.Score.get -> double?
+PrismRag.Memory.Contracts.MemoryItemDto.Score.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.SessionId.get -> string?
+PrismRag.Memory.Contracts.MemoryItemDto.SessionId.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.SizeBytes.get -> int
+PrismRag.Memory.Contracts.MemoryItemDto.SizeBytes.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.SourceMessageIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+PrismRag.Memory.Contracts.MemoryItemDto.SourceMessageIds.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.Type.get -> string!
+PrismRag.Memory.Contracts.MemoryItemDto.Type.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Memory.Contracts.MemoryItemDto.UpdatedAt.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.ValidFrom.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryItemDto.ValidFrom.init -> void
+PrismRag.Memory.Contracts.MemoryItemDto.ValidTo.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryItemDto.ValidTo.init -> void
+PrismRag.Memory.Contracts.MemoryItemSourceDto
+PrismRag.Memory.Contracts.MemoryItemSourceDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryItemSourceDto!
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Deconstruct(out PrismRag.Memory.Contracts.MemoryItemDto! Item, out System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageDto!>! Messages, out int Missing) -> void
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Equals(PrismRag.Memory.Contracts.MemoryItemSourceDto? other) -> bool
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Item.get -> PrismRag.Memory.Contracts.MemoryItemDto!
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Item.init -> void
+PrismRag.Memory.Contracts.MemoryItemSourceDto.MemoryItemSourceDto(PrismRag.Memory.Contracts.MemoryItemDto! Item, System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageDto!>! Messages, int Missing) -> void
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Messages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageDto!>!
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Messages.init -> void
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Missing.get -> int
+PrismRag.Memory.Contracts.MemoryItemSourceDto.Missing.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto
+PrismRag.Memory.Contracts.MemoryMessageDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryMessageDto!
+PrismRag.Memory.Contracts.MemoryMessageDto.AgentId.get -> string?
+PrismRag.Memory.Contracts.MemoryMessageDto.AgentId.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.At.get -> System.DateTimeOffset
+PrismRag.Memory.Contracts.MemoryMessageDto.At.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.Content.get -> string!
+PrismRag.Memory.Contracts.MemoryMessageDto.Content.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.Deconstruct(out System.Guid Id, out long Seq, out string! Role, out string! Content, out string? AgentId, out string? SessionId, out string? EndUser, out System.DateTimeOffset At, out System.DateTimeOffset? ExtractedAt, out int SizeBytes) -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.EndUser.get -> string?
+PrismRag.Memory.Contracts.MemoryMessageDto.EndUser.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.Equals(PrismRag.Memory.Contracts.MemoryMessageDto? other) -> bool
+PrismRag.Memory.Contracts.MemoryMessageDto.ExtractedAt.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryMessageDto.ExtractedAt.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.Id.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryMessageDto.Id.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.MemoryMessageDto(System.Guid Id, long Seq, string! Role, string! Content, string? AgentId, string? SessionId, string? EndUser, System.DateTimeOffset At, System.DateTimeOffset? ExtractedAt, int SizeBytes) -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.Role.get -> string!
+PrismRag.Memory.Contracts.MemoryMessageDto.Role.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.Seq.get -> long
+PrismRag.Memory.Contracts.MemoryMessageDto.Seq.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.SessionId.get -> string?
+PrismRag.Memory.Contracts.MemoryMessageDto.SessionId.init -> void
+PrismRag.Memory.Contracts.MemoryMessageDto.SizeBytes.get -> int
+PrismRag.Memory.Contracts.MemoryMessageDto.SizeBytes.init -> void
+PrismRag.Memory.Contracts.MemoryMessageInput
+PrismRag.Memory.Contracts.MemoryMessageInput.<Clone>$() -> PrismRag.Memory.Contracts.MemoryMessageInput!
+PrismRag.Memory.Contracts.MemoryMessageInput.AgentId.get -> string?
+PrismRag.Memory.Contracts.MemoryMessageInput.AgentId.init -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.At.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryMessageInput.At.init -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.Content.get -> string!
+PrismRag.Memory.Contracts.MemoryMessageInput.Content.init -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.Deconstruct(out string! Role, out string! Content) -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.EndUser.get -> string?
+PrismRag.Memory.Contracts.MemoryMessageInput.EndUser.init -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.Equals(PrismRag.Memory.Contracts.MemoryMessageInput? other) -> bool
+PrismRag.Memory.Contracts.MemoryMessageInput.MemoryMessageInput(string! Role, string! Content) -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.Role.get -> string!
+PrismRag.Memory.Contracts.MemoryMessageInput.Role.init -> void
+PrismRag.Memory.Contracts.MemoryMessageInput.SessionId.get -> string?
+PrismRag.Memory.Contracts.MemoryMessageInput.SessionId.init -> void
+PrismRag.Memory.Contracts.MemoryPromptDto
+PrismRag.Memory.Contracts.MemoryPromptDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryPromptDto!
+PrismRag.Memory.Contracts.MemoryPromptDto.Custom.get -> bool
+PrismRag.Memory.Contracts.MemoryPromptDto.Custom.init -> void
+PrismRag.Memory.Contracts.MemoryPromptDto.Deconstruct(out string! SystemPrompt, out string! UserPrompt, out bool Custom) -> void
+PrismRag.Memory.Contracts.MemoryPromptDto.Equals(PrismRag.Memory.Contracts.MemoryPromptDto? other) -> bool
+PrismRag.Memory.Contracts.MemoryPromptDto.MemoryPromptDto(string! SystemPrompt, string! UserPrompt, bool Custom) -> void
+PrismRag.Memory.Contracts.MemoryPromptDto.SystemPrompt.get -> string!
+PrismRag.Memory.Contracts.MemoryPromptDto.SystemPrompt.init -> void
+PrismRag.Memory.Contracts.MemoryPromptDto.UserPrompt.get -> string!
+PrismRag.Memory.Contracts.MemoryPromptDto.UserPrompt.init -> void
+PrismRag.Memory.Contracts.MemoryPromptRequest
+PrismRag.Memory.Contracts.MemoryPromptRequest.<Clone>$() -> PrismRag.Memory.Contracts.MemoryPromptRequest!
+PrismRag.Memory.Contracts.MemoryPromptRequest.Deconstruct(out string? SystemPrompt, out string? UserPrompt) -> void
+PrismRag.Memory.Contracts.MemoryPromptRequest.Equals(PrismRag.Memory.Contracts.MemoryPromptRequest? other) -> bool
+PrismRag.Memory.Contracts.MemoryPromptRequest.MemoryPromptRequest(string? SystemPrompt = null, string? UserPrompt = null) -> void
+PrismRag.Memory.Contracts.MemoryPromptRequest.SystemPrompt.get -> string?
+PrismRag.Memory.Contracts.MemoryPromptRequest.SystemPrompt.init -> void
+PrismRag.Memory.Contracts.MemoryPromptRequest.UserPrompt.get -> string?
+PrismRag.Memory.Contracts.MemoryPromptRequest.UserPrompt.init -> void
+PrismRag.Memory.Contracts.MemoryQuery
+PrismRag.Memory.Contracts.MemoryQuery.<Clone>$() -> PrismRag.Memory.Contracts.MemoryQuery!
+PrismRag.Memory.Contracts.MemoryQuery.AgentId.get -> string?
+PrismRag.Memory.Contracts.MemoryQuery.AgentId.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Guid>! Memories, out string! Text) -> void
+PrismRag.Memory.Contracts.MemoryQuery.EndUser.get -> string?
+PrismRag.Memory.Contracts.MemoryQuery.EndUser.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.Equals(PrismRag.Memory.Contracts.MemoryQuery? other) -> bool
+PrismRag.Memory.Contracts.MemoryQuery.From.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryQuery.From.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.MatchEndUser.get -> bool
+PrismRag.Memory.Contracts.MemoryQuery.MatchEndUser.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.Memories.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+PrismRag.Memory.Contracts.MemoryQuery.Memories.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.MemoryQuery(System.Collections.Generic.IReadOnlyList<System.Guid>! Memories, string! Text) -> void
+PrismRag.Memory.Contracts.MemoryQuery.SessionId.get -> string?
+PrismRag.Memory.Contracts.MemoryQuery.SessionId.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.Text.get -> string!
+PrismRag.Memory.Contracts.MemoryQuery.Text.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.To.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemoryQuery.To.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.TopN.get -> int
+PrismRag.Memory.Contracts.MemoryQuery.TopN.init -> void
+PrismRag.Memory.Contracts.MemoryQuery.Types.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Memory.Contracts.MemoryQuery.Types.init -> void
+PrismRag.Memory.Contracts.MemoryRequest
+PrismRag.Memory.Contracts.MemoryRequest.<Clone>$() -> PrismRag.Memory.Contracts.MemoryRequest!
+PrismRag.Memory.Contracts.MemoryRequest.ChatModel.get -> string?
+PrismRag.Memory.Contracts.MemoryRequest.ChatModel.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.Deconstruct(out string! Name) -> void
+PrismRag.Memory.Contracts.MemoryRequest.Description.get -> string?
+PrismRag.Memory.Contracts.MemoryRequest.Description.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.EmbeddingModel.get -> string?
+PrismRag.Memory.Contracts.MemoryRequest.EmbeddingModel.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.Equals(PrismRag.Memory.Contracts.MemoryRequest? other) -> bool
+PrismRag.Memory.Contracts.MemoryRequest.Extraction.get -> PrismRag.Memory.Contracts.MemoryExtractionRequest?
+PrismRag.Memory.Contracts.MemoryRequest.Extraction.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.Isolation.get -> string?
+PrismRag.Memory.Contracts.MemoryRequest.Isolation.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.MemoryRequest(string! Name) -> void
+PrismRag.Memory.Contracts.MemoryRequest.Name.get -> string!
+PrismRag.Memory.Contracts.MemoryRequest.Name.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.SharingScope.get -> string?
+PrismRag.Memory.Contracts.MemoryRequest.SharingScope.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.SizeLimitBytes.get -> long?
+PrismRag.Memory.Contracts.MemoryRequest.SizeLimitBytes.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.Types.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Memory.Contracts.MemoryRequest.Types.init -> void
+PrismRag.Memory.Contracts.MemoryResources
+PrismRag.Memory.Contracts.MemoryRoles
+PrismRag.Memory.Contracts.MemorySearchRequest
+PrismRag.Memory.Contracts.MemorySearchRequest.<Clone>$() -> PrismRag.Memory.Contracts.MemorySearchRequest!
+PrismRag.Memory.Contracts.MemorySearchRequest.AgentId.get -> string?
+PrismRag.Memory.Contracts.MemorySearchRequest.AgentId.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.Deconstruct(out string! Query) -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.EndUser.get -> string?
+PrismRag.Memory.Contracts.MemorySearchRequest.EndUser.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.Equals(PrismRag.Memory.Contracts.MemorySearchRequest? other) -> bool
+PrismRag.Memory.Contracts.MemorySearchRequest.From.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemorySearchRequest.From.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.MemorySearchRequest(string! Query) -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.Query.get -> string!
+PrismRag.Memory.Contracts.MemorySearchRequest.Query.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.SessionId.get -> string?
+PrismRag.Memory.Contracts.MemorySearchRequest.SessionId.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.To.get -> System.DateTimeOffset?
+PrismRag.Memory.Contracts.MemorySearchRequest.To.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.TopN.get -> int?
+PrismRag.Memory.Contracts.MemorySearchRequest.TopN.init -> void
+PrismRag.Memory.Contracts.MemorySearchRequest.Types.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Memory.Contracts.MemorySearchRequest.Types.init -> void
+PrismRag.Memory.Contracts.MemoryTypes
+PrismRag.Memory.Contracts.MemoryWriteReceipt
+PrismRag.Memory.Contracts.MemoryWriteReceipt.<Clone>$() -> PrismRag.Memory.Contracts.MemoryWriteReceipt!
+PrismRag.Memory.Contracts.MemoryWriteReceipt.Deconstruct(out System.Guid Memory, out System.Collections.Generic.IReadOnlyList<System.Guid>! Messages) -> void
+PrismRag.Memory.Contracts.MemoryWriteReceipt.Equals(PrismRag.Memory.Contracts.MemoryWriteReceipt? other) -> bool
+PrismRag.Memory.Contracts.MemoryWriteReceipt.Memory.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryWriteReceipt.Memory.init -> void
+PrismRag.Memory.Contracts.MemoryWriteReceipt.MemoryWriteReceipt(System.Guid Memory, System.Collections.Generic.IReadOnlyList<System.Guid>! Messages) -> void
+PrismRag.Memory.Contracts.MemoryWriteReceipt.Messages.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+PrismRag.Memory.Contracts.MemoryWriteReceipt.Messages.init -> void
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.<Clone>$() -> PrismRag.Memory.Contracts.UpdateMemoryItemRequest!
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Content.get -> string?
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Content.init -> void
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Deconstruct(out string? Content, out bool? Forgotten) -> void
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Equals(PrismRag.Memory.Contracts.UpdateMemoryItemRequest? other) -> bool
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Forgotten.get -> bool?
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Forgotten.init -> void
+PrismRag.Memory.Contracts.UpdateMemoryItemRequest.UpdateMemoryItemRequest(string? Content = null, bool? Forgotten = null) -> void
+PrismRag.Memory.Contracts.WriteMemoryRequest
+PrismRag.Memory.Contracts.WriteMemoryRequest.<Clone>$() -> PrismRag.Memory.Contracts.WriteMemoryRequest!
+PrismRag.Memory.Contracts.WriteMemoryRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageInput!>! Messages) -> void
+PrismRag.Memory.Contracts.WriteMemoryRequest.Equals(PrismRag.Memory.Contracts.WriteMemoryRequest? other) -> bool
+PrismRag.Memory.Contracts.WriteMemoryRequest.Messages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageInput!>!
+PrismRag.Memory.Contracts.WriteMemoryRequest.Messages.init -> void
+PrismRag.Memory.Contracts.WriteMemoryRequest.WriteMemoryRequest(System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageInput!>! Messages) -> void
+const PrismRag.Memory.Contracts.MemoryErrors.ConfigLocked = "memory.config_locked" -> string!
+const PrismRag.Memory.Contracts.MemoryErrors.Invalid = "memory.invalid" -> string!
+const PrismRag.Memory.Contracts.MemoryErrors.ItemNotFound = "memory.item_not_found" -> string!
+const PrismRag.Memory.Contracts.MemoryErrors.NotFound = "memory.not_found" -> string!
+const PrismRag.Memory.Contracts.MemoryIsolations.PerUser = "per_user" -> string!
+const PrismRag.Memory.Contracts.MemoryIsolations.Shared = "shared" -> string!
+const PrismRag.Memory.Contracts.MemoryQuery.DefaultTopN = 5 -> int
+const PrismRag.Memory.Contracts.MemoryResources.Memory = "memory" -> string!
+const PrismRag.Memory.Contracts.MemoryResources.RouteValue = "memoryId" -> string!
+const PrismRag.Memory.Contracts.MemoryRoles.Assistant = "assistant" -> string!
+const PrismRag.Memory.Contracts.MemoryRoles.User = "user" -> string!
+const PrismRag.Memory.Contracts.MemoryTypes.Episodic = "episodic" -> string!
+const PrismRag.Memory.Contracts.MemoryTypes.Procedural = "procedural" -> string!
+const PrismRag.Memory.Contracts.MemoryTypes.Raw = "raw" -> string!
+const PrismRag.Memory.Contracts.MemoryTypes.Semantic = "semantic" -> string!
+override PrismRag.Memory.Contracts.MemoryDto.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryDto.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryDto.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryExtractionDto.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryExtractionDto.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryExtractionDto.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryExtractionRequest.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryExtractionRequest.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryExtractionRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryHit.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryHit.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryHit.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryItemDto.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryItemDto.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryItemDto.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryItemSourceDto.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryItemSourceDto.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryItemSourceDto.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryMessageDto.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryMessageDto.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryMessageDto.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryMessageInput.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryMessageInput.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryMessageInput.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryPromptDto.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryPromptDto.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryPromptDto.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryPromptRequest.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryPromptRequest.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryPromptRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryQuery.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryQuery.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryQuery.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryRequest.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryRequest.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.MemorySearchRequest.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemorySearchRequest.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemorySearchRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryWriteReceipt.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryWriteReceipt.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryWriteReceipt.ToString() -> string!
+override PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.UpdateMemoryItemRequest.GetHashCode() -> int
+override PrismRag.Memory.Contracts.UpdateMemoryItemRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.WriteMemoryRequest.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.WriteMemoryRequest.GetHashCode() -> int
+override PrismRag.Memory.Contracts.WriteMemoryRequest.ToString() -> string!
+static PrismRag.Memory.Contracts.MemoryDto.operator !=(PrismRag.Memory.Contracts.MemoryDto? left, PrismRag.Memory.Contracts.MemoryDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryDto.operator ==(PrismRag.Memory.Contracts.MemoryDto? left, PrismRag.Memory.Contracts.MemoryDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryExtractionDto.operator !=(PrismRag.Memory.Contracts.MemoryExtractionDto? left, PrismRag.Memory.Contracts.MemoryExtractionDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryExtractionDto.operator ==(PrismRag.Memory.Contracts.MemoryExtractionDto? left, PrismRag.Memory.Contracts.MemoryExtractionDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryExtractionRequest.operator !=(PrismRag.Memory.Contracts.MemoryExtractionRequest? left, PrismRag.Memory.Contracts.MemoryExtractionRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryExtractionRequest.operator ==(PrismRag.Memory.Contracts.MemoryExtractionRequest? left, PrismRag.Memory.Contracts.MemoryExtractionRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryHit.operator !=(PrismRag.Memory.Contracts.MemoryHit? left, PrismRag.Memory.Contracts.MemoryHit? right) -> bool
+static PrismRag.Memory.Contracts.MemoryHit.operator ==(PrismRag.Memory.Contracts.MemoryHit? left, PrismRag.Memory.Contracts.MemoryHit? right) -> bool
+static PrismRag.Memory.Contracts.MemoryItemDto.operator !=(PrismRag.Memory.Contracts.MemoryItemDto? left, PrismRag.Memory.Contracts.MemoryItemDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryItemDto.operator ==(PrismRag.Memory.Contracts.MemoryItemDto? left, PrismRag.Memory.Contracts.MemoryItemDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryItemSourceDto.operator !=(PrismRag.Memory.Contracts.MemoryItemSourceDto? left, PrismRag.Memory.Contracts.MemoryItemSourceDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryItemSourceDto.operator ==(PrismRag.Memory.Contracts.MemoryItemSourceDto? left, PrismRag.Memory.Contracts.MemoryItemSourceDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryMessageDto.operator !=(PrismRag.Memory.Contracts.MemoryMessageDto? left, PrismRag.Memory.Contracts.MemoryMessageDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryMessageDto.operator ==(PrismRag.Memory.Contracts.MemoryMessageDto? left, PrismRag.Memory.Contracts.MemoryMessageDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryMessageInput.operator !=(PrismRag.Memory.Contracts.MemoryMessageInput? left, PrismRag.Memory.Contracts.MemoryMessageInput? right) -> bool
+static PrismRag.Memory.Contracts.MemoryMessageInput.operator ==(PrismRag.Memory.Contracts.MemoryMessageInput? left, PrismRag.Memory.Contracts.MemoryMessageInput? right) -> bool
+static PrismRag.Memory.Contracts.MemoryPromptDto.operator !=(PrismRag.Memory.Contracts.MemoryPromptDto? left, PrismRag.Memory.Contracts.MemoryPromptDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryPromptDto.operator ==(PrismRag.Memory.Contracts.MemoryPromptDto? left, PrismRag.Memory.Contracts.MemoryPromptDto? right) -> bool
+static PrismRag.Memory.Contracts.MemoryPromptRequest.operator !=(PrismRag.Memory.Contracts.MemoryPromptRequest? left, PrismRag.Memory.Contracts.MemoryPromptRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryPromptRequest.operator ==(PrismRag.Memory.Contracts.MemoryPromptRequest? left, PrismRag.Memory.Contracts.MemoryPromptRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryQuery.operator !=(PrismRag.Memory.Contracts.MemoryQuery? left, PrismRag.Memory.Contracts.MemoryQuery? right) -> bool
+static PrismRag.Memory.Contracts.MemoryQuery.operator ==(PrismRag.Memory.Contracts.MemoryQuery? left, PrismRag.Memory.Contracts.MemoryQuery? right) -> bool
+static PrismRag.Memory.Contracts.MemoryRequest.operator !=(PrismRag.Memory.Contracts.MemoryRequest? left, PrismRag.Memory.Contracts.MemoryRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryRequest.operator ==(PrismRag.Memory.Contracts.MemoryRequest? left, PrismRag.Memory.Contracts.MemoryRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryRoles.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Memory.Contracts.MemorySearchRequest.operator !=(PrismRag.Memory.Contracts.MemorySearchRequest? left, PrismRag.Memory.Contracts.MemorySearchRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemorySearchRequest.operator ==(PrismRag.Memory.Contracts.MemorySearchRequest? left, PrismRag.Memory.Contracts.MemorySearchRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryTypes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Memory.Contracts.MemoryTypes.Extracted.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Memory.Contracts.MemoryWriteReceipt.operator !=(PrismRag.Memory.Contracts.MemoryWriteReceipt? left, PrismRag.Memory.Contracts.MemoryWriteReceipt? right) -> bool
+static PrismRag.Memory.Contracts.MemoryWriteReceipt.operator ==(PrismRag.Memory.Contracts.MemoryWriteReceipt? left, PrismRag.Memory.Contracts.MemoryWriteReceipt? right) -> bool
+static PrismRag.Memory.Contracts.UpdateMemoryItemRequest.operator !=(PrismRag.Memory.Contracts.UpdateMemoryItemRequest? left, PrismRag.Memory.Contracts.UpdateMemoryItemRequest? right) -> bool
+static PrismRag.Memory.Contracts.UpdateMemoryItemRequest.operator ==(PrismRag.Memory.Contracts.UpdateMemoryItemRequest? left, PrismRag.Memory.Contracts.UpdateMemoryItemRequest? right) -> bool
+static PrismRag.Memory.Contracts.WriteMemoryRequest.operator !=(PrismRag.Memory.Contracts.WriteMemoryRequest? left, PrismRag.Memory.Contracts.WriteMemoryRequest? right) -> bool
+static PrismRag.Memory.Contracts.WriteMemoryRequest.operator ==(PrismRag.Memory.Contracts.WriteMemoryRequest? left, PrismRag.Memory.Contracts.WriteMemoryRequest? right) -> bool

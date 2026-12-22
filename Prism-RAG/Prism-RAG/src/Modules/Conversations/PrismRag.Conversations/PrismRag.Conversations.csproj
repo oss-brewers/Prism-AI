@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Conversations module (Phase 4): assistants (WP-4.6), and conversations and their messages (WP-4.7). Everything
+    here is internal except ConversationsModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context; the tests reach the internals. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/*.txt" LogicalName="PrismRag.Conversations.Resources.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
+    <ProjectReference Include="../../Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
+    <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

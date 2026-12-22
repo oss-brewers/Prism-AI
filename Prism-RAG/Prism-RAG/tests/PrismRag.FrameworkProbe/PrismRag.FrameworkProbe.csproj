@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiles against every Agent Framework, Microsoft.Extensions.AI and Model Context Protocol member that
+    the design depends on (design document 04, section 14), and runs small smoke tests of the behaviour the
+    design relies on. A framework upgrade that removes, renames or changes one of them fails here first.
+  -->
+
+  <ItemGroup>
+    <!-- The Model Context Protocol smoke tests host a server in process. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Agents.AI.Harness" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the tests read the pinned version instead of repeating it. -->
+    <AssemblyMetadata Include="AgentFrameworkVersion" Value="$(AgentFrameworkVersion)" />
+  </ItemGroup>
+
+</Project>

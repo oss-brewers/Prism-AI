@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Identity module: its domain (Unit), and its handlers, sessions and endpoints on PostgreSQL in a container
+    (Component); and the account lifecycle of WP-9.1 through the whole API host, whose deletions reach every module
+    (Component and Integration).
+  -->
+
+  <PropertyGroup>
+    <!-- Two tiers; each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <!-- The deletion tests ingest a text document, so that a workspace has index records and blobs to remove. -->
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+  </ItemGroup>
+
+</Project>

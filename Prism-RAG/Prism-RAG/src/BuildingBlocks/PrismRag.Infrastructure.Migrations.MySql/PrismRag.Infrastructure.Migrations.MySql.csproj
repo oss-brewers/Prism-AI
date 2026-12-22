@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The relational tier 2 on MySQL 8.4 (WP-10.3): the EF Core migrations of every module generated from the same model
+    as PostgreSQL's, the model's adaptation to MySQL, the workspace guard triggers that stand in for row-level security,
+    the schema version reader, and the design-time factories the dotnet-ef tool needs. Only the migrator references it.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
+    <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+    <ProjectReference Include="../PrismRag.AI/PrismRag.AI.csproj" />
+    <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <ProjectReference Include="../../Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
+    <ProjectReference Include="../../Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+    <ProjectReference Include="../../Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
+    <ProjectReference Include="../../Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
+    <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
+    <ProjectReference Include="../../Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
+  </ItemGroup>
+
+</Project>

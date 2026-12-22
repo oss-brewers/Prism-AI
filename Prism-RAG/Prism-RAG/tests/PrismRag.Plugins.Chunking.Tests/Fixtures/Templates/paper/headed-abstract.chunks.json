@@ -1,0 +1,188 @@
+[
+  {
+    "id": "zfbda2qbbynhyfn4n5jy4zepjv",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Sparse retrieval at scale\nAda Lovelace, Charles Babbage\nAnalytical Engines Laboratory\nAbstract\nWe study sparse retrieval over a billion passages and show that a learned expansion matches dense retrieval at a tenth of the cost.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 152,
+          "right": 520,
+          "bottom": 176
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 192,
+          "right": 520,
+          "bottom": 216
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 232,
+          "right": 520,
+          "bottom": 256
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 76,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "l3j7h45s2e7skttprz4fehenlh",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "1 Introduction\nRetrieval systems trade quality against cost.\nSparse methods are cheap but miss paraphrases.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 272,
+          "right": 520,
+          "bottom": 296
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 312,
+          "right": 520,
+          "bottom": 336
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 352,
+          "right": 520,
+          "bottom": 376
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 36,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "hryuuaeve6ag6cs5isj2oludsm",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "2 Method\nEach passage is expanded with terms a model predicts.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["2 Method"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 21,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "3ikhmpexpqgximppkwbvd7vjgy",
+    "kind": "Text",
+    "ordinal": 3,
+    "text": "References\n[1] Robertson, S. The probabilistic relevance framework. 2009.\n[2] Formal, T. Sparse lexical expansion. 2021.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["References"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 152,
+          "right": 520,
+          "bottom": 176
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 192,
+          "right": 520,
+          "bottom": 216
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 232,
+          "right": 520,
+          "bottom": 256
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 40,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "priority": 0.2
+    }
+  }
+]

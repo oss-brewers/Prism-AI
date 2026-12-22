@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Anthropic model plugin against a scripted endpoint speaking the Messages API: the chat kit (Conformance), the
+    plugin's own cases (Unit), and one call against the real API when a key is given (Live).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

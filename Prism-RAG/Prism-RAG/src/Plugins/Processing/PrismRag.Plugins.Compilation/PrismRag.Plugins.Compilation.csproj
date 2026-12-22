@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The built-in knowledge compilers (plugin compilation.builtin, design document 05, section 13.2): the tree of
+    summaries, the page index and the mind map (WP-7.4). Each works from the chunks, the chat model and the dataset's
+    embedding model the platform hands it. Pure managed code without dependencies of its own.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "lines",
+    "parserId": "kit.lines"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "only one",
+      "order": 0
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

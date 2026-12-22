@@ -1,0 +1,3 @@
+id	parent_id	tenant_id	created_by	name	location	size	type	source_type
+f-root	f-root	u-alice	u-alice	/		0	folder	
+f-warranty	folder-1	u-alice	u-alice	warranty.txt	warranty.txt	0	doc	

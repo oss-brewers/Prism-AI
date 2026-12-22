@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What the optional protocol adapters share (WP-10.6, design document 04, section 10): the Agent Framework agent of a
+    published agent, which runs it as the run routes do, the caller's own run of the published version, and the
+    conventions of the adapters' routes. Stable packages only; the adapters that need a preview package reference this
+    project, and are listed in build/PreviewAdapters.txt.
+  -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="PrismRag.Adapters.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../Modules/Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

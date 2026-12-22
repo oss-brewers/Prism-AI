@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The container sandbox (plugin sandbox.container, WP-6.10): each run in a short-lived container from a digest-pinned
+    language image, through the Docker Engine API, with no network, a read-only root, no capabilities, a non-root user,
+    and limits on CPU, memory, processes, time and output.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Docker.DotNet.Enhanced" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The remote parsing service: the parser kit and its own tests against a service in this process, in both protocols. -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the kit (Conformance) and the parser's own behaviour (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Docling/PrismRag.Plugins.Parsing.Docling.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

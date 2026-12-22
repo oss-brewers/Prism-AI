@@ -1,0 +1,1 @@
+{"stepNumber":3,"workflow":"agent","pending":[{"node":"approval","request":"Approve the refund?"}],"state":{"conv.customer":"Ada"}}

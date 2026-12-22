@@ -1,0 +1,333 @@
+# The nightly run: the suites that are too slow for every change, each in a job of its own, and a build on the next .NET
+# SDK to learn early about anything it breaks. That last job never fails the run. The run does not repeat ci-pr, which
+# every push runs (ci.yml): it takes close to four hours, and no job could hold it and the suites as well (D-R1-72).
+# Prism-RAG/tests/build/nightly.Tests.ps1 holds the two lists below to the suites of ./build.ps1 ci-nightly and to the
+# core projects of build/coverage-thresholds.json. Every mutant is tested weekly, in mutation.yml.
+name: nightly
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # The weekly mutation run's reports, the baseline of the nightly one.
+  actions: read
+
+# One run at a time: two take more machines than the account has, and a push's ci-pr waits behind both. A run that starts
+# meanwhile, by hand or on the schedule, waits for the one before it.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  # Four test projects at a time: the runner cannot start every test host at once (see ci.yml).
+  PRISMRAG_TEST_MODULES: '4'
+
+jobs:
+  suite:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    # The nightly run's time budget (design document 10, section 10).
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - conformance
+          - e2e
+          - chaos
+          - ui
+          - eval
+          - bench
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      # Toolchains the pipeline never uses; the images and test databases need their room (see ci.yml). The browsers
+      # stay: the browser matrix runs in the machine's own Chrome and Edge.
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia* || true
+          docker system prune --all --force || true
+          df -h /
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: Prism-RAG/.nvmrc
+          cache: npm
+          cache-dependency-path: Prism-RAG/package-lock.json
+
+      # ci.yml writes both caches; these jobs only read them.
+      - name: Restore the cache of NuGet packages
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore the cache of the layout assets
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/Prism-RAG/.layout
+          key: layout-${{ hashFiles('Prism-RAG/src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/packs/*.json', 'Prism-RAG/tests/fixtures/PrismRag.Fixtures.LayoutGolden/fonts.json') }}
+
+      - name: Restore
+        run: ./build.ps1 restore
+
+      # The layout pack and fonts: the conformance and end-to-end suites, the layout evaluation and the layout benchmarks.
+      - name: Layout assets
+        if: contains(fromJSON('["conformance", "e2e", "eval", "bench"]'), matrix.suite)
+        run: ./build.ps1 layout-assets
+
+      # The end-to-end tier builds and starts the images of both architectures (ImageTests).
+      - uses: docker/setup-qemu-action@v3
+        if: matrix.suite == 'e2e'
+
+      # Playwright refreshes every package source of the runner before it installs the libraries its browsers need. They
+      # come from Ubuntu; Microsoft's source answered 403 once, which failed the suite before a test ran (D-R1-87).
+      - name: Leave only Ubuntu's package sources
+        if: matrix.suite == 'ui'
+        shell: bash
+        working-directory: .
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/azure-cli.*
+
+      - name: ci-nightly
+        run: ./build.ps1 ci-nightly -Project ${{ matrix.suite }} -Configuration Release
+
+      # On GitHub's shared machines the speed targets are reported, not enforced (D-R1-77): this is where they are seen.
+      - name: Figures of the benchmarks
+        if: always() && matrix.suite == 'bench'
+        run: Get-ChildItem artifacts/perf -Recurse -Filter summary.md | ForEach-Object { Get-Content -Raw $_.FullName } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Disk usage
+        if: failure()
+        shell: bash
+        working-directory: .
+        run: |
+          df -h /
+          docker system df || true
+          sudo dmesg --ctime | grep -iE 'out of memory|oom-kill|killed process' || echo 'no process ended for want of memory'
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-${{ matrix.suite }}
+          path: |
+            Prism-RAG/artifacts/test/**/*.trx
+            Prism-RAG/artifacts/eval/
+            Prism-RAG/artifacts/perf/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Mutation tests only what changed since the weekly run of every mutant (mutation.yml): the mutants of changed files
+  # and those a changed test covers, one job for each core project. Every other mutant takes its result from that run's
+  # reports, the artifact mutation-baseline (the owner's decision of 2026-12-20, D-R1-100). A project in which nothing
+  # changed is not run.
+  mutation-baseline:
+    name: mutation baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
+      commit: ${{ steps.find.outputs.commit }}
+    steps:
+      - name: Find the latest weekly run's reports
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          found=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=mutation-baseline&per_page=20" \
+            --jq '[.artifacts[] | select(.expired | not)][0] | select(.) | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
+          if [ -z "$found" ]; then
+            echo "::error::No weekly mutation run has left its reports yet: run the workflow mutation (mutation.yml)."
+            exit 1
+          fi
+          echo "run-id=${found% *}" >> "$GITHUB_OUTPUT"
+          echo "commit=${found#* }" >> "$GITHUB_OUTPUT"
+          echo "The baseline is run ${found% *}, on ${found#* }."
+
+  mutation:
+    name: mutation (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    needs: mutation-baseline
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # The account runs 20 jobs at once; this leaves room for the suites, the weekly run and a push's ci-pr.
+      max-parallel: 8
+      matrix:
+        project:
+          - PrismRag.SharedKernel
+          - PrismRag.AI
+          - PrismRag.Identity
+          - PrismRag.Models
+          - PrismRag.Knowledge
+          - PrismRag.Ingestion
+          - PrismRag.Compilation
+          - PrismRag.Retrieval
+          - PrismRag.Conversations
+          - PrismRag.Agents
+          - PrismRag.Memory
+          - PrismRag.Connectors
+          - PrismRag.Channels
+          - PrismRag.Platform
+          - PrismRag.Plugins.Chunking
+          - PrismRag.Plugins.Analysis.Standard
+          - PrismRag.Plugins.Nodes
+    env:
+      # The commit the changes are counted from.
+      COVERAGE_BASE: ${{ needs.mutation-baseline.outputs.commit }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Back to the baseline's commit, to compare with it.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      # A job of the run on f8296d6 ended with no space left; what fills the disk is not known yet (D-R1-94).
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia*             /opt/hostedtoolcache/Python /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/Java_*             /usr/lib/jvm /usr/share/miniconda /usr/local/share/chromium /opt/microsoft/msedge /opt/az /usr/share/az_* || true
+          docker system prune --all --force || true
+          df -h
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Restore the cache of NuGet packages
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: |
+          dotnet restore PrismRag.slnx -p:LockedRestore=true
+          dotnet tool restore
+
+      - name: Download the baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: mutation-baseline
+          run-id: ${{ needs.mutation-baseline.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: Prism-RAG/artifacts/mutation-baseline
+
+      # The disk and the memory every two minutes, in the log itself: a machine that runs out of either is shut down with
+      # the files that would say so (D-R1-94).
+      - name: mutation
+        shell: bash
+        run: |
+          while sleep 120; do echo "disk: $(df -BG --output=used,avail / | awk 'NR == 2 { print $1 " used, " $2 " left" }'), docker: $(docker system df --format '{{.Type}} {{.Size}}' | tr '\n' ' ') memory: $(free -m | awk 'NR == 2 { print $3 " of " $2 " MB" }'), most: $(ps -eo rss,comm --sort=-rss | awk 'NR > 1 && NR < 6 { printf "%s %d MB  ", $2, $1 / 1024 }')"; done &
+          sampler=$!
+          trap 'kill "$sampler"' EXIT
+          pwsh -NoProfile -File ./build.ps1 mutation -Project ${{ matrix.project }} -Changed -Configuration Release
+
+      - name: Processes the system ended for want of memory
+        if: failure()
+        shell: bash
+        run: sudo dmesg --ctime | grep -iE 'out of memory|oom-kill|killed process' || echo none
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-${{ matrix.project }}
+          path: Prism-RAG/artifacts/mutation/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The gate of release criterion E3-8: every core project, whole, at 70 % or more: the baseline completed by the night's
+  # runs of the changes. Its summary lists every score.
+  mutation-gate:
+    name: mutation gate
+    runs-on: ubuntu-latest
+    needs: [mutation-baseline, mutation]
+    if: ${{ !cancelled() && needs.mutation-baseline.result == 'success' }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      - name: Download the baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: mutation-baseline
+          run-id: ${{ needs.mutation-baseline.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: Prism-RAG/artifacts/mutation-baseline
+
+      - name: Download the reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-PrismRag.*
+          merge-multiple: true
+          path: Prism-RAG/artifacts/mutation
+
+      - name: mutation gate
+        run: ./build.ps1 mutation -Check
+
+  next-sdk:
+    name: build on the .NET 11 SDK (non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build with the newer SDK
+        # The pinned SDK and the lock files belong to .NET 10; this job deliberately steps outside both. The SDK is
+        # chosen by name, since global.json would pick a .NET 10 one of the runner's, and the lock files are removed,
+        # since NuGet refuses to restore without them while they are there (D-R1-73).
+        run: |
+          $sdk = dotnet --list-sdks | ForEach-Object { ($_ -split ' ')[0] } | Where-Object { $_ -like '11.*' } | Select-Object -Last 1
+          if (-not $sdk) { throw 'No .NET 11 SDK is installed.' }
+          dotnet new globaljson --sdk-version $sdk --force
+          git ls-files '*packages.lock.json' | Remove-Item
+          dotnet --version
+          dotnet build PrismRag.slnx -warnaserror -p:RestoreLockedMode=false -p:RestorePackagesWithLockFile=false

@@ -1,0 +1,31 @@
+# Leading words and phrases of a German question that say nothing about what is asked.
+kannst du mir sagen
+können sie mir sagen
+ich möchte wissen
+sag mir
+bitte
+was ist
+was sind
+was war
+wer ist
+wer sind
+wo ist
+wo sind
+wann ist
+wann war
+warum ist
+wie viel
+wie viele
+wie kann ich
+wie funktioniert
+wie ist
+gibt es
+was
+wer
+wo
+wann
+warum
+wie
+welche
+welcher
+welches

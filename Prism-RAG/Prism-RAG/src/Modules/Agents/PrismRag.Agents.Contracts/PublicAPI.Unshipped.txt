@@ -1,0 +1,1371 @@
+#nullable enable
+const PrismRag.Agents.Contracts.AgentExport.CurrentFormat = "prismrag.agent/1" -> string!
+const PrismRag.Agents.Contracts.AgentKinds.Conversational = "conversational" -> string!
+const PrismRag.Agents.Contracts.AgentKinds.Task = "task" -> string!
+const PrismRag.Agents.Contracts.AgentKinds.Webhook = "webhook" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.AgentInvalid = "agent.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.AgentNotFound = "agent.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.AttachmentNotFound = "agent.attachment_not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.AttachmentUnreadable = "agent.attachment_unreadable" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ChecklistErrors = "agent.checklist_errors" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.DraftInvalid = "agent.draft_invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ImportInvalid = "agent.import_invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.InputsInvalid = "agent.inputs_invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.NodeNotFound = "agent.node_not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.NotPublished = "agent.not_published" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ReplyInvalid = "agent.reply_invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.RequestNotPending = "agent.request_not_pending" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.RunNotFound = "agent.run_not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.RunNotYours = "agent.run_not_yours" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SessionNotFound = "agent.session_not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.TemplateNotFound = "agent.template_not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.VersionNotFound = "agent.version_not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.VersionPublished = "agent.version_published" -> string!
+const PrismRag.Agents.Contracts.AgentsResources.Agent = "agent" -> string!
+const PrismRag.Agents.Contracts.AgentsResources.AgentRouteValue = "agentId" -> string!
+override PrismRag.Agents.Contracts.AgentDraftDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentDraftDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentDraftDto.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentDto.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentExport.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentExport.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentExport.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentExportResources.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentExportResources.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentExportResources.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentTemplateDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentTemplateDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentTemplateDto.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentVersionDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentVersionDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentVersionDto.ToString() -> string!
+override PrismRag.Agents.Contracts.ApproveRunRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ApproveRunRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ApproveRunRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.AttachmentDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AttachmentDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AttachmentDto.ToString() -> string!
+override PrismRag.Agents.Contracts.AttachmentTextDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AttachmentTextDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AttachmentTextDto.ToString() -> string!
+override PrismRag.Agents.Contracts.ChecklistDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ChecklistDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ChecklistDto.ToString() -> string!
+override PrismRag.Agents.Contracts.ChecklistItemDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ChecklistItemDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ChecklistItemDto.ToString() -> string!
+override PrismRag.Agents.Contracts.CreateAgentRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateAgentRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateAgentRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.CreateSessionRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateSessionRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateSessionRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.DebugNodeRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.DebugNodeRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.DebugNodeRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.DebugNodeResponse.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.DebugNodeResponse.GetHashCode() -> int
+override PrismRag.Agents.Contracts.DebugNodeResponse.ToString() -> string!
+override PrismRag.Agents.Contracts.ImportAgentResponse.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ImportAgentResponse.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ImportAgentResponse.ToString() -> string!
+override PrismRag.Agents.Contracts.MissingResource.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.MissingResource.GetHashCode() -> int
+override PrismRag.Agents.Contracts.MissingResource.ToString() -> string!
+override PrismRag.Agents.Contracts.NodeCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.NodeCatalogItem.GetHashCode() -> int
+override PrismRag.Agents.Contracts.NodeCatalogItem.ToString() -> string!
+override PrismRag.Agents.Contracts.NodePortDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.NodePortDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.NodePortDto.ToString() -> string!
+override PrismRag.Agents.Contracts.NodeValueDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.NodeValueDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.NodeValueDto.ToString() -> string!
+override PrismRag.Agents.Contracts.PublishAgentRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.PublishAgentRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.PublishAgentRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.RenameSessionRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RenameSessionRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RenameSessionRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.RenameVersionRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RenameVersionRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RenameVersionRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.RespondToRunRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RespondToRunRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RespondToRunRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.RunDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RunDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RunDto.ToString() -> string!
+override PrismRag.Agents.Contracts.RunEventDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RunEventDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RunEventDto.ToString() -> string!
+override PrismRag.Agents.Contracts.RunTraceDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RunTraceDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RunTraceDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SaveDraftRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SaveDraftRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SaveDraftRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.SessionDetailDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SessionDetailDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SessionDetailDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SessionDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SessionDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SessionDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SessionMessageDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SessionMessageDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SessionMessageDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SetTagsRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SetTagsRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SetTagsRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.StartRunRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.StartRunRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.StartRunRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.ToolCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ToolCatalogItem.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ToolCatalogItem.ToString() -> string!
+override PrismRag.Agents.Contracts.TraceEntryDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.TraceEntryDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.TraceEntryDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateAgentRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateAgentRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateAgentRequest.ToString() -> string!
+PrismRag.Agents.Contracts.AgentDraftDto
+PrismRag.Agents.Contracts.AgentDraftDto.<Clone>$() -> PrismRag.Agents.Contracts.AgentDraftDto!
+PrismRag.Agents.Contracts.AgentDraftDto.AgentDraftDto(System.Text.Json.JsonElement Canvas, string! Hash, PrismRag.Agents.Contracts.ChecklistDto! Checklist) -> void
+PrismRag.Agents.Contracts.AgentDraftDto.Canvas.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.AgentDraftDto.Canvas.init -> void
+PrismRag.Agents.Contracts.AgentDraftDto.Checklist.get -> PrismRag.Agents.Contracts.ChecklistDto!
+PrismRag.Agents.Contracts.AgentDraftDto.Checklist.init -> void
+PrismRag.Agents.Contracts.AgentDraftDto.Deconstruct(out System.Text.Json.JsonElement Canvas, out string! Hash, out PrismRag.Agents.Contracts.ChecklistDto! Checklist) -> void
+PrismRag.Agents.Contracts.AgentDraftDto.Equals(PrismRag.Agents.Contracts.AgentDraftDto? other) -> bool
+PrismRag.Agents.Contracts.AgentDraftDto.Hash.get -> string!
+PrismRag.Agents.Contracts.AgentDraftDto.Hash.init -> void
+PrismRag.Agents.Contracts.AgentDto
+PrismRag.Agents.Contracts.AgentDto.<Clone>$() -> PrismRag.Agents.Contracts.AgentDto!
+PrismRag.Agents.Contracts.AgentDto.AgentDto(PrismRag.SharedKernel.Ids.AgentId Id, string! Name, string? Description, string! Kind, string! SharingScope, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.Collections.Generic.IReadOnlyList<string!>! Tags, int? PublishedVersion, string! DraftHash, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.AgentDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.AgentDto.Deconstruct(out PrismRag.SharedKernel.Ids.AgentId Id, out string! Name, out string? Description, out string! Kind, out string! SharingScope, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.Collections.Generic.IReadOnlyList<string!>! Tags, out int? PublishedVersion, out string! DraftHash, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.AgentDto.Description.get -> string?
+PrismRag.Agents.Contracts.AgentDto.Description.init -> void
+PrismRag.Agents.Contracts.AgentDto.DraftHash.get -> string!
+PrismRag.Agents.Contracts.AgentDto.DraftHash.init -> void
+PrismRag.Agents.Contracts.AgentDto.Equals(PrismRag.Agents.Contracts.AgentDto? other) -> bool
+PrismRag.Agents.Contracts.AgentDto.Id.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.AgentDto.Id.init -> void
+PrismRag.Agents.Contracts.AgentDto.Kind.get -> string!
+PrismRag.Agents.Contracts.AgentDto.Kind.init -> void
+PrismRag.Agents.Contracts.AgentDto.Name.get -> string!
+PrismRag.Agents.Contracts.AgentDto.Name.init -> void
+PrismRag.Agents.Contracts.AgentDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Agents.Contracts.AgentDto.OwnerUserId.init -> void
+PrismRag.Agents.Contracts.AgentDto.PublishedVersion.get -> int?
+PrismRag.Agents.Contracts.AgentDto.PublishedVersion.init -> void
+PrismRag.Agents.Contracts.AgentDto.SharingScope.get -> string!
+PrismRag.Agents.Contracts.AgentDto.SharingScope.init -> void
+PrismRag.Agents.Contracts.AgentDto.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentDto.Tags.init -> void
+PrismRag.Agents.Contracts.AgentDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.AgentExport
+PrismRag.Agents.Contracts.AgentExport.<Clone>$() -> PrismRag.Agents.Contracts.AgentExport!
+PrismRag.Agents.Contracts.AgentExport.AgentExport(string! Format, string! Name, string? Description, System.Collections.Generic.IReadOnlyList<string!>! Tags, System.Text.Json.JsonElement Canvas, PrismRag.Agents.Contracts.AgentExportResources! Resources) -> void
+PrismRag.Agents.Contracts.AgentExport.Canvas.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.AgentExport.Canvas.init -> void
+PrismRag.Agents.Contracts.AgentExport.Deconstruct(out string! Format, out string! Name, out string? Description, out System.Collections.Generic.IReadOnlyList<string!>! Tags, out System.Text.Json.JsonElement Canvas, out PrismRag.Agents.Contracts.AgentExportResources! Resources) -> void
+PrismRag.Agents.Contracts.AgentExport.Description.get -> string?
+PrismRag.Agents.Contracts.AgentExport.Description.init -> void
+PrismRag.Agents.Contracts.AgentExport.Equals(PrismRag.Agents.Contracts.AgentExport? other) -> bool
+PrismRag.Agents.Contracts.AgentExport.Format.get -> string!
+PrismRag.Agents.Contracts.AgentExport.Format.init -> void
+PrismRag.Agents.Contracts.AgentExport.Name.get -> string!
+PrismRag.Agents.Contracts.AgentExport.Name.init -> void
+PrismRag.Agents.Contracts.AgentExport.Resources.get -> PrismRag.Agents.Contracts.AgentExportResources!
+PrismRag.Agents.Contracts.AgentExport.Resources.init -> void
+PrismRag.Agents.Contracts.AgentExport.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentExport.Tags.init -> void
+PrismRag.Agents.Contracts.AgentExportResources
+PrismRag.Agents.Contracts.AgentExportResources.<Clone>$() -> PrismRag.Agents.Contracts.AgentExportResources!
+PrismRag.Agents.Contracts.AgentExportResources.AgentExportResources(System.Collections.Generic.IReadOnlyList<string!>! Models, System.Collections.Generic.IReadOnlyList<string!>! Datasets, System.Collections.Generic.IReadOnlyList<string!>! Tools, System.Collections.Generic.IReadOnlyList<string!>! Credentials) -> void
+PrismRag.Agents.Contracts.AgentExportResources.Credentials.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentExportResources.Credentials.init -> void
+PrismRag.Agents.Contracts.AgentExportResources.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentExportResources.Datasets.init -> void
+PrismRag.Agents.Contracts.AgentExportResources.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Models, out System.Collections.Generic.IReadOnlyList<string!>! Datasets, out System.Collections.Generic.IReadOnlyList<string!>! Tools, out System.Collections.Generic.IReadOnlyList<string!>! Credentials) -> void
+PrismRag.Agents.Contracts.AgentExportResources.Equals(PrismRag.Agents.Contracts.AgentExportResources? other) -> bool
+PrismRag.Agents.Contracts.AgentExportResources.Models.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentExportResources.Models.init -> void
+PrismRag.Agents.Contracts.AgentExportResources.Tools.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentExportResources.Tools.init -> void
+PrismRag.Agents.Contracts.AgentKinds
+PrismRag.Agents.Contracts.AgentsErrors
+PrismRag.Agents.Contracts.AgentsResources
+PrismRag.Agents.Contracts.AgentTemplateDto
+PrismRag.Agents.Contracts.AgentTemplateDto.<Clone>$() -> PrismRag.Agents.Contracts.AgentTemplateDto!
+PrismRag.Agents.Contracts.AgentTemplateDto.AgentTemplateDto(string! Slug, string! Title, string? Description, string! Category, string! Locale, string! Kind) -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Category.get -> string!
+PrismRag.Agents.Contracts.AgentTemplateDto.Category.init -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Deconstruct(out string! Slug, out string! Title, out string? Description, out string! Category, out string! Locale, out string! Kind) -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Description.get -> string?
+PrismRag.Agents.Contracts.AgentTemplateDto.Description.init -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Equals(PrismRag.Agents.Contracts.AgentTemplateDto? other) -> bool
+PrismRag.Agents.Contracts.AgentTemplateDto.Kind.get -> string!
+PrismRag.Agents.Contracts.AgentTemplateDto.Kind.init -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Locale.get -> string!
+PrismRag.Agents.Contracts.AgentTemplateDto.Locale.init -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Slug.get -> string!
+PrismRag.Agents.Contracts.AgentTemplateDto.Slug.init -> void
+PrismRag.Agents.Contracts.AgentTemplateDto.Title.get -> string!
+PrismRag.Agents.Contracts.AgentTemplateDto.Title.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto
+PrismRag.Agents.Contracts.AgentVersionDto.<Clone>$() -> PrismRag.Agents.Contracts.AgentVersionDto!
+PrismRag.Agents.Contracts.AgentVersionDto.AgentVersionDto(int Number, string? Name, string? Notes, string! DefinitionHash, System.DateTimeOffset PublishedAt, PrismRag.SharedKernel.Ids.UserId PublishedBy, bool IsPublished) -> void
+PrismRag.Agents.Contracts.AgentVersionDto.Canvas.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.AgentVersionDto.Canvas.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.Deconstruct(out int Number, out string? Name, out string? Notes, out string! DefinitionHash, out System.DateTimeOffset PublishedAt, out PrismRag.SharedKernel.Ids.UserId PublishedBy, out bool IsPublished) -> void
+PrismRag.Agents.Contracts.AgentVersionDto.DefinitionHash.get -> string!
+PrismRag.Agents.Contracts.AgentVersionDto.DefinitionHash.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.Equals(PrismRag.Agents.Contracts.AgentVersionDto? other) -> bool
+PrismRag.Agents.Contracts.AgentVersionDto.IsPublished.get -> bool
+PrismRag.Agents.Contracts.AgentVersionDto.IsPublished.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.Name.get -> string?
+PrismRag.Agents.Contracts.AgentVersionDto.Name.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.Notes.get -> string?
+PrismRag.Agents.Contracts.AgentVersionDto.Notes.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.Number.get -> int
+PrismRag.Agents.Contracts.AgentVersionDto.Number.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.PublishedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentVersionDto.PublishedAt.init -> void
+PrismRag.Agents.Contracts.AgentVersionDto.PublishedBy.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Agents.Contracts.AgentVersionDto.PublishedBy.init -> void
+PrismRag.Agents.Contracts.ApproveRunRequest
+PrismRag.Agents.Contracts.ApproveRunRequest.<Clone>$() -> PrismRag.Agents.Contracts.ApproveRunRequest!
+PrismRag.Agents.Contracts.ApproveRunRequest.Approved.get -> bool
+PrismRag.Agents.Contracts.ApproveRunRequest.Approved.init -> void
+PrismRag.Agents.Contracts.ApproveRunRequest.ApproveRunRequest(string! RequestId, bool Approved) -> void
+PrismRag.Agents.Contracts.ApproveRunRequest.Deconstruct(out string! RequestId, out bool Approved) -> void
+PrismRag.Agents.Contracts.ApproveRunRequest.Equals(PrismRag.Agents.Contracts.ApproveRunRequest? other) -> bool
+PrismRag.Agents.Contracts.ApproveRunRequest.Reason.get -> string?
+PrismRag.Agents.Contracts.ApproveRunRequest.Reason.init -> void
+PrismRag.Agents.Contracts.ApproveRunRequest.RequestId.get -> string!
+PrismRag.Agents.Contracts.ApproveRunRequest.RequestId.init -> void
+PrismRag.Agents.Contracts.AttachmentDto
+PrismRag.Agents.Contracts.AttachmentDto.<Clone>$() -> PrismRag.Agents.Contracts.AttachmentDto!
+PrismRag.Agents.Contracts.AttachmentDto.AttachmentDto(System.Guid Id, string! Name, string! MediaType, long SizeBytes, System.Guid? Session, System.DateTimeOffset CreatedAt, System.DateTimeOffset? ExpiresAt) -> void
+PrismRag.Agents.Contracts.AttachmentDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AttachmentDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.AttachmentDto.Deconstruct(out System.Guid Id, out string! Name, out string! MediaType, out long SizeBytes, out System.Guid? Session, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset? ExpiresAt) -> void
+PrismRag.Agents.Contracts.AttachmentDto.Equals(PrismRag.Agents.Contracts.AttachmentDto? other) -> bool
+PrismRag.Agents.Contracts.AttachmentDto.ExpiresAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.AttachmentDto.ExpiresAt.init -> void
+PrismRag.Agents.Contracts.AttachmentDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.AttachmentDto.Id.init -> void
+PrismRag.Agents.Contracts.AttachmentDto.MediaType.get -> string!
+PrismRag.Agents.Contracts.AttachmentDto.MediaType.init -> void
+PrismRag.Agents.Contracts.AttachmentDto.Name.get -> string!
+PrismRag.Agents.Contracts.AttachmentDto.Name.init -> void
+PrismRag.Agents.Contracts.AttachmentDto.Session.get -> System.Guid?
+PrismRag.Agents.Contracts.AttachmentDto.Session.init -> void
+PrismRag.Agents.Contracts.AttachmentDto.SizeBytes.get -> long
+PrismRag.Agents.Contracts.AttachmentDto.SizeBytes.init -> void
+PrismRag.Agents.Contracts.AttachmentTextDto
+PrismRag.Agents.Contracts.AttachmentTextDto.<Clone>$() -> PrismRag.Agents.Contracts.AttachmentTextDto!
+PrismRag.Agents.Contracts.AttachmentTextDto.AttachmentTextDto(System.Guid Id, string! Parser, string! Text) -> void
+PrismRag.Agents.Contracts.AttachmentTextDto.Deconstruct(out System.Guid Id, out string! Parser, out string! Text) -> void
+PrismRag.Agents.Contracts.AttachmentTextDto.Equals(PrismRag.Agents.Contracts.AttachmentTextDto? other) -> bool
+PrismRag.Agents.Contracts.AttachmentTextDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.AttachmentTextDto.Id.init -> void
+PrismRag.Agents.Contracts.AttachmentTextDto.Parser.get -> string!
+PrismRag.Agents.Contracts.AttachmentTextDto.Parser.init -> void
+PrismRag.Agents.Contracts.AttachmentTextDto.Text.get -> string!
+PrismRag.Agents.Contracts.AttachmentTextDto.Text.init -> void
+PrismRag.Agents.Contracts.ChecklistDto
+PrismRag.Agents.Contracts.ChecklistDto.<Clone>$() -> PrismRag.Agents.Contracts.ChecklistDto!
+PrismRag.Agents.Contracts.ChecklistDto.ChecklistDto(System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.ChecklistItemDto!>! Items, bool HasErrors) -> void
+PrismRag.Agents.Contracts.ChecklistDto.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.ChecklistItemDto!>! Items, out bool HasErrors) -> void
+PrismRag.Agents.Contracts.ChecklistDto.Equals(PrismRag.Agents.Contracts.ChecklistDto? other) -> bool
+PrismRag.Agents.Contracts.ChecklistDto.HasErrors.get -> bool
+PrismRag.Agents.Contracts.ChecklistDto.HasErrors.init -> void
+PrismRag.Agents.Contracts.ChecklistDto.Items.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.ChecklistItemDto!>!
+PrismRag.Agents.Contracts.ChecklistDto.Items.init -> void
+PrismRag.Agents.Contracts.ChecklistItemDto
+PrismRag.Agents.Contracts.ChecklistItemDto.<Clone>$() -> PrismRag.Agents.Contracts.ChecklistItemDto!
+PrismRag.Agents.Contracts.ChecklistItemDto.ChecklistItemDto(string? NodeId, string! Severity, string! Code, string! Message) -> void
+PrismRag.Agents.Contracts.ChecklistItemDto.Code.get -> string!
+PrismRag.Agents.Contracts.ChecklistItemDto.Code.init -> void
+PrismRag.Agents.Contracts.ChecklistItemDto.Deconstruct(out string? NodeId, out string! Severity, out string! Code, out string! Message) -> void
+PrismRag.Agents.Contracts.ChecklistItemDto.Equals(PrismRag.Agents.Contracts.ChecklistItemDto? other) -> bool
+PrismRag.Agents.Contracts.ChecklistItemDto.Message.get -> string!
+PrismRag.Agents.Contracts.ChecklistItemDto.Message.init -> void
+PrismRag.Agents.Contracts.ChecklistItemDto.NodeId.get -> string?
+PrismRag.Agents.Contracts.ChecklistItemDto.NodeId.init -> void
+PrismRag.Agents.Contracts.ChecklistItemDto.Severity.get -> string!
+PrismRag.Agents.Contracts.ChecklistItemDto.Severity.init -> void
+PrismRag.Agents.Contracts.CreateAgentRequest
+PrismRag.Agents.Contracts.CreateAgentRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateAgentRequest!
+PrismRag.Agents.Contracts.CreateAgentRequest.CreateAgentRequest(string! Name) -> void
+PrismRag.Agents.Contracts.CreateAgentRequest.Deconstruct(out string! Name) -> void
+PrismRag.Agents.Contracts.CreateAgentRequest.Description.get -> string?
+PrismRag.Agents.Contracts.CreateAgentRequest.Description.init -> void
+PrismRag.Agents.Contracts.CreateAgentRequest.Equals(PrismRag.Agents.Contracts.CreateAgentRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateAgentRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateAgentRequest.Name.init -> void
+PrismRag.Agents.Contracts.CreateAgentRequest.SharingScope.get -> string?
+PrismRag.Agents.Contracts.CreateAgentRequest.SharingScope.init -> void
+PrismRag.Agents.Contracts.CreateAgentRequest.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateAgentRequest.Tags.init -> void
+PrismRag.Agents.Contracts.CreateAgentRequest.Template.get -> string?
+PrismRag.Agents.Contracts.CreateAgentRequest.Template.init -> void
+PrismRag.Agents.Contracts.CreateSessionRequest
+PrismRag.Agents.Contracts.CreateSessionRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateSessionRequest!
+PrismRag.Agents.Contracts.CreateSessionRequest.CreateSessionRequest() -> void
+PrismRag.Agents.Contracts.CreateSessionRequest.Equals(PrismRag.Agents.Contracts.CreateSessionRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateSessionRequest.Title.get -> string?
+PrismRag.Agents.Contracts.CreateSessionRequest.Title.init -> void
+PrismRag.Agents.Contracts.DebugNodeRequest
+PrismRag.Agents.Contracts.DebugNodeRequest.<Clone>$() -> PrismRag.Agents.Contracts.DebugNodeRequest!
+PrismRag.Agents.Contracts.DebugNodeRequest.Conv.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.DebugNodeRequest.Conv.init -> void
+PrismRag.Agents.Contracts.DebugNodeRequest.DebugNodeRequest() -> void
+PrismRag.Agents.Contracts.DebugNodeRequest.Equals(PrismRag.Agents.Contracts.DebugNodeRequest? other) -> bool
+PrismRag.Agents.Contracts.DebugNodeRequest.Nodes.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.DebugNodeRequest.Nodes.init -> void
+PrismRag.Agents.Contracts.DebugNodeRequest.Sys.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.DebugNodeRequest.Sys.init -> void
+PrismRag.Agents.Contracts.DebugNodeResponse
+PrismRag.Agents.Contracts.DebugNodeResponse.<Clone>$() -> PrismRag.Agents.Contracts.DebugNodeResponse!
+PrismRag.Agents.Contracts.DebugNodeResponse.DebugNodeResponse(PrismRag.SharedKernel.Ids.RunId Run, string! Status, System.Text.Json.JsonElement? Outputs, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.RunEventDto!>! Events) -> void
+PrismRag.Agents.Contracts.DebugNodeResponse.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out string! Status, out System.Text.Json.JsonElement? Outputs, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.RunEventDto!>! Events) -> void
+PrismRag.Agents.Contracts.DebugNodeResponse.Equals(PrismRag.Agents.Contracts.DebugNodeResponse? other) -> bool
+PrismRag.Agents.Contracts.DebugNodeResponse.Events.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.RunEventDto!>!
+PrismRag.Agents.Contracts.DebugNodeResponse.Events.init -> void
+PrismRag.Agents.Contracts.DebugNodeResponse.Outputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.DebugNodeResponse.Outputs.init -> void
+PrismRag.Agents.Contracts.DebugNodeResponse.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Agents.Contracts.DebugNodeResponse.Run.init -> void
+PrismRag.Agents.Contracts.DebugNodeResponse.Status.get -> string!
+PrismRag.Agents.Contracts.DebugNodeResponse.Status.init -> void
+PrismRag.Agents.Contracts.ImportAgentResponse
+PrismRag.Agents.Contracts.ImportAgentResponse.<Clone>$() -> PrismRag.Agents.Contracts.ImportAgentResponse!
+PrismRag.Agents.Contracts.ImportAgentResponse.Agent.get -> PrismRag.Agents.Contracts.AgentDto!
+PrismRag.Agents.Contracts.ImportAgentResponse.Agent.init -> void
+PrismRag.Agents.Contracts.ImportAgentResponse.Deconstruct(out PrismRag.Agents.Contracts.AgentDto! Agent, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.MissingResource!>! Missing) -> void
+PrismRag.Agents.Contracts.ImportAgentResponse.Equals(PrismRag.Agents.Contracts.ImportAgentResponse? other) -> bool
+PrismRag.Agents.Contracts.ImportAgentResponse.ImportAgentResponse(PrismRag.Agents.Contracts.AgentDto! Agent, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.MissingResource!>! Missing) -> void
+PrismRag.Agents.Contracts.ImportAgentResponse.Missing.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.MissingResource!>!
+PrismRag.Agents.Contracts.ImportAgentResponse.Missing.init -> void
+PrismRag.Agents.Contracts.MissingResource
+PrismRag.Agents.Contracts.MissingResource.<Clone>$() -> PrismRag.Agents.Contracts.MissingResource!
+PrismRag.Agents.Contracts.MissingResource.Deconstruct(out string! Kind, out string! Name) -> void
+PrismRag.Agents.Contracts.MissingResource.Equals(PrismRag.Agents.Contracts.MissingResource? other) -> bool
+PrismRag.Agents.Contracts.MissingResource.Kind.get -> string!
+PrismRag.Agents.Contracts.MissingResource.Kind.init -> void
+PrismRag.Agents.Contracts.MissingResource.MissingResource(string! Kind, string! Name) -> void
+PrismRag.Agents.Contracts.MissingResource.Name.get -> string!
+PrismRag.Agents.Contracts.MissingResource.Name.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem
+PrismRag.Agents.Contracts.NodeCatalogItem.<Clone>$() -> PrismRag.Agents.Contracts.NodeCatalogItem!
+PrismRag.Agents.Contracts.NodeCatalogItem.BodyScope.get -> string?
+PrismRag.Agents.Contracts.NodeCatalogItem.BodyScope.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.BodyValues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodeValueDto!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.BodyValues.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Category.get -> string!
+PrismRag.Agents.Contracts.NodeCatalogItem.Category.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfigSchema.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfigSchema.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Deconstruct(out string! TypeId, out string! DisplayName, out string! Category, out string? Description, out System.Text.Json.JsonElement ConfigSchema, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodePortDto!>! Outputs, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodeValueDto!>! OutputValues, out string? BodyScope, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodeValueDto!>! BodyValues, out System.Collections.Generic.IReadOnlyList<string!>! RequestPorts, out bool Repeatable, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! UiHints) -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Description.get -> string?
+PrismRag.Agents.Contracts.NodeCatalogItem.Description.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.DisplayName.get -> string!
+PrismRag.Agents.Contracts.NodeCatalogItem.DisplayName.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Equals(PrismRag.Agents.Contracts.NodeCatalogItem? other) -> bool
+PrismRag.Agents.Contracts.NodeCatalogItem.NodeCatalogItem(string! TypeId, string! DisplayName, string! Category, string? Description, System.Text.Json.JsonElement ConfigSchema, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodePortDto!>! Outputs, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodeValueDto!>! OutputValues, string? BodyScope, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodeValueDto!>! BodyValues, System.Collections.Generic.IReadOnlyList<string!>! RequestPorts, bool Repeatable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! UiHints) -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Outputs.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodePortDto!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.Outputs.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.OutputValues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodeValueDto!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.OutputValues.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Repeatable.get -> bool
+PrismRag.Agents.Contracts.NodeCatalogItem.Repeatable.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.RequestPorts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.RequestPorts.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.TypeId.get -> string!
+PrismRag.Agents.Contracts.NodeCatalogItem.TypeId.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.UiHints.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.UiHints.init -> void
+PrismRag.Agents.Contracts.NodePortDto
+PrismRag.Agents.Contracts.NodePortDto.<Clone>$() -> PrismRag.Agents.Contracts.NodePortDto!
+PrismRag.Agents.Contracts.NodePortDto.DataType.get -> string!
+PrismRag.Agents.Contracts.NodePortDto.DataType.init -> void
+PrismRag.Agents.Contracts.NodePortDto.Deconstruct(out string! Name, out string! DataType) -> void
+PrismRag.Agents.Contracts.NodePortDto.Equals(PrismRag.Agents.Contracts.NodePortDto? other) -> bool
+PrismRag.Agents.Contracts.NodePortDto.Name.get -> string!
+PrismRag.Agents.Contracts.NodePortDto.Name.init -> void
+PrismRag.Agents.Contracts.NodePortDto.NodePortDto(string! Name, string! DataType) -> void
+PrismRag.Agents.Contracts.NodeValueDto
+PrismRag.Agents.Contracts.NodeValueDto.<Clone>$() -> PrismRag.Agents.Contracts.NodeValueDto!
+PrismRag.Agents.Contracts.NodeValueDto.Deconstruct(out string! Name, out string! Type, out string? Description) -> void
+PrismRag.Agents.Contracts.NodeValueDto.Description.get -> string?
+PrismRag.Agents.Contracts.NodeValueDto.Description.init -> void
+PrismRag.Agents.Contracts.NodeValueDto.Equals(PrismRag.Agents.Contracts.NodeValueDto? other) -> bool
+PrismRag.Agents.Contracts.NodeValueDto.Name.get -> string!
+PrismRag.Agents.Contracts.NodeValueDto.Name.init -> void
+PrismRag.Agents.Contracts.NodeValueDto.NodeValueDto(string! Name, string! Type, string? Description) -> void
+PrismRag.Agents.Contracts.NodeValueDto.Type.get -> string!
+PrismRag.Agents.Contracts.NodeValueDto.Type.init -> void
+PrismRag.Agents.Contracts.PublishAgentRequest
+PrismRag.Agents.Contracts.PublishAgentRequest.<Clone>$() -> PrismRag.Agents.Contracts.PublishAgentRequest!
+PrismRag.Agents.Contracts.PublishAgentRequest.Equals(PrismRag.Agents.Contracts.PublishAgentRequest? other) -> bool
+PrismRag.Agents.Contracts.PublishAgentRequest.Notes.get -> string?
+PrismRag.Agents.Contracts.PublishAgentRequest.Notes.init -> void
+PrismRag.Agents.Contracts.PublishAgentRequest.PublishAgentRequest() -> void
+PrismRag.Agents.Contracts.RenameSessionRequest
+PrismRag.Agents.Contracts.RenameSessionRequest.<Clone>$() -> PrismRag.Agents.Contracts.RenameSessionRequest!
+PrismRag.Agents.Contracts.RenameSessionRequest.Deconstruct(out string! Title) -> void
+PrismRag.Agents.Contracts.RenameSessionRequest.Equals(PrismRag.Agents.Contracts.RenameSessionRequest? other) -> bool
+PrismRag.Agents.Contracts.RenameSessionRequest.RenameSessionRequest(string! Title) -> void
+PrismRag.Agents.Contracts.RenameSessionRequest.Title.get -> string!
+PrismRag.Agents.Contracts.RenameSessionRequest.Title.init -> void
+PrismRag.Agents.Contracts.RenameVersionRequest
+PrismRag.Agents.Contracts.RenameVersionRequest.<Clone>$() -> PrismRag.Agents.Contracts.RenameVersionRequest!
+PrismRag.Agents.Contracts.RenameVersionRequest.Deconstruct(out string? Name) -> void
+PrismRag.Agents.Contracts.RenameVersionRequest.Equals(PrismRag.Agents.Contracts.RenameVersionRequest? other) -> bool
+PrismRag.Agents.Contracts.RenameVersionRequest.Name.get -> string?
+PrismRag.Agents.Contracts.RenameVersionRequest.Name.init -> void
+PrismRag.Agents.Contracts.RenameVersionRequest.RenameVersionRequest(string? Name) -> void
+PrismRag.Agents.Contracts.RespondToRunRequest
+PrismRag.Agents.Contracts.RespondToRunRequest.<Clone>$() -> PrismRag.Agents.Contracts.RespondToRunRequest!
+PrismRag.Agents.Contracts.RespondToRunRequest.Deconstruct(out string! RequestId, out System.Text.Json.JsonElement Payload) -> void
+PrismRag.Agents.Contracts.RespondToRunRequest.Equals(PrismRag.Agents.Contracts.RespondToRunRequest? other) -> bool
+PrismRag.Agents.Contracts.RespondToRunRequest.Payload.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.RespondToRunRequest.Payload.init -> void
+PrismRag.Agents.Contracts.RespondToRunRequest.RequestId.get -> string!
+PrismRag.Agents.Contracts.RespondToRunRequest.RequestId.init -> void
+PrismRag.Agents.Contracts.RespondToRunRequest.RespondToRunRequest(string! RequestId, System.Text.Json.JsonElement Payload) -> void
+PrismRag.Agents.Contracts.RunDto
+PrismRag.Agents.Contracts.RunDto.<Clone>$() -> PrismRag.Agents.Contracts.RunDto!
+PrismRag.Agents.Contracts.RunDto.Content.get -> string?
+PrismRag.Agents.Contracts.RunDto.Content.init -> void
+PrismRag.Agents.Contracts.RunDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.RunDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.RunDto.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Id, out string! Status, out System.Guid? Session, out string! Mode, out string! VersionHash, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset? FinishedAt, out int Steps) -> void
+PrismRag.Agents.Contracts.RunDto.Equals(PrismRag.Agents.Contracts.RunDto? other) -> bool
+PrismRag.Agents.Contracts.RunDto.Error.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.RunDto.Error.init -> void
+PrismRag.Agents.Contracts.RunDto.FinishedAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.RunDto.FinishedAt.init -> void
+PrismRag.Agents.Contracts.RunDto.Id.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Agents.Contracts.RunDto.Id.init -> void
+PrismRag.Agents.Contracts.RunDto.Mode.get -> string!
+PrismRag.Agents.Contracts.RunDto.Mode.init -> void
+PrismRag.Agents.Contracts.RunDto.Outputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.RunDto.Outputs.init -> void
+PrismRag.Agents.Contracts.RunDto.RunDto(PrismRag.SharedKernel.Ids.RunId Id, string! Status, System.Guid? Session, string! Mode, string! VersionHash, System.DateTimeOffset CreatedAt, System.DateTimeOffset? FinishedAt, int Steps) -> void
+PrismRag.Agents.Contracts.RunDto.Session.get -> System.Guid?
+PrismRag.Agents.Contracts.RunDto.Session.init -> void
+PrismRag.Agents.Contracts.RunDto.Status.get -> string!
+PrismRag.Agents.Contracts.RunDto.Status.init -> void
+PrismRag.Agents.Contracts.RunDto.Steps.get -> int
+PrismRag.Agents.Contracts.RunDto.Steps.init -> void
+PrismRag.Agents.Contracts.RunDto.Usage.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.RunDto.Usage.init -> void
+PrismRag.Agents.Contracts.RunDto.VersionHash.get -> string!
+PrismRag.Agents.Contracts.RunDto.VersionHash.init -> void
+PrismRag.Agents.Contracts.RunEventDto
+PrismRag.Agents.Contracts.RunEventDto.<Clone>$() -> PrismRag.Agents.Contracts.RunEventDto!
+PrismRag.Agents.Contracts.RunEventDto.At.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.RunEventDto.At.init -> void
+PrismRag.Agents.Contracts.RunEventDto.Data.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.RunEventDto.Data.init -> void
+PrismRag.Agents.Contracts.RunEventDto.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out long Sequence, out System.DateTimeOffset At, out string! Type, out string? NodeId, out System.Text.Json.JsonElement Data) -> void
+PrismRag.Agents.Contracts.RunEventDto.Equals(PrismRag.Agents.Contracts.RunEventDto? other) -> bool
+PrismRag.Agents.Contracts.RunEventDto.NodeId.get -> string?
+PrismRag.Agents.Contracts.RunEventDto.NodeId.init -> void
+PrismRag.Agents.Contracts.RunEventDto.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Agents.Contracts.RunEventDto.Run.init -> void
+PrismRag.Agents.Contracts.RunEventDto.RunEventDto(PrismRag.SharedKernel.Ids.RunId Run, long Sequence, System.DateTimeOffset At, string! Type, string? NodeId, System.Text.Json.JsonElement Data) -> void
+PrismRag.Agents.Contracts.RunEventDto.Sequence.get -> long
+PrismRag.Agents.Contracts.RunEventDto.Sequence.init -> void
+PrismRag.Agents.Contracts.RunEventDto.Type.get -> string!
+PrismRag.Agents.Contracts.RunEventDto.Type.init -> void
+PrismRag.Agents.Contracts.RunTraceDto
+PrismRag.Agents.Contracts.RunTraceDto.<Clone>$() -> PrismRag.Agents.Contracts.RunTraceDto!
+PrismRag.Agents.Contracts.RunTraceDto.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out string! Status, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.TraceEntryDto!>! Nodes) -> void
+PrismRag.Agents.Contracts.RunTraceDto.Equals(PrismRag.Agents.Contracts.RunTraceDto? other) -> bool
+PrismRag.Agents.Contracts.RunTraceDto.Nodes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.TraceEntryDto!>!
+PrismRag.Agents.Contracts.RunTraceDto.Nodes.init -> void
+PrismRag.Agents.Contracts.RunTraceDto.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Agents.Contracts.RunTraceDto.Run.init -> void
+PrismRag.Agents.Contracts.RunTraceDto.RunTraceDto(PrismRag.SharedKernel.Ids.RunId Run, string! Status, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.TraceEntryDto!>! Nodes) -> void
+PrismRag.Agents.Contracts.RunTraceDto.Status.get -> string!
+PrismRag.Agents.Contracts.RunTraceDto.Status.init -> void
+PrismRag.Agents.Contracts.SaveDraftRequest
+PrismRag.Agents.Contracts.SaveDraftRequest.<Clone>$() -> PrismRag.Agents.Contracts.SaveDraftRequest!
+PrismRag.Agents.Contracts.SaveDraftRequest.Canvas.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.SaveDraftRequest.Canvas.init -> void
+PrismRag.Agents.Contracts.SaveDraftRequest.Deconstruct(out System.Text.Json.JsonElement Canvas) -> void
+PrismRag.Agents.Contracts.SaveDraftRequest.Equals(PrismRag.Agents.Contracts.SaveDraftRequest? other) -> bool
+PrismRag.Agents.Contracts.SaveDraftRequest.SaveDraftRequest(System.Text.Json.JsonElement Canvas) -> void
+PrismRag.Agents.Contracts.SessionDetailDto
+PrismRag.Agents.Contracts.SessionDetailDto.<Clone>$() -> PrismRag.Agents.Contracts.SessionDetailDto!
+PrismRag.Agents.Contracts.SessionDetailDto.Deconstruct(out PrismRag.Agents.Contracts.SessionDto! Session, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.SessionMessageDto!>! Messages) -> void
+PrismRag.Agents.Contracts.SessionDetailDto.Equals(PrismRag.Agents.Contracts.SessionDetailDto? other) -> bool
+PrismRag.Agents.Contracts.SessionDetailDto.Messages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.SessionMessageDto!>!
+PrismRag.Agents.Contracts.SessionDetailDto.Messages.init -> void
+PrismRag.Agents.Contracts.SessionDetailDto.Session.get -> PrismRag.Agents.Contracts.SessionDto!
+PrismRag.Agents.Contracts.SessionDetailDto.Session.init -> void
+PrismRag.Agents.Contracts.SessionDetailDto.SessionDetailDto(PrismRag.Agents.Contracts.SessionDto! Session, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.SessionMessageDto!>! Messages) -> void
+PrismRag.Agents.Contracts.SessionDto
+PrismRag.Agents.Contracts.SessionDto.<Clone>$() -> PrismRag.Agents.Contracts.SessionDto!
+PrismRag.Agents.Contracts.SessionDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SessionDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.SessionDto.Deconstruct(out System.Guid Id, out string! Title, out System.Text.Json.JsonElement Variables, out int Turns, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.SessionDto.Equals(PrismRag.Agents.Contracts.SessionDto? other) -> bool
+PrismRag.Agents.Contracts.SessionDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.SessionDto.Id.init -> void
+PrismRag.Agents.Contracts.SessionDto.SessionDto(System.Guid Id, string! Title, System.Text.Json.JsonElement Variables, int Turns, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.SessionDto.Title.get -> string!
+PrismRag.Agents.Contracts.SessionDto.Title.init -> void
+PrismRag.Agents.Contracts.SessionDto.Turns.get -> int
+PrismRag.Agents.Contracts.SessionDto.Turns.init -> void
+PrismRag.Agents.Contracts.SessionDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SessionDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.SessionDto.Variables.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.SessionDto.Variables.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto
+PrismRag.Agents.Contracts.SessionMessageDto.<Clone>$() -> PrismRag.Agents.Contracts.SessionMessageDto!
+PrismRag.Agents.Contracts.SessionMessageDto.Attachments.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+PrismRag.Agents.Contracts.SessionMessageDto.Attachments.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto.Content.get -> string!
+PrismRag.Agents.Contracts.SessionMessageDto.Content.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SessionMessageDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto.Deconstruct(out int Seq, out string! Role, out string! Content, out PrismRag.SharedKernel.Ids.RunId? Run, out System.Collections.Generic.IReadOnlyList<System.Guid>! Attachments, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Agents.Contracts.SessionMessageDto.Equals(PrismRag.Agents.Contracts.SessionMessageDto? other) -> bool
+PrismRag.Agents.Contracts.SessionMessageDto.Role.get -> string!
+PrismRag.Agents.Contracts.SessionMessageDto.Role.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto.Run.get -> PrismRag.SharedKernel.Ids.RunId?
+PrismRag.Agents.Contracts.SessionMessageDto.Run.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto.Seq.get -> int
+PrismRag.Agents.Contracts.SessionMessageDto.Seq.init -> void
+PrismRag.Agents.Contracts.SessionMessageDto.SessionMessageDto(int Seq, string! Role, string! Content, PrismRag.SharedKernel.Ids.RunId? Run, System.Collections.Generic.IReadOnlyList<System.Guid>! Attachments, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Agents.Contracts.SetTagsRequest
+PrismRag.Agents.Contracts.SetTagsRequest.<Clone>$() -> PrismRag.Agents.Contracts.SetTagsRequest!
+PrismRag.Agents.Contracts.SetTagsRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Tags) -> void
+PrismRag.Agents.Contracts.SetTagsRequest.Equals(PrismRag.Agents.Contracts.SetTagsRequest? other) -> bool
+PrismRag.Agents.Contracts.SetTagsRequest.SetTagsRequest(System.Collections.Generic.IReadOnlyList<string!>! Tags) -> void
+PrismRag.Agents.Contracts.SetTagsRequest.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.SetTagsRequest.Tags.init -> void
+PrismRag.Agents.Contracts.StartRunRequest
+PrismRag.Agents.Contracts.StartRunRequest.<Clone>$() -> PrismRag.Agents.Contracts.StartRunRequest!
+PrismRag.Agents.Contracts.StartRunRequest.Equals(PrismRag.Agents.Contracts.StartRunRequest? other) -> bool
+PrismRag.Agents.Contracts.StartRunRequest.Files.get -> System.Collections.Generic.IReadOnlyList<System.Guid>?
+PrismRag.Agents.Contracts.StartRunRequest.Files.init -> void
+PrismRag.Agents.Contracts.StartRunRequest.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.StartRunRequest.Inputs.init -> void
+PrismRag.Agents.Contracts.StartRunRequest.Mode.get -> string?
+PrismRag.Agents.Contracts.StartRunRequest.Mode.init -> void
+PrismRag.Agents.Contracts.StartRunRequest.Query.get -> string?
+PrismRag.Agents.Contracts.StartRunRequest.Query.init -> void
+PrismRag.Agents.Contracts.StartRunRequest.Session.get -> System.Guid?
+PrismRag.Agents.Contracts.StartRunRequest.Session.init -> void
+PrismRag.Agents.Contracts.StartRunRequest.StartRunRequest() -> void
+PrismRag.Agents.Contracts.StartRunRequest.Stream.get -> bool
+PrismRag.Agents.Contracts.StartRunRequest.Stream.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem
+PrismRag.Agents.Contracts.ToolCatalogItem.<Clone>$() -> PrismRag.Agents.Contracts.ToolCatalogItem!
+PrismRag.Agents.Contracts.ToolCatalogItem.CredentialKinds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.ToolCatalogItem.CredentialKinds.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.Deconstruct(out string! Name, out string! Description, out System.Text.Json.JsonElement ParameterSchema, out System.Text.Json.JsonElement SettingsSchema, out System.Collections.Generic.IReadOnlyList<string!>! CredentialKinds, out bool HasSideEffects, out bool RequiresApprovalByDefault) -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.Description.get -> string!
+PrismRag.Agents.Contracts.ToolCatalogItem.Description.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.Equals(PrismRag.Agents.Contracts.ToolCatalogItem? other) -> bool
+PrismRag.Agents.Contracts.ToolCatalogItem.HasSideEffects.get -> bool
+PrismRag.Agents.Contracts.ToolCatalogItem.HasSideEffects.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.Name.get -> string!
+PrismRag.Agents.Contracts.ToolCatalogItem.Name.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.ParameterSchema.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.ToolCatalogItem.ParameterSchema.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.RequiresApprovalByDefault.get -> bool
+PrismRag.Agents.Contracts.ToolCatalogItem.RequiresApprovalByDefault.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.SettingsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.ToolCatalogItem.SettingsSchema.init -> void
+PrismRag.Agents.Contracts.ToolCatalogItem.ToolCatalogItem(string! Name, string! Description, System.Text.Json.JsonElement ParameterSchema, System.Text.Json.JsonElement SettingsSchema, System.Collections.Generic.IReadOnlyList<string!>! CredentialKinds, bool HasSideEffects, bool RequiresApprovalByDefault) -> void
+PrismRag.Agents.Contracts.TraceEntryDto
+PrismRag.Agents.Contracts.TraceEntryDto.<Clone>$() -> PrismRag.Agents.Contracts.TraceEntryDto!
+PrismRag.Agents.Contracts.TraceEntryDto.Deconstruct(out string! NodeId, out int Step, out string! Status, out System.DateTimeOffset StartedAt, out System.DateTimeOffset? FinishedAt, out double? DurationMs, out string? Port, out string? Inputs, out string? Outputs, out System.Text.Json.JsonElement? Usage, out System.Text.Json.JsonElement? Error) -> void
+PrismRag.Agents.Contracts.TraceEntryDto.DurationMs.get -> double?
+PrismRag.Agents.Contracts.TraceEntryDto.DurationMs.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Equals(PrismRag.Agents.Contracts.TraceEntryDto? other) -> bool
+PrismRag.Agents.Contracts.TraceEntryDto.Error.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.TraceEntryDto.Error.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.FinishedAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.TraceEntryDto.FinishedAt.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Inputs.get -> string?
+PrismRag.Agents.Contracts.TraceEntryDto.Inputs.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.NodeId.get -> string!
+PrismRag.Agents.Contracts.TraceEntryDto.NodeId.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Outputs.get -> string?
+PrismRag.Agents.Contracts.TraceEntryDto.Outputs.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Port.get -> string?
+PrismRag.Agents.Contracts.TraceEntryDto.Port.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.StartedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.TraceEntryDto.StartedAt.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Status.get -> string!
+PrismRag.Agents.Contracts.TraceEntryDto.Status.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Step.get -> int
+PrismRag.Agents.Contracts.TraceEntryDto.Step.init -> void
+PrismRag.Agents.Contracts.TraceEntryDto.TraceEntryDto(string! NodeId, int Step, string! Status, System.DateTimeOffset StartedAt, System.DateTimeOffset? FinishedAt, double? DurationMs, string? Port, string? Inputs, string? Outputs, System.Text.Json.JsonElement? Usage, System.Text.Json.JsonElement? Error) -> void
+PrismRag.Agents.Contracts.TraceEntryDto.Usage.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.TraceEntryDto.Usage.init -> void
+PrismRag.Agents.Contracts.UpdateAgentRequest
+PrismRag.Agents.Contracts.UpdateAgentRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateAgentRequest!
+PrismRag.Agents.Contracts.UpdateAgentRequest.Description.get -> string?
+PrismRag.Agents.Contracts.UpdateAgentRequest.Description.init -> void
+PrismRag.Agents.Contracts.UpdateAgentRequest.Equals(PrismRag.Agents.Contracts.UpdateAgentRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateAgentRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateAgentRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateAgentRequest.SharingScope.get -> string?
+PrismRag.Agents.Contracts.UpdateAgentRequest.SharingScope.init -> void
+PrismRag.Agents.Contracts.UpdateAgentRequest.UpdateAgentRequest() -> void
+static PrismRag.Agents.Contracts.AgentDraftDto.operator !=(PrismRag.Agents.Contracts.AgentDraftDto? left, PrismRag.Agents.Contracts.AgentDraftDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentDraftDto.operator ==(PrismRag.Agents.Contracts.AgentDraftDto? left, PrismRag.Agents.Contracts.AgentDraftDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentDto.operator !=(PrismRag.Agents.Contracts.AgentDto? left, PrismRag.Agents.Contracts.AgentDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentDto.operator ==(PrismRag.Agents.Contracts.AgentDto? left, PrismRag.Agents.Contracts.AgentDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentExport.operator !=(PrismRag.Agents.Contracts.AgentExport? left, PrismRag.Agents.Contracts.AgentExport? right) -> bool
+static PrismRag.Agents.Contracts.AgentExport.operator ==(PrismRag.Agents.Contracts.AgentExport? left, PrismRag.Agents.Contracts.AgentExport? right) -> bool
+static PrismRag.Agents.Contracts.AgentExportResources.operator !=(PrismRag.Agents.Contracts.AgentExportResources? left, PrismRag.Agents.Contracts.AgentExportResources? right) -> bool
+static PrismRag.Agents.Contracts.AgentExportResources.operator ==(PrismRag.Agents.Contracts.AgentExportResources? left, PrismRag.Agents.Contracts.AgentExportResources? right) -> bool
+static PrismRag.Agents.Contracts.AgentTemplateDto.operator !=(PrismRag.Agents.Contracts.AgentTemplateDto? left, PrismRag.Agents.Contracts.AgentTemplateDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentTemplateDto.operator ==(PrismRag.Agents.Contracts.AgentTemplateDto? left, PrismRag.Agents.Contracts.AgentTemplateDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentVersionDto.operator !=(PrismRag.Agents.Contracts.AgentVersionDto? left, PrismRag.Agents.Contracts.AgentVersionDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentVersionDto.operator ==(PrismRag.Agents.Contracts.AgentVersionDto? left, PrismRag.Agents.Contracts.AgentVersionDto? right) -> bool
+static PrismRag.Agents.Contracts.ApproveRunRequest.operator !=(PrismRag.Agents.Contracts.ApproveRunRequest? left, PrismRag.Agents.Contracts.ApproveRunRequest? right) -> bool
+static PrismRag.Agents.Contracts.ApproveRunRequest.operator ==(PrismRag.Agents.Contracts.ApproveRunRequest? left, PrismRag.Agents.Contracts.ApproveRunRequest? right) -> bool
+static PrismRag.Agents.Contracts.AttachmentDto.operator !=(PrismRag.Agents.Contracts.AttachmentDto? left, PrismRag.Agents.Contracts.AttachmentDto? right) -> bool
+static PrismRag.Agents.Contracts.AttachmentDto.operator ==(PrismRag.Agents.Contracts.AttachmentDto? left, PrismRag.Agents.Contracts.AttachmentDto? right) -> bool
+static PrismRag.Agents.Contracts.AttachmentTextDto.operator !=(PrismRag.Agents.Contracts.AttachmentTextDto? left, PrismRag.Agents.Contracts.AttachmentTextDto? right) -> bool
+static PrismRag.Agents.Contracts.AttachmentTextDto.operator ==(PrismRag.Agents.Contracts.AttachmentTextDto? left, PrismRag.Agents.Contracts.AttachmentTextDto? right) -> bool
+static PrismRag.Agents.Contracts.ChecklistDto.operator !=(PrismRag.Agents.Contracts.ChecklistDto? left, PrismRag.Agents.Contracts.ChecklistDto? right) -> bool
+static PrismRag.Agents.Contracts.ChecklistDto.operator ==(PrismRag.Agents.Contracts.ChecklistDto? left, PrismRag.Agents.Contracts.ChecklistDto? right) -> bool
+static PrismRag.Agents.Contracts.ChecklistItemDto.operator !=(PrismRag.Agents.Contracts.ChecklistItemDto? left, PrismRag.Agents.Contracts.ChecklistItemDto? right) -> bool
+static PrismRag.Agents.Contracts.ChecklistItemDto.operator ==(PrismRag.Agents.Contracts.ChecklistItemDto? left, PrismRag.Agents.Contracts.ChecklistItemDto? right) -> bool
+static PrismRag.Agents.Contracts.CreateAgentRequest.operator !=(PrismRag.Agents.Contracts.CreateAgentRequest? left, PrismRag.Agents.Contracts.CreateAgentRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateAgentRequest.operator ==(PrismRag.Agents.Contracts.CreateAgentRequest? left, PrismRag.Agents.Contracts.CreateAgentRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateSessionRequest.operator !=(PrismRag.Agents.Contracts.CreateSessionRequest? left, PrismRag.Agents.Contracts.CreateSessionRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateSessionRequest.operator ==(PrismRag.Agents.Contracts.CreateSessionRequest? left, PrismRag.Agents.Contracts.CreateSessionRequest? right) -> bool
+static PrismRag.Agents.Contracts.DebugNodeRequest.operator !=(PrismRag.Agents.Contracts.DebugNodeRequest? left, PrismRag.Agents.Contracts.DebugNodeRequest? right) -> bool
+static PrismRag.Agents.Contracts.DebugNodeRequest.operator ==(PrismRag.Agents.Contracts.DebugNodeRequest? left, PrismRag.Agents.Contracts.DebugNodeRequest? right) -> bool
+static PrismRag.Agents.Contracts.DebugNodeResponse.operator !=(PrismRag.Agents.Contracts.DebugNodeResponse? left, PrismRag.Agents.Contracts.DebugNodeResponse? right) -> bool
+static PrismRag.Agents.Contracts.DebugNodeResponse.operator ==(PrismRag.Agents.Contracts.DebugNodeResponse? left, PrismRag.Agents.Contracts.DebugNodeResponse? right) -> bool
+static PrismRag.Agents.Contracts.ImportAgentResponse.operator !=(PrismRag.Agents.Contracts.ImportAgentResponse? left, PrismRag.Agents.Contracts.ImportAgentResponse? right) -> bool
+static PrismRag.Agents.Contracts.ImportAgentResponse.operator ==(PrismRag.Agents.Contracts.ImportAgentResponse? left, PrismRag.Agents.Contracts.ImportAgentResponse? right) -> bool
+static PrismRag.Agents.Contracts.MissingResource.operator !=(PrismRag.Agents.Contracts.MissingResource? left, PrismRag.Agents.Contracts.MissingResource? right) -> bool
+static PrismRag.Agents.Contracts.MissingResource.operator ==(PrismRag.Agents.Contracts.MissingResource? left, PrismRag.Agents.Contracts.MissingResource? right) -> bool
+static PrismRag.Agents.Contracts.NodeCatalogItem.operator !=(PrismRag.Agents.Contracts.NodeCatalogItem? left, PrismRag.Agents.Contracts.NodeCatalogItem? right) -> bool
+static PrismRag.Agents.Contracts.NodeCatalogItem.operator ==(PrismRag.Agents.Contracts.NodeCatalogItem? left, PrismRag.Agents.Contracts.NodeCatalogItem? right) -> bool
+static PrismRag.Agents.Contracts.NodePortDto.operator !=(PrismRag.Agents.Contracts.NodePortDto? left, PrismRag.Agents.Contracts.NodePortDto? right) -> bool
+static PrismRag.Agents.Contracts.NodePortDto.operator ==(PrismRag.Agents.Contracts.NodePortDto? left, PrismRag.Agents.Contracts.NodePortDto? right) -> bool
+static PrismRag.Agents.Contracts.NodeValueDto.operator !=(PrismRag.Agents.Contracts.NodeValueDto? left, PrismRag.Agents.Contracts.NodeValueDto? right) -> bool
+static PrismRag.Agents.Contracts.NodeValueDto.operator ==(PrismRag.Agents.Contracts.NodeValueDto? left, PrismRag.Agents.Contracts.NodeValueDto? right) -> bool
+static PrismRag.Agents.Contracts.PublishAgentRequest.operator !=(PrismRag.Agents.Contracts.PublishAgentRequest? left, PrismRag.Agents.Contracts.PublishAgentRequest? right) -> bool
+static PrismRag.Agents.Contracts.PublishAgentRequest.operator ==(PrismRag.Agents.Contracts.PublishAgentRequest? left, PrismRag.Agents.Contracts.PublishAgentRequest? right) -> bool
+static PrismRag.Agents.Contracts.RenameSessionRequest.operator !=(PrismRag.Agents.Contracts.RenameSessionRequest? left, PrismRag.Agents.Contracts.RenameSessionRequest? right) -> bool
+static PrismRag.Agents.Contracts.RenameSessionRequest.operator ==(PrismRag.Agents.Contracts.RenameSessionRequest? left, PrismRag.Agents.Contracts.RenameSessionRequest? right) -> bool
+static PrismRag.Agents.Contracts.RenameVersionRequest.operator !=(PrismRag.Agents.Contracts.RenameVersionRequest? left, PrismRag.Agents.Contracts.RenameVersionRequest? right) -> bool
+static PrismRag.Agents.Contracts.RenameVersionRequest.operator ==(PrismRag.Agents.Contracts.RenameVersionRequest? left, PrismRag.Agents.Contracts.RenameVersionRequest? right) -> bool
+static PrismRag.Agents.Contracts.RespondToRunRequest.operator !=(PrismRag.Agents.Contracts.RespondToRunRequest? left, PrismRag.Agents.Contracts.RespondToRunRequest? right) -> bool
+static PrismRag.Agents.Contracts.RespondToRunRequest.operator ==(PrismRag.Agents.Contracts.RespondToRunRequest? left, PrismRag.Agents.Contracts.RespondToRunRequest? right) -> bool
+static PrismRag.Agents.Contracts.RunDto.operator !=(PrismRag.Agents.Contracts.RunDto? left, PrismRag.Agents.Contracts.RunDto? right) -> bool
+static PrismRag.Agents.Contracts.RunDto.operator ==(PrismRag.Agents.Contracts.RunDto? left, PrismRag.Agents.Contracts.RunDto? right) -> bool
+static PrismRag.Agents.Contracts.RunEventDto.operator !=(PrismRag.Agents.Contracts.RunEventDto? left, PrismRag.Agents.Contracts.RunEventDto? right) -> bool
+static PrismRag.Agents.Contracts.RunEventDto.operator ==(PrismRag.Agents.Contracts.RunEventDto? left, PrismRag.Agents.Contracts.RunEventDto? right) -> bool
+static PrismRag.Agents.Contracts.RunTraceDto.operator !=(PrismRag.Agents.Contracts.RunTraceDto? left, PrismRag.Agents.Contracts.RunTraceDto? right) -> bool
+static PrismRag.Agents.Contracts.RunTraceDto.operator ==(PrismRag.Agents.Contracts.RunTraceDto? left, PrismRag.Agents.Contracts.RunTraceDto? right) -> bool
+static PrismRag.Agents.Contracts.SaveDraftRequest.operator !=(PrismRag.Agents.Contracts.SaveDraftRequest? left, PrismRag.Agents.Contracts.SaveDraftRequest? right) -> bool
+static PrismRag.Agents.Contracts.SaveDraftRequest.operator ==(PrismRag.Agents.Contracts.SaveDraftRequest? left, PrismRag.Agents.Contracts.SaveDraftRequest? right) -> bool
+static PrismRag.Agents.Contracts.SessionDetailDto.operator !=(PrismRag.Agents.Contracts.SessionDetailDto? left, PrismRag.Agents.Contracts.SessionDetailDto? right) -> bool
+static PrismRag.Agents.Contracts.SessionDetailDto.operator ==(PrismRag.Agents.Contracts.SessionDetailDto? left, PrismRag.Agents.Contracts.SessionDetailDto? right) -> bool
+static PrismRag.Agents.Contracts.SessionDto.operator !=(PrismRag.Agents.Contracts.SessionDto? left, PrismRag.Agents.Contracts.SessionDto? right) -> bool
+static PrismRag.Agents.Contracts.SessionDto.operator ==(PrismRag.Agents.Contracts.SessionDto? left, PrismRag.Agents.Contracts.SessionDto? right) -> bool
+static PrismRag.Agents.Contracts.SessionMessageDto.operator !=(PrismRag.Agents.Contracts.SessionMessageDto? left, PrismRag.Agents.Contracts.SessionMessageDto? right) -> bool
+static PrismRag.Agents.Contracts.SessionMessageDto.operator ==(PrismRag.Agents.Contracts.SessionMessageDto? left, PrismRag.Agents.Contracts.SessionMessageDto? right) -> bool
+static PrismRag.Agents.Contracts.SetTagsRequest.operator !=(PrismRag.Agents.Contracts.SetTagsRequest? left, PrismRag.Agents.Contracts.SetTagsRequest? right) -> bool
+static PrismRag.Agents.Contracts.SetTagsRequest.operator ==(PrismRag.Agents.Contracts.SetTagsRequest? left, PrismRag.Agents.Contracts.SetTagsRequest? right) -> bool
+static PrismRag.Agents.Contracts.StartRunRequest.operator !=(PrismRag.Agents.Contracts.StartRunRequest? left, PrismRag.Agents.Contracts.StartRunRequest? right) -> bool
+static PrismRag.Agents.Contracts.StartRunRequest.operator ==(PrismRag.Agents.Contracts.StartRunRequest? left, PrismRag.Agents.Contracts.StartRunRequest? right) -> bool
+static PrismRag.Agents.Contracts.ToolCatalogItem.operator !=(PrismRag.Agents.Contracts.ToolCatalogItem? left, PrismRag.Agents.Contracts.ToolCatalogItem? right) -> bool
+static PrismRag.Agents.Contracts.ToolCatalogItem.operator ==(PrismRag.Agents.Contracts.ToolCatalogItem? left, PrismRag.Agents.Contracts.ToolCatalogItem? right) -> bool
+static PrismRag.Agents.Contracts.TraceEntryDto.operator !=(PrismRag.Agents.Contracts.TraceEntryDto? left, PrismRag.Agents.Contracts.TraceEntryDto? right) -> bool
+static PrismRag.Agents.Contracts.TraceEntryDto.operator ==(PrismRag.Agents.Contracts.TraceEntryDto? left, PrismRag.Agents.Contracts.TraceEntryDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateAgentRequest.operator !=(PrismRag.Agents.Contracts.UpdateAgentRequest? left, PrismRag.Agents.Contracts.UpdateAgentRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateAgentRequest.operator ==(PrismRag.Agents.Contracts.UpdateAgentRequest? left, PrismRag.Agents.Contracts.UpdateAgentRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateToolCredentialRequest
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateToolCredentialRequest!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.CreateToolCredentialRequest(string! Name, string! Kind, string! Value) -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Deconstruct(out string! Name, out string! Kind, out string! Value) -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Equals(PrismRag.Agents.Contracts.CreateToolCredentialRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Kind.get -> string!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Kind.init -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Name.init -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Value.get -> string!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Value.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto
+PrismRag.Agents.Contracts.ToolCredentialDto.<Clone>$() -> PrismRag.Agents.Contracts.ToolCredentialDto!
+PrismRag.Agents.Contracts.ToolCredentialDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.ToolCredentialDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Deconstruct(out System.Guid Id, out string! Name, out string! Kind, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Equals(PrismRag.Agents.Contracts.ToolCredentialDto? other) -> bool
+PrismRag.Agents.Contracts.ToolCredentialDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.ToolCredentialDto.Id.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Kind.get -> string!
+PrismRag.Agents.Contracts.ToolCredentialDto.Kind.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Name.get -> string!
+PrismRag.Agents.Contracts.ToolCredentialDto.Name.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.ToolCredentialDto(System.Guid Id, string! Name, string! Kind, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.ToolCredentialDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateToolCredentialRequest!
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Equals(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.UpdateToolCredentialRequest() -> void
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Value.get -> string?
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Value.init -> void
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialInvalid = "tool_credential.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialMissing = "tool.credential_missing" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialNameTaken = "tool_credential.name_taken" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialNotFound = "tool_credential.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolUnknown = "tool.unknown" -> string!
+override PrismRag.Agents.Contracts.CreateToolCredentialRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateToolCredentialRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateToolCredentialRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.ToolCredentialDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ToolCredentialDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ToolCredentialDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateToolCredentialRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateToolCredentialRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateToolCredentialRequest.operator !=(PrismRag.Agents.Contracts.CreateToolCredentialRequest? left, PrismRag.Agents.Contracts.CreateToolCredentialRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateToolCredentialRequest.operator ==(PrismRag.Agents.Contracts.CreateToolCredentialRequest? left, PrismRag.Agents.Contracts.CreateToolCredentialRequest? right) -> bool
+static PrismRag.Agents.Contracts.ToolCredentialDto.operator !=(PrismRag.Agents.Contracts.ToolCredentialDto? left, PrismRag.Agents.Contracts.ToolCredentialDto? right) -> bool
+static PrismRag.Agents.Contracts.ToolCredentialDto.operator ==(PrismRag.Agents.Contracts.ToolCredentialDto? left, PrismRag.Agents.Contracts.ToolCredentialDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateToolCredentialRequest.operator !=(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? left, PrismRag.Agents.Contracts.UpdateToolCredentialRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateToolCredentialRequest.operator ==(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? left, PrismRag.Agents.Contracts.UpdateToolCredentialRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateMcpServerRequest
+PrismRag.Agents.Contracts.CreateMcpServerRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateMcpServerRequest!
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Arguments.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Command.get -> string?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Command.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.CreateMcpServerRequest(string! Name, string! Transport) -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Deconstruct(out string! Name, out string! Transport) -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Equals(PrismRag.Agents.Contracts.CreateMcpServerRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Headers.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Name.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Tools.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Transport.get -> string!
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Transport.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Url.get -> System.Uri?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Url.init -> void
+PrismRag.Agents.Contracts.ImportMcpServersRequest
+PrismRag.Agents.Contracts.ImportMcpServersRequest.<Clone>$() -> PrismRag.Agents.Contracts.ImportMcpServersRequest!
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Deconstruct(out System.Text.Json.JsonElement Document) -> void
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Document.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Document.init -> void
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Equals(PrismRag.Agents.Contracts.ImportMcpServersRequest? other) -> bool
+PrismRag.Agents.Contracts.ImportMcpServersRequest.ImportMcpServersRequest(System.Text.Json.JsonElement Document) -> void
+PrismRag.Agents.Contracts.McpImportResultDto
+PrismRag.Agents.Contracts.McpImportResultDto.<Clone>$() -> PrismRag.Agents.Contracts.McpImportResultDto!
+PrismRag.Agents.Contracts.McpImportResultDto.Created.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.McpImportResultDto.Created.init -> void
+PrismRag.Agents.Contracts.McpImportResultDto.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Created, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Skipped) -> void
+PrismRag.Agents.Contracts.McpImportResultDto.Equals(PrismRag.Agents.Contracts.McpImportResultDto? other) -> bool
+PrismRag.Agents.Contracts.McpImportResultDto.McpImportResultDto(System.Collections.Generic.IReadOnlyList<string!>! Created, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Skipped) -> void
+PrismRag.Agents.Contracts.McpImportResultDto.Skipped.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Agents.Contracts.McpImportResultDto.Skipped.init -> void
+PrismRag.Agents.Contracts.McpServerDto
+PrismRag.Agents.Contracts.McpServerDto.<Clone>$() -> PrismRag.Agents.Contracts.McpServerDto!
+PrismRag.Agents.Contracts.McpServerDto.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.McpServerDto.Arguments.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Command.get -> string?
+PrismRag.Agents.Contracts.McpServerDto.Command.init -> void
+PrismRag.Agents.Contracts.McpServerDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.McpServerDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Deconstruct(out System.Guid Id, out string! Name, out string! Transport, out System.Uri? Url, out string? Command, out System.Collections.Generic.IReadOnlyList<string!>! Arguments, out System.Collections.Generic.IReadOnlyList<string!>! Headers, out System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>! Tools, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.McpServerDto.Equals(PrismRag.Agents.Contracts.McpServerDto? other) -> bool
+PrismRag.Agents.Contracts.McpServerDto.Headers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.McpServerDto.Headers.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.McpServerDto.Id.init -> void
+PrismRag.Agents.Contracts.McpServerDto.McpServerDto(System.Guid Id, string! Name, string! Transport, System.Uri? Url, string? Command, System.Collections.Generic.IReadOnlyList<string!>! Arguments, System.Collections.Generic.IReadOnlyList<string!>! Headers, System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>! Tools, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.McpServerDto.Name.get -> string!
+PrismRag.Agents.Contracts.McpServerDto.Name.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>!
+PrismRag.Agents.Contracts.McpServerDto.Tools.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Transport.get -> string!
+PrismRag.Agents.Contracts.McpServerDto.Transport.init -> void
+PrismRag.Agents.Contracts.McpServerDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.McpServerDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Url.get -> System.Uri?
+PrismRag.Agents.Contracts.McpServerDto.Url.init -> void
+PrismRag.Agents.Contracts.McpServerTestDto
+PrismRag.Agents.Contracts.McpServerTestDto.<Clone>$() -> PrismRag.Agents.Contracts.McpServerTestDto!
+PrismRag.Agents.Contracts.McpServerTestDto.Deconstruct(out bool Succeeded, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.McpToolDto!>! Tools, out string? Error) -> void
+PrismRag.Agents.Contracts.McpServerTestDto.Equals(PrismRag.Agents.Contracts.McpServerTestDto? other) -> bool
+PrismRag.Agents.Contracts.McpServerTestDto.Error.get -> string?
+PrismRag.Agents.Contracts.McpServerTestDto.Error.init -> void
+PrismRag.Agents.Contracts.McpServerTestDto.McpServerTestDto(bool Succeeded, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.McpToolDto!>! Tools, string? Error = null) -> void
+PrismRag.Agents.Contracts.McpServerTestDto.Succeeded.get -> bool
+PrismRag.Agents.Contracts.McpServerTestDto.Succeeded.init -> void
+PrismRag.Agents.Contracts.McpServerTestDto.Tools.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.McpToolDto!>!
+PrismRag.Agents.Contracts.McpServerTestDto.Tools.init -> void
+PrismRag.Agents.Contracts.McpToolDto
+PrismRag.Agents.Contracts.McpToolDto.<Clone>$() -> PrismRag.Agents.Contracts.McpToolDto!
+PrismRag.Agents.Contracts.McpToolDto.Deconstruct(out string! Name, out string! Description, out System.Text.Json.JsonElement Schema, out bool RequireApproval) -> void
+PrismRag.Agents.Contracts.McpToolDto.Description.get -> string!
+PrismRag.Agents.Contracts.McpToolDto.Description.init -> void
+PrismRag.Agents.Contracts.McpToolDto.Equals(PrismRag.Agents.Contracts.McpToolDto? other) -> bool
+PrismRag.Agents.Contracts.McpToolDto.McpToolDto(string! Name, string! Description, System.Text.Json.JsonElement Schema, bool RequireApproval) -> void
+PrismRag.Agents.Contracts.McpToolDto.Name.get -> string!
+PrismRag.Agents.Contracts.McpToolDto.Name.init -> void
+PrismRag.Agents.Contracts.McpToolDto.RequireApproval.get -> bool
+PrismRag.Agents.Contracts.McpToolDto.RequireApproval.init -> void
+PrismRag.Agents.Contracts.McpToolDto.Schema.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.McpToolDto.Schema.init -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto
+PrismRag.Agents.Contracts.McpToolSettingsDto.<Clone>$() -> PrismRag.Agents.Contracts.McpToolSettingsDto!
+PrismRag.Agents.Contracts.McpToolSettingsDto.Deconstruct(out int? TimeoutMs, out bool RequireApproval, out bool Enabled) -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.Enabled.get -> bool
+PrismRag.Agents.Contracts.McpToolSettingsDto.Enabled.init -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.Equals(PrismRag.Agents.Contracts.McpToolSettingsDto? other) -> bool
+PrismRag.Agents.Contracts.McpToolSettingsDto.McpToolSettingsDto(int? TimeoutMs = null, bool RequireApproval = false, bool Enabled = true) -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.RequireApproval.get -> bool
+PrismRag.Agents.Contracts.McpToolSettingsDto.RequireApproval.init -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.TimeoutMs.get -> int?
+PrismRag.Agents.Contracts.McpToolSettingsDto.TimeoutMs.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateMcpServerRequest!
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Arguments.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Command.get -> string?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Command.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Equals(PrismRag.Agents.Contracts.UpdateMcpServerRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Headers.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Tools.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.UpdateMcpServerRequest() -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Url.get -> System.Uri?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Url.init -> void
+const PrismRag.Agents.Contracts.AgentsErrors.McpServerInvalid = "mcp_server.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.McpServerNameTaken = "mcp_server.name_taken" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.McpServerNotFound = "mcp_server.not_found" -> string!
+override PrismRag.Agents.Contracts.CreateMcpServerRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateMcpServerRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateMcpServerRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.ImportMcpServersRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ImportMcpServersRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ImportMcpServersRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.McpImportResultDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpImportResultDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpImportResultDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpServerDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpServerDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpServerDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpServerTestDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpServerTestDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpServerTestDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpToolDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpToolDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpToolDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpToolSettingsDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpToolSettingsDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpToolSettingsDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateMcpServerRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateMcpServerRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateMcpServerRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateMcpServerRequest.operator !=(PrismRag.Agents.Contracts.CreateMcpServerRequest? left, PrismRag.Agents.Contracts.CreateMcpServerRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateMcpServerRequest.operator ==(PrismRag.Agents.Contracts.CreateMcpServerRequest? left, PrismRag.Agents.Contracts.CreateMcpServerRequest? right) -> bool
+static PrismRag.Agents.Contracts.ImportMcpServersRequest.operator !=(PrismRag.Agents.Contracts.ImportMcpServersRequest? left, PrismRag.Agents.Contracts.ImportMcpServersRequest? right) -> bool
+static PrismRag.Agents.Contracts.ImportMcpServersRequest.operator ==(PrismRag.Agents.Contracts.ImportMcpServersRequest? left, PrismRag.Agents.Contracts.ImportMcpServersRequest? right) -> bool
+static PrismRag.Agents.Contracts.McpImportResultDto.operator !=(PrismRag.Agents.Contracts.McpImportResultDto? left, PrismRag.Agents.Contracts.McpImportResultDto? right) -> bool
+static PrismRag.Agents.Contracts.McpImportResultDto.operator ==(PrismRag.Agents.Contracts.McpImportResultDto? left, PrismRag.Agents.Contracts.McpImportResultDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerDto.operator !=(PrismRag.Agents.Contracts.McpServerDto? left, PrismRag.Agents.Contracts.McpServerDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerDto.operator ==(PrismRag.Agents.Contracts.McpServerDto? left, PrismRag.Agents.Contracts.McpServerDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerTestDto.operator !=(PrismRag.Agents.Contracts.McpServerTestDto? left, PrismRag.Agents.Contracts.McpServerTestDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerTestDto.operator ==(PrismRag.Agents.Contracts.McpServerTestDto? left, PrismRag.Agents.Contracts.McpServerTestDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolDto.operator !=(PrismRag.Agents.Contracts.McpToolDto? left, PrismRag.Agents.Contracts.McpToolDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolDto.operator ==(PrismRag.Agents.Contracts.McpToolDto? left, PrismRag.Agents.Contracts.McpToolDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolSettingsDto.operator !=(PrismRag.Agents.Contracts.McpToolSettingsDto? left, PrismRag.Agents.Contracts.McpToolSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolSettingsDto.operator ==(PrismRag.Agents.Contracts.McpToolSettingsDto? left, PrismRag.Agents.Contracts.McpToolSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateMcpServerRequest.operator !=(PrismRag.Agents.Contracts.UpdateMcpServerRequest? left, PrismRag.Agents.Contracts.UpdateMcpServerRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateMcpServerRequest.operator ==(PrismRag.Agents.Contracts.UpdateMcpServerRequest? left, PrismRag.Agents.Contracts.UpdateMcpServerRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateWebhookRequest
+PrismRag.Agents.Contracts.CreateWebhookRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateWebhookRequest!
+PrismRag.Agents.Contracts.CreateWebhookRequest.Audience.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Audience.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.BodyLimitBytes.get -> int?
+PrismRag.Agents.Contracts.CreateWebhookRequest.BodyLimitBytes.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.CreateWebhookRequest() -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Equals(PrismRag.Agents.Contracts.CreateWebhookRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateWebhookRequest.FinalTimeoutSeconds.get -> int?
+PrismRag.Agents.Contracts.CreateWebhookRequest.FinalTimeoutSeconds.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Header.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Header.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.IpAllowList.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateWebhookRequest.IpAllowList.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Issuer.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Issuer.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Methods.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Methods.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.ResponseMode.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.ResponseMode.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Schema.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Schema.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Security.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Security.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.ToleranceSeconds.get -> int?
+PrismRag.Agents.Contracts.CreateWebhookRequest.ToleranceSeconds.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Username.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Username.init -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.<Clone>$() -> PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest!
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.AllowedOrigins.init -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, out System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.Equals(PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? other) -> bool
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.ExpiresAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.ExpiresAt.init -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.IssueAgentEmbedTokenRequest(System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Agents.Contracts.PublicAgentDto
+PrismRag.Agents.Contracts.PublicAgentDto.<Clone>$() -> PrismRag.Agents.Contracts.PublicAgentDto!
+PrismRag.Agents.Contracts.PublicAgentDto.Deconstruct(out PrismRag.SharedKernel.Ids.AgentId Id, out string! Name, out string? Description, out string! Kind, out System.Text.Json.JsonElement? Inputs) -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Description.get -> string?
+PrismRag.Agents.Contracts.PublicAgentDto.Description.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Equals(PrismRag.Agents.Contracts.PublicAgentDto? other) -> bool
+PrismRag.Agents.Contracts.PublicAgentDto.Id.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.PublicAgentDto.Id.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.PublicAgentDto.Inputs.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Kind.get -> string!
+PrismRag.Agents.Contracts.PublicAgentDto.Kind.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Name.get -> string!
+PrismRag.Agents.Contracts.PublicAgentDto.Name.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.PublicAgentDto(PrismRag.SharedKernel.Ids.AgentId Id, string! Name, string? Description, string! Kind, System.Text.Json.JsonElement? Inputs) -> void
+PrismRag.Agents.Contracts.PublishSettingsDto
+PrismRag.Agents.Contracts.PublishSettingsDto.<Clone>$() -> PrismRag.Agents.Contracts.PublishSettingsDto!
+PrismRag.Agents.Contracts.PublishSettingsDto.Deconstruct(out bool Public, out bool ExposeInputs) -> void
+PrismRag.Agents.Contracts.PublishSettingsDto.Equals(PrismRag.Agents.Contracts.PublishSettingsDto? other) -> bool
+PrismRag.Agents.Contracts.PublishSettingsDto.ExposeInputs.get -> bool
+PrismRag.Agents.Contracts.PublishSettingsDto.ExposeInputs.init -> void
+PrismRag.Agents.Contracts.PublishSettingsDto.Public.get -> bool
+PrismRag.Agents.Contracts.PublishSettingsDto.Public.init -> void
+PrismRag.Agents.Contracts.PublishSettingsDto.PublishSettingsDto(bool Public, bool ExposeInputs) -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest
+PrismRag.Agents.Contracts.UpdateWebhookRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateWebhookRequest!
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Audience.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Audience.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.BodyLimitBytes.get -> int?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.BodyLimitBytes.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Equals(PrismRag.Agents.Contracts.UpdateWebhookRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateWebhookRequest.FinalTimeoutSeconds.get -> int?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.FinalTimeoutSeconds.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Header.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Header.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.IpAllowList.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.IpAllowList.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Issuer.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Issuer.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Methods.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Methods.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ResponseMode.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ResponseMode.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Schema.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Schema.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ToleranceSeconds.get -> int?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ToleranceSeconds.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.UpdateWebhookRequest() -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Username.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Username.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto
+PrismRag.Agents.Contracts.WebhookCallDto.<Clone>$() -> PrismRag.Agents.Contracts.WebhookCallDto!
+PrismRag.Agents.Contracts.WebhookCallDto.At.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.WebhookCallDto.At.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Deconstruct(out System.DateTimeOffset At, out string! Method, out string! Source, out int Status, out string! Outcome, out PrismRag.SharedKernel.Ids.RunId? RunId, out long LatencyMs) -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Equals(PrismRag.Agents.Contracts.WebhookCallDto? other) -> bool
+PrismRag.Agents.Contracts.WebhookCallDto.LatencyMs.get -> long
+PrismRag.Agents.Contracts.WebhookCallDto.LatencyMs.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Method.get -> string!
+PrismRag.Agents.Contracts.WebhookCallDto.Method.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Outcome.get -> string!
+PrismRag.Agents.Contracts.WebhookCallDto.Outcome.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.RunId.get -> PrismRag.SharedKernel.Ids.RunId?
+PrismRag.Agents.Contracts.WebhookCallDto.RunId.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Source.get -> string!
+PrismRag.Agents.Contracts.WebhookCallDto.Source.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Status.get -> int
+PrismRag.Agents.Contracts.WebhookCallDto.Status.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.WebhookCallDto(System.DateTimeOffset At, string! Method, string! Source, int Status, string! Outcome, PrismRag.SharedKernel.Ids.RunId? RunId, long LatencyMs) -> void
+PrismRag.Agents.Contracts.WebhookDto
+PrismRag.Agents.Contracts.WebhookDto.<Clone>$() -> PrismRag.Agents.Contracts.WebhookDto!
+PrismRag.Agents.Contracts.WebhookDto.AgentId.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.WebhookDto.AgentId.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Audience.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Audience.init -> void
+PrismRag.Agents.Contracts.WebhookDto.BodyLimitBytes.get -> int
+PrismRag.Agents.Contracts.WebhookDto.BodyLimitBytes.init -> void
+PrismRag.Agents.Contracts.WebhookDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.WebhookDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Deconstruct(out System.Guid Id, out PrismRag.SharedKernel.Ids.AgentId AgentId, out string! Path, out System.Collections.Generic.IReadOnlyList<string!>! Methods, out string! Security, out string? Header, out string? Username, out int ToleranceSeconds, out string? Issuer, out string? Audience, out System.Collections.Generic.IReadOnlyList<string!>! IpAllowList, out System.Text.Json.JsonElement? Schema, out string! ResponseMode, out int BodyLimitBytes, out int FinalTimeoutSeconds, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset RotatedAt) -> void
+PrismRag.Agents.Contracts.WebhookDto.Equals(PrismRag.Agents.Contracts.WebhookDto? other) -> bool
+PrismRag.Agents.Contracts.WebhookDto.FinalTimeoutSeconds.get -> int
+PrismRag.Agents.Contracts.WebhookDto.FinalTimeoutSeconds.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Header.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Header.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.WebhookDto.Id.init -> void
+PrismRag.Agents.Contracts.WebhookDto.IpAllowList.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.WebhookDto.IpAllowList.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Issuer.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Issuer.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Methods.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.WebhookDto.Methods.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Path.get -> string!
+PrismRag.Agents.Contracts.WebhookDto.Path.init -> void
+PrismRag.Agents.Contracts.WebhookDto.ResponseMode.get -> string!
+PrismRag.Agents.Contracts.WebhookDto.ResponseMode.init -> void
+PrismRag.Agents.Contracts.WebhookDto.RotatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.WebhookDto.RotatedAt.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Schema.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.WebhookDto.Schema.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Security.get -> string!
+PrismRag.Agents.Contracts.WebhookDto.Security.init -> void
+PrismRag.Agents.Contracts.WebhookDto.ToleranceSeconds.get -> int
+PrismRag.Agents.Contracts.WebhookDto.ToleranceSeconds.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Username.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Username.init -> void
+PrismRag.Agents.Contracts.WebhookDto.WebhookDto(System.Guid Id, PrismRag.SharedKernel.Ids.AgentId AgentId, string! Path, System.Collections.Generic.IReadOnlyList<string!>! Methods, string! Security, string? Header, string? Username, int ToleranceSeconds, string? Issuer, string? Audience, System.Collections.Generic.IReadOnlyList<string!>! IpAllowList, System.Text.Json.JsonElement? Schema, string! ResponseMode, int BodyLimitBytes, int FinalTimeoutSeconds, System.DateTimeOffset CreatedAt, System.DateTimeOffset RotatedAt) -> void
+PrismRag.Agents.Contracts.WebhookResponseModes
+PrismRag.Agents.Contracts.WebhookSecretDto
+PrismRag.Agents.Contracts.WebhookSecretDto.<Clone>$() -> PrismRag.Agents.Contracts.WebhookSecretDto!
+PrismRag.Agents.Contracts.WebhookSecretDto.Deconstruct(out PrismRag.Agents.Contracts.WebhookDto! Webhook, out string? Secret) -> void
+PrismRag.Agents.Contracts.WebhookSecretDto.Equals(PrismRag.Agents.Contracts.WebhookSecretDto? other) -> bool
+PrismRag.Agents.Contracts.WebhookSecretDto.Secret.get -> string?
+PrismRag.Agents.Contracts.WebhookSecretDto.Secret.init -> void
+PrismRag.Agents.Contracts.WebhookSecretDto.Webhook.get -> PrismRag.Agents.Contracts.WebhookDto!
+PrismRag.Agents.Contracts.WebhookSecretDto.Webhook.init -> void
+PrismRag.Agents.Contracts.WebhookSecretDto.WebhookSecretDto(PrismRag.Agents.Contracts.WebhookDto! Webhook, string? Secret) -> void
+PrismRag.Agents.Contracts.WebhookSecuritySchemes
+const PrismRag.Agents.Contracts.AgentsErrors.NotPublic = "agent.not_public" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookBodyInvalid = "webhook.body_invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookInvalid = "webhook.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookMethodNotAllowed = "webhook.method_not_allowed" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookMultipartUnsupported = "webhook.multipart_unsupported" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookNotFound = "webhook.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookPayloadTooLarge = "webhook.payload_too_large" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookUnauthorized = "webhook.unauthorized" -> string!
+const PrismRag.Agents.Contracts.WebhookResponseModes.Accepted = "accepted" -> string!
+const PrismRag.Agents.Contracts.WebhookResponseModes.Final = "final" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Basic = "basic" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Hmac = "hmac" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Jwt = "jwt" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.None = "none" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Token = "token" -> string!
+override PrismRag.Agents.Contracts.CreateWebhookRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateWebhookRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateWebhookRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.PublicAgentDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.PublicAgentDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.PublicAgentDto.ToString() -> string!
+override PrismRag.Agents.Contracts.PublishSettingsDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.PublishSettingsDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.PublishSettingsDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateWebhookRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateWebhookRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateWebhookRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.WebhookCallDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.WebhookCallDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.WebhookCallDto.ToString() -> string!
+override PrismRag.Agents.Contracts.WebhookDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.WebhookDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.WebhookDto.ToString() -> string!
+override PrismRag.Agents.Contracts.WebhookSecretDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.WebhookSecretDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.WebhookSecretDto.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateWebhookRequest.operator !=(PrismRag.Agents.Contracts.CreateWebhookRequest? left, PrismRag.Agents.Contracts.CreateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateWebhookRequest.operator ==(PrismRag.Agents.Contracts.CreateWebhookRequest? left, PrismRag.Agents.Contracts.CreateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.operator !=(PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? left, PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? right) -> bool
+static PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.operator ==(PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? left, PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? right) -> bool
+static PrismRag.Agents.Contracts.PublicAgentDto.operator !=(PrismRag.Agents.Contracts.PublicAgentDto? left, PrismRag.Agents.Contracts.PublicAgentDto? right) -> bool
+static PrismRag.Agents.Contracts.PublicAgentDto.operator ==(PrismRag.Agents.Contracts.PublicAgentDto? left, PrismRag.Agents.Contracts.PublicAgentDto? right) -> bool
+static PrismRag.Agents.Contracts.PublishSettingsDto.operator !=(PrismRag.Agents.Contracts.PublishSettingsDto? left, PrismRag.Agents.Contracts.PublishSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.PublishSettingsDto.operator ==(PrismRag.Agents.Contracts.PublishSettingsDto? left, PrismRag.Agents.Contracts.PublishSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateWebhookRequest.operator !=(PrismRag.Agents.Contracts.UpdateWebhookRequest? left, PrismRag.Agents.Contracts.UpdateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateWebhookRequest.operator ==(PrismRag.Agents.Contracts.UpdateWebhookRequest? left, PrismRag.Agents.Contracts.UpdateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.WebhookCallDto.operator !=(PrismRag.Agents.Contracts.WebhookCallDto? left, PrismRag.Agents.Contracts.WebhookCallDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookCallDto.operator ==(PrismRag.Agents.Contracts.WebhookCallDto? left, PrismRag.Agents.Contracts.WebhookCallDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookDto.operator !=(PrismRag.Agents.Contracts.WebhookDto? left, PrismRag.Agents.Contracts.WebhookDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookDto.operator ==(PrismRag.Agents.Contracts.WebhookDto? left, PrismRag.Agents.Contracts.WebhookDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookSecretDto.operator !=(PrismRag.Agents.Contracts.WebhookSecretDto? left, PrismRag.Agents.Contracts.WebhookSecretDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookSecretDto.operator ==(PrismRag.Agents.Contracts.WebhookSecretDto? left, PrismRag.Agents.Contracts.WebhookSecretDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookSecuritySchemes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentCompletionRun
+PrismRag.Agents.Contracts.AgentCompletionRun.<Clone>$() -> PrismRag.Agents.Contracts.AgentCompletionRun!
+PrismRag.Agents.Contracts.AgentCompletionRun.AgentCompletionRun(PrismRag.SharedKernel.Ids.RunId Run, System.Guid Session, System.Collections.Generic.IAsyncEnumerable<PrismRag.Agents.Contracts.RunEventDto!>! Events) -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out System.Guid Session, out System.Collections.Generic.IAsyncEnumerable<PrismRag.Agents.Contracts.RunEventDto!>! Events) -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Equals(PrismRag.Agents.Contracts.AgentCompletionRun? other) -> bool
+PrismRag.Agents.Contracts.AgentCompletionRun.Events.get -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Agents.Contracts.RunEventDto!>!
+PrismRag.Agents.Contracts.AgentCompletionRun.Events.init -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Agents.Contracts.AgentCompletionRun.Run.init -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Session.get -> System.Guid
+PrismRag.Agents.Contracts.AgentCompletionRun.Session.init -> void
+PrismRag.Agents.Contracts.IAgentCompletions
+PrismRag.Agents.Contracts.IAgentCompletions.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.RunnableAgentDto!>!>!
+PrismRag.Agents.Contracts.IAgentCompletions.RecordAsync(PrismRag.SharedKernel.Ids.RunId run, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Agents.Contracts.IAgentCompletions.StartAsync(PrismRag.SharedKernel.Ids.AgentId agent, string! query, System.Guid? session, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Agents.Contracts.AgentCompletionRun!>>!
+PrismRag.Agents.Contracts.RunnableAgentDto
+PrismRag.Agents.Contracts.RunnableAgentDto.<Clone>$() -> PrismRag.Agents.Contracts.RunnableAgentDto!
+PrismRag.Agents.Contracts.RunnableAgentDto.Description.get -> string?
+PrismRag.Agents.Contracts.RunnableAgentDto.Description.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.RunnableAgentDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.Deconstruct(out PrismRag.SharedKernel.Ids.AgentId Id, out string! Name, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.Equals(PrismRag.Agents.Contracts.RunnableAgentDto? other) -> bool
+PrismRag.Agents.Contracts.RunnableAgentDto.Id.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.RunnableAgentDto.Id.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.Name.get -> string!
+PrismRag.Agents.Contracts.RunnableAgentDto.Name.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.RunnableAgentDto(PrismRag.SharedKernel.Ids.AgentId Id, string! Name, System.DateTimeOffset CreatedAt) -> void
+override PrismRag.Agents.Contracts.AgentCompletionRun.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentCompletionRun.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentCompletionRun.ToString() -> string!
+override PrismRag.Agents.Contracts.RunnableAgentDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RunnableAgentDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RunnableAgentDto.ToString() -> string!
+static PrismRag.Agents.Contracts.AgentCompletionRun.operator !=(PrismRag.Agents.Contracts.AgentCompletionRun? left, PrismRag.Agents.Contracts.AgentCompletionRun? right) -> bool
+static PrismRag.Agents.Contracts.AgentCompletionRun.operator ==(PrismRag.Agents.Contracts.AgentCompletionRun? left, PrismRag.Agents.Contracts.AgentCompletionRun? right) -> bool
+static PrismRag.Agents.Contracts.RunnableAgentDto.operator !=(PrismRag.Agents.Contracts.RunnableAgentDto? left, PrismRag.Agents.Contracts.RunnableAgentDto? right) -> bool
+static PrismRag.Agents.Contracts.RunnableAgentDto.operator ==(PrismRag.Agents.Contracts.RunnableAgentDto? left, PrismRag.Agents.Contracts.RunnableAgentDto? right) -> bool
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredOutputs.get -> string?
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredOutputs.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredValues.get -> string?
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredValues.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Inputs.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodePortDto!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.Inputs.init -> void
+PrismRag.Agents.Contracts.NodePortDto.AllowsMultiple.get -> bool
+PrismRag.Agents.Contracts.NodePortDto.AllowsMultiple.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto
+PrismRag.Agents.Contracts.ToolCredentialTestDto.<Clone>$() -> PrismRag.Agents.Contracts.ToolCredentialTestDto!
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Deconstruct(out bool Succeeded, out string! Message, out long DurationMs) -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.DurationMs.get -> long
+PrismRag.Agents.Contracts.ToolCredentialTestDto.DurationMs.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Equals(PrismRag.Agents.Contracts.ToolCredentialTestDto? other) -> bool
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Message.get -> string!
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Message.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Succeeded.get -> bool
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Succeeded.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.ToolCredentialTestDto(bool Succeeded, string! Message, long DurationMs) -> void
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialUntestable = "tool_credential.untestable" -> string!
+override PrismRag.Agents.Contracts.ToolCredentialTestDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ToolCredentialTestDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ToolCredentialTestDto.ToString() -> string!
+static PrismRag.Agents.Contracts.ToolCredentialTestDto.operator !=(PrismRag.Agents.Contracts.ToolCredentialTestDto? left, PrismRag.Agents.Contracts.ToolCredentialTestDto? right) -> bool
+static PrismRag.Agents.Contracts.ToolCredentialTestDto.operator ==(PrismRag.Agents.Contracts.ToolCredentialTestDto? left, PrismRag.Agents.Contracts.ToolCredentialTestDto? right) -> bool
+PrismRag.Agents.Contracts.AgentScheduleDto
+PrismRag.Agents.Contracts.AgentScheduleDto.<Clone>$() -> PrismRag.Agents.Contracts.AgentScheduleDto!
+PrismRag.Agents.Contracts.AgentScheduleDto.AgentId.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.AgentId.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.AgentScheduleDto(System.Guid Id, string! AgentId, string! Cron, string! TimeZone, string! MissedRunPolicy, bool Enabled, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentScheduleDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Cron.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.Cron.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Deconstruct(out System.Guid Id, out string! AgentId, out string! Cron, out string! TimeZone, out string! MissedRunPolicy, out bool Enabled, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Enabled.get -> bool
+PrismRag.Agents.Contracts.AgentScheduleDto.Enabled.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Equals(PrismRag.Agents.Contracts.AgentScheduleDto? other) -> bool
+PrismRag.Agents.Contracts.AgentScheduleDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.AgentScheduleDto.Id.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.AgentScheduleDto.Inputs.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.LastError.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleDto.LastError.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunId.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunId.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.MissedRunPolicy.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.MissedRunPolicy.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.NextRunAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.AgentScheduleDto.NextRunAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Query.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleDto.Query.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.TimeZone.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.TimeZone.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentScheduleDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest
+PrismRag.Agents.Contracts.AgentScheduleRequest.<Clone>$() -> PrismRag.Agents.Contracts.AgentScheduleRequest!
+PrismRag.Agents.Contracts.AgentScheduleRequest.AgentScheduleRequest(string! Cron) -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Cron.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleRequest.Cron.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Deconstruct(out string! Cron) -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Enabled.get -> bool?
+PrismRag.Agents.Contracts.AgentScheduleRequest.Enabled.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Equals(PrismRag.Agents.Contracts.AgentScheduleRequest? other) -> bool
+PrismRag.Agents.Contracts.AgentScheduleRequest.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.AgentScheduleRequest.Inputs.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.MissedRunPolicy.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleRequest.MissedRunPolicy.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Query.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleRequest.Query.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.TimeZone.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleRequest.TimeZone.init -> void
+const PrismRag.Agents.Contracts.AgentsErrors.ScheduleInvalid = "agent_schedule.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ScheduleNotFound = "agent_schedule.not_found" -> string!
+override PrismRag.Agents.Contracts.AgentScheduleDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentScheduleDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentScheduleDto.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentScheduleRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentScheduleRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentScheduleRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.AgentScheduleDto.operator !=(PrismRag.Agents.Contracts.AgentScheduleDto? left, PrismRag.Agents.Contracts.AgentScheduleDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentScheduleDto.operator ==(PrismRag.Agents.Contracts.AgentScheduleDto? left, PrismRag.Agents.Contracts.AgentScheduleDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentScheduleRequest.operator !=(PrismRag.Agents.Contracts.AgentScheduleRequest? left, PrismRag.Agents.Contracts.AgentScheduleRequest? right) -> bool
+static PrismRag.Agents.Contracts.AgentScheduleRequest.operator ==(PrismRag.Agents.Contracts.AgentScheduleRequest? left, PrismRag.Agents.Contracts.AgentScheduleRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateSkillSpaceRequest!
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.CreateSkillSpaceRequest(string! Name, System.Guid FolderId) -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Deconstruct(out string! Name, out System.Guid FolderId) -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Description.get -> string?
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Description.init -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Equals(PrismRag.Agents.Contracts.CreateSkillSpaceRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.FolderId.get -> System.Guid
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.FolderId.init -> void
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Name.init -> void
+PrismRag.Agents.Contracts.SkillDto
+PrismRag.Agents.Contracts.SkillDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillDto!
+PrismRag.Agents.Contracts.SkillDto.Compatibility.get -> string?
+PrismRag.Agents.Contracts.SkillDto.Compatibility.init -> void
+PrismRag.Agents.Contracts.SkillDto.Deconstruct(out System.Guid SpaceId, out string! Name, out string! Description, out string! Folder, out System.Collections.Generic.IReadOnlyList<string!>! Resources, out System.Collections.Generic.IReadOnlyList<string!>! Scripts) -> void
+PrismRag.Agents.Contracts.SkillDto.Description.get -> string!
+PrismRag.Agents.Contracts.SkillDto.Description.init -> void
+PrismRag.Agents.Contracts.SkillDto.Equals(PrismRag.Agents.Contracts.SkillDto? other) -> bool
+PrismRag.Agents.Contracts.SkillDto.Folder.get -> string!
+PrismRag.Agents.Contracts.SkillDto.Folder.init -> void
+PrismRag.Agents.Contracts.SkillDto.Instructions.get -> string?
+PrismRag.Agents.Contracts.SkillDto.Instructions.init -> void
+PrismRag.Agents.Contracts.SkillDto.License.get -> string?
+PrismRag.Agents.Contracts.SkillDto.License.init -> void
+PrismRag.Agents.Contracts.SkillDto.Name.get -> string!
+PrismRag.Agents.Contracts.SkillDto.Name.init -> void
+PrismRag.Agents.Contracts.SkillDto.Resources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.SkillDto.Resources.init -> void
+PrismRag.Agents.Contracts.SkillDto.Scripts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.SkillDto.Scripts.init -> void
+PrismRag.Agents.Contracts.SkillDto.SkillDto(System.Guid SpaceId, string! Name, string! Description, string! Folder, System.Collections.Generic.IReadOnlyList<string!>! Resources, System.Collections.Generic.IReadOnlyList<string!>! Scripts) -> void
+PrismRag.Agents.Contracts.SkillDto.SpaceId.get -> System.Guid
+PrismRag.Agents.Contracts.SkillDto.SpaceId.init -> void
+PrismRag.Agents.Contracts.SkillHitDto
+PrismRag.Agents.Contracts.SkillHitDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillHitDto!
+PrismRag.Agents.Contracts.SkillHitDto.Deconstruct(out System.Guid SpaceId, out string! SpaceName, out string! Name, out string! Description, out double Score) -> void
+PrismRag.Agents.Contracts.SkillHitDto.Description.get -> string!
+PrismRag.Agents.Contracts.SkillHitDto.Description.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.Equals(PrismRag.Agents.Contracts.SkillHitDto? other) -> bool
+PrismRag.Agents.Contracts.SkillHitDto.Name.get -> string!
+PrismRag.Agents.Contracts.SkillHitDto.Name.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.Score.get -> double
+PrismRag.Agents.Contracts.SkillHitDto.Score.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.SkillHitDto(System.Guid SpaceId, string! SpaceName, string! Name, string! Description, double Score) -> void
+PrismRag.Agents.Contracts.SkillHitDto.SpaceId.get -> System.Guid
+PrismRag.Agents.Contracts.SkillHitDto.SpaceId.init -> void
+PrismRag.Agents.Contracts.SkillHitDto.SpaceName.get -> string!
+PrismRag.Agents.Contracts.SkillHitDto.SpaceName.init -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto
+PrismRag.Agents.Contracts.SkillIndexIssueDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillIndexIssueDto!
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Deconstruct(out string! Path, out string! Message) -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Equals(PrismRag.Agents.Contracts.SkillIndexIssueDto? other) -> bool
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Message.get -> string!
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Message.init -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Path.get -> string!
+PrismRag.Agents.Contracts.SkillIndexIssueDto.Path.init -> void
+PrismRag.Agents.Contracts.SkillIndexIssueDto.SkillIndexIssueDto(string! Path, string! Message) -> void
+PrismRag.Agents.Contracts.SkillSpaceDto
+PrismRag.Agents.Contracts.SkillSpaceDto.<Clone>$() -> PrismRag.Agents.Contracts.SkillSpaceDto!
+PrismRag.Agents.Contracts.SkillSpaceDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SkillSpaceDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Deconstruct(out System.Guid Id, out string! Name, out System.Guid FolderId, out int SkillCount, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Description.get -> string?
+PrismRag.Agents.Contracts.SkillSpaceDto.Description.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Equals(PrismRag.Agents.Contracts.SkillSpaceDto? other) -> bool
+PrismRag.Agents.Contracts.SkillSpaceDto.FolderId.get -> System.Guid
+PrismRag.Agents.Contracts.SkillSpaceDto.FolderId.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.SkillSpaceDto.Id.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.IndexedAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.SkillSpaceDto.IndexedAt.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Issues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.SkillIndexIssueDto!>!
+PrismRag.Agents.Contracts.SkillSpaceDto.Issues.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.Name.get -> string!
+PrismRag.Agents.Contracts.SkillSpaceDto.Name.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.SkillCount.get -> int
+PrismRag.Agents.Contracts.SkillSpaceDto.SkillCount.init -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.SkillSpaceDto(System.Guid Id, string! Name, System.Guid FolderId, int SkillCount, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.SkillSpaceDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.SkillSpaceDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateSkillSpaceRequest!
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Description.get -> string?
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Description.init -> void
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Equals(PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.UpdateSkillSpaceRequest() -> void
+const PrismRag.Agents.Contracts.AgentsErrors.SkillNotFound = "skill.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SkillSpaceInvalid = "skill_space.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SkillSpaceNameTaken = "skill_space.name_taken" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.SkillSpaceNotFound = "skill_space.not_found" -> string!
+override PrismRag.Agents.Contracts.CreateSkillSpaceRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateSkillSpaceRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateSkillSpaceRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillHitDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillHitDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillHitDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillIndexIssueDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillIndexIssueDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillIndexIssueDto.ToString() -> string!
+override PrismRag.Agents.Contracts.SkillSpaceDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.SkillSpaceDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.SkillSpaceDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateSkillSpaceRequest.operator !=(PrismRag.Agents.Contracts.CreateSkillSpaceRequest? left, PrismRag.Agents.Contracts.CreateSkillSpaceRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateSkillSpaceRequest.operator ==(PrismRag.Agents.Contracts.CreateSkillSpaceRequest? left, PrismRag.Agents.Contracts.CreateSkillSpaceRequest? right) -> bool
+static PrismRag.Agents.Contracts.SkillDto.operator !=(PrismRag.Agents.Contracts.SkillDto? left, PrismRag.Agents.Contracts.SkillDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillDto.operator ==(PrismRag.Agents.Contracts.SkillDto? left, PrismRag.Agents.Contracts.SkillDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillHitDto.operator !=(PrismRag.Agents.Contracts.SkillHitDto? left, PrismRag.Agents.Contracts.SkillHitDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillHitDto.operator ==(PrismRag.Agents.Contracts.SkillHitDto? left, PrismRag.Agents.Contracts.SkillHitDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillIndexIssueDto.operator !=(PrismRag.Agents.Contracts.SkillIndexIssueDto? left, PrismRag.Agents.Contracts.SkillIndexIssueDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillIndexIssueDto.operator ==(PrismRag.Agents.Contracts.SkillIndexIssueDto? left, PrismRag.Agents.Contracts.SkillIndexIssueDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillSpaceDto.operator !=(PrismRag.Agents.Contracts.SkillSpaceDto? left, PrismRag.Agents.Contracts.SkillSpaceDto? right) -> bool
+static PrismRag.Agents.Contracts.SkillSpaceDto.operator ==(PrismRag.Agents.Contracts.SkillSpaceDto? left, PrismRag.Agents.Contracts.SkillSpaceDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.operator !=(PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? left, PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateSkillSpaceRequest.operator ==(PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? left, PrismRag.Agents.Contracts.UpdateSkillSpaceRequest? right) -> bool

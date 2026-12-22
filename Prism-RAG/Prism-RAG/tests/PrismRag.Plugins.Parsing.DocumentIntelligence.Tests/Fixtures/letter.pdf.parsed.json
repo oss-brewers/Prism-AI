@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "document-intelligence.layout",
+    "parserVersion": "1.0",
+    "language": "en",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Dear reader,",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 77.76,
+          "right": 133.92000000000002,
+          "bottom": 85.67999999999999
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Thank you for your letter about the new tariff.",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 91.44,
+          "right": 417.59999999999997,
+          "bottom": 113.04
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Yours faithfully, The customer team",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 160.56,
+          "right": 167.04,
+          "bottom": 182.16
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

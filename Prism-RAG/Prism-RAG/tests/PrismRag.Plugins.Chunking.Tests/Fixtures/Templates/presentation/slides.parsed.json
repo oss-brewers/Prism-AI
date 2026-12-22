@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pptx",
+    "parserId": "office.pptx",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1: Quarterly results",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Revenue grew by twelve per cent.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Notes: Mention the new region.",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 2: Customers",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Three hundred new customers joined.",
+      "order": 4
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "caption": "Customers by region",
+      "order": 5
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 3: Next steps",
+      "order": 6
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Open the Lisbon office",
+      "order": 7
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Hire four engineers",
+      "order": 8
+    }
+  ]
+}

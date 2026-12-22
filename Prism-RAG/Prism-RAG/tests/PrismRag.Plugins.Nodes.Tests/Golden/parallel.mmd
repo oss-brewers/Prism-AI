@@ -1,0 +1,13 @@
+flowchart TD
+  begin_begin["begin:begin (Start)"];
+  parallel_both["parallel:both"];
+  message_say["message:say"];
+  text_left["text:left"];
+  text_right["text:right"];
+  parallel_both_join["parallel:both:join"];
+  parallel_both -. conditional .-> text_left;
+  parallel_both -. conditional .-> text_right;
+  text_left -. conditional .-> parallel_both_join;
+  text_right -. conditional .-> parallel_both_join;
+  begin_begin -. conditional .-> parallel_both;
+  parallel_both_join -. conditional .-> message_say;

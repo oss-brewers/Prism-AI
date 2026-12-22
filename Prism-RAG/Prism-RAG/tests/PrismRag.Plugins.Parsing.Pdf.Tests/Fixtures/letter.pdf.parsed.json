@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.text",
+    "parserVersion": "1.0",
+    "title": "Reply about the tariff",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Dear reader,",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 77.85,
+          "right": 133.74,
+          "bottom": 85.75
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Thank you for your letter about the new tariff. We have read it with care and agree that the change was explained too briefly.",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 91.49,
+          "right": 417.6,
+          "bottom": 113.25
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "From next month every bill will show the old and the new price side by side, so that the difference is plain.",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 119.1,
+          "right": 436.52,
+          "bottom": 140.75
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Yours faithfully, The customer team",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 160.49,
+          "right": 166.75,
+          "bottom": 182.25
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

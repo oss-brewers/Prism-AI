@@ -1,0 +1,139 @@
+# The other background roles: agent runs and completions, chat channels, connector sync, knowledge compilation, and the
+# scheduler, whose work leases keep to one instance at a time however many replicas run. Two replicas, so that a node
+# lost or drained leaves one.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prismrag-worker-background
+  labels:
+    app.kubernetes.io/name: prismrag-worker-background
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prismrag-worker-background
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prismrag-worker-background
+        app.kubernetes.io/component: worker
+    spec:
+      serviceAccountName: prismrag
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-schema
+          image: prismrag/migrator
+          args: ['--wait', '900']
+          envFrom:
+            - configMapRef:
+                name: prismrag-database
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: worker
+          image: prismrag/worker
+          envFrom:
+            - configMapRef:
+                name: prismrag-database
+            - configMapRef:
+                name: prismrag-settings
+          env:
+            - name: ASPNETCORE_HTTP_PORTS
+              value: '8080'
+            - name: PrismRag__Host__Roles
+              value: compilation,sync,runs,channels,scheduler
+            - name: PrismRag__Jobs__Queues__conversations__Concurrency
+              value: '4'
+            - name: PrismRag__Jobs__Queues__memory__Concurrency
+              value: '2'
+            - name: PrismRag__Jobs__Queues__connectors__Concurrency
+              value: '5'
+            - name: PrismRag__Jobs__Queues__channels__Concurrency
+              value: '4'
+            - name: PrismRag__Jobs__Queues__webhooks__Concurrency
+              value: '4'
+          ports:
+            - name: health
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: health
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: secrets
+          secret:
+            secretName: prismrag-secrets
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: prismrag-worker-background
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prismrag-worker-background

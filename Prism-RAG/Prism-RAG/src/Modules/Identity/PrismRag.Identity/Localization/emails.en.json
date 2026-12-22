@@ -1,0 +1,14 @@
+{
+  "registerExists.subject": "Someone tried to register with your address",
+  "registerExists.body": "An account with this address exists already. If this was you, sign in or reset your password. If it was not, you need do nothing.",
+  "confirm.subject": "Confirm your email address",
+  "confirm.body": "Confirm your address by opening this link: {link}",
+  "reset.subject": "Reset your password",
+  "reset.body": "Set a new password within {minutes} minutes by opening this link: {link}\n\nIf you did not ask for this, you need do nothing; your password stays as it is.",
+  "invitation.subject": "You are invited to {workspace}",
+  "invitation.body": "You are invited to join the workspace {workspace} as {role}. Accept within {days} days by opening this link: {link}",
+  "role.viewer": "viewer",
+  "role.editor": "editor",
+  "role.admin": "administrator",
+  "role.owner": "owner"
+}

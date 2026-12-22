@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "json",
+    "parserId": "text.json",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "code",
+      "codeLanguage": "json",
+      "text": "[\n  1,\n  2,\n  \"three\",\n  null\n]",
+      "order": 0
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

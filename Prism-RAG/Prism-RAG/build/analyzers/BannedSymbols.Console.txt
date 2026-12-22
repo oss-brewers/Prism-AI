@@ -1,0 +1,1 @@
+T:System.Console;Only host projects write to the console. Use ILogger, or ITestOutputHelper in tests.

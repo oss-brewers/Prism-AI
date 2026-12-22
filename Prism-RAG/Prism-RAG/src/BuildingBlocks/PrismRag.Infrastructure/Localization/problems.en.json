@@ -1,0 +1,15 @@
+{
+  "validation": "The request is not valid.",
+  "unauthenticated": "Authentication is required.",
+  "forbidden": "The request is not allowed.",
+  "notFound": "The resource was not found.",
+  "conflict": "The request conflicts with the current state.",
+  "preconditionFailed": "The resource has changed since it was read.",
+  "payloadTooLarge": "The request is too large.",
+  "unprocessable": "The request cannot be carried out as it stands.",
+  "rateLimited": "Too many requests.",
+  "notImplemented": "This is not supported.",
+  "dependencyFailed": "A service this request depends on is not available.",
+  "unexpected": "An unexpected error occurred.",
+  "unexpectedDetail": "The request could not be completed. Quote the trace id when you report this."
+}

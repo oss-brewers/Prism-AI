@@ -1,0 +1,101 @@
+[
+  {
+    "id": "nvkq5faizfnduep3pxaitjx3h6",
+    "kind": "Record",
+    "ordinal": 0,
+    "text": "Id: 1001\nProduct: Desk lamp\nPrice: 24.50\nAdded: 2026-03-01\nIn stock: true\nCategory: Lighting",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 31,
+    "fields": {
+      "blockTypes": ["record"],
+      "metadata": {
+        "Id": 1001,
+        "Product": "Desk lamp",
+        "Price": 24.5,
+        "Added": "2026-03-01",
+        "In stock": true,
+        "Category": "Lighting"
+      },
+      "record": {
+        "Id": 1001,
+        "Product": "Desk lamp",
+        "Price": 24.5,
+        "Added": "2026-03-01",
+        "In stock": true,
+        "Category": "Lighting"
+      },
+      "rowIndex": 0
+    }
+  },
+  {
+    "id": "ovt5zu26jty74jub6l6i3puyxu",
+    "kind": "Record",
+    "ordinal": 1,
+    "text": "Id: 1002\nProduct: Office chair\nPrice: 149.00\nAdded: 2026-03-04\nIn stock: false\nCategory: Furniture",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["record"],
+      "metadata": {
+        "Id": 1002,
+        "Product": "Office chair",
+        "Price": 149,
+        "Added": "2026-03-04",
+        "In stock": false,
+        "Category": "Furniture"
+      },
+      "record": {
+        "Id": 1002,
+        "Product": "Office chair",
+        "Price": 149,
+        "Added": "2026-03-04",
+        "In stock": false,
+        "Category": "Furniture"
+      },
+      "rowIndex": 1
+    }
+  },
+  {
+    "id": "37jokaq56oz6ywouchshd7vtnx",
+    "kind": "Record",
+    "ordinal": 2,
+    "text": "Id: 1003\nProduct: Monitor arm\nPrice: 59.90\nAdded: 2026-03-11\nIn stock: true\nCategory: Accessories",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["record"],
+      "metadata": {
+        "Id": 1003,
+        "Product": "Monitor arm",
+        "Price": 59.9,
+        "Added": "2026-03-11",
+        "In stock": true,
+        "Category": "Accessories"
+      },
+      "record": {
+        "Id": 1003,
+        "Product": "Monitor arm",
+        "Price": 59.9,
+        "Added": "2026-03-11",
+        "In stock": true,
+        "Category": "Accessories"
+      },
+      "rowIndex": 2
+    }
+  }
+]

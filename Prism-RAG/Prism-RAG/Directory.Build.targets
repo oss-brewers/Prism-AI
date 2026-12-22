@@ -1,0 +1,87 @@
+<Project>
+
+  <!-- Banned APIs apply to every project. Console is banned everywhere except in the hosts and the tools. -->
+  <ItemGroup Label="Banned APIs">
+    <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.txt" Link="BannedSymbols.txt" />
+    <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.Console.txt" Link="BannedSymbols.Console.txt" Condition="'$(IsHostProject)' != 'true' And '$(IsToolProject)' != 'true'" />
+  </ItemGroup>
+
+  <!-- Projects whose public surface is a contract keep a committed baseline of it. -->
+  <ItemGroup Label="Public API baseline" Condition="'$(IsPublicApiProject)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Every package carries the product icon, drawn from assets/icon.svg. -->
+  <PropertyGroup Label="Package icon" Condition="'$(IsPackable)' == 'true'">
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup Label="Package icon" Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(SolutionRoot)assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup Label="Friend assemblies" Condition="'$(IsSourceProject)' == 'true' Or '$(IsToolProject)' == 'true'">
+    <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
+  </ItemGroup>
+
+  <ItemGroup Label="Test projects" Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+    <PackageReference Include="AwesomeAssertions" />
+    <Using Include="Xunit" />
+    <Using Include="AwesomeAssertions" />
+  </ItemGroup>
+
+  <ItemGroup Label="Default test category" Condition="'$(IsTestProject)' == 'true' And '$(DefaultTestCategory)' != ''">
+    <AssemblyAttribute Include="Xunit.TraitAttribute">
+      <_Parameter1>Category</_Parameter1>
+      <_Parameter2>$(DefaultTestCategory)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!--
+    A host that installs the parser host next to it (WP-5.1) publishes the parser host's dependency file as well. The
+    build copies it, a publish does not, and without it the runtime takes the shared framework's older copies of the
+    assemblies the parser host needs and the parser host cannot start.
+  -->
+  <Target Name="PrismRagPublishParserHostDependencies"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(IsHostProject)' == 'true' And '$(MSBuildProjectName)' != 'PrismRag.ParserHost' And Exists('$(OutDir)PrismRag.ParserHost.deps.json')">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(OutDir)PrismRag.ParserHost.deps.json" RelativePath="PrismRag.ParserHost.deps.json" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    A container image is published portable, for one platform (./build.ps1 images, ContainerRuntimeIdentifier): it keeps
+    the native libraries of that platform and of Linux in general, and leaves out those of every other, which would make
+    an image with the ONNX runtime and the imaging libraries several times larger for nothing it can load.
+  -->
+  <Target Name="PrismRagContainerNativeAssets"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(IsHostProject)' == 'true' And '$(ContainerRuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <_PrismRagOtherPlatform Include="@(ResolvedFileToPublish)"
+                              Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\\/](?!($(ContainerRuntimeIdentifier)|linux|unix)[\\/])'))" />
+      <ResolvedFileToPublish Remove="@(_PrismRagOtherPlatform)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Microsoft.Extensions.Telemetry.Abstractions replaces the standard logging source generator with its own and sets
+    DisableMicrosoftExtensionsLoggingSourceGenerator. Its target that removes the standard generator shares its name with
+    one in Microsoft.Extensions.Logging.Abstractions, so whichever nuget.g.targets imports last wins, and NuGet's import
+    order changes with the dependency graph. When the logging package's target wins, the shared framework's generator
+    stays beside the telemetry one and every [LoggerMessage] method is implemented twice (CS0757). This target has a
+    name of its own, so the removal no longer depends on that order.
+  -->
+  <Target Name="PrismRagRemoveReplacedLoggingGenerator"
+          AfterTargets="ResolveReferences"
+          Condition="'$(DisableMicrosoftExtensionsLoggingSourceGenerator)' == 'true'">
+    <ItemGroup>
+      <_PrismRagReplacedLoggingGenerator Include="@(Analyzer)" Condition="'%(Analyzer.AssemblyName)' == 'Microsoft.Extensions.Logging.Generators' Or '%(Filename)' == 'Microsoft.Extensions.Logging.Generators'" />
+      <Analyzer Remove="@(_PrismRagReplacedLoggingGenerator)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

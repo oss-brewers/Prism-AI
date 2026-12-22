@@ -1,0 +1,54 @@
+{
+  "settings": {
+    "keywords": { "count": 3 },
+    "questions": { "count": 2 },
+    "summary": {}
+  },
+  "chunks": [
+    {
+      "text": "Solar and wind together produced more than half of the electricity of the region for the first time.",
+      "headingPath": ["Annual energy report", "Sources"]
+    },
+    {
+      "text": "Rooftop panels added four hundred megawatts of capacity, most of it on homes.",
+      "headingPath": ["Annual energy report", "Sources", "Solar"]
+    }
+  ],
+  "answers": [
+    {
+      "match": ["Extract up to 3 keywords", "[1]\nSolar and wind", "[2]\nRooftop panels"],
+      "answer": "{\"1\": [\"solar\", \"wind\", \"electricity\"], \"2\": [\"rooftop panels\", \"capacity\", \"homes\"]}"
+    },
+    {
+      "match": ["Write up to 2 questions", "[1]\nSolar and wind"],
+      "answer": "{\"1\": [\"How much electricity came from solar and wind?\", \"Was it the first time?\"], \"2\": [\"How much capacity did rooftop panels add?\"]}"
+    },
+    {
+      "match": [
+        "Summarise the document below",
+        "Annual energy report > Sources\nAnnual energy report > Sources > Solar"
+      ],
+      "answer": "The region's energy report finds that solar and wind produced most of its electricity, helped by new rooftop panels."
+    },
+    {
+      "match": ["This is a summary of a document", "Passage:\nSolar and wind"],
+      "answer": "The share of solar and wind in the region's electricity."
+    },
+    {
+      "match": ["This is a summary of a document", "Passage:\nRooftop panels"],
+      "answer": "The growth of rooftop solar capacity."
+    }
+  ],
+  "expected": [
+    {
+      "keywords": ["solar", "wind", "electricity"],
+      "questions": ["How much electricity came from solar and wind?", "Was it the first time?"],
+      "summary": "The share of solar and wind in the region's electricity."
+    },
+    {
+      "keywords": ["rooftop panels", "capacity", "homes"],
+      "questions": ["How much capacity did rooftop panels add?"],
+      "summary": "The growth of rooftop solar capacity."
+    }
+  ]
+}

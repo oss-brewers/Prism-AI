@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The search store on Qdrant (plugin search.qdrant, design document 02, section 5): one collection per vector
+    dimension shared by every workspace, the workspace as the tenant key of its payload, the dense vectors for the
+    dense leg, and a sparse vector of each record's analysed text for the lexical leg. The plugin analyses text with
+    the platform's analysers, because Qdrant does not stem.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Qdrant.Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

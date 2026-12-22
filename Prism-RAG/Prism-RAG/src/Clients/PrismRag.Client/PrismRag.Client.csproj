@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The .NET client of the Prism-RAG API, used by the prismrag CLI and by .NET integrators, and published as a NuGet
+    package with its README and the quick-start sample (WP-9.4). Generated/ is written by Kiota from openapi/v1.json
+    (./build.ps1 openapi-check -Update) and never edited by hand; the factory, the authentication and workspace
+    handlers, the event-stream reader and the convenience layer (Operations.cs) around it are written here.
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>PrismRag.Client</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismAI.RAG.Client</PackageId>
+    <Title>Prism AI RAG - .NET client</Title>
+    <Description>The .NET client of the Prism-RAG API: every route, generated from its OpenAPI description, with a resumable upload, a wait for ingestion, and assistant answers and agent runs streamed as typed events.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;rag;retrieval;client;openapi</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../../docs/samples/dotnet/quickstart.cs" Link="samples/quickstart.cs" Pack="true" PackagePath="samples/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Generated/kiota-lock.json" />
+  </ItemGroup>
+
+</Project>

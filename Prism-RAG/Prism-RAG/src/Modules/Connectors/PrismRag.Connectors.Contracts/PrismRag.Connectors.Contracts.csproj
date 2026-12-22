@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Connectors module (WP-8.1): the connector catalogue, data sources with their credentials kept
+    out of sight, links of a data source to a dataset with their schedules, sync runs and their counters, and the error
+    codes.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

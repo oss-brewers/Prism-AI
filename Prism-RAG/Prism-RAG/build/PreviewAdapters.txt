@@ -1,0 +1,13 @@
+# Projects that may reference pre-release packages, one project name per line.
+# Only optional adapter projects belong here. No module, building block or host may be listed.
+# ./build.ps1 deps-check fails when any other project resolves a pre-release package.
+PrismRag.Plugins.Parsing.MarkItDown
+PrismRag.Plugins.Parsing.MarkItDown.Tests
+# The architecture tests reference every product project, the adapters among them.
+PrismRag.ArchitectureTests
+# The protocol adapters on the Agent Framework's preview hosting (WP-10.6), and their tests.
+PrismRag.Adapters.A2A
+PrismRag.Adapters.AgUi
+PrismRag.Adapters.Tests
+# The security suites load the adapters into the API host, so that their routes are in the matrix and the isolation suites.
+PrismRag.Security.Tests

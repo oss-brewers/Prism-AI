@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "docx",
+    "parserId": "office.docx",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Two diagrams of the system.",
+      "order": 0
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "caption": "Architecture",
+      "ocrText": "API  Worker  Parser host",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The worker runs the pipelines.",
+      "order": 2
+    },
+    {
+      "type": "figure",
+      "imageId": "img-2",
+      "caption": "Deployment",
+      "order": 3
+    }
+  ]
+}

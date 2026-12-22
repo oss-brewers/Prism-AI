@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "msg",
+    "parserId": "email.msg",
+    "parserVersion": "1.0",
+    "title": "Test the content transformer",
+    "author": "Kevin Roast"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Test the content transformer",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: Kevin Roast\nTo: \"Kevin Roast\" <kevin.roast@alfresco.org>\nDate: 2007-06-14 09:42:53 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The quick brown fox jumps over the lazy dog",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

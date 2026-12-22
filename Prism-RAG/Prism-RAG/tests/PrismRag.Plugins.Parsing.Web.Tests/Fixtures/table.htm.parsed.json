@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "htm",
+    "parserId": "web.html",
+    "parserVersion": "1.0",
+    "title": "Prices"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Price list",
+      "order": 0
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th colspan=\"2\">Product</th><th>Price</th></tr><tr><td rowspan=\"2\">Panel</td><td>Small</td><td>100</td></tr><tr><td>Large</td><td>180</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Product",
+          "rowSpan": 1,
+          "columnSpan": 2,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "Price",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Panel",
+          "rowSpan": 2,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "Small",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "100",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "Large",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "180",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "caption": "Prices in 2026",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Order at the shop (https://example.org/shop/orders) or by mail (mailto:sales@example.org).",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

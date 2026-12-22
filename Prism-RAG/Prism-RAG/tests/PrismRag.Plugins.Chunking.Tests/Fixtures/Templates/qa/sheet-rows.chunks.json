@@ -1,0 +1,54 @@
+[
+  {
+    "id": "dvvauyps7s3avvyuxiahgk6hb2",
+    "kind": "QuestionAnswer",
+    "ordinal": 0,
+    "text": "Question: How do I reset my password?\nAnswer: Open Settings, choose Security and select Reset password.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 35,
+    "fields": {
+      "blockTypes": ["record"],
+      "questions": ["How do I reset my password?"]
+    }
+  },
+  {
+    "id": "3bj3zzpeu26s63mdzapab6ese4",
+    "kind": "QuestionAnswer",
+    "ordinal": 1,
+    "text": "Question: Can I export my data?\nAnswer: Yes. Choose Export under Account to download a ZIP archive.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["record"],
+      "questions": ["Can I export my data?"]
+    }
+  },
+  {
+    "id": "4vzvprmfwr3nhgj52fffqoeybj",
+    "kind": "QuestionAnswer",
+    "ordinal": 2,
+    "text": "Question: Which browsers are supported?\nAnswer: The current versions of Edge, Chrome, Firefox and Safari.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 35,
+    "fields": {
+      "blockTypes": ["record"],
+      "questions": ["Which browsers are supported?"],
+      "warnings": ["chunk.qa-empty-answer"]
+    }
+  }
+]

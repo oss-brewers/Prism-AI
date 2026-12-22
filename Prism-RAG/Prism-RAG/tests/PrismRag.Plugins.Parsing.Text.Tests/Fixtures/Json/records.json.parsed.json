@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "json",
+    "parserId": "text.json",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "record",
+      "fields": {
+        "id": "1",
+        "name": "Ada",
+        "active": "true",
+        "tags": "[\"math\", \"engines\"]"
+      },
+      "rowIndex": 0,
+      "order": 0
+    },
+    {
+      "type": "record",
+      "fields": {
+        "id": "2",
+        "name": "Grace",
+        "active": "false",
+        "note": null
+      },
+      "rowIndex": 1,
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

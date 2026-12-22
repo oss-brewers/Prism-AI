@@ -1,0 +1,50 @@
+{
+  "slug": "sql-assistant",
+  "locale": "en",
+  "title": "SQL assistant",
+  "description": "Turns a question into a SQL query for you to review. It writes the query; running it arrives with the database node.",
+  "category": "data",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "Describe your tables, then ask your question."
+        }
+      },
+      {
+        "id": "writer",
+        "type": "agent",
+        "name": "Query writer",
+        "config": {
+          "systemPrompt": "You write one read-only SQL query that answers the question, for the tables the user describes. Answer with the query in a code block and one sentence on what it returns.",
+          "userPrompt": "{{sys.query}}",
+          "history": true
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Reply",
+        "config": {
+          "text": "{{writer.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "writer"
+      },
+      {
+        "from": "writer",
+        "to": "reply"
+      }
+    ]
+  }
+}

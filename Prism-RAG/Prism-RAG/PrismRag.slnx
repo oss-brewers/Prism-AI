@@ -1,0 +1,285 @@
+<Solution>
+  <Folder Name="/build/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="build/Plugins.props" />
+    <File Path="build/PreviewAdapters.txt" />
+    <File Path="build/analyzers/BannedSymbols.txt" />
+    <File Path="build/analyzers/BannedSymbols.Console.txt" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Adapters/">
+    <Project Path="src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj" />
+    <Project Path="src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj" />
+    <Project Path="src/Adapters/PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
+    <Project Path="src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql/PrismRag.Infrastructure.Migrations.MySql.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Clients/">
+    <Project Path="src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+  </Folder>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
+    <Project Path="src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
+    <Project Path="src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
+    <Project Path="src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
+    <Project Path="src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj" />
+    <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
+    <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Agents/">
+    <Project Path="src/Modules/Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
+    <Project Path="src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+    <Project Path="tests/PrismRag.Agents.Tests/PrismRag.Agents.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Channels/">
+    <Project Path="src/Modules/Channels/PrismRag.Channels.Contracts/PrismRag.Channels.Contracts.csproj" />
+    <Project Path="src/Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
+    <Project Path="tests/PrismRag.Channels.Tests/PrismRag.Channels.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Compilation/">
+    <Project Path="src/Modules/Compilation/PrismRag.Compilation.Contracts/PrismRag.Compilation.Contracts.csproj" />
+    <Project Path="src/Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
+    <Project Path="tests/PrismRag.Compilation.Tests/PrismRag.Compilation.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Conversations/">
+    <Project Path="src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
+    <Project Path="src/Modules/Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
+    <Project Path="tests/PrismRag.Conversations.Tests/PrismRag.Conversations.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Retrieval/">
+    <Project Path="src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <Project Path="src/Modules/Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
+    <Project Path="tests/PrismRag.Retrieval.Tests/PrismRag.Retrieval.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ingestion/">
+    <Project Path="src/Modules/Ingestion/PrismRag.Ingestion.Contracts/PrismRag.Ingestion.Contracts.csproj" />
+    <Project Path="src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <Project Path="tests/PrismRag.Ingestion.Tests/PrismRag.Ingestion.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Knowledge/">
+    <Project Path="src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <Project Path="src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Connectors/">
+    <Project Path="src/Modules/Connectors/PrismRag.Connectors.Contracts/PrismRag.Connectors.Contracts.csproj" />
+    <Project Path="src/Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
+    <Project Path="tests/PrismRag.Connectors.Tests/PrismRag.Connectors.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Memory/">
+    <Project Path="src/Modules/Memory/PrismRag.Memory.Contracts/PrismRag.Memory.Contracts.csproj" />
+    <Project Path="src/Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
+    <Project Path="tests/PrismRag.Memory.Tests/PrismRag.Memory.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Models/">
+    <Project Path="src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <Project Path="src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/" />
+  <Folder Name="/src/Plugins/Models/">
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.AzureOpenAI/PrismRag.Plugins.Models.AzureOpenAI.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Secrets/">
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.Aws/PrismRag.Plugins.Secrets.Aws.csproj" />
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.AzureKeyVault/PrismRag.Plugins.Secrets.AzureKeyVault.csproj" />
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.Vault/PrismRag.Plugins.Secrets.Vault.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Analysis/">
+    <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
+    <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Nodes/">
+    <Project Path="src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Nodes.Tests/PrismRag.Plugins.Nodes.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Tools/">
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Code/PrismRag.Plugins.Tools.Code.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Sql/PrismRag.Plugins.Tools.Sql.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Scholar/PrismRag.Plugins.Tools.Scholar.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Tools.Tests/PrismRag.Plugins.Tools.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Sandbox/">
+    <Project Path="src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Container/PrismRag.Plugins.Sandbox.Container.csproj" />
+    <Project Path="src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Sandbox.Tests/PrismRag.Plugins.Sandbox.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Scanning/">
+    <Project Path="src/Plugins/Scanning/PrismRag.Plugins.Scanning.Clamd/PrismRag.Plugins.Scanning.Clamd.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Scanning.Clamd.Tests/PrismRag.Plugins.Scanning.Clamd.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/WebSearch/">
+    <Project Path="src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
+    <Project Path="src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Parsing/">
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Docling/PrismRag.Plugins.Parsing.Docling.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.DocumentIntelligence/PrismRag.Plugins.Parsing.DocumentIntelligence.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.MarkItDown/PrismRag.Plugins.Parsing.MarkItDown.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Vision/PrismRag.Plugins.Parsing.Vision.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Processing/">
+    <Project Path="src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <Project Path="src/Plugins/Processing/PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj" />
+    <Project Path="src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Search/">
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.AzureAISearch/PrismRag.Plugins.Search.AzureAISearch.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.VectorData/PrismRag.Plugins.Search.VectorData.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Storage/">
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.AzureBlob/PrismRag.Plugins.Storage.AzureBlob.csproj" />
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.Gcs/PrismRag.Plugins.Storage.Gcs.csproj" />
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.S3/PrismRag.Plugins.Storage.S3.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Cache/">
+    <Project Path="src/Plugins/Cache/PrismRag.Plugins.Cache.Redis/PrismRag.Plugins.Cache.Redis.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Connectors/">
+    <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
+    <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Storage/PrismRag.Plugins.Connectors.Storage.csproj" />
+    <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Connectors.Productivity.Tests/PrismRag.Plugins.Connectors.Productivity.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Connectors.Storage.Tests/PrismRag.Plugins.Connectors.Storage.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Connectors.Web.Tests/PrismRag.Plugins.Connectors.Web.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Channels/">
+    <Project Path="src/Plugins/Channels/PrismRag.Plugins.Channels/PrismRag.Plugins.Channels.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Channels.Tests/PrismRag.Plugins.Channels.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Messaging/">
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.AzureServiceBus/PrismRag.Plugins.Queue.AzureServiceBus.csproj" />
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Nats/PrismRag.Plugins.Queue.Nats.csproj" />
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/WorkflowHost/">
+    <Project Path="src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
+    <Project Path="tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests/PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <Project Path="src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <Project Path="src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj" />
+    <Project Path="tests/PrismRag.Api.Tests/PrismRag.Api.Tests.csproj" />
+    <Project Path="tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj" />
+    <Project Path="tests/PrismRag.Cli.Tests/PrismRag.Cli.Tests.csproj" />
+    <Project Path="tests/PrismRag.Client.Tests/PrismRag.Client.Tests.csproj" />
+    <Project Path="tests/PrismRag.Conformance.Tests/PrismRag.Conformance.Tests.csproj" />
+    <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <Project Path="tests/PrismRag.Deployment.Tests/PrismRag.Deployment.Tests.csproj" />
+    <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
+    <Project Path="tests/PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
+    <Project Path="tests/PrismRag.Evaluation.Tests/PrismRag.Evaluation.Tests.csproj" />
+    <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
+    <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
+    <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
+    <Project Path="tests/PrismRag.Migration.Tests/PrismRag.Migration.Tests.csproj" />
+    <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
+    <Project Path="tests/PrismRag.Knowledge.Tests/PrismRag.Knowledge.Tests.csproj" />
+    <Project Path="tests/PrismRag.LoadTests/PrismRag.LoadTests.csproj" />
+    <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
+    <Project Path="tests/PrismRag.ParserHost.Tests/PrismRag.ParserHost.Tests.csproj" />
+    <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Anthropic.Tests/PrismRag.Plugins.Models.Anthropic.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.AzureOpenAI.Tests/PrismRag.Plugins.Models.AzureOpenAI.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Bedrock.Tests/PrismRag.Plugins.Models.Bedrock.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Google.Tests/PrismRag.Plugins.Models.Google.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Ollama.Tests/PrismRag.Plugins.Models.Ollama.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.OpenAI.Tests/PrismRag.Plugins.Models.OpenAI.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.OpenAICompatible.Tests/PrismRag.Plugins.Models.OpenAICompatible.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.RerankHttp.Tests/PrismRag.Plugins.Models.RerankHttp.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Cache.Redis.Tests/PrismRag.Plugins.Cache.Redis.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Messaging.Tests/PrismRag.Plugins.Messaging.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Storage.Tests/PrismRag.Plugins.Storage.Tests.csproj" />
+    <Project Path="tests/PrismRag.SandboxExecutor.Tests/PrismRag.SandboxExecutor.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.Elasticsearch.Tests/PrismRag.Plugins.Search.Elasticsearch.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.OpenSearch.Tests/PrismRag.Plugins.Search.OpenSearch.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.Qdrant.Tests/PrismRag.Plugins.Search.Qdrant.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.AzureAISearch.Tests/PrismRag.Plugins.Search.AzureAISearch.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.VectorData.Tests/PrismRag.Plugins.Search.VectorData.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />
+    <Project Path="tests/PrismRag.Adapters.Tests/PrismRag.Adapters.Tests.csproj" />
+    <Project Path="tests/PrismRag.AI.Tests/PrismRag.AI.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Text.Tests/PrismRag.Plugins.Parsing.Text.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Web.Tests/PrismRag.Plugins.Parsing.Web.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Office.Tests/PrismRag.Plugins.Parsing.Office.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Email.Tests/PrismRag.Plugins.Parsing.Email.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Media.Tests/PrismRag.Plugins.Parsing.Media.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Vision.Tests/PrismRag.Plugins.Parsing.Vision.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.DocumentIntelligence.Tests/PrismRag.Plugins.Parsing.DocumentIntelligence.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Docling.Tests/PrismRag.Plugins.Parsing.Docling.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.MarkItDown.Tests/PrismRag.Plugins.Parsing.MarkItDown.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Pdf.Tests/PrismRag.Plugins.Parsing.Pdf.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Chunking.Tests/PrismRag.Plugins.Chunking.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Compilation.Tests/PrismRag.Plugins.Compilation.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Enrichment.Tests/PrismRag.Plugins.Enrichment.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Secrets.Tests/PrismRag.Plugins.Secrets.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />
+    <Project Path="tests/PrismRag.Security.Tests/PrismRag.Security.Tests.csproj" />
+    <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />
+    <Project Path="tests/PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <Project Path="tests/PrismRag.Testing.Tests/PrismRag.Testing.Tests.csproj" />
+    <Project Path="tests/PrismRag.Testing/PrismRag.Testing.csproj" />
+    <Project Path="tests/PrismRag.UI.E2E/PrismRag.UI.E2E.csproj" />
+  </Folder>
+  <Folder Name="/tests/fixtures/">
+    <Project Path="tests/fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.FaultyParser/PrismRag.Fixtures.FaultyParser.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.LayoutGolden/PrismRag.Fixtures.LayoutGolden.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/PrismRag.Migration/PrismRag.Migration.csproj" />
+  </Folder>
+</Solution>

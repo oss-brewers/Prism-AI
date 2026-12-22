@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "pipeline",
+  "nodes": [
+    { "id": "begin", "type": "begin" },
+    { "id": "parse", "type": "parser", "config": { "mode": "layout" } },
+    { "id": "chunk", "type": "chunker.token", "config": { "chunkSize": 512, "overlapPercent": 10 } },
+    { "id": "enrich", "type": "transformer" },
+    { "id": "index", "type": "indexer" }
+  ],
+  "edges": [
+    { "from": "begin", "to": "parse" },
+    { "from": "parse", "to": "chunk" },
+    { "from": "chunk", "to": "enrich" },
+    { "from": "enrich", "to": "index" }
+  ]
+}

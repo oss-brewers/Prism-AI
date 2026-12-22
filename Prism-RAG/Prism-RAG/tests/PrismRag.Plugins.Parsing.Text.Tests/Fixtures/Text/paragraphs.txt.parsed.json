@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "The first paragraph runs\nover two lines.",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "The second paragraph.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The third, after two blank lines.",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

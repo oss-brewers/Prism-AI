@@ -1,0 +1,81 @@
+# Prism-RAG: files that must not be committed.
+#
+# The code lives in the Prism-RAG/ folder; the specifications sit beside it at the repository root.
+#
+# Project-specific paths are anchored to the repository root (leading slash).
+# Ignore matching is case-insensitive on Windows and macOS, so a bare folder
+# name such as "references/" or "artifacts/" would also hide a source or
+# documentation folder called "References" or "Artifacts" on those systems,
+# and only there. Keep the anchors, and add new rules as paths.
+#
+# Do not replace this file with a stock Visual Studio or .NET template. Such a
+# template ignores coverage*.json (which hides build/coverage-thresholds.json),
+# *.e2e (which hides the *.E2E test projects on case-insensitive file systems)
+# and any folder named artifacts, logs, publish or releases.
+
+# --- Reference material ------------------------------------------------------
+# Local clones of upstream source used for analysis. Never part of this repository.
+/references/
+
+# --- .NET build output -------------------------------------------------------
+bin/
+obj/
+/Prism-RAG/artifacts/
+# The package cache the workflows keep in the workspace (NUGET_PACKAGES). A mutation run of the changes since a commit
+# reads every file of the workspace git does not ignore, and this one filled its memory (D-R1-105).
+/.nuget/
+*.binlog
+
+# --- Test, coverage and analysis output --------------------------------------
+/Prism-RAG/TestResults/
+/Prism-RAG/tests/**/TestResults/
+*.received.*
+StrykerOutput/
+BenchmarkDotNet.Artifacts/
+
+# --- Web workspaces (npm) ----------------------------------------------------
+node_modules/
+/Prism-RAG/src/Web/*/dist/
+/Prism-RAG/src/Web/*/coverage/
+/Prism-RAG/src/Clients/*/dist/
+/Prism-RAG/src/Clients/*/coverage/
+/Prism-RAG/spikes/*/dist/
+# Downloaded models and fonts, the generated page set and the run output of the layout spike.
+/Prism-RAG/spikes/layout/.assets/
+/Prism-RAG/spikes/layout/.work/
+# The layout model pack and the fonts of the generated page set, installed by ./build.ps1 layout-assets (WP-5.2).
+/Prism-RAG/.layout/
+# The PDFs of the layout parser's tests, made from the page set when the tests start: they embed whole fonts (WP-5.3).
+/Prism-RAG/tests/PrismRag.Plugins.Parsing.Pdf.Tests/Fixtures/layout/*.pdf
+# The run log the client generator writes beside the code it generates.
+/Prism-RAG/src/Clients/*/Generated/.kiota.log
+*.tsbuildinfo
+npm-debug.log*
+
+# --- Secrets and local environment -------------------------------------------
+# Committed examples (.env.example) stay tracked.
+*.env
+.env.local
+.env.*.local
+/Prism-RAG/deploy/compose/secrets/
+*.pfx
+*.publishsettings
+
+# --- Editor, IDE and operating-system files ----------------------------------
+.vs/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+.history/
+_ReSharper*/
+*.DotSettings.user
+*.user
+*.rsuser
+*.suo
+*.userprefs
+.DS_Store
+Thumbs.db

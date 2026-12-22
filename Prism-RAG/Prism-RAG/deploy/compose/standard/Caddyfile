@@ -1,0 +1,18 @@
+# The reverse proxy of compose.proxy.yaml (WP-8.11): TLS for the deployment's domain, and the API behind it.
+{
+	admin 127.0.0.1:2019
+}
+
+{$PRISMRAG_DOMAIN} {
+	tls {$PRISMRAG_TLS}
+
+	# Uploads up to 1 GiB, as the API takes them.
+	request_body {
+		max_size 1GB
+	}
+
+	# Streamed answers (text/event-stream) are passed on as they come; Caddy sets X-Forwarded-For, -Proto and -Host.
+	reverse_proxy api:8080 {
+		flush_interval -1
+	}
+}

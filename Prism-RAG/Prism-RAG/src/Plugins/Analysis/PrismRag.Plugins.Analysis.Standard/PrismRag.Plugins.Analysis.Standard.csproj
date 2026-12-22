@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The standard text analyser (plugin analysis.standard, ADR-023): Unicode segmentation, case and accent folding,
+    stop words and light stemming, language detection and general term statistics. Managed code only.
+  -->
+
+  <!-- A name such as stopwords.de.txt would otherwise be taken for a German resource and moved to a satellite assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/*.txt" LogicalName="PrismRag.Plugins.Analysis.Standard.Resources.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

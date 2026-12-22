@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xml",
+    "parserId": "text.xml",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "record",
+      "fields": {
+        "@id": "1",
+        "name": "Ada",
+        "field": "Mathematics"
+      },
+      "rowIndex": 0,
+      "order": 0
+    },
+    {
+      "type": "record",
+      "fields": {
+        "@id": "2",
+        "name": "Grace",
+        "field": "Computing"
+      },
+      "rowIndex": 1,
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

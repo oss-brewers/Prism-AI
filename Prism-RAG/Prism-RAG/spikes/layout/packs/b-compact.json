@@ -1,0 +1,63 @@
+{
+  "id": "b-compact",
+  "description": "Small convolutional models throughout, of the previous generation: the lower bound on cost.",
+  "layout": {
+    "kind": "gfl",
+    "model": {
+      "file": "ppstructure/layout-publaynet.onnx",
+      "name": "PP-Structure layout analysis (PicoDet, trained on PubLayNet), third-party ONNX conversion",
+      "source": "https://huggingface.co/SWHL/RapidStructure/resolve/db270ce750d303b9178fd5d2bba99932a104ab06/layout/layout_publaynet.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "958aa6dcef1cc1a542d0a513b5976a3d5edbcc37d76460ec1e9f126358e4d100"
+    },
+    "flattenPaper": true,
+    "inputHeight": 800,
+    "inputWidth": 608,
+    "labels": ["text", "title", "list", "table", "figure"],
+    "classMap": {
+      "text": "text",
+      "title": "title",
+      "list": "list",
+      "table": "table",
+      "figure": "figure"
+    }
+  },
+  "textDetection": {
+    "model": {
+      "file": "ppocr4/det.onnx",
+      "name": "PP-OCRv4 mobile text detection, third-party ONNX conversion",
+      "source": "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9"
+    },
+    "limitSide": 1280,
+    "threshold": 0.3,
+    "boxThreshold": 0.6,
+    "unclipRatio": 1.5
+  },
+  "textRecognition": [
+    {
+      "languages": ["*"],
+      "model": {
+        "file": "ppocr4/rec.onnx",
+        "name": "PP-OCRv4 mobile text recognition, Chinese and English, third-party ONNX conversion with the dictionary inside",
+        "source": "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+        "licence": "Apache-2.0",
+        "sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b"
+      },
+      "batchSize": 8
+    }
+  ],
+  "tableStructure": {
+    "kind": "sequence",
+    "model": {
+      "file": "ppstructure/table-slanet-en.onnx",
+      "name": "PP-Structure table recognition (SLANet, English), third-party ONNX conversion with the token dictionary inside",
+      "source": "https://huggingface.co/SWHL/RapidStructure/resolve/db270ce750d303b9178fd5d2bba99932a104ab06/table/en_ppstructure_mobile_v2_SLANet.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "2cae17d16a16f9df7229e21665fe3fbe06f3ca85b2024772ee3e3142e955aa60"
+    },
+    "threshold": 0.5,
+    "padding": 4
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "md",
+    "parserId": "text.markdown",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Configuration",
+      "order": 0
+    },
+    {
+      "type": "code",
+      "codeLanguage": "json",
+      "text": "{ \"mode\": \"fast\" }",
+      "order": 1
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Setting</th><th>Default</th></tr><tr><td>mode</td><td>fast</td></tr><tr><td>retries</td><td>3</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Setting",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Default",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "mode",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "fast",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "retries",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "3",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 2
+    },
+    {
+      "type": "code",
+      "codeLanguage": "",
+      "text": "indented code block",
+      "order": 3
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

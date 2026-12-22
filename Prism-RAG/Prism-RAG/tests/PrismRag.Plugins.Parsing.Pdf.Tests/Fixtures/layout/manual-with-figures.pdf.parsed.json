@@ -1,0 +1,561 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.layout",
+    "parserVersion": "1.0",
+    "pageCount": 3
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Maintenance of the network",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 88.125,
+          "right": 233.94998168945312,
+          "bottom": 100.875
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The timetable was changed in June so that buses meet the evening trains. No change is proposed to the rules that govern the use of the archive. Many of those who answered said that the last bus leaves too early. Trains on the northern line ran on time on nine days out of ten.",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 109.95,
+          "right": 538.4499999999999,
+          "bottom": 148.5499940000001
+        }
+      }
+    },
+    {
+      "type": "figure",
+      "imageId": "fig-p1-1",
+      "caption": "Figure 1: The survey reached about two thousand people in sixteen villages.",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 96,
+          "top": 163.85,
+          "right": 499,
+          "bottom": 340.85
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "1. Maintenance of the network",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 378.125,
+          "right": 247.86248779296875,
+          "bottom": 390.875
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Staff numbers stayed the same, although four engineers retired. The new meters send their readings by radio once every hour. Leaks are found by listening to the pipes at night, when the streets are quiet. The board supplies drinking water to forty-two towns and villages in the valley. Two bridges were strengthened so that heavier vehicles can cross them.",
+      "order": 4,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 399.95,
+          "right": 534.0800000000002,
+          "bottom": 452.75001000000003
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Costs were kept below the budget by delaying work on the depot. The oldest pipes in the network were laid more than ninety years ago. A single ticket now covers the bus, the tram and the ferry.",
+      "order": 5,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 465.74998999999997,
+          "right": 517.8199999999999,
+          "bottom": 490.15
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The reading room on the second floor was repainted and given new shelves. A new reservoir above the eastern ridge will be finished in two years. The library lent more books to children than in any earlier year. Rainfall in the hills was the lowest since records began. Trains on the northern line ran on time on nine days out of ten.",
+      "order": 6,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 503.15001,
+          "right": 531.6902041999997,
+          "bottom": 555.94999
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Outlook",
+      "order": 7,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 573.3750000000001,
+          "right": 106.5374984741211,
+          "bottom": 586.1250000000001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The laboratory tested eleven thousand samples and found no serious fault. The committee met eight times and published the minutes of every meeting.",
+      "order": 8,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 595.2,
+          "right": 532.5602220999996,
+          "bottom": 619.60001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "A new reservoir above the eastern ridge will be finished in two years. Staff numbers stayed the same, although four engineers retired.",
+      "order": 9,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 632.6000200000001,
+          "right": 538.6701960999994,
+          "bottom": 656.9999799999999
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The oldest pipes in the network were laid more than ninety years ago. The survey reached about two thousand people in sixteen villages. No change is proposed to the rules that govern the use of the archive.",
+      "order": 10,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 669.99999,
+          "right": 535.9401963999994,
+          "bottom": 708.60001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The timetable was changed in June so that buses meet the evening trains. The laboratory tested eleven thousand samples and found no serious fault. The laboratory tested eleven thousand samples and found no serious fault.",
+      "order": 11,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 721.6000200000001,
+          "right": 534.2802024999994,
+          "bottom": 760.19999
+        }
+      }
+    },
+    {
+      "type": "figure",
+      "imageId": "fig-p2-1",
+      "caption": "Abbildung 1: Das Labor untersuchte elftausend Proben und fand keinen schweren Mangel.",
+      "order": 12,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 86,
+          "top": 86,
+          "right": 509,
+          "bottom": 226
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Hintergrund und Umfang",
+      "order": 13,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 278.29499999999996,
+          "right": 226.82901000976562,
+          "bottom": 292.065
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Ein neuer Speicher oberhalb des östlichen Höhenzugs wird in zwei Jahren fertig. Die meisten Beschwerden betrafen den Geschmack des Wassers nach starkem Regen.",
+      "order": 14,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 301.42,
+          "right": 272.898,
+          "bottom": 375.12001000000004
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Ergebnisse des Jahres",
+      "order": 15,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 392.94500000000005,
+          "right": 201.73248291015625,
+          "bottom": 406.71500000000003
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Der Lesesaal im zweiten Stock wurde gestrichen und erhielt neue Regale. Der Ausschuss tagte achtmal und veröffentlichte die Protokolle jeder Sitzung. Viele der Befragten sagten, der letzte Bus fahre zu früh ab. Der Verbrauch stieg um drei Prozent, vor allem wegen des trockenen Sommers. In den Hügeln fiel so wenig Regen wie noch nie seit Beginn der Aufzeichnungen.",
+      "order": 16,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 416.06998999999996,
+          "right": 285.63597610000005,
+          "bottom": 567.86998
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Die Öffnungszeiten wurden werktags verlängert und samstags gekürzt. Fahrgäste in den Dörfern warten länger als jene, die in der Stadt wohnen. Jede Station wurde im Laufe des Jahres zweimal geprüft, im Frühjahr und im Herbst. Der Verband versorgt zweiundvierzig Städte und Dörfer im Tal mit Trinkwasser. Ein einziger Fahrschein gilt nun für Bus, Straßenbahn und Fähre.",
+      "order": 17,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 581.2699799999999,
+          "right": 284.47,
+          "bottom": 733.06999
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Instandhaltung des Netzes",
+      "order": 18,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 308.5,
+          "top": 278.29499999999996,
+          "right": 490.1559753417969,
+          "bottom": 292.065
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Ein einziger Fahrschein gilt nun für Bus, Straßenbahn und Fähre. Das Pumpwerk am Hafen blieb wegen Reparaturen sechs Wochen geschlossen. An den Regeln für die Nutzung des Archivs soll sich nichts ändern.",
+      "order": 19,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 308.5,
+          "top": 301.42,
+          "right": 534.8690000000001,
+          "bottom": 375.1200100000001
+        }
+      }
+    },
+    {
+      "type": "figure",
+      "imageId": "fig-p2-2",
+      "caption": "Abbildung 2: Die Kosten blieben unter dem Budget, weil Arbeiten am Depot verschoben wurden.",
+      "order": 20,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 308.5,
+          "top": 390.65000000000003,
+          "right": 539,
+          "bottom": 525.6500000000001
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Ergebnisse der Umfrage",
+      "order": 21,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 308.5,
+          "top": 591.4450000000002,
+          "right": 470.59449768066406,
+          "bottom": 605.2150000000001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Der Fahrplan wurde im Juni geändert, damit die Busse die Abendzüge erreichen. Die neuen Zähler übermitteln ihre Werte stündlich per Funk.",
+      "order": 22,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 308.5,
+          "top": 614.57002,
+          "right": 536.1449954999999,
+          "bottom": 672.65001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Das Labor untersuchte elftausend Proben und fand keinen schweren Mangel. Ein neuer Speicher oberhalb des östlichen Höhenzugs wird in zwei Jahren fertig. Fahrgäste in den Dörfern warten länger als",
+      "order": 23,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 308.5,
+          "top": 686.05,
+          "right": 531.1509889999999,
+          "bottom": 759.74999
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "审查摘要",
+      "order": 24,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 88.21,
+          "right": 108,
+          "bottom": 101.47
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "村庄里的乘客比住在城里的乘客等待的时间更长。大多数投诉与大雨之后水的味道有关。由于推迟了仓库的施工，费用控制在预算之内。",
+      "order": 25,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 110.685,
+          "right": 539.0000241500004,
+          "bottom": 136.30500400000008
+        }
+      }
+    },
+    {
+      "type": "figure",
+      "imageId": "fig-p3-1",
+      "caption": "图 1：许多受访者表示末班车发车时间太早。",
+      "order": 26,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 96,
+          "top": 151.72,
+          "right": 499,
+          "bottom": 341.72
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "4. 审查摘要",
+      "order": 27,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 379.75500000000005,
+          "right": 122.84600067138672,
+          "bottom": 393.01500000000004
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "图书馆借给儿童的图书比以往任何一年都多。居民用戶的费用比上一年略有下降，而农场的费用有所上升。二楼的阅览室重新粉刷并安装了新书架。时刻表在六月进行了调整，使公交车能够衔接晚间列车。",
+      "order": 28,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 402.2300100000002,
+          "right": 549.5000246750004,
+          "bottom": 427.84998999999993
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "技术人员在夜间街道安静时通过听音查找漏水点。东部山脊上方的新水库将在两年内建成。时刻表在六月进行了调整，使公交车能够衔接晚间列车。二楼的阅览室重新粉刷并安装了新书架。",
+      "order": 29,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 441.0499899999998,
+          "right": 539.0000241500004,
+          "bottom": 466.6699899999999
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "这次调查覆盖了十六个村庄的大约两千人。每个监测站在一年中接受两次检查，一次在春季，一次在秋季。由于推迟了仓库的施工，费用控制在预算之内。工作日的开放时间延长，星期六的开放时间缩短。大多数投诉与大雨之后水的味道有关。",
+      "order": 30,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 479.86999999999983,
+          "right": 549.5000246750004,
+          "bottom": 520.4000000000001
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "年度结果",
+      "order": 31,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 538.0250000000002,
+          "right": 108,
+          "bottom": 551.2850000000002
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "管网中最旧的管道是九十多年前铺设的。虽然有四名工程师退休，员工总数保持不变。",
+      "order": 32,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 560.5000000000002,
+          "right": 455.00001995000025,
+          "bottom": 571.2100000000003
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "管网中最旧的管道是九十多年前铺设的。这次调查覆盖了十六个村庄的大约两千人。实验室检测了一万一千份样品，没有发现严重问题。水务局为山谷中的四十二个城镇和村庄供应饮用水。更多细节见报告末尾的表格。",
+      "order": 33,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 584.4099799999997,
+          "right": 539.0000241500004,
+          "bottom": 624.93998
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "这次调查覆盖了十六个村庄的大约两千人。本章中的数字已与各地区的记录逐一核对。居民用戶的费用比上一年略有下降，而农场的费用有所上升。委员会召开了八次会议，并公布了每次会议的记录。时刻表在六月进行了调整，使公交车能够衔接晚间列车。",
+      "order": 34,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 638.14002,
+          "right": 539.0000241500004,
+          "bottom": 678.67002
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "读者希望有更多安静的房间和更好的桌面照明。市议会将在明年春季决定是否扩大这项服务。实验室检测了一万一千份样品，没有发现严重问题。技术人员在夜间街道安静时通过听音查找漏水点。",
+      "order": 35,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 691.8699999999997,
+          "right": 539.0000241500004,
+          "bottom": 717.4899700000001
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [
+    {
+      "id": "fig-p1-1",
+      "key": "<scrubbed>",
+      "mediaType": "image/png",
+      "width": 1121,
+      "height": 492
+    },
+    {
+      "id": "fig-p2-1",
+      "key": "<scrubbed>",
+      "mediaType": "image/png",
+      "width": 1176,
+      "height": 390
+    },
+    {
+      "id": "fig-p2-2",
+      "key": "<scrubbed>",
+      "mediaType": "image/png",
+      "width": 642,
+      "height": 376
+    },
+    {
+      "id": "fig-p3-1",
+      "key": "<scrubbed>",
+      "mediaType": "image/png",
+      "width": 1121,
+      "height": 529
+    }
+  ],
+  "warnings": []
+}

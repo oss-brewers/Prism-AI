@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "ppt",
+    "parserId": "office.legacy",
+    "parserVersion": "1.0",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1: Title Placeholder",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Text in a TextBox",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Rectangle",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Ellipse",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Octagon",
+      "order": 4
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

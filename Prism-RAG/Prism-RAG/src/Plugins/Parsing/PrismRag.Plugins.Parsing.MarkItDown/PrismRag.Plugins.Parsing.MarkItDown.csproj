@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The MarkItDown reader (plugin parsing.markitdown, ADR-019): the ecosystem reader of Microsoft.Extensions.DataIngestion
+    adapted to IDocumentParser. The reader is a preview package, confined to this project (build/PreviewAdapters.txt).
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DataIngestion.MarkItDown" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

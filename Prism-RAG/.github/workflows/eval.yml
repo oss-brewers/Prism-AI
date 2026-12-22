@@ -1,0 +1,134 @@
+# The quality gate of retrieval and answers (WP-4.11, design 10 section 7, NFR-QUAL-008). pr-eval runs the MVP suite
+# on every push and pull request that touches what retrieval and answers are made of, and fails when a metric drops by
+# more than 0.02 from tests/eval/baseline.json. live-eval, run by hand, records the configured models' answers,
+# judgements and embeddings, for a reviewed change to commit under tests/eval/recordings and replay in pr-eval.
+name: eval
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'Prism-RAG/src/Modules/Retrieval/**'
+      - 'Prism-RAG/src/Modules/Knowledge/**'
+      - 'Prism-RAG/src/Modules/Ingestion/**'
+      - 'Prism-RAG/src/Modules/Conversations/**'
+      - 'Prism-RAG/src/BuildingBlocks/PrismRag.AI/**'
+      - 'Prism-RAG/src/Plugins/Parsing/**'
+      - 'Prism-RAG/src/Plugins/Processing/**'
+      - 'Prism-RAG/src/Plugins/Analysis/**'
+      - 'Prism-RAG/src/Plugins/Search/**'
+      - 'Prism-RAG/tests/PrismRag.Evaluation/**'
+      - 'Prism-RAG/tests/eval/**'
+      - 'Prism-RAG/tests/fixtures/corpus/**'
+      - '.github/workflows/eval.yml'
+  pull_request:
+    paths:
+      - 'Prism-RAG/src/Modules/Retrieval/**'
+      - 'Prism-RAG/src/Modules/Knowledge/**'
+      - 'Prism-RAG/src/Modules/Ingestion/**'
+      - 'Prism-RAG/src/Modules/Conversations/**'
+      - 'Prism-RAG/src/BuildingBlocks/PrismRag.AI/**'
+      - 'Prism-RAG/src/Plugins/Parsing/**'
+      - 'Prism-RAG/src/Plugins/Processing/**'
+      - 'Prism-RAG/src/Plugins/Analysis/**'
+      - 'Prism-RAG/src/Plugins/Search/**'
+      - 'Prism-RAG/tests/PrismRag.Evaluation/**'
+      - 'Prism-RAG/tests/eval/**'
+      - 'Prism-RAG/tests/fixtures/corpus/**'
+      - '.github/workflows/eval.yml'
+
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Record the models of the PRISMRAG_EVAL_* variables and secret instead of running the gate'
+        type: boolean
+        default: false
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  pr-eval:
+    name: pr-eval
+    if: ${{ !inputs.live }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore tests/PrismRag.Evaluation/PrismRag.Evaluation.csproj --locked-mode
+
+      - name: test-eval
+        run: ./build.ps1 test-eval -Configuration Release
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: Prism-RAG/artifacts/eval/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  live-eval:
+    name: live-eval
+    if: ${{ inputs.live }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Record the full suite against the configured models
+        run: dotnet run --project tests/PrismRag.Evaluation --configuration Release -- run --suite tests/eval/suites/full.json --mode record --recordings artifacts/recordings --reports artifacts/eval
+        env:
+          PRISMRAG_EVAL_BASE_URL: ${{ vars.PRISMRAG_EVAL_BASE_URL }}
+          PRISMRAG_EVAL_CHAT_MODEL: ${{ vars.PRISMRAG_EVAL_CHAT_MODEL }}
+          PRISMRAG_EVAL_EMBEDDING_MODEL: ${{ vars.PRISMRAG_EVAL_EMBEDDING_MODEL }}
+          PRISMRAG_EVAL_API_KEY: ${{ secrets.PRISMRAG_EVAL_API_KEY }}
+
+      - name: Upload the recording and the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-recording
+          path: |
+            Prism-RAG/artifacts/recordings/
+            Prism-RAG/artifacts/eval/
+          retention-days: 30

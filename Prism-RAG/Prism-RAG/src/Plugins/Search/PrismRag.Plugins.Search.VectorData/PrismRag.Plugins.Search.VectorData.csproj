@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The search store over a Microsoft.Extensions.VectorData connector (plugin search.vectordata, design document 02,
+    section 5): the connector keeps the records, finds them by key and by scope, and finds the nearest vectors; the plugin
+    keeps every record's fields as one JSON payload and does in its own process what the abstraction cannot ask of a
+    connector (the rest of a filter, ordered scans, facets, patches, rank features). The in-memory and pgvector
+    connectors are built in; any other is registered by the deployment as a VectorStore service.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.VectorData.Abstractions" />
+    <PackageReference Include="CommunityToolkit.VectorData.InMemory" />
+    <PackageReference Include="CommunityToolkit.VectorData.PgVector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

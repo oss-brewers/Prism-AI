@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    End-to-end tests: the application model is started through the Aspire test host, with real processes
+    and a real PostgreSQL container, and the tests call the public endpoints. They need Docker.
+  -->
+
+  <!--
+    The project holds two tiers: the end-to-end journeys (Category=E2E) and the chaos tier (Category=Chaos, WP-6.17),
+    which kills hosts during runs. Each class states its tier, so the assembly carries none.
+  -->
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <!--
+    Each collection starts a whole deployment: the application model twice (on PostgreSQL and on Qdrant) and the Minimal
+    and Standard Compose profiles. Started together they compete for the machine and a host slow to become healthy fails
+    its fixture, so the collections run one after another (WP-5.14).
+  -->
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <!-- Journey J4: the official OpenAI client against /openai/v1. Journey J7: the manifests of the scale profile, read. -->
+    <PackageReference Include="OpenAI" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
+    <!-- The Compose deployment's tests: the client, and the scripted model endpoint built on the evaluation's extractive model. -->
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
+    <!-- The templates' regression tests: the API host in process, with the node types and tools the templates use. -->
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
+    <!-- Journey J6: two contracts ingested and investigated in the agentic mode. -->
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
+    <ProjectReference Include="../../src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />
+    <!-- Journey J7: a deployment of separate hosts on one database, with the PostgreSQL queue, shared files and secrets. -->
+    <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <!-- The Prism Workflow host (WP-6.18): journey J3 and the platform end to end with it selected. -->
+    <ProjectReference Include="../../src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
+  </ItemGroup>
+
+</Project>

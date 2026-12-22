@@ -1,0 +1,51 @@
+# Leading words and phrases of an English question that say nothing about what is asked. The normaliser strips the
+# longest one the query starts with, and repeats.
+can you tell me
+could you tell me
+i would like to know
+i want to know
+please tell me
+please explain
+do you know
+tell me
+explain
+please
+what is
+what are
+what was
+what were
+what does
+what do
+who is
+who are
+who was
+where is
+where are
+when is
+when was
+when did
+why is
+why does
+why do
+how do i
+how do you
+how does
+how do
+how can i
+how can
+how to
+how is
+how are
+how much
+how many
+which is
+which are
+is there
+are there
+what
+who
+where
+when
+why
+how
+which

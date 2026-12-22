@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the evaluation harness (WP-4.11): the metrics, the evaluators, the baseline comparison and the corpus
+    generator in memory, and whole runs on the API host with PostgreSQL in a container. Each class names its tier.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
+  </ItemGroup>
+
+</Project>

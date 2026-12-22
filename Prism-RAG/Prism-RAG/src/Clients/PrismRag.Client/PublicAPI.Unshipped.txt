@@ -1,0 +1,163 @@
+#nullable enable
+PrismRag.Client.AgentOperations
+PrismRag.Client.AgentOperations.RunAsync(string! agentId, string! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AgentRunEvent!>!
+PrismRag.Client.AgentOperations.StartRunAsync(string! agentId, PrismRag.Client.Generated.Models.StartRunRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AgentRunEvent!>!
+PrismRag.Client.AgentRunEvent
+PrismRag.Client.AgentRunEvent.Data.get -> System.Text.Json.JsonElement
+PrismRag.Client.AgentRunEvent.Envelope.get -> System.Text.Json.JsonElement
+PrismRag.Client.AgentRunEvent.Id.get -> string?
+PrismRag.Client.AgentRunEvent.IsFinal.get -> bool
+PrismRag.Client.AgentRunEvent.Kind.get -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEvent.Name.get -> string!
+PrismRag.Client.AgentRunEvent.NodeId.get -> string?
+PrismRag.Client.AgentRunEvent.RunId.get -> string?
+PrismRag.Client.AgentRunEvent.Text.get -> string?
+PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.ApprovalRequested = 10 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Attachment = 11 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Cancelled = 15 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Completed = 13 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Content = 5 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Failed = 14 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.InputRequested = 9 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.NodeCompleted = 3 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.NodeFailed = 4 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.NodeStarted = 2 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Other = 0 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Reasoning = 6 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.RunStarted = 1 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.Suspended = 12 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.ToolCompleted = 8 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AgentRunEventKind.ToolStarted = 7 -> PrismRag.Client.AgentRunEventKind
+PrismRag.Client.AssistantEvent
+PrismRag.Client.AssistantEvent.Code.get -> string?
+PrismRag.Client.AssistantEvent.Conversation.get -> string?
+PrismRag.Client.AssistantEvent.Data.get -> System.Text.Json.JsonElement
+PrismRag.Client.AssistantEvent.Detail.get -> string?
+PrismRag.Client.AssistantEvent.FinishReason.get -> string?
+PrismRag.Client.AssistantEvent.Id.get -> string?
+PrismRag.Client.AssistantEvent.Kind.get -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEvent.Message.get -> string?
+PrismRag.Client.AssistantEvent.Name.get -> string!
+PrismRag.Client.AssistantEvent.Text.get -> string?
+PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Citations = 6 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Completed = 8 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Content = 5 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Error = 9 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Other = 0 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Progress = 3 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Reasoning = 4 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Retrieval = 2 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Started = 1 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantEventKind.Usage = 7 -> PrismRag.Client.AssistantEventKind
+PrismRag.Client.AssistantOperations
+PrismRag.Client.AssistantOperations.AskAsync(string! assistantId, string! question, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AssistantEvent!>!
+PrismRag.Client.AssistantOperations.CompleteAsync(string! assistantId, PrismRag.Client.Generated.Models.CompletionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.AssistantEvent!>!
+PrismRag.Client.DatasetOperations
+PrismRag.Client.DatasetOperations.UploadAsync(string! datasetId, System.IO.Stream! content, string! fileName, PrismRag.Client.UploadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Client.Generated.Models.DocumentDto!>!
+PrismRag.Client.DatasetOperations.UploadFileAsync(string! datasetId, string! path, PrismRag.Client.UploadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Client.Generated.Models.DocumentDto!>!
+PrismRag.Client.DocumentOperations
+PrismRag.Client.DocumentOperations.WaitForIngestionAsync(string! datasetId, string! documentId, PrismRag.Client.IngestionWaitOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Client.Generated.Models.DocumentDto!>!
+PrismRag.Client.IngestionFailedException
+PrismRag.Client.IngestionFailedException.Document.get -> PrismRag.Client.Generated.Models.DocumentDto?
+PrismRag.Client.IngestionFailedException.Error.get -> string?
+PrismRag.Client.IngestionFailedException.IngestionFailedException() -> void
+PrismRag.Client.IngestionFailedException.IngestionFailedException(PrismRag.Client.Generated.Models.DocumentDto! document, PrismRag.Client.Generated.Models.IngestionRunDto? run) -> void
+PrismRag.Client.IngestionFailedException.IngestionFailedException(string! message) -> void
+PrismRag.Client.IngestionFailedException.IngestionFailedException(string! message, System.Exception! innerException) -> void
+PrismRag.Client.IngestionFailedException.Run.get -> PrismRag.Client.Generated.Models.IngestionRunDto?
+PrismRag.Client.IngestionWaitOptions
+PrismRag.Client.IngestionWaitOptions.IngestionWaitOptions() -> void
+PrismRag.Client.IngestionWaitOptions.PollInterval.get -> System.TimeSpan
+PrismRag.Client.IngestionWaitOptions.PollInterval.init -> void
+PrismRag.Client.IngestionWaitOptions.TimeProvider.get -> System.TimeProvider?
+PrismRag.Client.IngestionWaitOptions.TimeProvider.init -> void
+PrismRag.Client.IngestionWaitOptions.Timeout.get -> System.TimeSpan?
+PrismRag.Client.IngestionWaitOptions.Timeout.init -> void
+PrismRag.Client.PrismRagClient
+PrismRag.Client.PrismRagClient.Agents.get -> PrismRag.Client.AgentOperations!
+PrismRag.Client.PrismRagClient.Api.get -> PrismRag.Client.Generated.PrismRagApiClient!
+PrismRag.Client.PrismRagClient.Assistants.get -> PrismRag.Client.AssistantOperations!
+PrismRag.Client.PrismRagClient.Datasets.get -> PrismRag.Client.DatasetOperations!
+PrismRag.Client.PrismRagClient.Dispose() -> void
+PrismRag.Client.PrismRagClient.Documents.get -> PrismRag.Client.DocumentOperations!
+PrismRag.Client.PrismRagClient.Http.get -> System.Net.Http.HttpClient!
+PrismRag.Client.PrismRagClient.PostEventsAsync<TBody>(string! path, TBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
+PrismRag.Client.PrismRagClient.StreamEventsAsync(string! path, string? lastEventId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
+PrismRag.Client.PrismRagClient.V1.get -> PrismRag.Client.Generated.Api.V1.V1RequestBuilder!
+PrismRag.Client.PrismRagClient.Workspace.get -> string?
+PrismRag.Client.PrismRagClient.Workspace.set -> void
+PrismRag.Client.PrismRagClientOptions
+PrismRag.Client.PrismRagClientOptions.ApiKey.get -> string?
+PrismRag.Client.PrismRagClientOptions.ApiKey.init -> void
+PrismRag.Client.PrismRagClientOptions.BaseAddress.get -> System.Uri!
+PrismRag.Client.PrismRagClientOptions.BaseAddress.init -> void
+PrismRag.Client.PrismRagClientOptions.Cookies.get -> System.Net.CookieContainer?
+PrismRag.Client.PrismRagClientOptions.Cookies.init -> void
+PrismRag.Client.PrismRagClientOptions.MaxRetries.get -> int
+PrismRag.Client.PrismRagClientOptions.MaxRetries.init -> void
+PrismRag.Client.PrismRagClientOptions.PrismRagClientOptions() -> void
+PrismRag.Client.PrismRagClientOptions.Timeout.get -> System.TimeSpan?
+PrismRag.Client.PrismRagClientOptions.Timeout.init -> void
+PrismRag.Client.PrismRagClientOptions.Transport.get -> System.Net.Http.HttpMessageHandler?
+PrismRag.Client.PrismRagClientOptions.Transport.init -> void
+PrismRag.Client.PrismRagClientOptions.Workspace.get -> string?
+PrismRag.Client.PrismRagClientOptions.Workspace.set -> void
+PrismRag.Client.Problems
+PrismRag.Client.ServerEvent
+PrismRag.Client.ServerEvent.<Clone>$() -> PrismRag.Client.ServerEvent!
+PrismRag.Client.ServerEvent.Data.get -> string!
+PrismRag.Client.ServerEvent.Data.init -> void
+PrismRag.Client.ServerEvent.Deconstruct(out string? Id, out string! Event, out string! Data) -> void
+PrismRag.Client.ServerEvent.Equals(PrismRag.Client.ServerEvent? other) -> bool
+PrismRag.Client.ServerEvent.Event.get -> string!
+PrismRag.Client.ServerEvent.Event.init -> void
+PrismRag.Client.ServerEvent.Id.get -> string?
+PrismRag.Client.ServerEvent.Id.init -> void
+PrismRag.Client.ServerEvent.ServerEvent(string? Id, string! Event, string! Data) -> void
+PrismRag.Client.ServerEventStreamOptions
+PrismRag.Client.ServerEventStreamOptions.LastEventId.get -> string?
+PrismRag.Client.ServerEventStreamOptions.LastEventId.init -> void
+PrismRag.Client.ServerEventStreamOptions.Retries.get -> int
+PrismRag.Client.ServerEventStreamOptions.Retries.init -> void
+PrismRag.Client.ServerEventStreamOptions.RetryDelay.get -> System.TimeSpan
+PrismRag.Client.ServerEventStreamOptions.RetryDelay.init -> void
+PrismRag.Client.ServerEventStreamOptions.ServerEventStreamOptions() -> void
+PrismRag.Client.ServerSentEventReader
+PrismRag.Client.ServerSentEventReader.LastEventId.get -> string?
+PrismRag.Client.ServerSentEventReader.ReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
+PrismRag.Client.ServerSentEventReader.ReconnectionInterval.get -> System.TimeSpan?
+PrismRag.Client.ServerSentEventReader.ServerSentEventReader(System.IO.Stream! stream) -> void
+PrismRag.Client.StreamExtensions
+PrismRag.Client.UploadInterruptedException
+PrismRag.Client.UploadInterruptedException.PartNumber.get -> int
+PrismRag.Client.UploadInterruptedException.UploadId.get -> System.Guid
+PrismRag.Client.UploadInterruptedException.UploadInterruptedException() -> void
+PrismRag.Client.UploadInterruptedException.UploadInterruptedException(System.Guid uploadId, int partNumber, System.Exception! innerException) -> void
+PrismRag.Client.UploadInterruptedException.UploadInterruptedException(string! message) -> void
+PrismRag.Client.UploadInterruptedException.UploadInterruptedException(string! message, System.Exception! innerException) -> void
+PrismRag.Client.UploadOptions
+PrismRag.Client.UploadOptions.AutoParse.get -> bool
+PrismRag.Client.UploadOptions.AutoParse.init -> void
+PrismRag.Client.UploadOptions.MaxAttempts.get -> int
+PrismRag.Client.UploadOptions.MaxAttempts.init -> void
+PrismRag.Client.UploadOptions.PartSize.get -> long?
+PrismRag.Client.UploadOptions.PartSize.init -> void
+PrismRag.Client.UploadOptions.UploadId.get -> System.Guid?
+PrismRag.Client.UploadOptions.UploadId.init -> void
+PrismRag.Client.UploadOptions.UploadOptions() -> void
+const PrismRag.Client.DatasetOperations.DefaultPartSize = 8388608 -> long
+const PrismRag.Client.PrismRagClient.WorkspaceHeader = "X-Workspace-Id" -> string!
+override PrismRag.Client.ServerEvent.Equals(object? obj) -> bool
+override PrismRag.Client.ServerEvent.GetHashCode() -> int
+override PrismRag.Client.ServerEvent.ToString() -> string!
+static PrismRag.Client.AgentRunEvent.From(PrismRag.Client.ServerEvent! item) -> PrismRag.Client.AgentRunEvent!
+static PrismRag.Client.AssistantEvent.From(PrismRag.Client.ServerEvent! item) -> PrismRag.Client.AssistantEvent!
+static PrismRag.Client.PrismRagClient.Create(PrismRag.Client.PrismRagClientOptions! options) -> PrismRag.Client.PrismRagClient!
+static PrismRag.Client.PrismRagClient.CreateHttpClient(PrismRag.Client.PrismRagClientOptions! options) -> System.Net.Http.HttpClient!
+static PrismRag.Client.Problems.Describe(this PrismRag.Client.Generated.Models.Problem! problem) -> string!
+static PrismRag.Client.Problems.FieldErrors(this PrismRag.Client.Generated.Models.Problem! problem) -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+static PrismRag.Client.ServerEvent.operator !=(PrismRag.Client.ServerEvent? left, PrismRag.Client.ServerEvent? right) -> bool
+static PrismRag.Client.ServerEvent.operator ==(PrismRag.Client.ServerEvent? left, PrismRag.Client.ServerEvent? right) -> bool
+static PrismRag.Client.StreamExtensions.StreamEventsAsync(this System.Net.Http.HttpClient! client, System.Uri! requestUri, PrismRag.Client.ServerEventStreamOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!

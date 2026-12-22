@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "mp3",
+    "parserId": "media.audio",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "mediaSegment",
+      "start": "00:00:00",
+      "end": "00:00:06",
+      "speaker": "Alice",
+      "text": "Good morning, everyone.",
+      "order": 0
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:00:06",
+      "end": "00:00:13",
+      "speaker": "Bob",
+      "text": "Morning. Shall we start with the budget?",
+      "order": 1
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:00:13",
+      "end": "00:00:21",
+      "speaker": "Alice",
+      "text": "Yes, the budget was approved yesterday.",
+      "order": 2
+    }
+  ]
+}

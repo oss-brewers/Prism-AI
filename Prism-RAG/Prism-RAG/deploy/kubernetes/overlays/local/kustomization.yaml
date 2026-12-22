@@ -1,0 +1,57 @@
+# The Scale profile on a cluster of this machine (kind, k3d, the one of Docker Desktop), to try it and to test it
+# (KubernetesAssetsTests): PostgreSQL and an S3-compatible object store run in the namespace, each keeping its data in
+# the pod; the API is published on node port 30080 over plain HTTP, with sign-in allowed over it; the workers are given
+# less memory; the ingestion workers scale from one to three, looking at the queue every five seconds. Not for production.
+#
+#   kubectl create namespace prismrag
+#   kubectl -n prismrag create secret generic prismrag-secrets --from-file=postgres_password \
+#     --from-file=key_encryption_key --from-file=bootstrap_token --from-file=s3_secret_key
+#   kubectl apply -k deploy/kubernetes/overlays/local       # KEDA installed first, for the ScaledObject
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: prismrag
+
+resources:
+  - ../../base
+  - postgres.yaml
+  - objectstore.yaml
+
+patches:
+  - path: settings.yaml
+  - path: resources.yaml
+  - target:
+      kind: Service
+      name: prismrag-api
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30080
+  - target:
+      kind: Ingress
+      name: prismrag-api
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: prismrag-api
+  - target:
+      kind: ScaledObject
+      name: prismrag-worker-ingestion
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicaCount
+        value: 3
+      - op: replace
+        path: /spec/pollingInterval
+        value: 5
+      - op: replace
+        path: /spec/cooldownPeriod
+        value: 30
+      - op: replace
+        path: /spec/triggers/0/metadata/sslmode
+        value: disable

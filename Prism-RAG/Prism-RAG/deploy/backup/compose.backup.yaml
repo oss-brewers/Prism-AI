@@ -1,0 +1,63 @@
+# The backup overlay of the Compose profiles (WP-9.12, FR-ADM-010, NFR-AVAIL-007): continuous archiving of PostgreSQL's
+# write-ahead log for point-in-time recovery, and a run-to-completion `backup` service that takes and restores the
+# backups. Lay it over the Minimal or the Standard profile, from the profile's folder:
+#
+#   docker compose -f compose.yaml -f ../../backup/compose.backup.yaml up -d --wait
+#   docker compose -f compose.yaml -f ../../backup/compose.backup.yaml exec -u postgres postgres sh /opt/prismrag/backup/prismrag-backup.sh base
+#   docker compose -f compose.yaml -f ../../backup/compose.backup.yaml --profile backup run --rm backup blobs
+#
+# Archiving is switched on once, with `prismrag-backup.sh enable-archiving` and a restart of the postgres service, so
+# that the profile's own settings of the server stay as they are. PostgreSQL then archives each segment of its log within
+# archive_timeout (300 s), which bounds the data a restore can lose (the recovery point objective of 15 minutes,
+# NFR-AVAIL-007), to the volume `pgarchive`. Base backups, blob snapshots and the key-ring copies go to the volume
+# `backups`. Neither volume is a backup on its own: copy both off the machine, and the key-encryption key to a separate,
+# secure place (docs/operate/backup-and-restore.md). PRISMRAG_BACKUP_SCRIPTS is the folder of the scripts, this one,
+# from the profile's folder.
+services:
+  # Gives the volumes of the archive and the backups to the postgres user (uid 999 of the image), once, and exits.
+  backup-init:
+    image: ${BUSYBOX_IMAGE:-busybox:1.37}
+    restart: 'no'
+    command: ['chown', '-R', '999:999', '/var/lib/postgresql/archive', '/var/lib/prismrag/backups']
+    volumes:
+      - pgarchive:/var/lib/postgresql/archive
+      - backups:/var/lib/prismrag/backups
+    network_mode: none
+
+  postgres:
+    depends_on:
+      backup-init: { condition: service_completed_successfully }
+    volumes:
+      - pgarchive:/var/lib/postgresql/archive
+      - backups:/var/lib/prismrag/backups
+      - ${PRISMRAG_BACKUP_SCRIPTS:-../../backup}:/opt/prismrag/backup:ro
+
+  # Takes the blob snapshot and the key-ring copy, and restores while the application and PostgreSQL are stopped. It
+  # runs as root, to give the restored files back to their owners, and only when asked (the profile `backup`).
+  backup:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg17}
+    profiles: [backup]
+    restart: 'no'
+    entrypoint: ['sh', '/opt/prismrag/backup/prismrag-backup.sh']
+    environment:
+      PGHOST: postgres
+      PGDATABASE: prismrag
+      PGUSER: prismrag_owner
+      PGPASSFILE: /tmp/pgpass
+    secrets: [postgres_password, key_encryption_key]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgarchive:/var/lib/postgresql/archive
+      - backups:/var/lib/prismrag/backups
+      - blobs:/var/lib/prismrag/blobs
+      - ${PRISMRAG_BACKUP_SCRIPTS:-../../backup}:/opt/prismrag/backup:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+volumes:
+  pgarchive:
+  backups:

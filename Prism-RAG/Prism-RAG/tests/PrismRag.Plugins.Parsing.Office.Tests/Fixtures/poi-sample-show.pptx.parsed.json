@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pptx",
+    "parserId": "office.pptx",
+    "parserVersion": "1.0",
+    "title": "SlideShow Sample",
+    "author": "Nick Burch",
+    "pageCount": 2
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1: Title of the first slide",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Subtitle of the first slide",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "This bit is in italic green",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Notes: I am the notes of the first slide",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 2: This is the second slide",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "It has bullet points on it",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "They’re fun, aren’t they?",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "Especially in a different font like Arial Black at 16 point!",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "Notes: These are the notes of the 2nd slide THIS LINE IS BOLD",
+      "order": 8
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

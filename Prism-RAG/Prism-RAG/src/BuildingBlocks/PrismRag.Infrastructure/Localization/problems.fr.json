@@ -1,0 +1,15 @@
+{
+  "validation": "La requête n’est pas valide.",
+  "unauthenticated": "Une authentification est requise.",
+  "forbidden": "La requête n’est pas autorisée.",
+  "notFound": "La ressource est introuvable.",
+  "conflict": "La requête est en conflit avec l’état actuel.",
+  "preconditionFailed": "La ressource a été modifiée depuis sa lecture.",
+  "payloadTooLarge": "La requête est trop volumineuse.",
+  "unprocessable": "La requête ne peut pas être exécutée en l’état.",
+  "rateLimited": "Trop de requêtes.",
+  "notImplemented": "Ceci n’est pas pris en charge.",
+  "dependencyFailed": "Un service dont dépend cette requête n’est pas disponible.",
+  "unexpected": "Une erreur inattendue s’est produite.",
+  "unexpectedDetail": "La requête n’a pas pu aboutir. Indiquez l’identifiant de trace lorsque vous signalez ce problème."
+}

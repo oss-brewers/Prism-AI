@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Dependency and convention rules. Every project under src/BuildingBlocks, src/Modules, src/Plugins and
+    src/Clients must be referenced here, or no rule would see it; a test fails when one is missing.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.eNhancedEdition" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
+    <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
+    <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+    <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion.Contracts/PrismRag.Ingestion.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <ProjectReference Include="../../src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../src/Modules/Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
+    <ProjectReference Include="../../src/Modules/Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql/PrismRag.Infrastructure.Migrations.MySql.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+    <ProjectReference Include="../../src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <!-- Not in the hosts: an adapter on a preview library, which a deployment adds as a dynamic plugin. -->
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.MarkItDown/PrismRag.Plugins.Parsing.MarkItDown.csproj" />
+    <!-- The protocol adapters (WP-10.6): A2A and AG-UI on preview packages, which no host compiles in. -->
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+    <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
+  </ItemGroup>
+
+</Project>

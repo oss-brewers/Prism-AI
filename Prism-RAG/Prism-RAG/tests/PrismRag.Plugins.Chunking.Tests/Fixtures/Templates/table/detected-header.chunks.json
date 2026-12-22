@@ -1,0 +1,83 @@
+[
+  {
+    "id": "vfe7sjd7njay2tuajqd6qxzkzs",
+    "kind": "Record",
+    "ordinal": 0,
+    "text": "Country: France\nCapital: Paris\nPopulation: 68000000",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 17,
+    "fields": {
+      "blockTypes": ["table"],
+      "metadata": {
+        "Country": "France",
+        "Capital": "Paris",
+        "Population": 68000000
+      },
+      "record": {
+        "Country": "France",
+        "Capital": "Paris",
+        "Population": 68000000
+      },
+      "rowIndex": 0
+    }
+  },
+  {
+    "id": "rjrdssjyv7vyogz546e36srpg5",
+    "kind": "Record",
+    "ordinal": 1,
+    "text": "Country: Spain\nCapital: Madrid\nPopulation: 48000000",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 17,
+    "fields": {
+      "blockTypes": ["table"],
+      "metadata": {
+        "Country": "Spain",
+        "Capital": "Madrid",
+        "Population": 48000000
+      },
+      "record": {
+        "Country": "Spain",
+        "Capital": "Madrid",
+        "Population": 48000000
+      },
+      "rowIndex": 1
+    }
+  },
+  {
+    "id": "p42rz74d5sxhgmfeey6hehaysr",
+    "kind": "Record",
+    "ordinal": 2,
+    "text": "Country: Italy\nCapital: Rome\nPopulation: 59000000",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 17,
+    "fields": {
+      "blockTypes": ["table"],
+      "metadata": {
+        "Country": "Italy",
+        "Capital": "Rome",
+        "Population": 59000000
+      },
+      "record": {
+        "Country": "Italy",
+        "Capital": "Rome",
+        "Population": 59000000
+      },
+      "rowIndex": 2
+    }
+  }
+]

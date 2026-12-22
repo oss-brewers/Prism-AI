@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The chat channel adapters (WP-8.7): Microsoft Teams, Slack (Events API and Socket Mode), Discord, Telegram (webhook
+    and long polling) and WhatsApp, each a plugin (channel.<id>) over the guarded HTTP client, with no platform SDK.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

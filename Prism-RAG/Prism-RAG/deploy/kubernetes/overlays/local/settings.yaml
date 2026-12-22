@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-database
+data:
+  # The PostgreSQL of this namespace, by its full name: KEDA's operator reads the queue from its own namespace, where a
+  # bare service name does not resolve (D-R1-43).
+  PrismRag__Database__Host: postgres.prismrag.svc.cluster.local
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-settings
+data:
+  PrismRag__PublicUrl: http://localhost:30080
+  # Reached on this machine only, over plain HTTP.
+  PrismRag__Security__AllowPlainHttp: 'true'
+  PrismRag__Plugins__Catalogue__storage.s3__ServiceUrl: http://objectstore:9000
+  PrismRag__Plugins__Catalogue__storage.s3__CreateBucket: 'true'

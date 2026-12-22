@@ -1,0 +1,24 @@
+{
+  "description": "An agent with a currency tool converts an amount: it calls the tool once and answers from its result.",
+  "config": {
+    "systemPrompt": "You are a finance assistant. Use the tools for every figure.",
+    "tools": ["convert_currency"],
+    "maxReflectionRounds": 3
+  },
+  "query": "How much is 120 euros in Norwegian kroner?",
+  "tools": { "convert_currency": "1 EUR = 11.62 NOK; 120 EUR = 1394.40 NOK" },
+  "turns": [
+    {
+      "match": ["How much is 120 euros in Norwegian kroner?", "You are a finance assistant."],
+      "call": { "name": "convert_currency", "arguments": { "amount": 120, "from": "EUR", "to": "NOK" } }
+    },
+    {
+      "match": ["120 EUR = 1394.40 NOK"],
+      "answer": ["120 euros is ", "1,394.40 Norwegian kroner, ", "at 11.62 kroner to the euro."]
+    }
+  ],
+  "expected": {
+    "content": "120 euros is 1,394.40 Norwegian kroner, at 11.62 kroner to the euro.",
+    "toolCalls": ["convert_currency"]
+  }
+}

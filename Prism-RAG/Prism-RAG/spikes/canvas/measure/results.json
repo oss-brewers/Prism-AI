@@ -1,0 +1,192 @@
+{
+  "measuredAt": "2026-11-25T02:17:33.104Z",
+  "machine": {
+    "processor": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalProcessors": 20,
+    "memoryGb": 32,
+    "platform": "Windows_NT 10.0.26300",
+    "node": "v22.23.5"
+  },
+  "browser": "Chromium 159.0.8154.6 (headless)",
+  "measurements": [
+    {
+      "nodes": 50,
+      "renderedNodes": 50,
+      "renderedEdges": 75,
+      "profile": "this machine",
+      "openMs": 113,
+      "openRunsMs": [95, 113, 208],
+      "dragging": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.7
+      },
+      "panning": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.7
+      },
+      "heapMb": 6.4
+    },
+    {
+      "nodes": 100,
+      "renderedNodes": 100,
+      "renderedEdges": 150,
+      "profile": "this machine",
+      "openMs": 163,
+      "openRunsMs": [114, 163, 187],
+      "dragging": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.8
+      },
+      "panning": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.7
+      },
+      "heapMb": 7.9
+    },
+    {
+      "nodes": 200,
+      "renderedNodes": 200,
+      "renderedEdges": 300,
+      "profile": "this machine",
+      "openMs": 198,
+      "openRunsMs": [197, 198, 250],
+      "dragging": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.8
+      },
+      "panning": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.7
+      },
+      "heapMb": 11.1
+    },
+    {
+      "nodes": 50,
+      "renderedNodes": 50,
+      "renderedEdges": 75,
+      "profile": "processor slowed 4x",
+      "openMs": 429,
+      "openRunsMs": [364, 429, 707],
+      "dragging": {
+        "framesPerSecond": 58.7,
+        "slowestFrameMs": 116.7,
+        "p95FrameMs": 16.8
+      },
+      "panning": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.7
+      },
+      "heapMb": 6.4
+    },
+    {
+      "nodes": 100,
+      "renderedNodes": 100,
+      "renderedEdges": 150,
+      "profile": "processor slowed 4x",
+      "openMs": 583,
+      "openRunsMs": [542, 583, 850],
+      "dragging": {
+        "framesPerSecond": 59,
+        "slowestFrameMs": 33.4,
+        "p95FrameMs": 16.8
+      },
+      "panning": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.7
+      },
+      "heapMb": 7.9
+    },
+    {
+      "nodes": 200,
+      "renderedNodes": 200,
+      "renderedEdges": 300,
+      "profile": "processor slowed 4x",
+      "openMs": 1046,
+      "openRunsMs": [1028, 1046, 1474],
+      "dragging": {
+        "framesPerSecond": 60,
+        "slowestFrameMs": 16.8,
+        "p95FrameMs": 16.8
+      },
+      "panning": {
+        "framesPerSecond": 59.7,
+        "slowestFrameMs": 33.4,
+        "p95FrameMs": 16.7
+      },
+      "heapMb": 11.1
+    }
+  ],
+  "renders": {
+    "renderedNodes": ["n10"],
+    "nodeRenders": {
+      "n10": 39
+    },
+    "renderedEdges": ["n10->n11", "n10->n14", "n9->n10"],
+    "edgesTouchingTheNode": ["n10->n11", "n10->n14", "n9->n10"],
+    "pass": true
+  },
+  "keyboard": {
+    "steps": [
+      {
+        "step": "an arrow key selects a node",
+        "pass": true,
+        "detail": "n0"
+      },
+      {
+        "step": "the next arrow key moves the selection to a neighbour",
+        "pass": true,
+        "detail": "n1"
+      },
+      {
+        "step": "Alt and an arrow key move the node",
+        "pass": true,
+        "detail": "{\"x\":292,\"y\":511} -> {\"x\":356,\"y\":527}"
+      },
+      {
+        "step": "C, the arrow keys and Enter connect two nodes",
+        "pass": true,
+        "detail": "n1 -> n3"
+      },
+      {
+        "step": "every attempt is announced in a live region",
+        "pass": true,
+        "detail": "n1 and n2 are already connected. / Connected n1 to n3."
+      },
+      {
+        "step": "Delete removes the selected node and its edges",
+        "pass": true,
+        "detail": "n3"
+      },
+      {
+        "step": "Control+Z brings it back",
+        "pass": true,
+        "detail": "100 nodes, 151 edges"
+      }
+    ],
+    "pass": true,
+    "recording": "measure/recordings/keyboard.webm"
+  },
+  "container": {
+    "steps": [
+      {
+        "step": "a child dragged beyond its container stops at the edge",
+        "pass": true,
+        "detail": "{\"x\":24,\"y\":64} -> {\"x\":0,\"y\":0}"
+      },
+      {
+        "step": "moving the container moves its children with it",
+        "pass": true,
+        "detail": "container {\"x\":6716,\"y\":65} -> {\"x\":7528.074074074074,\"y\":674.0555555555557}; the child moved 76 by 57 px on screen and stayed at {\"x\":0,\"y\":0} inside"
+      }
+    ],
+    "pass": true
+  }
+}

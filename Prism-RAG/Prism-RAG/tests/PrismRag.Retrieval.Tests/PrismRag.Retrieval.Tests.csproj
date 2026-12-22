@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the Retrieval module: query analysis (WP-4.1) with the standard text analyser, as the hosts load it, fusion and ranking (WP-4.2), against the reference computations of TCK-SEARCH, and the retrieval pipeline and service (WP-4.3) over the in-memory search store.
+  -->
+
+  <!-- Unit tests in memory, and the component tests of the route on the API host (WP-4.4): each class names its tier. -->
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Golden/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <!-- The reference computations of TCK-SEARCH, which the fusions must agree with. -->
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <!-- The in-memory search store with capability masks and the hash embedding model, for the pipeline (WP-4.3). -->
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <!-- The API host on a test server, for the component tests of the route (WP-4.4). -->
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+  </ItemGroup>
+
+</Project>

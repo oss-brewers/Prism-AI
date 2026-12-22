@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The generated page set of WP-0.9 (tests/fixtures/layout-golden, its first part) and the measures it is scored with:
+    sixty pages drawn by this code at 200 DPI with exact truth, in three languages, a third of them made into scans. The
+    fonts are downloaded by ./build.ps1 layout-assets from the sources and checksums of fonts.json; none is committed.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

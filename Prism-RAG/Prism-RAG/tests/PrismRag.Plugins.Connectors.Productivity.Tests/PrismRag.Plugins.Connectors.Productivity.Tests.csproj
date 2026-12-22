@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the productivity connectors (WP-8.4): each against TCK-CONNECTOR over in-memory fakes of their APIs
+    (Conformance), their mappings (Unit), and read-only smoke tests where credentials are given (Live).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

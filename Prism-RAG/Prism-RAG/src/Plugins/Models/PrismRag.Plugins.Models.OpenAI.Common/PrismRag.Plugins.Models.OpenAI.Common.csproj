@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What the OpenAI and the OpenAI-compatible model plugins share (WP-2.5): the SDK's client for an instance with its
+    key from the secret store, the mapping of the SDK's errors to the port failures, the listing and the connection
+    check, and the speech adapters. It is a library of the two plugins, not a plugin of its own.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="OpenAI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

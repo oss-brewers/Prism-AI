@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xml",
+    "parserId": "text.xml",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Remember the milk.",
+      "order": 0
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

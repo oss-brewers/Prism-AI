@@ -1,0 +1,63 @@
+{
+  "slug": "document-summariser",
+  "locale": "en",
+  "title": "Document summariser",
+  "description": "Summarises the text you give it in the length you choose.",
+  "category": "writing",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "task",
+          "inputs": [
+            {
+              "name": "document",
+              "label": "Text to summarise",
+              "type": "paragraph",
+              "required": true
+            },
+            {
+              "name": "length",
+              "label": "Length",
+              "type": "dropdown",
+              "options": ["one paragraph", "five bullet points", "one page"],
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "summariser",
+        "type": "agent",
+        "name": "Summariser",
+        "config": {
+          "systemPrompt": "You summarise documents faithfully, without adding anything they do not say.",
+          "userPrompt": "Summarise the document below in {{begin.length}}.\n\n{{begin.document}}"
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Summary",
+        "config": {
+          "text": "{{summariser.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "summariser"
+      },
+      {
+        "from": "summariser",
+        "to": "reply"
+      }
+    ]
+  }
+}

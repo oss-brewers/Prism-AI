@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the storage connectors (WP-8.3): each against TCK-CONNECTOR over an in-memory store that answers as S3,
+    Azure Blob Storage, Google Cloud Storage and WebDAV do (Conformance), and their listing, scope, pages, signatures,
+    failures and the SSRF guard (Unit).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Connectors/PrismRag.Plugins.Connectors.Storage/PrismRag.Plugins.Connectors.Storage.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

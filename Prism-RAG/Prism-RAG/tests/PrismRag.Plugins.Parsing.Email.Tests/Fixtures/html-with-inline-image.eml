@@ -1,0 +1,32 @@
+From: "Grace Hopper" <grace@example.org>
+To: team@example.org
+Subject: Release checklist
+Date: Wed, 04 Nov 2026 14:30:00 -0500
+Message-ID: <html-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+PLAIN BODY that must not be used when the HTML body is present.
+
+--alt
+Content-Type: multipart/related; boundary="rel"
+
+--rel
+Content-Type: text/html; charset=utf-8
+
+<html><body><h1>Release checklist</h1><p>Before the release:</p><ul><li>Run the gate</li><li>Tag the build</li></ul><table><tr><th>Step</th><th>Owner</th></tr><tr><td>Gate</td><td>Grace</td></tr></table><p><img src="cid:chart@example.org" alt="Build chart"></p></body></html>
+
+--rel
+Content-Type: image/png; name="chart.png"
+Content-Transfer-Encoding: base64
+Content-ID: <chart@example.org>
+Content-Disposition: inline; filename="chart.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==
+
+--rel--
+
+--alt--

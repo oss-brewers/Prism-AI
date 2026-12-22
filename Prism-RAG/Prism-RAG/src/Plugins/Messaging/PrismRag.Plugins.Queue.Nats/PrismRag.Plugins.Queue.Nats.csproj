@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    NATS JetStream for the job queue and the event bus (plugin queue.nats): the jobs' rows stay in PostgreSQL, where the
+    queue.postgres plugin leases them, and JetStream carries their ids to the workers as wake-up signals; the events
+    travel on JetStream itself, with a durable consumer per subscription.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="NATS.Net" />
+    <Compile Include="../BrokerShared.cs" Link="BrokerShared.cs" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.Messaging.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

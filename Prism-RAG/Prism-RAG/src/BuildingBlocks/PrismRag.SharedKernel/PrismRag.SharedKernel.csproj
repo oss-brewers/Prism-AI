@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Result and Error types, strongly typed ids, clock, guards, paging primitives and content hashes.
+    Depends on nothing outside the base class library. Its content arrives with WP-0.3.
+  -->
+
+  <!-- Published as a NuGet package for plugin authors (WP-9.4; ./build.ps1 pack). -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismAI.RAG.SharedKernel</PackageId>
+    <Title>Prism AI RAG - shared kernel</Title>
+    <Description>Result and error types, strongly typed identifiers and the other primitives the Prism-RAG contracts are built on.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;plugins;sdk</PackageTags>
+  </PropertyGroup>
+
+</Project>

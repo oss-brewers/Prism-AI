@@ -1,0 +1,116 @@
+{
+  "id": "d-balanced-sequence",
+  "description": "As c-balanced, with the sequence table model in place of the object table model.",
+  "layout": {
+    "kind": "detr",
+    "model": {
+      "file": "heron/layout.onnx",
+      "name": "docling-layout-heron (RT-DETR v2), the publisher's ONNX export",
+      "source": "https://huggingface.co/docling-project/docling-layout-heron-onnx/resolve/40bde044036bb181c130ddf6c51792187268748f/model.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "59c81a3a2923042d85034ffc487f8f47e4854117e879aef89b2b9f728fb4922a"
+    },
+    "flattenPaper": false,
+    "inputHeight": 640,
+    "inputWidth": 640,
+    "labels": [
+      "caption",
+      "footnote",
+      "formula",
+      "list_item",
+      "page_footer",
+      "page_header",
+      "picture",
+      "section_header",
+      "table",
+      "text",
+      "title",
+      "document_index",
+      "code",
+      "checkbox_selected",
+      "checkbox_unselected",
+      "form",
+      "key_value_region"
+    ],
+    "classMap": {
+      "caption": "caption",
+      "footnote": "text",
+      "formula": "formula",
+      "list_item": "list",
+      "page_footer": "footer",
+      "page_header": "header",
+      "picture": "figure",
+      "section_header": "title",
+      "table": "table",
+      "text": "text",
+      "title": "title",
+      "document_index": "text",
+      "code": "text",
+      "form": "text",
+      "key_value_region": "text"
+    }
+  },
+  "textDetection": {
+    "model": {
+      "file": "ppocr5m/det.onnx",
+      "name": "PP-OCRv5 mobile text detection, the publisher's ONNX export",
+      "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d"
+    },
+    "limitSide": 1280,
+    "threshold": 0.3,
+    "boxThreshold": 0.6,
+    "unclipRatio": 1.5
+  },
+  "textRecognition": [
+    {
+      "languages": ["en", "de"],
+      "model": {
+        "file": "ppocr5m/rec-latin.onnx",
+        "name": "PP-OCRv5 mobile text recognition, Latin script, the publisher's ONNX export",
+        "source": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.onnx",
+        "licence": "Apache-2.0",
+        "sha256": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498"
+      },
+      "dictionary": {
+        "file": "ppocr5m/rec-latin.yml",
+        "name": "Configuration of the Latin recogniser; it holds the character dictionary",
+        "source": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.yml",
+        "licence": "Apache-2.0",
+        "sha256": "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84"
+      },
+      "batchSize": 8
+    },
+    {
+      "languages": ["zh", "*"],
+      "model": {
+        "file": "ppocr5m/rec.onnx",
+        "name": "PP-OCRv5 mobile text recognition, Chinese, Japanese and English, the publisher's ONNX export",
+        "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622/inference.onnx",
+        "licence": "Apache-2.0",
+        "sha256": "da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092"
+      },
+      "dictionary": {
+        "file": "ppocr5m/rec.yml",
+        "name": "Configuration of the Chinese recogniser; it holds the character dictionary",
+        "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622/inference.yml",
+        "licence": "Apache-2.0",
+        "sha256": "5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e"
+      },
+      "batchSize": 8
+    }
+  ],
+  "tableStructure": {
+    "kind": "sequence",
+    "model": {
+      "file": "ppstructure/table-slanet-en.onnx",
+      "name": "PP-Structure table recognition (SLANet, English), third-party ONNX conversion with the token dictionary inside",
+      "source": "https://huggingface.co/SWHL/RapidStructure/resolve/db270ce750d303b9178fd5d2bba99932a104ab06/table/en_ppstructure_mobile_v2_SLANet.onnx",
+      "licence": "Apache-2.0",
+      "sha256": "2cae17d16a16f9df7229e21665fe3fbe06f3ca85b2024772ee3e3142e955aa60"
+    },
+    "threshold": 0.5,
+    "padding": 4
+  }
+}

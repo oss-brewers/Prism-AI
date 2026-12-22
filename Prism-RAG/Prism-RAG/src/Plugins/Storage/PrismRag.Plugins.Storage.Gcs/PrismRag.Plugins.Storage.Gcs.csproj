@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The blob store on Google Cloud Storage (plugin storage.gcs): resumable uploads in chunks, ranged reads, server-side
+    copy, and V4 signed read URLs when the credential can sign.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Google.Cloud.Storage.V1" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.Storage.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

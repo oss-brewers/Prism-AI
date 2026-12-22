@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The blob store on a directory of the local or a mounted file system (plugin storage.filesystem). -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <!-- The migration into the cloud stores (WP-9.6) is tested from this store. -->
+    <InternalsVisibleTo Include="PrismRag.Plugins.Storage.Tests" />
+  </ItemGroup>
+
+</Project>

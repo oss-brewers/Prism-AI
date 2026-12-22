@@ -1,0 +1,9 @@
+# Sinónimos por término (normalizado), los más cercanos primero. Una tabla inicial; un espacio de trabajo añade los suyos.
+coche = automóvil, vehículo, carro, auto
+vacaciones = permiso, descanso
+salario = sueldo, remuneración, paga
+empleado = trabajador, personal, colaborador
+factura = recibo, cuenta
+error = fallo, falta, avería
+contrato = acuerdo, convenio
+médico = doctor, facultativo

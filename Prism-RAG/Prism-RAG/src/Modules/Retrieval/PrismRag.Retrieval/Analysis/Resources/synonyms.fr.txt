@@ -1,0 +1,9 @@
+# Synonymes par terme (replié), les plus proches d'abord. Une table de départ ; un espace de travail ajoute les siens.
+voiture = automobile, véhicule, auto
+vacances = congé, congés
+salaire = paie, rémunération, traitement
+employé = salarié, collaborateur, agent
+facture = note, addition
+erreur = faute, défaut, panne
+contrat = accord, convention
+médecin = docteur, praticien

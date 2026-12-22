@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Azure OpenAI and Azure AI Foundry model provider (plugin models.azure-openai, WP-9.5): the deployments of a
+    resource as its models, for chat, embedding and speech, through the OpenAI SDK on the resource's v1 API, with a key
+    or a managed identity.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
+  </ItemGroup>
+
+</Project>

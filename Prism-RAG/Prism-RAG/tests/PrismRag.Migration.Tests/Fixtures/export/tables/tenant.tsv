@@ -1,0 +1,3 @@
+id	name	parser_ids	credit	status
+u-alice	Alice's team	naive:General	512	1
+u-bob	Bob's space	naive:General	512	1

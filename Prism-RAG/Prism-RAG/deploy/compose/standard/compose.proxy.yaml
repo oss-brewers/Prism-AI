@@ -1,0 +1,52 @@
+# The TLS reverse proxy overlay of the Standard profile (implementation document 13, section 4.3; WP-8.11):
+#
+#   docker compose -f compose.yaml -f compose.proxy.yaml up -d --wait
+#
+# Caddy terminates TLS for PRISMRAG_DOMAIN (a certificate of its own internal authority unless PRISMRAG_TLS names an
+# ACME account's address), passes requests on to the API without buffering streamed answers, accepts uploads up to
+# 1 GiB, and sets the X-Forwarded-* headers. The API publishes no port any more; it trusts forwarded headers only from the
+# edge network, whose subnet is fixed for that. Set PRISMRAG_PUBLIC_URL to https://<domain> and
+# PRISMRAG_ALLOW_PLAIN_HTTP to false.
+services:
+  proxy:
+    image: ${CADDY_IMAGE:-caddy:2.11-alpine}
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      PRISMRAG_DOMAIN: ${PRISMRAG_DOMAIN:-localhost}
+      PRISMRAG_TLS: ${PRISMRAG_TLS:-internal}
+    ports:
+      - '${PRISMRAG_HTTPS_PORT:-443}:443'
+      - '${PRISMRAG_PROXY_HTTP_PORT:-80}:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:2019/config/']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    networks: [edge]
+
+  api:
+    ports: !reset []
+    environment:
+      PrismRag__ForwardedHeaders__KnownNetworks__0: ${PRISMRAG_EDGE_SUBNET:-172.31.250.0/24}
+    networks: [backend, sandbox, edge]
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${PRISMRAG_EDGE_SUBNET:-172.31.250.0/24}

@@ -1,0 +1,107 @@
+{
+  "slug": "reflection-loop",
+  "locale": "en",
+  "title": "Reflection loop",
+  "description": "Drafts an answer, critiques it and improves it a few times before answering.",
+  "category": "writing",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "Ask me anything; I will think it over before I answer."
+        }
+      },
+      {
+        "id": "refine",
+        "type": "loop",
+        "name": "Refine",
+        "config": {
+          "maxCount": 3,
+          "variables": [
+            {
+              "name": "draft",
+              "type": "string",
+              "value": ""
+            }
+          ],
+          "until": {
+            "kind": "condition",
+            "left": "{{critique.content}}",
+            "operator": "contains",
+            "right": "GOOD"
+          }
+        },
+        "body": {
+          "nodes": [
+            {
+              "id": "improve",
+              "type": "agent",
+              "name": "Improve",
+              "config": {
+                "systemPrompt": "You improve an answer to a question. With no draft yet, you write the first one.",
+                "userPrompt": "Question: {{sys.query}}\nDraft: {{loop.draft}}"
+              }
+            },
+            {
+              "id": "keep",
+              "type": "variable-assigner",
+              "name": "Keep the draft",
+              "config": {
+                "assignments": [
+                  {
+                    "variable": "loop.draft",
+                    "operation": "set",
+                    "value": "{{improve.content}}"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "critique",
+              "type": "agent",
+              "name": "Critique",
+              "config": {
+                "systemPrompt": "You review an answer. Reply GOOD when it is complete and correct; otherwise say what to improve.",
+                "userPrompt": "Question: {{sys.query}}\nAnswer: {{improve.content}}"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "improve",
+              "to": "keep"
+            },
+            {
+              "from": "keep",
+              "to": "critique"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Reply",
+        "config": {
+          "text": "{{refine.draft}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "refine"
+      },
+      {
+        "from": "refine",
+        "to": "reply"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The blob store on Amazon S3 or any S3-compatible server (plugin storage.s3): streamed multipart upload from a
+    reused buffer, ranged reads, server-side copy and pre-signed read URLs.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.Storage.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

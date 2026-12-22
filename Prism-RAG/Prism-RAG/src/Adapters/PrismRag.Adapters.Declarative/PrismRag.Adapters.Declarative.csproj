@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The declarative-workflow adapter (plugin adapters.declarative, ADR-010, WP-10.6): converts between a canvas and the
+    Agent Framework's declarative workflow format, for interoperability; the canvas stays the storage format. Stable
+    packages only, so the hosts compile it in (build/Plugins.props); it maps its routes only once it is enabled.
+  -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="PrismRag.Adapters.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.Workflows.Declarative" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
+  </ItemGroup>
+
+</Project>

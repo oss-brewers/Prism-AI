@@ -1,0 +1,7 @@
+{
+  "name": "cjk",
+  "corpus": "../../fixtures/corpus-cjk",
+  "k": 5,
+  "language": "zh",
+  "search": "postgres"
+}

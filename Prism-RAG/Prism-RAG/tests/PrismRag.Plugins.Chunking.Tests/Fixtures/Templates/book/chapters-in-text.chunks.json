@@ -1,0 +1,18 @@
+[
+  {
+    "id": "qspdpwvsanq6p3mufszqw6nw7f",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Chapter 1 Arrival\nThe train arrived late in the evening.\nNobody was waiting on the platform.\nChapter 2 Departure\nShe left the town a week later.\nChapter 3 Return\nYears passed before she came back.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Chapter 1 Arrival"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 66,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

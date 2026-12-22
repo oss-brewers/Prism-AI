@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The security suites (design document 07, section 3.2): the authorization matrix generated from the routes of the
+    API host and the role matrix, and the isolation suite. The host runs as in production, on a test server, with the
+    in-memory plugin and PostgreSQL in a container.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory>Security</DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <!-- The protocol adapters (WP-10.6), loaded as a deployment loads them, so that the suites cover their routes. -->
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj" />
+    <ProjectReference Include="../../src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj" />
+  </ItemGroup>
+
+</Project>

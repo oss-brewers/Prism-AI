@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The provider of any endpoint that speaks the OpenAI API (plugin models.openai-compatible, WP-2.5): a base URL, an
+    optional key, and settings for what the endpoint does differently.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
+  </ItemGroup>
+
+</Project>

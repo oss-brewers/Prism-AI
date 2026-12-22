@@ -1,0 +1,151 @@
+# Runs on every push to master and on every pull request: the same ./build.ps1 ci-pr that developers run
+# locally. The targets live in Prism-RAG/build/targets; this file only prepares the machine and publishes
+# the results.
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  ci-pr:
+    name: ci-pr
+    runs-on: ubuntu-latest
+    # ci-pr took close to 55 minutes by WP-4.7, and the cache is saved after it; by WP-6.7 the unit and component tiers
+    # alone took 55 minutes on the runner, and the run reached the old limit of 90 in the conformance tier. By WP-6.13 the
+    # run reached the next limit, of 180, in the security tier, every tier before it green; a hosted job may take 360.
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          # Changed-line coverage compares with an earlier commit, so the history is needed.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/checkout-prism-workflow
+
+      # The runner's disk holds toolchains the pipeline never uses; ci-pr's builds, images and test databases filled it
+      # on 2026-12-01 ("No space left on device").
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia*             /opt/hostedtoolcache/Python /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/Java_*             /usr/lib/jvm /usr/share/miniconda /usr/local/share/chromium /opt/microsoft/msedge /opt/az /usr/share/az_* || true
+          docker system prune --all --force || true
+          df -h
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          # The exact SDK the lock files were written with. A different patch changes the version of the
+          # trimming analyzers that the SDK adds, and a locked restore would then fail.
+          dotnet-version: '10.0.400'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: Prism-RAG/.nvmrc
+          cache: npm
+          cache-dependency-path: Prism-RAG/package-lock.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # The layout model pack and the fonts of the page set (WP-5.2, WP-5.3): the layout parser's conformance tests make
+      # their PDFs from the fonts, and the analyser's tests run on the pack. Both are checked against their checksums.
+      - name: Cache the layout assets
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/Prism-RAG/.layout
+          key: layout-${{ hashFiles('Prism-RAG/src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/packs/*.json', 'Prism-RAG/tests/fixtures/PrismRag.Fixtures.LayoutGolden/fonts.json') }}
+
+      - name: Layout assets
+        run: ./build.ps1 layout-assets
+
+      # The disk is reported every two minutes while ci-pr runs, so that the log shows what fills it.
+      - name: ci-pr
+        shell: bash
+        run: |
+          ( while sleep 120; do echo "::group::disk $(date -u +%H:%M)"; df -h / | tail -1; sudo du -xsh "$GITHUB_WORKSPACE"/Prism-RAG/artifacts "$GITHUB_WORKSPACE"/Prism-RAG/src "$GITHUB_WORKSPACE"/Prism-RAG/tests "$GITHUB_WORKSPACE"/.nuget /tmp /var/lib/docker 2>/dev/null; echo "::endgroup::"; done ) &
+          pwsh -NoProfile -File ./build.ps1 ci-pr -Configuration Release
+        env:
+          # The commit to measure changed-line coverage against: the base of a pull request, or the commit
+          # that master pointed to before this push.
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Four test projects at a time. All at once, some 120 test hosts on the runner's four cores, the test platform's
+          # TRX reporter timed out at the hosts' start (exit 134) and whole projects went unrun (2026-12-13).
+          PRISMRAG_TEST_MODULES: '4'
+
+      # Where the disk went, when the run fails: the runner has run out of space twice (2026-12-01).
+      - name: Disk usage
+        if: failure()
+        shell: bash
+        working-directory: .
+        run: |
+          df -h
+          sudo du -xsh "$GITHUB_WORKSPACE"/Prism-RAG/* "$GITHUB_WORKSPACE"/.nuget /tmp /var/lib/docker 2>/dev/null | sort -h | tail -25 || true
+          docker system df || true
+          sudo dmesg --ctime | grep -iE 'out of memory|oom-kill|killed process' || echo 'no process ended for want of memory'
+
+      # The coverage reports that hold the migrator, when the run fails (D-R1-64): on this runner the migrator's integration
+      # tests pass but their coverage did not reach the merged report (2026-12-13). The reports are too large to keep them all.
+      - name: Keep the migrator's coverage reports
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p artifacts/coverage-migrator
+          grep -l --include='*.cobertura.xml' -r 'name="PrismRag.Migrator"' artifacts/test | grep -v '/In/' | while read -r report; do
+            cp "$report" "artifacts/coverage-migrator/$(basename "$(dirname "$report")")-$(basename "$report")"
+          done
+          ls -la artifacts/coverage-migrator
+
+      - name: Upload the migrator's coverage reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-migrator
+          path: Prism-RAG/artifacts/coverage-migrator/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Comment the coverage table on the pull request
+        if: always() && github.event_name == 'pull_request' && hashFiles('Prism-RAG/artifacts/coverage/gate.md') != ''
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file artifacts/coverage/gate.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            Prism-RAG/artifacts/test/**/*.trx
+            Prism-RAG/artifacts/test/build/results.xml
+            Prism-RAG/artifacts/coverage/
+          if-no-files-found: ignore
+          retention-days: 14

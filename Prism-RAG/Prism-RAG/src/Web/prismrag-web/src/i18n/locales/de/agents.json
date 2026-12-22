@@ -1,0 +1,402 @@
+{
+  "editor": {
+    "runs": "Ausführungen",
+    "triggers": "Trigger",
+    "embed": "Einbetten",
+    "loading": "Agent wird geladen",
+    "notFound": "Diesen Agenten gibt es nicht, oder Sie können ihn nicht sehen."
+  },
+  "list": {
+    "title": "Agenten",
+    "name": "Name eines neuen Agenten",
+    "create": "Agent erstellen",
+    "fromTemplate": "Mit einer Vorlage beginnen",
+    "search": "Agenten durchsuchen",
+    "loading": "Agenten werden geladen",
+    "none": "Es gibt noch keine Agenten.",
+    "agents": "Agenten",
+    "draft": "Entwurf",
+    "published": "Version {{version}} veröffentlicht",
+    "runs": "Ausführungen",
+    "triggers": "Trigger"
+  },
+  "templates": {
+    "title": "Agentenvorlagen",
+    "loading": "Vorlagen werden geladen",
+    "list": "Vorlagen",
+    "name": "Name des Agenten",
+    "use": "Diese Vorlage verwenden"
+  },
+  "run": {
+    "tab": "Ausführen",
+    "title": "Testausführung",
+    "message": "Nachricht",
+    "start": "Ausführen",
+    "stop": "Stoppen",
+    "input": "Die Ausführung fragt",
+    "inputAsked": "Die Ausführung wartet auf Ihre Antwort.",
+    "answer": "Ihre Antwort",
+    "reply": "Antworten",
+    "approval": "Genehmigung",
+    "approvalAsked": "Die Ausführung wartet auf die Genehmigung, diese Tools aufzurufen.",
+    "reason": "Begründung (optional)",
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
+    "status": {
+      "idle": "Nicht ausgeführt",
+      "running": "Läuft",
+      "waiting": "Wartet",
+      "succeeded": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Gestoppt",
+      "expired": "Abgelaufen"
+    }
+  },
+  "trace": {
+    "tab": "Trace",
+    "title": "Trace",
+    "empty": "Führen Sie den Agenten aus, um seinen Trace zu sehen.",
+    "node": "{{node}}, {{status}}",
+    "duration": "{{ms}} ms",
+    "tokens_one": "{{count}} Token",
+    "tokens_other": "{{count}} Tokens",
+    "port": "Weiter über {{port}}",
+    "inputs": "Eingaben: {{value}}",
+    "outputs": "Ausgaben: {{value}}",
+    "tools": "Tool-Aufrufe",
+    "call": "{{name}}({{arguments}})",
+    "status": {
+      "running": "Läuft",
+      "completed": "Fertig",
+      "failed": "Fehlgeschlagen",
+      "waiting": "Wartet"
+    }
+  },
+  "debug": {
+    "title": "{{node}} einzeln ausführen",
+    "nodes": "Ausgaben der Knoten, die er liest",
+    "nodesHint": "JSON nach Knoten-ID, etwa {\"retrieval\": {\"formalized_content\": \"…\"}}",
+    "invalid": "Dies ist kein gültiges JSON.",
+    "query": "Die Nachricht des Benutzers (sys.query)",
+    "result": "Ergebnis",
+    "status": "Die Ausführung endete: {{status}}",
+    "run": "Knoten ausführen",
+    "close": "Schließen",
+    "chooseNode": "Wählen Sie einen Knoten aus, um ihn zu debuggen",
+    "open": "{{node}} einzeln debuggen"
+  },
+  "history": {
+    "title": "Ausführungen von {{name}}",
+    "status": "Zustand",
+    "loading": "Ausführungen werden geladen",
+    "none": "Es gibt keine Ausführungen.",
+    "runs": "Ausführungen",
+    "choose": "Wählen Sie eine Ausführung, um ihren Trace zu sehen.",
+    "loadingTrace": "Trace wird geladen",
+    "statuses": {
+      "all": "Alle",
+      "queued": "In der Warteschlange",
+      "running": "Läuft",
+      "suspended": "Wartet",
+      "succeeded": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen",
+      "expired": "Abgelaufen"
+    }
+  },
+  "triggers": {
+    "title": "Trigger von {{name}}",
+    "new": "Neuer Webhook",
+    "methods": "Methoden",
+    "security": "Sicherheit",
+    "header": "Header",
+    "username": "Benutzername",
+    "responseMode": "Antwort",
+    "create": "Webhook erstellen",
+    "schemes": {
+      "none": "Keine",
+      "token": "Token in einem Header",
+      "basic": "Basic",
+      "hmac": "HMAC-Signatur",
+      "jwt": "JWT"
+    },
+    "modes": {
+      "accepted": "Sofort, mit der ID der Ausführung",
+      "final": "Mit der endgültigen Antwort der Ausführung"
+    },
+    "secretOnce": "Kopieren Sie die Adresse und das Geheimnis jetzt: Das Geheimnis wird nicht noch einmal angezeigt.",
+    "secret": "Geheimnis",
+    "secretSaved": "Ich habe es gespeichert",
+    "none": "Der Agent hat keine Webhooks.",
+    "list": "Webhooks",
+    "summary": "{{methods}} · {{security}}",
+    "rotate": "Geheimnis rotieren",
+    "revoke": "Widerrufen",
+    "showCalls": "Aufrufe anzeigen",
+    "hideCalls": "Aufrufe ausblenden",
+    "calls": "Aufrufe",
+    "loadingCalls": "Aufrufe werden geladen",
+    "noCalls": "Noch keine Aufrufe.",
+    "callAt": "Zeitpunkt",
+    "callMethod": "Methode",
+    "callStatus": "Status",
+    "callOutcome": "Ergebnis",
+    "rotateTitle": "Geheimnis rotieren?",
+    "rotateText": "Aufrufer, die das alte Geheimnis verwenden, werden nach der Rotation abgewiesen.",
+    "revokeTitle": "Webhook widerrufen?",
+    "revokeText": "Seine Adresse funktioniert sofort nicht mehr.",
+    "cancel": "Abbrechen"
+  },
+  "embed": {
+    "title": "Agent einbetten",
+    "public": "Öffentlich zugänglich",
+    "origins": "Seiten, die ihn einbetten",
+    "originsHint": "Ein Origin pro Zeile, etwa https://help.example.com",
+    "days": "Gültig für (Tage)",
+    "widgetTitle": "Titel",
+    "width": "Breite",
+    "height": "Höhe",
+    "notPublic": "Machen Sie den Agenten öffentlich zugänglich, um Einbettungs-Tokens auszustellen.",
+    "snippet": "Snippet",
+    "once": "Kopieren Sie das Snippet jetzt: Das darin enthaltene Token wird nicht noch einmal angezeigt.",
+    "revoke": "Dieses Token widerrufen",
+    "issue": "Token ausstellen",
+    "close": "Schließen"
+  },
+  "mcp": {
+    "title": "MCP-Server",
+    "new": "Server registrieren",
+    "name": "Name",
+    "transport": "Transport",
+    "url": "Adresse",
+    "command": "Befehl und Argumente",
+    "authorization": "Authorization-Header",
+    "register": "Registrieren",
+    "none": "Im Arbeitsbereich ist kein MCP-Server registriert.",
+    "list": "Server",
+    "test": "Testen",
+    "remove": "Entfernen",
+    "failed": "Der Server hat nicht geantwortet: {{error}}",
+    "tools": "Tools von {{name}}"
+  },
+  "credentials": {
+    "title": "Tool-Zugangsdaten",
+    "new": "Neue Zugangsdaten",
+    "name": "Name",
+    "kind": "Art",
+    "value": "Wert",
+    "create": "Erstellen",
+    "none": "Der Arbeitsbereich hat keine Tool-Zugangsdaten.",
+    "list": "Zugangsdaten",
+    "newValue": "Neuer Wert",
+    "replace": "Wert ersetzen",
+    "remove": "Entfernen"
+  },
+  "public": {
+    "unavailable": "Dieser Agent ist nicht verfügbar.",
+    "loading": "Wird geladen",
+    "message": "Ihre Nachricht",
+    "send": "Senden",
+    "thinking": "Wird bearbeitet…",
+    "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "waiting": "Der Agent wartet auf die Genehmigung seines Eigentümers."
+  },
+  "pipelineTest": {
+    "tab": "Test",
+    "title": "Testausführung",
+    "sample": "Beispieldatei",
+    "run": "Test ausführen",
+    "stages": "Stufen",
+    "stage": "{{node}} ({{stage}})",
+    "failed": "Die Testausführung ist fehlgeschlagen.",
+    "succeeded": "Die Testausführung war erfolgreich; nichts wurde in einen Datensatz geschrieben.",
+    "status": {
+      "running": "Läuft",
+      "completed": "Fertig",
+      "failed": "Fehlgeschlagen"
+    }
+  },
+  "memory": {
+    "title": "Gedächtnisse",
+    "loading": "Gedächtnisse werden geladen",
+    "failed": "Die Gedächtnisse konnten nicht geladen werden.",
+    "none": "Es gibt noch keine Gedächtnisse.",
+    "noneNext": "Erstellen Sie ein Gedächtnis, damit sich Agenten über Gespräche hinweg erinnern.",
+    "new": "Neues Gedächtnis",
+    "delete": "Löschen",
+    "deleteMemory": "{{name}} löschen",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteMessage": "Seine Nachrichten und Einträge werden mit ihm gelöscht, und Agenten, die es nutzen, erinnern sich an nichts mehr.",
+    "name": "Name",
+    "description": "Beschreibung",
+    "types": "Typen",
+    "size": "Größe",
+    "sizeOf": "{{used}} von {{limit}}",
+    "messages": "Nachrichten",
+    "items": "Einträge",
+    "sharing": "Freigabe",
+    "actions": "Aktionen",
+    "configuration": "Konfiguration",
+    "notFound": "Dieses Gedächtnis gibt es nicht, oder Sie können es nicht sehen.",
+    "typeNames": {
+      "raw": "Roh",
+      "semantic": "Semantisch",
+      "episodic": "Episodisch",
+      "procedural": "Prozedural"
+    },
+    "typeHints": {
+      "raw": "Die Nachrichten im Wortlaut; werden immer aufbewahrt.",
+      "semantic": "Dauerhafte Fakten und Vorlieben.",
+      "episodic": "Ereignisse, mit Zeitpunkt und Kontext.",
+      "procedural": "Wie Dinge erledigt werden: Schritte und Regeln."
+    },
+    "scopes": {
+      "private": "Privat",
+      "workspace": "Arbeitsbereich"
+    },
+    "isolations": {
+      "shared": "Von allen Endbenutzern geteilt",
+      "per_user": "Pro Endbenutzer getrennt"
+    },
+    "embeddingModel": "Embedding-Modell",
+    "embeddingHint": "Als model@instance@provider angeben; leer lassen für den Standard des Arbeitsbereichs.",
+    "chatModel": "Chatmodell der Extraktion",
+    "chatHint": "Kann jederzeit geändert werden; leer lassen für den Standard des Arbeitsbereichs.",
+    "sizeLimit": "Größenlimit (MiB)",
+    "sizeHint": "Ist das Gedächtnis voll, werden die ältesten Nachrichten und Einträge zuerst vergessen.",
+    "isolation": "Endbenutzer",
+    "temperature": "Temperatur der Extraktion",
+    "temperatureHint": "Von 0 bis 1.",
+    "prompts": "Extraktions-Prompts des Typs {{type}}",
+    "systemPrompt": "System-Prompt",
+    "userPrompt": "Benutzer-Prompt",
+    "promptHint": "Leer lassen für den Standard-Prompt. Die Nachrichten werden bei {messages} eingesetzt.",
+    "locked": "Das Gedächtnis enthält Nachrichten, daher sind sein Embedding-Modell und seine Typen festgelegt.",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "saveFailed": "Das Gedächtnis konnte nicht gespeichert werden.",
+    "role": "Rolle",
+    "content": "Inhalt",
+    "endUser": "Endbenutzer",
+    "session": "Sitzung",
+    "at": "Zeitpunkt",
+    "extracted": "Extrahiert",
+    "waiting": "Wartet",
+    "noMessages": "Das Gedächtnis enthält noch keine Nachrichten.",
+    "noItems": "Keine Einträge.",
+    "type": "Typ",
+    "allTypes": "Alle Typen",
+    "showForgotten": "Vergessene Einträge anzeigen",
+    "forgotten": "Vergessen",
+    "search": "Gedächtnis durchsuchen",
+    "searchAction": "Suchen",
+    "results": "Ergebnisse",
+    "noResults": "Nichts passt.",
+    "score": "Score {{score}}",
+    "editItem": "Bearbeiten",
+    "forget": "Vergessen",
+    "recall": "Wiederherstellen",
+    "source": "Quelle",
+    "deleteItem": "Eintrag löschen",
+    "itemFailed": "Der Eintrag konnte nicht geändert werden.",
+    "sourceTitle": "Woher der Eintrag stammt",
+    "sourceMissing": "{{count}} seiner Nachrichten wurden seitdem vergessen.",
+    "close": "Schließen"
+  },
+  "templateCatalogue": {
+    "customer-support": {
+      "title": "Kundensupport mit Weiterleitung",
+      "description": "Leitet jede Frage an die Produkthilfe aus Ihren Datensätzen, an eine Bestellabfrage oder an eine höfliche Antwort für alles andere weiter."
+    },
+    "document-summariser": {
+      "title": "Dokumentzusammenfassung",
+      "description": "Fasst den Text, den Sie angeben, in der von Ihnen gewählten Länge zusammen."
+    },
+    "file-iteration": {
+      "title": "Iteration über Dateien",
+      "description": "Liest jede angehängte Datei, fasst sie zusammen und fasst dann alle zusammen."
+    },
+    "form-filling": {
+      "title": "Formular ausfüllen",
+      "description": "Fragt den Benutzer nach den Angaben, die eine Anfrage braucht, und entwirft daraus die Anfrage."
+    },
+    "knowledge-qa": {
+      "title": "Wissens-Q&A",
+      "description": "Beantwortet Fragen aus den von Ihnen gewählten Datensätzen, mit Quellenangaben."
+    },
+    "multi-agent-supervisor": {
+      "title": "Multi-Agent-Supervisor",
+      "description": "Ein Supervisor schickt jede Anfrage an einen Rechercheur oder einen Autor und prüft das Ergebnis."
+    },
+    "reflection-loop": {
+      "title": "Reflexionsschleife",
+      "description": "Entwirft eine Antwort, kritisiert und verbessert sie einige Male, bevor sie antwortet."
+    },
+    "report-generator": {
+      "title": "Berichtsgenerator",
+      "description": "Sammelt, was Ihre Datensätze zu einem Thema sagen, und schreibt einen gegliederten Bericht."
+    },
+    "research-web": {
+      "title": "Recherche mit Websuche",
+      "description": "Durchsucht das Web, liest die gefundenen Seiten und schreibt einen kurzen Bericht mit Quellen."
+    },
+    "sql-assistant": {
+      "title": "SQL-Assistent",
+      "description": "Macht aus einer Frage eine SQL-Abfrage zur Prüfung. Er schreibt die Abfrage; die Ausführung kommt mit dem Datenbankknoten."
+    },
+    "translator": {
+      "title": "Übersetzung",
+      "description": "Übersetzt einen Text in die gewählte Sprache und behält Ton und Formatierung bei."
+    },
+    "webhook-classifier": {
+      "title": "Webhook-gesteuerter Klassifikator",
+      "description": "Klassifiziert, was ein Webhook sendet, etwa ein Support-Ticket, und antwortet mit dessen Kategorie."
+    }
+  },
+  "templateCategories": {
+    "support": "Support",
+    "writing": "Schreiben",
+    "automation": "Automatisierung",
+    "qa": "Fragen und Antworten",
+    "research": "Recherche",
+    "data": "Daten"
+  },
+  "skills": {
+    "title": "Skills",
+    "intro": "Ein Skill-Bereich ist ein Ordner der Dateiverwaltung; jeder Ordner darin mit einer SKILL.md ist ein Skill, den ein Agent lädt, wenn seine Aufgabe ihn braucht.",
+    "loading": "Skill-Bereiche werden geladen …",
+    "failed": "Die Skill-Bereiche konnten nicht geladen werden.",
+    "none": "Es gibt noch keinen Skill-Bereich.",
+    "noneNext": "Laden Sie einen Ordner mit Skills in die Dateiverwaltung hoch und legen Sie dann einen Bereich darüber an.",
+    "name": "Name",
+    "count": "Skills",
+    "issues": "Nicht übernommene Dateien",
+    "actions": "Aktionen",
+    "reindex": "Neu indizieren",
+    "reindexSpace": "{{name}} neu indizieren",
+    "delete": "Löschen",
+    "deleteSpace": "{{name}} löschen",
+    "deleteTitle": "Skill-Bereich {{name}} löschen?",
+    "deleteMessage": "Agenten, die ihn nutzen, verlieren seine Skills. Sein Ordner bleibt in der Dateiverwaltung.",
+    "create": "Neuer Skill-Bereich",
+    "folder": "Ordner",
+    "folderHint": "Ein Ordner der obersten Ebene der Dateiverwaltung.",
+    "make": "Bereich anlegen",
+    "createFailed": "Der Skill-Bereich konnte nicht angelegt werden.",
+    "of": "Skills von {{name}}",
+    "noSkills": "Der Bereich enthält keinen Skill.",
+    "noSkillsNext": "Legen Sie einen Ordner mit einer SKILL.md im Ordner des Bereichs an und indizieren Sie ihn neu.",
+    "skill": "Skill",
+    "description": "Beschreibung",
+    "resources": "Ressourcen",
+    "scripts": "Skripte",
+    "issuesTitle": "Die letzte Indizierung konnte diese Dateien nicht übernehmen:",
+    "issue": "{{path}}: {{message}}",
+    "search": "Skills durchsuchen",
+    "find": "Suchen",
+    "searchFailed": "Die Suche ist fehlgeschlagen.",
+    "noHits": "Kein Skill passt.",
+    "hits": "Gefundene Skills",
+    "hit": "{{name}} ({{space}}): {{description}}"
+  }
+}

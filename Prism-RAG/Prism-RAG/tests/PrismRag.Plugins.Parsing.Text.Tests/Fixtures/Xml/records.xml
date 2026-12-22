@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<people>
+  <person id="1"><name>Ada</name><field>Mathematics</field></person>
+  <person id="2"><name>Grace</name><field>Computing</field></person>
+</people>

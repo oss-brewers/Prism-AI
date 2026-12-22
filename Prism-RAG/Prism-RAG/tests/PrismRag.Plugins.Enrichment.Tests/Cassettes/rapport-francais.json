@@ -1,0 +1,27 @@
+{
+  "settings": {
+    "keywords": { "count": 2 },
+    "questions": { "count": 1 }
+  },
+  "chunks": [
+    {
+      "text": "Le bureau ouvre à huit heures et ferme à dix-huit heures, du lundi au vendredi.",
+      "headingPath": ["Horaires"]
+    },
+    { "text": "Le parking se trouve derrière le bâtiment principal.", "headingPath": ["Accès"] }
+  ],
+  "answers": [
+    {
+      "match": ["Extract up to 2 keywords", "in the language of the passage", "[1]\nLe bureau ouvre"],
+      "answer": "Voici :\n{\"1\": [\"horaires d'ouverture\", \"bureau\"], \"2\": [\"parking\", \"bâtiment principal\"]}"
+    },
+    {
+      "match": ["Write up to 1 questions", "[2]\nLe parking"],
+      "answer": "{\"1\": [\"À quelle heure ouvre le bureau ?\"], \"2\": [\"Où se trouve le parking ?\"]}"
+    }
+  ],
+  "expected": [
+    { "keywords": ["horaires d'ouverture", "bureau"], "questions": ["À quelle heure ouvre le bureau ?"] },
+    { "keywords": ["parking", "bâtiment principal"], "questions": ["Où se trouve le parking ?"] }
+  ]
+}

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The PDF parsers (plugin parsing.pdf, design document 05, sections 6.1 and 6.2): the plain-text mode, the embedded
+    text through PdfPig in process and without native code; and the layout-aware mode (WP-5.3), which renders pages with
+    PDFium and asks the layout analyser of the deployment for their regions, and runs in the parser host. They build on
+    the text parsers' document builder.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="SkiaSharp" />
+    <!-- PDFtoImage brings an older native SkiaSharp, which SkiaSharp refuses to load on Linux (finding 1 of WP-0.9). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

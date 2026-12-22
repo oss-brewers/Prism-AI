@@ -1,0 +1,426 @@
+#nullable enable
+PrismRag.Abstractions.Agents.ContextProviderActivationContext
+PrismRag.Abstractions.Agents.ContextProviderActivationContext.ContextProviderActivationContext() -> void
+PrismRag.Abstractions.Agents.GraphEdge
+PrismRag.Abstractions.Agents.GraphEdge.<Clone>$() -> PrismRag.Abstractions.Agents.GraphEdge!
+PrismRag.Abstractions.Agents.GraphEdge.Deconstruct(out string! SourceNodeId, out string! SourcePort, out string! TargetNodeId, out string! TargetPort) -> void
+PrismRag.Abstractions.Agents.GraphEdge.Equals(PrismRag.Abstractions.Agents.GraphEdge? other) -> bool
+PrismRag.Abstractions.Agents.GraphEdge.GraphEdge(string! SourceNodeId, string! SourcePort, string! TargetNodeId, string! TargetPort) -> void
+PrismRag.Abstractions.Agents.GraphEdge.SourceNodeId.get -> string!
+PrismRag.Abstractions.Agents.GraphEdge.SourceNodeId.init -> void
+PrismRag.Abstractions.Agents.GraphEdge.SourcePort.get -> string!
+PrismRag.Abstractions.Agents.GraphEdge.SourcePort.init -> void
+PrismRag.Abstractions.Agents.GraphEdge.TargetNodeId.get -> string!
+PrismRag.Abstractions.Agents.GraphEdge.TargetNodeId.init -> void
+PrismRag.Abstractions.Agents.GraphEdge.TargetPort.get -> string!
+PrismRag.Abstractions.Agents.GraphEdge.TargetPort.init -> void
+PrismRag.Abstractions.Agents.GraphValidationContext
+PrismRag.Abstractions.Agents.GraphValidationContext.Edges.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.GraphEdge!>!
+PrismRag.Abstractions.Agents.GraphValidationContext.FindNode(string! nodeId) -> PrismRag.Abstractions.Agents.NodeDefinition?
+PrismRag.Abstractions.Agents.GraphValidationContext.GraphKind.get -> PrismRag.Abstractions.Agents.NodeCategory
+PrismRag.Abstractions.Agents.GraphValidationContext.GraphValidationContext(PrismRag.Abstractions.Agents.NodeCategory graphKind, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodeDefinition!>! nodes, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.GraphEdge!>! edges) -> void
+PrismRag.Abstractions.Agents.GraphValidationContext.IncomingEdges(string! nodeId, string? port = null) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.GraphEdge!>!
+PrismRag.Abstractions.Agents.GraphValidationContext.Nodes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodeDefinition!>!
+PrismRag.Abstractions.Agents.GraphValidationContext.OutgoingEdges(string! nodeId, string? port = null) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.GraphEdge!>!
+PrismRag.Abstractions.Agents.HostEvent
+PrismRag.Abstractions.Agents.HostEvent.<Clone>$() -> PrismRag.Abstractions.Agents.HostEvent!
+PrismRag.Abstractions.Agents.HostEvent.At.get -> System.DateTimeOffset
+PrismRag.Abstractions.Agents.HostEvent.At.init -> void
+PrismRag.Abstractions.Agents.HostEvent.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out long Sequence, out System.DateTimeOffset At, out string! Kind, out string? ExecutorId, out System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostEvent.Equals(PrismRag.Abstractions.Agents.HostEvent? other) -> bool
+PrismRag.Abstractions.Agents.HostEvent.ExecutorId.get -> string?
+PrismRag.Abstractions.Agents.HostEvent.ExecutorId.init -> void
+PrismRag.Abstractions.Agents.HostEvent.HostEvent(PrismRag.SharedKernel.Ids.RunId Run, long Sequence, System.DateTimeOffset At, string! Kind, string? ExecutorId, System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostEvent.Kind.get -> string!
+PrismRag.Abstractions.Agents.HostEvent.Kind.init -> void
+PrismRag.Abstractions.Agents.HostEvent.Payload.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.HostEvent.Payload.init -> void
+PrismRag.Abstractions.Agents.HostEvent.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Abstractions.Agents.HostEvent.Run.init -> void
+PrismRag.Abstractions.Agents.HostEvent.Sequence.get -> long
+PrismRag.Abstractions.Agents.HostEvent.Sequence.init -> void
+PrismRag.Abstractions.Agents.HostEventData
+PrismRag.Abstractions.Agents.HostEventData.<Clone>$() -> PrismRag.Abstractions.Agents.HostEventData!
+PrismRag.Abstractions.Agents.HostEventData.Deconstruct(out string! Kind, out string? ExecutorId, out System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostEventData.Equals(PrismRag.Abstractions.Agents.HostEventData? other) -> bool
+PrismRag.Abstractions.Agents.HostEventData.ExecutorId.get -> string?
+PrismRag.Abstractions.Agents.HostEventData.ExecutorId.init -> void
+PrismRag.Abstractions.Agents.HostEventData.HostEventData(string! Kind, string? ExecutorId, System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostEventData.Kind.get -> string!
+PrismRag.Abstractions.Agents.HostEventData.Kind.init -> void
+PrismRag.Abstractions.Agents.HostEventData.Payload.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.HostEventData.Payload.init -> void
+PrismRag.Abstractions.Agents.HostEventKinds
+PrismRag.Abstractions.Agents.HostEventMapping
+PrismRag.Abstractions.Agents.HostEventSerializer
+PrismRag.Abstractions.Agents.HostPendingRequest
+PrismRag.Abstractions.Agents.HostPendingRequest.<Clone>$() -> PrismRag.Abstractions.Agents.HostPendingRequest!
+PrismRag.Abstractions.Agents.HostPendingRequest.Deconstruct(out string! RequestId, out string! PortId, out System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostPendingRequest.Equals(PrismRag.Abstractions.Agents.HostPendingRequest? other) -> bool
+PrismRag.Abstractions.Agents.HostPendingRequest.HostPendingRequest(string! RequestId, string! PortId, System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostPendingRequest.Payload.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.HostPendingRequest.Payload.init -> void
+PrismRag.Abstractions.Agents.HostPendingRequest.PortId.get -> string!
+PrismRag.Abstractions.Agents.HostPendingRequest.PortId.init -> void
+PrismRag.Abstractions.Agents.HostPendingRequest.RequestId.get -> string!
+PrismRag.Abstractions.Agents.HostPendingRequest.RequestId.init -> void
+PrismRag.Abstractions.Agents.HostReply
+PrismRag.Abstractions.Agents.HostReply.<Clone>$() -> PrismRag.Abstractions.Agents.HostReply!
+PrismRag.Abstractions.Agents.HostReply.Deconstruct(out string! RequestId, out System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostReply.Equals(PrismRag.Abstractions.Agents.HostReply? other) -> bool
+PrismRag.Abstractions.Agents.HostReply.HostReply(string! RequestId, System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostReply.Payload.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.HostReply.Payload.init -> void
+PrismRag.Abstractions.Agents.HostReply.RequestId.get -> string!
+PrismRag.Abstractions.Agents.HostReply.RequestId.init -> void
+PrismRag.Abstractions.Agents.HostRunState
+PrismRag.Abstractions.Agents.HostRunState.<Clone>$() -> PrismRag.Abstractions.Agents.HostRunState!
+PrismRag.Abstractions.Agents.HostRunState.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out PrismRag.Abstractions.Agents.HostRunStatus Status, out long LastSequence, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.HostPendingRequest!>! Pending) -> void
+PrismRag.Abstractions.Agents.HostRunState.Equals(PrismRag.Abstractions.Agents.HostRunState? other) -> bool
+PrismRag.Abstractions.Agents.HostRunState.HostRunState(PrismRag.SharedKernel.Ids.RunId Run, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, PrismRag.Abstractions.Agents.HostRunStatus Status, long LastSequence, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.HostPendingRequest!>! Pending) -> void
+PrismRag.Abstractions.Agents.HostRunState.IsResting.get -> bool
+PrismRag.Abstractions.Agents.HostRunState.LastSequence.get -> long
+PrismRag.Abstractions.Agents.HostRunState.LastSequence.init -> void
+PrismRag.Abstractions.Agents.HostRunState.Pending.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.HostPendingRequest!>!
+PrismRag.Abstractions.Agents.HostRunState.Pending.init -> void
+PrismRag.Abstractions.Agents.HostRunState.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Abstractions.Agents.HostRunState.Run.init -> void
+PrismRag.Abstractions.Agents.HostRunState.Status.get -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunState.Status.init -> void
+PrismRag.Abstractions.Agents.HostRunState.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Agents.HostRunState.Workspace.init -> void
+PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunStatus.Cancelled = 5 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunStatus.Completed = 3 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunStatus.Failed = 4 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunStatus.Pending = 0 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunStatus.Running = 1 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostRunStatus.Suspended = 2 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.HostStartMode
+PrismRag.Abstractions.Agents.HostStartMode.Detached = 1 -> PrismRag.Abstractions.Agents.HostStartMode
+PrismRag.Abstractions.Agents.HostStartMode.Interactive = 0 -> PrismRag.Abstractions.Agents.HostStartMode
+PrismRag.Abstractions.Agents.HostStartRequest
+PrismRag.Abstractions.Agents.HostStartRequest.<Clone>$() -> PrismRag.Abstractions.Agents.HostStartRequest!
+PrismRag.Abstractions.Agents.HostStartRequest.Equals(PrismRag.Abstractions.Agents.HostStartRequest? other) -> bool
+PrismRag.Abstractions.Agents.HostStartRequest.HostStartRequest(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Agents.WorkflowRef! workflow, System.Text.Json.JsonElement input, PrismRag.Abstractions.Agents.HostStartMode mode) -> void
+PrismRag.Abstractions.Agents.HostStartRequest.Input.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.HostStartRequest.Mode.get -> PrismRag.Abstractions.Agents.HostStartMode
+PrismRag.Abstractions.Agents.HostStartRequest.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Abstractions.Agents.HostStartRequest.Workflow.get -> PrismRag.Abstractions.Agents.WorkflowRef!
+PrismRag.Abstractions.Agents.HostStartRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Agents.IAgentToolProvider
+PrismRag.Abstractions.Agents.IAgentToolProvider.CreateToolsAsync(PrismRag.Abstractions.Agents.ToolActivationContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AITool!>!>
+PrismRag.Abstractions.Agents.IAgentToolProvider.Describe() -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.ToolDescriptor!>!
+PrismRag.Abstractions.Agents.IContextProviderFactory
+PrismRag.Abstractions.Agents.IContextProviderFactory.Create(PrismRag.Abstractions.Agents.ContextProviderActivationContext! context) -> Microsoft.Agents.AI.AIContextProvider!
+PrismRag.Abstractions.Agents.IContextProviderFactory.Id.get -> string!
+PrismRag.Abstractions.Agents.IHostRunObserver
+PrismRag.Abstractions.Agents.IHostRunObserver.OnRestingAsync(PrismRag.Abstractions.Agents.HostRunState! state, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+PrismRag.Abstractions.Agents.IWorkflowHost
+PrismRag.Abstractions.Agents.IWorkflowHost.CancelAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Abstractions.Agents.IWorkflowHost.CheckHealthAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Operations.HealthReport!>!
+PrismRag.Abstractions.Agents.IWorkflowHost.Descriptor.get -> PrismRag.Abstractions.Agents.WorkflowHostDescriptor!
+PrismRag.Abstractions.Agents.IWorkflowHost.GetStateAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Agents.HostRunState?>!
+PrismRag.Abstractions.Agents.IWorkflowHost.ObserveAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, long afterSequence, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Agents.HostEvent!>!
+PrismRag.Abstractions.Agents.IWorkflowHost.ReplyAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Abstractions.Agents.HostReply! reply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Abstractions.Agents.IWorkflowHost.StartAsync(PrismRag.Abstractions.Agents.HostStartRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Abstractions.Agents.IWorkflowNodeFactory
+PrismRag.Abstractions.Agents.IWorkflowNodeFactory.CreateExecutor(PrismRag.Abstractions.Agents.NodeDefinition! node, PrismRag.Abstractions.Agents.NodeBuildContext! context) -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+PrismRag.Abstractions.Agents.IWorkflowNodeFactory.Descriptor.get -> PrismRag.Abstractions.Agents.NodeDescriptor!
+PrismRag.Abstractions.Agents.IWorkflowNodeFactory.Validate(PrismRag.Abstractions.Agents.NodeDefinition! node, PrismRag.Abstractions.Agents.GraphValidationContext! graph) -> PrismRag.Abstractions.Common.ValidationOutcome!
+PrismRag.Abstractions.Agents.IWorkflowSource
+PrismRag.Abstractions.Agents.IWorkflowSource.BuildAsync(PrismRag.Abstractions.Agents.WorkflowRef! reference, PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Microsoft.Agents.AI.Workflows.Workflow!>
+PrismRag.Abstractions.Agents.JsonSchemaChecker
+PrismRag.Abstractions.Agents.NodeActivation
+PrismRag.Abstractions.Agents.NodeActivation.<Clone>$() -> PrismRag.Abstractions.Agents.NodeActivation!
+PrismRag.Abstractions.Agents.NodeActivation.Deconstruct(out string! FromNodeId, out string! Port, out int Step) -> void
+PrismRag.Abstractions.Agents.NodeActivation.Equals(PrismRag.Abstractions.Agents.NodeActivation? other) -> bool
+PrismRag.Abstractions.Agents.NodeActivation.FromNodeId.get -> string!
+PrismRag.Abstractions.Agents.NodeActivation.FromNodeId.init -> void
+PrismRag.Abstractions.Agents.NodeActivation.NodeActivation(string! FromNodeId, string! Port, int Step) -> void
+PrismRag.Abstractions.Agents.NodeActivation.Port.get -> string!
+PrismRag.Abstractions.Agents.NodeActivation.Port.init -> void
+PrismRag.Abstractions.Agents.NodeActivation.Step.get -> int
+PrismRag.Abstractions.Agents.NodeActivation.Step.init -> void
+PrismRag.Abstractions.Agents.NodeBuildContext
+PrismRag.Abstractions.Agents.NodeBuildContext.NodeBuildContext() -> void
+PrismRag.Abstractions.Agents.NodeCategory
+PrismRag.Abstractions.Agents.NodeCategory.Agent = 0 -> PrismRag.Abstractions.Agents.NodeCategory
+PrismRag.Abstractions.Agents.NodeCategory.Ingestion = 1 -> PrismRag.Abstractions.Agents.NodeCategory
+PrismRag.Abstractions.Agents.NodeCategory.Shared = 2 -> PrismRag.Abstractions.Agents.NodeCategory
+PrismRag.Abstractions.Agents.NodeDefinition
+PrismRag.Abstractions.Agents.NodeDefinition.<Clone>$() -> PrismRag.Abstractions.Agents.NodeDefinition!
+PrismRag.Abstractions.Agents.NodeDefinition.Config.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.NodeDefinition.Config.init -> void
+PrismRag.Abstractions.Agents.NodeDefinition.Deconstruct(out string! Id, out string! TypeId, out System.Text.Json.JsonElement Config) -> void
+PrismRag.Abstractions.Agents.NodeDefinition.DisplayName.get -> string?
+PrismRag.Abstractions.Agents.NodeDefinition.DisplayName.init -> void
+PrismRag.Abstractions.Agents.NodeDefinition.Equals(PrismRag.Abstractions.Agents.NodeDefinition? other) -> bool
+PrismRag.Abstractions.Agents.NodeDefinition.Id.get -> string!
+PrismRag.Abstractions.Agents.NodeDefinition.Id.init -> void
+PrismRag.Abstractions.Agents.NodeDefinition.NodeDefinition(string! Id, string! TypeId, System.Text.Json.JsonElement Config) -> void
+PrismRag.Abstractions.Agents.NodeDefinition.TypeId.get -> string!
+PrismRag.Abstractions.Agents.NodeDefinition.TypeId.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor
+PrismRag.Abstractions.Agents.NodeDescriptor.<Clone>$() -> PrismRag.Abstractions.Agents.NodeDescriptor!
+PrismRag.Abstractions.Agents.NodeDescriptor.Category.get -> PrismRag.Abstractions.Agents.NodeCategory
+PrismRag.Abstractions.Agents.NodeDescriptor.Category.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfigSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfigSchema.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.Description.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.Description.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.DisplayName.get -> string!
+PrismRag.Abstractions.Agents.NodeDescriptor.DisplayName.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.Equals(PrismRag.Abstractions.Agents.NodeDescriptor? other) -> bool
+PrismRag.Abstractions.Agents.NodeDescriptor.Inputs.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodePort!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.Inputs.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.NodeDescriptor() -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.Outputs.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodePort!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.Outputs.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.TypeId.get -> string!
+PrismRag.Abstractions.Agents.NodeDescriptor.TypeId.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.UiHints.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.UiHints.init -> void
+PrismRag.Abstractions.Agents.NodePort
+PrismRag.Abstractions.Agents.NodePort.<Clone>$() -> PrismRag.Abstractions.Agents.NodePort!
+PrismRag.Abstractions.Agents.NodePort.AllowsMultiple.get -> bool
+PrismRag.Abstractions.Agents.NodePort.AllowsMultiple.init -> void
+PrismRag.Abstractions.Agents.NodePort.DataType.get -> string!
+PrismRag.Abstractions.Agents.NodePort.DataType.init -> void
+PrismRag.Abstractions.Agents.NodePort.Deconstruct(out string! Name, out string! DataType, out bool IsRequired, out bool AllowsMultiple) -> void
+PrismRag.Abstractions.Agents.NodePort.Equals(PrismRag.Abstractions.Agents.NodePort? other) -> bool
+PrismRag.Abstractions.Agents.NodePort.IsRequired.get -> bool
+PrismRag.Abstractions.Agents.NodePort.IsRequired.init -> void
+PrismRag.Abstractions.Agents.NodePort.Name.get -> string!
+PrismRag.Abstractions.Agents.NodePort.Name.init -> void
+PrismRag.Abstractions.Agents.NodePort.NodePort(string! Name, string! DataType, bool IsRequired = true, bool AllowsMultiple = false) -> void
+PrismRag.Abstractions.Agents.PluginBuilderAgentExtensions
+PrismRag.Abstractions.Agents.RunKind
+PrismRag.Abstractions.Agents.RunKind.Agent = 0 -> PrismRag.Abstractions.Agents.RunKind
+PrismRag.Abstractions.Agents.RunKind.Compile = 2 -> PrismRag.Abstractions.Agents.RunKind
+PrismRag.Abstractions.Agents.RunKind.IterationChild = 3 -> PrismRag.Abstractions.Agents.RunKind
+PrismRag.Abstractions.Agents.RunKind.Pipeline = 1 -> PrismRag.Abstractions.Agents.RunKind
+PrismRag.Abstractions.Agents.ToolActivationContext
+PrismRag.Abstractions.Agents.ToolActivationContext.ToolActivationContext() -> void
+PrismRag.Abstractions.Agents.ToolDescriptor
+PrismRag.Abstractions.Agents.ToolDescriptor.<Clone>$() -> PrismRag.Abstractions.Agents.ToolDescriptor!
+PrismRag.Abstractions.Agents.ToolDescriptor.CredentialKinds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Agents.ToolDescriptor.CredentialKinds.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.Description.get -> string!
+PrismRag.Abstractions.Agents.ToolDescriptor.Description.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.Equals(PrismRag.Abstractions.Agents.ToolDescriptor? other) -> bool
+PrismRag.Abstractions.Agents.ToolDescriptor.HasSideEffects.get -> bool
+PrismRag.Abstractions.Agents.ToolDescriptor.HasSideEffects.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.Name.get -> string!
+PrismRag.Abstractions.Agents.ToolDescriptor.Name.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.ParameterSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Agents.ToolDescriptor.ParameterSchema.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.RequiresApprovalByDefault.get -> bool
+PrismRag.Abstractions.Agents.ToolDescriptor.RequiresApprovalByDefault.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Agents.ToolDescriptor.SettingsSchema.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.ToolDescriptor() -> void
+PrismRag.Abstractions.Agents.WorkflowHostCapabilities
+PrismRag.Abstractions.Agents.WorkflowHostCapabilities.ApprovalPolicies = 1 -> PrismRag.Abstractions.Agents.WorkflowHostCapabilities
+PrismRag.Abstractions.Agents.WorkflowHostCapabilities.ExternalOperations = 2 -> PrismRag.Abstractions.Agents.WorkflowHostCapabilities
+PrismRag.Abstractions.Agents.WorkflowHostCapabilities.None = 0 -> PrismRag.Abstractions.Agents.WorkflowHostCapabilities
+PrismRag.Abstractions.Agents.WorkflowHostCapabilities.Rerun = 4 -> PrismRag.Abstractions.Agents.WorkflowHostCapabilities
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.<Clone>$() -> PrismRag.Abstractions.Agents.WorkflowHostDescriptor!
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Capabilities.get -> PrismRag.Abstractions.Agents.WorkflowHostCapabilities
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Capabilities.init -> void
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Deconstruct(out string! Id, out PrismRag.Abstractions.Agents.WorkflowHostCapabilities Capabilities) -> void
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Equals(PrismRag.Abstractions.Agents.WorkflowHostDescriptor? other) -> bool
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Id.get -> string!
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Id.init -> void
+PrismRag.Abstractions.Agents.WorkflowHostDescriptor.WorkflowHostDescriptor(string! Id, PrismRag.Abstractions.Agents.WorkflowHostCapabilities Capabilities = PrismRag.Abstractions.Agents.WorkflowHostCapabilities.None) -> void
+PrismRag.Abstractions.Agents.WorkflowRef
+PrismRag.Abstractions.Agents.WorkflowRef.<Clone>$() -> PrismRag.Abstractions.Agents.WorkflowRef!
+PrismRag.Abstractions.Agents.WorkflowRef.Deconstruct(out string! DefinitionId, out string! VersionHash, out PrismRag.Abstractions.Agents.RunKind Kind) -> void
+PrismRag.Abstractions.Agents.WorkflowRef.DefinitionId.get -> string!
+PrismRag.Abstractions.Agents.WorkflowRef.DefinitionId.init -> void
+PrismRag.Abstractions.Agents.WorkflowRef.Equals(PrismRag.Abstractions.Agents.WorkflowRef? other) -> bool
+PrismRag.Abstractions.Agents.WorkflowRef.Kind.get -> PrismRag.Abstractions.Agents.RunKind
+PrismRag.Abstractions.Agents.WorkflowRef.Kind.init -> void
+PrismRag.Abstractions.Agents.WorkflowRef.VersionHash.get -> string!
+PrismRag.Abstractions.Agents.WorkflowRef.VersionHash.init -> void
+PrismRag.Abstractions.Agents.WorkflowRef.WorkflowRef(string! DefinitionId, string! VersionHash, PrismRag.Abstractions.Agents.RunKind Kind) -> void
+abstract PrismRag.Abstractions.Agents.ContextProviderActivationContext.Services.get -> System.IServiceProvider!
+abstract PrismRag.Abstractions.Agents.ContextProviderActivationContext.Settings.get -> System.Text.Json.JsonElement?
+abstract PrismRag.Abstractions.Agents.ContextProviderActivationContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
+abstract PrismRag.Abstractions.Agents.ContextProviderActivationContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+abstract PrismRag.Abstractions.Agents.NodeBuildContext.ExecutorId.get -> string!
+abstract PrismRag.Abstractions.Agents.NodeBuildContext.Graph.get -> PrismRag.Abstractions.Agents.GraphValidationContext!
+abstract PrismRag.Abstractions.Agents.NodeBuildContext.Services.get -> System.IServiceProvider!
+abstract PrismRag.Abstractions.Agents.NodeBuildContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.GetCredentialAsync(string! kind, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string?>
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.HttpClient.get -> System.Net.Http.HttpClient!
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.Run.get -> PrismRag.SharedKernel.Ids.RunId?
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.Sandbox.get -> PrismRag.Abstractions.Sandbox.ICodeSandbox?
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.Settings.get -> System.Text.Json.JsonElement?
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
+abstract PrismRag.Abstractions.Agents.ToolActivationContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+const PrismRag.Abstractions.Agents.HostEventKinds.AgentUpdate = "agent.update" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.Custom = "custom" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.ExecutorCompleted = "executor.completed" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.ExecutorFailed = "executor.failed" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.ExecutorInvoked = "executor.invoked" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.Request = "request" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunCancelled = "run.cancelled" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunExpired = "run.expired" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunFailed = "run.failed" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunOutput = "run.output" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunResumed = "run.resumed" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunStarted = "run.started" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.RunSuspended = "run.suspended" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.SuperstepCompleted = "superstep.completed" -> string!
+const PrismRag.Abstractions.Agents.HostEventKinds.SuperstepStarted = "superstep.started" -> string!
+override PrismRag.Abstractions.Agents.GraphEdge.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.GraphEdge.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.GraphEdge.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostEvent.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostEvent.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostEvent.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostEventData.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostEventData.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostEventData.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostPendingRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostPendingRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostPendingRequest.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostReply.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostReply.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostReply.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostRunState.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostRunState.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostRunState.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostStartRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostStartRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostStartRequest.ToString() -> string!
+override PrismRag.Abstractions.Agents.NodeActivation.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.NodeActivation.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.NodeActivation.ToString() -> string!
+override PrismRag.Abstractions.Agents.NodeDefinition.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.NodeDefinition.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.NodeDefinition.ToString() -> string!
+override PrismRag.Abstractions.Agents.NodeDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.NodeDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.NodeDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Agents.NodePort.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.NodePort.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.NodePort.ToString() -> string!
+override PrismRag.Abstractions.Agents.ToolDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.ToolDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.ToolDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Agents.WorkflowHostDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.WorkflowHostDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.WorkflowHostDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Agents.WorkflowRef.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.WorkflowRef.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.WorkflowRef.ToString() -> string!
+static PrismRag.Abstractions.Agents.GraphEdge.operator !=(PrismRag.Abstractions.Agents.GraphEdge? left, PrismRag.Abstractions.Agents.GraphEdge? right) -> bool
+static PrismRag.Abstractions.Agents.GraphEdge.operator ==(PrismRag.Abstractions.Agents.GraphEdge? left, PrismRag.Abstractions.Agents.GraphEdge? right) -> bool
+static PrismRag.Abstractions.Agents.HostEvent.operator !=(PrismRag.Abstractions.Agents.HostEvent? left, PrismRag.Abstractions.Agents.HostEvent? right) -> bool
+static PrismRag.Abstractions.Agents.HostEvent.operator ==(PrismRag.Abstractions.Agents.HostEvent? left, PrismRag.Abstractions.Agents.HostEvent? right) -> bool
+static PrismRag.Abstractions.Agents.HostEventData.operator !=(PrismRag.Abstractions.Agents.HostEventData? left, PrismRag.Abstractions.Agents.HostEventData? right) -> bool
+static PrismRag.Abstractions.Agents.HostEventData.operator ==(PrismRag.Abstractions.Agents.HostEventData? left, PrismRag.Abstractions.Agents.HostEventData? right) -> bool
+static PrismRag.Abstractions.Agents.HostEventKinds.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Agents.HostEventMapping.Empty.get -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventMapping.Map(Microsoft.Agents.AI.Workflows.WorkflowEvent! workflowEvent) -> PrismRag.Abstractions.Agents.HostEventData!
+static PrismRag.Abstractions.Agents.HostEventMapping.Payload(object? data) -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventMapping.RequestData(Microsoft.Agents.AI.Workflows.ExternalRequest! request) -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventMapping.RequestPayload(Microsoft.Agents.AI.Workflows.ExternalRequest! request) -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventSerializer.Deserialize(string! json) -> PrismRag.Abstractions.Agents.HostEvent!
+static PrismRag.Abstractions.Agents.HostEventSerializer.Serialize(PrismRag.Abstractions.Agents.HostEvent! hostEvent) -> string!
+static PrismRag.Abstractions.Agents.HostPendingRequest.operator !=(PrismRag.Abstractions.Agents.HostPendingRequest? left, PrismRag.Abstractions.Agents.HostPendingRequest? right) -> bool
+static PrismRag.Abstractions.Agents.HostPendingRequest.operator ==(PrismRag.Abstractions.Agents.HostPendingRequest? left, PrismRag.Abstractions.Agents.HostPendingRequest? right) -> bool
+static PrismRag.Abstractions.Agents.HostReply.operator !=(PrismRag.Abstractions.Agents.HostReply? left, PrismRag.Abstractions.Agents.HostReply? right) -> bool
+static PrismRag.Abstractions.Agents.HostReply.operator ==(PrismRag.Abstractions.Agents.HostReply? left, PrismRag.Abstractions.Agents.HostReply? right) -> bool
+static PrismRag.Abstractions.Agents.HostRunState.operator !=(PrismRag.Abstractions.Agents.HostRunState? left, PrismRag.Abstractions.Agents.HostRunState? right) -> bool
+static PrismRag.Abstractions.Agents.HostRunState.operator ==(PrismRag.Abstractions.Agents.HostRunState? left, PrismRag.Abstractions.Agents.HostRunState? right) -> bool
+static PrismRag.Abstractions.Agents.HostStartRequest.operator !=(PrismRag.Abstractions.Agents.HostStartRequest? left, PrismRag.Abstractions.Agents.HostStartRequest? right) -> bool
+static PrismRag.Abstractions.Agents.HostStartRequest.operator ==(PrismRag.Abstractions.Agents.HostStartRequest? left, PrismRag.Abstractions.Agents.HostStartRequest? right) -> bool
+static PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Agents.NodeActivation.operator !=(PrismRag.Abstractions.Agents.NodeActivation? left, PrismRag.Abstractions.Agents.NodeActivation? right) -> bool
+static PrismRag.Abstractions.Agents.NodeActivation.operator ==(PrismRag.Abstractions.Agents.NodeActivation? left, PrismRag.Abstractions.Agents.NodeActivation? right) -> bool
+static PrismRag.Abstractions.Agents.NodeDefinition.operator !=(PrismRag.Abstractions.Agents.NodeDefinition? left, PrismRag.Abstractions.Agents.NodeDefinition? right) -> bool
+static PrismRag.Abstractions.Agents.NodeDefinition.operator ==(PrismRag.Abstractions.Agents.NodeDefinition? left, PrismRag.Abstractions.Agents.NodeDefinition? right) -> bool
+static PrismRag.Abstractions.Agents.NodeDescriptor.operator !=(PrismRag.Abstractions.Agents.NodeDescriptor? left, PrismRag.Abstractions.Agents.NodeDescriptor? right) -> bool
+static PrismRag.Abstractions.Agents.NodeDescriptor.operator ==(PrismRag.Abstractions.Agents.NodeDescriptor? left, PrismRag.Abstractions.Agents.NodeDescriptor? right) -> bool
+static PrismRag.Abstractions.Agents.NodePort.operator !=(PrismRag.Abstractions.Agents.NodePort? left, PrismRag.Abstractions.Agents.NodePort? right) -> bool
+static PrismRag.Abstractions.Agents.NodePort.operator ==(PrismRag.Abstractions.Agents.NodePort? left, PrismRag.Abstractions.Agents.NodePort? right) -> bool
+static PrismRag.Abstractions.Agents.PluginBuilderAgentExtensions.AddContextProviderFactory<T>(this PrismRag.Abstractions.Plugins.IPluginBuilder! builder) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+static PrismRag.Abstractions.Agents.PluginBuilderAgentExtensions.AddNodeFactory<T>(this PrismRag.Abstractions.Plugins.IPluginBuilder! builder) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+static PrismRag.Abstractions.Agents.PluginBuilderAgentExtensions.AddToolProvider<T>(this PrismRag.Abstractions.Plugins.IPluginBuilder! builder) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+static PrismRag.Abstractions.Agents.PluginBuilderAgentExtensions.AddWorkflowHost<T>(this PrismRag.Abstractions.Plugins.IPluginBuilder! builder, string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+static PrismRag.Abstractions.Agents.ToolDescriptor.operator !=(PrismRag.Abstractions.Agents.ToolDescriptor? left, PrismRag.Abstractions.Agents.ToolDescriptor? right) -> bool
+static PrismRag.Abstractions.Agents.ToolDescriptor.operator ==(PrismRag.Abstractions.Agents.ToolDescriptor? left, PrismRag.Abstractions.Agents.ToolDescriptor? right) -> bool
+static PrismRag.Abstractions.Agents.WorkflowHostDescriptor.operator !=(PrismRag.Abstractions.Agents.WorkflowHostDescriptor? left, PrismRag.Abstractions.Agents.WorkflowHostDescriptor? right) -> bool
+static PrismRag.Abstractions.Agents.WorkflowHostDescriptor.operator ==(PrismRag.Abstractions.Agents.WorkflowHostDescriptor? left, PrismRag.Abstractions.Agents.WorkflowHostDescriptor? right) -> bool
+static PrismRag.Abstractions.Agents.WorkflowRef.operator !=(PrismRag.Abstractions.Agents.WorkflowRef? left, PrismRag.Abstractions.Agents.WorkflowRef? right) -> bool
+static PrismRag.Abstractions.Agents.WorkflowRef.operator ==(PrismRag.Abstractions.Agents.WorkflowRef? left, PrismRag.Abstractions.Agents.WorkflowRef? right) -> bool
+const PrismRag.Abstractions.Agents.NodeValueTypes.Any = "any" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Array = "array" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Boolean = "boolean" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Number = "number" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Object = "object" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.String = "string" -> string!
+override PrismRag.Abstractions.Agents.NodeValue.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.NodeValue.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.NodeValue.ToString() -> string!
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyScope.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyScope.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyValues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodeValue!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyValues.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.OutputValues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodeValue!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.OutputValues.init -> void
+PrismRag.Abstractions.Agents.NodeValue
+PrismRag.Abstractions.Agents.NodeValue.<Clone>$() -> PrismRag.Abstractions.Agents.NodeValue!
+PrismRag.Abstractions.Agents.NodeValue.Deconstruct(out string! Name, out string! Type, out string? Description) -> void
+PrismRag.Abstractions.Agents.NodeValue.Description.get -> string?
+PrismRag.Abstractions.Agents.NodeValue.Description.init -> void
+PrismRag.Abstractions.Agents.NodeValue.Equals(PrismRag.Abstractions.Agents.NodeValue? other) -> bool
+PrismRag.Abstractions.Agents.NodeValue.Name.get -> string!
+PrismRag.Abstractions.Agents.NodeValue.Name.init -> void
+PrismRag.Abstractions.Agents.NodeValue.NodeValue(string! Name, string! Type = "any", string? Description = null) -> void
+PrismRag.Abstractions.Agents.NodeValue.Type.get -> string!
+PrismRag.Abstractions.Agents.NodeValue.Type.init -> void
+PrismRag.Abstractions.Agents.NodeValueTypes
+static PrismRag.Abstractions.Agents.NodeValue.operator !=(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
+static PrismRag.Abstractions.Agents.NodeValue.operator ==(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
+static PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Agents.HostRunStatus.Expired = 6 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.IWorkflowHost.ExpireAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Abstractions.Agents.NodeDescriptor.RequestPorts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.RequestPorts.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.Repeatable.get -> bool
+PrismRag.Abstractions.Agents.NodeDescriptor.Repeatable.init -> void
+PrismRag.Abstractions.Agents.NodeRequestKinds
+const PrismRag.Abstractions.Agents.NodeRequestKinds.Input = "input" -> string!
+const PrismRag.Abstractions.Agents.NodeRequestKinds.Approval = "approval" -> string!
+static PrismRag.Abstractions.Agents.NodeRequestKinds.PortId(string! kind, string! nodeId) -> string!
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.init -> void
+virtual PrismRag.Abstractions.Agents.ToolActivationContext.GetService(System.Type! serviceType) -> object?
+PrismRag.Abstractions.Agents.NodeDescriptor.RequiresSandbox.get -> bool
+PrismRag.Abstractions.Agents.NodeDescriptor.RequiresSandbox.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.RequiresSandbox.get -> bool
+PrismRag.Abstractions.Agents.ToolDescriptor.RequiresSandbox.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredValues.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredValues.init -> void
+PrismRag.Abstractions.Agents.IToolCredentialTester
+PrismRag.Abstractions.Agents.IToolCredentialTester.Kind.get -> string!
+PrismRag.Abstractions.Agents.IToolCredentialTester.TestAsync(string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Agents.ToolCredentialTestResult!>!
+PrismRag.Abstractions.Agents.ToolCredentialTestResult
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.<Clone>$() -> PrismRag.Abstractions.Agents.ToolCredentialTestResult!
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Deconstruct(out bool Succeeded, out string! Message) -> void
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Equals(PrismRag.Abstractions.Agents.ToolCredentialTestResult? other) -> bool
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Message.get -> string!
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Message.init -> void
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Succeeded.get -> bool
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Succeeded.init -> void
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.ToolCredentialTestResult(bool Succeeded, string! Message) -> void
+override PrismRag.Abstractions.Agents.ToolCredentialTestResult.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.ToolCredentialTestResult.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.ToolCredentialTestResult.ToString() -> string!
+static PrismRag.Abstractions.Agents.ToolCredentialTestResult.operator !=(PrismRag.Abstractions.Agents.ToolCredentialTestResult? left, PrismRag.Abstractions.Agents.ToolCredentialTestResult? right) -> bool
+static PrismRag.Abstractions.Agents.ToolCredentialTestResult.operator ==(PrismRag.Abstractions.Agents.ToolCredentialTestResult? left, PrismRag.Abstractions.Agents.ToolCredentialTestResult? right) -> bool

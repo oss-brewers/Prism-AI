@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.text",
+    "parserVersion": "1.0",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "1 Introduction",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "The scanner reads paper documents into the archive.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "2 Installation",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "2.1 Drivers",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Install the driver before connecting the scanner.",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "2.2 Cables",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Use the USB cable that came in the box.",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "3 Use",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "Place the page face down and press Scan.",
+      "order": 8
+    }
+  ]
+}

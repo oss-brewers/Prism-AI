@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "# Kettle guide",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Read this guide before the first use.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "## Filling",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Fill the kettle to between the two marks.",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "## Boiling",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Press the switch; the light comes on.",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "The kettle switches itself off when the water boils.",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "## Descaling",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "Descale the kettle with vinegar every few weeks.",
+      "order": 8
+    }
+  ]
+}

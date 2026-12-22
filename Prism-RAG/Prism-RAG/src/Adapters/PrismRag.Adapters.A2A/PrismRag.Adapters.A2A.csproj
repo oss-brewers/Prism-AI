@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Agent-to-Agent adapter (plugin adapters.a2a, FR-API-021, WP-10.6): published agents behind the A2A protocol, on
+    the Agent Framework's A2A hosting. The hosting package is a preview, confined to this project
+    (build/PreviewAdapters.txt), so the hosts do not compile it in: a deployment adds it as a dynamic plugin.
+  -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="PrismRag.Adapters.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Label="Preview">
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
+  </ItemGroup>
+
+</Project>

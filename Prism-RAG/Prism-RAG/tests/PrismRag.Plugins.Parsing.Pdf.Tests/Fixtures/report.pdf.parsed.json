@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.text",
+    "parserVersion": "1.0",
+    "title": "Annual energy report",
+    "author": "Ada Lovelace",
+    "pageCount": 2
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Annual energy report",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 84.77,
+          "right": 314.71,
+          "bottom": 102
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1 Introduction",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The report covers the energy sources of the region and the way they are used in homes and in industry. It compares the production of each source with that of the year before.",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Figures are given in gigawatt hours unless a table says otherwise.",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "1.1 Scope",
+      "order": 4,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The scope is the electricity grid of the region and the heat networks of its three largest towns.",
+      "order": 5,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2 Sources",
+      "order": 6,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Solar and wind together produced more than half of the electricity for the first time.",
+      "order": 7,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "2.1 Solar",
+      "order": 8,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Rooftop panels added four hundred megawatts of capacity.",
+      "order": 9,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    }
+  ],
+  "outline": [
+    {
+      "level": 1,
+      "title": "Annual energy report",
+      "pageIndex": 0,
+      "blockOrder": 0
+    },
+    {
+      "level": 2,
+      "title": "1 Introduction",
+      "pageIndex": 0,
+      "blockOrder": 1
+    },
+    {
+      "level": 3,
+      "title": "1.1 Scope",
+      "pageIndex": 0,
+      "blockOrder": 4
+    },
+    {
+      "level": 2,
+      "title": "2 Sources",
+      "pageIndex": 1,
+      "blockOrder": 6
+    },
+    {
+      "level": 3,
+      "title": "2.1 Solar",
+      "pageIndex": 1,
+      "blockOrder": 8
+    }
+  ],
+  "images": [],
+  "warnings": []
+}

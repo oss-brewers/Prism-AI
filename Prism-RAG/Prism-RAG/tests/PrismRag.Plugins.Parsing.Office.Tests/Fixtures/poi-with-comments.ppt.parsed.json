@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "ppt",
+    "parserId": "office.legacy",
+    "parserVersion": "1.0",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1: Test Slide",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "With a comment on it",
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

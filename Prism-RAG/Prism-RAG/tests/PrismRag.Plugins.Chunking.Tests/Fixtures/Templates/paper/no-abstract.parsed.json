@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "docx",
+    "parserId": "office.docx",
+    "parserVersion": "1.0",
+    "title": "Notes on chunking"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Notes on chunking",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Edsger Dijkstra",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sizes",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Small chunks match precisely; large ones keep context.",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Overlap",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "An overlap keeps a sentence whole across two chunks.",
+      "order": 5
+    }
+  ]
+}

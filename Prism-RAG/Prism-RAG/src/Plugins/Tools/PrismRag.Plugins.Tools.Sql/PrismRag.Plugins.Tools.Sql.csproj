@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Read-only SQL against an external database (plugin tools.sql, WP-8.10): the execute_sql tool over a database
+    credential, with the PostgreSQL and MySQL drivers, and the credential's connection test.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Npgsql" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

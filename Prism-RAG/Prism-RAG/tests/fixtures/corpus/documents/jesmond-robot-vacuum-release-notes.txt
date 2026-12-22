@@ -1,0 +1,7 @@
+Jesmond Robot Vacuum release notes
+
+Firmware 2.9.11 for the Jesmond Robot Vacuum was released in October 2026.
+
+The update fixes a timer that ignored daylight saving and adds a quiet night mode.
+
+Install updates from the Jesmond Home app.

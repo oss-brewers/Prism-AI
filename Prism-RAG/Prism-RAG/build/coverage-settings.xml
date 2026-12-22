@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Settings of the coverage collector, for every test tier (Get-CoverageArguments in build/targets/_common.ps1).
+
+  Assemblies are instrumented as they are loaded, not rewritten on disk first. Rewriting PrismRag.Api.dll takes close to
+  four minutes on Linux, before the test host starts; with several projects at a time it took longer than the five minutes
+  the test platform waits for its host, and the platform then aborted the project (D-R1-65). The hits are the same.
+-->
+<Configuration>
+  <CodeCoverage>
+    <EnableStaticManagedInstrumentation>False</EnableStaticManagedInstrumentation>
+    <EnableStaticNativeInstrumentation>False</EnableStaticNativeInstrumentation>
+    <EnableDynamicNativeInstrumentation>False</EnableDynamicNativeInstrumentation>
+  </CodeCoverage>
+</Configuration>

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Table of Contents",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 1 Arrival 1",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 2 Departure 7",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 1 Arrival",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "The train arrived late in the evening.",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Nobody was waiting on the platform.",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 2 Departure",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "She left the town a week later.",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 3 Return",
+      "order": 8
+    },
+    {
+      "type": "paragraph",
+      "text": "Years passed before she came back.",
+      "order": 9
+    }
+  ]
+}

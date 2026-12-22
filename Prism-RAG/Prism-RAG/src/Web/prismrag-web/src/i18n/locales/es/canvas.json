@@ -1,0 +1,297 @@
+{
+  "canvas": {
+    "label": "Lienzo de {{name}}",
+    "role": "lienzo de flujo de trabajo",
+    "minimap": "Vista general del lienzo",
+    "edge": "Conexión de {{from}} a {{to}}",
+    "a11y": {
+      "node": "Pulse Intro para abrir su configuración; las flechas pasan de un nodo a otro.",
+      "edge": "Una conexión entre dos nodos.",
+      "controls": "Controles de zoom",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "fitView": "Ajustar el lienzo a la ventana",
+      "interactive": "Bloquear o desbloquear el lienzo",
+      "handle": "Puerto"
+    }
+  },
+  "card": {
+    "label": "{{title}}, {{type}}",
+    "container": "{{title}}, contenedor",
+    "unknown": "Tipo de nodo desconocido {{type}}: su complemento no está habilitado",
+    "tools_one": "{{count}} herramienta",
+    "tools_many": "{{count}} de herramientas",
+    "tools_other": "{{count}} herramientas",
+    "datasets_one": "{{count}} conjunto de datos",
+    "datasets_many": "{{count}} de conjuntos de datos",
+    "datasets_other": "{{count}} conjuntos de datos"
+  },
+  "palette": {
+    "title": "Añadir un nodo",
+    "after": "Añadir un nodo después de este puerto",
+    "filter": "Filtrar tipos de nodo",
+    "follow": "Conectar un nodo nuevo desde el seleccionado",
+    "none": "Ningún tipo de nodo puede ir aquí.",
+    "cancel": "Cancelar"
+  },
+  "variables": {
+    "title": "Variables"
+  },
+  "conditions": {
+    "title": "Casos",
+    "case": "Caso {{name}}",
+    "name": "Nombre del caso (su puerto)",
+    "logic": "Se cumple cuando",
+    "and": "se cumplen todas las condiciones",
+    "or": "se cumple alguna condición",
+    "removeCase": "Quitar caso",
+    "left": "Valor",
+    "operator": "Comparación",
+    "right": "Comparado con",
+    "removeCondition": "Quitar condición",
+    "addCondition": "Añadir condición",
+    "addCase": "Añadir caso",
+    "operators": {
+      "equals": "es igual a",
+      "notEquals": "no es igual a",
+      "greaterThan": "es mayor que",
+      "greaterThanOrEqual": "es como mínimo",
+      "lessThan": "es menor que",
+      "lessThanOrEqual": "es como máximo",
+      "contains": "contiene",
+      "notContains": "no contiene",
+      "startsWith": "empieza por",
+      "endsWith": "termina en",
+      "isEmpty": "está vacío",
+      "notEmpty": "no está vacío"
+    }
+  },
+  "tools": {
+    "title": "Herramientas",
+    "catalogue": "Herramientas de la plataforma",
+    "withEffects": "{{name}} (modifica elementos fuera de la ejecución)",
+    "mcp": "Servidores MCP",
+    "server": "Todas las herramientas de {{name}}",
+    "noServers": "El espacio de trabajo no tiene ningún servidor MCP registrado."
+  },
+  "skills": {
+    "title": "Espacios de habilidades",
+    "none": "El espacio de trabajo aún no tiene ningún espacio de habilidades. Cree uno en Habilidades.",
+    "space": "{{name}} (habilidades: {{total}})",
+    "missing": "Un espacio de habilidades marcado antes ya no está en el espacio de trabajo; se ignora."
+  },
+  "output": {
+    "title": "Salida estructurada",
+    "hint": "Un JSON Schema que la respuesta debe seguir; déjelo vacío para obtener texto.",
+    "invalid": "Esto no es JSON válido.",
+    "notSchema": "Escriba un objeto JSON Schema con un tipo."
+  },
+  "headings": {
+    "title": "Reglas de encabezados",
+    "sets": {
+      "markdown": "Encabezados Markdown",
+      "decimal": "Numeración decimal (1, 1.1, 1.1.1)",
+      "roman": "Numeración romana",
+      "structure": "Estructura del documento"
+    },
+    "custom": "Conjunto de reglas {{name}}",
+    "name": "Nombre del conjunto de reglas",
+    "level": "Patrón del nivel {{level}}",
+    "invalid": "Esta no es una expresión regular válida.",
+    "addLevel": "Añadir nivel",
+    "remove": "Quitar conjunto de reglas",
+    "add": "Añadir conjunto de reglas"
+  },
+  "checklist": {
+    "title": "Lista de comprobación",
+    "check": "Volver a comprobar",
+    "clean": "No hay nada que corregir.",
+    "error": "Error",
+    "warning": "Advertencia"
+  },
+  "versions": {
+    "title": "Versiones",
+    "notes": "Qué ha cambiado",
+    "same": "El borrador es igual a la última versión.",
+    "diff": "Desde la última versión: {{added}} nodos añadidos, {{removed}} quitados, {{changed}} modificados y {{edges}} conexiones modificadas.",
+    "blocked": "Corrija los errores de la lista de comprobación para publicar.",
+    "publish": "Publicar",
+    "number": "Versión {{number}}",
+    "inUse": "En uso",
+    "view": "Comparar con el borrador",
+    "restore": "Restaurar",
+    "restoreTitle": "¿Restaurar la versión {{number}}?",
+    "restoreText": "El borrador se sustituye por esta versión. Las demás versiones se conservan.",
+    "restoreConfirm": "Restaurar",
+    "cancel": "Cancelar"
+  },
+  "config": {
+    "title": "Configuración de {{name}}",
+    "none": "Seleccione un nodo y pulse Intro, o haga doble clic en él, para configurarlo.",
+    "close": "Cerrar",
+    "id": "Id.: {{id}}",
+    "name": "Nombre",
+    "onError": "En caso de error",
+    "errorActions": {
+      "fail": "Hacer fallar la ejecución",
+      "default": "Usar un valor predeterminado",
+      "branch": "Continuar por el puerto de error"
+    },
+    "retries": "Reintentos",
+    "apply": "Aplicar"
+  },
+  "announce": {
+    "added": "Se ha añadido {{name}}.",
+    "connected": "Se ha conectado {{source}} con {{target}}.",
+    "disconnected": "Se ha quitado la conexión.",
+    "removed": "Se ha eliminado {{name}}.",
+    "removedMany": "Se han eliminado {{name}} nodos.",
+    "pasted": "Se han pegado {{count}} nodos.",
+    "copied": "Se han copiado {{count}} nodos.",
+    "configured": "Se ha cambiado la configuración de {{name}}.",
+    "renamed": "Se ha cambiado el nombre del nodo {{name}}.",
+    "moved": "Se ha movido {{name}}.",
+    "arranged": "Se ha ordenado el lienzo.",
+    "focused": "{{name}}.",
+    "connecting": "Conectando desde {{name}}. Elija un destino con las teclas de flecha y pulse Intro, o Esc para cancelar.",
+    "connectCancelled": "Conexión cancelada.",
+    "undone": "Deshecho.",
+    "redone": "Rehecho.",
+    "refused": {
+      "missing": "Ese nodo no existe.",
+      "self": "Un nodo no puede conectarse consigo mismo.",
+      "scope": "{{source}} y {{target}} no están en el mismo contenedor.",
+      "begin": "Nada puede conectarse a Begin.",
+      "port": "{{source}} no tiene ese puerto.",
+      "duplicate": "{{source}} y {{target}} ya están conectados.",
+      "type": "{{target}} no acepta lo que proporciona {{source}}.",
+      "single-input": "{{target}} acepta una sola conexión y ya la tiene.",
+      "cycle": "Conectar {{source}} con {{target}} crearía un ciclo; para repetir, use un Loop.",
+      "exhausted": "El lienzo ya tiene su {{type}}."
+    }
+  },
+  "toolbar": {
+    "label": "Acciones del lienzo",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "arrange": "Ordenar",
+    "fit": "Ajustar a la vista"
+  },
+  "sync": {
+    "saved": "Todos los cambios guardados",
+    "pending": "Cambios sin guardar",
+    "saving": "Guardando…",
+    "conflict": "Sin guardar: el borrador ha cambiado en otro lugar",
+    "offline": "Sin conexión: los cambios se conservan y se guardarán cuando vuelva a estar en línea",
+    "failed": "Sin guardar",
+    "conflictText": "Otra persona guardó este borrador después de que usted lo abriera. Recargue su versión, descartando sus cambios sin guardar, o sobrescríbala con la suya.",
+    "reload": "Recargar",
+    "overwrite": "Sobrescribir"
+  },
+  "panels": {
+    "configure": "Configurar",
+    "checklist": "Lista de comprobación",
+    "versions": "Versiones"
+  },
+  "editor": {
+    "loading": "Cargando el lienzo",
+    "failed": "No se pudo cargar el lienzo.",
+    "notFound": "Ese lienzo no existe o no tiene permiso para verlo."
+  },
+  "run": {
+    "running": "En ejecución",
+    "done": "Hecho",
+    "failed": "Fallido",
+    "waiting": "En espera",
+    "duration": "{{ms}} ms",
+    "tokens_one": "{{count}} token",
+    "tokens_many": "{{count}} de tokens",
+    "tokens_other": "{{count}} tokens"
+  },
+  "nodeTypes": {
+    "begin": {
+      "name": "Inicio",
+      "description": "Inicia el agente: su modo, su saludo y el formulario con el que empieza una ejecución."
+    },
+    "message": {
+      "name": "Mensaje",
+      "description": "Responde con un texto, que puede contener referencias, y con archivos."
+    },
+    "await-response": {
+      "name": "Esperar respuesta",
+      "description": "Pregunta al usuario y espera la respuesta."
+    },
+    "switch": {
+      "name": "Conmutador",
+      "description": "Continúa por el primer caso cuya condición se cumple, o por el predeterminado."
+    },
+    "text": {
+      "name": "Texto",
+      "description": "Divide un texto por delimitadores o une valores en un texto según una plantilla."
+    },
+    "variable-assigner": {
+      "name": "Asignador de variables",
+      "description": "Cambia las variables de conversación y de bucle."
+    },
+    "variable-aggregator": {
+      "name": "Agregador de variables",
+      "description": "Toma el primer valor que dio la rama que se ejecutó."
+    },
+    "memory-read": {
+      "name": "Lectura de memoria",
+      "description": "Busca en las memorias lo que se dijo o aprendió antes."
+    },
+    "memory-write": {
+      "name": "Escritura de memoria",
+      "description": "Guarda un mensaje en las memorias, que aprenden de él en segundo plano."
+    },
+    "agent": {
+      "name": "Agente",
+      "description": "Responde con un modelo, sus herramientas, otros agentes y los conjuntos de datos que se le dan."
+    },
+    "categorize": {
+      "name": "Categorizar",
+      "description": "Dirige según la categoría que un modelo elige para un texto."
+    },
+    "retrieval": {
+      "name": "Recuperación",
+      "description": "Busca en los conjuntos de datos los pasajes que responden a un texto."
+    },
+    "multi-agent": {
+      "name": "Multiagente",
+      "description": "Ejecuta agentes publicados en secuencia, todos a la vez, o pasa la pregunta al más adecuado."
+    },
+    "tool": {
+      "name": "Herramienta",
+      "description": "Llama a una herramienta con los argumentos dados."
+    },
+    "loop": {
+      "name": "Bucle",
+      "description": "Repite sus pasos hasta que se cumple una condición o se alcanza un número."
+    },
+    "iteration": {
+      "name": "Iteración",
+      "description": "Ejecuta sus pasos para cada elemento de una lista y reúne lo que da cada uno."
+    },
+    "parallel": {
+      "name": "Paralelo",
+      "description": "Ejecuta sus ramas a la vez y continúa cuando todas han terminado."
+    },
+    "data-operations": {
+      "name": "Operaciones de datos",
+      "description": "Selecciona, quita, renombra o establece las claves de objetos, o conserva los que cumplen condiciones."
+    },
+    "list-operations": {
+      "name": "Operaciones de listas",
+      "description": "Filtra, ordena, toma los primeros o últimos elementos de una lista o quita duplicados."
+    },
+    "document-generator": {
+      "name": "Generador de documentos",
+      "description": "Escribe contenido en un archivo PDF, DOCX, XLSX, HTML, Markdown o de texto, guardado como adjunto."
+    },
+    "http-request": {
+      "name": "Solicitud HTTP",
+      "description": "Llama a una dirección web y pasa su respuesta."
+    }
+  }
+}

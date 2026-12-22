@@ -1,0 +1,107 @@
+{
+  "app": {
+    "name": "Prism-RAG"
+  },
+  "home": {
+    "title": "Willkommen, {{name}}",
+    "intro": "Wählen Sie eine Seite in der Navigation: Ihr Profil, die Mitglieder des Arbeitsbereichs oder Ihre API-Schlüssel."
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "menu": "Menü",
+    "home": "Startseite",
+    "profile": "Profil",
+    "members": "Mitglieder",
+    "apiKeys": "API-Schlüssel",
+    "administration": "Administration",
+    "signOut": "Abmelden",
+    "theme": "Dunkles Design",
+    "models": "Modellanbieter",
+    "mcp": "MCP-Server",
+    "credentials": "Tool-Zugangsdaten",
+    "datasets": "Datensätze",
+    "chat": "Chat",
+    "search": "Such-Apps",
+    "agents": "Agenten",
+    "memories": "Gedächtnisse",
+    "skills": "Skills",
+    "status": "Systemstatus",
+    "files": "Dateien",
+    "dataSources": "Datenquellen",
+    "channels": "Kanäle",
+    "usage": "Nutzung",
+    "data": "Daten und Export",
+    "quotas": "Kontingente"
+  },
+  "error": {
+    "title": "Etwas ist schiefgelaufen",
+    "notFound": "Unter dieser Adresse gibt es keine Seite.",
+    "traceId": "Trace-ID für den Support: {{id}}",
+    "next": {
+      "network": "Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut.",
+      "unauthenticated": "Ihre Sitzung ist beendet. Melden Sie sich erneut an und versuchen Sie es dann noch einmal.",
+      "forbidden": "Sie haben darauf keinen Zugriff. Bitten Sie einen Eigentümer des Arbeitsbereichs, Ihnen Zugriff zu geben.",
+      "notFound": "Es wurde möglicherweise gelöscht, oder der Link ist veraltet. Öffnen Sie es erneut aus seiner Liste.",
+      "conflict": "Jemand hat es gleichzeitig geändert. Laden Sie die Seite neu, um die aktuelle Version zu sehen, und versuchen Sie es dann erneut.",
+      "validation": "Korrigieren Sie, was die Meldung angibt, und versuchen Sie es dann erneut.",
+      "tooLarge": "Senden Sie etwas Kleineres, etwa eine kleinere Datei, und versuchen Sie es dann erneut.",
+      "rateLimited": "Es wurden zu viele Anfragen auf einmal gesendet. Warten Sie einen Moment und versuchen Sie es dann erneut.",
+      "unavailable": "Ein benötigter Dienst ist nicht verfügbar. Versuchen Sie es später erneut, oder bitten Sie Ihren Administrator, den Systemstatus zu prüfen.",
+      "server": "Versuchen Sie es erneut. Wenn der Fehler bestehen bleibt, geben Sie die Trace-ID an Ihren Administrator weiter."
+    }
+  },
+  "cancel": "Abbrechen",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "required": "Dieses Feld ist erforderlich.",
+  "models": {
+    "none": "Noch kann kein Modell des Arbeitsbereichs dies.",
+    "setUp": "Modelle einrichten",
+    "default": "{{name}} (Standard)",
+    "choose": "Modell auswählen"
+  },
+  "retrievalOptions": {
+    "legend": "Weitere Retrieval-Einstellungen",
+    "rerankModel": "Reranking-Modell",
+    "queryModel": "Modell der Abfrageschritte",
+    "modelHint": "Als model@instance@provider; leer lassen für keines oder für das Standard-Chatmodell.",
+    "multiTurn": "Folgefragen umformulieren",
+    "keywordAnalysis": "Schlüsselwortanalyse",
+    "expandParents": "Eltern-Chunks der Kind-Chunks zurückgeben",
+    "highlight": "Gefundene Begriffe hervorheben",
+    "crossLanguages": "Auch in diesen Sprachen suchen",
+    "listHint": "Durch Kommas getrennt, etwa de, fr.",
+    "kinds": "Chunk-Arten",
+    "kindsHint": "Durch Kommas getrennt, etwa text, table; leer lassen für alle Arten.",
+    "filterMode": "Metadatenfilter",
+    "modes": {
+      "none": "Keiner",
+      "manual": "Manuell",
+      "auto": "Automatisch",
+      "semi": "Halbautomatisch"
+    },
+    "logic": "Bedingungen verknüpfen",
+    "logics": {
+      "and": "Alle müssen zutreffen",
+      "or": "Eine genügt"
+    },
+    "conditions": "Bedingungen",
+    "conditionsHint": "Eine pro Zeile, als Schlüssel Operator Wert, etwa year ≥ 2024 oder department in [\"Finance\",\"Legal\"].",
+    "filterFields": "Felder, nach denen das Modell filtern darf",
+    "invalidConditions": "Schreiben Sie jede Bedingung als Schlüssel Operator Wert, mit einem Operator aus der Liste.",
+    "invalidFields": "Geben Sie mindestens ein Feld an."
+  },
+  "pdf": {
+    "loading": "Dokument wird geöffnet…",
+    "failed": "Das Dokument konnte nicht angezeigt werden: {{message}}",
+    "page": "Seite {{page}}",
+    "region": "Ein Chunk auf Seite {{page}}"
+  },
+  "skipToContent": "Zum Hauptinhalt springen",
+  "roles": {
+    "owner": "Eigentümer",
+    "admin": "Administrator",
+    "editor": "Bearbeiter",
+    "viewer": "Betrachter"
+  }
+}

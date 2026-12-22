@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The OpenAI model provider (plugin models.openai, WP-2.5): chat, embedding, speech-to-text and text-to-speech models
+    through the official SDK, with a catalogue of known models embedded as presets.json.
+  -->
+
+  <ItemGroup>
+    <EmbeddedResource Include="presets.json" LogicalName="PrismRag.Plugins.Models.OpenAI.presets.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
+  </ItemGroup>
+
+</Project>

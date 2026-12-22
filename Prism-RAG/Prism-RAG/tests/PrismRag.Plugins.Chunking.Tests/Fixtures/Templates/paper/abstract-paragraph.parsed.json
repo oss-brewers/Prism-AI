@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.text",
+    "parserVersion": "1.0",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Measuring citation accuracy",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Grace Hopper",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Abstract — We measure how often generated answers cite the passage that supports them, and find that citation accuracy falls as answers grow longer.",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Introduction",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Answers with citations let readers check claims.",
+      "order": 4
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Results",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Accuracy was 91 % for short answers and 74 % for long ones.",
+      "order": 6
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Bibliography",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "Hopper, G. Compilers. 1952.",
+      "order": 8
+    }
+  ]
+}

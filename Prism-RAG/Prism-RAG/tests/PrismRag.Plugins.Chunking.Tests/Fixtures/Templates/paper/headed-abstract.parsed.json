@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.layout",
+    "parserVersion": "1.0",
+    "title": "Sparse retrieval at scale",
+    "pageCount": 2
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sparse retrieval at scale",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Ada Lovelace, Charles Babbage",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Analytical Engines Laboratory",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 152,
+          "right": 520,
+          "bottom": 176
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Abstract",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 192,
+          "right": 520,
+          "bottom": 216
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "We study sparse retrieval over a billion passages and show that a learned expansion matches dense retrieval at a tenth of the cost.",
+      "order": 4,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 232,
+          "right": 520,
+          "bottom": 256
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1 Introduction",
+      "order": 5,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 272,
+          "right": 520,
+          "bottom": 296
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Retrieval systems trade quality against cost.",
+      "order": 6,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 312,
+          "right": 520,
+          "bottom": 336
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Sparse methods are cheap but miss paraphrases.",
+      "order": 7,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 352,
+          "right": 520,
+          "bottom": 376
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2 Method",
+      "order": 8,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Each passage is expanded with terms a model predicts.",
+      "order": 9,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "References",
+      "order": 10,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 152,
+          "right": 520,
+          "bottom": 176
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "[1] Robertson, S. The probabilistic relevance framework. 2009.",
+      "order": 11,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 192,
+          "right": 520,
+          "bottom": 216
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "[2] Formal, T. Sparse lexical expansion. 2021.",
+      "order": 12,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 232,
+          "right": 520,
+          "bottom": 256
+        }
+      }
+    }
+  ]
+}

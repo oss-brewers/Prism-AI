@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "agent",
+  "variables": {
+    "conversation": [
+      { "key": "customer", "type": "string" },
+      { "key": "attempts", "type": "number", "default": 0 }
+    ],
+    "environment": [
+      { "key": "crm_token", "secret": true },
+      { "key": "region" }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "begin",
+      "name": "Begin",
+      "config": {
+        "mode": "conversational",
+        "prologue": "How can I help?"
+      }
+    },
+    {
+      "id": "triage",
+      "type": "categorize",
+      "name": "Triage",
+      "config": {
+        "categories": [
+          { "name": "billing", "description": "Invoices and payments" },
+          { "name": "other", "description": "Anything else" }
+        ]
+      }
+    },
+    {
+      "id": "answer",
+      "type": "agent",
+      "name": "Answer",
+      "config": {
+        "systemPrompt": "You help {{conv.customer}} with billing in {{env.region}}.",
+        "userPrompt": "{{sys.query}}"
+      }
+    },
+    {
+      "id": "each",
+      "type": "iteration",
+      "name": "Each line",
+      "config": { "items": "{{answer.content}}" },
+      "body": {
+        "nodes": [
+          { "id": "line", "type": "message", "config": { "text": "{{each.item}}" } }
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "reply",
+      "type": "message",
+      "name": "Reply",
+      "config": { "text": "{{answer.content}}" }
+    }
+  ],
+  "edges": [
+    { "from": "begin", "to": "triage" },
+    { "from": "triage", "to": "answer", "port": "billing" },
+    { "from": "triage", "to": "reply", "port": "other" },
+    { "from": "answer", "to": "each" },
+    { "from": "each", "to": "reply" }
+  ],
+  "layout": {
+    "begin": { "x": 0, "y": 0 },
+    "triage": { "x": 240, "y": 0 },
+    "answer": { "x": 480, "y": -80 },
+    "each": { "x": 720, "y": -80 },
+    "reply": { "x": 960, "y": 0 }
+  }
+}

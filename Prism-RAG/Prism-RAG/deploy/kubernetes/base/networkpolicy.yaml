@@ -1,0 +1,25 @@
+# Nothing reaches a pod of the namespace unless a policy lets it: the API takes HTTP from anywhere (the ingress controller,
+# a load balancer); the workers take nothing (the kubelet's probes are not network traffic a policy sees). Outbound
+# traffic stays open: the hosts call model providers, connectors' sources and webhooks' targets wherever they are, and
+# their own guard refuses private addresses unless allowed (PrismRag:Http:Outbound).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prismrag-default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prismrag-api-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: prismrag-api
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP

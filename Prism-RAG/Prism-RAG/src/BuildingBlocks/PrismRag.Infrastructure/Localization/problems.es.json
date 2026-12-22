@@ -1,0 +1,15 @@
+{
+  "validation": "La solicitud no es válida.",
+  "unauthenticated": "Se requiere autenticación.",
+  "forbidden": "La solicitud no está permitida.",
+  "notFound": "No se encontró el recurso.",
+  "conflict": "La solicitud entra en conflicto con el estado actual.",
+  "preconditionFailed": "El recurso ha cambiado desde que se leyó.",
+  "payloadTooLarge": "La solicitud es demasiado grande.",
+  "unprocessable": "La solicitud no se puede llevar a cabo tal como está.",
+  "rateLimited": "Demasiadas solicitudes.",
+  "notImplemented": "Esto no se admite.",
+  "dependencyFailed": "Un servicio del que depende esta solicitud no está disponible.",
+  "unexpected": "Se produjo un error inesperado.",
+  "unexpectedDetail": "No se pudo completar la solicitud. Indique el id. de traza cuando lo notifique."
+}

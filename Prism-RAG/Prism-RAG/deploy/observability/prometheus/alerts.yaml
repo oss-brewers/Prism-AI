@@ -1,0 +1,93 @@
+# The alert rules of Prism-RAG (NFR-OBS-007, WP-9.8), for Prometheus or any store that loads its rule files.
+#
+# The metrics reach the store through an OpenTelemetry collector's Prometheus exporter (the collector of the Compose
+# observability profile exposes it on port 8889): the hosts' instrument names with dots as underscores, their unit
+# appended and counters ending in _total. The catalogue of the instruments is docs/operate/telemetry.md. A host is told
+# apart by the labels job (its service name) and instance (its service.instance.id). The thresholds are starting points;
+# change them to suit the deployment.
+groups:
+  - name: prismrag
+    rules:
+      - alert: PrismRagQueueAgeHigh
+        expr: max by (queue) (prismrag_jobs_queue_age_seconds) > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Jobs of queue {{ $labels.queue }} have waited more than 5 minutes'
+          description: 'The oldest ready job of {{ $labels.queue }} has waited {{ $value | humanizeDuration }}. The workers serving the queue are too few, stopped or failing.'
+
+      - alert: PrismRagQueueAgeCritical
+        expr: max by (queue) (prismrag_jobs_queue_age_seconds) > 1800
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Jobs of queue {{ $labels.queue }} have waited more than 30 minutes'
+          description: 'The oldest ready job of {{ $labels.queue }} has waited {{ $value | humanizeDuration }}.'
+
+      - alert: PrismRagApiErrorRateHigh
+        expr: |
+          sum by (job) (rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+            / sum by (job) (rate(http_server_request_duration_seconds_count[5m])) > 0.05
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'More than 5% of the requests to {{ $labels.job }} fail'
+          description: '{{ $value | humanizePercentage }} of the requests answered with a 5xx status over the last 5 minutes.'
+
+      - alert: PrismRagProviderCircuitOpen
+        expr: max by (provider_instance) (prismrag_provider_circuit_open) == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'The circuit of model provider instance {{ $labels.provider_instance }} is open'
+          description: 'Calls to the instance are refused while too many of them fail; the system status page names the instance.'
+
+      - alert: PrismRagModelErrorRateHigh
+        expr: |
+          sum by (gen_ai_provider_name) (rate(gen_ai_client_operation_duration_seconds_count{error_type!=""}[5m]))
+            / sum by (gen_ai_provider_name) (rate(gen_ai_client_operation_duration_seconds_count[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'More than 20% of the calls to {{ $labels.gen_ai_provider_name }} fail'
+          description: '{{ $value | humanizePercentage }} of the model calls failed over the last 5 minutes.'
+
+      - alert: PrismRagDeadLetters
+        expr: max by (queue) (prismrag_jobs_queue_dead) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Queue {{ $labels.queue }} holds {{ $value }} dead-lettered jobs'
+          description: 'Jobs that failed every attempt wait in the admin console (Jobs), to be re-driven or discarded.'
+
+      - alert: PrismRagUsageRecordsDropped
+        expr: sum by (job) (increase(prismrag_models_usage_dropped_total[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.job }} dropped usage records'
+          description: 'The usage sink could not keep up; the usage reports miss {{ $value }} model calls.'
+
+      - alert: PrismRagDiskSpaceLow
+        expr: min by (job, instance) (prismrag_host_disk_available_bytes / prismrag_host_disk_capacity_bytes) < 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Less than 10% of the temporary disk of {{ $labels.job }} {{ $labels.instance }} is free'
+          description: 'Parsing writes its temporary files there. The volumes of the database and the object store are watched by the platform that hosts them.'
+
+      - alert: PrismRagMemoryHigh
+        expr: max by (job, instance) (prismrag_host_memory_used_bytes / prismrag_host_memory_limit_bytes) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.job }} {{ $labels.instance }} uses more than 90% of the memory it may use'
+          description: 'The working set is {{ $value | humanizePercentage }} of the limit; the host is close to being killed for memory.'

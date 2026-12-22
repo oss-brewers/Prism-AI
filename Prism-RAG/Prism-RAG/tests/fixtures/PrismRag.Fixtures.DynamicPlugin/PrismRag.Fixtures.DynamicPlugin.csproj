@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plugin the plugin-loader tests load from disk. The test project builds it but does not reference its
+    assembly, so the only way into the test process is the dynamic loader.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj" />
+  </ItemGroup>
+
+</Project>

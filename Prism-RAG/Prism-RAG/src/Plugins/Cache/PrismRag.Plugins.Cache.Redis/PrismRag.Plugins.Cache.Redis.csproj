@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Redis or Valkey for the distributed cache and the leases (plugin cache.redis): the second level of the platform's
+    caches shared by its hosts, and leases with fencing tokens.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.Cache.Redis.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

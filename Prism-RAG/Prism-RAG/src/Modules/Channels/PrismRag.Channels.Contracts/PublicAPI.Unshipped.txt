@@ -1,0 +1,107 @@
+#nullable enable
+PrismRag.Channels.Contracts.ChannelDto
+PrismRag.Channels.Contracts.ChannelDto.<Clone>$() -> PrismRag.Channels.Contracts.ChannelDto!
+PrismRag.Channels.Contracts.ChannelDto.ChannelDto(System.Guid Id, string! Name, string! PluginId, string! TargetKind, string! TargetId, System.Text.Json.JsonElement Settings, bool Enabled, string! GroupMode, bool HasSecret, string! WebhookPath, PrismRag.Channels.Contracts.ChannelRuntimeDto! Runtime, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Channels.Contracts.ChannelDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Channels.Contracts.ChannelDto.CreatedAt.init -> void
+PrismRag.Channels.Contracts.ChannelDto.Deconstruct(out System.Guid Id, out string! Name, out string! PluginId, out string! TargetKind, out string! TargetId, out System.Text.Json.JsonElement Settings, out bool Enabled, out string! GroupMode, out bool HasSecret, out string! WebhookPath, out PrismRag.Channels.Contracts.ChannelRuntimeDto! Runtime, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Channels.Contracts.ChannelDto.Enabled.get -> bool
+PrismRag.Channels.Contracts.ChannelDto.Enabled.init -> void
+PrismRag.Channels.Contracts.ChannelDto.Equals(PrismRag.Channels.Contracts.ChannelDto? other) -> bool
+PrismRag.Channels.Contracts.ChannelDto.GroupMode.get -> string!
+PrismRag.Channels.Contracts.ChannelDto.GroupMode.init -> void
+PrismRag.Channels.Contracts.ChannelDto.HasSecret.get -> bool
+PrismRag.Channels.Contracts.ChannelDto.HasSecret.init -> void
+PrismRag.Channels.Contracts.ChannelDto.Id.get -> System.Guid
+PrismRag.Channels.Contracts.ChannelDto.Id.init -> void
+PrismRag.Channels.Contracts.ChannelDto.Name.get -> string!
+PrismRag.Channels.Contracts.ChannelDto.Name.init -> void
+PrismRag.Channels.Contracts.ChannelDto.PluginId.get -> string!
+PrismRag.Channels.Contracts.ChannelDto.PluginId.init -> void
+PrismRag.Channels.Contracts.ChannelDto.Runtime.get -> PrismRag.Channels.Contracts.ChannelRuntimeDto!
+PrismRag.Channels.Contracts.ChannelDto.Runtime.init -> void
+PrismRag.Channels.Contracts.ChannelDto.Settings.get -> System.Text.Json.JsonElement
+PrismRag.Channels.Contracts.ChannelDto.Settings.init -> void
+PrismRag.Channels.Contracts.ChannelDto.TargetId.get -> string!
+PrismRag.Channels.Contracts.ChannelDto.TargetId.init -> void
+PrismRag.Channels.Contracts.ChannelDto.TargetKind.get -> string!
+PrismRag.Channels.Contracts.ChannelDto.TargetKind.init -> void
+PrismRag.Channels.Contracts.ChannelDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Channels.Contracts.ChannelDto.UpdatedAt.init -> void
+PrismRag.Channels.Contracts.ChannelDto.WebhookPath.get -> string!
+PrismRag.Channels.Contracts.ChannelDto.WebhookPath.init -> void
+PrismRag.Channels.Contracts.ChannelErrors
+PrismRag.Channels.Contracts.ChannelPluginDto
+PrismRag.Channels.Contracts.ChannelPluginDto.<Clone>$() -> PrismRag.Channels.Contracts.ChannelPluginDto!
+PrismRag.Channels.Contracts.ChannelPluginDto.ChannelPluginDto(string! Id, string! DisplayName, string! Transport, int MaximumMessageLength, bool SupportsMarkdown, System.Text.Json.JsonElement ConfigSchema) -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.ConfigSchema.get -> System.Text.Json.JsonElement
+PrismRag.Channels.Contracts.ChannelPluginDto.ConfigSchema.init -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.Deconstruct(out string! Id, out string! DisplayName, out string! Transport, out int MaximumMessageLength, out bool SupportsMarkdown, out System.Text.Json.JsonElement ConfigSchema) -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.DisplayName.get -> string!
+PrismRag.Channels.Contracts.ChannelPluginDto.DisplayName.init -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.Equals(PrismRag.Channels.Contracts.ChannelPluginDto? other) -> bool
+PrismRag.Channels.Contracts.ChannelPluginDto.Id.get -> string!
+PrismRag.Channels.Contracts.ChannelPluginDto.Id.init -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.MaximumMessageLength.get -> int
+PrismRag.Channels.Contracts.ChannelPluginDto.MaximumMessageLength.init -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.SupportsMarkdown.get -> bool
+PrismRag.Channels.Contracts.ChannelPluginDto.SupportsMarkdown.init -> void
+PrismRag.Channels.Contracts.ChannelPluginDto.Transport.get -> string!
+PrismRag.Channels.Contracts.ChannelPluginDto.Transport.init -> void
+PrismRag.Channels.Contracts.ChannelRequest
+PrismRag.Channels.Contracts.ChannelRequest.<Clone>$() -> PrismRag.Channels.Contracts.ChannelRequest!
+PrismRag.Channels.Contracts.ChannelRequest.ChannelRequest(string! Name, string! PluginId, string! TargetKind, string! TargetId) -> void
+PrismRag.Channels.Contracts.ChannelRequest.Deconstruct(out string! Name, out string! PluginId, out string! TargetKind, out string! TargetId) -> void
+PrismRag.Channels.Contracts.ChannelRequest.Equals(PrismRag.Channels.Contracts.ChannelRequest? other) -> bool
+PrismRag.Channels.Contracts.ChannelRequest.GroupMode.get -> string?
+PrismRag.Channels.Contracts.ChannelRequest.GroupMode.init -> void
+PrismRag.Channels.Contracts.ChannelRequest.Name.get -> string!
+PrismRag.Channels.Contracts.ChannelRequest.Name.init -> void
+PrismRag.Channels.Contracts.ChannelRequest.PluginId.get -> string!
+PrismRag.Channels.Contracts.ChannelRequest.PluginId.init -> void
+PrismRag.Channels.Contracts.ChannelRequest.Secret.get -> string?
+PrismRag.Channels.Contracts.ChannelRequest.Secret.init -> void
+PrismRag.Channels.Contracts.ChannelRequest.Settings.get -> System.Text.Json.JsonElement?
+PrismRag.Channels.Contracts.ChannelRequest.Settings.init -> void
+PrismRag.Channels.Contracts.ChannelRequest.TargetId.get -> string!
+PrismRag.Channels.Contracts.ChannelRequest.TargetId.init -> void
+PrismRag.Channels.Contracts.ChannelRequest.TargetKind.get -> string!
+PrismRag.Channels.Contracts.ChannelRequest.TargetKind.init -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto
+PrismRag.Channels.Contracts.ChannelRuntimeDto.<Clone>$() -> PrismRag.Channels.Contracts.ChannelRuntimeDto!
+PrismRag.Channels.Contracts.ChannelRuntimeDto.ChannelRuntimeDto(string! State, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto.ConnectedAt.get -> System.DateTimeOffset?
+PrismRag.Channels.Contracts.ChannelRuntimeDto.ConnectedAt.init -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto.Deconstruct(out string! State, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto.Equals(PrismRag.Channels.Contracts.ChannelRuntimeDto? other) -> bool
+PrismRag.Channels.Contracts.ChannelRuntimeDto.LastError.get -> string?
+PrismRag.Channels.Contracts.ChannelRuntimeDto.LastError.init -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto.NextAttemptAt.get -> System.DateTimeOffset?
+PrismRag.Channels.Contracts.ChannelRuntimeDto.NextAttemptAt.init -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto.State.get -> string!
+PrismRag.Channels.Contracts.ChannelRuntimeDto.State.init -> void
+PrismRag.Channels.Contracts.ChannelRuntimeDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Channels.Contracts.ChannelRuntimeDto.UpdatedAt.init -> void
+const PrismRag.Channels.Contracts.ChannelErrors.Invalid = "channel.invalid" -> string!
+const PrismRag.Channels.Contracts.ChannelErrors.NotFound = "channel.not_found" -> string!
+const PrismRag.Channels.Contracts.ChannelErrors.PluginUnknown = "channel.plugin_unknown" -> string!
+override PrismRag.Channels.Contracts.ChannelDto.Equals(object? obj) -> bool
+override PrismRag.Channels.Contracts.ChannelDto.GetHashCode() -> int
+override PrismRag.Channels.Contracts.ChannelDto.ToString() -> string!
+override PrismRag.Channels.Contracts.ChannelPluginDto.Equals(object? obj) -> bool
+override PrismRag.Channels.Contracts.ChannelPluginDto.GetHashCode() -> int
+override PrismRag.Channels.Contracts.ChannelPluginDto.ToString() -> string!
+override PrismRag.Channels.Contracts.ChannelRequest.Equals(object? obj) -> bool
+override PrismRag.Channels.Contracts.ChannelRequest.GetHashCode() -> int
+override PrismRag.Channels.Contracts.ChannelRequest.ToString() -> string!
+override PrismRag.Channels.Contracts.ChannelRuntimeDto.Equals(object? obj) -> bool
+override PrismRag.Channels.Contracts.ChannelRuntimeDto.GetHashCode() -> int
+override PrismRag.Channels.Contracts.ChannelRuntimeDto.ToString() -> string!
+static PrismRag.Channels.Contracts.ChannelDto.operator !=(PrismRag.Channels.Contracts.ChannelDto? left, PrismRag.Channels.Contracts.ChannelDto? right) -> bool
+static PrismRag.Channels.Contracts.ChannelDto.operator ==(PrismRag.Channels.Contracts.ChannelDto? left, PrismRag.Channels.Contracts.ChannelDto? right) -> bool
+static PrismRag.Channels.Contracts.ChannelPluginDto.operator !=(PrismRag.Channels.Contracts.ChannelPluginDto? left, PrismRag.Channels.Contracts.ChannelPluginDto? right) -> bool
+static PrismRag.Channels.Contracts.ChannelPluginDto.operator ==(PrismRag.Channels.Contracts.ChannelPluginDto? left, PrismRag.Channels.Contracts.ChannelPluginDto? right) -> bool
+static PrismRag.Channels.Contracts.ChannelRequest.operator !=(PrismRag.Channels.Contracts.ChannelRequest? left, PrismRag.Channels.Contracts.ChannelRequest? right) -> bool
+static PrismRag.Channels.Contracts.ChannelRequest.operator ==(PrismRag.Channels.Contracts.ChannelRequest? left, PrismRag.Channels.Contracts.ChannelRequest? right) -> bool
+static PrismRag.Channels.Contracts.ChannelRuntimeDto.operator !=(PrismRag.Channels.Contracts.ChannelRuntimeDto? left, PrismRag.Channels.Contracts.ChannelRuntimeDto? right) -> bool
+static PrismRag.Channels.Contracts.ChannelRuntimeDto.operator ==(PrismRag.Channels.Contracts.ChannelRuntimeDto? left, PrismRag.Channels.Contracts.ChannelRuntimeDto? right) -> bool

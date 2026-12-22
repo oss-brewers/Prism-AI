@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "document-intelligence.layout",
+    "parserVersion": "1.0",
+    "language": "en",
+    "pageCount": 2
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Annual energy report",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 84.96,
+          "right": 314.64,
+          "bottom": 102.24
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1 Introduction",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.56,
+          "right": 178.56,
+          "bottom": 136.07999999999998
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The report covers the energy sources of the region.",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.76,
+          "right": 424.08,
+          "bottom": 185.04
+        }
+      }
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Source</th><th>Share</th></tr><tr><td>Solar</td><td>31 %</td></tr><tr><td>Wind</td><td>24 %</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Source",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Share",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Solar",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "31 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "Wind",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "24 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "caption": "Table 1: Output by source",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 216,
+          "right": 216,
+          "bottom": 273.59999999999997
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Figure 1: The grid of the region",
+      "order": 4,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 288,
+          "right": 432,
+          "bottom": 432
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2 Sources",
+      "order": 5,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 79.92,
+          "right": 148.32,
+          "bottom": 92.16
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Solar and wind produced more than half of the electricity.",
+      "order": 6,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.84,
+          "right": 390.24,
+          "bottom": 127.44
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

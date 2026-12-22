@@ -1,0 +1,107 @@
+{
+  "app": {
+    "name": "Prism-RAG"
+  },
+  "home": {
+    "title": "Welcome, {{name}}",
+    "intro": "Choose a page from the navigation: your profile, the members of the workspace, or your API keys."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "profile": "Profile",
+    "members": "Members",
+    "apiKeys": "API keys",
+    "administration": "Administration",
+    "signOut": "Sign out",
+    "theme": "Dark theme",
+    "models": "Model providers",
+    "mcp": "MCP servers",
+    "credentials": "Tool credentials",
+    "datasets": "Datasets",
+    "chat": "Chat",
+    "search": "Search apps",
+    "agents": "Agents",
+    "memories": "Memories",
+    "skills": "Skills",
+    "status": "System status",
+    "files": "Files",
+    "dataSources": "Data sources",
+    "channels": "Channels",
+    "usage": "Usage",
+    "data": "Data and export",
+    "quotas": "Quotas",
+    "menu": "Menu"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "notFound": "There is no page at this address.",
+    "traceId": "Trace id for support: {{id}}",
+    "next": {
+      "network": "The server could not be reached. Check your connection, then try again.",
+      "unauthenticated": "Your session has ended. Sign in again, then try again.",
+      "forbidden": "You do not have access to this. Ask an owner of the workspace to give you access.",
+      "notFound": "It may have been deleted, or the link is out of date. Open it again from its list.",
+      "conflict": "Someone changed it at the same time. Reload the page to see the latest version, then try again.",
+      "validation": "Correct what the message says, then try again.",
+      "tooLarge": "Send something smaller, such as a smaller file, then try again.",
+      "rateLimited": "Too many requests were sent at once. Wait a moment, then try again.",
+      "unavailable": "A service this needs is not available. Try again later, or ask your administrator to check the system status.",
+      "server": "Try again. If it keeps happening, give the trace id to your administrator."
+    }
+  },
+  "cancel": "Cancel",
+  "copy": "Copy",
+  "copied": "Copied",
+  "required": "This field is required.",
+  "models": {
+    "none": "No model of the workspace can do this yet.",
+    "setUp": "Set up models",
+    "default": "{{name}} (default)",
+    "choose": "Choose a model"
+  },
+  "retrievalOptions": {
+    "legend": "More retrieval settings",
+    "rerankModel": "Rerank model",
+    "queryModel": "Model of the query steps",
+    "modelHint": "As model@instance@provider; leave it empty for none, or for the default chat model.",
+    "multiTurn": "Rewrite follow-up questions",
+    "keywordAnalysis": "Keyword analysis",
+    "expandParents": "Return the parents of child chunks",
+    "highlight": "Highlight the matched terms",
+    "crossLanguages": "Also search in these languages",
+    "listHint": "Separated by commas, such as de, fr.",
+    "kinds": "Kinds of chunk",
+    "kindsHint": "Separated by commas, such as text, table; leave it empty for every kind.",
+    "filterMode": "Metadata filter",
+    "modes": {
+      "none": "None",
+      "manual": "Manual",
+      "auto": "Automatic",
+      "semi": "Semi-automatic"
+    },
+    "logic": "Combine the conditions",
+    "logics": {
+      "and": "All must hold",
+      "or": "Any may hold"
+    },
+    "conditions": "Conditions",
+    "conditionsHint": "One a line, as key operator value, such as year ≥ 2024 or department in [\"Finance\",\"Legal\"].",
+    "filterFields": "Fields the model may filter on",
+    "invalidConditions": "Write each condition as key operator value, with an operator of the list.",
+    "invalidFields": "Name at least one field."
+  },
+  "pdf": {
+    "loading": "Opening the document…",
+    "failed": "The document could not be shown: {{message}}",
+    "page": "Page {{page}}",
+    "region": "A chunk on page {{page}}"
+  },
+  "skipToContent": "Skip to the main content",
+  "roles": {
+    "owner": "Owner",
+    "admin": "Administrator",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  }
+}

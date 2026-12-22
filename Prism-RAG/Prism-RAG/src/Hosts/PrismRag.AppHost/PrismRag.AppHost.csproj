@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Aspire application model: describes the system for local orchestration and for generating the
+    Kubernetes assets of the Scale profile. It starts PostgreSQL, runs the migrator, then starts the API host, the worker and the development server of the web client.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>5d0c1f8e-7a43-4b9e-9f26-3c8a1e6b2d74</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The end-to-end tests start this application model through the Aspire test host. -->
+    <InternalsVisibleTo Include="PrismRag.E2E.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+  </ItemGroup>
+
+  <!-- The Aspire hosting packages ask for YamlDotNet 18.1.0, which GHSA-r5w3-c3gf-w53h names (D-R1-103). -->
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../PrismRag.Migrator/PrismRag.Migrator.csproj" />
+    <ProjectReference Include="../PrismRag.Worker/PrismRag.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

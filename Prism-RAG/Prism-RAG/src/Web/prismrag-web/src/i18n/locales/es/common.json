@@ -1,0 +1,107 @@
+{
+  "app": {
+    "name": "Prism-RAG"
+  },
+  "home": {
+    "title": "Le damos la bienvenida, {{name}}",
+    "intro": "Elija una página en la navegación: su perfil, los miembros del espacio de trabajo o sus claves de API."
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "menu": "Menú",
+    "home": "Inicio",
+    "profile": "Perfil",
+    "members": "Miembros",
+    "apiKeys": "Claves de API",
+    "administration": "Administración",
+    "signOut": "Cerrar sesión",
+    "theme": "Tema oscuro",
+    "models": "Proveedores de modelos",
+    "mcp": "Servidores MCP",
+    "credentials": "Credenciales de herramientas",
+    "datasets": "Conjuntos de datos",
+    "chat": "Chat",
+    "search": "Aplicaciones de búsqueda",
+    "agents": "Agentes",
+    "memories": "Memorias",
+    "skills": "Habilidades",
+    "status": "Estado del sistema",
+    "files": "Archivos",
+    "dataSources": "Orígenes de datos",
+    "channels": "Canales",
+    "usage": "Uso",
+    "data": "Datos y exportación",
+    "quotas": "Cuotas"
+  },
+  "error": {
+    "title": "Algo ha fallado",
+    "notFound": "No hay ninguna página en esta dirección.",
+    "traceId": "Id. de traza para el soporte: {{id}}",
+    "next": {
+      "network": "No se pudo conectar con el servidor. Compruebe su conexión e inténtelo de nuevo.",
+      "unauthenticated": "Su sesión ha finalizado. Vuelva a iniciar sesión e inténtelo de nuevo.",
+      "forbidden": "No tiene acceso a esto. Pida a un propietario del espacio de trabajo que le conceda acceso.",
+      "notFound": "Es posible que se haya eliminado o que el enlace esté desactualizado. Ábralo de nuevo desde su lista.",
+      "conflict": "Otra persona lo modificó al mismo tiempo. Recargue la página para ver la versión más reciente e inténtelo de nuevo.",
+      "validation": "Corrija lo que indica el mensaje e inténtelo de nuevo.",
+      "tooLarge": "Envíe algo más pequeño, como un archivo de menor tamaño, e inténtelo de nuevo.",
+      "rateLimited": "Se enviaron demasiadas solicitudes a la vez. Espere un momento e inténtelo de nuevo.",
+      "unavailable": "Un servicio que se necesita para esto no está disponible. Inténtelo más tarde o pida a su administrador que compruebe el estado del sistema.",
+      "server": "Inténtelo de nuevo. Si sigue ocurriendo, facilite el id. de traza a su administrador."
+    }
+  },
+  "cancel": "Cancelar",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "required": "Este campo es obligatorio.",
+  "models": {
+    "none": "Ningún modelo del espacio de trabajo puede hacer esto todavía.",
+    "setUp": "Configurar modelos",
+    "default": "{{name}} (predeterminado)",
+    "choose": "Elija un modelo"
+  },
+  "retrievalOptions": {
+    "legend": "Más ajustes de recuperación",
+    "rerankModel": "Modelo de reclasificación",
+    "queryModel": "Modelo de los pasos de consulta",
+    "modelHint": "Con el formato model@instance@provider; déjelo vacío para no usar ninguno o para usar el modelo de chat predeterminado.",
+    "multiTurn": "Reformular las preguntas de seguimiento",
+    "keywordAnalysis": "Análisis de palabras clave",
+    "expandParents": "Devolver los fragmentos padre de los fragmentos hijo",
+    "highlight": "Resaltar los términos coincidentes",
+    "crossLanguages": "Buscar también en estos idiomas",
+    "listHint": "Separados por comas, como de, fr.",
+    "kinds": "Tipos de fragmento",
+    "kindsHint": "Separados por comas, como text, table; déjelo vacío para incluir todos los tipos.",
+    "filterMode": "Filtro de metadatos",
+    "modes": {
+      "none": "Ninguno",
+      "manual": "Manual",
+      "auto": "Automático",
+      "semi": "Semiautomático"
+    },
+    "logic": "Combinar las condiciones",
+    "logics": {
+      "and": "Deben cumplirse todas",
+      "or": "Basta con que se cumpla una"
+    },
+    "conditions": "Condiciones",
+    "conditionsHint": "Una por línea, con el formato clave operador valor, como year ≥ 2024 o department in [\"Finance\",\"Legal\"].",
+    "filterFields": "Campos por los que el modelo puede filtrar",
+    "invalidConditions": "Escriba cada condición con el formato clave operador valor, con un operador de la lista.",
+    "invalidFields": "Indique al menos un campo."
+  },
+  "pdf": {
+    "loading": "Abriendo el documento…",
+    "failed": "No se pudo mostrar el documento: {{message}}",
+    "page": "Página {{page}}",
+    "region": "Un fragmento en la página {{page}}"
+  },
+  "skipToContent": "Saltar al contenido principal",
+  "roles": {
+    "owner": "Propietario",
+    "admin": "Administrador",
+    "editor": "Editor",
+    "viewer": "Lector"
+  }
+}

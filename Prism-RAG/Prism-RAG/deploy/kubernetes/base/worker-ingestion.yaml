@@ -1,0 +1,190 @@
+# The ingestion workers: parse, chunk, embed and index documents, with the parser host's processes beside each worker.
+# KEDA scales them on the depth of the ingestion queue (design document 07, section 10.3): the jobs of the queue, waiting
+# or leased, read from the queue's table in PostgreSQL, one replica for each 20 jobs, between one and eight.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prismrag-worker-ingestion
+  labels:
+    app.kubernetes.io/name: prismrag-worker-ingestion
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prismrag-worker-ingestion
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prismrag-worker-ingestion
+        app.kubernetes.io/component: worker
+    spec:
+      serviceAccountName: prismrag
+      automountServiceAccountToken: false
+      # A stopping worker finishes or gives back the jobs it holds within the drain window, then exits.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-schema
+          image: prismrag/migrator
+          args: ['--wait', '900']
+          envFrom:
+            - configMapRef:
+                name: prismrag-database
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: worker
+          image: prismrag/worker
+          envFrom:
+            - configMapRef:
+                name: prismrag-database
+            - configMapRef:
+                name: prismrag-settings
+          env:
+            - name: ASPNETCORE_HTTP_PORTS
+              value: '8080'
+            - name: PrismRag__Host__Roles
+              value: ingestion
+            - name: PrismRag__Jobs__Queues__ingestion__Concurrency
+              value: '2'
+            - name: PrismRag__ParserHost__PoolSize
+              value: '2'
+            - name: PrismRag__ParserHost__MemoryLimitMegabytes
+              value: '2048'
+            - name: PrismRag__Plugins__Catalogue__layout.onnx__ModelsDirectory
+              value: /var/lib/prismrag/models
+            - name: PrismRag__Plugins__Catalogue__layout.onnx__Pack
+              value: c-balanced
+          ports:
+            - name: health
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: health
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: '1'
+              memory: 2Gi
+            limits:
+              memory: 6Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: models
+              mountPath: /var/lib/prismrag/models
+      volumes:
+        - name: secrets
+          secret:
+            secretName: prismrag-secrets
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
+        # The layout model pack; the layout component installs it here when the pod starts.
+        - name: models
+          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: prismrag-worker-ingestion
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prismrag-worker-ingestion
+---
+# KEDA reads the queue with the database settings of prismrag-database and the password of prismrag-secrets.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: prismrag-database
+spec:
+  configMapTargetRef:
+    - parameter: host
+      name: prismrag-database
+      key: PrismRag__Database__Host
+    - parameter: port
+      name: prismrag-database
+      key: PrismRag__Database__Port
+    - parameter: dbName
+      name: prismrag-database
+      key: PrismRag__Database__Name
+    - parameter: userName
+      name: prismrag-database
+      key: PrismRag__Database__OwnerUser
+  secretTargetRef:
+    - parameter: password
+      name: prismrag-secrets
+      key: postgres_password
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: prismrag-worker-ingestion
+spec:
+  scaleTargetRef:
+    name: prismrag-worker-ingestion
+  minReplicaCount: 1
+  maxReplicaCount: 8
+  pollingInterval: 15
+  cooldownPeriod: 300
+  triggers:
+    - type: postgresql
+      authenticationRef:
+        name: prismrag-database
+      metadata:
+        sslmode: require
+        query: SELECT count(*) FROM jobs WHERE queue = 'ingestion'
+        targetQueryValue: '20'
+        activationTargetQueryValue: '0'
