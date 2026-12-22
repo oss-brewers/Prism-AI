@@ -323,6 +323,37 @@ public sealed class CompletionServiceTests : IClassFixture<CompletionsHost>, IDi
     }
 
     [Fact]
+    public async Task Without_settings_of_its_own__a_request_takes_the_assistant_s__within_the_model_s_output_limit_and_half_its_window()
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Chat" });
+        using var wide = new ScriptedChatClient().Reply("Wide.");
+        using var narrow = new ScriptedChatClient().Reply("Narrow.");
+        using var asked = new ScriptedChatClient().Reply("Asked.");
+        _fixture.Chats.Enqueue(wide);
+        _fixture.Chats.Enqueue(narrow);
+        _fixture.Chats.Enqueue(asked);
+
+        var (first, firstBody, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "Hi", stream = false });
+        _fixture.ContextWindow = 1000;
+        var (second, secondBody, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "Hi", stream = false });
+        _fixture.ContextWindow = null;
+        var (third, thirdBody, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "Hi", stream = false, generation = new { maxOutputTokens = 3000 } });
+
+        first.Should().Be(HttpStatusCode.OK, firstBody.ToString());
+        second.Should().Be(HttpStatusCode.OK, secondBody.ToString());
+        third.Should().Be(HttpStatusCode.OK, thirdBody.ToString());
+        var options = wide.Requests.Single().Options!;
+        options.Temperature.Should().Be(0.2f, "the assistant's preset is precise");
+        options.TopP.Should().Be(0.75f);
+        options.PresencePenalty.Should().Be(0.5f);
+        options.FrequencyPenalty.Should().Be(0.5f);
+        options.MaxOutputTokens.Should().Be(1024, "the model writes at most 1,024 tokens, fewer than the assistant's 4,096");
+        narrow.Requests.Single().Options!.MaxOutputTokens.Should().Be(500, "an answer takes at most half of a 1,000-token window");
+        asked.Requests.Single().Options!.MaxOutputTokens.Should().Be(1024, "a request's own limit is still held to the model's");
+    }
+
+    [Fact]
     public async Task A_turn__is_one_trace_from_the_completion_to_the_model_call()
     {
         var activities = new List<Activity>();

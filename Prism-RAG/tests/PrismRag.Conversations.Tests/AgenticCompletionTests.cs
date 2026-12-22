@@ -247,6 +247,30 @@ public sealed class AgenticRetrievalAgentTests : IClassFixture<AgenticHost>, IDi
 
         events[0].Data.GetProperty("effort").GetString().Should().Be("high");
     }
+
+    [Fact]
+    public async Task The_investigation__samples_with_the_request_s_settings__or_else_the_assistant_s()
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Contracts", datasets = Datasets });
+        var given = Investigation();
+        await CompletionsHost.StreamAsync(editor, assistant, new { question = "Compare.", mode = "agentic", generation = new { temperature = 1.5, topP = 0.4, presencePenalty = -1.0, frequencyPenalty = 1.0 } });
+        var own = Investigation();
+
+        var (_, _, events, body) = await CompletionsHost.StreamAsync(editor, assistant, new { question = "Compare.", mode = "agentic" });
+
+        events[^1].Name.Should().Be("message.completed", body);
+        var asked = given.Requests[0].Options!;
+        asked.Temperature.Should().Be(1.5f);
+        asked.TopP.Should().Be(0.4f);
+        asked.PresencePenalty.Should().Be(-1f);
+        asked.FrequencyPenalty.Should().Be(1f);
+        var preset = own.Requests[0].Options!;
+        preset.Temperature.Should().Be(0.2f, "the assistant's preset is precise");
+        preset.TopP.Should().Be(0.75f);
+        preset.PresencePenalty.Should().Be(0.5f);
+        preset.FrequencyPenalty.Should().Be(0.5f);
+    }
 }
 
 /// <summary>An assistant's agentic settings and template (WP-7.2, FR-RET-051, FR-RET-052).</summary>
