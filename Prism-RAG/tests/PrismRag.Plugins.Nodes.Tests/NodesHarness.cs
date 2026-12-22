@@ -8,7 +8,9 @@ namespace PrismRag.Plugins.Nodes.Tests;
 /// <summary>The nodes of the plugin in a catalogue, and canvases of them compiled and run in lockstep.</summary>
 internal static class NodesHarness
 {
-    public static NodeCatalog Catalog { get; } = new(
+    // Made again on each read: a catalogue kept for the whole run would hold the node types the first test made, and
+    // mutation testing switches the code under test between tests of one run.
+    public static NodeCatalog Catalog => new(
     [
         new BeginNodeFactory(), new MessageNodeFactory(), new AwaitResponseNodeFactory(), new SwitchNodeFactory(),
         new TextNodeFactory(), new VariableAssignerNodeFactory(), new VariableAggregatorNodeFactory(),

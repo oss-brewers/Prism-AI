@@ -10,7 +10,9 @@ namespace PrismRag.Plugins.Nodes.Tests;
 [Trait("Category", "Unit")]
 public sealed class NodeDescriptionTests
 {
-    private static List<NodeDescriptor> Descriptors { get; } =
+    // Made again on each read: a list kept for the whole run would hold what the first test made, and mutation testing
+    // switches the code under test between tests of one run.
+    private static List<NodeDescriptor> Descriptors =>
         [.. typeof(NodesPlugin).Assembly.GetTypes()
             .Where(type => typeof(IWorkflowNodeFactory).IsAssignableFrom(type) && type is { IsAbstract: false } && type.GetConstructor(Type.EmptyTypes) is not null)
             .Select(type => ((IWorkflowNodeFactory)Activator.CreateInstance(type)!).Descriptor)];
@@ -32,6 +34,15 @@ public sealed class NodeDescriptionTests
     public void Every_node_type_of_the_plugin__is_covered()
     {
         Descriptors.Should().HaveCount(20);
+    }
+
+    [Fact]
+    public void The_containers__and_only_they__are_marked_so_for_the_canvas__and_begin_names_its_modes()
+    {
+        Descriptors.Where(descriptor => descriptor.UiHints.GetValueOrDefault("container") == "true").Select(descriptor => descriptor.TypeId)
+            .Should().BeEquivalentTo("iteration", "loop", "parallel");
+        Descriptors.Where(descriptor => descriptor.UiHints.ContainsKey("container")).Should().HaveCount(3);
+        Descriptors.Single(descriptor => descriptor.TypeId == "begin").UiHints["modes"].Should().Be("conversational,task,webhook");
     }
 
     // The part of each node type: from its heading to the next.
