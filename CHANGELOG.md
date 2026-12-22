@@ -31,7 +31,7 @@ the workflow document format are those of 1.1.1.
   Change `AddSource("Prism.Flowline")` and `AddMeter("Prism.Flowline")` in OpenTelemetry setup, or the traces and
   metrics stop arriving. Dashboards and alerts that filter on the old name need the same change.
 - **Container image.** `ghcr.io/oss-brewers/prism-flowline` is now `ghcr.io/oss-brewers/prism-workflow`.
-- **Repository.** `oss-brewers/Prism-Flowline` is now `oss-brewers/Prism-Workflow`.
+- **Repository.** `oss-brewers/Prism-Flowline` is now `oss-brewers/Prism-Workflows`.
 - **Identifiers in the workflow document schema and the API-call node.** The schema's `$id` is now
   `https://prism.workflows/schema/prism-workflow-dsl-1.0.json`, and the named `HttpClient` of the API-call node
   is `prism.workflows.apicall`. Register handlers or policies for that client under its new name.

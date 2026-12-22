@@ -19,12 +19,12 @@
     </Description>
     <PackageTags>workflow;agent-framework;durable;rabbitmq;amqp;messaging;events;dotnet</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflows</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflows</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Workflow/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Workflows/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <Copyright>Copyright (c) 2026 OSS Brewers</Copyright>
 

@@ -1,6 +1,6 @@
 # Prism.Workflows.Stores.SqlServer
 
-SQL Server stores for [Prism.Workflows](https://github.com/oss-brewers/Prism-Workflow), over EF Core.
+SQL Server stores for [Prism.Workflows](https://github.com/oss-brewers/Prism-Workflows), over EF Core.
 
 `Prism.Workflows` ships in-memory stores so that it runs on its own. This package replaces them with
 durable ones: instances, events, logs, approvals, request-port requests, gate policies, audit, blobs and

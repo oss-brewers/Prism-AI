@@ -1,7 +1,7 @@
 # <img src="assets/icon.png" alt="" width="40" height="40" align="top"/> Prism Workflow
 
-[![CI](https://github.com/oss-brewers/Prism-Workflow/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/oss-brewers/Prism-Workflow/actions/workflows/ci.yml)
-[![Container](https://github.com/oss-brewers/Prism-Workflow/actions/workflows/container.yml/badge.svg?branch=master)](https://github.com/oss-brewers/Prism-Workflow/actions/workflows/container.yml)
+[![CI](https://github.com/oss-brewers/Prism-Workflows/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/oss-brewers/Prism-Workflows/actions/workflows/ci.yml)
+[![Container](https://github.com/oss-brewers/Prism-Workflows/actions/workflows/container.yml/badge.svg?branch=master)](https://github.com/oss-brewers/Prism-Workflows/actions/workflows/container.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/OssBrewers.Prism.Workflows?logo=nuget&label=nuget)](https://www.nuget.org/packages/OssBrewers.Prism.Workflows)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Agent Framework 1.28.0](https://img.shields.io/badge/Agent%20Framework-1.28.0-0078D4)](https://www.nuget.org/packages/Microsoft.Agents.AI.Workflows/1.28.0)
