@@ -1,0 +1,55 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Workflows.Messaging.RabbitMQ</RootNamespace>
+    <AssemblyName>Prism.Workflows.Messaging.RabbitMQ</AssemblyName>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismAI.Workflow.Messaging.RabbitMQ</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Prism AI Workflow - RabbitMQ messaging adapter</Title>
+    <Authors>OSS Brewers</Authors>
+    <Company>oss-brewers</Company>
+    <Product>Prism AI Workflow</Product>
+    <Description>
+      RabbitMQ adapter for Prism AI Workflow: a topic-exchange workflow event broker for domain events and control
+      signals. One call, AddRabbitMqMessaging, replaces the framework's in-process messaging adapter, so
+      workflows in separate services can publish and subscribe to each other.
+    </Description>
+    <PackageTags>workflow;agent-framework;durable;rabbitmq;amqp;messaging;events;dotnet</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflow</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflow</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Workflow/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <Copyright>Copyright (c) 2026 OSS Brewers</Copyright>
+
+    <!-- The remarks explain which messages cross the wire and which stay in process, so they ship with the package. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="\" />
+    <None Include="../../assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The framework only. An adapter that referenced a host would tie the transport to one
+         deployment, which is the whole thing this split exists to prevent. -->
+    <ProjectReference Include="../Prism.Workflows/Prism.Workflows.csproj" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
+</Project>
