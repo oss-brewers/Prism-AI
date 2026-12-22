@@ -7,6 +7,9 @@ public static class Backoff
     /// Delay before <paramref name="attempt"/> is retried. Attempt 1 yields the base delay.
     /// </summary>
     /// <param name="attempt">1-based attempt number that just failed.</param>
+    /// <param name="base">Delay before the first retry; each later attempt doubles it.</param>
+    /// <param name="cap">Upper bound on the delay, applied before jitter.</param>
+    /// <param name="jitter">Whether to randomise the delay, and how.</param>
     /// <param name="random">Supply a seeded instance for deterministic tests.</param>
     public static TimeSpan Exponential(
         int attempt, TimeSpan @base, TimeSpan cap, JitterMode jitter = JitterMode.Full, Random? random = null)

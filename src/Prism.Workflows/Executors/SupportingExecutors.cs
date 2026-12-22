@@ -82,7 +82,7 @@ public sealed class DelayExecutor : HostExecutor<object, TimerElapsed>
 
 /// <summary>
 /// Explicit human-in-the-loop node for workflows that want approval as part of their own logic rather
-/// than as host configuration. Equivalent to a permanently-<see cref="ExecutionMode.RequireApproval"/>
+/// than as host configuration. Equivalent to a permanently-<see cref="Abstractions.ExecutionMode.RequireApproval"/>
 /// gate, but visible in the graph.
 /// </summary>
 public sealed class HumanApprovalExecutor<T> : HostExecutor<T, T>
