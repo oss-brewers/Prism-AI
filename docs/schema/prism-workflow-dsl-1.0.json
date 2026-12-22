@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://prism.flowline/schema/prism-workflow-dsl-1.0.json",
+  "$id": "https://prism.workflows/schema/prism-workflow-dsl-1.0.json",
   "title": "Prism workflow DSL",
   "description": "Declarative workflow definition. Phase 1 (structural) validation only; graph reachability, expression parsing, and catalog resolution are the semantic validator's job.",
   "type": "object",

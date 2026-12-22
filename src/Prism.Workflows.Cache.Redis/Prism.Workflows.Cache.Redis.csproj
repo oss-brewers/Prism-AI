@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Workflows.Cache.Redis</RootNamespace>
+    <AssemblyName>Prism.Workflows.Cache.Redis</AssemblyName>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <IsPackable>true</IsPackable>
+    <PackageId>OssBrewers.Prism.Workflows.Cache.Redis</PackageId>
+    <Version>2.0.0</Version>
+    <Title>Prism Workflow - Redis cache adapter</Title>
+    <Authors>OSS Brewers</Authors>
+    <Company>oss-brewers</Company>
+    <Product>Prism Workflow</Product>
+    <Description>
+      Redis adapter for Prism.Workflows: the general cache, the Redis Streams event bus and SSE backplane, the
+      workflow event broker and the cross-replica control channel. One call, AddRedisCache, replaces the
+      framework's in-memory cache adapter, so an event stream can be read from any replica.
+    </Description>
+    <PackageTags>workflow;agent-framework;durable;redis;cache;streams;sse;backplane;dotnet</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflows</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflows</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Workflows/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <Copyright>Copyright (c) 2026 OSS Brewers</Copyright>
+
+    <!-- The remarks explain what the adapter replaces and why nothing in it is a system of record, so they ship with the package. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="\" />
+    <None Include="../../assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The framework only. An adapter that referenced a host would tie the transport to one
+         deployment, which is the whole thing this split exists to prevent. -->
+    <ProjectReference Include="../Prism.Workflows/Prism.Workflows.csproj" />
+    <PackageReference Include="StackExchange.Redis" Version="2.8.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
+</Project>

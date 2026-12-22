@@ -5,7 +5,7 @@ name: Package (Publish to nuget.org or GitHub Packages)
 #
 # Authentication is nuget.org trusted publishing: this job exchanges its GitHub OIDC token for an API
 # key valid for one hour, so no long-lived key is stored anywhere. It needs, once, on nuget.org:
-#   - a trusted publishing policy for repository owner `oss-brewers`, repository `Prism-Flowline`,
+#   - a trusted publishing policy for repository owner `oss-brewers`, repository `Prism-Workflows`,
 #     workflow file `publish-package.yml` (the file name only), no environment;
 #   - the repository secret NUGET_USER holding the nuget.org profile name (not the email address)
 #     of the account that owns the policy.
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Package version to publish (defaults to the version in Prism.Flowline.csproj)"
+        description: "Package version to publish (defaults to the version in Prism.Workflows.csproj)"
         required: false
         type: string
       target:
@@ -44,7 +44,7 @@ env:
 
 jobs:
   publish:
-    if: github.repository == 'oss-brewers/Prism-Flowline'
+    if: github.repository == 'oss-brewers/Prism-Workflows'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -66,10 +66,10 @@ jobs:
             VERSION="${GITHUB_REF#refs/tags/v}"
           else
             # Fall back to the version declared in the project file.
-            VERSION=$(grep -oPm1 '(?<=<Version>)[^<]+' src/Prism.Flowline/Prism.Flowline.csproj)
+            VERSION=$(grep -oPm1 '(?<=<Version>)[^<]+' src/Prism.Workflows/Prism.Workflows.csproj)
           fi
           echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Publishing the OssBrewers.Prism.Flowline packages ${VERSION}"
+          echo "Publishing the OssBrewers.Prism.Workflows packages ${VERSION}"
 
       - name: Restore
         run: dotnet restore
@@ -99,10 +99,10 @@ jobs:
       # Each project produces a .nupkg and a .snupkg; nuget.org takes the symbols beside the package.
       - name: Pack
         run: |
-          for project in src/Prism.Flowline/Prism.Flowline.csproj src/Prism.Flowline.Testing/Prism.Flowline.Testing.csproj \
-            src/Prism.Flowline.Stores.SqlServer/Prism.Flowline.Stores.SqlServer.csproj \
-            src/Prism.Flowline.Cache.Redis/Prism.Flowline.Cache.Redis.csproj \
-            src/Prism.Flowline.Messaging.RabbitMQ/Prism.Flowline.Messaging.RabbitMQ.csproj; do
+          for project in src/Prism.Workflows/Prism.Workflows.csproj src/Prism.Workflows.Testing/Prism.Workflows.Testing.csproj \
+            src/Prism.Workflows.Stores.SqlServer/Prism.Workflows.Stores.SqlServer.csproj \
+            src/Prism.Workflows.Cache.Redis/Prism.Workflows.Cache.Redis.csproj \
+            src/Prism.Workflows.Messaging.RabbitMQ/Prism.Workflows.Messaging.RabbitMQ.csproj; do
             dotnet pack "$project" -c Release --no-build -p:Version=${{ steps.version.outputs.value }} -o artifacts
           done
 

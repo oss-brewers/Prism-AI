@@ -1,10 +1,51 @@
 # Changelog
 
-All notable changes to the `OssBrewers.Prism.Flowline` packages are recorded here: the framework, its store
+All notable changes to the `OssBrewers.Prism.Workflows` packages are recorded here: the framework, its store
 contracts (`.Testing`) and the infrastructure adapters (`.Stores.SqlServer`, `.Cache.Redis`,
 `.Messaging.RabbitMQ`), which share one version. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the packages use
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Versions before 2.0.0 were published as
+Prism Flowline, under the package IDs `OssBrewers.Prism.Flowline.*`, and their entries keep that name.
+
+## 2.0.0 - Unreleased
+
+Prism Flowline is now **Prism Workflow**, a name that says what it offers, and the packages move from MIT to
+Apache-2.0. The rename and the licence are the only changes: behaviour, the HTTP API, the configuration keys and
+the workflow document format are those of 1.1.1.
+
+### Changed
+
+- **Licence.** Prism Workflow is now licensed under Apache-2.0, the licence the other Prism suite products use.
+  Releases up to 1.1.x, published as Prism Flowline, stay under MIT; 2.0.0 and every later release are
+  Apache-2.0. The `PackageLicenseExpression` of every package and the `LICENSE` file shipped in each package
+  change with it.
+
+### Changed (breaking)
+
+- **Package IDs.** `OssBrewers.Prism.Flowline` is now `OssBrewers.Prism.Workflows`, and each adapter follows:
+  `.Testing`, `.Stores.SqlServer`, `.Cache.Redis` and `.Messaging.RabbitMQ`. The `OssBrewers.Prism.Flowline.*`
+  packages are deprecated at 1.1.1 and get no further releases.
+- **Namespaces and assemblies.** `Prism.Flowline.*` is now `Prism.Workflows.*`. The plural keeps the namespace
+  clear of Agent Framework's `Workflow` type, which `IWorkflowDefinition.BuildAsync` returns.
+- **Telemetry source.** The `ActivitySource` and `Meter` are named `Prism.Workflows` in place of `Prism.Flowline`.
+  Change `AddSource("Prism.Flowline")` and `AddMeter("Prism.Flowline")` in OpenTelemetry setup, or the traces and
+  metrics stop arriving. Dashboards and alerts that filter on the old name need the same change.
+- **Container image.** `ghcr.io/oss-brewers/prism-flowline` is now `ghcr.io/oss-brewers/prism-workflow`.
+- **Repository.** `oss-brewers/Prism-Flowline` is now `oss-brewers/Prism-Workflows`.
+- **Identifiers in the workflow document schema and the API-call node.** The schema's `$id` is now
+  `https://prism.workflows/schema/prism-workflow-dsl-1.0.json`, and the named `HttpClient` of the API-call node
+  is `prism.workflows.apicall`. Register handlers or policies for that client under its new name.
+
+### Migrating from 1.x
+
+1. Replace each `OssBrewers.Prism.Flowline*` package reference with the matching `OssBrewers.Prism.Workflows*`
+   one at 2.0.0.
+2. Replace `Prism.Flowline` with `Prism.Workflows` in `using` directives and fully qualified names.
+3. Rename the telemetry source in `AddSource` and `AddMeter`, and in dashboards, from `Prism.Flowline` to
+   `Prism.Workflows`.
+4. Pull `ghcr.io/oss-brewers/prism-workflow` in place of `ghcr.io/oss-brewers/prism-flowline`.
+
+Stored data needs no migration: no table, column or key carries the old name.
 
 ## 1.1.1 - Unreleased
 

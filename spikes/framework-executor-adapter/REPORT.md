@@ -2,7 +2,7 @@
 
 Phase 4.1 of the embedded-host plan, design §5.2. Run on 2026-11-25 against Agent Framework
 1.28.0, .NET 10. The spike is this folder: a test project outside the solution that depends on Agent
-Framework only, so its answers are about what the framework permits, not about Flowline. `dotnet test`
+Framework only, so its answers are about what the framework permits, not about Prism Workflow. `dotnet test`
 here reproduces every finding below.
 
 ## Outcome
@@ -60,5 +60,5 @@ drops the wrapped executor's lifecycle events about itself. No reflection is nee
   Middleware around them is not offered. Their events are recorded (agent updates stream as
   `agent.update`, responses are stored as `agent.response`).
 - The adapter relies on reflection over five `protected internal` hook names. A later Agent Framework
-  version that renames one fails Flowline's guard test before it can ship. It does not fail silently
+  version that renames one fails Prism Workflow's guard test before it can ship. It does not fail silently
   at run time.

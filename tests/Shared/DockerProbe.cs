@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace Prism.Flowline.TestSupport;
+namespace Prism.Workflows.TestSupport;
 
 // Linked into every test project that starts a container (BrokerTests, StoreTests), so the rule for
 // when such a test may skip is written once.

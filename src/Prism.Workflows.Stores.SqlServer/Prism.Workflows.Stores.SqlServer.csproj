@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Workflows.Stores.SqlServer</RootNamespace>
+    <AssemblyName>Prism.Workflows.Stores.SqlServer</AssemblyName>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <IsPackable>true</IsPackable>
+    <PackageId>OssBrewers.Prism.Workflows.Stores.SqlServer</PackageId>
+    <Version>2.0.0</Version>
+    <Title>Prism Workflow - SQL Server stores</Title>
+    <Authors>OSS Brewers</Authors>
+    <Company>oss-brewers</Company>
+    <Product>Prism Workflow</Product>
+    <Description>
+      SQL Server implementations of the Prism.Workflows store contracts over EF Core: instances, events,
+      logs, approvals, request-port requests, gate policies, audit, blobs and checkpoints. One call,
+      AddSqlServerStores, displaces the framework's in-memory defaults. The stores pass the same contract
+      suite as the in-memory ones (OssBrewers.Prism.Workflows.Testing).
+    </Description>
+    <PackageTags>workflow;agent-framework;durable;storage;sqlserver;efcore;checkpoints;dotnet</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-Workflows</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oss-brewers/Prism-Workflows</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>See https://github.com/oss-brewers/Prism-Workflows/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <Copyright>Copyright (c) 2026 OSS Brewers</Copyright>
+
+    <!-- The remarks on the stores explain the ordering and concurrency rules they keep, so they ship with the package. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="\" />
+    <None Include="../../assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The framework only. Stores that referenced a host would tie the storage to one deployment,
+         and the contract suite in Prism.Workflows.StoreTests could not run them without booting it. -->
+    <ProjectReference Include="../Prism.Workflows/Prism.Workflows.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+  </ItemGroup>
+</Project>

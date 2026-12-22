@@ -4,8 +4,8 @@
   <ItemGroup>
     <!-- Internal helpers (host matching, IP classification, parsers) are unit-tested directly
          rather than only through their public callers. -->
-    <InternalsVisibleTo Include="Prism.Flowline.UnitTests" />
-    <InternalsVisibleTo Include="Prism.Flowline.IntegrationTests" />
-    <InternalsVisibleTo Include="Prism.Flowline.DslTests" />
+    <InternalsVisibleTo Include="Prism.Workflows.UnitTests" />
+    <InternalsVisibleTo Include="Prism.Workflows.IntegrationTests" />
+    <InternalsVisibleTo Include="Prism.Workflows.DslTests" />
   </ItemGroup>
 </Project>

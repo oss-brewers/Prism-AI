@@ -1,8 +1,8 @@
-using Prism.Flowline.Testing;
+using Prism.Workflows.Testing;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Prism.Flowline.TestSupport;
+namespace Prism.Workflows.TestSupport;
 
 /// <summary>A store contract case's name as theory data, shown in full in the test name.</summary>
 /// <remarks>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Prism.Workflows.Service/Prism.Workflows.Service.csproj" />
+    <PackageReference Include="NBomber" Version="6.7.1" />
+    <PackageReference Include="NBomber.Http" Version="6.2.1" />
+  </ItemGroup>
+</Project>

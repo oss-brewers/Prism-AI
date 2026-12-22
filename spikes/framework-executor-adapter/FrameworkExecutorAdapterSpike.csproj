@@ -2,7 +2,7 @@
 
   <!--
     Throw-away spike for phase 4.1 of docs/implementation/09-embedded-host-implementation-plan.md.
-    Deliberately outside Prism.Flowline.slnx and independent of the library: it asks what Agent
+    Deliberately outside Prism.Workflows.slnx and independent of the library: it asks what Agent
     Framework itself permits an adapter to do. Run with `dotnet test` from this folder. The findings
     are in REPORT.md beside it.
   -->
