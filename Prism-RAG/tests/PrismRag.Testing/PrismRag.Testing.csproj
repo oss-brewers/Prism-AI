@@ -7,7 +7,8 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <PackageId>PrismRag.Testing</PackageId>
+    <PackageId>PrismAI.RAG.Testing</PackageId>
+    <Title>Prism AI RAG - test toolkit for plugin authors</Title>
     <Description>Test toolkit for Prism-RAG plugins and modules: scripted model doubles, record and replay of model calls, in-memory implementations of the infrastructure ports, a PostgreSQL fixture, builders and fixture documents.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;testing;plugins</PackageTags>

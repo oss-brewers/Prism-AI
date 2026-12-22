@@ -4,15 +4,15 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Prism.Workflows.Abstractions;
-using Prism.Workflows.Api;
-using Prism.Workflows.Core;
+using Prism.Flowline.Abstractions;
+using Prism.Flowline.Api;
+using Prism.Flowline.Core;
 
-namespace PrismWorkflowSpike;
+namespace FlowlineSpike;
 
 /// <summary>
 /// The nine questions of design document 04, section 6.7, each answered by a test. A test that states a limit asserts
-/// the limit as found, so that it passes while Prism Workflow is as it is and fails when Prism Workflow changes; REPORT.md says
+/// the limit as found, so that it passes while Flowline is as it is and fails when Flowline changes; REPORT.md says
 /// which answers are limits. Re-run on 2026-12-12 against Flowline 1.1.0: the tests of the limits found on 1.0.0
 /// (Q2b, Q4, Q5, Q6, Q8) now assert what 1.1.0 does instead.
 /// </summary>
@@ -35,8 +35,8 @@ public sealed class Questions(ITestOutputHelper output)
         var (_, _, replica) = await OneAsync();
         await using var held = replica;
 
-        // Touch a type of each, so that both are loaded: Prism Workflow's runtime and the platform's agent contracts.
-        GC.KeepAlive(typeof(Prism.Workflows.Core.WorkflowRunner));
+        // Touch a type of each, so that both are loaded: Flowline's runtime and the platform's agent contracts.
+        GC.KeepAlive(typeof(Prism.Flowline.Core.WorkflowRunner));
         GC.KeepAlive(typeof(PrismRag.Abstractions.Agents.HostEventMapping));
         var copies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(assembly => assembly.GetName().Name is "Microsoft.Agents.AI.Workflows" or "Microsoft.Agents.AI" or "Microsoft.Extensions.AI.Abstractions")
@@ -50,7 +50,7 @@ public sealed class Questions(ITestOutputHelper output)
         }
 
         copies.Where(copy => copy.StartsWith("Microsoft.Agents.AI.Workflows ", StringComparison.Ordinal)).Should().ContainSingle()
-            .Which.Should().Contain(pinned, "Prism Workflow is built for the pinned framework");
+            .Which.Should().Contain(pinned, "Flowline is built for the pinned framework");
         copies.GroupBy(copy => copy.Split(' ')[0]).Should().OnlyContain(group => group.Count() == 1, "no assembly of the framework is loaded twice");
     }
 
@@ -320,8 +320,8 @@ public sealed class Questions(ITestOutputHelper output)
     [Fact]
     public void Q9_The_package_restores_from_a_feed__and_it_and_its_dependencies_carry_permitted_licences()
     {
-        var location = typeof(Prism.Workflows.Core.WorkflowRunner).Assembly.Location;
-        var nuspec = Nuspec("ossbrewers.prism.workflows");
+        var location = typeof(Prism.Flowline.Core.WorkflowRunner).Assembly.Location;
+        var nuspec = Nuspec("ossbrewers.prism.flowline");
         var metadata = nuspec.Descendants().First(element => element.Name.LocalName == "metadata");
         var licence = metadata.Elements().First(element => element.Name.LocalName == "license").Value;
         var dependencies = metadata.Descendants().Where(element => element.Name.LocalName == "dependency").Select(element => element.Attribute("id")!.Value).ToList();
@@ -331,12 +331,12 @@ public sealed class Questions(ITestOutputHelper output)
         output.WriteLine($"loaded from {location}");
         output.WriteLine($"{metadata.Elements().First(element => element.Name.LocalName == "id").Value} {metadata.Elements().First(element => element.Name.LocalName == "version").Value}: {licence}; {string.Join(", ", licences.Select(pair => $"{pair.Key} {pair.Value}"))}");
 
-        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "Prism-RAG", "spikes", "prism-workflow", "obj", "project.assets.json")));
-        var prismWorkflow = assets.RootElement.GetProperty("libraries").EnumerateObject().Where(library => library.Name.StartsWith("OssBrewers.Prism.Workflows/", StringComparison.OrdinalIgnoreCase)).ToList();
-        output.WriteLine($"informational version {typeof(Prism.Workflows.Core.WorkflowRunner).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}");
+        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "Prism-RAG", "spikes", "flowline", "obj", "project.assets.json")));
+        var flowline = assets.RootElement.GetProperty("libraries").EnumerateObject().Where(library => library.Name.StartsWith("OssBrewers.Prism.Flowline/", StringComparison.OrdinalIgnoreCase)).ToList();
+        output.WriteLine($"informational version {typeof(Prism.Flowline.Core.WorkflowRunner).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}");
 
-        prismWorkflow.Should().ContainSingle().Which.Value.GetProperty("type").GetString().Should().Be("package", "Prism Workflow is restored from the package, not built from a clone");
-        prismWorkflow[0].Name.Should().Be("OssBrewers.Prism.Workflows/1.1.0");
+        flowline.Should().ContainSingle().Which.Value.GetProperty("type").GetString().Should().Be("package", "Flowline is restored from the package, not built from a clone");
+        flowline[0].Name.Should().Be("OssBrewers.Prism.Flowline/1.1.0");
         permitted.Should().Contain(licence);
         licences.Values.Should().OnlyContain(value => permitted.Contains(value), "every dependency's licence is on the permitted list");
     }

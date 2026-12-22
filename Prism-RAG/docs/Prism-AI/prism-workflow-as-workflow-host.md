@@ -50,7 +50,7 @@ A run is a Prism Workflow instance: the run id is its idempotency key, the works
 
 ## The conditions, and where they stand
 
-ADR-028 builds the provider only when four conditions hold. The probe WP-3.14 checks them with nine questions, each answered by a test. Its first run, on 2026-11-28 against Flowline 1.0.0, found three gaps: a request port could not be answered, a re-claimed instance replayed from its input, and agent updates were not stored. Flowline 1.1.0 closes them, and the re-run on 2026-12-12 passes every question ([report](../../spikes/prism-workflow/REPORT.md), section 6).
+ADR-028 builds the provider only when four conditions hold. The probe WP-3.14 checks them with nine questions, each answered by a test. Its first run, on 2026-11-28 against Flowline 1.0.0, found three gaps: a request port could not be answered, a re-claimed instance replayed from its input, and agent updates were not stored. Flowline 1.1.0 closes them, and the re-run on 2026-12-12 passes every question ([report](../../spikes/flowline/REPORT.md), section 6).
 
 | Condition (ADR-028, third point) | Re-run on Flowline 1.1.0 |
 |---|---|
@@ -91,7 +91,7 @@ The plugin uses the platform's database and role unless `Options:ConnectionStrin
 | Plugin project | `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow` |
 | Plugin id, provider key | `workflowhost.prismworkflow`, `prismworkflow` |
 | Database schema | `prism_workflow`, in the platform's database |
-| Package | `OssBrewers.Prism.Workflows` 1.1.1 (MIT) |
+| Package | `PrismAI.Workflow` 1.0.0 (Apache-2.0), referenced from source until it is on nuget.org |
 | Operator interface | Prism Workflow's instance interface under `/internal/prism-workflow`, when `PrismRag:Plugins:WorkflowHost:Options:InstanceInterface` is `true` (off by default): platform administrators only, `GET` and `HEAD` only (a run is acted on through Prism-RAG's run API), left out of the API description, and under the workspace's row-level policy when `X-Tenant-Id` names one |
 | Requirements | FR-EXT-009 (P0), FR-EXT-010 (P1) |
 | Acceptance | `TCK-WORKFLOWHOST` passes on both hosts (`PrismWorkflowHostConformance`); no record of one workspace is readable from another (`PrismWorkflowStoreIsolationTests`); journey J3 with Prism Workflow selected (`JourneyJ3OnPrismWorkflowTests`) and the platform end to end on it (`EndToEndOnPrismWorkflowTests`: ingestion, and an agent run that suspends for input and resumes); a run found by its run id through Prism Workflow's instance interface (`EndToEndOnPrismWorkflowTests`, `PrismWorkflowInstanceInterfaceTests`) |

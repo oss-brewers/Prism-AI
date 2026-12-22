@@ -1,4 +1,4 @@
-#:package PrismRag.Client@0.1.0
+#:package PrismAI.RAG.Client@0.1.0
 // Upload a document, wait for its ingestion, and ask an assistant about it. Run with
 // PRISMRAG_URL and PRISMRAG_API_KEY set: dotnet run quickstart.cs -- <dataset-id> <assistant-id> <file>
 using PrismRag.Client;

@@ -69,6 +69,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.400'
@@ -106,6 +108,8 @@ jobs:
         working-directory: Prism-RAG
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
 
       - uses: actions/setup-dotnet@v4
         with:

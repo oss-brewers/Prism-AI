@@ -4,7 +4,7 @@ The .NET client of the Prism-RAG API: every route of the API, generated from its
 convenience layer for the common tasks of an integration (FR-API-031).
 
 ```sh
-dotnet add package PrismRag.Client
+dotnet add package PrismAI.RAG.Client
 ```
 
 ## Connect

@@ -1,0 +1,26 @@
+name: Check out Prism Workflow
+description: >-
+  Clones oss-brewers/Prism-Workflow beside the repository, where the plugin
+  PrismRag.Plugins.WorkflowHost.PrismWorkflow references its projects from source
+  (PrismWorkflowRoot in Prism-RAG/Directory.Build.props). Temporary, until the
+  OssBrewers.Prism.Workflows packages are published to nuget.org.
+inputs:
+  ref:
+    description: The commit of Prism-Workflow that Prism-RAG is built against.
+    required: false
+    default: 1a52965d27219c1d0f137923b9e488ed269e59d3
+runs:
+  using: composite
+  steps:
+    - name: Clone Prism-Workflow at the pinned commit
+      shell: bash
+      env:
+        PRISM_WORKFLOWS_REF: ${{ inputs.ref }}
+      run: |
+        target="$GITHUB_WORKSPACE/../Prism-Workflow"
+        rm -rf "$target"
+        git init -q "$target"
+        git -C "$target" remote add origin https://github.com/oss-brewers/Prism-Workflow.git
+        git -C "$target" fetch -q --depth 1 origin "$PRISM_WORKFLOWS_REF"
+        git -C "$target" checkout -q FETCH_HEAD
+        echo "Prism-Workflow $(git -C "$target" rev-parse --short HEAD) in $(cd "$target" && pwd)"

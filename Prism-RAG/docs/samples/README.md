@@ -10,7 +10,7 @@ file to upload.
 
 | Sample | Client | Run |
 |---|---|---|
-| [`dotnet/quickstart.cs`](dotnet/quickstart.cs) | `PrismRag.Client` (NuGet), .NET 10 | `dotnet run quickstart.cs -- <dataset-id> <assistant-id> <file>` |
+| [`dotnet/quickstart.cs`](dotnet/quickstart.cs) | `PrismAI.RAG.Client` (NuGet), .NET 10 | `dotnet run quickstart.cs -- <dataset-id> <assistant-id> <file>` |
 | [`typescript/quickstart.ts`](typescript/quickstart.ts) | `@prismrag/client` (npm), Node.js 22.18 or later | `npm install @prismrag/client`, then `node quickstart.ts <dataset-id> <assistant-id> <file>` |
 | [`python/quickstart.py`](python/quickstart.py) | `prismrag-client` (PyPI), Python 3.9 or later | `pip install prismrag-client`, then `python quickstart.py <dataset-id> <assistant-id> <file>` |
 

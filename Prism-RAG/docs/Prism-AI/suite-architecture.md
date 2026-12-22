@@ -49,7 +49,7 @@ Both products follow the same three habits, which is what makes them combinable:
 
 | Habit | In Prism-RAG | In Prism Workflow |
 |---|---|---|
-| **Every dependency is replaceable** | Ports with plugin implementations, each certified by a conformance kit (`TCK-…`) | Store interfaces, each held to a runnable contract of the `OssBrewers.Prism.Workflows.Testing` package |
+| **Every dependency is replaceable** | Ports with plugin implementations, each certified by a conformance kit (`TCK-…`) | Store interfaces, each held to a runnable contract of the `PrismAI.Workflow.Testing` package |
 | **The interface is the API** | The web client uses only the public, versioned API | The control plane reaches the runtime only through the HTTP API |
 | **The framework is used, not rebuilt** | Agents, ingestion pipelines and canvases compile to Agent Framework workflows; no engine of its own | Workflows are Agent Framework workflows; the runtime adds durability, gates and history around them |
 

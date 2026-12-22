@@ -8,7 +8,8 @@
   <!-- Published as a NuGet package for plugin authors (WP-9.4; ./build.ps1 pack). -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <PackageId>PrismRag.Plugins.Sdk</PackageId>
+    <PackageId>PrismAI.RAG.Plugins.Sdk</PackageId>
+    <Title>Prism AI RAG - plugin SDK</Title>
     <Description>Base classes and registration helpers for Prism-RAG plugins: the one package a plugin references.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;plugins;sdk</PackageTags>

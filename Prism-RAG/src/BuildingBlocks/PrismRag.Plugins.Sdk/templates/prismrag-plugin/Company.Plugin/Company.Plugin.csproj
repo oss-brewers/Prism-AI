@@ -12,7 +12,7 @@
     <!--#if (UseSource) -->
     <ProjectReference Include="SDK_SOURCE_ROOT/src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
     <!--#else -->
-    <PackageReference Include="PrismRag.Plugins.Sdk" Version="0.1.0" />
+    <PackageReference Include="PrismAI.RAG.Plugins.Sdk" Version="0.1.0" />
     <!--#endif -->
   </ItemGroup>
 

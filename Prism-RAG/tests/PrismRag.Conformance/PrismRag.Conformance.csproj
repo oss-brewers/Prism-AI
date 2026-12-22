@@ -8,7 +8,8 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <PackageId>PrismRag.Conformance</PackageId>
+    <PackageId>PrismAI.RAG.Conformance</PackageId>
+    <Title>Prism AI RAG - conformance kits for plugin authors</Title>
     <Description>Conformance kits for Prism-RAG plugins: the abstract test suites every implementation of a port must pass.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;testing;plugins;conformance</PackageTags>

@@ -2,13 +2,13 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Prism.Workflows.Abstractions;
-using Prism.Workflows.Api;
-using Prism.Workflows.Core;
-using Prism.Workflows.Dispatch;
-using Prism.Workflows.Persistence;
+using Prism.Flowline.Abstractions;
+using Prism.Flowline.Api;
+using Prism.Flowline.Core;
+using Prism.Flowline.Dispatch;
+using Prism.Flowline.Persistence;
 
-namespace PrismWorkflowSpike;
+namespace FlowlineSpike;
 
 /// <summary>The stores two replicas share, as a deployment's database would be shared.</summary>
 public sealed class SharedStores
@@ -50,8 +50,8 @@ public sealed class SharedStores
 }
 
 /// <summary>
-/// One replica: Prism Workflow's runtime in a plain service provider, with no web host and no HTTP routes, on the shared
-/// stores, with the spike's workflow source. With <c>background</c> it also runs Prism Workflow's background services;
+/// One replica: Flowline's runtime in a plain service provider, with no web host and no HTTP routes, on the shared
+/// stores, with the spike's workflow source. With <c>background</c> it also runs Flowline's background services;
 /// without, the tests drive the dispatcher themselves.
 /// </summary>
 public sealed class Replica : IAsyncDisposable

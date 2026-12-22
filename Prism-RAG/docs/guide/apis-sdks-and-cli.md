@@ -145,7 +145,7 @@ A refused request gets `429` with `Retry-After`, or `413` for a body too large. 
 
 ## Client libraries
 
-*Available now* (WP-1.12; completed by WP-9.4, awaiting review). The release pipeline publishes them for each release tag: `PrismRag.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI, each by trusted publishing; until the first release, build them with `./build.ps1 pack` and `./build.ps1 python-client`. A quick start of at most 30 lines in each language, which uploads a document, waits for its ingestion and asks an assistant about it, is in [`docs/samples`](../samples/README.md).
+*Available now* (WP-1.12; completed by WP-9.4, awaiting review). The release pipeline publishes them for each release tag: `PrismAI.RAG.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI, each by trusted publishing; until the first release, build them with `./build.ps1 pack` and `./build.ps1 python-client`. A quick start of at most 30 lines in each language, which uploads a document, waits for its ingestion and asks an assistant about it, is in [`docs/samples`](../samples/README.md).
 
 ### .NET: `PrismRag.Client`
 
@@ -247,7 +247,7 @@ with prism.ApiClient(configuration) as client:
 
 ## The `prismrag` CLI
 
-*Available now* (WP-1.12, the feature work packages and WP-9.4, awaiting review). Install it as a .NET tool (`dotnet tool install -g PrismRag.Cli`, which needs the .NET 10 runtime), or take the self-contained binary of your platform from a release (`prismrag-<version>-<runtime>.zip` or `.tar.gz`, for `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64` and `osx-arm64`; the macOS binaries are not signed). `./build.ps1 pack` makes both locally into `artifacts/packages`. From the source tree, `dotnet run --project src/Hosts/PrismRag.Cli --` runs it.
+*Available now* (WP-1.12, the feature work packages and WP-9.4, awaiting review). Install it as a .NET tool (`dotnet tool install -g PrismAI.RAG.Cli`, which needs the .NET 10 runtime), or take the self-contained binary of your platform from a release (`prismrag-<version>-<runtime>.zip` or `.tar.gz`, for `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64` and `osx-arm64`; the macOS binaries are not signed). `./build.ps1 pack` makes both locally into `artifacts/packages`. From the source tree, `dotnet run --project src/Hosts/PrismRag.Cli --` runs it.
 
 ### Commands
 

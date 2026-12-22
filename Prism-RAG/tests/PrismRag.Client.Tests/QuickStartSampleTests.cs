@@ -37,7 +37,7 @@ public sealed class QuickStartSampleTests
             // The sample as a reader runs it, with this build's client in place of the published package.
             var client = Path.Combine(SampleDeployment.SolutionRoot.FullName, "src", "Clients", "PrismRag.Client", "PrismRag.Client.csproj");
             var lines = await File.ReadAllLinesAsync(Path.Combine(SampleDeployment.SolutionRoot.FullName, "docs", "samples", "dotnet", "quickstart.cs"), Cancellation);
-            lines[0].Should().StartWith("#:package PrismRag.Client@");
+            lines[0].Should().StartWith("#:package PrismAI.RAG.Client@");
             lines[0] = $"#:project {client}";
             var program = Path.Combine(folder.FullName, "quickstart.cs");
             await File.WriteAllLinesAsync(program, lines, Cancellation);

@@ -17,17 +17,6 @@
           "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
         }
       },
-      "OssBrewers.Prism.Workflows": {
-        "type": "Direct",
-        "requested": "[2.0.0, )",
-        "resolved": "2.0.0",
-        "contentHash": "zIS/UXCkGPLc6QIh2lF5/324Q8BeH0dw2IK0WAezmZTqsY+sIko2En4CGDl/rabsl45HVVSQlalKMSH4vz3aCw==",
-        "dependencies": {
-          "JsonSchema.Net": "7.3.4",
-          "Microsoft.Agents.AI.Workflows": "1.28.0",
-          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
-        }
-      },
       "Humanizer.Core": {
         "type": "Transitive",
         "resolved": "2.14.1",
@@ -352,7 +341,7 @@
         "resolved": "8.0.0",
         "contentHash": "7mu9v0QDv66ar3DpGSZHg9NuNcxDaaAcnMULuZlaTpP9+hwXhrxNGsF5GmLkSHxFdb5bBc1TzeujsRgTrPWi+Q=="
       },
-      "prismrag.abstractions": {
+      "PrismAI.RAG.Abstractions": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "[11.0.1, )",
@@ -360,23 +349,41 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Hosting.Abstractions": "[11.0.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
-      "prismrag.abstractions.agents": {
+      "PrismAI.RAG.Abstractions.Agents": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Agents.AI.Abstractions": "[1.28.0, )",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, )",
-          "PrismRag.Abstractions": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
+        }
+      },
+      "PrismAI.RAG.Plugins.Sdk": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )"
+        }
+      },
+      "PrismAI.RAG.SharedKernel": {
+        "type": "Project"
+      },
+      "PrismAI.Workflow": {
+        "type": "Project",
+        "dependencies": {
+          "JsonSchema.Net": "[7.3.4, )",
+          "Microsoft.Agents.AI.Workflows": "[1.28.0, )",
+          "Microsoft.Extensions.AI.Abstractions": "[10.11.0, )"
         }
       },
       "prismrag.ai": {
         "type": "Project",
         "dependencies": {
           "Fluid.Core": "[3.0.0, )",
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.Abstractions.Agents": "[0.1.0, )",
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Memory.Contracts": "[0.1.0, )",
           "PrismRag.Retrieval.Contracts": "[0.1.0, )"
@@ -385,8 +392,8 @@
       "prismrag.identity.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.infrastructure": {
@@ -407,7 +414,7 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "OpenTelemetry": "[1.21.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
-          "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )"
@@ -416,37 +423,27 @@
       "prismrag.memory.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.models.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.platform.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.plugins.sdk": {
-        "type": "Project",
-        "dependencies": {
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.Abstractions.Agents": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.retrieval.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
-      },
-      "prismrag.sharedkernel": {
-        "type": "Project"
       },
       "EFCore.NamingConventions": {
         "type": "CentralTransitive",

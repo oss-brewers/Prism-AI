@@ -87,11 +87,11 @@
           "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
         }
       },
-      "OssBrewers.Prism.Workflows": {
+      "OssBrewers.Prism.Flowline": {
         "type": "Direct",
-        "requested": "[2.0.0, )",
-        "resolved": "2.0.0",
-        "contentHash": "zIS/UXCkGPLc6QIh2lF5/324Q8BeH0dw2IK0WAezmZTqsY+sIko2En4CGDl/rabsl45HVVSQlalKMSH4vz3aCw==",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "DBpCi47hyeld3juk634w6bvbvPPu6Tkf1vUv2ELvFTsNWfMzXkuXxDdvEymt6WqlS3bLtyx+F9e8jLYbwx5O0Q==",
         "dependencies": {
           "JsonSchema.Net": "7.3.4",
           "Microsoft.Agents.AI.Workflows": "1.28.0",

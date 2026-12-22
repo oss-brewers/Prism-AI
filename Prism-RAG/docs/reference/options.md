@@ -698,6 +698,16 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:websearch.searxng:Endpoint` | a URI | none | The address of the SearXNG instance; searches fail until it is set. |
 | `PrismRag:Plugins:Catalogue:websearch.searxng:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:15` | How long a search may take. |
 
+## `PrismRag:Plugins:Catalogue:workflowhost.inprocess`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:LeaseDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How long a lease lasts without renewal; a replica renews it at a third of that, and looks for runs to take at half of it. |
+| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:01` | How often an observer reads again when no notification woke it. Real time, not the host's clock. |
+| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:Replica` | text | none | The name of the replica, unique among the replicas; the machine and the process unless set. |
+| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:SegmentTimeLimit` | a duration, `[d.]hh:mm:ss` | `00:30:00` | The longest one execution segment may run, on the host's clock (design document 04, section 6.6): a run still executing then fails with `TimeLimitCode`. A suspension ends a segment, and a reply starts another. |
+| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:SweepBatch` | a whole number | `20` | How many runs one look takes at most. |
+
 ## `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow`
 
 | Key | Values | Default | Description |
@@ -711,16 +721,6 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:MaximumConcurrentRuns` | a whole number, 1 to 10000 | `100` | How many runs one replica executes at once. |
 | `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:ObserveInterval` | a duration, `[d.]hh:mm:ss`, 00:00:00.010 to 00:01:00 | `00:00:00.2500000` | How often an observer reads a run's events that another replica stores; this replica's wake it at once. |
 | `PrismRag:Plugins:Catalogue:workflowhost.prismworkflow:Replica` | text | none | The replica's name, as its leases carry it; the machine and process when empty. |
-
-## `PrismRag:Plugins:Catalogue:workflowhost.inprocess`
-
-| Key | Values | Default | Description |
-|---|---|---|---|
-| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:LeaseDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | How long a lease lasts without renewal; a replica renews it at a third of that, and looks for runs to take at half of it. |
-| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:01` | How often an observer reads again when no notification woke it. Real time, not the host's clock. |
-| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:Replica` | text | none | The name of the replica, unique among the replicas; the machine and the process unless set. |
-| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:SegmentTimeLimit` | a duration, `[d.]hh:mm:ss` | `00:30:00` | The longest one execution segment may run, on the host's clock (design document 04, section 6.6): a run still executing then fails with `TimeLimitCode`. A suspension ends a segment, and a reply starts another. |
-| `PrismRag:Plugins:Catalogue:workflowhost.inprocess:SweepBatch` | a whole number | `20` | How many runs one look takes at most. |
 
 ## `PrismRag:Plugins:EventBus`
 

@@ -15,14 +15,15 @@
   </PropertyGroup>
 
   <!--
-    Packaged as a .NET tool (dotnet tool install -g PrismRag.Cli), and published by ./build.ps1 pack as a self-contained
+    Packaged as a .NET tool (dotnet tool install -g PrismAI.RAG.Cli), and published by ./build.ps1 pack as a self-contained
     single-file binary for each runtime of PRISMRAG_CLI_RUNTIMES (WP-9.4).
   -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>prismrag</ToolCommandName>
-    <PackageId>PrismRag.Cli</PackageId>
+    <PackageId>PrismAI.RAG.Cli</PackageId>
+    <Title>Prism AI RAG - command-line tool</Title>
     <Description>The prismrag command-line tool: administration and scripting of a Prism-RAG deployment, with table or JSON output and shell completion.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;rag;cli;tool</PackageTags>

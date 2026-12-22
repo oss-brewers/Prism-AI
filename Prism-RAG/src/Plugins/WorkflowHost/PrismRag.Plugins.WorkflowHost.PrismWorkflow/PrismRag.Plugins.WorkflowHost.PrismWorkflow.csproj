@@ -10,14 +10,19 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql" />
-    <PackageReference Include="OssBrewers.Prism.Workflows" />
     <InternalsVisibleTo Include="PrismRag.Plugins.WorkflowHost.PrismWorkflow.Tests" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- From source until PrismAI.Workflow is on nuget.org: PrismWorkflowRoot in Directory.Build.props. -->
+    <ProjectReference Include="$(PrismWorkflowRoot)src/Prism.Workflows/Prism.Workflows.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
     <!-- The run's workspace scope, the platform's database settings and the host roles. -->
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
   </ItemGroup>
+
+  <Target Name="RequirePrismWorkflow" BeforeTargets="CollectPackageReferences;ResolveProjectReferences" Condition="'$(PrismWorkflowRoot)' == ''">
+    <Error Text="Prism Workflow's source was not found. Clone https://github.com/oss-brewers/Prism-Workflow beside the repository (as ../Prism-Workflow from the repository root), or set PrismWorkflowRoot to a clone, ending in a slash." />
+  </Target>
 
 </Project>

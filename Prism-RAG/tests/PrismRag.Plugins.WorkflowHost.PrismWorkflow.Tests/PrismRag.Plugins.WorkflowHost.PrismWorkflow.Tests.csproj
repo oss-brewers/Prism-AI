@@ -14,10 +14,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-    <PackageReference Include="OssBrewers.Prism.Workflows.Testing" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Prism Workflow's store contracts, from source like the framework (PrismWorkflowRoot in Directory.Build.props). -->
+    <ProjectReference Include="$(PrismWorkflowRoot)src/Prism.Workflows.Testing/Prism.Workflows.Testing.csproj" />
     <ProjectReference Include="../../src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj" />
     <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />

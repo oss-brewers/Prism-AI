@@ -22,7 +22,7 @@
     <!--#if (UseSource) -->
     <ProjectReference Include="SDK_SOURCE_ROOT/tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <!--#else -->
-    <PackageReference Include="PrismRag.Conformance" Version="0.1.0" />
+    <PackageReference Include="PrismAI.RAG.Conformance" Version="0.1.0" />
     <!--#endif -->
   </ItemGroup>
 

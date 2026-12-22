@@ -517,7 +517,7 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 
 **Precondition outside this repository.** Prism Workflow targets .NET 10 and the Agent Framework version pinned in `Directory.Packages.props` (met at Prism Workflow `d315645`, on 2026-11-25). Until then this work package cannot start, and it does not hold up the phase: WP-3.15 is then built from design 04 §6.7 as it stands, and whatever the probe later finds is brought in as an addition to the port.
 
-**Code** — `spikes/prism-workflow` (throw-away; a test project outside the solution that takes its package versions from the central list and references the Prism Workflow library by project path or by a locally packed package)
+**Code** — `spikes/flowline` (throw-away; a test project outside the solution that takes its package versions from the central list and references the Prism Workflow library by project path or by a locally packed package)
 
 | Item | Content |
 |---|---|
@@ -539,7 +539,7 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 | 8. Runtime without its interface | Nothing listens on HTTP; background services start only where they are asked to |
 | 9. Package and licences | The library and its dependencies restore from a feed without a credential; every licence is on the permitted list |
 
-**Deliverable:** `spikes/prism-workflow/REPORT.md` with the nine answers, the changes Prism Workflow would need, the changes to `IWorkflowHost` the answers call for, and a recommendation on the third point of ADR-028.
+**Deliverable:** `spikes/flowline/REPORT.md` with the nine answers, the changes Prism Workflow would need, the changes to `IWorkflowHost` the answers call for, and a recommendation on the third point of ADR-028.
 
 **Done when:** the report is reviewed, and either the conditions of ADR-028, third point, are confirmed and WP-6.18 can be planned in detail, or a new decision record withdraws the provider and keeps the port.
 

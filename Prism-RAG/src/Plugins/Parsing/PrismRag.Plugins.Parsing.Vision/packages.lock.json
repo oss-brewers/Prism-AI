@@ -93,7 +93,7 @@
         "resolved": "10.0.13",
         "contentHash": "E4JC7KcY4j1yx9uy8tVsHlGThnwLdUWtUz6aLHCqbN/jbtwbwbZgnVEF9atUr/7ynFCbo8Rbij056Y9bWM9ALg=="
       },
-      "prismrag.abstractions": {
+      "PrismAI.RAG.Abstractions": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "[11.0.1, )",
@@ -101,35 +101,35 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Hosting.Abstractions": "[11.0.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
-      "prismrag.abstractions.agents": {
+      "PrismAI.RAG.Abstractions.Agents": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Agents.AI.Abstractions": "[1.28.0, )",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, )",
-          "PrismRag.Abstractions": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
+      },
+      "PrismAI.RAG.Plugins.Sdk": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )"
+        }
+      },
+      "PrismAI.RAG.SharedKernel": {
+        "type": "Project"
       },
       "prismrag.plugins.parsing.text": {
         "type": "Project",
         "dependencies": {
           "CsvHelper": "[34.1.0, )",
           "Markdig": "[1.6.0, )",
-          "PrismRag.Plugins.Sdk": "[0.1.0, )",
+          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
           "UTF.Unknown": "[2.8.0, )"
         }
-      },
-      "prismrag.plugins.sdk": {
-        "type": "Project",
-        "dependencies": {
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.Abstractions.Agents": "[0.1.0, )"
-        }
-      },
-      "prismrag.sharedkernel": {
-        "type": "Project"
       },
       "CsvHelper": {
         "type": "CentralTransitive",

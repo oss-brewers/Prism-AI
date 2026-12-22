@@ -307,7 +307,7 @@
         "resolved": "11.0.0",
         "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
       },
-      "prismrag.abstractions": {
+      "PrismAI.RAG.Abstractions": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "[11.0.1, )",
@@ -315,31 +315,31 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Hosting.Abstractions": "[11.0.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
+      },
+      "PrismAI.RAG.SharedKernel": {
+        "type": "Project"
       },
       "prismrag.identity.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.models.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.platform.contracts": {
         "type": "Project",
         "dependencies": {
-          "PrismRag.SharedKernel": "[0.1.0, )"
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
-      },
-      "prismrag.sharedkernel": {
-        "type": "Project"
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

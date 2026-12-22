@@ -188,7 +188,7 @@ Event types: `document.ingested`, `document.failed`, `dataset.deleted`, `sync.co
 
 | Library | Source | Notes |
 |---|---|---|
-| .NET (`PrismRag.Client`) | Generated from OpenAPI, with hand-written helpers: a resumable upload in parts, a wait for ingestion, and assistant answers and agent runs streamed as `IAsyncEnumerable` of typed events | Targets .NET 10; published to NuGet per release |
+| .NET (`PrismAI.RAG.Client`) | Generated from OpenAPI, with hand-written helpers: a resumable upload in parts, a wait for ingestion, and assistant answers and agent runs streamed as `IAsyncEnumerable` of typed events | Targets .NET 10; published to NuGet per release |
 | TypeScript (`@prismrag/client`) | Types generated from OpenAPI, with a typed fetch client, a streaming helper returning an async iterator of typed events, and the same helpers as the .NET client | Runs in browsers and Node.js 22 or later; the web client is built on it; published to npm per release with its provenance |
 | Python (`prismrag-client`) | Generated from OpenAPI in the release pipeline, with a hand-written reader of event streams | Python 3.9 or later; published to PyPI per release |
 
@@ -196,4 +196,4 @@ Each library has a quick-start sample of at most 30 lines that uploads a documen
 
 ## 11. Plugin SDK (developer contract)
 
-Packages: `PrismRag.Abstractions` (contracts), `PrismRag.Plugins.Sdk` (base classes, registration helpers), `PrismRag.Conformance` (test kit), and a `dotnet new prismrag-plugin` template. The contract catalogue is specified in `design/03-plugin-architecture.md`.
+Packages: `PrismAI.RAG.Abstractions` (contracts), `PrismAI.RAG.Plugins.Sdk` (base classes, registration helpers), `PrismAI.RAG.Conformance` (test kit), and a `dotnet new prismrag-plugin` template. The contract catalogue is specified in `design/03-plugin-architecture.md`.

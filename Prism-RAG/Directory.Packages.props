@@ -80,11 +80,9 @@
   </ItemGroup>
 
   <ItemGroup Label="Workflow hosts">
-    <!-- Prism Workflow as a workflow host (WP-6.18, ADR-028). 2.0.0 is 1.1.1, the first release with the request ports,
-         checkpoint resumption and the dispatcher's stop fix, renamed from Prism Flowline (package IDs and namespaces
-         only). The contract kit is for the plugin's store tests only. -->
-    <PackageVersion Include="OssBrewers.Prism.Workflows" Version="2.0.0" />
-    <PackageVersion Include="OssBrewers.Prism.Workflows.Testing" Version="2.0.0" />
+    <!-- Prism Workflow as a workflow host (WP-6.18, ADR-028) is referenced from source until PrismAI.Workflow
+         and .Testing are on nuget.org: the plugin and its tests reference the projects under PrismWorkflowRoot
+         (Directory.Build.props). Pin both packages here again when they are published. -->
   </ItemGroup>
 
   <ItemGroup Label="Framework-coupled (10.0.x line)">

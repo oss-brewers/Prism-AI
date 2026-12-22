@@ -67,4 +67,21 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    Microsoft.Extensions.Telemetry.Abstractions replaces the standard logging source generator with its own and sets
+    DisableMicrosoftExtensionsLoggingSourceGenerator. Its target that removes the standard generator shares its name with
+    one in Microsoft.Extensions.Logging.Abstractions, so whichever nuget.g.targets imports last wins, and NuGet's import
+    order changes with the dependency graph. When the logging package's target wins, the shared framework's generator
+    stays beside the telemetry one and every [LoggerMessage] method is implemented twice (CS0757). This target has a
+    name of its own, so the removal no longer depends on that order.
+  -->
+  <Target Name="PrismRagRemoveReplacedLoggingGenerator"
+          AfterTargets="ResolveReferences"
+          Condition="'$(DisableMicrosoftExtensionsLoggingSourceGenerator)' == 'true'">
+    <ItemGroup>
+      <_PrismRagReplacedLoggingGenerator Include="@(Analyzer)" Condition="'%(Analyzer.AssemblyName)' == 'Microsoft.Extensions.Logging.Generators' Or '%(Filename)' == 'Microsoft.Extensions.Logging.Generators'" />
+      <Analyzer Remove="@(_PrismRagReplacedLoggingGenerator)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

@@ -3,10 +3,10 @@ using System.Runtime.CompilerServices;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
-using Prism.Workflows.Abstractions;
-using Prism.Workflows.Core;
+using Prism.Flowline.Abstractions;
+using Prism.Flowline.Core;
 
-namespace PrismWorkflowSpike;
+namespace FlowlineSpike;
 
 /// <summary>The input of a canvas run.</summary>
 public sealed record CanvasInput(string Text);

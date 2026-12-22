@@ -8,7 +8,8 @@
   <!-- Published as a NuGet package for plugin authors (WP-9.4; ./build.ps1 pack). -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <PackageId>PrismRag.SharedKernel</PackageId>
+    <PackageId>PrismAI.RAG.SharedKernel</PackageId>
+    <Title>Prism AI RAG - shared kernel</Title>
     <Description>Result and error types, strongly typed identifiers and the other primitives the Prism-RAG contracts are built on.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;plugins;sdk</PackageTags>

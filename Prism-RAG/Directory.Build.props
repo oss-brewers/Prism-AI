@@ -1,5 +1,12 @@
 <Project>
 
+  <!-- Prism Workflow is referenced from source until its packages are on nuget.org (WP-6.18): a clone of
+       oss-brewers/Prism-Workflow beside the repository, as ../Prism-Workflow from the repository root, which is where the
+       pipeline's action checkout-prism-workflow puts it. Set PrismWorkflowRoot, ending in a slash, to use a clone elsewhere. -->
+  <PropertyGroup>
+    <PrismWorkflowRoot Condition="'$(PrismWorkflowRoot)' == '' And Exists('$(MSBuildThisFileDirectory)../../Prism-Workflow/Prism.Workflows.slnx')">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../Prism-Workflow'))</PrismWorkflowRoot>
+  </PropertyGroup>
+
   <!-- The solution root is this folder (Prism-RAG/). The specifications sit beside it at the repository root.
        Where a project sits under the solution root decides what kind of project it is. -->
   <PropertyGroup>

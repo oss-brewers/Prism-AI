@@ -42,6 +42,8 @@ jobs:
           # Changed-line coverage compares with an earlier commit, so the history is needed.
           fetch-depth: 0
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       # The runner's disk holds toolchains the pipeline never uses; ci-pr's builds, images and test databases filled it
       # on 2026-12-01 ("No space left on device").
       - name: Free disk space

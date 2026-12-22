@@ -10,7 +10,8 @@
   <PropertyGroup>
     <RootNamespace>PrismRag.Client</RootNamespace>
     <IsPackable>true</IsPackable>
-    <PackageId>PrismRag.Client</PackageId>
+    <PackageId>PrismAI.RAG.Client</PackageId>
+    <Title>Prism AI RAG - .NET client</Title>
     <Description>The .NET client of the Prism-RAG API: every route, generated from its OpenAPI description, with a resumable upload, a wait for ingestion, and assistant answers and agent runs streamed as typed events.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;rag;retrieval;client;openapi</PackageTags>

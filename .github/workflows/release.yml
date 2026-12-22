@@ -56,6 +56,8 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       - name: The version
         # A tag names the version the source declares, so the assemblies, packages and images all carry it.
         run: |
@@ -118,6 +120,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: ./.github/actions/checkout-prism-workflow
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -199,6 +203,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: The version
         run: '"PRISMRAG_VERSION=$($env:PRISMRAG_VERSION -replace ''^v'', '''')" | Out-File -Append $env:GITHUB_ENV'
@@ -401,6 +407,8 @@ jobs:
         working-directory: Prism-RAG
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: docs-build
         env:

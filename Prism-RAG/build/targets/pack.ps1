@@ -1,9 +1,9 @@
 # Packs what the release publishes into artifacts/packages (WP-0.7, WP-9.4):
 #
 # - the NuGet packages of the projects that set IsPackable: the plugin SDK and the contracts it rests on
-#   (PrismRag.Plugins.Sdk, PrismRag.Abstractions, PrismRag.Abstractions.Agents, PrismRag.SharedKernel), the test
-#   toolkit and the conformance kits, which plugin authors reference, the .NET client (PrismRag.Client) and the CLI as
-#   a .NET tool (PrismRag.Cli);
+#   (PrismAI.RAG.Plugins.Sdk, PrismAI.RAG.Abstractions, PrismAI.RAG.Abstractions.Agents, PrismAI.RAG.SharedKernel), the test
+#   toolkit and the conformance kits, which plugin authors reference, the .NET client (PrismAI.RAG.Client) and the CLI as
+#   a .NET tool (PrismAI.RAG.Cli);
 # - the CLI as a self-contained single-file binary for each runtime of PRISMRAG_CLI_RUNTIMES (runtime identifiers
 #   separated by commas; this machine's runtime when not set), archived in artifacts/packages/cli;
 # - the npm package of the TypeScript client (@prismrag/client) in artifacts/packages/npm, compiled to ES modules with
@@ -33,7 +33,7 @@ foreach ($project in $packable) {
 }
 
 $packages = @(Get-ChildItem -LiteralPath $output -Filter *.nupkg | Sort-Object Name)
-foreach ($expected in 'PrismRag.SharedKernel', 'PrismRag.Abstractions', 'PrismRag.Abstractions.Agents', 'PrismRag.Plugins.Sdk', 'PrismRag.Testing', 'PrismRag.Conformance', 'PrismRag.Client', 'PrismRag.Cli') {
+foreach ($expected in 'PrismAI.RAG.SharedKernel', 'PrismAI.RAG.Abstractions', 'PrismAI.RAG.Abstractions.Agents', 'PrismAI.RAG.Plugins.Sdk', 'PrismAI.RAG.Testing', 'PrismAI.RAG.Conformance', 'PrismAI.RAG.Client', 'PrismAI.RAG.Cli') {
     if (-not ($packages | Where-Object { $_.Name -like "$expected.[0-9]*.nupkg" })) {
         throw "The package '$expected' was not produced."
     }

@@ -52,7 +52,7 @@ A .NET workflow runtime and HTTP host for durable, observable workflow instances
 | **Embedding** | The runtime without its HTTP interface beneath another platform: workflows from a run-time source, Agent Framework executors with gates, every engine event recorded, store contracts for a host's own stores | Built (Prism Workflow's commit `d315645`, 2026-11-25) |
 | **Durable infrastructure** | SQL Server stores, Redis Streams and broker, RabbitMQ broker; in-memory stores by default (development only) | Built |
 
-Delivery: the library `OssBrewers.Prism.Workflows` on nuget.org with its contract kit `OssBrewers.Prism.Workflows.Testing`; the reference host as a container image, `ghcr.io/oss-brewers/prism-workflow`. Licence: MIT.
+Delivery: the library `PrismAI.Workflow` on nuget.org with its contract kit `PrismAI.Workflow.Testing`; the reference host as a container image, `ghcr.io/oss-brewers/prism-workflow`. Licence: MIT.
 
 ## Together
 

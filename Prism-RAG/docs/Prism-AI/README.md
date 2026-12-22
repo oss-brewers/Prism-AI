@@ -20,7 +20,7 @@ The suite is not a third product: there is no suite installer, licence or reposi
 | **Must provide** | PostgreSQL | Nothing (in-memory stores); SQL Server, Redis or RabbitMQ for durable or distributed use |
 | **Licence** | [Apache 2.0](../../../LICENSE) | MIT |
 | **Source** | This repository | [oss-brewers/Prism-Workflow](https://github.com/oss-brewers/Prism-Workflow) |
-| **Where it stands** | Platform core built (accounts, workspaces, keys, administration, plugins, hosts, CLI, web shell); knowledge, chat and agents designed, arriving from release R1 ([What works today](../current-status.md)) | Runtime, HTTP API, control plane, DSL, approvals, event broker and SQL Server stores built; the library is published to nuget.org as `OssBrewers.Prism.Workflows` (1.0.0; namespaces `Prism.Workflows`) |
+| **Where it stands** | Platform core built (accounts, workspaces, keys, administration, plugins, hosts, CLI, web shell); knowledge, chat and agents designed, arriving from release R1 ([What works today](../current-status.md)) | Runtime, HTTP API, control plane, DSL, approvals, event broker and SQL Server stores built; the library was published to nuget.org as `OssBrewers.Prism.Flowline` up to 1.1.1; Prism Workflow 1.0.0 renames it `PrismAI.Workflow` (namespaces `Prism.Workflows`, Apache-2.0) |
 
 ```mermaid
 flowchart LR

@@ -9,7 +9,8 @@
   <!-- Published as a NuGet package for plugin authors (WP-9.4; ./build.ps1 pack). -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <PackageId>PrismRag.Abstractions</PackageId>
+    <PackageId>PrismAI.RAG.Abstractions</PackageId>
+    <Title>Prism AI RAG - plugin contracts</Title>
     <Description>The ports of Prism-RAG (search, storage, queue, parsers, chunkers, connectors, channels, sandbox, secrets) and the plugin manifest contracts, which plugins compile against.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>prism-rag;plugins;sdk;contracts</PackageTags>

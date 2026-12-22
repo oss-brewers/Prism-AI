@@ -103,7 +103,7 @@ Find it in the dashboard: open the `api` resource's console logs. Then use **one
 
 **In the web client.** Open the web client's address and go to `/bootstrap`. Enter the code, your e-mail address, a display name and a password.
 
-**With the CLI.** Install it with `dotnet tool install -g PrismRag.Cli` once a release publishes it, or take a release's self-contained binary; from the source tree, run it with `dotnet run`. Anything after `--` goes to the CLI:
+**With the CLI.** Install it with `dotnet tool install -g PrismAI.RAG.Cli` once a release publishes it, or take a release's self-contained binary; from the source tree, run it with `dotnet run`. Anything after `--` goes to the CLI:
 
 ```powershell
 dotnet run --project src/Hosts/PrismRag.Cli -- admin bootstrap --server http://localhost:8080 --code <code> --email you@example.com --display-name "Your Name"

@@ -136,6 +136,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       # A job of the nightly run on f8296d6 ended with no space left; what fills the disk is not known yet (D-R1-94).
       - name: Free disk space
         shell: bash
@@ -200,6 +202,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: Download the reports
         uses: actions/download-artifact@v4

@@ -52,6 +52,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       # Toolchains the pipeline never uses; the images and test databases need their room (see ci.yml). The browsers
       # stay: the browser matrix runs in the machine's own Chrome and Edge.
       - name: Free disk space
@@ -204,6 +206,8 @@ jobs:
           # Back to the baseline's commit, to compare with it.
           fetch-depth: 0
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       # A job of the run on f8296d6 ended with no space left; what fills the disk is not known yet (D-R1-94).
       - name: Free disk space
         shell: bash
@@ -277,6 +281,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/checkout-prism-workflow
+
       - name: Download the baseline
         uses: actions/download-artifact@v4
         with:
@@ -307,6 +313,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-prism-workflow
 
       - uses: actions/setup-dotnet@v4
         with:

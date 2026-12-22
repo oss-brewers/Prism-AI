@@ -77,7 +77,7 @@
         "resolved": "2.0.13",
         "contentHash": "nEqle0VabSdmxlxQzyAYwqAs4hwGVdIu2G6xk1fA77QcqsTBlXV/2K8IwH+nPfx0ePmv8yQre05ObUdT/kGhIA=="
       },
-      "prismrag.client": {
+      "PrismAI.RAG.Client": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Kiota.Bundle": "[2.2.0, )"

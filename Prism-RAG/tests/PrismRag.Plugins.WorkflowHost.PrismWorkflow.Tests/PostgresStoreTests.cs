@@ -17,7 +17,7 @@ public sealed class PrismWorkflowDatabaseFixture : IAsyncLifetime
     public async ValueTask DisposeAsync() => await Database.DisposeAsync();
 }
 
-// Each class runs every case of Prism Workflow's own contract for one store (OssBrewers.Prism.Workflows.Testing): the rules
+// Each class runs every case of Prism Workflow's own contract for one store (PrismAI.Workflow.Testing): the rules
 // the in-memory and SQL Server stores keep, among them the plan's cases — the first instance for an idempotency key, a
 // transition only from the expected state, two claimers never taking one instance, a lease renewed by its owner alone,
 // an expired lease claimable; atomic batches and gap-free sequences under concurrent appends; one vote a decider and one

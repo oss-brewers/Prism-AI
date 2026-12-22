@@ -12,7 +12,7 @@ The plugin model promises that you can swap a provider by configuration alone ([
 
 ## The pieces
 
-Everything lives in [`tests/PrismRag.Conformance`](../../tests/PrismRag.Conformance), a library (not a test project) that ships as the package `PrismRag.Conformance`.
+Everything lives in [`tests/PrismRag.Conformance`](../../tests/PrismRag.Conformance), a library (not a test project) that ships as the package `PrismAI.RAG.Conformance`.
 
 | Type | Role |
 |---|---|
@@ -109,7 +109,7 @@ In your own plugin repository, run `dotnet test --project <Your>.Tests` with a `
 
 ## The test toolkit: `PrismRag.Testing`
 
-[`tests/PrismRag.Testing`](../../tests/PrismRag.Testing) is the toolkit the kits stand on, and it is meant for plugin authors too (it ships as the package `PrismRag.Testing`).
+[`tests/PrismRag.Testing`](../../tests/PrismRag.Testing) is the toolkit the kits stand on, and it is meant for plugin authors too (it ships as the package `PrismAI.RAG.Testing`).
 
 | Folder | Types | Use |
 |---|---|---|
