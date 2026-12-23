@@ -1,6 +1,10 @@
 # The pipeline of Prism Gateway (Prism-Gateway/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2, WP-7.5, WP-7.8).
 # Every step calls Prism-Gateway/build.ps1, so a developer runs the same commands locally.
 #
+# The Prism-Gateway folder is also published as its own repository, oss-brewers/Prism-ModelGateway, which carries a copy
+# of this file at .github/workflows/prism-gateway.yml with paths relative to its root and without the downstream job.
+# Publishing the folder again does not update that copy: make the same change there when this file changes.
+#
 #   Pull request / push to master   the pull-request job
 #   Nightly (02:00 UTC)             the pull-request job, the PostgreSQL, Microsoft.Extensions.AI and platform matrices,
 #                                   pack-local, the vulnerability scan, the downstream placeholder
