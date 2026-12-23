@@ -2,7 +2,7 @@
 
 The **Prism AI Suite** is a family of .NET 10 products and shared components built on [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) (MAF) and `Microsoft.Extensions.AI`, designed for organizations that want to run accountable AI on their own infrastructure with **PostgreSQL** and a model endpoint as the only mandatory dependencies.
 
-![Prism AI Suite Overview](docs/architecture/images/prism-suite-overview.svg)
+![Prism AI Suite Overview](design/architecture/images/prism-suite-overview.svg)
 
 ## Products & Components
 
@@ -11,9 +11,9 @@ The suite is organized into three stacked product layers and a shared model-acce
 | Layer / Role | Name | Responsibility | Directory | Status (2026-12-22) |
 |---|---|---|---|---|
 | **Knowledge & Experience** | **Prism-RAG** | Connectors, ingestion, document intelligence, cited retrieval, memory, assistants, search apps, visual canvas, and React web client | [`Prism-RAG/`](Prism-RAG/README.md) | Built (131 work packages: 19 done, 112 in review); preparing 1.0 |
-| **Agents** | **Prism-Agents** | Governed agent runtime: loop controls, budgets, tool & MCP policy, code sandbox, guardrails, audit trail, and evaluation kit | [`Prism-Agents/`](Prism-Agents/architecture/prism-agents-architecture.md) | Architecture, design, and requirements (draft) |
+| **Agents** | **Prism-Agents** | Governed agent runtime: loop controls, budgets, tool & MCP policy, code sandbox, guardrails, audit trail, and evaluation kit | [`Prism-Agents/`](design/Prism-Agents/architecture/prism-agents-architecture.md) | Architecture, design, and requirements (draft) |
 | **Runs** | **Prism AI Workflow** | Durable execution, leases, checkpoints, approval gates (quorum, deadlines, segregation of duties), event triggers, and operator console | [`Prism-Workflow/`](Prism-Workflow/README.md) | Published as Prism Flowline 1.1.1; preparing `PrismAI.Workflow` 1.0.0 |
-| **Model Access** | **Prism Gateway** | Unified `IChatClient` and `IEmbeddingGenerator` access, tenant credentials, capability checks, retry/fallback, rate limits, usage & cost ledger | [`Prism-Gateway/`](Prism-Gateway/requirements/system-requirements.md) | Requirements and design (draft) |
+| **Model Access** | **Prism Gateway** | Unified `IChatClient` and `IEmbeddingGenerator` access, tenant credentials, capability checks, retry/fallback, rate limits, usage & cost ledger | [`Prism-Gateway/`](design/Prism-Gateway/product/requirements/system-requirements.md) | Requirements and design (draft) |
 
 Each product is designed to be useful on its own and to compose cleanly through named seams:
 - **Prism-RAG** uses **Prism-Agents** for governed agent execution and **Prism AI Workflow** for durable pipelines and approvals.
@@ -35,9 +35,9 @@ Prism-Suite/
 
 ## Architecture & Documentation
 
-- **[Strategic Product Architecture](docs/architecture/prism-suite-architecture.md)** — Layering, seams (`S1`–`S7`), suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), operating model, and deployment profiles (`Minimal`, `Standard`, `Scale`).
-- **[Suite at a Glance](docs/architecture/prism-suite-at-a-glance.html)** — Visual overview page of the suite.
-- **[Simplification Plan](docs/design-changes/prism-suite-simplification-plan.md)** — Phased plan to eliminate overlap across the products so each concern has one owner.
+- **[Strategic Product Architecture](design/architecture/prism-suite-architecture.md)** — Layering, seams (`S1`–`S7`), suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), operating model, and deployment profiles (`Minimal`, `Standard`, `Scale`).
+- **[Suite at a Glance](design/architecture/prism-suite-at-a-glance.html)** — Visual overview page of the suite.
+- **[Simplification Plan](design/design-changes/prism-suite-simplification-plan.md)** — Phased plan to eliminate overlap across the products so each concern has one owner.
 
 ## Building & Running Existing Codebases
 

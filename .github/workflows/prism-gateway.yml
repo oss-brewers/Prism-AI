@@ -1,5 +1,5 @@
-# The pipeline of Prism Gateway (docs/Prism-Gateway/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2, WP-7.5, WP-7.8).
-# The plan, requirements and their tools are in docs/Prism-Gateway; the code is in Prism-Gateway.
+# The pipeline of Prism Gateway (design/Prism-Gateway/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2, WP-7.5, WP-7.8).
+# The plan, requirements and their tools are in design/Prism-Gateway; the code is in Prism-Gateway.
 # Every step calls Prism-Gateway/build.ps1, so a developer runs the same commands locally.
 #
 # The Prism-Gateway folder is also published as its own repository, oss-brewers/Prism-ModelGateway, which carries a copy
@@ -14,7 +14,7 @@
 #   Weekly (Sunday 04:00 UTC)       the bench placeholder
 #   Tag gateway-v*                  everything nightly runs, then pack, the bill of materials and release-check
 #
-# Not yet available, so no job runs them (see docs/Prism-Gateway/implementation/STATUS.md):
+# Not yet available, so no job runs them (see design/Prism-Gateway/implementation/STATUS.md):
 #   test-parity  waits for the frozen kits of Prism-RAG (WP-0.7)
 #   bench        waits for the Perf tier and the reference deployment (WP-7.4); the weekly job is a placeholder
 #   signing      waits for a code-signing certificate in the repository secrets (WP-7.8)
@@ -25,13 +25,13 @@ on:
   pull_request:
     paths:
       - 'Prism-Gateway/**'
-      - 'docs/Prism-Gateway/**'
+      - 'design/Prism-Gateway/**'
       - '.github/workflows/prism-gateway.yml'
   push:
     branches: [master]
     paths:
       - 'Prism-Gateway/**'
-      - 'docs/Prism-Gateway/**'
+      - 'design/Prism-Gateway/**'
       - '.github/workflows/prism-gateway.yml'
     tags: ['gateway-v*']
   schedule:
@@ -121,7 +121,7 @@ jobs:
       - name: status
         run: ./build.ps1 status
       - name: documentation is current (guides, generated reference pages, API pages against the baselines)
-        run: python3 ../docs/Prism-Gateway/tools/prism-gateway-docs.py --check
+        run: python3 ../design/Prism-Gateway/tools/prism-gateway-docs.py --check
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
