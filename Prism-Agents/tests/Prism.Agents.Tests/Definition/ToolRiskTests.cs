@@ -1,0 +1,41 @@
+using Prism.Agents.Tools;
+
+namespace Prism.Agents.Tests.Definition;
+
+/// <summary>WP-1.1: every tool declares its risk class (TOOL-6), and the class travels with the definition. Its use by the tool pipeline is
+/// WP-2.1.</summary>
+[Trait("Category", "Unit")]
+public sealed class ToolRiskTests
+{
+    [Fact]
+    public void A_tool_registered_with_no_risk_is_refused_at_build()
+    {
+        var build = () => Agents.Support().AddTool(Agents.Declaring("lookup", null)).Build();
+        var error = build.Should().Throw<AgentConfigurationException>().Which.Errors.Should().ContainSingle().Which;
+        (error.Code, error.Setting).Should().Be((AgentErrorCodes.ToolRiskMissing, "Tools[lookup].Risk"));
+        error.Fix.Should().Contain("ToolRisk");
+        var unknown = () => Agents.Support().AddTool(Agents.Declaring("lookup", "Harmless")).Build();
+        unknown.Should().Throw<AgentConfigurationException>().Which.Errors.Single().Code.Should().Be(AgentErrorCodes.ToolRiskMissing);
+    }
+
+    [Theory]
+    [InlineData(ToolRisk.Destructive)]
+    [InlineData("statechanging")]
+    public void A_risk_the_function_declares_is_taken(object declared)
+    {
+        var definition = Agents.Support().AddTool(Agents.Declaring("lookup", declared)).Build();
+        definition.Tools.Single().Descriptor.Risk.Should().Be(declared is ToolRisk risk ? risk : ToolRisk.StateChanging);
+    }
+
+    [Fact]
+    public void The_risk_travels_with_the_definition()
+    {
+        var definition = Agents.Support().AddTool(Agents.FindOrder, ToolRisk.ReadOnly).AddTool(Agents.Refund, ToolRisk.Destructive).Build();
+        definition.Tools.Select(t => t.Descriptor.Risk).Should().Equal(ToolRisk.ReadOnly, ToolRisk.Destructive);
+        definition.Tools.Select(t => t.Descriptor.IsParallelSafe).Should().Equal(true, false);
+        (definition with { Tools = [definition.Tools[1] with { Descriptor = definition.Tools[1].Descriptor with { Risk = ToolRisk.StateChanging } }] })
+            .Should().NotBe(definition with { Tools = [definition.Tools[1]] }, "the risk is part of the definition's value");
+        new ApprovalRule { MinimumRisk = ToolRisk.StateChanging, Approvers = ["user:ana"] }.Covers(definition.Tools[1].Descriptor).Should().BeTrue();
+        new ApprovalRule { MinimumRisk = ToolRisk.StateChanging, Approvers = ["user:ana"] }.Covers(definition.Tools[0].Descriptor).Should().BeFalse();
+    }
+}

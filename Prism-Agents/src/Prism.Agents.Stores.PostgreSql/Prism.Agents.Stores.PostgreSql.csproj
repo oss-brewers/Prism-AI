@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Stores.PostgreSql</RootNamespace>
+    <Description>The PostgreSQL stores of Prism-Agents (design 02, sections 4 to 8 and 12): the schema prism_agents with its migrations and roles, row-level security keyed by the tenant of every transaction, and the run, journal, session, tenant, audit, file and agent-version stores on hand-written SQL.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Options, dependency injection, hosting, logging and configuration abstractions come with the framework on .NET 11. -->
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The migration set, embedded so that the command-line tool and the start-up check read the same scripts (design 02, section 8). -->
+    <EmbeddedResource Include="Migrations\*.sql" LogicalName="Prism.Agents.Stores.PostgreSql.Migrations.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

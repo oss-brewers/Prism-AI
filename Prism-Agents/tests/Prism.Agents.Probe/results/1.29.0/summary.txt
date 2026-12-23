@@ -1,0 +1,104 @@
+# The statements of the framework probe (tests/Prism.Agents.Probe) at Microsoft Agent Framework 1.29.0 and Microsoft.Extensions.AI 11.1.0, on .NET 11.0.0.
+# [TRUE ] observed, [FALSE] not observed. A [FALSE] is not a failure: FrameworkProbeTests says which value the design relies on.
+[TRUE ] B1-two-calls/serial/whole: the model was called exactly once (count=1)
+[TRUE ] B1-two-calls/serial/whole: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/serial/whole: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-two-calls/concurrent/whole: the model was called exactly once (count=1)
+[TRUE ] B1-two-calls/concurrent/whole: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/concurrent/whole: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-two-calls/serial/stream: the model was called exactly once (count=1)
+[TRUE ] B1-two-calls/serial/stream: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/serial/stream: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-two-calls/concurrent/stream: the model was called exactly once (count=1)
+[TRUE ] B1-two-calls/concurrent/stream: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/concurrent/stream: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-single-call/serial/whole: the model was called exactly once (count=1)
+[TRUE ] B1-single-call/serial/whole: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/serial/whole: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-single-call/serial/whole: the call that was invoked is marked InformationalOnly in the message returned
+[TRUE ] B1-single-call/concurrent/whole: the model was called exactly once (count=1)
+[TRUE ] B1-single-call/concurrent/whole: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/concurrent/whole: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-single-call/concurrent/whole: the call that was invoked is marked InformationalOnly in the message returned
+[TRUE ] B1-single-call/serial/stream: the model was called exactly once (count=1)
+[TRUE ] B1-single-call/serial/stream: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/serial/stream: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-single-call/serial/stream: the call that was invoked is marked InformationalOnly in the message returned
+[TRUE ] B1-single-call/concurrent/stream: the model was called exactly once (count=1)
+[TRUE ] B1-single-call/concurrent/stream: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/concurrent/stream: what is returned is the assistant's calls, then the tool's results
+[TRUE ] B1-single-call/concurrent/stream: the call that was invoked is marked InformationalOnly in the message returned
+[TRUE ] B2/serial/whole: the model was called exactly once (count=1)
+[TRUE ] B2/serial/whole: in serial mode the call that set Terminate was the last one invoked (A=1, B=0, C=0)
+[TRUE ] B2/concurrent/whole: the model was called exactly once (count=1)
+[TRUE ] B2/concurrent/whole: in concurrent mode all three calls had been entered when Terminate was set (A=1, B=1, C=1)
+[TRUE ] B2/serial/stream: the model was called exactly once (count=1)
+[TRUE ] B2/serial/stream: in serial mode the call that set Terminate was the last one invoked (A=1, B=0, C=0)
+[TRUE ] B2/concurrent/stream: the model was called exactly once (count=1)
+[TRUE ] B2/concurrent/stream: in concurrent mode all three calls had been entered when Terminate was set (A=1, B=1, C=1)
+[TRUE ] B3/as-is=True/whole: the agent added no function-invoking client of its own
+[TRUE ] B3/as-is=True/whole: the tool was not executed and the model was called once (toolA=0, count=1)
+[TRUE ] B3/as-is=True/stream: the agent added no function-invoking client of its own
+[TRUE ] B3/as-is=True/stream: the tool was not executed and the model was called once (toolA=0, count=1)
+[TRUE ] B3/as-is=False/whole: by default the agent adds a function-invoking client and runs the tool (toolA=1, count=2)
+[TRUE ] B3/as-is=False/stream: by default the agent adds a function-invoking client and runs the tool (toolA=1, count=2)
+[TRUE ] B4/custom-provider/whole: a run with no new message was accepted and the model was called once (count=1)
+[TRUE ] B4/custom-provider/whole: the model received the history that ends with a tool result, in order (3 messages)
+[TRUE ] B4/custom-provider/stream: a run with no new message was accepted and the model was called once (count=1)
+[TRUE ] B4/custom-provider/stream: the model received the history that ends with a tool result, in order (3 messages)
+[TRUE ] B4/in-memory/whole: a run with no new message was accepted and the model was called once (count=1)
+[TRUE ] B4/in-memory/whole: the model received the history that ends with a tool result, in order (3 messages)
+[TRUE ] B5/serial/stream: nothing was invoked before the inner stream had ended
+[TRUE ] B5/serial/stream: the model was called exactly once (count=1)
+[TRUE ] B5/serial/stream: the text before the first function call reached the caller before the inner stream ended
+[TRUE ] B5/serial/stream: the text after the first function call reached the caller only after the inner stream ended
+[TRUE ] B5/concurrent/stream: nothing was invoked before the inner stream had ended
+[TRUE ] B5/concurrent/stream: the model was called exactly once (count=1)
+[TRUE ] B5/concurrent/stream: the text before the first function call reached the caller before the inner stream ended
+[TRUE ] B5/concurrent/stream: the text after the first function call reached the caller only after the inner stream ended
+[TRUE ] B6-unknown/serial/whole: the invoker was not called for a function that is not among the tools
+[TRUE ] B6-unknown/serial/whole: the client answered the unknown call itself, with a result
+[TRUE ] B6-unknown-first/serial/whole: FunctionCount counts the unknown call (k2 is index 1 of 2)
+[TRUE ] B6-unknown-first/serial/whole: the Terminate-on-last rule fired on k2 and the model was called once (count=1)
+[TRUE ] B6-unknown/concurrent/whole: the invoker was not called for a function that is not among the tools
+[TRUE ] B6-unknown/concurrent/whole: the client answered the unknown call itself, with a result
+[TRUE ] B6-unknown-first/concurrent/whole: FunctionCount counts the unknown call (k2 is index 1 of 2)
+[TRUE ] B6-unknown-first/concurrent/whole: the Terminate-on-last rule fired on k2 and the model was called once (count=1)
+[TRUE ] B6-unknown/serial/stream: the invoker was not called for a function that is not among the tools
+[TRUE ] B6-unknown/serial/stream: the client answered the unknown call itself, with a result
+[TRUE ] B6-unknown-first/serial/stream: FunctionCount counts the unknown call (k2 is index 1 of 2)
+[TRUE ] B6-unknown-first/serial/stream: the Terminate-on-last rule fired on k2 and the model was called once (count=1)
+[TRUE ] B6-unknown/concurrent/stream: the invoker was not called for a function that is not among the tools
+[TRUE ] B6-unknown/concurrent/stream: the client answered the unknown call itself, with a result
+[TRUE ] B6-unknown-first/concurrent/stream: FunctionCount counts the unknown call (k2 is index 1 of 2)
+[TRUE ] B6-unknown-first/concurrent/stream: the Terminate-on-last rule fired on k2 and the model was called once (count=1)
+[TRUE ] B7-no-terminate/serial/whole: with nothing setting Terminate the model was called again although MaximumIterationsPerRequest is 1 (count=2)
+[TRUE ] B7-no-terminate/serial/whole: the second response's call was not executed and is returned without a result (toolB=0)
+[TRUE ] B7-second-request/serial/whole: the second request carried no tools and no tool mode
+[TRUE ] B7-second-request/serial/whole: a second response with no function call ended the loop (count=2)
+[TRUE ] B7-no-terminate/concurrent/whole: with nothing setting Terminate the model was called again although MaximumIterationsPerRequest is 1 (count=2)
+[TRUE ] B7-no-terminate/concurrent/whole: the second response's call was not executed and is returned without a result (toolB=0)
+[TRUE ] B7-second-request/concurrent/whole: the second request carried no tools and no tool mode
+[TRUE ] B7-second-request/concurrent/whole: a second response with no function call ended the loop (count=2)
+[TRUE ] B7-no-terminate/serial/stream: with nothing setting Terminate the model was called again although MaximumIterationsPerRequest is 1 (count=2)
+[TRUE ] B7-no-terminate/serial/stream: the second response's call was not executed and is returned without a result (toolB=0)
+[TRUE ] B7-second-request/serial/stream: the second request carried no tools and no tool mode
+[TRUE ] B7-second-request/serial/stream: a second response with no function call ended the loop (count=2)
+[TRUE ] B7-no-terminate/concurrent/stream: with nothing setting Terminate the model was called again although MaximumIterationsPerRequest is 1 (count=2)
+[TRUE ] B7-no-terminate/concurrent/stream: the second response's call was not executed and is returned without a result (toolB=0)
+[TRUE ] B7-second-request/concurrent/stream: the second request carried no tools and no tool mode
+[TRUE ] B7-second-request/concurrent/stream: a second response with no function call ended the loop (count=2)
+[TRUE ] B8-throw-before-terminate/serial/whole: an invoker that threw before setting Terminate did not end the loop (count=2)
+[TRUE ] B8-throw-after-terminate/serial/whole: an invoker that set Terminate and then threw ended the loop (count=1)
+[TRUE ] B8-throw-before-terminate/concurrent/whole: an invoker that threw before setting Terminate did not end the loop (count=2)
+[TRUE ] B8-throw-after-terminate/concurrent/whole: an invoker that set Terminate and then threw ended the loop (count=1)
+[TRUE ] B8-throw-before-terminate/serial/stream: an invoker that threw before setting Terminate did not end the loop (count=2)
+[TRUE ] B8-throw-after-terminate/serial/stream: an invoker that set Terminate and then threw ended the loop (count=1)
+[TRUE ] B8-throw-before-terminate/concurrent/stream: an invoker that threw before setting Terminate did not end the loop (count=2)
+[TRUE ] B8-throw-after-terminate/concurrent/stream: an invoker that set Terminate and then threw ended the loop (count=1)
+[TRUE ] B10-adapter/chat-completions: the OpenAI client still sends a call marked InformationalOnly when history is replayed
+[TRUE ] B10-adapter/responses: the OpenAI client still sends a call marked InformationalOnly when history is replayed
+[TRUE ] B11-null/serial/whole: a null from the invoker is replaced by a result of the client's own
+[TRUE ] B11-result-content/serial/whole: a FunctionResultContent with the call's id that the invoker returns is used as it is
+[TRUE ] B11-null/serial/stream: a null from the invoker is replaced by a result of the client's own
+[TRUE ] B11-result-content/serial/stream: a FunctionResultContent with the call's id that the invoker returns is used as it is

@@ -1,0 +1,115 @@
+#nullable enable
+Prism.Agents.Testing.AgentTestHost
+Prism.Agents.Testing.AgentTestHost.Approver.get -> Prism.Agents.Testing.ScriptedApprover!
+Prism.Agents.Testing.AgentTestHost.Builder
+Prism.Agents.Testing.AgentTestHost.Builder.BuildAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Agents.Testing.AgentTestHost!>!
+Prism.Agents.Testing.AgentTestHost.Builder.StartingAt(System.DateTimeOffset start) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithAgent(string! name, System.Action<Prism.Agents.Definition.AgentBuilder!>! configure) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithModel(string! model, params Prism.Gateway.Testing.ScriptedResponse![]! script) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithModels(System.Action<Prism.Gateway.Testing.ScriptedModelProvider!>! declare) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithOptions(System.Action<Prism.Agents.PrismAgentsOptions!>! configure) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithServices(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! configure) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithTenant(string! tenant) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithTool(Microsoft.Extensions.AI.AIFunction! tool) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.ChatAsync(string! model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+Prism.Agents.Testing.AgentTestHost.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Testing.AgentTestHost.Gateway.get -> Prism.Gateway.IModelGateway!
+Prism.Agents.Testing.AgentTestHost.Model(string! model) -> Prism.Gateway.Testing.ScriptedChatClient!
+Prism.Agents.Testing.AgentTestHost.Models.get -> Prism.Gateway.Testing.GatewayTestHost!
+Prism.Agents.Testing.AgentTestHost.Request(string! model, string? feature = null) -> Prism.Gateway.ModelRequest!
+Prism.Agents.Testing.AgentTestHost.Runner.get -> Prism.Agents.IAgentRunner!
+Prism.Agents.Testing.AgentTestHost.Services.get -> System.IServiceProvider!
+Prism.Agents.Testing.AgentTestHost.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Testing.AgentTestHost.Time.get -> Microsoft.Extensions.Time.Testing.FakeTimeProvider!
+Prism.Agents.Testing.AgentTestHost.Tool<TTool>(string! name) -> TTool!
+Prism.Agents.Testing.AgentTestHost.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+Prism.Agents.Testing.FakeTool
+Prism.Agents.Testing.FakeTool.Blocks() -> Prism.Agents.Testing.FakeTool!
+Prism.Agents.Testing.FakeTool.Calls.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Testing.FakeToolCall!>!
+Prism.Agents.Testing.FakeTool.Delays(System.TimeSpan delay) -> Prism.Agents.Testing.FakeTool!
+Prism.Agents.Testing.FakeTool.Fails(System.Exception! failure, int? times = null) -> Prism.Agents.Testing.FakeTool!
+Prism.Agents.Testing.FakeTool.FakeTool(string! name, string? description = null, System.Text.Json.JsonElement? jsonSchema = null, System.TimeProvider? time = null) -> void
+Prism.Agents.Testing.FakeTool.Release() -> void
+Prism.Agents.Testing.FakeTool.Returns(params object?[]! results) -> Prism.Agents.Testing.FakeTool!
+Prism.Agents.Testing.FakeTool.Time.get -> System.TimeProvider!
+Prism.Agents.Testing.FakeTool.Time.set -> void
+Prism.Agents.Testing.FakeToolCall
+Prism.Agents.Testing.FakeToolCall.<Clone>$() -> Prism.Agents.Testing.FakeToolCall!
+Prism.Agents.Testing.FakeToolCall.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Prism.Agents.Testing.FakeToolCall.Arguments.init -> void
+Prism.Agents.Testing.FakeToolCall.At.get -> System.DateTimeOffset
+Prism.Agents.Testing.FakeToolCall.At.init -> void
+Prism.Agents.Testing.FakeToolCall.Deconstruct(out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, out System.DateTimeOffset At) -> void
+Prism.Agents.Testing.FakeToolCall.Equals(Prism.Agents.Testing.FakeToolCall? other) -> bool
+Prism.Agents.Testing.FakeToolCall.FakeToolCall(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, System.DateTimeOffset At) -> void
+Prism.Agents.Testing.ScriptedApproval
+Prism.Agents.Testing.ScriptedApproval.<Clone>$() -> Prism.Agents.Testing.ScriptedApproval!
+Prism.Agents.Testing.ScriptedApproval.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>?
+Prism.Agents.Testing.ScriptedApproval.Arguments.init -> void
+Prism.Agents.Testing.ScriptedApproval.Deconstruct(out Prism.Agents.Testing.ScriptedApprovalKind Kind, out string? Tool, out string? Reason, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>? Arguments) -> void
+Prism.Agents.Testing.ScriptedApproval.Equals(Prism.Agents.Testing.ScriptedApproval? other) -> bool
+Prism.Agents.Testing.ScriptedApproval.Kind.get -> Prism.Agents.Testing.ScriptedApprovalKind
+Prism.Agents.Testing.ScriptedApproval.Kind.init -> void
+Prism.Agents.Testing.ScriptedApproval.Reason.get -> string?
+Prism.Agents.Testing.ScriptedApproval.Reason.init -> void
+Prism.Agents.Testing.ScriptedApproval.ScriptedApproval(Prism.Agents.Testing.ScriptedApprovalKind Kind, string? Tool = null, string? Reason = null, System.Collections.Generic.IReadOnlyDictionary<string!, object?>? Arguments = null) -> void
+Prism.Agents.Testing.ScriptedApproval.Tool.get -> string?
+Prism.Agents.Testing.ScriptedApproval.Tool.init -> void
+Prism.Agents.Testing.ScriptedApprovalKind
+Prism.Agents.Testing.ScriptedApprovalKind.Approve = 0 -> Prism.Agents.Testing.ScriptedApprovalKind
+Prism.Agents.Testing.ScriptedApprovalKind.Modify = 2 -> Prism.Agents.Testing.ScriptedApprovalKind
+Prism.Agents.Testing.ScriptedApprovalKind.Never = 3 -> Prism.Agents.Testing.ScriptedApprovalKind
+Prism.Agents.Testing.ScriptedApprovalKind.Reject = 1 -> Prism.Agents.Testing.ScriptedApprovalKind
+Prism.Agents.Testing.ScriptedApprover
+Prism.Agents.Testing.ScriptedApprover.Approve(string? tool = null) -> Prism.Agents.Testing.ScriptedApprover!
+Prism.Agents.Testing.ScriptedApprover.DecideAsync(string! tool, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Agents.Testing.ScriptedApproval!>
+Prism.Agents.Testing.ScriptedApprover.Modify(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! arguments, string? tool = null) -> Prism.Agents.Testing.ScriptedApprover!
+Prism.Agents.Testing.ScriptedApprover.Never(string? tool = null) -> Prism.Agents.Testing.ScriptedApprover!
+Prism.Agents.Testing.ScriptedApprover.Reject(string! reason, string? tool = null) -> Prism.Agents.Testing.ScriptedApprover!
+Prism.Agents.Testing.ScriptedApprover.Remaining.get -> int
+Prism.Agents.Testing.ScriptedApprover.Requests.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Testing.ScriptedApprover.ScriptedApprover() -> void
+Prism.Agents.Testing.ScriptedSteps
+Prism.Agents.Testing.TwoTenantFixture
+Prism.Agents.Testing.TwoTenantFixture.First.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Testing.TwoTenantFixture.Other(Prism.Agents.Tenancy.TenantId tenant) -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Testing.TwoTenantFixture.Second.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Testing.TwoTenantFixture.Tenants.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tenancy.TenantId>!
+Prism.Agents.Testing.TwoTenantFixture.TwoTenantFixture(string? prefix = null) -> void
+override Prism.Agents.Testing.FakeTool.Description.get -> string!
+override Prism.Agents.Testing.FakeTool.JsonSchema.get -> System.Text.Json.JsonElement
+override Prism.Agents.Testing.FakeTool.Name.get -> string!
+override Prism.Agents.Testing.FakeToolCall.Equals(object? obj) -> bool
+override Prism.Agents.Testing.FakeToolCall.GetHashCode() -> int
+override Prism.Agents.Testing.FakeToolCall.ToString() -> string!
+override Prism.Agents.Testing.ScriptedApproval.Equals(object? obj) -> bool
+override Prism.Agents.Testing.ScriptedApproval.GetHashCode() -> int
+override Prism.Agents.Testing.ScriptedApproval.ToString() -> string!
+static Prism.Agents.Testing.AgentTestHost.Create() -> Prism.Agents.Testing.AgentTestHost.Builder!
+static Prism.Agents.Testing.FakeToolCall.operator !=(Prism.Agents.Testing.FakeToolCall? left, Prism.Agents.Testing.FakeToolCall? right) -> bool
+static Prism.Agents.Testing.FakeToolCall.operator ==(Prism.Agents.Testing.FakeToolCall? left, Prism.Agents.Testing.FakeToolCall? right) -> bool
+static Prism.Agents.Testing.ScriptedApproval.operator !=(Prism.Agents.Testing.ScriptedApproval? left, Prism.Agents.Testing.ScriptedApproval? right) -> bool
+static Prism.Agents.Testing.ScriptedApproval.operator ==(Prism.Agents.Testing.ScriptedApproval? left, Prism.Agents.Testing.ScriptedApproval? right) -> bool
+static Prism.Agents.Testing.ScriptedSteps.Answer(string! text) -> Prism.Gateway.Testing.ScriptedResponse!
+static Prism.Agents.Testing.ScriptedSteps.ToolCall(string! name, object? arguments = null, string? callId = null) -> Prism.Gateway.Testing.ScriptedResponse!
+static Prism.Agents.Testing.ScriptedSteps.ToolCalls(params (string! Name, object? Arguments, string? CallId)[]! calls) -> Prism.Gateway.Testing.ScriptedResponse!
+static Prism.Agents.Testing.ScriptedSteps.WithUsage(this Prism.Gateway.Testing.ScriptedResponse! response, long inputTokens, long outputTokens) -> Prism.Gateway.Testing.ScriptedResponse!
+Prism.Agents.Testing.AgentTestHost.Builder.WithModelGateway(System.Action<Prism.Gateway.Testing.GatewayTestHost.Builder!>! configure) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.AcquireAsync(Prism.Agents.Sandbox.SandboxSpec! spec, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.ISandbox!>
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Acquired.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Sandbox.SandboxSpec!>!
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.CheckHealthAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxHealth!>
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Descriptor.get -> Prism.Agents.Sandbox.SandboxProviderDescriptor!
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Descriptor.set -> void
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.EstablishedIsolation.get -> Prism.Agents.Sandbox.SandboxIsolation?
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.EstablishedIsolation.set -> void
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.FakeSandboxProvider(Prism.Agents.Sandbox.SandboxIsolation isolation = Prism.Agents.Sandbox.SandboxIsolation.UserSpaceKernel, string! id = "fake", Prism.Agents.Sandbox.SandboxCapabilities capabilities = Prism.Agents.Sandbox.SandboxCapabilities.FileInput | Prism.Agents.Sandbox.SandboxCapabilities.FileOutput | Prism.Agents.Sandbox.SandboxCapabilities.Sessions | Prism.Agents.Sandbox.SandboxCapabilities.NetworkAllowList, System.TimeProvider? time = null) -> void
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Health.get -> Prism.Agents.Sandbox.SandboxHealth!
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Health.set -> void
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbeCount.get -> int
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbeFailure.get -> System.Exception?
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbeFailure.set -> void
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbeIsolationAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxIsolation>
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbedIsolation.get -> Prism.Agents.Sandbox.SandboxIsolation
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbedIsolation.set -> void
+const Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Language = "fake-script" -> string!

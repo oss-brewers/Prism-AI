@@ -1,0 +1,168 @@
+using AwesomeAssertions;
+using Prism.Agents.Runs;
+using Prism.Agents.Storage;
+using Xunit;
+
+namespace Prism.Agents.Conformance.Stores;
+
+/// <summary><c>TCK-STORE</c> for <see cref="IStepJournal"/> (design 03, section 6; design 02, section 6): a response and a result are readable once
+/// recorded and are kept, the step commit is conditional and reaches each of its three results, two writers on one step leave one commit, and
+/// a commit's messages and counters are all present.</summary>
+/// <typeparam name="TFixture">The adapter's fixture.</typeparam>
+/// <param name="fixture">The fixture.</param>
+[Trait("Category", "Conformance")]
+public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : StoreConformanceTests<TFixture>(fixture)
+    where TFixture : IStoreFixture
+{
+    /// <summary>A response is readable as soon as it is recorded, with its calls, and a second response for the step keeps the first.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_response_is_readable_as_soon_as_it_is_recorded_and_the_first_is_kept()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response("first"), [Call("c1"), Call("c2", 1, ToolVerdict.Deny)], Ct);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response("second"), [Call("c9")], Ct);
+        var view = await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct);
+        view.Run!.Id.Should().Be(run.Id);
+        view.Step!.State.Should().Be(StepState.Responded);
+        view.Step.Response.Response.GetProperty("text").GetString().Should().Be("first");
+        view.Step.ResponseSha256.Should().HaveLength(64);
+        view.Step.Calls.Select(c => (c.CallId, c.State)).Should().Equal(("c1", ToolCallState.Proposed), ("c2", ToolCallState.Denied));
+        view.Step.Calls[0].ArgumentsSha256.Should().HaveLength(64);
+    }
+
+    /// <summary>A read or a write with another tenant's identifier finds nothing and changes nothing.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_read_with_another_tenants_identifier_finds_nothing()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [Call("c1")], Ct);
+        (await stores.Journal.ReadAsync(Tenants.Second, run.Id, 0, Ct)).Should().Be(new StepJournalView(null, null));
+        var write = () => stores.Journal.CommitStepAsync(Tenants.Second, run.Id, 0, Commit(), Ct).AsTask();
+        await write.Should().ThrowAsync<InvalidOperationException>();
+        (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.State.Should().Be(StepState.Responded);
+    }
+
+    /// <summary>A result that is recorded is returned on every later read; recording it again changes nothing and writes no second audit record.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_recorded_result_is_returned_on_every_later_read()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [Call("c1")], Ct);
+        (await stores.Journal.MarkCallStartedAsync(Tenants.First, run.Id, 0, "c1", Next(), Ct)).Should().Be(1);
+        (await stores.Journal.MarkCallStartedAsync(Tenants.First, run.Id, 0, "c1", Next(), Ct)).Should().Be(2, "a restart counts a new attempt");
+        await stores.Journal.RecordResultAsync(Tenants.First, run.Id, 0, "c1", Result("shipped"), Audit("c1"), Ct);
+        await stores.Journal.RecordResultAsync(Tenants.First, run.Id, 0, "c1", Result("other"), Audit("c1"), Ct);
+        for (var i = 0; i < 2; i++)
+        {
+            var call = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls.Single();
+            (call.State, call.Attempts, call.Result!.Value.GetString()).Should().Be((ToolCallState.Completed, 2, "shipped"));
+        }
+
+        (await stores.Audit.ReadAsync(Tenants.First, AuditRange.All, Ct).ToListAsync(Ct)).Should().ContainSingle().Which.TargetId.Should().Be("c1");
+    }
+
+    /// <summary>A decision is recorded once; a rejected call does not run, and the step commits with it.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Decisions_are_recorded_and_a_rejected_call_does_not_run()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [Call("a", 0, ToolVerdict.Approval), Call("b", 1, ToolVerdict.Approval)], Ct);
+        var early = () => stores.Journal.MarkCallStartedAsync(Tenants.First, run.Id, 0, "a", Next(), Ct).AsTask();
+        await early.Should().ThrowAsync<InvalidOperationException>("a call that waits for a decision does not run");
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0,
+            [new ToolCallDecision { CallId = "a", Decision = ToolDecisionKind.Approved, DecidedBy = "user:ana", At = Next() },
+             new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Rejected, DecidedBy = "user:ana", At = Next() }], Ct);
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0, [new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Approved, At = Next() }], Ct);
+        var rejected = () => stores.Journal.MarkCallStartedAsync(Tenants.First, run.Id, 0, "b", Next(), Ct).AsTask();
+        await rejected.Should().ThrowAsync<InvalidOperationException>();
+        await stores.Journal.RecordResultAsync(Tenants.First, run.Id, 0, "a", Result(), Audit("a"), Ct);
+        var calls = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls;
+        calls.Select(c => (c.CallId, c.State, c.Decision)).Should().Equal(("a", ToolCallState.Completed, ToolDecisionKind.Approved), ("b", ToolCallState.Rejected, ToolDecisionKind.Rejected));
+        (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(), Ct)).Should().Be(StepCommitResult.Committed);
+    }
+
+    /// <summary>The step commit is conditional, and each of its three results is reached; a repeat changes nothing.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task The_step_commit_is_conditional_and_reaches_each_of_its_three_results()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [], Ct);
+        var messages = new[] { Message("assistant", "Your order shipped.", Next(), run.Id, step: 0) };
+        (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit("segment-1", messages), Ct)).Should().Be(StepCommitResult.Committed);
+        (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit("segment-1", messages), Ct)).Should().Be(StepCommitResult.AlreadyCommitted);
+        (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit("segment-2", messages), Ct)).Should().Be(StepCommitResult.Superseded);
+        var read = await stores.Runs.GetAsync(Tenants.First, run.Id, Ct);
+        (read!.NextStep, read.StepCount, read.InputTokens).Should().Be((1, 1, 100L), "a repeated commit changes nothing");
+        (await stores.Sessions.GetAsync(Tenants.First, run.Session, Ct))!.NextSeq.Should().Be(2, "the input and the step's one message");
+    }
+
+    /// <summary>Two writers on one step: one commits, and the other is superseded.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Two_writers_on_one_step_leave_one_commit()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [], Ct);
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+            Task.Run(async () => await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit($"segment-{i}", [Message("assistant", $"answer {i}", Next(), run.Id, 0)]), Ct), Ct)));
+        results.Count(r => r == StepCommitResult.Committed).Should().Be(1);
+        results.Count(r => r == StepCommitResult.Superseded).Should().Be(7);
+        (await stores.Sessions.ReadMessagesAsync(Tenants.First, run.Session, MessageRange.All, Ct).ToListAsync(Ct)).Should().HaveCount(2, "the input and the one commit's message");
+    }
+
+    /// <summary>A committed step's messages, counters and end are all present.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_committed_steps_messages_counters_and_end_are_all_present()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [Call("c1")], Ct);
+        await stores.Journal.RecordResultAsync(Tenants.First, run.Id, 0, "c1", Result(), Audit("c1"), Ct);
+        (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(messages: [Message("assistant", "calling", Next(), run.Id, 0, 0), Message("tool", "shipped", Next(), run.Id, 0, 1)]), Ct))
+            .Should().Be(StepCommitResult.Committed);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 1, Response("done"), [], Ct);
+        var end = new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed, Output = "Your order shipped." };
+        (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 1, Commit(messages: [Message("assistant", "Your order shipped.", Next(), run.Id, 1)], end: end), Ct))
+            .Should().Be(StepCommitResult.Committed);
+        var read = await stores.Runs.GetAsync(Tenants.First, run.Id, Ct);
+        (read!.NextStep, read.StepCount, read.InputTokens, read.OutputTokens, read.Cost, read.Currency, read.ActiveTime).Should()
+            .Be((2, 2, 200L, 40L, 0.02m, "USD", TimeSpan.FromSeconds(4)));
+        (read.Status, read.EndReason, read.Output, read.FinishedAt.HasValue).Should().Be((RunStatus.Completed, RunEndReason.Completed, "Your order shipped.", true));
+        var messages = await stores.Sessions.ReadMessagesAsync(Tenants.First, run.Session, MessageRange.All, Ct).ToListAsync(Ct);
+        messages.Select(m => (m.Seq, m.Role, m.Step)).Should().Equal((0L, "user", null), (1L, "assistant", 0), (2L, "tool", 0), (3L, "assistant", 1));
+        (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.State.Should().Be(StepState.Committed);
+    }
+
+    /// <summary>A write out of sequence is refused: a response for a later step, a commit before the response, a commit while a call has no
+    /// outcome, and any write after the run has ended.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_write_out_of_sequence_is_refused()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        var ahead = () => stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 1, Response(), [], Ct).AsTask();
+        await ahead.Should().ThrowAsync<InvalidOperationException>();
+        var unresponded = () => stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(), Ct).AsTask();
+        await unresponded.Should().ThrowAsync<InvalidOperationException>();
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [Call("c1")], Ct);
+        var unsettled = () => stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(), Ct).AsTask();
+        await unsettled.Should().ThrowAsync<InvalidOperationException>();
+        await stores.Journal.RecordResultAsync(Tenants.First, run.Id, 0, "c1", Result(), Audit("c1"), Ct);
+        await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(end: new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed }), Ct);
+        var ended = () => stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 1, Response(), [], Ct).AsTask();
+        await ended.Should().ThrowAsync<InvalidOperationException>();
+    }
+}

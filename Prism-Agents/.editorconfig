@@ -1,0 +1,30 @@
+root = false
+
+[*.cs]
+indent_style = space
+indent_size = 4
+charset = utf-8
+insert_final_newline = true
+dotnet_sort_system_directives_first = true
+csharp_style_namespace_declarations = file_scoped:warning
+
+# Reasoned suppressions (logged in design/Prism-Agents/implementation/STATUS.md, section 4)
+# CA1711: 'Exception' suffixed types are the design's error model (design 01, section 8).
+dotnet_diagnostic.CA1711.severity = none
+# CA1848/CA1873: high-volume paths use source-generated LoggerMessage; rare paths may use extension methods.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+# CA2007: library code awaits without ConfigureAwait; no SynchronizationContext is assumed (ASP.NET Core and the generic host have none).
+dotnet_diagnostic.CA2007.severity = none
+# CA1032: the error model's exceptions have only the constructors the design gives them; each carries an AgentError.
+dotnet_diagnostic.CA1032.severity = none
+# CA1724: type names chosen by the design may collide with framework namespaces.
+dotnet_diagnostic.CA1724.severity = none
+# CA1720: identifiers such as 'Default' are design names.
+dotnet_diagnostic.CA1720.severity = none
+# CA2227/CA1002/CA1819: options classes need settable collections for configuration binding.
+dotnet_diagnostic.CA2227.severity = none
+dotnet_diagnostic.CA1002.severity = none
+dotnet_diagnostic.CA1819.severity = none
+# CA1308: identifiers and enum names are lower-cased for wire and storage forms, never compared culturally.
+dotnet_diagnostic.CA1308.severity = none

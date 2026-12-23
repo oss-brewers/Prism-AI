@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents</RootNamespace>
+    <Description>The engine of Prism-Agents: composition with the .NET generic host, options and their validation at start-up.</Description>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Binding of Prism:Agents without reflection, so that the core stays trimmable (design 01, section 5). -->
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <!-- The framework's FunctionInvokingChatClient, the outermost decorator of the model chain (design 04, section 5.2; WP-1.4). -->
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <!-- The framework's ChatClientAgent, which runs each step (design 04, section 5.2; WP-1.5). -->
+    <PackageReference Include="Microsoft.Agents.AI" />
+  </ItemGroup>
+</Project>

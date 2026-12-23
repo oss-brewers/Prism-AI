@@ -60,6 +60,8 @@
 
 **Done when:** the runtime can state, before a run, what isolation its code would get, and refuses when that is not enough.
 
+*Revised 2026-12-23 (STATUS.md, section 4):* the port is design 10 §1's, with `CheckHealthAsync` returning a `SandboxHealth` (the abstractions reference no health-check package; WP-8.2 maps it), `SandboxRequest.TimeLimit`, `SandboxExecution.LimitsReached` and `SandboxProviderDescriptor.ConfiguredIsolation` (what a provider's configuration names, never taken for the level). `SandboxPolicy` serves the tenant and the agent (`AgentDefinition.Sandbox`, `AgentBuilder.WithSandbox`); the deployment's is `SandboxOptions` (`Provider`, `MinimumIsolation`, `Limits`, `AllowedDestinations`, `IdleLimit`). `None` is refused as a minimum. `SandboxPolicyEvaluator` (internal) checks agents when the catalogue is built, so `AgentBuilder.Build()` no longer refuses a code tool on its own; `PlanAsync` states the provider, level and spec before any code runs, and `AcquireAsync` returns a `SandboxAcquisition` with the level used: the run's events carry it with WP-1.9 and WP-6.8. The contract cases of `TCK-SANDBOX` (`SandboxProviderConformanceTests<TFixture>`, 14 cases, over `ISandboxFixture` and `SandboxPrograms`) run on `FakeSandboxProvider` of the testing package, with sessions and without, with self-tests on broken providers; the escape set and the limits that need a real runtime join with WP-6.2, WP-6.3 and WP-6.9.
+
 ---
 
 ### WP-6.2 — The container provider

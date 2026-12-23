@@ -1,0 +1,10 @@
+{
+  "comment": "Licences a dependency of Prism-Agents may carry (NFR-LIC-2; design 01, section 12). build.ps1 licences fails on any other. The suite's own packages (PrismAI.*) are Apache-2.0 and are not listed.",
+  "licences": ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "PostgreSQL"],
+  "testOnly": [
+    {
+      "id": "Microsoft.Testing.Extensions.CodeCoverage",
+      "reason": "Microsoft Software License Terms. The line-coverage collector of Microsoft.Testing.Platform, used by the coverage gate; referenced by test projects only and never shipped in a package. Approved by the owner for the suite on 2026-12-23 (Prism Gateway's allow-list)."
+    }
+  ]
+}

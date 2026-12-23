@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents</RootNamespace>
+    <Description>The contracts of Prism-Agents: identifiers, the error model, the options, the agent definition, the store interfaces, starting a run, and the builder that adapters attach to.</Description>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Design 03, section 4: the abstractions reference the framework's abstraction packages, the .NET hosting abstractions (which come
+         with the framework on .NET 11) and Prism Gateway's abstractions (design 05, section 3), and nothing else. -->
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="Microsoft.Agents.AI.Abstractions" />
+    <PackageReference Include="PrismAI.Gateway.Abstractions" />
+  </ItemGroup>
+</Project>

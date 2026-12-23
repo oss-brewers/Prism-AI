@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The tests of the PostgreSQL stores that see their internals (WP-3.1, WP-3.2): in the unit tier, the settings and their validation, the
+       migration set, the wire forms, the audit hash, the connection resolver and the composition, none of which reaches a database; in the
+       integration tier, RunReaderTests, which asks a server in a container (PRISM_AGENTS_POSTGRES_IMAGE) for its plan of the store's own
+       statements. The other tests on a database are in Prism.Agents.IntegrationTests. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <!-- RunReaderTests asks the server for its plan of the store's own statements, which are internal. -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

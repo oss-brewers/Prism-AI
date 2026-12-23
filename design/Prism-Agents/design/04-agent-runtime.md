@@ -54,6 +54,8 @@ public sealed record AgentDefinition
 }
 ```
 
+*Revised 2026-12-23 (WP-1.1):* as built, `Model` is a `ModelTarget` of Prism Gateway, as [05](05-model-gateway.md), section 3 has it, and `Context` holds the framework's context providers. `Tools` binds each `AIFunction` to its `ToolDescriptor` ([06](06-tools-and-guardrails.md), section 1); two definitions are equal when their descriptors are, since a function is code. `McpServers`, `Guardrails`, `Handoffs`, `Delegates` and `Hooks` join the record with the work packages that give them content (2.7, 2.8, 7.3, 7.2, 1.10). `AgentBuilder.Build()` makes the checks of section 2.4 that need nothing of the host; the checks against the deployment's ceiling and Prism Gateway's catalogue run when the host starts. A tool added with `AddTool(function)` and no risk class takes the class the function declares under `prism.tool.risk`, as a tool package or an adapter declares it, and is refused with `tool.risk_missing` when it declares none.
+
 A developer writes a definition with the builder (AGT-1):
 
 ```csharp
@@ -119,6 +121,8 @@ A definition is validated when the agent is built, not during a run (EXT-3). Eve
 | An MCP server, a model and a tool are permitted by the deployment | `policy.not_permitted` |
 
 Tenant policy is checked again when a run starts, because a tenant's settings can change after the agent was built.
+
+*Revised 2026-12-23 (WP-1.1):* the code of a structured output whose schema is not that of an object is `configuration.invalid`. Not yet checked: a handoff's or a delegate's target (WP-7.2, WP-7.3), the deployment's permission of an MCP server, a model or a tool (WP-3.3), the sandbox's isolation level (WP-6.1) and approval on expiry (WP-4.8). Until a sandbox provider exists, every tool that needs one is refused with `sandbox.unavailable`.
 
 ## 3. An agent is a framework agent
 
@@ -224,6 +228,8 @@ public sealed class RunHandle
 | 5 | Fix the limits: the agent's, lowered or raised by the request, never above the tenant's or the deployment's ceiling (AGT-4) | `limits.above_ceiling` |
 | 6 | Create the run record, the session if it is new, and the input, in one transaction. The same transaction applies the quotas: concurrent runs, and the tokens and cost of the period (TEN-6) | `quota.exceeded`, naming the quota and the time to retry |
 | 7 | Start the run on the run host. The run id is the host's idempotency key | `host.start_refused` |
+
+*Revised 2026-12-23 (WP-1.6):* a tenant that has no record yet is admitted as active, with no settings of its own; a single-tenant host creates its tenant when it starts. Step 3's policy is the tenant's tool policy (an allow-list and a highest risk class) and Prism Gateway's answer for the tenant's models, where its catalogue is registered. In step 5 a request's limits replace the agent's whole, within the ceiling (the deployment's, narrowed by the tenant's), while an agent's own limits are narrowed to that ceiling.
 
 **Idempotent start (AGT-14).** A second start with the same idempotency key in the same tenant returns the first run and starts nothing. The key is unique per tenant in the run store. The record keeps a hash of the first request; a second start with the same key and another agent or another input is refused with `run.idempotency_conflict`, because returning a run that answers a different question would be worse than an error.
 

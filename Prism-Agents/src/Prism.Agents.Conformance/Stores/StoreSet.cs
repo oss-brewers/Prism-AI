@@ -1,0 +1,13 @@
+using Prism.Agents.Storage;
+
+namespace Prism.Agents.Conformance.Stores;
+
+/// <summary>A coherent set of stores of one adapter, over one state: the step journal sees the run store's runs, and the run store writes the
+/// session store's sessions (design 02, section 6).</summary>
+/// <param name="Runs">The run store.</param>
+/// <param name="Journal">The step journal.</param>
+/// <param name="Sessions">The session store.</param>
+/// <param name="Tenants">The tenant store.</param>
+/// <param name="Audit">The audit store.</param>
+/// <param name="Files">The file store.</param>
+public sealed record StoreSet(IRunStore Runs, IStepJournal Journal, ISessionStore Sessions, ITenantStore Tenants, IAuditStore Audit, IFileStore Files);

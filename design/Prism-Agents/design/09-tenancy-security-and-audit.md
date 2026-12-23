@@ -1,3 +1,7 @@
+
+*Revised 2026-12-23 (WP-3.7):* the interface, the reference and the value are Prism Gateway's own (`Prism.Gateway.Hosting.ISecretProvider`, `SecretReference`, `SecretValue`), whose tenant is a string compared exactly; `SecretProviderExtensions.GetAsync` takes a `TenantId`. The default provider is Prism Gateway's over configuration (`Prism:Gateway:Secrets` and `Prism:Gateway:Secrets:Tenants:<tenant>`), which `AddPrismGateway` registers, so a host registers one provider for both; Prism-Agents has no provider of its own. `SecretValue` is not disposable, and a string cannot be cleared: what bounds a value's life in a process is the core's secret cache and `MaxAge`. The masker is Prism Gateway's `SecretMasker`, which every `Reveal` feeds; putting it in front of every log provider and span exporter is WP-8.1's.
+
+*Revised 2026-12-23 (WP-3.3):* `TenantSettings` holds, for now, `LimitCeiling`, `Tools`, `CaptureContent` and `Sandbox`; the other members join with the work packages that read them (model settings stay Prism Gateway's, GWY-5). The deployment's side of the tool policy is `Prism:Agents:Tools` (`Allowed`, `MaxRisk`), and `ToolPolicy.MaxRisk`'s default, `Destructive`, sets no limit of the tenant's own, so it is never wider. Instead of a change notification, each process reads the tenant's record on every admission and caches the effective settings of one version, which never changes, for `Prism:Agents:Tenancy:SettingsCacheExpiry` (30 seconds): a change is seen by the next run at once. A change is audited as `settings.change` after the store's write; one transaction for both waits for the PostgreSQL stores (WP-3.8).
 # 09 — Tenancy, Security and Audit
 
 Prism-Agents is multi-tenant by design (decision D5): every piece of data it keeps belongs to one tenant, and a run always knows whose it is. This document specifies the tenancy model, a tenant's settings and quotas, the layers that keep tenants apart, authorisation, secrets, the audit trail, and the threat model. It satisfies sections 7.10, 7.11, 8.4 and 9 of the requirements.
@@ -31,6 +35,8 @@ public sealed record TenantResolutionContext(ClaimsPrincipal? Caller, IServicePr
 | `From(delegate)` | The host's own rule |
 
 A resolver that reads a request header which is not checked against the caller is accepted in the development environment only. `FromHeader` throws at start-up anywhere else.
+
+*Revised 2026-12-23 (WP-3.3):* `TenantResolutionContext` also carries the request's `Headers` (filled from `RunRequest.Headers`), which only `FromHeader` reads; the start-up check refuses that resolver outside the development environment with a `ConfigurationError` on `Prism:Agents:Tenancy`. A call that resolves no tenant is audited as `tenant.unresolved` in the chain of the reserved tenant `TenantId.System` (`$system`, section 8.2), which `TenantId.Parse` refuses, so no resolver can answer it.
 
 | What belongs to a tenant | Where the tenant is carried |
 |---|---|
@@ -144,6 +150,8 @@ Layers 4 to 6 are specified in [02](02-domain-and-data-design.md), section 7.
 | To read the second tenant's files, checkpoints and audit records | Not found |
 
 No response may contain data of the second tenant. The suite also asserts that every table with a `tenant_id` column has its four policies, so a new table cannot be added without them.
+
+*Revised 2026-12-23 (WP-3.5):* `TCK-TENANCY` is built in two halves, in `Prism.Agents.Conformance.Isolation`. The store half, `StoreTenancyConformanceTests<TFixture>`, is the first two rows and the files and audit records of the last: it seeds two tenants through the stores (`TwoTenantSeed`) and calls every member of every store interface with the second tenant's identifiers, real, guessed and forged; the in-memory stores pass it as the PostgreSQL ones do. The database half, `TenancyConformance`, is the third and fourth rows against a schema: under the runtime role, with the first tenant's setting, with none, and with the scope `management`, on every table of the schema, and the catalogue's guards on each. The run host's rows are WP-4.12's, on `prism_workflow`. `IsolationLayerReport` names, for each layer above, the test classes that prove it.
 
 ## 5. A tenant's life
 

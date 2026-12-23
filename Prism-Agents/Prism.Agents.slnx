@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="BannedSymbols.txt" />
+    <File Path="build.ps1" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj" />
+    <Project Path="src/Prism.Agents/Prism.Agents.csproj" />
+    <Project Path="src/Prism.Agents.Testing/Prism.Agents.Testing.csproj" />
+    <Project Path="src/Prism.Agents.Conformance/Prism.Agents.Conformance.csproj" />
+    <Project Path="src/Prism.Agents.Stores.PostgreSql/Prism.Agents.Stores.PostgreSql.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Prism.Agents.ArchitectureTests/Prism.Agents.ArchitectureTests.csproj" />
+    <Project Path="tests/Prism.Agents.Abstractions.Tests/Prism.Agents.Abstractions.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Conformance.Tests/Prism.Agents.Conformance.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.IntegrationTests/Prism.Agents.IntegrationTests.csproj" />
+    <Project Path="tests/Prism.Agents.Probe/Prism.Agents.Probe.csproj" />
+    <Project Path="tests/Prism.Agents.PrismWorkflow.Probe/Prism.Agents.PrismWorkflow.Probe.csproj" />
+    <Project Path="tests/Prism.Agents.Stores.PostgreSql.Tests/Prism.Agents.Stores.PostgreSql.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Tests/Prism.Agents.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Testing.Tests/Prism.Agents.Testing.Tests.csproj" />
+  </Folder>
+</Solution>

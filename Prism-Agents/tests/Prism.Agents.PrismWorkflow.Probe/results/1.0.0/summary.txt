@@ -1,0 +1,179 @@
+# The statements of the probe on Prism AI Workflow (tests/Prism.Agents.PrismWorkflow.Probe) at PrismAI.Workflow 1.0.0, on Microsoft Agent Framework 1.29.0 and .NET 11.0.0.
+# One block per question P1 to P16 of design 08, section 6. [TRUE ] observed, [FALSE] not observed; a [FALSE] is not a failure.
+# PrismWorkflowProbeTests says which value design 08 relies on, and ProbeFindings.md what each answer means.
+[TRUE ] P1: one checkpoint is committed per superstep of the turn loop: 3 when step 3 begins (start, step 1, step 2)
+[TRUE ] P1: the instance points at the latest of them as step 3 runs
+[TRUE ] P1: stopping process A abruptly cancels the step it was in
+[TRUE ] P1: process B claims the run and completes it
+[TRUE ] P1: process B resumes at step 3: its first advance is of step 3
+[TRUE ] P1: steps 1 and 2 were advanced once each in total, and the model was called once for each
+[TRUE ] P1: every step 1 to 5 was committed once; step 3 by process B
+[TRUE ] P1: the claim on process B stores workflow.started with resumed: true
+[TRUE ] P2/node: the run parks as AwaitingApproval
+[TRUE ] P2/node: IApprovalStore.QueryPendingAsync returns the approval, under the subject tool:refund, not the raising node's id
+[TRUE ] P2/node: the approval carries the assignees, the quorum and the expiry of the gate it was raised with
+[TRUE ] P2/node: the queue filtered by assignee lists it for alice
+[TRUE ] P2/node: a decision by someone who is not an assignee is Forbidden
+[TRUE ] P2/node: segregation of duties refuses the initiator of the instance (N1 closed: the initiator is recorded)
+[TRUE ] P2/node: a decision for another tenant is answered NotFound (N3 closed)
+[TRUE ] P2/node: the refused decisions are audited (N3 closed)
+[TRUE ] P2/node: approval.requested carries the view as the node gave it, so what is in the view reaches the event history (the view by reference stays)
+[TRUE ] P2/node: the view by reference keeps the arguments out of the approval and its event
+[TRUE ] P2/node: the quorum of two approves at the second vote, and the run completes with the tool executed once
+[TRUE ] P2/port: the run parks as AwaitingApproval
+[TRUE ] P2/port: IApprovalStore.QueryPendingAsync returns the approval, under the subject tool:refund, not the raising node's id
+[TRUE ] P2/port: the approval carries the assignees, the quorum and the expiry of the gate it was raised with
+[TRUE ] P2/port: the queue filtered by assignee lists it for alice
+[TRUE ] P2/port: a decision by someone who is not an assignee is Forbidden
+[TRUE ] P2/port: segregation of duties refuses the initiator of the instance (N1 closed: the initiator is recorded)
+[TRUE ] P2/port: a decision for another tenant is answered NotFound (N3 closed)
+[TRUE ] P2/port: the refused decisions are audited (N3 closed)
+[TRUE ] P2/port: approval.requested carries the view as the node gave it, so what is in the view reaches the event history (the view by reference stays)
+[TRUE ] P2/port: the view by reference keeps the arguments out of the approval and its event
+[TRUE ] P2/port: the quorum of two approves at the second vote, and the run completes with the tool executed once
+[TRUE ] P2/view: arguments put in the view are stored in approval.requested and delivered live (the view must hold none)
+[TRUE ] P2/view: the approval routes return no input, so an approver's screen reads the request from Prism-Agents (N18 unchanged)
+[TRUE ] P3/node: the instance is AwaitingApproval, with no lease
+[TRUE ] P3/node: one workflow.waiting is stored, with the status AwaitingApproval and the reason approval
+[TRUE ] P3/node: no request port is on the path: the instance has no request
+[TRUE ] P3/port: the instance is AwaitingApproval, with no lease
+[TRUE ] P3/port: one workflow.waiting is stored, with the status AwaitingApproval and the reason approval
+[TRUE ] P3/port: the request on the port decisions is pending beside the approval
+[TRUE ] P4/node: the decision wakes the instance at once: it is no longer parked when the decision returns
+[TRUE ] P4/node: the run completes after the decision, with no sweep running
+[TRUE ] P4/node: the tool executed once, after the decision
+[TRUE ] P4/node: there is no second park: no workflow.waiting with AwaitingInput (N12 closed)
+[TRUE ] P4/node: one workflow.waiting in all, for the approval
+[TRUE ] P4/node: the turn is delivered its message again after the wake and gives the step the outcome as its answer, once
+[TRUE ] P4/port: the decision wakes the instance at once: it is no longer parked when the decision returns
+[TRUE ] P4/port: the run completes after the decision, with no sweep running
+[TRUE ] P4/port: the tool executed once, after the decision
+[TRUE ] P4/port: after the decision the bridge answers the request exactly once, and the run resumes with that answer
+[TRUE ] P4/port: the run parks again on the request, as AwaitingInput, at most once (N12 as read); when it does, the process that made the claim stores that workflow.waiting
+[TRUE ] P4/port: the bridge answers within one second of the workflow.waiting it handles
+[TRUE ] P5/node-before-park: the run resumes and completes with the tool executed, every time the case is repeated (1,000 times by default)
+[TRUE ] P5/node-before-park: the instance is never Completed without the gated call (never early)
+[TRUE ] P5/node-before-park: no instance is left parked with its decision taken (N13 closed: the runner looks again after it parks)
+[TRUE ] P5/node-before-park: the decision landed between the runner's look and its park every time
+[TRUE ] P5/node-inside: the run resumes and completes with the tool executed, every time the case is repeated (1,000 times by default)
+[TRUE ] P5/node-inside: the instance is never Completed without the gated call (never early)
+[TRUE ] P5/node-inside: no instance is left parked with its decision taken (N13 closed: the runner looks again after it parks)
+[TRUE ] P5/node-inside: a decision taken while the runner holds the instance leaves it Running under its lease (N14 closed: the wake is conditional)
+[TRUE ] P5/port-before-park: the run resumes and completes with the tool executed, every time the case is repeated (1,000 times by default)
+[TRUE ] P5/port-before-park: the instance is never Completed without the gated call (never early)
+[TRUE ] P5/port-before-park: no instance is left parked with its decision taken (N13 closed: the runner looks again after it parks)
+[TRUE ] P5/port-before-park: the decision landed between the runner's look and its park every time
+[TRUE ] P5/port-inside: the run resumes and completes with the tool executed, every time the case is repeated (1,000 times by default)
+[TRUE ] P5/port-inside: the instance is never Completed without the gated call (never early)
+[TRUE ] P5/port-inside: no instance is left parked with its decision taken (N13 closed: the runner looks again after it parks)
+[TRUE ] P5/port-inside: a decision taken while the runner holds the instance leaves it Running under its lease (N14 closed: the wake is conditional)
+[TRUE ] P6/node: the rejection is accepted
+[TRUE ] P6/node: the instance is not DeadStopped: it continues to step 2 and completes
+[TRUE ] P6/node: the call does not execute; its result is the rejection, with the decider and the comment
+[TRUE ] P6/port: the rejection is accepted
+[TRUE ] P6/port: the instance is not DeadStopped: it continues to step 2 and completes
+[TRUE ] P6/port: the call does not execute; its result is the rejection, with the decider and the comment
+[TRUE ] P7/node: the second call of the tool, in step 2, raises a second approval under the same subject
+[TRUE ] P7/node: the run parks again and waits for the second approval's own decision
+[TRUE ] P7/node: after it, the run completes, with the tool executed once in each step
+[TRUE ] P7/port: the second call of the tool, in step 2, raises a second approval under the same subject
+[TRUE ] P7/port: the run parks again and waits for the second approval's own decision
+[TRUE ] P7/port: after it, the run completes, with the tool executed once in each step
+[TRUE ] P8/halt: after RequestApprovalAsync returns null the run parks while the node is still running: a node raises every approval of a step before it asks to halt
+[TRUE ] P8/node: in every order of three decisions (two approvals, one rejection), the run completes
+[TRUE ] P8/node: no decision before the last wakes the instance
+[TRUE ] P8/node: the step resumes once, with the three answers
+[TRUE ] P8/node: each call has one result: the two approved execute once, the rejected one does not
+[TRUE ] P8/node-helper: in every order of three decisions (two approvals, one rejection), the run completes
+[TRUE ] P8/node-helper: no decision before the last wakes the instance
+[TRUE ] P8/node-helper: the step resumes once, with the three answers
+[TRUE ] P8/node-helper: each call has one result: the two approved execute once, the rejected one does not
+[TRUE ] P8/port-deadstop: in every order of three decisions (two approvals, one rejection), the run completes
+[FALSE] P8/port-deadstop: no decision before the last wakes the instance
+[TRUE ] P8/port-deadstop: the step resumes once, with the three answers
+[TRUE ] P8/port-deadstop: each call has one result: the two approved execute once, the rejected one does not
+[TRUE ] P8/port-returntonode: in every order of three decisions (two approvals, one rejection), the run completes
+[TRUE ] P8/port-returntonode: no decision before the last wakes the instance
+[TRUE ] P8/port-returntonode: the step resumes once, with the three answers
+[TRUE ] P8/port-returntonode: each call has one result: the two approved execute once, the rejected one does not
+[TRUE ] P9: GetNodesAsync lists each Gate<ToolPolicySubject> declaration, with no message ever sent to it, as configurable
+[TRUE ] P9: the locked declaration is listed as locked
+[TRUE ] P9: a tenant's policy for a declaration is accepted
+[TRUE ] P9: IGatePolicyStore.FindAsync returns it
+[TRUE ] P9: the next call of that tool waits for approval under its subject
+[TRUE ] P9: a tenant may relax an unlocked rule: the next call runs without approval
+[TRUE ] P9: relaxing a locked rule is refused
+[TRUE ] P9: removing a locked rule's assignee is refused, and reconciliation keeps the assignees and the expiry (N4 closed)
+[TRUE ] P9: an autonomous policy that reached the store for a locked rule is reconciled back: the call still waits
+[TRUE ] P9: a policy for the turn bound with UngatedNode is refused, and the turn is listed as not configurable (N16 closed)
+[TRUE ] P9: bound with Node, as design 08 §3.3 had it, a policy for the turn is accepted (N16 as read)
+[TRUE ] P10/node: the decision with modification is accepted where the gate allows it
+[TRUE ] P10/node: the edited arguments reach the tool unchanged, byte for byte
+[TRUE ] P10/node: where the gate does not allow it, the modification is refused (InvalidModification)
+[TRUE ] P10/port: the decision with modification is accepted where the gate allows it
+[TRUE ] P10/port: the edited arguments reach the tool unchanged, byte for byte
+[TRUE ] P10/port: where the gate does not allow it, the modification is refused (InvalidModification)
+[TRUE ] P11/node-deadstop: the expiry sweep applies the gate's action to the approval
+[TRUE ] P11/node-deadstop: approval.expired is stored
+[TRUE ] P11/node-deadstop: DeadStop on an approval raised from inside a node does not end the instance: the node receives Expired and decides
+[TRUE ] P11/node-escalate: on its first expiry the approval stays pending, assigned to the escalation assignees as well (N2 closed)
+[TRUE ] P11/node-escalate: its window is extended by the escalation window, and approval.escalated is stored
+[TRUE ] P11/node-escalate: an escalation assignee's decision is accepted and the run completes
+[TRUE ] P11/node-reject: the expiry sweep applies the gate's action to the approval
+[TRUE ] P11/node-reject: approval.expired is stored
+[TRUE ] P11/node-reject: the approval ends Rejected, and the run continues with the call's result "the approval expired"
+[TRUE ] P11/port-deadstop: the expiry sweep applies the gate's action to the approval
+[TRUE ] P11/port-deadstop: approval.expired is stored
+[TRUE ] P11/port-deadstop: a gate's DeadStop on an approval no node asked for ends the instance DeadStopped, reason ApprovalExpired
+[TRUE ] P11/port-escalate: on its first expiry the approval stays pending, assigned to the escalation assignees as well (N2 closed)
+[TRUE ] P11/port-escalate: its window is extended by the escalation window, and approval.escalated is stored
+[TRUE ] P11/port-escalate: an escalation assignee's decision is accepted and the run completes
+[TRUE ] P11/port-reject: the expiry sweep applies the gate's action to the approval
+[TRUE ] P11/port-reject: approval.expired is stored
+[TRUE ] P11/port-reject: the approval ends Rejected, and the run continues with the call's result "the approval expired"
+[TRUE ] P12: the drain lets the step in flight finish (the instance is still Running while step 4 is held)
+[TRUE ] P12: after the stop the instance is claimable (Dispatchable, no lease) at a checkpoint, without the turn waiting at the boundary (N8 closed)
+[TRUE ] P12: workflow.yielded is stored
+[TRUE ] P12: the stop returns as soon as the step ends, well inside the grace period
+[TRUE ] P12: another process resumes at step 5
+[TRUE ] P12: no step ran twice: each of steps 1 to 6 was advanced once and called the model once
+[TRUE ] P12/starter: without a hook, the stop does not touch a run the process claimed directly: it is still Running under the process's lease
+[TRUE ] P12/starter: when the process then exits, the step in flight is cancelled, and the next process advances step 2 again
+[TRUE ] P12/starter-hook: with a hook that asks the runs to yield (DispatcherService.RequestYieldAll) and waits, the run yields after step 2, and the next process resumes at step 3
+[TRUE ] P13: llm.delta reaches the live reader, with the sequence 0
+[TRUE ] P13: llm.delta is not stored
+[TRUE ] P13: llm.completed is stored, with its payload, and delivered live
+[TRUE ] P13: NotifyAsync("step.completed") is stored as custom.step.completed
+[TRUE ] P13: the stored sequence is gap-free from 1
+[TRUE ] P13: what the live reader saw of the stored events, it saw with their stored sequences
+[TRUE ] P14: a second start with the same run id is Duplicate and returns the first instance
+[TRUE ] P14: eight concurrent starts with one run id create one instance, and each start returns it
+[TRUE ] P14: stored sequences are gap-free and start at 1
+[TRUE ] P14: a parked run is cancelled: Cancelled, its approval Cancelled, and it advances no further
+[TRUE ] P14: a running run is cancelled: the step in flight observes the cancellation, and the run advances no further
+[TRUE ] P14: a parked run is suspended; a decision while it is suspended does not wake it; ResumeSuspendedAsync does, and it completes
+[TRUE ] P14: a turn that suspends its own instance as its last act leaves it Suspended, with its step committed
+[TRUE ] P14: no later step is advanced while it is suspended
+[TRUE ] P14: after ResumeSuspendedAsync the same step is advanced again, as a replay, and the run completes
+[TRUE ] P14: cancel, suspend, resume and respond under another tenant are answered NotFound (N3 closed)
+[TRUE ] P14: a retryable exception from the stepper schedules a retry, and the step is advanced again with the same cursor
+[TRUE ] P14: a step that ends the run failed dead-stops the instance and is not advanced again
+[TRUE ] P15/held: a second process claims the instance and enters the step the first one holds
+[TRUE ] P15/held: the step commit lets one of them record the step: each step is committed once
+[TRUE ] P15/held: the run completes and stays Completed after the first process resumes and finds the step committed
+[TRUE ] P15/node: a decision stored without its wake leaves the instance AwaitingApproval with nothing pending
+[TRUE ] P15/node: after the sweep's transition the instance is claimed, finds its decision and continues to the end
+[TRUE ] P15/port: a decision stored without its wake leaves the instance AwaitingApproval with nothing pending
+[TRUE ] P15/port: after the sweep's transition the instance is claimed, finds its decision and continues to the end
+[TRUE ] P16/node: the process stopped after both calls' approvals were raised and before the superstep ended
+[TRUE ] P16/node: after the replay on another process there is one approval for each call
+[TRUE ] P16/node: the run completes, with each call executed once
+[TRUE ] P16/port-adoptbyview: the process stopped after both calls' approvals were raised and before the superstep ended
+[TRUE ] P16/port-adoptbyview: after the replay on another process there is one approval for each call
+[TRUE ] P16/port-adoptbyview: the run completes, with each call executed once
+[TRUE ] P16/port-keyed: the process stopped after both calls' approvals were raised and before the superstep ended
+[TRUE ] P16/port-keyed: after the replay on another process there is one approval for each call
+[TRUE ] P16/port-keyed: the run completes, with each call executed once
+[TRUE ] P16/port-plain: the process stopped after both calls' approvals were raised and before the superstep ended
+[FALSE] P16/port-plain: after the replay on another process there is one approval for each call
+[TRUE ] P16/port-plain: the run completes, with each call executed once

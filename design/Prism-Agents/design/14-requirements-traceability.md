@@ -354,7 +354,7 @@ The status of each condition after Prism AI Workflow's code was read is in [08](
 |---|---|---|---|
 | NFR-MNT-1 | Must | 13 §11; 13 intro | Gate: line coverage of the core packages |
 | NFR-MNT-2 | Must | 01 §5; 11 §15 | Gate: the documentation build |
-| NFR-MNT-3 | Must | 01 §10 | Pipeline: the .NET version matrix |
+| NFR-MNT-3 | Must | 01 §10 | `BuildSmokeTests` (the target framework is the suite's, net11.0) |
 | NFR-PRT-1 | Must | 01 §10; 10 §7; 11 §11 | Pipeline: the platform matrix; `SandboxPlatformDescriptorTests` |
 
 ### 4.6 Licensing and distribution

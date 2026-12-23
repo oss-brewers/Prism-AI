@@ -131,6 +131,8 @@ public sealed record ModelParameters
 }
 ```
 
+*Revised 2026-12-23 (WP-1.4):* what a model does not support follows its descriptor. A reasoning effort, where a model of the route does not declare `Reasoning`, and the prompt-caching hint of section 8, where a model of the route does not declare `PromptCaching`, are dropped with a warning: neither changes what the answer says, and the gateway drops the first and would refuse the second. An effort that names no effort of `ReasoningEffort` is refused, when the agent is built and for a run's override. A parameter that is set replaces the option's value; one that is not leaves it, so that the gateway's default applies.
+
 Parameters are set on the agent and overridden for one run, field by field: a field that the request leaves null keeps the agent's value (MDL-7). `ModelParameters` is Prism-Agents' record. It is written onto `ChatOptions`, which Prism Gateway passes to the provider. `Additional` passes a provider-specific option through `ChatOptions.AdditionalProperties`, and the gateway's provider package states which names it reads. The gateway can hold a default for a connection or a model; a value that Prism-Agents sets wins over it (GW-API-5). The parameters in effect are part of the step's request manifest, so a run can be reconstructed with them (OBS-6).
 
 ## 5. Retry and fallback
@@ -213,7 +215,7 @@ Why the retry is a chat-client decorator and not a handler in the HTTP layer, as
 |---|---|---|---|
 | The step's row, `run_steps` | Prism-Agents | With the response, and committed with the step ([02](02-domain-and-data-design.md), section 6) | Exact: what the gateway returned, with the step or not at all |
 | The run's totals, `runs` | Prism-Agents | In the step commit | Exact |
-| The run's budget | `BudgetChatClient` | When the call returns | In memory, checked before the next call. It is restored from the run's totals when a run resumes |
+| The run's budget | `BudgetChatClient` | When the call returns | In memory, checked before the next call. It is restored from the run's totals when a run resumes. *Revised 2026-12-23 (WP-1.4): a call whose tokens were not reported keeps its reservation charged, and a failed call releases it* |
 | The ledger of the deployment and the tenant's quota counters, in the schema `prism_gateway` | Prism Gateway | By its recorder, in the background | The gateway's own. A record can trail its call by the recorder's flush interval, and a process that stops without warning can lose that much (GW-USE-5, GW-NFR-REL-3). The step's row does not depend on it |
 | A usage sink that the host registered | Prism Gateway | After the ledger | Best effort. A sink that is slow or down delays no run (NFR-REL-2) |
 
@@ -245,7 +247,7 @@ Model credentials, the provider clients that hold them and the cache of those cl
 | Connections use TLS by default (NFR-SEC-1) | GW-SEC-4. A plain-text endpoint needs an explicit setting on that connection |
 | An endpoint from a tenant's settings passes the outbound guard (SEC-11) | GW-SEC-3. The gateway asks the guard that the host registered, and refuses a tenant's endpoint where none is registered |
 
-**What Prism-Agents registers.** `AddPrismAgents` calls `AddPrismGateway` if the host has not, so a process has one registration of the gateway whichever product asked first. It then registers adapters behind the gateway's host interfaces, so that one implementation of the host serves both products. Each is registered only where the host has registered none of its own.
+**What Prism-Agents registers.** *Revised 2026-12-23 (WP-1.4): the host calls `AddPrismGateway`, as the example of section 9 does. The core references Prism Gateway's abstractions and not its core package ([01](01-solution-structure-and-conventions.md), section 3), so it cannot register the gateway; a host that has agents and no `IModelGateway` fails to start with a `ConfigurationError` that names `AddPrismGateway`, and a host with no agent starts without it. The sentence that follows is kept for the adapters, which join with the work packages of the host interfaces.* `AddPrismAgents` calls `AddPrismGateway` if the host has not, so a process has one registration of the gateway whichever product asked first. It then registers adapters behind the gateway's host interfaces, so that one implementation of the host serves both products. Each is registered only where the host has registered none of its own.
 
 | Host interface of Prism Gateway | Prism-Agents registers | Effect |
 |---|---|---|
@@ -260,7 +262,7 @@ The gateway's `IGatewayAuthorizer` is not among them. The gateway's management o
 
 ## 8. Prompt caching
 
-Where a model declares `PromptCaching`, a provider's cache can serve the part of a request that does not change between calls. Prism-Agents' contribution is to keep that part stable: instructions first, then tool declarations in a fixed order, then history, then context ([07](07-context-memory-and-knowledge.md), section 1). The mechanism is Prism Gateway's. Its provider package marks the prefix as cacheable in the way the provider's API asks, and reports the tokens that were read from and written to the cache (GW-RES-8). Those counts arrive in `ModelCallUsage`, and are recorded and priced from version 1.0. Marking the prefix is a Could in both products (MDL-9), planned after 1.0.
+Where a model declares `PromptCaching`, a provider's cache can serve the part of a request that does not change between calls. Prism-Agents' contribution is to keep that part stable: instructions first, then tool declarations in a fixed order, then history, then context ([07](07-context-memory-and-knowledge.md), section 1). The mechanism is Prism Gateway's. Its provider package marks the prefix as cacheable in the way the provider's API asks, and reports the tokens that were read from and written to the cache (GW-RES-8). Those counts arrive in `ModelCallUsage`, and are recorded and priced from version 1.0. Marking the prefix is a Could in both products (MDL-9), planned after 1.0. *Revised 2026-12-23 (WP-1.4):* an agent asks for it with the gateway's hint among its additional parameters, `Parameters.Additional[GatewayKeys.PromptCacheHint]`, which reaches `ChatOptions.AdditionalProperties` and adds `PromptCaching` to the request's `Requires`; the step records the cached and cache-written tokens apart (`StepUsage.CachedTokens`, `CacheWriteTokens`).
 
 ## 9. Provider packages
 

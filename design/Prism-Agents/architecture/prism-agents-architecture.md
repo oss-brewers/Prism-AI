@@ -58,7 +58,7 @@ The numbers are the requirements' own proposals, to be confirmed against a proto
 
 | Constraint | Source |
 |---|---|
-| .NET 10, and Microsoft Agent Framework 1.29 or later, through its public extension points only | Decisions D1 and D9; PLT-2 to PLT-5 |
+| The suite's .NET version (.NET 11), and Microsoft Agent Framework 1.29 or later, through its public extension points only | Decisions D1 and D9; PLT-2 to PLT-5 |
 | The core depends on no provider SDK, database driver, web framework, Prism-RAG package or Prism AI Workflow package | EXT-2 |
 | No durable run engine of its own | Decision D11 |
 | Version 1.0 starts from Prism-RAG's runtime code, after Prism-RAG 1.0 has shipped | Decision D12 |
@@ -255,7 +255,7 @@ Versions are pinned in one file of the build, and are changed there and nowhere 
 
 | Concern | Choice | Version | Notes |
 |---|---|---|---|
-| Platform | .NET, C# 14 | .NET 10 (LTS); SDK 10.0.400 | Tested on .NET 10 and .NET 11, on Windows, Linux and macOS |
+| Platform | .NET, C# | .NET 11, the suite's version; SDK 11.0.100 | Tested on .NET 11, on Windows, Linux and macOS (NFR-MNT-3, revised 2026-12-23) |
 | Agent loop, workflows | `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows` | 1.29 or later | Decision D9. The surface the design relies on was verified at 1.28.0 and must be verified again at 1.29 |
 | Model and tool interfaces | `Microsoft.Extensions.AI`, `.Abstractions` | 11.0.1 | |
 | Anthropic | `Anthropic` | 13.13.0 | In `PrismAI.Agents.Models.Anthropic` only |

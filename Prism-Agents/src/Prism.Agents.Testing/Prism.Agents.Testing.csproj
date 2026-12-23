@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Testing</RootNamespace>
+    <Description>Test an agent with no model and no network: a host in one call, Prism Gateway's scripted models, test doubles for tools and approvals, and a fake clock.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

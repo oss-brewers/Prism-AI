@@ -246,6 +246,8 @@ Extraction: starts from Prism-RAG's MCP client registration and tool adapter (th
 
 **Done when:** an MCP tool is indistinguishable from a host function to the pipeline; exit criterion 4 holds for MCP; the core has no reference to `ModelContextProtocol`.
 
+*Revised 2026-12-23 (WP-3.7; STATUS.md, section 4):* the cases of WP-3.7's `SecretCaptureTests` (a known secret used by a tool, an MCP server and the knowledge connection, searched for in every log line, event, journal row, audit record, trace attribute and error of a run) join this class when it is made, with `tests/Prism.Agents.SecurityTests`, since none of those sinks exists before this work package. Credentials are read through Prism Gateway's `ISecretProvider` with `SecretProviderExtensions.GetAsync`; the core's `SecretCache` is internal, so `Prism.Agents.Mcp`, which references the abstractions only, keeps its own bound of `Prism:Agents:Secrets:MaxAge` or receives credentials resolved by the core.
+
 ---
 
 ### WP-2.8 — Guardrails

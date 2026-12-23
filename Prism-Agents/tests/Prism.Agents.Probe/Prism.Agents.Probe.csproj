@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The framework probe as tests (WP-0.5, PLT-8): the behaviours B1 to B11 of design 04, section 12, run in process against the pinned
+       Agent Framework (Directory.Packages.props, FrameworkVersion) and compared with the record of that version under results/.
+       The console program tests/Prism.Agents.FrameworkProbe is where these scenarios were first observed; it keeps its own exact pins. -->
+  <PropertyGroup>
+    <!-- The probe exercises the framework as it is, experimental members included. -->
+    <NoWarn>$(NoWarn);MEAI001;MAAI001;OPENAI001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Agents.AI.Abstractions" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The framework version the build asked for (the nightly matrix sets FrameworkVersion), so that a test can check what was loaded. -->
+    <AssemblyMetadata Include="FrameworkVersion" Value="$(FrameworkVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="results\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

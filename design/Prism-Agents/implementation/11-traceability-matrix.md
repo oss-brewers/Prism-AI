@@ -351,7 +351,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 |---|---|---|---|
 | NFR-MNT-1 | Must | WP-0.2 | Gate: line coverage of the core packages |
 | NFR-MNT-2 | Must | WP-0.2, WP-8.10 | Gate: the documentation build |
-| NFR-MNT-3 | Must | WP-0.1, WP-9.2 | Pipeline: the .NET version matrix |
+| NFR-MNT-3 | Must | WP-0.1 | `BuildSmokeTests` |
 | NFR-PRT-1 | Must | WP-0.1, WP-6.2, WP-9.2 | Pipeline: the platform matrix; `SandboxPlatformDescriptorTests` |
 
 ## 26. Licensing and distribution
@@ -456,7 +456,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | WP-8.9 | Samples and the quick start | DX-1, DX-3 |
 | WP-8.10 | Documentation | DX-2, NFR-MNT-2 |
 | WP-9.1 | Performance on the reference deployment | NFR-PERF-1, NFR-PERF-2, NFR-PERF-3, NFR-PERF-4, NFR-SCL-3 |
-| WP-9.2 | The conformance and platform matrix | EXT-7, MDL-10, NFR-MNT-3, NFR-PRT-1, PLT-5 |
+| WP-9.2 | The conformance and platform matrix | EXT-7, MDL-10, NFR-PRT-1, PLT-5 |
 | WP-9.3 | Upgrade, rolling upgrade and restore | NFR-REL-4, STA-5, STO-7 |
 | WP-9.4 | The security review and its tests | NFR-SEC-1, NFR-SEC-5, SEC-4, SEC-9 |
 | WP-9.5 | Parity with Prism-RAG | PLT-12, PLT-13 |

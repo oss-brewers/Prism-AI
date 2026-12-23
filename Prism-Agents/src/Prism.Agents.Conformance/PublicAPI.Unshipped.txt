@@ -1,0 +1,274 @@
+#nullable enable
+Prism.Agents.Conformance.Isolation.IsolationLayer
+Prism.Agents.Conformance.Isolation.IsolationLayer.<Clone>$() -> Prism.Agents.Conformance.Isolation.IsolationLayer!
+Prism.Agents.Conformance.Isolation.IsolationLayer.Deconstruct(out int Number, out string! Name, out string! Mechanism, out string! Requirements, out System.Collections.Generic.IReadOnlyList<string!>! ProvedBy, out string? Open) -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.Equals(Prism.Agents.Conformance.Isolation.IsolationLayer? other) -> bool
+Prism.Agents.Conformance.Isolation.IsolationLayer.IsolationLayer(int Number, string! Name, string! Mechanism, string! Requirements, System.Collections.Generic.IReadOnlyList<string!>! ProvedBy, string? Open = null) -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.Mechanism.get -> string!
+Prism.Agents.Conformance.Isolation.IsolationLayer.Mechanism.init -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.Name.get -> string!
+Prism.Agents.Conformance.Isolation.IsolationLayer.Name.init -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.Number.get -> int
+Prism.Agents.Conformance.Isolation.IsolationLayer.Number.init -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.Open.get -> string?
+Prism.Agents.Conformance.Isolation.IsolationLayer.Open.init -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.ProvedBy.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Conformance.Isolation.IsolationLayer.ProvedBy.init -> void
+Prism.Agents.Conformance.Isolation.IsolationLayer.Requirements.get -> string!
+Prism.Agents.Conformance.Isolation.IsolationLayer.Requirements.init -> void
+Prism.Agents.Conformance.Isolation.IsolationLayerReport
+Prism.Agents.Conformance.Isolation.SchemaInspector
+Prism.Agents.Conformance.Isolation.SeededTenant
+Prism.Agents.Conformance.Isolation.SeededTenant.<Clone>$() -> Prism.Agents.Conformance.Isolation.SeededTenant!
+Prism.Agents.Conformance.Isolation.SeededTenant.AuditRecords.get -> long
+Prism.Agents.Conformance.Isolation.SeededTenant.AuditRecords.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.Deconstruct(out Prism.Agents.Tenancy.TenantId Tenant, out Prism.Agents.RunId Run, out Prism.Agents.SessionId Session, out Prism.Agents.FileId File, out long Messages, out long AuditRecords) -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.Equals(Prism.Agents.Conformance.Isolation.SeededTenant? other) -> bool
+Prism.Agents.Conformance.Isolation.SeededTenant.File.get -> Prism.Agents.FileId
+Prism.Agents.Conformance.Isolation.SeededTenant.File.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.Messages.get -> long
+Prism.Agents.Conformance.Isolation.SeededTenant.Messages.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.Run.get -> Prism.Agents.RunId
+Prism.Agents.Conformance.Isolation.SeededTenant.Run.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.SeededTenant(Prism.Agents.Tenancy.TenantId Tenant, Prism.Agents.RunId Run, Prism.Agents.SessionId Session, Prism.Agents.FileId File, long Messages, long AuditRecords) -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.Session.get -> Prism.Agents.SessionId
+Prism.Agents.Conformance.Isolation.SeededTenant.Session.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenant.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Conformance.Isolation.SeededTenant.Tenant.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenants
+Prism.Agents.Conformance.Isolation.SeededTenants.<Clone>$() -> Prism.Agents.Conformance.Isolation.SeededTenants!
+Prism.Agents.Conformance.Isolation.SeededTenants.Deconstruct(out string! TenantA, out string! TenantB) -> void
+Prism.Agents.Conformance.Isolation.SeededTenants.Equals(Prism.Agents.Conformance.Isolation.SeededTenants? other) -> bool
+Prism.Agents.Conformance.Isolation.SeededTenants.SeededTenants(string! TenantA, string! TenantB) -> void
+Prism.Agents.Conformance.Isolation.SeededTenants.TenantA.get -> string!
+Prism.Agents.Conformance.Isolation.SeededTenants.TenantA.init -> void
+Prism.Agents.Conformance.Isolation.SeededTenants.TenantB.get -> string!
+Prism.Agents.Conformance.Isolation.SeededTenants.TenantB.init -> void
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.Guessed_sequential_or_forged_identifiers_find_nothing_of_another_tenant() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.No_audit_record_or_file_of_another_tenant_is_read_or_deleted() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.No_journal_of_another_tenant_is_read_or_written() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.No_run_of_another_tenant_is_read_listed_changed_or_deleted() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.No_session_or_history_of_another_tenant_is_read_appended_or_deleted() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.No_tenant_record_settings_or_quota_of_another_tenant_is_read_or_changed() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.StoreTenancyConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Isolation.TableShape
+Prism.Agents.Conformance.Isolation.TableShape.<Clone>$() -> Prism.Agents.Conformance.Isolation.TableShape!
+Prism.Agents.Conformance.Isolation.TableShape.Deconstruct(out string! Name, out bool HasTenantColumn, out bool TenantColumnNotNull, out bool TenantFirstInKey, out bool RowSecurityEnabled, out bool RowSecurityForced, out System.Collections.Generic.IReadOnlyList<string!>! PolicyCommands) -> void
+Prism.Agents.Conformance.Isolation.TableShape.Equals(Prism.Agents.Conformance.Isolation.TableShape? other) -> bool
+Prism.Agents.Conformance.Isolation.TableShape.HasTenantColumn.get -> bool
+Prism.Agents.Conformance.Isolation.TableShape.HasTenantColumn.init -> void
+Prism.Agents.Conformance.Isolation.TableShape.Name.get -> string!
+Prism.Agents.Conformance.Isolation.TableShape.Name.init -> void
+Prism.Agents.Conformance.Isolation.TableShape.PolicyCommands.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Conformance.Isolation.TableShape.PolicyCommands.init -> void
+Prism.Agents.Conformance.Isolation.TableShape.RowSecurityEnabled.get -> bool
+Prism.Agents.Conformance.Isolation.TableShape.RowSecurityEnabled.init -> void
+Prism.Agents.Conformance.Isolation.TableShape.RowSecurityForced.get -> bool
+Prism.Agents.Conformance.Isolation.TableShape.RowSecurityForced.init -> void
+Prism.Agents.Conformance.Isolation.TableShape.TableShape(string! Name, bool HasTenantColumn, bool TenantColumnNotNull, bool TenantFirstInKey, bool RowSecurityEnabled, bool RowSecurityForced, System.Collections.Generic.IReadOnlyList<string!>! PolicyCommands) -> void
+Prism.Agents.Conformance.Isolation.TableShape.TenantColumnNotNull.get -> bool
+Prism.Agents.Conformance.Isolation.TableShape.TenantColumnNotNull.init -> void
+Prism.Agents.Conformance.Isolation.TableShape.TenantFirstInKey.get -> bool
+Prism.Agents.Conformance.Isolation.TableShape.TenantFirstInKey.init -> void
+Prism.Agents.Conformance.Isolation.TenancyConformance
+Prism.Agents.Conformance.Isolation.TenancyConformance.A_scope_across_tenants_reads_and_does_not_write() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancyConformance.A_select_without_a_where_clause_returns_only_the_tenants_own_rows_on_every_table() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancyConformance.Every_tenant_table_has_the_tenant_first_in_its_key_forced_row_level_security_and_four_policies() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancyConformance.TenancyConformance() -> void
+Prism.Agents.Conformance.Isolation.TenancyConformance.The_runtime_role_cannot_bypass_row_level_security_or_change_the_schema() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancyConformance.With_no_setting_nothing_is_returned_and_nothing_is_written() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancyConformance.With_one_tenants_setting_the_other_tenants_rows_cannot_be_read_written_or_deleted() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancySchema
+Prism.Agents.Conformance.Isolation.TenancySchema.<Clone>$() -> Prism.Agents.Conformance.Isolation.TenancySchema!
+Prism.Agents.Conformance.Isolation.TenancySchema.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyCollection<string!>! GlobalTables) -> void
+Prism.Agents.Conformance.Isolation.TenancySchema.Equals(Prism.Agents.Conformance.Isolation.TenancySchema? other) -> bool
+Prism.Agents.Conformance.Isolation.TenancySchema.GlobalTables.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Agents.Conformance.Isolation.TenancySchema.GlobalTables.init -> void
+Prism.Agents.Conformance.Isolation.TenancySchema.Name.get -> string!
+Prism.Agents.Conformance.Isolation.TenancySchema.Name.init -> void
+Prism.Agents.Conformance.Isolation.TenancySchema.TenancySchema(string! Name, System.Collections.Generic.IReadOnlyCollection<string!>! GlobalTables) -> void
+Prism.Agents.Conformance.Isolation.TwoTenantSeed
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.<Clone>$() -> Prism.Agents.Conformance.Isolation.TwoTenantSeed!
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.Deconstruct(out Prism.Agents.Conformance.Isolation.SeededTenant! First, out Prism.Agents.Conformance.Isolation.SeededTenant! Second) -> void
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.Equals(Prism.Agents.Conformance.Isolation.TwoTenantSeed? other) -> bool
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.First.get -> Prism.Agents.Conformance.Isolation.SeededTenant!
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.First.init -> void
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.Second.get -> Prism.Agents.Conformance.Isolation.SeededTenant!
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.Second.init -> void
+Prism.Agents.Conformance.Isolation.TwoTenantSeed.TwoTenantSeed(Prism.Agents.Conformance.Isolation.SeededTenant! First, Prism.Agents.Conformance.Isolation.SeededTenant! Second) -> void
+Prism.Agents.Conformance.Sandbox.ISandboxFixture
+Prism.Agents.Conformance.Sandbox.ISandboxFixture.CreateProviderAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.ISandboxProvider!>
+Prism.Agents.Conformance.Sandbox.ISandboxFixture.Programs.get -> Prism.Agents.Conformance.Sandbox.SandboxPrograms!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.<Clone>$() -> Prism.Agents.Conformance.Sandbox.SandboxPrograms!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.Equals(Prism.Agents.Conformance.Sandbox.SandboxPrograms? other) -> bool
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ExitThree.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ExitThree.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.Flood.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.Flood.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.Language.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.Language.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.PrintHello.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.PrintHello.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ReadFile.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ReadFile.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ReturnInput.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ReturnInput.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.RunForever.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.RunForever.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.SandboxPrograms() -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.WriteFile.get -> string!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.WriteFile.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_failing_program_is_a_result_not_an_exception() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_file_above_the_limit_is_refused_at_copy() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_programs_output_is_returned() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_result_is_returned_from_the_inputs() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_sandbox_below_the_minimum_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_sandbox_reports_the_level_the_probe_found() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_sessions_sandbox_is_kept_and_given_to_no_other_session_or_tenant() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.An_unknown_language_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Cancellation_stops_a_program() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Files_go_in_and_out() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Fixture.get -> TFixture
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Nothing_is_left_from_one_sandbox_to_the_next_where_no_session_is_declared() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.SandboxProviderConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Tenants.get -> Prism.Agents.Testing.TwoTenantFixture!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_descriptor_names_the_provider_and_its_languages_and_health_is_reported() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_output_limit_cuts_the_output_and_is_reported() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_time_limit_stops_a_program_and_is_reported() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.A_record_is_appended_and_read_back() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.AuditStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.Sequences_are_gap_free_per_tenant_and_chains_are_independent() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.Verification_passes_on_an_untouched_chain() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.A_file_round_trips_with_its_size_and_checksum(int size) -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.A_read_with_another_tenants_identifier_finds_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.FileStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.Listing_is_paged_and_a_deleted_file_is_gone() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.IStoreFixture
+Prism.Agents.Conformance.Stores.IStoreFixture.CreateStoresAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Conformance.Stores.StoreSet!>
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_created_run_is_read_back_with_its_session_and_input() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_projection_only_moves_forward() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_read_with_another_tenants_identifier_finds_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_run_that_has_ended_frees_its_slot() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_second_create_with_the_same_run_returns_the_first() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Concurrent_creates_with_one_key_create_one_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Deleting_a_run_removes_it_with_its_journal() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Listing_filters_by_session_status_agent_and_time() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Listing_is_paged_and_stable() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.RunStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.The_concurrent_run_quota_holds_under_contention() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.The_idempotency_key_is_unique_per_tenant() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.The_idempotency_key_returns_the_first_run_and_refuses_another_request() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.A_read_with_another_tenants_identifier_finds_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.A_session_is_created_once_and_read_back() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.An_append_is_conditional_on_the_next_sequence() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.Deleting_a_session_removes_its_messages_runs_and_journals() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.Listing_is_paged_and_stable() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.Messages_are_returned_in_order_within_a_range() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.SessionStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.The_append_keeps_order_under_contention() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_committed_steps_messages_counters_and_end_are_all_present() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_read_with_another_tenants_identifier_finds_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_recorded_result_is_returned_on_every_later_read() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_response_is_readable_as_soon_as_it_is_recorded_and_the_first_is_kept() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_write_out_of_sequence_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.Decisions_are_recorded_and_a_rejected_call_does_not_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.StepJournalConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.The_step_commit_is_conditional_and_reaches_each_of_its_three_results() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.Two_writers_on_one_step_leave_one_commit() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Audit(string! call) -> Prism.Agents.Storage.AuditRecordDraft!
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Commit(string! writer = "segment-1", System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.NewMessage!>? messages = null, Prism.Agents.Storage.RunEnd? end = null) -> Prism.Agents.Storage.StepCommit!
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Fixture.get -> TFixture
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.NewRun(string? key = null, string! hash = "request-1", Prism.Agents.SessionId? session = null, string! agent = "support", int? limit = null) -> Prism.Agents.Storage.NewRun!
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Next() -> System.DateTimeOffset
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Response(string! text = "Let me look.") -> Prism.Agents.Storage.ModelResponseRecord!
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Result(string! text = "shipped") -> Prism.Agents.Storage.ToolResultRecord!
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.StoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Tenants.get -> Prism.Agents.Testing.TwoTenantFixture!
+Prism.Agents.Conformance.Stores.StoreSet
+Prism.Agents.Conformance.Stores.StoreSet.<Clone>$() -> Prism.Agents.Conformance.Stores.StoreSet!
+Prism.Agents.Conformance.Stores.StoreSet.Audit.get -> Prism.Agents.Storage.IAuditStore!
+Prism.Agents.Conformance.Stores.StoreSet.Audit.init -> void
+Prism.Agents.Conformance.Stores.StoreSet.Deconstruct(out Prism.Agents.Storage.IRunStore! Runs, out Prism.Agents.Storage.IStepJournal! Journal, out Prism.Agents.Storage.ISessionStore! Sessions, out Prism.Agents.Storage.ITenantStore! Tenants, out Prism.Agents.Storage.IAuditStore! Audit, out Prism.Agents.Storage.IFileStore! Files) -> void
+Prism.Agents.Conformance.Stores.StoreSet.Equals(Prism.Agents.Conformance.Stores.StoreSet? other) -> bool
+Prism.Agents.Conformance.Stores.StoreSet.Files.get -> Prism.Agents.Storage.IFileStore!
+Prism.Agents.Conformance.Stores.StoreSet.Files.init -> void
+Prism.Agents.Conformance.Stores.StoreSet.Journal.get -> Prism.Agents.Storage.IStepJournal!
+Prism.Agents.Conformance.Stores.StoreSet.Journal.init -> void
+Prism.Agents.Conformance.Stores.StoreSet.Runs.get -> Prism.Agents.Storage.IRunStore!
+Prism.Agents.Conformance.Stores.StoreSet.Runs.init -> void
+Prism.Agents.Conformance.Stores.StoreSet.Sessions.get -> Prism.Agents.Storage.ISessionStore!
+Prism.Agents.Conformance.Stores.StoreSet.Sessions.init -> void
+Prism.Agents.Conformance.Stores.StoreSet.StoreSet(Prism.Agents.Storage.IRunStore! Runs, Prism.Agents.Storage.IStepJournal! Journal, Prism.Agents.Storage.ISessionStore! Sessions, Prism.Agents.Storage.ITenantStore! Tenants, Prism.Agents.Storage.IAuditStore! Audit, Prism.Agents.Storage.IFileStore! Files) -> void
+Prism.Agents.Conformance.Stores.StoreSet.Tenants.get -> Prism.Agents.Storage.ITenantStore!
+Prism.Agents.Conformance.Stores.StoreSet.Tenants.init -> void
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.A_tenant_is_created_once_and_read_back() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.A_tenants_status_is_set() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.Every_member_of_the_settings_survives_the_store() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.Quotas_are_the_tenants_own() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.Settings_are_versioned_and_a_stale_write_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.TenantStoreConformanceTests(TFixture fixture) -> void
+abstract Prism.Agents.Conformance.Isolation.TenancyConformance.OpenRuntimeConnectionAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Data.Common.DbConnection!>
+abstract Prism.Agents.Conformance.Isolation.TenancyConformance.Schema.get -> Prism.Agents.Conformance.Isolation.TenancySchema!
+abstract Prism.Agents.Conformance.Isolation.TenancyConformance.SeedAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Conformance.Isolation.SeededTenants!>
+const Prism.Agents.Conformance.Isolation.TwoTenantSeed.SharedKey = "tck-shared-key" -> string!
+override Prism.Agents.Conformance.Isolation.IsolationLayer.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Isolation.IsolationLayer.GetHashCode() -> int
+override Prism.Agents.Conformance.Isolation.IsolationLayer.ToString() -> string!
+override Prism.Agents.Conformance.Isolation.SeededTenant.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Isolation.SeededTenant.GetHashCode() -> int
+override Prism.Agents.Conformance.Isolation.SeededTenant.ToString() -> string!
+override Prism.Agents.Conformance.Isolation.SeededTenants.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Isolation.SeededTenants.GetHashCode() -> int
+override Prism.Agents.Conformance.Isolation.SeededTenants.ToString() -> string!
+override Prism.Agents.Conformance.Isolation.TableShape.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Isolation.TableShape.GetHashCode() -> int
+override Prism.Agents.Conformance.Isolation.TableShape.ToString() -> string!
+override Prism.Agents.Conformance.Isolation.TenancySchema.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Isolation.TenancySchema.GetHashCode() -> int
+override Prism.Agents.Conformance.Isolation.TenancySchema.ToString() -> string!
+override Prism.Agents.Conformance.Isolation.TwoTenantSeed.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Isolation.TwoTenantSeed.GetHashCode() -> int
+override Prism.Agents.Conformance.Isolation.TwoTenantSeed.ToString() -> string!
+override Prism.Agents.Conformance.Sandbox.SandboxPrograms.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Sandbox.SandboxPrograms.GetHashCode() -> int
+override Prism.Agents.Conformance.Sandbox.SandboxPrograms.ToString() -> string!
+override Prism.Agents.Conformance.Stores.StoreSet.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Stores.StoreSet.GetHashCode() -> int
+override Prism.Agents.Conformance.Stores.StoreSet.ToString() -> string!
+static Prism.Agents.Conformance.Isolation.IsolationLayer.operator !=(Prism.Agents.Conformance.Isolation.IsolationLayer? left, Prism.Agents.Conformance.Isolation.IsolationLayer? right) -> bool
+static Prism.Agents.Conformance.Isolation.IsolationLayer.operator ==(Prism.Agents.Conformance.Isolation.IsolationLayer? left, Prism.Agents.Conformance.Isolation.IsolationLayer? right) -> bool
+static Prism.Agents.Conformance.Isolation.IsolationLayerReport.Layers.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Isolation.IsolationLayer!>!
+static Prism.Agents.Conformance.Isolation.SchemaInspector.CanBypassRowSecurityAsync(System.Data.Common.DbConnection! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+static Prism.Agents.Conformance.Isolation.SchemaInspector.FindProblems(System.Collections.Generic.IEnumerable<Prism.Agents.Conformance.Isolation.TableShape!>! tables, System.Collections.Generic.IEnumerable<string!>! globalTables) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Agents.Conformance.Isolation.SchemaInspector.InspectAsync(System.Data.Common.DbConnection! connection, string! schema, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Isolation.TableShape!>!>!
+static Prism.Agents.Conformance.Isolation.SeededTenant.operator !=(Prism.Agents.Conformance.Isolation.SeededTenant? left, Prism.Agents.Conformance.Isolation.SeededTenant? right) -> bool
+static Prism.Agents.Conformance.Isolation.SeededTenant.operator ==(Prism.Agents.Conformance.Isolation.SeededTenant? left, Prism.Agents.Conformance.Isolation.SeededTenant? right) -> bool
+static Prism.Agents.Conformance.Isolation.SeededTenants.operator !=(Prism.Agents.Conformance.Isolation.SeededTenants? left, Prism.Agents.Conformance.Isolation.SeededTenants? right) -> bool
+static Prism.Agents.Conformance.Isolation.SeededTenants.operator ==(Prism.Agents.Conformance.Isolation.SeededTenants? left, Prism.Agents.Conformance.Isolation.SeededTenants? right) -> bool
+static Prism.Agents.Conformance.Isolation.TableShape.operator !=(Prism.Agents.Conformance.Isolation.TableShape? left, Prism.Agents.Conformance.Isolation.TableShape? right) -> bool
+static Prism.Agents.Conformance.Isolation.TableShape.operator ==(Prism.Agents.Conformance.Isolation.TableShape? left, Prism.Agents.Conformance.Isolation.TableShape? right) -> bool
+static Prism.Agents.Conformance.Isolation.TenancySchema.operator !=(Prism.Agents.Conformance.Isolation.TenancySchema? left, Prism.Agents.Conformance.Isolation.TenancySchema? right) -> bool
+static Prism.Agents.Conformance.Isolation.TenancySchema.operator ==(Prism.Agents.Conformance.Isolation.TenancySchema? left, Prism.Agents.Conformance.Isolation.TenancySchema? right) -> bool
+static Prism.Agents.Conformance.Isolation.TwoTenantSeed.SeedAsync(Prism.Agents.Conformance.Stores.StoreSet! stores, Prism.Agents.Testing.TwoTenantFixture! tenants, System.Func<System.DateTimeOffset>! next, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Conformance.Isolation.TwoTenantSeed!>!
+static Prism.Agents.Conformance.Isolation.TwoTenantSeed.operator !=(Prism.Agents.Conformance.Isolation.TwoTenantSeed? left, Prism.Agents.Conformance.Isolation.TwoTenantSeed? right) -> bool
+static Prism.Agents.Conformance.Isolation.TwoTenantSeed.operator ==(Prism.Agents.Conformance.Isolation.TwoTenantSeed? left, Prism.Agents.Conformance.Isolation.TwoTenantSeed? right) -> bool
+static Prism.Agents.Conformance.Sandbox.SandboxPrograms.operator !=(Prism.Agents.Conformance.Sandbox.SandboxPrograms? left, Prism.Agents.Conformance.Sandbox.SandboxPrograms? right) -> bool
+static Prism.Agents.Conformance.Sandbox.SandboxPrograms.operator ==(Prism.Agents.Conformance.Sandbox.SandboxPrograms? left, Prism.Agents.Conformance.Sandbox.SandboxPrograms? right) -> bool
+static Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Skip(string! reason) -> void
+static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Call(string! id, int ordinal = 0, Prism.Agents.Storage.ToolVerdict verdict = Prism.Agents.Storage.ToolVerdict.Allow) -> Prism.Agents.Storage.ToolCallRecord!
+static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Ct.get -> System.Threading.CancellationToken
+static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Message(string! role, string! text, System.DateTimeOffset at, Prism.Agents.RunId? run = null, int? step = null, int ordinal = 0) -> Prism.Agents.Storage.NewMessage!
+static Prism.Agents.Conformance.Stores.StoreSet.operator !=(Prism.Agents.Conformance.Stores.StoreSet? left, Prism.Agents.Conformance.Stores.StoreSet? right) -> bool
+static Prism.Agents.Conformance.Stores.StoreSet.operator ==(Prism.Agents.Conformance.Stores.StoreSet? left, Prism.Agents.Conformance.Stores.StoreSet? right) -> bool
+virtual Prism.Agents.Conformance.Isolation.TenancyConformance.SetScopeAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, string! scope, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+virtual Prism.Agents.Conformance.Isolation.TenancyConformance.SetTenantAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, string! tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!

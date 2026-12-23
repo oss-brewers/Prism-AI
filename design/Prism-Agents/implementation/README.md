@@ -1,6 +1,6 @@
 # Prism-Agents — Implementation Plan
 
-**Status:** Draft 0.1 · **Date:** 2026-12-23 · **Builds:** version 1.0 · **Requirements:** draft 0.8 · **Design:** draft 0.1
+**Status:** Draft 0.1 · **Date:** 2026-12-23 · **Builds:** version 1.0 · **Requirements:** draft 0.9 (revised 2026-12-23: NFR-MNT-3) · **Design:** draft 0.1
 
 This folder is the low-level, executable plan for building Prism-Agents. It turns the [requirements](../product/requirements/system-requirements.md), the [architecture](../architecture/prism-agents-architecture.md) and the [design](../design/README.md) into **work packages**. Each names the code to write (projects, types, members), the tests to write first (test classes and cases), the coverage it must reach, the commands that verify it, and the conditions under which it is done.
 
@@ -8,7 +8,7 @@ The plan contains no product source code. It is written so that an engineer, or 
 
 **Model access.** Model access is Prism Gateway's (decision D14 of the requirements, draft 0.8). The requirements and [design 05](../design/05-model-gateway.md) reflect that decision. Other design documents still describe a model gateway inside Prism-Agents in places: the package list and the extraction table of design 01, the usage store and its table in design 02, the model provider in the catalogue of design 03, the `Models` configuration section of design 11, and the suite name `TCK-MODEL` in designs 13 and 14. On that one subject this plan follows the requirements and design 05, and the plan is ahead of those documents until they are revised.
 
-Nothing in this plan has been started. One program exists: the behaviour probe in [`../tests/Prism.Agents.FrameworkProbe`](../../../Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md), which work package 0.5 turns into tests.
+Phase 0 has started; [STATUS.md](STATUS.md) says where each work package stands. The behaviour probe in [`Prism-Agents/tests/Prism.Agents.FrameworkProbe`](../../../Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md) is the console program where the behaviours were first observed; work package 0.5 turned them into the tests of `Prism-Agents/tests/Prism.Agents.Probe`.
 
 ## Documents
 

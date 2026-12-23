@@ -1,0 +1,3 @@
+# Outputs of build.ps1: gateway-feed and workflow-feed write the packages of the suite's other components here; release-check writes its report.
+local-feed/
+release/

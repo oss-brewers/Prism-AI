@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Conformance</RootNamespace>
+    <Description>The conformance suites of Prism-Agents (design 03, section 6; EXT-7): abstract xUnit classes that an adapter's test project derives, with one fixture that makes the adapter, to prove that it behaves as the in-memory and PostgreSQL implementations do.</Description>
+    <!-- A conformance case is a test, and its name reads as a sentence about behaviour (document 00, section 10). -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+    <PackageReference Include="AwesomeAssertions" />
+  </ItemGroup>
+</Project>

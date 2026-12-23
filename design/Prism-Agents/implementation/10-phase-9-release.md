@@ -59,7 +59,7 @@
 
 ### WP-9.2 — The conformance and platform matrix
 
-**Requirements:** EXT-7, MDL-10, NFR-PRT-1, NFR-MNT-3, PLT-5; design 13 §6 · **Depends on:** WP-6.9, WP-3.5, WP-4.12 · **Size:** M
+**Requirements:** EXT-7, MDL-10, NFR-PRT-1, PLT-5; design 13 §6 · **Depends on:** WP-6.9, WP-3.5, WP-4.12 · **Size:** M
 
 **Code** — the pipeline, `src/Prism.Agents.Conformance`
 
@@ -68,7 +68,7 @@
 | The suite matrix | Every suite on every implementation that ships: `TCK-STORE` in memory and on PostgreSQL 15 to 18; `TCK-RUNHOST` on both hosts; `TCK-TENANCY` on `prism_agents` and `prism_workflow`; `TCK-TOOL` on host functions, MCP and built-in tools; `TCK-GUARD`; `TCK-SANDBOX` on each provider and runtime; `TCK-EXECUTOR` |
 | Model conformance | Prism Gateway's `TCK-MODEL-CHAT` (design 14: `TCK-MODEL`) for Anthropic, OpenAI and Ollama, run by the release pipeline against the gateway version that is pinned, with the gateway's recorded results accepted as evidence where a live run is not possible (MDL-2, MDL-10). Then one live run of the quick start on each provider |
 | The platform matrix | Unit, component and conformance tiers on Windows, Linux x64, Linux arm64 and macOS; the sandbox suites where `SandboxPlatformDescriptor` says a level is supported (NFR-PRT-1) |
-| The version matrix | The lowest supported and the newest .NET SDK of the supported major version (NFR-MNT-3); the lowest supported and the newest Agent Framework version, with `probe` (PLT-5) |
+| The version matrix | The lowest supported and the newest Agent Framework version, with `probe` (PLT-5). .NET is not a dimension: every package targets the suite's .NET version, which `BuildSmokeTests` checks (NFR-MNT-3). *Revised 2026-12-23: the .NET SDK dimension removed, the owner's decision* |
 | The conformance package as a product | The package can be referenced by a third party's adapter tests: its README, a sample for each suite, and `ConformanceKitSelfTests` green |
 
 **Tests** — the pipeline

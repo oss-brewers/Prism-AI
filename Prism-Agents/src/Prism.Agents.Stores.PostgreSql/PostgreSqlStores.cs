@@ -1,0 +1,106 @@
+using Prism.Agents.Storage;
+using Prism.Agents.Stores.PostgreSql.Internal;
+
+namespace Prism.Agents.Stores.PostgreSql;
+
+/// <summary>The PostgreSQL stores of Prism-Agents over one set of databases (design 02, sections 4 to 7; STO-2): the run store, the step journal, the
+/// session, tenant, audit, file and agent-version stores and the management reader. They share one clock and one set of instruments; every store
+/// reaches the database only through a tenant's session. Durable: <see cref="Descriptor"/> says so.</summary>
+public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
+{
+    private readonly StoreMetrics _metrics;
+    private readonly DefaultTenantConnectionResolver? _owned;
+
+    /// <summary>Creates the stores over the databases a resolver names.</summary>
+    /// <param name="connections">Which database holds each tenant.</param>
+    /// <param name="options">The settings: the command timeout.</param>
+    /// <param name="time">The host's clock, for the times the stores set themselves.</param>
+    public PostgreSqlStores(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time)
+        : this(connections, options, time, owned: null)
+    {
+    }
+
+    private PostgreSqlStores(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time, DefaultTenantConnectionResolver? owned)
+    {
+        ArgumentNullException.ThrowIfNull(connections);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(time);
+        _owned = owned;
+        _metrics = new StoreMetrics(this);
+        Connections = connections;
+        var db = new PostgreSqlDatabase(connections, options, time, _metrics);
+        Runs = new PostgreSqlRunStore(db);
+        Journal = new PostgreSqlStepJournal(db);
+        Sessions = new PostgreSqlSessionStore(db);
+        Tenants = new PostgreSqlTenantStore(db);
+        Audit = new PostgreSqlAuditStore(db);
+        Files = new PostgreSqlFileStore(db);
+        AgentVersions = new PostgreSqlAgentVersionStore(db);
+        Management = new PostgreSqlManagementReader(db);
+    }
+
+    /// <summary>What every PostgreSQL store says of itself: <c>postgresql</c>, durable.</summary>
+    public static StoreDescriptor Descriptor { get; } = new("postgresql", Durable: true);
+
+    /// <summary>The name of the meter of the stores' round trips and time (design 02, section 12): <c>prism.agents.store.round_trips</c> and
+    /// <c>prism.agents.store.duration</c>, tagged with the operation. Each set of stores has a meter of its own, whose scope is the set.</summary>
+    public static string MeterName => StoreMetrics.MeterName;
+
+    /// <summary>Which database holds each tenant.</summary>
+    public ITenantConnectionResolver Connections { get; }
+
+    /// <summary>The runs.</summary>
+    public IRunStore Runs { get; }
+
+    /// <summary>The step journal.</summary>
+    public IStepJournal Journal { get; }
+
+    /// <summary>The sessions and their messages.</summary>
+    public ISessionStore Sessions { get; }
+
+    /// <summary>The tenants, their settings and quotas.</summary>
+    public ITenantStore Tenants { get; }
+
+    /// <summary>The audit trail.</summary>
+    public IAuditStore Audit { get; }
+
+    /// <summary>The files.</summary>
+    public IFileStore Files { get; }
+
+    /// <summary>The versions of agents.</summary>
+    public IAgentVersionStore AgentVersions { get; }
+
+    /// <summary>The reader across tenants.</summary>
+    public IManagementReader Management { get; }
+
+    /// <summary>Creates the stores over one shared database, with a resolver of their own that they dispose.</summary>
+    /// <param name="connectionString">The application role's connection string.</param>
+    /// <param name="time">The clock; the system's when null.</param>
+    /// <param name="configure">Changes to the settings.</param>
+    /// <returns>The stores.</returns>
+    public static PostgreSqlStores Create(string connectionString, TimeProvider? time = null, Action<PostgreSqlStoreOptions>? configure = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        var options = new PostgreSqlStoreOptions { ConnectionString = connectionString };
+        configure?.Invoke(options);
+        var resolver = new DefaultTenantConnectionResolver(options);
+        return new PostgreSqlStores(resolver, options, time ?? TimeProvider.System, resolver);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _metrics.Dispose();
+        _owned?.Dispose();
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        _metrics.Dispose();
+        if (_owned is not null)
+        {
+            await _owned.DisposeAsync();
+        }
+    }
+}

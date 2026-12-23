@@ -1,0 +1,101 @@
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+using Prism.Gateway;
+
+namespace Prism.Agents.Models;
+
+/// <summary>Decorator 4 of the model chain, the last of Prism-Agents' (design 05, section 2; AGT-3, ORC-4): refuses a call that the run's
+/// budget cannot cover, before any provider is reached. It estimates the request with the token counter of each model the step could be
+/// answered from (<see cref="IModelCatalogue.GetTokenCounter"/>), reserves the estimated prompt and the maximum output, and the estimated cost
+/// where the run has a cost budget; then asks Prism Gateway for the step's client, calls it, and settles the reservation with the
+/// <see cref="ModelCallUsage"/> that comes back. A failed call releases its reservation. The gateway's client is not kept: it is asked for when
+/// a request has passed the budget, once for each call.</summary>
+internal sealed class BudgetChatClient(RunModelContext context, StepModelClientFactory models) : IChatClient
+{
+    public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var list = messages as IList<ChatMessage> ?? [.. messages];
+        var reservation = await ReserveAsync(list, options, cancellationToken);
+        try
+        {
+            using var client = await models.GetChatClientAsync(context, list, options, cancellationToken);
+            var response = await client.GetResponseAsync(list, options, cancellationToken);
+            reservation.Settle(StepUsageReader.Read(response).Usage);
+            return response;
+        }
+        finally
+        {
+            reservation.Release();
+        }
+    }
+
+    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var list = messages as IList<ChatMessage> ?? [.. messages];
+        var reservation = await ReserveAsync(list, options, cancellationToken);
+        try
+        {
+            using var client = await models.GetChatClientAsync(context, list, options, cancellationToken);
+            ModelCallUsage? usage = null;
+            UsageDetails? reported = null;
+            await foreach (var update in client.GetStreamingResponseAsync(list, options, cancellationToken))
+            {
+                // Forwarded before anything else is done with it (design 05, section 2: streaming).
+                yield return update;
+                usage ??= update.GetGatewayUsage();
+                foreach (var content in update.Contents)
+                {
+                    if (content is UsageContent u)
+                    {
+                        (reported ??= new UsageDetails()).Add(u.Details);
+                    }
+                }
+            }
+
+            reservation.Settle(usage is not null ? StepUsageReader.From(usage).Usage
+                : StepUsageReader.Read(new ChatResponse { Usage = reported }).Usage);
+        }
+        finally
+        {
+            reservation.Release();
+        }
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null)
+    {
+        ArgumentNullException.ThrowIfNull(serviceType);
+        return serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;
+    }
+
+    public void Dispose()
+    {
+        // Owns nothing: the gateway's client of each call is disposed with the call.
+    }
+
+    /// <summary>The estimate of a request on each model that could answer it, the largest of them: the prompt by the model's token counter,
+    /// the output at the request's maximum or else the model's.</summary>
+    internal async ValueTask<(long Tokens, decimal? Cost)> EstimateAsync(IList<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
+    {
+        var route = await models.ResolveAsync(context, ct);
+        var catalogue = models.Catalogue;
+        long tokens = 0;
+        decimal? cost = route.Count == 0 ? null : 0m;
+        foreach (var model in route)
+        {
+            var prompt = (long)catalogue!.GetTokenCounter(model).Count(messages, options);
+            var output = (long)(options?.MaxOutputTokens ?? model.MaxOutputTokens ?? 0);
+            tokens = Math.Max(tokens, prompt + output);
+            var estimate = catalogue.EstimateCost(model, prompt, output);
+            cost = cost is null || estimate is null ? null : Math.Max(cost.Value, estimate.Value);
+        }
+
+        return (tokens, cost);
+    }
+
+    private async ValueTask<ModelBudgetReservation> ReserveAsync(IList<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
+    {
+        var (tokens, cost) = await EstimateAsync(messages, options, ct);
+        return context.Budget.Reserve(tokens, cost);
+    }
+}

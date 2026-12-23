@@ -1,0 +1,127 @@
+#nullable enable
+Prism.Agents.Definition.AgentBuilder
+Prism.Agents.Definition.AgentBuilder.AddContextProvider(Microsoft.Agents.AI.AIContextProvider! provider) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddTool(Microsoft.Extensions.AI.AIFunction! function) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddTool(Microsoft.Extensions.AI.AIFunction! function, Prism.Agents.Tools.ToolRisk risk) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddTool(Microsoft.Extensions.AI.AIFunction! function, Prism.Agents.Tools.ToolRisk risk, System.Action<Prism.Agents.Definition.ToolOptions!>! configure) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddTool(System.Delegate! method, Prism.Agents.Tools.ToolRisk risk) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddTool(System.Delegate! method, Prism.Agents.Tools.ToolRisk risk, System.Action<Prism.Agents.Definition.ToolOptions!>! configure) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AgentBuilder(string! name) -> void
+Prism.Agents.Definition.AgentBuilder.Build() -> Prism.Agents.AgentDefinition!
+Prism.Agents.Definition.AgentBuilder.Name.get -> string!
+Prism.Agents.Definition.AgentBuilder.RequireApproval(System.Action<Prism.Agents.Definition.ApprovalRuleBuilder!>! configure) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.UseModel(Prism.Gateway.ModelTarget! target) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.UseModel(string! model) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.UseRoute(string! route) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithDescription(string! description) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithFallback(params string![]! models) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithInstructions(string! instructions) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithLimits(System.Func<Prism.Agents.RunLimits!, Prism.Agents.RunLimits!>! configure) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithOutput(string! name, System.Text.Json.JsonElement schema, Prism.Agents.OutputMode mode) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithOutput<T>() -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithOutput<T>(Prism.Agents.OutputMode mode) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithParameters(System.Func<Prism.Agents.ModelParameters!, Prism.Agents.ModelParameters!>! configure) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithVersion(string! version) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentConfigurationHasher
+Prism.Agents.Definition.ApprovalRuleBuilder
+Prism.Agents.Definition.ApprovalRuleBuilder.ApprovalRuleBuilder() -> void
+Prism.Agents.Definition.ApprovalRuleBuilder.AssignTo(params string![]! approvers) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.ExpiresAfter(System.TimeSpan expiry) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.ForRisk(Prism.Agents.Tools.ToolRisk minimum) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.ForTool(params string![]! tools) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ToolOptions
+Prism.Agents.Definition.ToolOptions.CredentialKinds.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.Definition.ToolOptions.ErrorsEndRun.get -> bool
+Prism.Agents.Definition.ToolOptions.ErrorsEndRun.set -> void
+Prism.Agents.Definition.ToolOptions.MaxResultBytes.get -> int
+Prism.Agents.Definition.ToolOptions.MaxResultBytes.set -> void
+Prism.Agents.Definition.ToolOptions.OnOverflow.get -> Prism.Agents.Tools.ResultOverflow
+Prism.Agents.Definition.ToolOptions.OnOverflow.set -> void
+Prism.Agents.Definition.ToolOptions.ParallelSafe.get -> bool?
+Prism.Agents.Definition.ToolOptions.ParallelSafe.set -> void
+Prism.Agents.Definition.ToolOptions.RequiresSandbox.get -> bool
+Prism.Agents.Definition.ToolOptions.RequiresSandbox.set -> void
+Prism.Agents.Definition.ToolOptions.Timeout.get -> System.TimeSpan
+Prism.Agents.Definition.ToolOptions.Timeout.set -> void
+Prism.Agents.Definition.ToolOptions.ToolOptions() -> void
+Prism.Agents.PrismAgentsBuilderAgentExtensions
+Prism.Agents.PrismAgentsServiceCollectionExtensions
+Prism.Agents.Storage.InMemory.InMemoryAgentVersionStore
+Prism.Agents.Storage.InMemory.InMemoryAgentVersionStore.GetAsync(string! agentName, string! version, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.AgentVersionRecord?>
+Prism.Agents.Storage.InMemory.InMemoryAgentVersionStore.InMemoryAgentVersionStore() -> void
+Prism.Agents.Storage.InMemory.InMemoryAgentVersionStore.ListAsync(string! agentName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.AgentVersionRecord!>!>
+Prism.Agents.Storage.InMemory.InMemoryAgentVersionStore.RecordAsync(Prism.Agents.AgentVersionRecord! version, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.AgentVersionRecord!>
+Prism.Agents.Storage.InMemory.InMemoryAuditStore
+Prism.Agents.Storage.InMemory.InMemoryAuditStore.AppendAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.AuditRecordDraft! record, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.AuditRecord!>
+Prism.Agents.Storage.InMemory.InMemoryAuditStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryAuditStore.ReadAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.AuditRange! range, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Agents.Storage.AuditRecord!>!
+Prism.Agents.Storage.InMemory.InMemoryAuditStore.VerifyAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.AuditVerification!>
+Prism.Agents.Storage.InMemory.InMemoryFileStore
+Prism.Agents.Storage.InMemory.InMemoryFileStore.DeleteAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.FileId file, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryFileStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryFileStore.GetAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.FileId file, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.FileRecord?>
+Prism.Agents.Storage.InMemory.InMemoryFileStore.ListAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.FileQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.Page<Prism.Agents.Storage.FileRecord!>!>
+Prism.Agents.Storage.InMemory.InMemoryFileStore.OpenReadAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.FileId file, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+Prism.Agents.Storage.InMemory.InMemoryFileStore.WriteAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.NewFile! file, System.IO.Stream! content, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.FileRecord!>
+Prism.Agents.Storage.InMemory.InMemoryRunStore
+Prism.Agents.Storage.InMemory.InMemoryRunStore.CreateAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.NewRun! run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.RunAdmission!>
+Prism.Agents.Storage.InMemory.InMemoryRunStore.DeleteAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryRunStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryRunStore.FindByIdempotencyKeyAsync(Prism.Agents.Tenancy.TenantId tenant, string! idempotencyKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.RunRecord?>
+Prism.Agents.Storage.InMemory.InMemoryRunStore.GetAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.RunRecord?>
+Prism.Agents.Storage.InMemory.InMemoryRunStore.ListAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.RunQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.Page<Prism.Agents.Storage.RunRecord!>!>
+Prism.Agents.Storage.InMemory.InMemoryRunStore.ProjectAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, Prism.Agents.Storage.RunProjection! projection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Agents.Storage.InMemory.InMemoryRunStore.SetHostReferenceAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, string! hostReference, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemorySessionStore
+Prism.Agents.Storage.InMemory.InMemorySessionStore.AppendAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, long expectedNextSeq, System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.NewMessage!>! messages, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.SessionAppendResult!>
+Prism.Agents.Storage.InMemory.InMemorySessionStore.DeleteAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemorySessionStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemorySessionStore.GetAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.SessionRecord?>
+Prism.Agents.Storage.InMemory.InMemorySessionStore.GetOrCreateAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, Prism.Agents.Storage.NewSession! defaults, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.SessionRecord!>
+Prism.Agents.Storage.InMemory.InMemorySessionStore.ListAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.SessionQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.Page<Prism.Agents.Storage.SessionRecord!>!>
+Prism.Agents.Storage.InMemory.InMemorySessionStore.ReadMessagesAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, Prism.Agents.Storage.MessageRange! range, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Agents.Storage.StoredMessage!>!
+Prism.Agents.Storage.InMemory.InMemoryStepJournal
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.CommitStepAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, Prism.Agents.Storage.StepCommit! commit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.StepCommitResult>
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.MarkCallStartedAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, string! callId, System.DateTimeOffset startedAt, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.ReadAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.StepJournalView!>
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.RecordDecisionsAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.ToolCallDecision!>! decisions, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.RecordResponseAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, Prism.Agents.Storage.ModelResponseRecord! response, System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.ToolCallRecord!>! calls, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.RecordResultAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, string! callId, Prism.Agents.Storage.ToolResultRecord! result, Prism.Agents.Storage.AuditRecordDraft! audit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryStores
+Prism.Agents.Storage.InMemory.InMemoryStores.Audit.get -> Prism.Agents.Storage.InMemory.InMemoryAuditStore!
+Prism.Agents.Storage.InMemory.InMemoryStores.Files.get -> Prism.Agents.Storage.InMemory.InMemoryFileStore!
+Prism.Agents.Storage.InMemory.InMemoryStores.InMemoryStores(System.TimeProvider! time, Prism.Agents.InMemoryStoreOptions? options = null) -> void
+Prism.Agents.Storage.InMemory.InMemoryStores.Journal.get -> Prism.Agents.Storage.InMemory.InMemoryStepJournal!
+Prism.Agents.Storage.InMemory.InMemoryStores.Runs.get -> Prism.Agents.Storage.InMemory.InMemoryRunStore!
+Prism.Agents.Storage.InMemory.InMemoryStores.Sessions.get -> Prism.Agents.Storage.InMemory.InMemorySessionStore!
+Prism.Agents.Storage.InMemory.InMemoryStores.Tenants.get -> Prism.Agents.Storage.InMemory.InMemoryTenantStore!
+Prism.Agents.Storage.InMemory.InMemoryTenantStore
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.CreateAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.NewTenant! values, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.TenantRecord!>
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.GetAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.TenantRecord?>
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.ReadQuotasAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.QuotaLimit!>!>
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.ReadSettingsAsync(Prism.Agents.Tenancy.TenantId tenant, int? version, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.TenantSettingsVersion?>
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.SetStatusAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.TenantStatus status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.WriteQuotaAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.QuotaLimit! limit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryTenantStore.WriteSettingsAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Tenancy.TenantSettings! settings, int expectedVersion, string! changedBy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.TenantSettingsVersion!>
+Prism.Agents.Tenancy.TenantResolvers
+const Prism.Agents.Definition.AgentConfigurationHasher.FormatVersion = 1 -> int
+const Prism.Agents.Storage.InMemory.InMemoryFileStore.ChunkSize = 262144 -> int
+static Prism.Agents.Definition.AgentConfigurationHasher.CanonicalForm(Prism.Agents.AgentDefinition! definition) -> System.Text.Json.JsonElement
+static Prism.Agents.Definition.AgentConfigurationHasher.ComputeHash(Prism.Agents.AgentDefinition! definition) -> string!
+static Prism.Agents.Definition.AgentConfigurationHasher.Describe(Prism.Agents.AgentDefinition! definition) -> Prism.Agents.AgentDescriptor!
+static Prism.Agents.Definition.AgentConfigurationHasher.VersionOf(Prism.Agents.AgentDefinition! definition) -> string!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddAgent(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.AgentDefinition! definition) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddAgent(this Prism.Agents.PrismAgentsBuilder! builder, System.Func<System.IServiceProvider!, Prism.Agents.AgentDefinition!>! factory) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddAgent(this Prism.Agents.PrismAgentsBuilder! builder, string! name, System.Action<Prism.Agents.Definition.AgentBuilder!>! configure) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddAgentDefinitionSource(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.IAgentDefinitionSource! source) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.UseTenantResolver(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Tenancy.ITenantResolver! resolver) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsServiceCollectionExtensions.AddPrismAgents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.PrismAgentsOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsServiceCollectionExtensions.AddPrismAgents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Prism.Agents.PrismAgentsOptions!>! configure) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.Storage.InMemory.InMemoryStores.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+static Prism.Agents.Tenancy.TenantResolvers.From(System.Func<Prism.Agents.Tenancy.TenantResolutionContext!, Prism.Agents.Tenancy.TenantId?>! resolve) -> Prism.Agents.Tenancy.ITenantResolver!
+static Prism.Agents.Tenancy.TenantResolvers.FromClaim(string! claimType) -> Prism.Agents.Tenancy.ITenantResolver!
+static Prism.Agents.Tenancy.TenantResolvers.SingleTenant(Prism.Agents.Tenancy.TenantId? tenant = null) -> Prism.Agents.Tenancy.ITenantResolver!
+Prism.Agents.Definition.AgentBuilder.WithSandbox(Prism.Agents.Sandbox.SandboxPolicy! policy) -> Prism.Agents.Definition.AgentBuilder!
+static Prism.Agents.Tenancy.TenantResolvers.FromHeader(string! header) -> Prism.Agents.Tenancy.ITenantResolver!

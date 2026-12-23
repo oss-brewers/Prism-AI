@@ -8,6 +8,8 @@ Code blocks are **contract sketches**: normative for names, shapes and semantics
 
 Prism AI Workflow's type and member names were read from its source at commit `1a52965` (package version 1.0.0, not yet released, which is Prism Flowline 1.1.1 under its new name). A statement marked *read, not run* comes from reading a code path that no test of that repository exercises. The probe of section 6 settles each of them before the host is built.
 
+*Revised 2026-12-23 (WP-0.6):* the probe of section 6 ran against `PrismAI.Workflow` 1.0.0 as packed from Prism AI Workflow's working tree on that date, which carries its changes FL-1 to FL-13 except FL-6 ([its change plan](../../design-changes/prism-ai-workflow-changes.md)). Every question the approvals depend on passed, and FL-4 and FL-11 closed eleven of the findings of section 5. The sections marked with this note use what they closed: an approval is raised from inside the turn and the run parks without a request port (section 4.2), the graph's own nodes take no gate, the drain yields at a step boundary, and the compensations for N1 to N4, N8, N12, N13, N16 and N17 are gone. The answers are in [the probe's findings](../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md).
+
 ## 1. The port
 
 The port is two interfaces. One is what an application asks of a host. The other is what a host asks of the engine. A host never interprets a step, and the engine never knows which host drives it (STA-10).
@@ -90,6 +92,8 @@ public sealed record RunHostDescriptor(string Id, bool Durable, RunHostCapabilit
 | Every call names the tenant | A run of another tenant is, to a host, a run that does not exist (TEN-3). `StartAsync` carries the tenant in its request. |
 | Events are sequenced by the host | A durable host gives each stored event a gap-free sequence per run, and delivers nothing it has not stored. Text deltas are the exception: they are delivered live and never stored. |
 
+*Revised 2026-12-23 (WP-1.5):* as built, the port's types are in the namespace `Prism.Agents.Hosting` of `Prism.Agents.Abstractions`, beside `RunStartMode`. `StepOutcome` has a fifth case, `Superseded(RunCursor Cursor)`: the segment learnt that another segment committed its step (design 02, section 6), has written nothing and executed nothing since, and the host gives the run up without advancing it. `RunCompletion` carries the terminal status, the end reason, the output and the error; a run that ended without a step to commit (a failed model call, a version that is gone) has its end written by the host's projection (`RunProjection.End`). Until WP-4.6 gives it the approval request, `PendingRequest` carries the step, the call and the tool, and a call's request id is `<run id>/<step>/<call id>`. `IRunSegment.EmitAsync` joins with the events of WP-1.9.
+
 The answers to requirement STA-10's verbs: *starting* is `StartAsync`; *parking* is the host's response to `Wait`; *resuming* is `AnswerAsync` for a parked run and `ResumeAsync` for a suspended one; *cancelling* is `CancelAsync`; *status* is `GetStateAsync`; *events* are `ReadEventsAsync`.
 
 Both hosts pass one conformance suite, `TCK-RUNHOST` (section 8).
@@ -118,7 +122,7 @@ The in-process host works with either set of stores. With the PostgreSQL stores 
 
 ![The workflow graph of an agent run on Prism AI Workflow: start, a turn node that loops once per step, two request ports on which the run parks, a finish node, and gate declarations per tool](images/run-graph-prism-workflow.svg)
 
-*Figure 1. An agent run as a Prism AI Workflow instance.*
+*Figure 1. An agent run as a Prism AI Workflow instance.* *Revised 2026-12-23 (WP-0.6):* the figure still shows the request port `decisions`, which section 4.2 no longer uses: the run parks on the approvals raised by the turn.
 
 ### 3.1 Embedding
 
@@ -139,8 +143,8 @@ builder.Services
 | 2 | Calls `AddWorkflowHost(configuration)` unless the application has done so | An application that runs business workflows of its own shares one runtime, one dispatcher and one approval queue with its agents |
 | 3 | Adds `AgentRunWorkflowSource` with `AddWorkflowSource` | Agent versions are resolved when asked for, not registered at start-up (section 3.9) |
 | 4 | Replaces `IAuditStore` by `SuiteAuditStore` | Prism AI Workflow's control and approval actions land in the one audit trail ([09](09-tenancy-security-and-audit.md), section 8) |
-| 5 | Decorates `INotificationSink` with `RunEventObserver` | The decision bridge of section 4.2 and the run projection of section 3.6 see every event the instance stores |
-| 6 | Calls `AddBackgroundServices(select)` by role | `Worker`: dispatcher and approval expiry. `Starter`: none. Prism AI Workflow's `Retention` service is left off; section 5 says why |
+| 5 | Decorates `INotificationSink` with `RunEventObserver` | The run projection of section 3.6 sees every event the instance stores. *Revised 2026-12-23 (WP-0.6):* it no longer bridges decisions: section 4.2 has no request to answer |
+| 6 | Calls `AddBackgroundServices(select)` by role | `Worker`: dispatcher and approval expiry. `Starter`: none, and the shutdown hook of section 3.8. Prism AI Workflow's `Retention` service is left off; section 5 says why |
 | 7 | Registers `PrismWorkflowRunHost` as `IRunHost`, and `GatePolicyOverrides` as `IApprovalPolicyOverrides` | Section 4.5 |
 
 The host maps no route. `MapWorkflowApi` is never called by Prism-Agents, so Prism AI Workflow's HTTP interface and its control plane are not exposed (STA-17). An application that wants them maps them itself, behind its own authorisation: the routes that take an instance id or an approval id check no tenant. The server package of [11](11-observability-hosting-and-operations.md), section 9 does this mapping with a tenant filter.
@@ -164,7 +168,7 @@ The host maps no route. `MapWorkflowApi` is never called by Prism-Agents, so Pri
 1. Calls `IInstanceLauncher.StartAsync("agent.<name>", version, request, tenant, runId, ct)`.
 2. On `Accepted` or `Duplicate`, stores the instance id in the run record and returns it. A duplicate is a success: a second start with the same run id returns the first instance and starts nothing.
 3. On `UnknownWorkflow`, fails the run with `agent.version_unavailable`. On `InvalidContext`, with `host.start_refused`.
-4. Catches the store's unique-key violation, which two concurrent starts with one key can raise because the launcher does not, and reads the instance back with `IInstanceStore.FindByIdempotencyKeyAsync(tenant, runId)`.
+4. Catches the store's unique-key violation, which two concurrent starts with one key can raise because the launcher does not, and reads the instance back with `IInstanceStore.FindByIdempotencyKeyAsync(tenant, runId)`. *Revised 2026-12-23 (WP-0.6):* with the in-memory stores, eight concurrent starts with one key made one instance and each start returned it (probe P14); the catch stays for the PostgreSQL store, which the probe did not run.
 
 A process can stop between the run record and the instance. A sweep finds run records that have been `pending` without a host reference for longer than 30 seconds, and starts them again. Like the other sweeps it runs on one worker at a time, under an advisory lock ([11](11-observability-hosting-and-operations.md), section 11). The start is idempotent, so a second sweep at the same moment would do no harm.
 
@@ -174,26 +178,25 @@ A process can stop between the run record and the instance. A sweep finds run re
 
 | Node | Type | Bound with | Role |
 |---|---|---|---|
-| `start` | `RunStartExecutor : HostExecutor<AgentRunContext, TurnSignal>` | `Node` | Turns the context into the first signal |
-| `turn` | `AgentTurnExecutor : HostExecutor<TurnSignal, TurnSignal>` | `Node`, no gate | Calls `IRunStepper.AdvanceAsync` once and maps the outcome to the next signal |
-| `decisions` | `RequestPort.Create<TurnSignal, TurnSignal>("decisions")` | `RawNode` | Parks the run until the approvals of a step are decided |
+| `start` | `RunStartExecutor : HostExecutor<AgentRunContext, TurnSignal>` | `UngatedNode` | Turns the context into the first signal |
+| `turn` | `AgentTurnExecutor : HostExecutor<TurnSignal, TurnSignal>` | `UngatedNode` | Calls `IRunStepper.AdvanceAsync` once and maps the outcome to the next signal; raises the approvals of a step and parks the run on them (section 4.2) |
 | `input` | `RequestPort.Create<TurnSignal, TurnSignal>("input")` | `RawNode` | Parks the run until the user answers a question |
-| `finish` | `RunFinishExecutor : HostExecutor<TurnSignal, AgentRunOutcome>` | `Node` | Yields the outcome as the workflow's output |
+| `finish` | `RunFinishExecutor : HostExecutor<TurnSignal, AgentRunOutcome>` | `UngatedNode` | Yields the outcome as the workflow's output |
 | `tool:<name>`, `risk:<class>` | `Gate<ToolPolicySubject>(id, gate)` | `Gate` | Carries the declared approval policy of a tool. No edge leads a message to it (section 4.5) |
+
+*Revised 2026-12-23 (WP-0.6):* the port `decisions` is gone, and with it the signal kinds `Decisions` and `Decided`: an approval raised from inside the turn parks the run itself, and the turn is delivered its message again with the outcomes (probe P4, finding N12). The graph's own nodes are bound with `UngatedNode` (P9, N16).
 
 One message type travels every edge, and its kind chooses the edge:
 
 ```csharp
 public sealed record TurnSignal(TurnSignalKind Kind, RunCursor Cursor, IReadOnlyList<string> ApprovalIds, string? InputRequestId);
-public enum TurnSignalKind { Advance, Decisions, Input, Decided, Answered, Finished }
+public enum TurnSignalKind { Advance, Input, Answered, Finished }   // Revised 2026-12-23 (WP-0.6): Decisions and Decided are gone
 ```
 
 | From | To | Taken when |
 |---|---|---|
 | `start` | `turn` | always |
 | `turn` | `turn` | `Advance`: the step is committed and another follows |
-| `turn` | `decisions` | `Decisions`: the step waits for approvals |
-| `decisions` | `turn` | always; the answer is a signal of kind `Decided` |
 | `turn` | `input` | `Input`: the step waits for the user |
 | `input` | `turn` | always; the answer is a signal of kind `Answered` |
 | `turn` | `finish` | `Finished` |
@@ -207,14 +210,14 @@ The graph is the same on every build of a version, because it is a function of t
 | `StepOutcome` | The turn executor |
 |---|---|
 | `Continue(next)` | Returns `Advance` with the next cursor. If `IRunSegment.StopRequested` is set, it does so only after section 3.8's wait |
-| `Wait` with approvals | Raises each approval (section 4.2), then returns `Decisions` with their ids |
+| `Wait` with approvals | Raises each approval and parks the run (section 4.2): it returns nothing, and is delivered the same signal again once every approval is settled. *Revised 2026-12-23 (WP-0.6):* was "returns `Decisions` with their ids" |
 | `Wait` with a question | Returns `Input` with the request id |
-| `Suspend` | Calls `IInstanceControl.SuspendAsync` for its own instance, as its last act. Prism AI Workflow suspends by cancelling the run in flight, so the executor is cancelled as it returns; the step is committed by then, and nothing is lost (*read, not run*: no test of that repository has a node suspend its own instance). The instance becomes `Suspended`. `IInstanceControl.ResumeSuspendedAsync` makes it claimable again, and the same step is advanced |
+| `Suspend` | Calls `IInstanceControl.SuspendAsync` for its own instance, as its last act. Prism AI Workflow suspends by cancelling the run in flight, so the executor is cancelled as it returns; the step is committed by then, and nothing is lost (*read, not run* when written; *Revised 2026-12-23 (WP-0.6):* run by the probe, P14, and it holds: the step is committed, no later step is advanced, and after `ResumeSuspendedAsync` the same step is advanced again as a replay). The instance becomes `Suspended`. `IInstanceControl.ResumeSuspendedAsync` makes it claimable again, and the same step is advanced |
 | `Finished`, completed | Returns `Finished`; the outcome becomes the instance's result |
 | `Finished`, failed | Throws `WorkflowDeadStopException(message, code)`. The engine has already committed the run's end, so the exception only tells Prism AI Workflow that the instance is over and that a retry cannot help |
 | `Finished`, cancelled | Lets the cancellation propagate; the instance is already `Cancelled` |
 
-**No gate on the graph's own nodes.** Prism AI Workflow lets a tenant put a gate on any node that is bound with `Node`. A gate on `turn`, `start` or `finish` would break the run: a loop passes on the first decision of a gate, and a rejection ends the instance (section 4.2). The host package therefore decorates `IGateConfigurationService`, and refuses a policy for any node of an agent workflow that is not a `tool:` or `risk:` subject (finding N16).
+**No gate on the graph's own nodes.** Prism AI Workflow lets a tenant put a gate on any node that is bound with `Node`. A gate on `turn`, `start` or `finish` would break the run: a loop passes on the first decision of a gate, and a rejection ends the instance (section 4.2). *Revised 2026-12-23 (WP-0.6):* the three are bound with `UngatedNode`: Prism AI Workflow refuses a tenant's policy for such a node when it is written, ignores one at run time, and lists the node as not configurable (probe P9). The decorator of `IGateConfigurationService` that this paragraph used to describe is gone (finding N16 is closed).
 
 ### 3.4 Checkpoints and the cursor
 
@@ -237,15 +240,16 @@ Prism AI Workflow's record is the authority for the status of a run (AGT-12, STA
 | `RetryScheduled` | | pending, with `NextRetryAt` shown as the time of the next attempt |
 | `Running` | | running |
 | `AwaitingApproval` | | waiting for approval |
-| `AwaitingInput` | a pending request on the port `decisions` | waiting for approval |
 | `AwaitingInput` | a pending request on the port `input` | waiting for input |
 | `Suspended` | | suspended |
 | `Completed` | | completed |
 | `DeadStopped` | the run record holds an end reason | failed, with that reason |
 | `DeadStopped` | terminal reason `WorkflowVersionUnavailable` | failed, `agent.version_unavailable` |
-| `DeadStopped` | terminal reason `ApprovalExpired` | failed, `approval.expired` |
+| `DeadStopped` | terminal reason `ApprovalExpired` | failed, `approval.expired`. *Revised 2026-12-23 (WP-0.6):* not reached: an approval raised from inside a node never dead-stops its instance (probe P11). A rule whose expiry ends the run is applied by the turn, and the run record holds the end reason `approval.expired` (section 4.4) |
 | `Failed` | host retries exhausted, or a retryable failure after the instance's maximum lifetime (finding N15) | failed, `host.retries_exhausted` |
 | `Cancelled` | | cancelled |
+
+*Revised 2026-12-23 (WP-0.6):* the row "`AwaitingInput` with a pending request on the port `decisions`" is gone with the port (section 4.2).
 
 `AwaitingInput` also means an escalated failure in Prism AI Workflow. `AgentRunWorkflow.Classify` never returns `Escalate`, so a run never reaches that meaning.
 
@@ -275,8 +279,9 @@ The turn executor emits a run event in one of three ways.
 | `llm.delta`, `llm.completed` | `content.delta` or `reasoning.delta`; `model.completed` |
 | `approval.requested`, `approval.decided`, `approval.expired` | `approval.requested`, `approval.decided`, `approval.expired` |
 | `request.pending`, `request.answered` on the port `input` | `input.requested`, `input.received` |
-| `request.pending`, `request.answered` on the port `decisions` | none; the approval events already say it |
-| `workflow.waiting` | `run.suspended`, with the status it waits in |
+| `workflow.yielded` | none: the run is claimable at a step boundary and resumes on another process; it is not suspended. *Revised 2026-12-23 (WP-0.6):* added (probe P12) |
+| `approval.escalated` | none: the approval's new assignees and expiry are read from the queue. *Revised 2026-12-23 (WP-0.6):* added (probe P11) |
+| `workflow.waiting` | `run.suspended`, with the status it waits in. *Revised 2026-12-23 (WP-0.6):* a run that waits for approvals stores one `workflow.waiting`, with the status `AwaitingApproval` (probe P3), not a second one as `AwaitingInput` |
 | `instance.suspended`, `instance.resumed` | `run.suspended`, `run.resumed` |
 | `workflow.terminated` with `Completed` | `run.completed` |
 | `workflow.terminated` with `DeadStopped` or `Failed` | `run.failed` |
@@ -327,9 +332,9 @@ A failure is retried at one level only (STA-15).
 | STA-3: a waiting run holds nothing | A parked instance has no lease, no thread and no connection, and waits for as long as it takes | Nothing |
 | STA-6: a finite, renewable lease | `LeaseOwner` and `LeaseExpiresAt` on the instance; 60 seconds, renewed every 20 (`WorkflowHost:Lease`). A failed renewal cancels the run on the instance that lost it | Nothing |
 | NFR-SCL-2: two instances never advance one run | The claim is atomic in the store, and a renewal that fails stops the loser | The step commit is conditional on the step index, so a loser that is slow to stop cannot commit ([02](02-domain-and-data-design.md), section 6) |
-| STA-7: shutdown | `DrainService`, which runs beside the dispatcher, stops claiming and waits `WorkflowHost:Drain:GraceSeconds` for runs in flight. The dispatcher cancels what is still running when it stops. A cancelled run is left `Running` with no lease, which another instance claims at once | See below. A process with the role `Starter` has no dispatcher, and so no drain: the host package registers a shutdown hook of its own there, which gives an interactive run the same grace period before it is cancelled |
+| STA-7: shutdown | `DrainService`, which runs beside the dispatcher, stops claiming, asks every run to yield at its next superstep boundary, and waits `Prism:Workflow:Drain:GraceSeconds` for runs in flight. A run that yields parks `Dispatchable` at the checkpoint it has just committed (`workflow.yielded`). The dispatcher cancels what is still running when it stops. *Revised 2026-12-23 (WP-0.6):* the yield is FL-11; the probe saw a stop during step 4 leave the run claimable after step 4, and another process resume at step 5 with no step run twice (P12) | Nothing where the dispatcher runs. A process with the role `Starter` has no dispatcher, and so no drain: a run it claimed directly goes on under its lease after a stop, and is cancelled mid-step when the process exits (P12). The host package registers a hosted service there that calls `DispatcherService.StopClaiming()` and `RequestYieldAll()` and waits for `RunningCount` to reach zero, within the same grace period (finding N21) |
 
-**Starting no new step at shutdown.** Prism AI Workflow's drain lets a run in flight go on taking supersteps until the grace period ends. The turn executor therefore watches `IHostApplicationLifetime.ApplicationStopping` itself. When it is signalled, the executor finishes the step in progress, and then waits instead of returning the next signal. Prism AI Workflow cancels the waiting run at the end of the grace period, and the run is left claimable, at a checkpoint that precedes no half-done step. The host sets the grace period to 20 seconds by default, so that a process stops within the 30 seconds that the suite allows. Section 5 asks Prism AI Workflow for a way to yield a run at a superstep boundary, which would remove the wait.
+**Starting no new step at shutdown.** *Revised 2026-12-23 (WP-0.6):* Prism AI Workflow's drain now asks each run to yield at its next superstep boundary (FL-11, finding N8 closed), so the step in progress finishes and no new one starts; the turn executor no longer watches `IHostApplicationLifetime.ApplicationStopping` or waits. The host sets the grace period to 20 seconds by default, so that a process stops within the 30 seconds that the suite allows; a step that outlasts it is cancelled, and its run resumes from the checkpoint before it. When the stepper reports `StopRequested` for an operator's suspension, the turn still suspends its own instance (section 3.5). *As first written, the turn waited at the boundary until the grace period ended, because the drain let a run take new supersteps.*
 
 **Cancellation across instances.** `IInstanceControl.CancelAsync` marks the instance and publishes a control signal. With Prism AI Workflow's in-process control channel the signal reaches only the instance that published it; another instance that holds the run learns of the cancellation when its next lease renewal fails, up to 20 seconds later. The PostgreSQL messaging adapter of FLW-3 carries the signal between instances.
 
@@ -433,25 +438,26 @@ The request is content: it holds the arguments. It is kept with the call in the 
 
 A gate in Prism AI Workflow sits in front of a node, and the agent's tool calls happen inside one node. Reading the code also shows that a gate cannot be reused in a loop: the gate evaluator looks up the latest approval of an instance and an executor id, and nothing consumes an approval, so a gated node that a loop visits again would pass on the earlier decision (*read, not run*). And a rejected gate throws `ApprovalRejectedException`, which the default classifier turns into a dead stop. Running each gated tool call as a gated node, the fallback that the requirements name for FLW-4, therefore does not work on Prism AI Workflow as it stands.
 
-The host does not use a gate. The turn executor raises the approval itself, and the run parks on a request port:
+The host does not use a gate. The turn executor raises the approvals itself, and the run parks on them.
 
-1. For each call that needs approval, the turn executor calls `Runtime.Approvals.RaiseAsync(instanceId, subject, gate, view, superstep, ct)`. The `ApprovalGate` is built from the approver rules. The view is an `ApprovalRequestView`: the request id, the run, the agent and its version, the tool, the risk class, the user the run acts for, the expiry, the reason, and a SHA-256 of the arguments. It does not hold the arguments. Prism AI Workflow stores the view as `ProposedInputJson` and copies it into the payload of `approval.requested`, so whatever is in it reaches the event history and the live stream, and its own approval routes return no input at all. An approver's screen therefore reads the full request from Prism-Agents, by the request id. The approval is now in Prism AI Workflow's approval store, with its assignees, quorum and expiry. `RaiseAsync` creates a new approval every time it is called, and a superstep that is replayed after a failure calls it again; so before it raises, the executor looks among the instance's approvals for one whose view carries the same request id, and adopts it (finding N17). The approval's id is recorded with the call in the journal.
-2. The executor returns a `TurnSignal` of kind `Decisions`, which travels to the `decisions` port. The port raises a request, the stream ends, and the runner parks the instance. It finds a pending approval and sets `AwaitingApproval`.
-3. An approver decides through Prism AI Workflow's `IApprovalService.ApplyDecisionAsync`, or through its HTTP route where the application maps one. Prism AI Workflow checks the assignee and the quorum, stores the decision, stores `approval.decided`, and makes the instance claimable.
-4. The claim resumes the instance from its checkpoint. The request is still unanswered, so the runner parks it again, now as `AwaitingInput`, and stores `workflow.waiting`.
-5. `RunEventObserver` sees `workflow.waiting` on the instance that ran step 4. If every approval of the round has left the `Pending` state, it answers the request with `IInstanceControl.RespondAsync`, with a `TurnSignal` of kind `Decided`.
-6. The instance resumes. The `decisions` port passes the signal to `turn`, which calls `AdvanceAsync` with the same cursor, and with the decisions read from `IApprovalStore` as the segment's answers.
-7. The stepper replays the step from the journal and applies each decision ([04](04-agent-runtime.md), section 5).
+*Revised 2026-12-23 (WP-0.6):* this section was first written for Prism AI Workflow at commit `1a52965`, where an approval raised from inside a node did not park the run: the turn sent a signal to a request port `decisions`, the run parked on the request, parked again as `AwaitingInput` after the decision, and an observer answered the request; a sweep covered a decision that landed just before the park. Prism AI Workflow's FL-4 made an approval raised from inside a node first-class, and the probe (P2 to P8, P15, P16) showed every property below on it. The port, the observer's answer and the sweep are gone. The steps are now:
+
+1. For each call of the step that needs approval, the turn executor calls `Runtime.Approvals.RaiseAsync(instanceId, subject, gate, view, superstep, new ApprovalRaiseOptions { IdempotencyKey = requestId, RaisedByNode = true }, ct)`. The `ApprovalGate` is built from the approver rules. The view is an `ApprovalRequestView`: the request id, the run, the agent and its version, the tool, the risk class, the user the run acts for, the expiry, the reason, and a SHA-256 of the arguments. It does not hold the arguments. Prism AI Workflow stores the view as `ProposedInputJson` and copies it into the payload of `approval.requested`, so whatever is in it reaches the event history and the live stream, and its own approval routes return no input at all (probe P2). An approver's screen therefore reads the full request from Prism-Agents, by the request id. The approval is now in Prism AI Workflow's approval store, with its assignees, quorum and expiry, and with the initiator of the instance, which segregation of duties compares with the decider (section 4.3). The request id is the idempotency key: a superstep that is replayed after a failure raises with the same key and gets the approval it raised before (probe P16, finding N17). The approval's id is recorded with the call in the journal.
+2. Every approval of the step is raised before the run is asked to halt. If any is pending, the executor calls `IWorkflowContext.RequestHaltAsync()` once and returns nothing. It does not call `HostExecutor.RequestApprovalAsync` once per call: that method asks the run to halt before it returns, and the run can park while the node is still running (probe P8, finding N19).
+3. The stream ends, and the runner parks the instance as `AwaitingApproval`, with no lease, and stores one `workflow.waiting` (probe P3). It parks on an approval it halted on even if that approval was decided before it looked, and it looks again after the park (probe P5, finding N13).
+4. An approver decides through Prism AI Workflow's `IApprovalService.ApplyDecisionAsync`, with the caller's tenant, or through its HTTP route where the application maps one. Prism AI Workflow checks the tenant, the assignee, the quorum and segregation of duties, stores the decision, and wakes the instance once the last pending approval of the instance is settled: `AwaitingApproval` to `Dispatchable`, and nothing else (finding N14). It then stores `approval.decided` and writes its audit record.
+5. The claim resumes the instance from the checkpoint before the superstep in which the turn halted, and the turn is delivered the same signal again. It advances the step; the stepper returns the same `Wait` from the journal; the raises return the settled approvals; `IApprovalCoordinator.GetOutcomeAsync` gives each outcome; and the turn advances the step again with the outcomes as the segment's answers (probe P4).
+6. The stepper replays the step from the journal and applies each decision ([04](04-agent-runtime.md), section 5).
 
 | Property | How the shape gives it |
 |---|---|
-| The approval is a Prism AI Workflow approval (HIL-9) | It is created by Prism AI Workflow's coordinator, stored in its approval store, listed by its queue and decided through its service |
-| A rejection does not end the run (HIL-2) | The decision is read as data. No gate is evaluated, so nothing throws. FLW-5 is met by the shape, without a change to Prism AI Workflow |
-| A decision made before the run has parked is not lost | Two cases, both *read, not run*. A run that halts with only an approval pending could be finalised as completed if the decision landed before the runner looked for it; the request port prevents that, because an unanswered request always parks the run. And a decision that lands between the runner's look for pending approvals and its write of the park leaves the instance `AwaitingApproval` with nothing pending: that write is unconditional, and it undoes the wake that the decision made. `RespondAsync` wakes an instance only from `AwaitingInput`, so an answer alone does not move it. The sweep below does (finding N13) |
-| No process holds the run (STA-3, HIL-3) | The instance is parked in the store. Steps 4 and 5 cost one short claim |
-| The answer comes from the instance that needs it | Step 5 runs wherever step 4 ran, which is always a process that has the run host. A decision recorded by another process, such as a separate operator console, still wakes the run |
-| No decided round stays parked | A sweep runs every 30 seconds, on one worker. For a round whose approvals are all decided and whose request is still pending, it answers the request. If the instance is then still `AwaitingApproval`, it makes it claimable with the transition that Prism AI Workflow's own approval coordinator makes when it wakes an instance: status `Dispatchable` and the lease cleared, through `IInstanceStore.UpdateAsync`. This covers the race above, a process that stopped between steps 4 and 5, and an audit store that failed inside `ApplyDecisionAsync` (finding N7). It is the one place where the host package writes an instance's status itself |
-| Two runners for a moment | A decision or an expiry makes the instance claimable, and clears its lease, even while a runner still holds it: in the moment between the raising of an approval and the park (finding N14). A second runner may then enter the same superstep. The step commit is conditional on the step index, so only one of them records anything, and the first has nothing left to do but park |
+| The approval is a Prism AI Workflow approval (HIL-9) | It is created by Prism AI Workflow's coordinator, stored in its approval store, listed by its queue and decided through its service (probe P2) |
+| A rejection does not end the run (HIL-2) | An approval raised with `RaisedByNode` returns its outcome to the node, rejection and expiry included, and never dead-stops the instance. FLW-5 is met (probe P6) |
+| A decision made before the run has parked is not lost | The runner parks on an approval it halted on, whatever its state, and looks again after the park; a decision that finds the instance running leaves it to the runner. Probe P5 repeated both windows — a decision between the raise and the end of the superstep, and one between the runner's look and its park — 1,000 times each, and none was lost (findings N13 and N14 closed) |
+| No process holds the run (STA-3, HIL-3) | The instance is parked in the store. Step 5 costs one claim |
+| The answer comes from the instance that needs it | There is no answer to deliver: the outcome is read by the turn when it is delivered again, on whichever process claims it. A decision recorded by another process, such as a separate operator console, wakes the run |
+| No decided round stays parked | The decision wakes the instance once its last pending approval is settled (probe P8). The sweep that design 08 first had for this is gone; the probe showed its transition safe (P15) and unnecessary (P5) |
+| Two runners for a moment | A decision no longer clears the lease of an instance a runner holds (finding N14). Should a second runner enter a superstep anyway, after a lost lease, the step commit is conditional on the step index, and only one of them records anything (probe P15) |
 
 The subject of an approval is the policy subject, `tool:<name>`. Prism AI Workflow stores it as the approval's `ExecutorId`, so the queue shows which tool an approval is for, and it is the same identifier under which a tenant configures that tool (section 4.5). The built-in gate evaluator would intercept an approval raised under the raising node's own id; `tool:<name>` is never that id.
 
@@ -462,7 +468,8 @@ The subject of an approval is the policy subject, `tool:<name>`. Prism AI Workfl
 | `Approved` | The call executes, with its recorded arguments |
 | `Approved`, by `ApproveWithModification` | The approver's edit went to `IRunControl.ProposeArgumentsAsync` first, which validated it against the tool's schema, stored it with the call in the journal, and returned its SHA-256. `ModifiedInputJson` carries that hash and nothing else, so the edited arguments are not in Prism AI Workflow's stores either. The call executes with the stored edit that the hash names, and the tool result tells the model that an approver changed the arguments. A decision that names no stored edit is taken as a rejection, with that reason |
 | `Rejected`, by a person | The call does not execute. The tool result is the rejection and its comment, and the run continues (HIL-2) |
-| `Rejected`, by expiry | As a rejection with the reason "the approval expired", unless the rule names escalation approvers (section 4.4) |
+| `Rejected`, by expiry | As a rejection with the reason "the approval expired", unless the rule names escalation approvers (section 4.4). *Revised 2026-12-23 (WP-0.6):* Prism AI Workflow records no decider for it (finding N20): a rejection without a decider is read as the expiry |
+| `Expired` | By the rule (section 4.4): for `ApprovalExpiryAction.EndRun` the call does not execute and the stepper ends the run failed with `approval.expired`; for an escalated approval's second expiry, as a rejection by expiry. *Revised 2026-12-23 (WP-0.6):* added (probe P11) |
 | `Cancelled` | The run was cancelled; nothing executes |
 
 If any call of a step waits for approval, no call of that step executes until every decision of the step is in. A model that asks for two calls in one response may mean the second to follow the first.
@@ -472,20 +479,20 @@ If any call of a step waits for approval, no call of that step executes until ev
 | Rule (HIL-7) | Delivered by |
 |---|---|
 | Only a named assignee decides | Prism AI Workflow: the decider must equal an assignee, or hold the role of a `group:<role>` assignee. A decision by anyone else is refused as `Forbidden` |
-| The refusal is audited | The host: `SuiteAuditStore` records the refused decision. Prism AI Workflow does not audit a refusal itself; `RunEventObserver` does it from the service's result where the server package made the call, and section 5 asks Prism AI Workflow to do it for every caller |
-| The approver is not the requester | The host. Prism AI Workflow has the rule `RequireSegregationOfDuties`, but it never records who started an instance, so the rule refuses nobody (a test of that repository pins this). `RunEventObserver` compares each decider with the run's user. A decision by the requester is not honoured: it is audited as `approval.decision_refused`, and a new approval is raised for the same call |
+| The refusal is audited | Prism AI Workflow: `ApplyDecisionAsync` writes `approval.refused` for every refused decision, whoever the caller, and `SuiteAuditStore` puts it in the one audit trail. *Revised 2026-12-23 (WP-0.6):* was the host's, from the service's result; Prism AI Workflow now audits a refusal itself (probe P2, finding N3) |
+| The approver is not the requester | Prism AI Workflow. The host sets `StartInstanceRequest.InitiatorId` to the user the run acts for, and `RequireSegregationOfDuties` on the gate of a rule that asks for it; Prism AI Workflow copies the initiator onto each approval and refuses that user's decision as `Forbidden` (probe P2). *Revised 2026-12-23 (WP-0.6):* was the host's, after the decision, because the initiator was never recorded (finding N1, now closed) |
 | A decision made through Prism-Agents | `IRunControl.DecideAsync`, and a framework caller's response where the deployment allows one ([04](04-agent-runtime.md), section 3.1), both call `IRunHost.AnswerAsync` with an approval outcome. Under this host that is a call of `IApprovalService.ApplyDecisionAsync` with the decider's identity, so every rule of this table applies to it as to a decision made in the queue |
-| The approver belongs to the tenant | The HTTP boundary. `ApplyDecisionAsync` checks no tenant, so the server package refuses a decision on an approval of another tenant before it calls the service |
+| The approver belongs to the tenant | Prism AI Workflow: `ApplyDecisionAsync` takes the caller's tenant and answers another tenant's approval as `NotFound`, and audits the attempt (probe P2). `IRunHost.AnswerAsync` passes the run's tenant, and the server package still checks the tenant at the HTTP boundary. *Revised 2026-12-23 (WP-0.6):* was the HTTP boundary alone (finding N3, now closed) |
 
 ### 4.4 Expiry, quorum and escalation
 
 | Requirement | Design |
 |---|---|
 | Time limit (HIL-5) | `ApprovalGate.Expiry`, from the rule or from `Prism:Agents:Approvals:DefaultExpiry` (24 hours). Prism AI Workflow's expiry sweeper applies it |
-| Default on expiry is reject | The host always sets `ApprovalGate.OnExpiry` explicitly, to `Reject`. Prism AI Workflow's own default is `DeadStop`, which the host uses only for `ApprovalExpiryAction.EndRun` |
+| Default on expiry is reject | The host always sets `ApprovalGate.OnExpiry` explicitly, to `Reject`. Prism AI Workflow's own default is `DeadStop`, which the host uses only for `ApprovalExpiryAction.EndRun`. *Revised 2026-12-23 (WP-0.6):* on an approval raised from inside a node `DeadStop` does not end the instance: the approval ends `Expired` and the turn receives it (probe P11). The stepper then ends the run failed with `approval.expired`, so `EndRun` is applied by the host |
 | A deployment can forbid approval on expiry | `AllowApproveOnExpiry` is false by default. A gate policy that a tenant stored with `autoApprove` is refused when it is read, and the rule's own action stands |
 | Quorum (HIL-8) | `ApprovalGate.RequiredApprovers`. Prism AI Workflow counts one vote per decider, approves at the quorum, and rejects at the first rejection |
-| Escalation (HIL-8) | The host. Prism AI Workflow's `Escalate` action neither reassigns an approval nor extends its window, so the host never passes it. A test of that repository pins the unchanged window; that the assignees stay is read from the code. When an approval expires and its rule names escalation approvers, the host raises a second approval for the same call, assigned to them, with a window of its own. The round is complete only when that one is decided |
+| Escalation (HIL-8) | Prism AI Workflow. For a rule that names escalation approvers the host sets `OnExpiry = Escalate`, `EscalationAssignees` and `EscalationWindow`. On its first expiry the approval stays pending, the escalation approvers join its assignees, its window is extended once, and `approval.escalated` is stored (probe P11). Its second expiry ends it `Expired` (*read, not run*), which the turn reads by the rule: a rejection with the reason "the approval expired". *Revised 2026-12-23 (WP-0.6):* was the host's: a second approval for the same call, because `Escalate` neither reassigned nor extended (finding N2, now closed). The escalation approvers join the first ones rather than replace them, which HIL-8 allows |
 
 ### 4.5 Tenant policy
 
@@ -496,8 +503,8 @@ To use it, each tool has to be an executor that Prism AI Workflow knows. `AgentR
 `GatePolicyOverrides : IApprovalPolicyOverrides` resolves the gate that applies to a call:
 
 1. `IGatePolicyStore.FindAsync(tenant, workflowName, version, subject, instanceId)` gives the stored policy: for the instance, else for the tenant, else for the host.
-2. `GatePolicyRules.Reconcile(declared, stored)` restores the floor of a locked gate: the mode, the quorum, the edit permission and the separation of duties. Of the expiry action it undoes only a change to automatic approval.
-3. The host adds three floors that Prism AI Workflow's reconciliation does not keep: a locked gate keeps its assignees and its expiry action, and an effective gate with no assignee is refused.
+2. `GatePolicyRules.Reconcile(declared, stored)` restores the floor of a locked gate: the mode, the quorum, the edit permission, the separation of duties, the assignees, the expiry and the expiry action (probe P9). *Revised 2026-12-23 (WP-0.6):* the assignees, the expiry and the expiry action joined the floor with Prism AI Workflow's FL-4 (finding N4, now closed).
+3. The host adds the one floor that Prism AI Workflow's reconciliation does not keep: an effective gate with no assignee is refused. *Revised 2026-12-23 (WP-0.6):* was three floors; the other two are now Prism AI Workflow's.
 4. The result decides. A mode of `RequireApproval` asks for approval whatever the arguments are. A mode of `Autonomous` on a gate that is not locked asks for none. Without a stored policy the author's rule decides, arguments included.
 
 A tenant can therefore tighten any rule, and can relax one only where neither the deployment nor the agent's author locked it (HIL-10). The deployment's own rules are always locked.
@@ -574,6 +581,32 @@ The requirements list eight conditions, FLW-1 to FLW-8. The first table states w
 
 None of N1 to N18 is known to block version 1.0. N13 is the one to watch: if the probe shows that the sweep's transition is not safe, tool-call approvals wait for that change in Prism AI Workflow. Each has an interim measure in the host package. Each measure is marked in the code with the item it compensates for, and is removed when Prism AI Workflow closes the item.
 
+### 5.1 After the probe
+
+*Revised 2026-12-23 (WP-0.6):* this subsection is new. The tables above record what the code at `1a52965` showed. Prism AI Workflow's changes FL-1 to FL-13 (except FL-6), in its working tree on 2026-12-23, answered most of what they ask, and the probe of section 6 confirmed what it could reach. The answers and the tests that gave them are in [the probe's findings](../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md).
+
+| # | State | Probe | Interim measure of this design |
+|---|---|---|---|
+| N1 | Closed: the initiator is recorded on the start request and on each approval | P2 | Dropped (section 4.3) |
+| N2 | Closed: escalation adds the escalation approvers and extends the window once | P11 | Dropped (section 4.4) |
+| N3 | Closed: the control and approval services take the caller's tenant; a refusal is audited | P2, P14 | The tenant check in `IRunHost` stays; the host's audit of a refusal is dropped (section 4.3) |
+| N4 | Closed: a locked gate keeps its assignees, quorum, expiry and expiry action | P9 | Two of the host's three floors dropped (section 4.5) |
+| N5, N6, N9 | Closed in the stores (FL-1, FL-5); not probed | — | The store contracts of `PrismAI.Workflow.Testing` run on PostgreSQL in WP-4.12 |
+| N7 | Closed: the wake comes before the audit write, which is retried and never propagated; not probed directly | P5 covers the windows | `SuiteAuditStore` still never throws |
+| N8 | Closed: the drain yields each run at a superstep boundary | P12 | The turn's wait dropped (section 3.8) |
+| N10, N15, N18 | Options read or removed; lifetime counts active time; route groups. Not probed, except that the approval routes still return no input | P2 | The approver's view still comes from Prism-Agents (section 4.2) |
+| N11 | Open: a request port has no expiry | — | The host's sweep for questions with a time limit stays (section 4.6) |
+| N12 | Closed: an approval raised from inside a node resumes the node with its outcome | P4 | The port `decisions` and the decision bridge dropped (sections 3.3, 4.2) |
+| N13 | Closed: the runner parks on an approval it halted on and looks again after the park | P5, P15 | The sweep dropped (section 4.2) |
+| N14 | Closed: a wake moves only a parked instance | P5 | — |
+| N16 | Closed: `UngatedNode` | P9 | The decorator of `IGateConfigurationService` dropped (section 3.3) |
+| N17 | Closed: `RaiseAsync` takes an idempotency key | P16 | The lookup by view replaced by the key (section 4.2) |
+| N19 | New: `RequestApprovalAsync` asks the run to halt before it returns, so the run can park while the node still runs | P8 | The turn raises every approval of a step, then halts once (section 4.2) |
+| N20 | New: an approval that expires with `Reject` has no decider and no reason | P11 | A rejection without a decider is read as the expiry (section 4.2) |
+| N21 | New: a process without the dispatcher has no drain for the runs it claimed directly | P12 | The `Starter` role's shutdown hook (section 3.8) |
+
+N19 to N21 are proposed to Prism AI Workflow in [the WP-0.6 record](../implementation/records/wp-0.6-prism-ai-workflow-proposals.md). None blocks version 1.0, and none is on the critical path.
+
 ## 6. The probe
 
 The requirements ask for a probe that runs an agent with a gated tool on Prism AI Workflow before design starts. This section is its specification. The probe is a test project, `Prism.Agents.PrismWorkflow.Probe`, with a scripted model and Prism AI Workflow's in-memory stores, and then its SQL Server stores for the checks that need two instances.
@@ -599,6 +632,8 @@ The requirements ask for a probe that runs an agent with a gated tool on Prism A
 
 If P2, P5, P6 or P15 fails, the shape of section 4.2 does not hold. The fallback is then a change in Prism AI Workflow, items N12 and N13, and the decision record ADR-006 is rewritten. Every other failure has a local remedy.
 
+*Revised 2026-12-23 (WP-0.6):* answered by work package 0.6, in `tests/Prism.Agents.PrismWorkflow.Probe` with Prism AI Workflow's in-memory stores shared by two processes in one test process (not a database in a container: the PostgreSQL run of the questions that need two processes is WP-4.12's and WP-4.13's). P2, P5, P6 and P15 passed, in the shape first written and in the shape section 4.2 now has; N12 and N13 were closed by Prism AI Workflow meanwhile, and ADR-006 is revised to use that. P14 is answered for what the engine decides; `TCK-RUNHOST` itself runs against the host in WP-4.1 and WP-4.13. The answers are in [the probe's findings](../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md) and its record, `results/1.0.0/summary.txt`.
+
 ## 7. An agent as a node of a business workflow
 
 Seam S6 of the suite architecture puts a governed agent into a Prism AI Workflow workflow that someone else wrote. The node type ships in `PrismAI.Agents.PrismWorkflow`, so the dependency still points down.
@@ -618,7 +653,7 @@ public ValueTask<Workflow> BuildAsync(WorkflowBuildContext context, Cancellation
 }
 ```
 
-`AgentNode` adds the sub-graph of section 3.3 to the workflow, with every node id prefixed by the node's name: `review/turn`, `review/decisions`, `review/input`, and the gate declarations `review/tool:<name>`. The agent therefore runs in a business workflow exactly as it runs alone: one checkpoint per step, approvals in the same queue, the same journal.
+`AgentNode` adds the sub-graph of section 3.3 to the workflow, with every node id prefixed by the node's name: `review/turn`, `review/input`, and the gate declarations `review/tool:<name>`. *Revised 2026-12-23 (WP-0.6):* `review/decisions` is gone with the port (section 4.2). The agent therefore runs in a business workflow exactly as it runs alone: one checkpoint per step, approvals in the same queue, the same journal.
 
 | Aspect | Design |
 |---|---|

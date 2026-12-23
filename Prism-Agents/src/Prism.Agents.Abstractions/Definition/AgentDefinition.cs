@@ -1,0 +1,70 @@
+using Prism.Agents.Internal;
+using Prism.Agents.Sandbox;
+using Prism.Gateway;
+
+namespace Prism.Agents;
+
+/// <summary>The immutable description of an agent (design 04, section 2; AGT-1): its instructions, its model and fallbacks, its parameters,
+/// tools, approval rules, structured output, limits and context. It is written with the builder of <c>AddAgent</c>, validated when it is
+/// built, and versioned by the hash of its configuration (design 04, section 2.1). Equal by value.</summary>
+/// <remarks>Guardrails, hooks, MCP servers, handoffs, delegates and knowledge join the definition with the work packages that
+/// give them content (STATUS.md, section 4).</remarks>
+public sealed record AgentDefinition
+{
+    /// <summary>The longest name of an agent.</summary>
+    public const int MaxNameLength = 64;
+
+    private readonly IReadOnlyList<ModelRef> _fallbackModels = [];
+    private readonly IReadOnlyList<ToolBinding> _tools = [];
+
+    /// <summary>The agent's name: lower-case letters, digits, hyphens and underscores, starting with a letter, at most 64 characters.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>The version; when null it is derived from the configuration hash, as <c>h</c> and the hash's first twelve hexadecimal digits.</summary>
+    public string? Version { get; init; }
+
+    /// <summary>What the agent is for, for people. Not part of the configuration hash.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>The instructions the model is given.</summary>
+    public required string Instructions { get; init; }
+
+    /// <summary>The model: a model of Prism Gateway (<c>connection/model</c>), a route, or the default chat model (design 05, section 3).</summary>
+    public required ModelTarget Model { get; init; }
+
+    /// <summary>The models the gateway tries, in order, after the model or its route.</summary>
+    public IReadOnlyList<ModelRef> FallbackModels { get => _fallbackModels; init => _fallbackModels = Frozen.List(value); }
+
+    /// <summary>The parameters of the model calls.</summary>
+    public ModelParameters Parameters { get; init; } = new();
+
+    /// <summary>The tools the model may call, each with its risk class.</summary>
+    public IReadOnlyList<ToolBinding> Tools { get => _tools; init => _tools = Frozen.List(value); }
+
+    /// <summary>The approval rules of the agent's tools.</summary>
+    public ApprovalPolicy Approvals { get; init; } = ApprovalPolicy.None;
+
+    /// <summary>The structured output the agent must produce; text when null.</summary>
+    public OutputSchema? Output { get; init; }
+
+    /// <summary>The limits of the agent's runs.</summary>
+    public RunLimits Limits { get; init; } = RunLimits.Default;
+
+    /// <summary>Where the context of the agent's steps comes from.</summary>
+    public ContextOptions Context { get; init; } = new();
+
+    /// <summary>The agent's own sandbox policy for its code tools, which may raise the minimum level and lower the limits and destinations of
+    /// the deployment's and the tenant's, and never loosen them (design 10, section 2); theirs alone when null.</summary>
+    public SandboxPolicy? Sandbox { get; init; }
+
+    /// <inheritdoc />
+    public bool Equals(AgentDefinition? other) =>
+        other is not null && string.Equals(Name, other.Name, StringComparison.Ordinal) && string.Equals(Version, other.Version, StringComparison.Ordinal)
+        && string.Equals(Description, other.Description, StringComparison.Ordinal) && string.Equals(Instructions, other.Instructions, StringComparison.Ordinal)
+        && Equals(Model, other.Model) && FallbackModels.SequenceEqual(other.FallbackModels) && Parameters.Equals(other.Parameters)
+        && Tools.SequenceEqual(other.Tools) && Approvals.Equals(other.Approvals) && Equals(Output, other.Output) && Limits.Equals(other.Limits)
+        && Context.Equals(other.Context) && Equals(Sandbox, other.Sandbox);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Name, Version, Instructions, Model, Tools.Count);
+}

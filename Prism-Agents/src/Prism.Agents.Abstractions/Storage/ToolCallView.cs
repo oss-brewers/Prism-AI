@@ -1,0 +1,87 @@
+using System.Text.Json;
+using Prism.Agents.Tenancy;
+using Prism.Agents.Tools;
+
+namespace Prism.Agents.Storage;
+
+/// <summary>A call as the journal holds it: what T1 to T4 wrote (design 02, section 4.5).</summary>
+public sealed record ToolCallView
+{
+    /// <summary>The run's tenant.</summary>
+    public required TenantId Tenant { get; init; }
+
+    /// <summary>The run.</summary>
+    public required RunId Run { get; init; }
+
+    /// <summary>The step.</summary>
+    public required int Step { get; init; }
+
+    /// <summary>The provider's identifier of the call.</summary>
+    public required string CallId { get; init; }
+
+    /// <summary>The call's place in the response.</summary>
+    public int Ordinal { get; init; }
+
+    /// <summary>The tool's name.</summary>
+    public required string Tool { get; init; }
+
+    /// <summary>The tool's risk class.</summary>
+    public ToolRisk Risk { get; init; }
+
+    /// <summary>Where the call came from.</summary>
+    public ToolCallOrigin Origin { get; init; }
+
+    /// <summary>The arguments the model gave.</summary>
+    public required JsonElement Arguments { get; init; }
+
+    /// <summary>The SHA-256 of the arguments, in lower-case hexadecimal.</summary>
+    public required string ArgumentsSha256 { get; init; }
+
+    /// <summary>The arguments the call runs with, where a decision changed them.</summary>
+    public JsonElement? EffectiveArguments { get; init; }
+
+    /// <summary>What screening decided.</summary>
+    public ToolVerdict Verdict { get; init; }
+
+    /// <summary>Why.</summary>
+    public string? VerdictReason { get; init; }
+
+    /// <summary>The reference of the approval request.</summary>
+    public string? ApprovalRef { get; init; }
+
+    /// <summary>The decision, for a call that waited.</summary>
+    public ToolDecisionKind? Decision { get; init; }
+
+    /// <summary>Who decided.</summary>
+    public string? DecidedBy { get; init; }
+
+    /// <summary>Where the call is.</summary>
+    public ToolCallState State { get; init; }
+
+    /// <summary>The attempts started (T3).</summary>
+    public int Attempts { get; init; }
+
+    /// <summary>The result.</summary>
+    public JsonElement? Result { get; init; }
+
+    /// <summary>The SHA-256 of the result.</summary>
+    public string? ResultSha256 { get; init; }
+
+    /// <summary>The file the result was stored in.</summary>
+    public FileId? ResultFile { get; init; }
+
+    /// <summary>Whether the result was cut.</summary>
+    public bool Truncated { get; init; }
+
+    /// <summary>The error code of a failure.</summary>
+    public string? ErrorCode { get; init; }
+
+    /// <summary>When the last attempt started.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>When the call returned.</summary>
+    public DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>Whether the call has an outcome that the step can commit with: a result, a denial or a rejection.</summary>
+    public bool IsSettled => State is ToolCallState.Completed or ToolCallState.Failed or ToolCallState.Denied or ToolCallState.Rejected;
+}

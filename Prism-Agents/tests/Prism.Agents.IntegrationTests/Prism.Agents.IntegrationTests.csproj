@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The integration tier on PostgreSQL in a container (design 13, sections 2 and 3; WP-3.1, WP-3.2, WP-3.5): the migrations, roles and
+       start-up check, TCK-STORE and TCK-TENANCY on the PostgreSQL stores, and the time budget of a step. The server's image is
+       PRISM_AGENTS_POSTGRES_IMAGE, postgres:17-alpine when it is not set, so that one run covers one supported version. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

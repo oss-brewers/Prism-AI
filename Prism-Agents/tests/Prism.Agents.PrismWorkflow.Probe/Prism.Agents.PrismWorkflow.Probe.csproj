@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The probe on Prism AI Workflow (WP-0.6; design 08, section 6): each question P1 to P16 as an integration test against the
+       PrismAI.Workflow package from build/local-feed (./build.ps1 workflow-feed), with Prism AI Workflow embedded as an application
+       embeds it, and the answers compared with the record of the package version under results/. ProbeFindings.md says what each
+       answer means for design 08. A test project may reference PrismAI.Workflow: the reference table (build/dependency-rules.json)
+       governs the source projects, where only Prism.Agents.PrismWorkflow may. -->
+  <PropertyGroup>
+    <!-- The probe exercises the engine as it is, experimental members included. CA1716: StepOutcome.Continue is design 08's name. -->
+    <NoWarn>$(NoWarn);MEAI001;MAAI001;CA1716</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="results\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+{
+  "comment": "What `build.ps1 mutation -Project Prism.Agents` mutates (implementation/00, section 8; design 13, section 11; plan 02, WP-1.5): the stepper of Prism.Agents.Runtime, at a mutation score of at least 70%. The tool pipeline, the approval logic, quotas and the audit chain join with WP-2.2, WP-4.6, WP-3.4 and WP-3.8.",
+  "project": "src/Prism.Agents/Prism.Agents.csproj",
+  "testProjects": ["tests/Prism.Agents.Tests/Prism.Agents.Tests.csproj"],
+  "break": 70,
+  "scope": [
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/RunStepper.cs" },
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/StepExecution.cs" },
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/StepReplayPlanner.cs" },
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/StepBarrier.cs" },
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/StepCommitter.cs" },
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/StepCallScreener.cs" },
+    { "area": "stepper", "file": "src/Prism.Agents/Runtime/ToolInvocationRecorder.cs" }
+  ]
+}

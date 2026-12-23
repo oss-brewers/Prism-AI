@@ -8,12 +8,13 @@ Sources: [design 01](../design/01-solution-structure-and-conventions.md) (names,
 
 | Item | Version | Needed for |
 |---|---|---|
-| .NET SDK | 10.0.400, pinned by `global.json` with `rollForward: latestFeature` | Everything |
+| .NET SDK | 11.0.100, pinned by `global.json` with `rollForward: latestFeature`. *Revised 2026-12-23 (STATUS.md, section 4):* was 10.0.400; every component of the suite targets .NET 11 (NFR-MNT-3) | Everything |
 | PowerShell | 7.4 or later | `build.ps1`, on Windows, Linux and macOS |
 | A container engine | Docker Engine 27 or later, or Podman 5 or later | The integration, security and durability tiers; the sandbox |
 | gVisor (`runsc`) | Current release, on the Linux agents of the pipeline | The sandbox suites at the `UserSpaceKernel` level |
 | PostgreSQL | 15, 16, 17 and 18, as containers | The store suites. No local installation is needed |
 | Git | 2.45 or later | The API baseline and the changed-lines coverage gate |
+| Pester | 3.4.0 (`build.ps1 gate-tests` installs it when missing) | The tests of the gates, `build/tests` |
 
 A developer needs the SDK, PowerShell and a container engine. The unit, component and in-memory conformance tiers need the SDK only.
 
@@ -26,7 +27,7 @@ Prism-Agents/
   Prism.Agents.slnx
   global.json  nuget.config  Directory.Build.props  Directory.Build.targets  Directory.Packages.props
   .editorconfig  BannedSymbols.txt  build.ps1
-  build/            coverage.runsettings  licences.allow.json  api/  stryker-config.json  pipeline scripts
+  build/            licences.allow.json  dependency-rules.json  mutation-scope.json  stryker-config.json  scripts/  tests/  local-feed/ (not in git)
   src/
     Prism.Agents.Abstractions/        Prism.Agents/
     Prism.Agents.Stores.PostgreSql/   Prism.Agents.PrismWorkflow/
@@ -37,7 +38,7 @@ Prism-Agents/
     Prism.Agents.Testing/             Prism.Agents.Conformance/       Prism.Agents.Evaluation/
   tests/
     <one test project for each source project>
-    Prism.Agents.ArchitectureTests/   Prism.Agents.FrameworkProbe/    Prism.Agents.PrismWorkflow.Probe/
+    Prism.Agents.ArchitectureTests/   Prism.Agents.FrameworkProbe/    Prism.Agents.Probe/    Prism.Agents.PrismWorkflow.Probe/
     Prism.Agents.IntegrationTests/    Prism.Agents.SecurityTests/     Prism.Agents.DurabilityTests/
     Prism.Agents.Benchmarks/          Prism.Agents.SampleTests/
   samples/          QuickStart/  DurableApprovals/  KnowledgeAgent/  CodeInterpreter/  MultiAgent/  ThirdPartyProvider/
@@ -45,20 +46,20 @@ Prism-Agents/
   tools/            prism-agents-figures.py
 ```
 
-The pipeline's definition lives where the suite's repository keeps its pipelines, and is filtered to changes under `Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, which the pipeline fills from the builds of those components in the same repository. No project references a project of another component.
+The pipeline's definition lives where the suite's repository keeps its pipelines, `.github/workflows/prism-agents.yml`, and is filtered to changes under `Prism-Agents/` and `design/Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, with package source mapping for `PrismAI.Gateway*` and `PrismAI.Workflow*`. `build.ps1 gateway-feed` and `build.ps1 workflow-feed` fill it from the builds of those components in the same repository, and the pipeline runs `gateway-feed` first. The feed is not in git. No project references a project of another component.
 
 ## 3. Projects and their references
 
-A project may reference only what its row allows. Work package 0.4 turns this table into architecture tests, and the rule "no adapter references from the core" is rule 3 of the plan.
+A project may reference only what its row allows. The table is kept as data in `Prism-Agents/build/dependency-rules.json`, which the architecture tests of work package 0.4 read; this section shows it, and `ReferenceTableTests` fails when the two name different projects. The rule "no adapter references from the core" is rule 3 of the plan.
 
 ### 3.1 Source projects
 
 | Project (package `PrismAI.Agents.*`) | Created by | May reference |
 |---|---|---|
 | `Prism.Agents.Abstractions` | WP-0.3 | `Microsoft.Extensions.AI.Abstractions`, `Microsoft.Agents.AI.Abstractions`, `Microsoft.Extensions.*.Abstractions`, `PrismAI.Gateway.Abstractions` |
-| `Prism.Agents` (the core) | WP-0.3 | Abstractions; `Microsoft.Agents.AI`, `Microsoft.Agents.AI.Workflows`, `Microsoft.Extensions.AI`; `Microsoft.Extensions.Options`, `.Hosting.Abstractions`, `.Http` |
+| `Prism.Agents` (the core) | WP-0.3 | Abstractions; `Microsoft.Agents.AI`, `Microsoft.Agents.AI.Workflows`, `Microsoft.Extensions.AI`; `Microsoft.Extensions.Options`, `.Options.ConfigurationExtensions`, `.Configuration.Binder`, `.Hosting.Abstractions`, `.Http`, `.*.Abstractions`. *Revised 2026-12-23 (STATUS.md, section 4):* the binder and the options' configuration extensions added, to bind `Prism:Agents` without reflection |
 | `Prism.Agents.Stores.PostgreSql` | WP-3.1 | Abstractions; `Npgsql` |
-| `Prism.Agents.PrismWorkflow` | WP-4.1 | Abstractions, the core; `PrismAI.Workflow`, `PrismAI.Workflow.Abstractions` |
+| `Prism.Agents.PrismWorkflow` | WP-4.1 | Abstractions, the core; `PrismAI.Workflow`. *Revised 2026-12-23 (WP-0.6):* Prism AI Workflow ships no `PrismAI.Workflow.Abstractions` package |
 | `Prism.Agents.Mcp` | WP-2.7 | Abstractions; `ModelContextProtocol` |
 | `Prism.Agents.PrismRag` | WP-5.5 | Abstractions; `PrismAI.RAG.Client`; optionally `Prism.Agents.Mcp` |
 | `Prism.Agents.Sandbox.Container` | WP-6.2 | Abstractions; `Docker.DotNet.Enhanced` |
@@ -82,7 +83,8 @@ No source project references a model provider's SDK, a tokenizer or a price tabl
 | `Prism.Agents.Abstractions.Tests`, `Prism.Agents.Tests` | Unit, Component | The component tier uses `AgentTestHost` |
 | `<adapter>.Tests`, one for each adapter project | Unit, Component | No container |
 | `Prism.Agents.ArchitectureTests` | Unit | NetArchTest and reflection over the built assemblies |
-| `Prism.Agents.FrameworkProbe` | Unit (as `FrameworkProbeTests`) and a console program | Exists. Work package 0.5 adds the test wrapper |
+| `Prism.Agents.FrameworkProbe` | A console program | Exists, with its own exact pins; it is not in the solution and takes none of its build settings |
+| `Prism.Agents.Probe` | Unit (`FrameworkProbeTests`) | Work package 0.5: the behaviours of the console program as tests, at the solution's pinned framework version, with a record for each version. *Revised 2026-12-23 (STATUS.md, section 4):* the plan put the tests in the console program's project |
 | `Prism.Agents.PrismWorkflow.Probe` | Integration | Work package 0.6 |
 | `Prism.Agents.Conformance.Tests` | Conformance | Runs every suite against the in-memory implementations |
 | `Prism.Agents.IntegrationTests` | Integration, Conformance | PostgreSQL, Prism AI Workflow embedded, a container engine, through Testcontainers |
@@ -91,25 +93,27 @@ No source project references a model provider's SDK, a tokenizer or a price tabl
 | `Prism.Agents.Benchmarks` | Perf | BenchmarkDotNet and load tests |
 | `Prism.Agents.SampleTests` | Samples | Builds and runs each sample with the scripted model |
 
+*Revised 2026-12-23 (WP-3.1, WP-3.2, WP-3.5; STATUS.md, section 4):* `Prism.Agents.Stores.PostgreSql.Tests` is an adapter's project with one class of the integration tier, `RunReaderTests`, which asks a PostgreSQL in a container for its plan of the stores' internal statements; `build.ps1 test-integration` runs it with `Prism.Agents.IntegrationTests`. The isolation suite on PostgreSQL is in `Prism.Agents.IntegrationTests` with the trait `Security`, which `test-security` reads, and the store time of a step is a perf test there too: `Prism.Agents.SecurityTests` and `Prism.Agents.Benchmarks` are made when a test needs them. The coverage of `Prism.Agents.Stores.PostgreSql` is measured by `coverage-gate -Integration`, since its code runs against PostgreSQL only.
+
 ## 4. Build files
 
 | File | Content |
 |---|---|
-| `global.json` | SDK 10.0.400; `Microsoft.Testing.Platform` as the test runner |
-| `Directory.Build.props` | `TargetFramework` `net10.0`; `LangVersion` latest; nullable and implicit usings on; `TreatWarningsAsErrors`; `AnalysisLevel` latest-all; deterministic builds; `PackageLicenseExpression` `Apache-2.0`; Source Link; `IsPackable` false by default and true under `src/`; `InternalsVisibleTo` for each project's test project only |
+| `global.json` | SDK 11.0.100, `rollForward: latestFeature`; `Microsoft.Testing.Platform` as the test runner |
+| `Directory.Build.props` | `TargetFramework` `net11.0`; `LangVersion` latest; nullable and implicit usings on; `TreatWarningsAsErrors`; `AnalysisLevel` latest-recommended, as Prism Gateway's; deterministic builds; `PackageLicenseExpression` `Apache-2.0`; Source Link; `IsPackable` false by default and true under `src/`; `InternalsVisibleTo` for each project's test project only |
 | `Directory.Build.targets` | Analyzer packages for every project: `Microsoft.CodeAnalysis.BannedApiAnalyzers`, `Microsoft.CodeAnalysis.PublicApiAnalyzers` under `src/`, `Meziantou.Analyzer`; the notices target |
 | `Directory.Packages.props` | Central package management with transitive pinning. The versions of section 4.1 |
 | `BannedSymbols.txt` | `System.Diagnostics.Process.Start`, `Assembly.Load*`, `CSharpScript`, `DateTime.Now`, `DateTime.UtcNow`, `Task.Result`, `Task.Wait`, `Thread.Sleep`, `new HttpClient()`, `Environment.GetEnvironmentVariable` outside composition (SEC-5, SBX-1, PLT-7) |
 | `.editorconfig` | The suite's formatting and naming rules; file-scoped namespaces; `dotnet format` is authoritative |
-| `build/coverage.runsettings` | Cobertura output; exclusions for generated code and `*.Testing` |
+| `build/scripts/Gates.psm1` | The coverage, licence, status, documentation and release-check gates, tested by `build/tests` (Pester). Coverage is collected as Cobertura by `Microsoft.Testing.Extensions.CodeCoverage` and merged here; code a source generator writes under `obj/` is outside the measure. *Revised 2026-12-23 (STATUS.md, section 4):* replaces `build/coverage.runsettings` and ReportGenerator, as in Prism Gateway; the testing package is measured, at the adapter thresholds that WP-0.7 sets |
 | `build/licences.allow.json` | Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, PostgreSQL, MS-PL for reference assemblies only (NFR-LIC-2) |
-| `build/api/*.txt` | The shipped and unshipped public API of each packable project (EXT-5) |
+| `PublicAPI.Shipped.txt`, `PublicAPI.Unshipped.txt` beside each packable project | The shipped and unshipped public API of each packable project (EXT-5), RS0016 and RS0017 as errors. *Revised 2026-12-23 (STATUS.md, section 4):* beside the projects rather than in `build/api`, as the analyzer and Prism Gateway keep them |
 
 ### 4.1 Pinned versions
 
 | Package | Version | Package | Version |
 |---|---|---|---|
-| `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows` | 1.29.x (see below) | `Microsoft.Extensions.AI`, `.Abstractions` | 11.0.1 |
+| `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows` | 1.29.0 | `Microsoft.Extensions.AI`, `.Abstractions` | 11.1.0. *Revised 2026-12-23 (STATUS.md, section 4):* was 11.0.1; Prism Gateway 1.0.0-alpha.1 needs at least 11.1.0 |
 | `ModelContextProtocol` | 2.4.0 | `Npgsql` | 10.0.4 |
 | `Docker.DotNet.Enhanced` | 4.3.3 | `OpenTelemetry.*` | 1.21.0 |
 | `xunit.v3` | 4.0.3 | `AwesomeAssertions` | 9.6.0 |
@@ -119,7 +123,7 @@ No source project references a model provider's SDK, a tokenizer or a price tabl
 | `BenchmarkDotNet` | 0.15.8 | `Microsoft.Testing.Extensions.CodeCoverage` | 18.12.0 |
 | `dotnet-reportgenerator-globaltool` | 5.6.1 | `dotnet-stryker` | 5.1.0 |
 
-The design requires Agent Framework 1.29 or later ([design 01](../design/01-solution-structure-and-conventions.md), section 10). The behaviour probe was run at 1.28.0. Work package 0.5 repeats it at 1.29 and fixes the exact patch version here. Until then the build pins 1.28.0 and the probe project keeps its own exact pins.
+The design requires Agent Framework 1.29 or later ([design 01](../design/01-solution-structure-and-conventions.md), section 10). The behaviour probe was run at 1.28.0; work package 0.5 repeated it at 1.29.0, and `Directory.Packages.props` pins 1.29.0 as `FrameworkVersion`, which the nightly matrix overrides. The console probe keeps its own exact pins. `NetArchTest.Rules`, `Verify.XunitV3` and `dotnet-reportgenerator-globaltool` are not used yet: the architecture rules are reflection over the built assemblies, and the snapshots of phase 0 are plain files. Microsoft.Extensions.* and ASP.NET Core packages are on the 11.0 line (11.0.1).
 
 ## 5. Bootstrap
 
@@ -134,7 +138,6 @@ dotnet new xunit3   -o tests/Prism.Agents.Tests
 dotnet new xunit3   -o tests/Prism.Agents.ArchitectureTests
 dotnet sln add (Get-ChildItem -Recurse -Filter *.csproj)
 dotnet new tool-manifest
-dotnet tool install dotnet-reportgenerator-globaltool --version 5.6.1
 dotnet tool install dotnet-stryker --version 5.1.0
 ```
 
@@ -146,7 +149,7 @@ Every other project is created by the work package that section 3 names, with th
 
 | Target | What it does |
 |---|---|
-| `restore` | `dotnet restore` in locked mode |
+| `restore` | `dotnet restore`. *Revised 2026-12-23 (STATUS.md, section 4):* not in locked mode: the packages of the local feed are packed again at the same version, which changes their content hash |
 | `build` | `dotnet build` with warnings as errors |
 | `format` | `dotnet format --verify-no-changes` |
 | `test-unit` | Tests with `Category=Unit` |
@@ -163,6 +166,10 @@ Every other project is created by the work package that section 3 names, with th
 | `coverage-gate` | Merges coverage, applies the thresholds of section 8, and checks changed lines against the merge base |
 | `mutation` | Stryker over the projects of section 8 |
 | `verify` | `format`, `build`, `architecture`, `api-baseline`, `licences` |
+| `vulnerability` | `dotnet list package --vulnerable --include-transitive`; High and Critical fail (NFR-SEC-3) |
+| `docs` | The documentation build: relative links resolve and code fences close, in `design/Prism-Agents` and `Prism-Agents` (NFR-MNT-2) |
+| `gate-tests` | The Pester tests of the gates, `build/tests` |
+| `gateway-feed`, `workflow-feed` | Pack Prism Gateway, or Prism AI Workflow, from the same repository into `build/local-feed` |
 | `probe` | Runs the framework probe and compares its summary with the recorded one |
 | `release-check` | The release criteria of work package 9.7 |
 | `status` | Checks that `STATUS.md` and the traceability matrix name every work package and every requirement |

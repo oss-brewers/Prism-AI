@@ -131,6 +131,15 @@ public interface IManagementReader
 }
 ```
 
+*Revised 2026-12-23 (WP-1.3):* as built in `Prism.Agents.Abstractions`:
+
+- `IUsageStore` is gone. Since decision D14 the usage ledger and the quotas on tokens and cost are Prism Gateway's ([05](05-model-gateway.md), section 1); the one quota Prism-Agents keeps, on concurrent runs, is a tenant's limit in `ITenantStore` (`WriteQuotaAsync`, `ReadQuotasAsync`), applied by `IRunStore.CreateAsync` in the transaction that creates the run (`NewRun.ConcurrentRunLimit`). `IRunStore` also has `FindByIdempotencyKeyAsync`.
+- Every store has a `Descriptor` (`StoreDescriptor`: an identifier and whether it is durable), as section 4 of [03](03-extension-points-and-conformance.md) asks of every adapter.
+- `ISessionStore.AppendAsync(tenant, session, expectedNextSeq, messages, ct)` appends conditionally on `next_seq`, for writers outside the step commit; a step's messages are still appended by the step commit.
+- `IStepJournal.MarkCallStartedAsync` takes the time the attempt starts, since a store reads no clock (section 2). `StepCommit.Writer` names the segment that commits: a repeat by the same writer is `AlreadyCommitted`, a commit by another writer of a step behind `next_step` is `Superseded`. A write out of sequence (a response for a later step, a commit before the response or while a call has no outcome, any write to a committed step or an ended run) is refused with an `InvalidOperationException`; a write repeated changes nothing.
+- The versions of agents (section 4.2) are not tenant-owned, so their store, `IAgentVersionStore`, is in the namespace `Prism.Agents` and not among these tenant-scoped interfaces.
+- `ManagementScope` is declared with an internal constructor: only the authorisation service of WP-3.6 will make one.
+
 Conversation history reaches the model through Agent Framework's own extension point. `StoredChatHistoryProvider : ChatHistoryProvider` reads a session's messages through `ISessionStore`, and hands new messages to the step commit of section 6 so that they are stored with the rest of the step. It works over any `ISessionStore`, the in-memory one included (MEM-1).
 
 ## 4. Relational schema
@@ -205,6 +214,8 @@ The default file store needs no service beyond PostgreSQL (ART-2). [10](10-sandb
 |---|---|---|
 | `operations` | `tenant_id`, `id` (key pair), `kind` (tenant_deletion, tenant_export, session_deletion, user_memory_deletion), `state` (pending, running, completed, failed), `progress` jsonb, `requested_by`, `requested_at`, `completed_at`, `error` jsonb | Long-running work that must finish after a restart. Each step can run again |
 | `schema_info` | `component` (prism_agents, prism_workflow), `version`, `applied_at`, `applied_by` | Section 8. Not tenant-owned |
+
+*Revised 2026-12-23 (WP-3.1):* as built in `Migrations/V0001__baseline.sql`. `tenants` is keyed by `tenant_id`, like every other tenant-owned table, so that one policy shape fits all. `tenant_quotas` (`tenant_id`, `kind`) and `quota_usage` (`tenant_id`, `kind`, `used`) have no period and one kind, `concurrent_runs`: since decision D14 tokens and cost are Prism Gateway's, and `usage_records` is in `prism_gateway`, not here; only `audit_records` is partitioned by month. `agent_versions.definition` is `json`, not `jsonb`, which would reorder its keys: it keeps the text its hash was made from. `files` has no foreign key to `runs` or `sessions`, because a file may be written before its run; the run and session stores delete a run's and a session's files. `schema_history` (script, name, checksum) sits beside `schema_info`, for the checksums of section 8. A `*_sha256` column is 32 bytes. `audit_records` has an index on (`tenant_id`, `sequence`) beside its key (`tenant_id`, `at`, `sequence`). A message's unique place (`tenant_id`, `run_id`, `step_index`, `ordinal`) means that the messages of one step need distinct ordinals.
 
 ## 5. The run host's tables
 
@@ -297,6 +308,8 @@ The session setting is made by the framework's own code. The database layer ther
 
 **A database per tenant (TEN-12).** `ITenantConnectionResolver` returns the `NpgsqlDataSource` for a tenant. The default returns one data source for every tenant. A host that gives a tenant its own database gets the same schema there, and the same policies. Under the Prism AI Workflow host such a tenant also needs its own run-host runtime, bound to that database, because a dispatcher claims instances from one database. The host package builds one runtime per database when the resolver names more than one.
 
+*Revised 2026-12-23 (WP-3.1, WP-3.2):* `ITenantConnectionResolver` returns a `DbDataSource`, which the PostgreSQL stores need to be an `NpgsqlDataSource`: no public signature names a driver's type (PLT-2). It also names the shared database (`SharedDatabase`, which holds `agent_versions`) and every database (`ListDatabasesAsync`), which the start-up check verifies and the management reader reads. The setting is set by `CALL prism_agents.enter_session(tenant, scope)` at the head of every batch, which calls `set_config` for both settings; the writes of section 6 are functions of the schema, run with the caller's rights. The start-up check also refuses a login that is a member of `prism_agents_owner`, which could turn a policy off.
+
 ## 8. Migrations and upgrades
 
 | Aspect | Design |
@@ -309,6 +322,8 @@ The session setting is made by the framework's own code. The database layer ther
 | Partitions | `migrate` creates the monthly partitions of `usage_records` and `audit_records` for the next 24 months, and a default partition for anything beyond. A health check reports degraded when fewer than two months remain |
 | PostgreSQL versions | Every major version in community support when a release ships. The schema uses no extension: partitioning, row-level security, `sha256` and `jsonb` are in core PostgreSQL (STO-4) |
 | Verification | An upgrade test applies the migrations to a database of the previous release that holds a parked run, and resumes it |
+
+*Revised 2026-12-23 (WP-3.1):* the migration runner creates the roles `prism_agents_owner` and `prism_agents_app` when they are missing, and grants the owner `CREATE` on the database, before the first script; each script then runs as `prism_agents_owner` (`SET LOCAL ROLE`), so that the role owns every object whoever connects: a superuser, or a login that is a member of the owner role. The checksum of each applied script is in `schema_history`. Monthly partitions are made for `audit_records` alone.
 
 ## 9. Protecting content
 
@@ -397,3 +412,5 @@ NFR-PERF-4 allows the framework 30 ms a step at the 95th percentile, on the refe
 | Indexes lead with the tenant | Every lookup of a step is by primary key |
 
 The reference deployment and the measurement are defined in [13](13-test-strategy-and-quality-gates.md), section 9.
+
+*Revised 2026-12-23 (WP-3.2):* measured on a workstation (Docker Desktop on Windows, not the reference deployment), one step with one state-changing call costs the five store round trips of section 6, each one batch (`StepRoundTripTests`), with a store time of 10 ms at the median and 15 to 28 ms at the 95th percentile across PostgreSQL 15 to 18 against the 21 ms of the stores' rows above. The judgement waits for the reference deployment (WP-9.1). The history of a step is read by `ISessionStore.ReadMessagesAsync`, a round trip of its own beside the journal's view, until the two are read together.

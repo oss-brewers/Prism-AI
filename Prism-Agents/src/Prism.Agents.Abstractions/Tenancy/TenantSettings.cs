@@ -1,0 +1,24 @@
+using Prism.Agents.Sandbox;
+
+namespace Prism.Agents.Tenancy;
+
+/// <summary>A tenant's settings, layered over the deployment's (design 09, section 2; TEN-5). A setting may narrow the deployment's and never
+/// widen it: a write that would widen one is refused with <c>settings.exceeds_deployment</c>, and a stored value that a lowered deployment
+/// value made wider is clamped when it is read. Model credentials and permitted models are Prism Gateway's tenant settings (GWY-5). Settings
+/// hold references to secrets, never secrets. Equal by value.</summary>
+/// <remarks>MCP server registrations, guardrails, approval overrides, retention, hosted tools and the Prism-RAG connection join with the work
+/// packages that read them (WP-2.7, WP-2.8, WP-4.9, WP-3.10, WP-6.10, WP-5.5; STATUS.md, section 4).</remarks>
+public sealed record TenantSettings
+{
+    /// <summary>The tenant's ceiling for each limit of a run, at or below the deployment's; the deployment's alone when null.</summary>
+    public RunLimits? LimitCeiling { get; init; }
+
+    /// <summary>Which tools the tenant permits, among those the deployment permits.</summary>
+    public ToolPolicy Tools { get; init; } = new();
+
+    /// <summary>Whether content may reach the tenant's spans; on only when the deployment's <c>Prism:Agents:Telemetry:CaptureContent</c> is on too.</summary>
+    public bool CaptureContent { get; init; }
+
+    /// <summary>The tenant's sandbox policy: a higher minimum level, lower limits, destinations among the deployment's.</summary>
+    public SandboxPolicy Sandbox { get; init; } = new();
+}

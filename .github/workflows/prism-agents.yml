@@ -1,0 +1,284 @@
+# The pipeline of Prism-Agents (design/Prism-Agents/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2).
+# The plan, requirements and design are in design/Prism-Agents; the code is in Prism-Agents.
+# Every step calls Prism-Agents/build.ps1, so a developer runs the same commands locally.
+#
+# Prism-Agents takes Prism Gateway as packages (decision D14): each job first packs ../Prism-Gateway into Prism-Agents/build/local-feed
+# (build.ps1 gateway-feed), and Prism AI Workflow likewise (build.ps1 workflow-feed), which the probe of WP-0.6 references, so that the
+# solution restores. No project references a project of another component.
+#
+#   Pull request / push to master   the pull-request job
+#   Nightly (02:30 UTC)             the pull-request job, the framework version matrix (lowest and newest Agent Framework),
+#                                   the platform matrix, the vulnerability scan, mutation, the integration tier (the probe on
+#                                   Prism AI Workflow, WP-0.6; the PostgreSQL stores, TCK-STORE and TCK-TENANCY on PostgreSQL
+#                                   15, 16, 17 and 18, WP-3.1 to WP-3.5)
+#   Weekly (Sunday 04:30 UTC)       the bench placeholder
+#
+# Not yet available, so no job runs them (design/Prism-Agents/implementation/STATUS.md):
+#   test-durability  WP-4.13;  test-samples  WP-8.9;  bench on the reference deployment  WP-9.1
+#   release           WP-9.6 and WP-9.7
+
+name: Prism-Agents
+
+on:
+  pull_request:
+    paths:
+      - 'Prism-Agents/**'
+      - 'design/Prism-Agents/**'
+      - 'Prism-Workflow/**'
+      - '.github/workflows/prism-agents.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'Prism-Agents/**'
+      - 'design/Prism-Agents/**'
+      - 'Prism-Workflow/**'
+      - '.github/workflows/prism-agents.yml'
+  schedule:
+    - cron: '30 2 * * *'   # nightly
+    - cron: '30 4 * * 0'   # weekly
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: Which tier to run
+        type: choice
+        options: [pull-request, nightly, weekly]
+        default: nightly
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prism-agents-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+defaults:
+  run:
+    shell: pwsh
+    working-directory: Prism-Agents
+
+jobs:
+  # ---------------------------------------------------------------- pull request (also nightly)
+  pull-request:
+    name: Pull request gates
+    if: >-
+      (github.event_name != 'schedule' && !(github.event_name == 'workflow_dispatch' && inputs.tier == 'weekly')) ||
+      github.event.schedule == '30 2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the changed-lines gate needs the merge base
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-agents-${{ runner.os }}-${{ hashFiles('Prism-Agents/Directory.Packages.props', 'Prism-Agents/**/*.csproj', 'Prism-Gateway/Directory.Packages.props', 'Prism-Workflow/Directory.Build.props') }}
+          restore-keys: nuget-agents-${{ runner.os }}-
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: restore
+        run: ./build.ps1 restore
+      - name: format
+        run: ./build.ps1 format
+      - name: build (warnings as errors)
+        run: ./build.ps1 build
+      - name: public-API baseline
+        run: ./build.ps1 api-baseline
+      - name: architecture
+        run: ./build.ps1 architecture
+      - name: licences
+        run: ./build.ps1 licences
+      - name: probe (Agent Framework, pinned version)
+        run: ./build.ps1 probe
+      - name: unit
+        run: ./build.ps1 test-unit
+      - name: component
+        run: ./build.ps1 test-component
+      - name: conformance (in memory)
+        run: ./build.ps1 test-conformance
+      - name: coverage gate
+        run: |
+          if ('${{ github.event_name }}' -eq 'pull_request') {
+            ./build.ps1 coverage-gate -ChangedSince 'origin/${{ github.base_ref }}'
+          } else {
+            ./build.ps1 coverage-gate
+          }
+      - name: status
+        run: ./build.ps1 status
+      - name: documentation (links and code fences)
+        run: ./build.ps1 docs
+      - name: the gates' own tests
+        run: ./build.ps1 gate-tests
+      - name: upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-pull-request-results
+          path: |
+            Prism-Agents/TestResults/
+            Prism-Agents/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------- nightly
+  framework:
+    name: Agent Framework ${{ matrix.end }}
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # PLT-5: the lowest supported version (1.29.0, decision D9) and the newest stable release on nuget.org, looked up at run time.
+        end: [lowest, newest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: choose the version
+        id: version
+        run: |
+          if ('${{ matrix.end }}' -eq 'lowest') { $v = '1.29.0' }
+          else {
+            $index = Invoke-RestMethod https://api.nuget.org/v3-flatcontainer/microsoft.agents.ai/index.json
+            $v = $index.versions | Where-Object { $_ -notmatch '-' } | Select-Object -Last 1
+          }
+          Write-Host "Microsoft Agent Framework $v"
+          "value=$v" >> $env:GITHUB_OUTPUT
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build against ${{ steps.version.outputs.value }}
+        run: dotnet build Prism.Agents.slnx -c Debug --nologo -p:FrameworkVersion=${{ steps.version.outputs.value }}
+      - name: probe
+        env:
+          # A newer release has no record until its summary is reviewed; its behaviours B1 to B11 still gate.
+          PRISM_PROBE_ALLOW_UNRECORDED: ${{ matrix.end == 'newest' && '1' || '0' }}
+        run: ./build.ps1 probe
+      - name: unit
+        run: ./build.ps1 test-unit
+      - name: component
+        run: ./build.ps1 test-component
+
+  platforms:
+    name: Unit and component on ${{ matrix.os }}
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]   # NFR-PRT-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build
+        run: ./build.ps1 build
+      - name: unit
+        run: ./build.ps1 test-unit
+      - name: component
+        run: ./build.ps1 test-component
+
+  scan-and-mutate:
+    name: Vulnerability scan and mutation
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: restore
+        run: ./build.ps1 restore
+      - name: vulnerability scan (High and Critical fail)
+        run: ./build.ps1 vulnerability
+      - name: mutation
+        run: ./build.ps1 mutation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agents-mutation-report
+          path: Prism-Agents/TestResults/mutation/
+          if-no-files-found: ignore
+
+  integration:
+    name: Integration on PostgreSQL ${{ matrix.postgres }}
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['15', '16', '17', '18']
+    env:
+      PRISM_AGENTS_POSTGRES_IMAGE: postgres:${{ matrix.postgres }}-alpine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build
+        run: ./build.ps1 build
+      - name: integration (P1 to P16 of design 08, section 6; the PostgreSQL schema, roles and stores)
+        run: ./build.ps1 test-integration
+      - name: conformance on PostgreSQL (TCK-STORE, TCK-TENANCY)
+        run: ./build.ps1 test-conformance -Integration
+      - name: security (TCK-TENANCY, roles, the audit trail's append-only rule)
+        run: ./build.ps1 test-security
+      - name: coverage of the adapters measured against their dependency
+        run: ./build.ps1 coverage-gate -Integration
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-integration-results-pg${{ matrix.postgres }}
+          path: Prism-Agents/TestResults/
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------- weekly
+  bench:
+    name: Bench (placeholder)
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 4 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'weekly')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: bench is not yet available
+        working-directory: .
+        run: Write-Host '::notice title=Bench placeholder::bench runs on the reference deployment, which arrives with WP-9.1. build.ps1 bench reports the same.'

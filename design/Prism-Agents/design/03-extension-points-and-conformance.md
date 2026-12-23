@@ -1,3 +1,5 @@
+
+*Revised 2026-12-23 (WP-3.7):* `ISecretProvider` is Prism Gateway's interface, and its default is Prism Gateway's provider over .NET configuration, registered by `AddPrismGateway`; its suite is Prism Gateway's `SecretProviderConformance`, which Prism-Agents runs through its secret cache. *(WP-6.1):* the contract cases of `TCK-SANDBOX` are self-tested on `FakeSandboxProvider` of the testing package, which runs no code; the cases that need a real runtime come with the container provider.
 # 03 — Extension Points and Conformance
 
 Everything that Prism-Agents reaches outside its own logic is reached through an interface: a model provider, a store, a run host, a sandbox, a source of context. Each interface has implementations in separate packages, and each of the four main ones has a conformance suite that every implementation must pass, whoever wrote it. This document is the catalogue. It satisfies section 7.16 of the requirements (EXT-1, EXT-2, EXT-5, EXT-7).
@@ -41,7 +43,7 @@ Prism-RAG's plugin model — manifests, a loader, dynamically loaded assemblies 
 | Extension point | Interface | Whose | Shipped implementations | Suite |
 |---|---|---|---|---|
 | Model provider | `IModelProvider`, which makes an `IChatClient` | Prism-Agents; the client is the framework's | Anthropic, OpenAI, Ollama; the scripted fake | `TCK-MODEL` |
-| Stores | `IRunStore`, `IStepJournal`, `ISessionStore`, `IUsageStore`, `ITenantStore`, `IAuditStore`, `IFileStore`, `IManagementReader` | Prism-Agents | In memory; PostgreSQL | `TCK-STORE`, `TCK-TENANCY` |
+| Stores | `IRunStore`, `IStepJournal`, `ISessionStore`, `ITenantStore`, `IAuditStore`, `IFileStore`, `IManagementReader`. *Revised 2026-12-23 (WP-1.3): `IUsageStore` is gone; the usage ledger is Prism Gateway's (decision D14)* | Prism-Agents | In memory; PostgreSQL | `TCK-STORE`, `TCK-TENANCY` |
 | History store | `ChatHistoryProvider` | Agent Framework | `StoredChatHistoryProvider`, over `ISessionStore` | with `TCK-STORE` |
 | Run host | `IRunHost` | Prism-Agents | In process; Prism AI Workflow | `TCK-RUNHOST`, `TCK-TENANCY` |
 | Sandbox provider | `ISandboxProvider` | Prism-Agents | Container; remote | `TCK-SANDBOX`; `TCK-EXECUTOR` for an executor |
@@ -128,11 +130,11 @@ public sealed class PostgreSqlRunStoreConformance(PostgreSqlFixture fixture)
 | `ISessionStore` | Messages are returned in order. Deleting a session removes its messages, runs, journals, context items and files |
 | `IAuditStore` | Sequences are gap-free per tenant. Two tenants' chains are independent. Verification passes on an untouched chain and reports the right sequence for a changed, a removed and an inserted record. The store refuses update and delete |
 | `IFileStore` | A file larger than the process's memory budget is written and read as a stream. The checksum is verified on read, and a corrupted chunk is reported. The size limits hold |
-| `ITenantStore`, `IUsageStore` | Settings are versioned and a stale write is refused. Quota counters are exact under concurrent commits |
+| `ITenantStore` | Settings are versioned and a stale write is refused. The quota on concurrent runs holds under contention (a case of the `IRunStore` suite). *Revised 2026-12-23 (WP-1.3): the quota counters of tokens and cost are Prism Gateway's* |
 
 | Convention | Detail |
 |---|---|
-| Shape | `public abstract class <Point>ConformanceTests<TFixture>`. The fixture makes the adapter and its dependency, and cleans up |
+| Shape | `public abstract class <Point>ConformanceTests<TFixture>`. The fixture makes the adapter and its dependency, and cleans up. *Revised 2026-12-23 (WP-1.3):* the store suites share one fixture, `IStoreFixture`, whose one method `CreateStoresAsync` returns a `StoreSet` of the adapter's six stores over one state, since the journal's commit reads the run store's `next_step`. The cases of a tampered audit chain and a corrupted file need access past the interfaces, and are each adapter's own tests |
 | Real dependencies | A suite runs against the real thing: PostgreSQL in a container, a container engine, a scripted HTTP fake of a provider's wire format. A fixture that cannot start its dependency fails; it does not skip |
 | Capability-aware | A case that needs a capability is skipped, with the reason, for an adapter that does not declare it. An adapter cannot skip a case for a capability it declares |
 | Self-tested | Each suite is run against the in-memory or fake implementation of its extension point, in the suite's own test project |

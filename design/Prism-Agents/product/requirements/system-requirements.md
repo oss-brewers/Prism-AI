@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.8 |
-| Date | 2026-12-22 |
+| Status | Draft 0.9 |
+| Date | 2026-12-23 |
 | Scope | Version 1.0 of the framework |
 
 ## 1. Purpose
@@ -484,7 +484,7 @@ The state column was read from Prism Gateway's requirements at draft 0.1. Prism 
 |---|---|---|
 | NFR-MNT-1 | Automated tests cover at least 80% of the lines in the core package. | Must |
 | NFR-MNT-2 | Every public type and member has reference documentation. | Must |
-| NFR-MNT-3 | Packages target .NET 10, the current long-term-support release, and are tested on every .NET version that Microsoft supports when a release ships. Today that is .NET 10 and .NET 11. | Must |
+| NFR-MNT-3 | Packages target the suite's .NET version, the one that every component of the Prism AI suite targets: .NET 11 for version 1.0. Every release is tested on it. | Must |
 | NFR-PRT-1 | The framework runs on Windows, Linux and macOS, and in a Linux container. A sandbox provider may support fewer platforms and states which. | Must |
 
 ### 8.6 Licensing and distribution
@@ -545,7 +545,7 @@ Hyperlight is the option to revisit. Once it is stable, lets the guest use packa
 Version 1.0 is ready when all of these hold:
 
 1. Every Must requirement has a passing verification. Each Should requirement that slipped is recorded with its reason.
-2. The PostgreSQL implementations pass their conformance suites on .NET 10 and .NET 11, on Windows, Linux and macOS. Prism-Agents passes its own suites on a released Prism Gateway whose providers pass theirs.
+2. The PostgreSQL implementations pass their conformance suites on the suite's .NET version (.NET 11), on Windows, Linux and macOS. Prism-Agents passes its own suites on a released Prism Gateway whose providers pass theirs.
 3. The tenant isolation suite (TEN-11) passes against the PostgreSQL implementations, the run host's tables included.
 4. Every Must of section 7.18 is met, by a released Prism AI Workflow version or by the Prism AI Workflow host package, and the Prism AI Workflow host passes the run-host conformance suite.
 5. The crash, resume and shutdown tests pass against the Prism AI Workflow host on PostgreSQL (STA-2, STA-6, STA-7, STA-13, STA-14).
@@ -589,6 +589,7 @@ Version 1.0 is ready when all of these hold:
 | 0.6 | 2026-12-22 | Decisions D12 and D13 added: version 1.0 is built by extraction from Prism-RAG's agent runtime, and the names of the suite contract are used. Added: PLT-10 to PLT-13. Reworded: PLT-9. The document moved with its folder into the Prism suite folder, where the folder is named Prism-Agents. |
 | 0.7 | 2026-12-22 | Renamed: Prism Workflow is now Prism AI Workflow, and the Prism suite is now the Prism AI suite. No requirement changed. |
 | 0.8 | 2026-12-22 | Decision D14 added: model access is provided by Prism Gateway. Section 7.2 gained a column that names who delivers each requirement. Section 7.19 added: what Prism Gateway must provide (GWY-1 to GWY-10). Reworded: PLT-11, EXT-2, MDL-2, MDL-3, MDL-5, MDL-6, MDL-8 to MDL-10. No identifier was removed. |
+| 0.9 | 2026-12-23 | NFR-MNT-3: the suite's .NET version, .NET 11: the owner's decision. Release criterion 2 follows it. No other requirement changed. |
 
 ## 15. References
 

@@ -103,7 +103,7 @@ The suites are specified in [03](03-extension-points-and-conformance.md), sectio
 
 | Suite | Implementations | Platforms |
 |---|---|---|
-| `TCK-MODEL` | Anthropic, OpenAI, an OpenAI-compatible endpoint, Ollama with its reference model | .NET 10 and 11, on Windows, Linux and macOS |
+| `TCK-MODEL` | Anthropic, OpenAI, an OpenAI-compatible endpoint, Ollama with its reference model | The suite's .NET version (.NET 11), on Windows, Linux and macOS. *Revised 2026-12-23: was .NET 10 and 11 (NFR-MNT-3)* |
 | `TCK-STORE`, `TCK-TENANCY` | In memory; PostgreSQL, every major version in community support | As above; PostgreSQL in a Linux container |
 | `TCK-RUNHOST`, `TCK-TENANCY` | In process; Prism AI Workflow on PostgreSQL | As above |
 | `TCK-SANDBOX` | The container provider with the default runtime, gVisor and Kata Containers; the remote provider against the executor | Linux for gVisor and Kata; the default runtime also on Windows and macOS engines |
@@ -218,7 +218,7 @@ Section 11 of the requirements lists nine criteria. Each is a check of the relea
 | # | Criterion | Checked by |
 |---|---|---|
 | 1 | Every Must has a passing verification; each Should that slipped is recorded with its reason | The traceability matrix is machine-readable: a tool reads it, finds each named test in the compiled test assemblies, and fails when a Must has no passing verification. A verification that is not a test passes by a record: a pipeline or gate verification by the result of its job in the release run, and a review or an external verification by a signed entry in the release record that names the requirement. A Should that slipped is a row of section 9 of the matrix, with its reason and the release it moved to |
-| 2 | The three model providers and the PostgreSQL stores pass their suites on .NET 10 and 11, on Windows, Linux and macOS | The matrix of section 6 |
+| 2 | The three model providers and the PostgreSQL stores pass their suites on the suite's .NET version (.NET 11), on Windows, Linux and macOS | The matrix of section 6 |
 | 3 | The isolation suite passes against the PostgreSQL stores, the run host's tables included | `TCK-TENANCY` on both schemas |
 | 4 | Every Must of section 7.18 is met, and the Prism AI Workflow host passes the run-host suite | The probe of [08](08-run-hosting-and-human-in-the-loop.md), section 6; `TCK-RUNHOST`; a row per FLW item in the matrix |
 | 5 | The crash, resume and shutdown tests pass against the Prism AI Workflow host on PostgreSQL | Section 10 |

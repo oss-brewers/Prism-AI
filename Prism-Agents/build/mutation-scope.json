@@ -1,0 +1,11 @@
+{
+  "comment": "What `build.ps1 mutation` mutates (implementation/00, section 8; design 13, section 11), each area at a mutation score of at least 70%. The plan's areas - the stepper, the tool pipeline, the approval logic, quotas and the audit chain - join this file with the work packages that write them (WP-1.5, WP-2.2, WP-4.6, WP-3.4, WP-3.8). Until then the scope is the logic of phase 0: the mapping of port failures to errors and the formats and order of identifiers.",
+  "project": "src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj",
+  "testProjects": ["tests/Prism.Agents.Abstractions.Tests/Prism.Agents.Abstractions.Tests.csproj"],
+  "break": 70,
+  "scope": [
+    { "area": "error mapping", "file": "src/Prism.Agents.Abstractions/Errors/PortErrorMapper.cs" },
+    { "area": "identifiers", "file": "src/Prism.Agents.Abstractions/Identifiers/IdentifierRules.cs" },
+    { "area": "identifiers", "file": "src/Prism.Agents.Abstractions/Identifiers/TimeOrderedId.cs" }
+  ]
+}

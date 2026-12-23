@@ -98,7 +98,7 @@ The specifications — `requirements/`, `architecture/`, `design/` — sit besid
 
 | Topic | Rule |
 |---|---|
-| Language | C# on .NET 10, nullable reference types on, warnings as errors |
+| Language | C# on the suite's .NET version (.NET 11), nullable reference types on, warnings as errors. *Revised 2026-12-23: was .NET 10; the owner's decision, NFR-MNT-3* |
 | Types | `sealed` unless designed for inheritance. Data is a `record` with `required` and `init` members. Options are mutable until the host is built and read-only after |
 | Asynchrony | `ValueTask` on paths that often complete at once, `Task` otherwise, `IAsyncEnumerable` for a stream. The cancellation token is the last parameter. No member blocks on a task (PLT-7) |
 | Time | `TimeProvider`, injected. Nothing reads the system clock, so every timeout, expiry and limit can be tested without waiting (EVL-5) |
@@ -118,6 +118,8 @@ public static PrismAgentsBuilder AddPrismAgents(this IServiceCollection services
 ```
 
 `AddPrismAgents` registers the engine with the in-process run host, the in-memory stores, the deny-all authorizer and the configuration secret provider. That is a working runtime with no external service other than a model provider (DX-1). Each later call on the builder replaces or adds one thing.
+
+*Revised 2026-12-23 (WP-1.3):* the in-memory stores are refused at start-up when the host's environment is production, unless `Prism:Agents:Stores:InMemory:AllowInProduction` is true (plan 02, WP-1.3), so that a production host with no durable store fails before it loses a run. The .NET generic host takes production as its environment when none is set, so the quick start below runs as written in the development environment (`DOTNET_ENVIRONMENT=Development`, as `dotnet run` with a launch profile sets it), and anywhere else with that setting. *Revised 2026-12-23 (the owner's decision):* the refusal stays, and the quick start is not exempt: it is run with `DOTNET_ENVIRONMENT=Development`, or with `Prism:Agents:Stores:InMemory:AllowInProduction` set (STATUS.md, section 4).
 
 **The quick start (DX-3).** A working agent with one tool, in fewer than 20 lines of application code:
 
@@ -206,11 +208,12 @@ These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox c
 
 | Area | Codes |
 |---|---|
+| General | `unexpected` (a failure that was not foreseen; its message says nothing of the cause), `configuration.invalid` (the error of an `AgentConfigurationException`, whose `Errors` carry the codes of each setting). *Revised 2026-12-23: both added by WP-0.3, which needed a code for each* |
 | Tenant | `tenant.unresolved`, `tenant.suspended`, `tenant.unavailable` |
 | Agent | `agent.unknown`, `agent.model_unknown`, `agent.version_conflict`, `agent.version_unavailable`, `agent.target_unknown` |
-| Model | `model.capability_missing`, `model.auth_failed`, `model.rate_limited`, `model.timeout`, `model.unavailable`, `model.bad_request`, `model.bad_response` |
+| Model | `model.capability_missing`, `model.auth_failed`, `model.rate_limited`, `model.timeout`, `model.unavailable`, `model.bad_request`, `model.bad_response`, `model.unknown`, `connection.unknown`, `route.unknown`, `model.not_permitted`, `endpoint.blocked`, `gateway.unavailable`. *Revised 2026-12-23: the last six added by WP-1.4, Prism Gateway's codes, so that a failed model call reaches the error with the gateway's code unchanged ([05](05-model-gateway.md), section 5.1)* |
 | Tool | `tool.invalid`, `tool.risk_missing`, `tool.not_available`, `tool.failed`, `tool.approval_unavailable` |
-| Policy | `policy.not_permitted`, `policy.denied`, `policy.unavailable`, `settings.exceeds_deployment` |
+| Policy | `policy.not_permitted`, `policy.denied`, `policy.unavailable`, `settings.exceeds_deployment`, `settings.version_conflict` (a write of a tenant's settings over a version that is no longer current; the same code as Prism Gateway's). *Revised 2026-12-23: `settings.version_conflict` added by WP-1.3, for the stale write that `ITenantStore` refuses* |
 | Approval | `approval.rule_invalid`, `approval.expired` |
 | Limits and quotas | `limits.invalid`, `limits.above_ceiling`, `limits.cost_unpriced`, `quota.exceeded`, `quota.exhausted` |
 | Run | `run.idempotency_conflict`, `run.not_waiting`, `run.not_suspended`, `run.already_ended`, `run.not_ended`, `run.step_limit`, `run.token_budget`, `run.cost_budget`, `run.time_limit`, `run.loop_detected`, `run.cancelled` |
@@ -220,7 +223,7 @@ These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox c
 | Security | `auth.forbidden`, `outbound.blocked` |
 | Host and store | `host.start_refused`, `host.lost`, `host.retries_exhausted`, `checkpoint.unsupported`, `checkpoint.corrupt`, `store.unavailable` |
 
-The codes are constants in the abstractions package. A test fails when one is removed or renamed.
+The codes are constants of `AgentErrorCodes` in the abstractions package, each described in `AgentErrorCatalogue` with its kind, whether a retry can succeed and a default message. A test fails when one is removed or renamed, and the catalogue is held to a committed snapshot.
 
 ## 9. Identifiers, time and formats
 
@@ -236,7 +239,7 @@ The codes are constants in the abstractions package. A test fails when one is re
 
 | Requirement | Design |
 |---|---|
-| NFR-MNT-3 | Packages target .NET 10, the current long-term-support release. Every release is tested on each .NET version that Microsoft supports when it ships; today that is .NET 10 and .NET 11 |
+| NFR-MNT-3 | Packages target the suite's .NET version, the one every component of the Prism AI suite targets: .NET 11 for version 1.0. Every release is tested on it. There is no matrix of .NET versions: a test that checks the target framework of the built assemblies (`BuildSmokeTests`) proves it. *Revised 2026-12-23: was .NET 10, tested on every supported version; the owner's decision* |
 | NFR-PRT-1 | Windows, Linux and macOS, and a Linux container. A sandbox provider states the platforms it supports |
 | PLT-5 | Each release states the range of framework versions it supports, and its pipeline runs the tests against the lowest and the highest. For version 1.0 the lowest is Agent Framework 1.29 (decision D9) |
 | PLT-4 | The core depends on stable releases only. One part of a stable package is marked experimental and is used: the compaction strategies. They are behind one adapter file ([07](07-context-memory-and-knowledge.md), section 3) |

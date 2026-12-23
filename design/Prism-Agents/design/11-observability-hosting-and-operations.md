@@ -137,11 +137,11 @@ Prism-Agents binds its settings from .NET configuration, under one root, and val
 
 | Section under `Prism:Agents` | Holds | Specified in |
 |---|---|---|
-| `Tenancy` | Single-tenant or the resolver; the deletion grace period and deadline | [09](09-tenancy-security-and-audit.md), sections 1 and 5 |
+| `Tenancy` | Single-tenant or the resolver; the deletion grace period and deadline; the expiry of cached tenant settings (`SettingsCacheExpiry`, *added 2026-12-23 by WP-3.3*) | [09](09-tenancy-security-and-audit.md), sections 1 and 5 |
 | `Limits`, `Limits:Ceiling` | Default run limits, and their ceilings | [04](04-agent-runtime.md), section 6 |
 | `Quotas` | Default quotas | [09](09-tenancy-security-and-audit.md), section 3 |
 | `Models` | Connections, the catalogue, prices, retry, rate limits | [05](05-model-gateway.md), section 12 |
-| `Tools`, `Mcp` | Default timeout; MCP servers, stdio commands | [06](06-tools-and-guardrails.md), sections 4 and 7 |
+| `Tools`, `Mcp` | Default timeout; the tools the deployment permits and the highest risk class (`Allowed`, `MaxRisk`, *added 2026-12-23 by WP-3.3*); MCP servers, stdio commands | [06](06-tools-and-guardrails.md), sections 4 and 7 |
 | `Http:Outbound` | The outbound guard | [06](06-tools-and-guardrails.md), section 8 |
 | `Approvals` | The deployment's rules and whether authors' rules are locked; default expiry; approval on expiry; decisions by a caller | [08](08-run-hosting-and-human-in-the-loop.md), section 4 |
 | `RunHost` | The in-process host; the Prism AI Workflow host, its role, and how long a version that another build holds is waited for | [08](08-run-hosting-and-human-in-the-loop.md), sections 2 and 3 |

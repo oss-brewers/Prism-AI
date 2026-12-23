@@ -49,6 +49,8 @@
 | `AgentDefinitionValidator` | Every check of design 04 §2.4, returning every `ConfigurationError` at once: a name that is not a valid identifier, a limit above the ceiling, a tool with no declared risk, two tools with one name, an output type with no schema, a capability the model lacks (checked against the catalogue when one is reachable), code execution with no sandbox policy |
 | `AddAgent` | Registers a definition, or a factory of one, with the composition builder |
 
+*Revised 2026-12-23 (STATUS.md, section 4):* `AgentDefinition.Model` is a `ModelTarget` (design 05 §3), and the definition's guardrails, hooks, sandbox and knowledge join with WP-2.8, WP-1.10, WP-6.x and WP-5.x. `AgentBuilder` is in the core, beside the validator; its `Build()` makes the checks that need nothing of the host, and the ceiling and the catalogue are checked when the host starts. `AddAgent` starts the builder from the deployment's default limits.
+
 **Tests** — `tests/Prism.Agents.Tests`
 
 | Test class | Tier | Cases |
@@ -77,6 +79,8 @@
 | `IAgentDefinitionSource` | The extension point from which the catalogue loads definitions; the default reads the registrations of `AddAgent` |
 | `AgentVersionRegistrar` | On first use of a version, records `agent_name`, `version`, `config_hash`, `first_seen_at` and updates `last_seen_at` through the store interface of WP-1.3 |
 | `AgentVersionUnavailable` handling | A run whose version the catalogue no longer holds ends with `RunEndReason.AgentVersionUnavailable`, and is not migrated to another version |
+
+*Revised 2026-12-23 (STATUS.md, section 4):* the versions are recorded through `IAgentVersionStore`, in the namespace `Prism.Agents`: `agent_versions` is not tenant-owned, so it is not among the tenant-scoped interfaces of WP-1.3. The handling of an unavailable version is `RunAgentResolver`, which says that the run must end; the stepper of WP-1.5 ends it when it enters the run.
 
 **Tests** — `tests/Prism.Agents.Tests`
 
@@ -107,6 +111,8 @@
 | `IAuditStore`, `IFileStore`, `IManagementReader` | Declared here with their members; the audit and file implementations arrive in WP-3.8 and WP-6.4, with in-memory versions here |
 | `InMemoryRunStore`, `InMemoryStepJournal`, `InMemorySessionStore`, `InMemoryTenantStore`, `InMemoryAuditStore`, `InMemoryFileStore` | Thread-safe implementations, keyed by tenant first. Enabled by default, and refused in production unless `Prism:Agents:Stores:InMemory` allows them |
 | `StoreConformance` (`TCK-STORE`) | Abstract test classes in the conformance package, one for each interface, with a factory method that a store implements |
+
+*Revised 2026-12-23 (STATUS.md, section 4):* the namespaces are `Prism.Agents.Storage` and `Prism.Agents.Storage.InMemory`, as design 02 §3 and the architecture rules have them. The journal's members are design 02 §3's (`RecordResponseAsync`, `RecordDecisionsAsync`, `MarkCallStartedAsync`, `RecordResultAsync`, `CommitStepAsync`). The suites are `RunStoreConformanceTests<TFixture>` and its siblings (design 03 §6), over one fixture, `IStoreFixture`, whose one factory method returns the adapter's six stores. `StepCommitTests`, `SchemaTenantColumnTests` and `EmbeddedRuntimeTests` are in `tests/Prism.Agents.Conformance.Tests`; the tests of the in-memory stores that need access past the interfaces (a tampered audit chain, a corrupted file, the capacity) are `InMemoryStoreTests` in `tests/Prism.Agents.Tests`.
 
 The usage ledger is not here: it is Prism Gateway's. A step keeps the usage of its own model call in the journal.
 
@@ -157,6 +163,8 @@ The usage ledger is not here: it is Prism Gateway's. A step keeps the usage of i
 | `ThirdPartyProviderSampleTests` | Samples | an agent runs on a provider that a third party registered with Prism Gateway, with no change in Prism-Agents (MDL-3) |
 | `BudgetChatClientTests` | Unit | a call within budget passes · one whose estimate exceeds the remaining budget is refused with the reason · usage after the call reduces the budget |
 
+*Revised 2026-12-23 (STATUS.md, section 4):* the host calls `AddPrismGateway`, because the core may reference Prism Gateway's abstractions only; start-up fails with the fix when the host has agents and no `IModelGateway`, and a host with no agent starts without one. `StepUsage` gains the cache-write and reasoning tokens, and the reader of the gateway's usage is `StepUsageReader`, which makes a `ModelCallReport`. `StepJournalChatClient` records and replays through a seam that the stepper implements over `IStepJournal`; the barrier stays WP-1.5's. A reasoning effort or the caching hint (`Parameters.Additional[GatewayKeys.PromptCacheHint]`) that a model of the route does not declare is dropped with a warning, and an effort that names no effort is refused. Six codes of Prism Gateway join the catalogue so that its code reaches the error unchanged. `ModelChainTests` and `ModelErrorMapperTests` are added; the chain's factory is built by the stepper, not taken from the container.
+
 Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT`. Design 14 still calls it `TCK-MODEL`; work package 9.2 runs it for Anthropic, OpenAI and Ollama as a release criterion (MDL-2, MDL-10).
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `architecture`
@@ -193,6 +201,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 | `StepReplayTests` | Component | one case for each row of the replay table: a crash before the response is journalled calls the model again · after it, the response is reused and the model is not called · a tool with a recorded result is not run again · an idempotent tool with intent only is run again · a non-idempotent one is not, and the step takes the path its policy names · a committed step is skipped whole |
 | `StepSupersededTests` | Component | two steppers on one run: one commits, the other observes `Superseded`, runs no tool after that, and emits nothing |
 
+*Revised 2026-12-23 (STATUS.md, section 4):* the port's types are in `Prism.Agents.Abstractions` (`Prism.Agents.Hosting`), as design 08, section 1 gives them, and the cursor is the design's: run, tenant, step and format version, without the agent version, which the run record keeps. `IRunSegment` has `HostInstance`, `StopRequested` and `Answers`; `EmitAsync` joins with WP-1.9. `StepOutcome` gains `Superseded`, for a segment that learnt that another committed its step, and `PendingRequest` carries the step, the call and the tool until WP-4.6 gives it the approval request. `StepJournalChatClient` is WP-1.4's; the stepper implements its seam (`StepExecution`), and `StepBarrier` answers every request of a segment after the first. Screening at T1 is the allow-list and the agent's approval rules (`StepCallScreener`) until WP-2.2. A call that was started and has no result runs again with the same call id and the next attempt, as design 04, section 5.4 and STA-4 (at least once) have it, and not "only if it is idempotent": no tool declares itself idempotent, and the call id is how a tool recognises a repeat. *Done when* is read accordingly: no call with a recorded result runs again, and only a call interrupted between T3 and T4 can. A read-only call with no result runs again without being marked started. `PrismAgentSession` is internal: it gives each step's agent a new framework session holding the session's history, and the public session of a `PrismAgent` joins with WP-1.12. `StepReplayPlannerTests` (unit) is added; the mutation scope of the stepper is `build/mutation-scope.Prism.Agents.json`.
+
 **Coverage:** core thresholds; mutation score at least 70% for `Prism.Agents.Runtime` · **Verify:** `test-unit`, `test-component`, `mutation -Project Prism.Agents`
 
 **Done when:** exit criterion 3 holds; a test drives a run to completion by calling `AdvanceAsync` in a loop with a new stepper instance each time; no side effect of a tool happens twice in any replay case except where the tool declares itself idempotent.
@@ -213,6 +223,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 | `RunAdmission` | The ordered checks before a run exists: the tenant is resolved and active, the caller may start the agent, the definition and version exist, the request's limits narrow, the quota for concurrent runs admits it. A refusal throws `RunRefusedException` and creates nothing |
 | `IdempotentStart` | A request with a key that was seen returns the first run's handle when the request hash matches, and refuses with `Conflict` when it does not |
 | `ITenantResolver`, `SingleTenant()` | The resolution seam; the default single-tenant resolver. A request with no resolvable tenant is refused |
+
+*Revised 2026-12-23 (STATUS.md, section 4):* the design holds where this table differs from design 04 §4. `RunRequest.Limits` replaces the agent's limits within the ceiling, which it may not exceed; it is not limited to narrowing. The checks run in the design's order: tenant, tenant status, agent and version, the tenant's tool and model policy (`policy.not_permitted`, this table's "forbidden": `IAgentRunner` checks no permission of the caller), the input, the limits, then the quota in the create. `RunAdmission` is the design's name of the run store's result, so the checks are the runner's own; `IdempotentStart` is the request hash and the store's create. `IAgentRunner` has `StartAsync`, and `RunHandle` the run, its tenant and its session: `RunAsync`, `AttachAsync`, the events, the completion and the steering arrive with WP-1.8 and WP-1.9, and until then a run rests in `Pending`. `TenantResolvers` also has `FromClaim` and `From` (design 09 §1).
 
 **Tests** — `tests/Prism.Agents.Tests`
 
@@ -247,8 +259,10 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 |---|---|---|
 | `RunEndReasonTests` | Component | a case that reaches each of `Completed`, `StepLimit`, `TokenBudget`, `CostBudget`, `TimeLimit`, `LoopDetected`, `ModelFailed`, `ToolFailed`, `Cancelled` · the reason is written once · a run that has ended cannot be advanced |
 | `RunLimitsTests` | Component | the step limit ends the run at the limit, not after it · the token and cost budgets count every step's usage · active time excludes a wait · a request's limits narrow the definition's |
-| `LoopDetectionTests` | Component | the same call repeated ends the run · different arguments reset the count · the limit of zero disables it |
+| `LoopDetectionTests` | Component | the same call repeated ends the run · different arguments reset the count · a limit below one is refused when the agent is built |
 | `RunBudgetResumeTests` | Component | a budget computed after a resume equals the budget before the crash |
+
+*Revised 2026-12-23 (the owner's decision; STATUS.md, section 4):* `RepeatedCallLimit` must be positive, as design 04, section 6 and the validator of phase 0 have it, so loop detection cannot be turned off; the case of a limit of zero that disables it is removed, and a limit below one is refused with `limits.invalid` when the agent is built.
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 

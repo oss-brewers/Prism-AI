@@ -1,0 +1,100 @@
+#nullable enable
+Prism.Agents.PostgreSqlStoresBuilderExtensions
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.DefaultTenantConnectionResolver(Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options) -> void
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.Dispose() -> void
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.ListDatabasesAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<System.Data.Common.DbDataSource!>!>
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.ResolveAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Data.Common.DbDataSource!>
+Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.SharedDatabase.get -> System.Data.Common.DbDataSource!
+Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver
+Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver.ListDatabasesAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<System.Data.Common.DbDataSource!>!>
+Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver.ResolveAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Data.Common.DbDataSource!>
+Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver.SharedDatabase.get -> System.Data.Common.DbDataSource!
+Prism.Agents.Stores.PostgreSql.MigrationResult
+Prism.Agents.Stores.PostgreSql.MigrationResult.<Clone>$() -> Prism.Agents.Stores.PostgreSql.MigrationResult!
+Prism.Agents.Stores.PostgreSql.MigrationResult.Applied.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Stores.PostgreSql.MigrationResult.Applied.init -> void
+Prism.Agents.Stores.PostgreSql.MigrationResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Applied, out int PartitionsCreated, out string! Version) -> void
+Prism.Agents.Stores.PostgreSql.MigrationResult.Equals(Prism.Agents.Stores.PostgreSql.MigrationResult? other) -> bool
+Prism.Agents.Stores.PostgreSql.MigrationResult.MigrationResult(System.Collections.Generic.IReadOnlyList<string!>! Applied, int PartitionsCreated, string! Version) -> void
+Prism.Agents.Stores.PostgreSql.MigrationResult.PartitionsCreated.get -> int
+Prism.Agents.Stores.PostgreSql.MigrationResult.PartitionsCreated.init -> void
+Prism.Agents.Stores.PostgreSql.MigrationResult.Version.get -> string!
+Prism.Agents.Stores.PostgreSql.MigrationResult.Version.init -> void
+Prism.Agents.Stores.PostgreSql.MigrationRunner
+Prism.Agents.Stores.PostgreSql.MigrationScript
+Prism.Agents.Stores.PostgreSql.MigrationScript.<Clone>$() -> Prism.Agents.Stores.PostgreSql.MigrationScript!
+Prism.Agents.Stores.PostgreSql.MigrationScript.Checksum.get -> string!
+Prism.Agents.Stores.PostgreSql.MigrationScript.Checksum.init -> void
+Prism.Agents.Stores.PostgreSql.MigrationScript.Deconstruct(out int Number, out string! Name, out string! Sql, out string! Checksum) -> void
+Prism.Agents.Stores.PostgreSql.MigrationScript.Equals(Prism.Agents.Stores.PostgreSql.MigrationScript? other) -> bool
+Prism.Agents.Stores.PostgreSql.MigrationScript.MigrationScript(int Number, string! Name, string! Sql, string! Checksum) -> void
+Prism.Agents.Stores.PostgreSql.MigrationScript.Name.get -> string!
+Prism.Agents.Stores.PostgreSql.MigrationScript.Name.init -> void
+Prism.Agents.Stores.PostgreSql.MigrationScript.Number.get -> int
+Prism.Agents.Stores.PostgreSql.MigrationScript.Number.init -> void
+Prism.Agents.Stores.PostgreSql.MigrationScript.Sql.get -> string!
+Prism.Agents.Stores.PostgreSql.MigrationScript.Sql.init -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.AllowInsecureTransport.get -> bool
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.AllowInsecureTransport.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.CommandTimeout.get -> System.TimeSpan
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.CommandTimeout.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.ConnectionString.get -> string?
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.ConnectionString.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.MaxServerVersion.get -> int
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.MaxServerVersion.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.MinServerVersion.get -> int
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.MinServerVersion.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.PostgreSqlStoreOptions() -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.RequireTenantDatabase.get -> bool
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.RequireTenantDatabase.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.TenantConnectionStrings.get -> System.Collections.Generic.Dictionary<string!, string!>!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.TenantConnectionStrings.set -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.AgentVersions.get -> Prism.Agents.IAgentVersionStore!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Audit.get -> Prism.Agents.Storage.IAuditStore!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Connections.get -> Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Dispose() -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Files.get -> Prism.Agents.Storage.IFileStore!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Journal.get -> Prism.Agents.Storage.IStepJournal!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Management.get -> Prism.Agents.Storage.IManagementReader!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.PostgreSqlStores(Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver! connections, Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options, System.TimeProvider! time) -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Runs.get -> Prism.Agents.Storage.IRunStore!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Sessions.get -> Prism.Agents.Storage.ISessionStore!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Tenants.get -> Prism.Agents.Storage.ITenantStore!
+Prism.Agents.Stores.PostgreSql.SchemaGuard
+Prism.Agents.Stores.PostgreSql.SchemaGuard.SchemaGuard(Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver! connections, Microsoft.Extensions.Options.IOptions<Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions!>! options) -> void
+Prism.Agents.Stores.PostgreSql.SchemaGuard.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Agents.Stores.PostgreSql.SchemaGuard.StartedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Agents.Stores.PostgreSql.SchemaGuard.StartingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Agents.Stores.PostgreSql.SchemaGuard.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Agents.Stores.PostgreSql.SchemaGuard.StoppedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Prism.Agents.Stores.PostgreSql.SchemaGuard.StoppingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+const Prism.Agents.Stores.PostgreSql.MigrationRunner.Component = "prism_agents" -> string!
+const Prism.Agents.Stores.PostgreSql.MigrationRunner.PartitionMonths = 24 -> int
+const Prism.Agents.Stores.PostgreSql.MigrationRunner.SchemaVersion = "1.0" -> string!
+const Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.LowestServerVersion = 15 -> int
+const Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.SectionName = "Prism:Agents:Stores:PostgreSql" -> string!
+override Prism.Agents.Stores.PostgreSql.MigrationResult.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.MigrationResult.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.MigrationResult.ToString() -> string!
+override Prism.Agents.Stores.PostgreSql.MigrationScript.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.MigrationScript.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.MigrationScript.ToString() -> string!
+static Prism.Agents.PostgreSqlStoresBuilderExtensions.AddPostgreSqlStores(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.Stores.PostgreSql.MigrationResult.operator !=(Prism.Agents.Stores.PostgreSql.MigrationResult? left, Prism.Agents.Stores.PostgreSql.MigrationResult? right) -> bool
+static Prism.Agents.Stores.PostgreSql.MigrationResult.operator ==(Prism.Agents.Stores.PostgreSql.MigrationResult? left, Prism.Agents.Stores.PostgreSql.MigrationResult? right) -> bool
+static Prism.Agents.Stores.PostgreSql.MigrationRunner.FindDestructive(Prism.Agents.Stores.PostgreSql.MigrationScript! script) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Agents.Stores.PostgreSql.MigrationRunner.MigrateAsync(string! ownerConnectionString, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Stores.PostgreSql.MigrationResult!>!
+static Prism.Agents.Stores.PostgreSql.MigrationRunner.PendingAsync(string! ownerConnectionString, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.MigrationScript!>!>!
+static Prism.Agents.Stores.PostgreSql.MigrationRunner.Scripts() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.MigrationScript!>!
+static Prism.Agents.Stores.PostgreSql.MigrationScript.operator !=(Prism.Agents.Stores.PostgreSql.MigrationScript? left, Prism.Agents.Stores.PostgreSql.MigrationScript? right) -> bool
+static Prism.Agents.Stores.PostgreSql.MigrationScript.operator ==(Prism.Agents.Stores.PostgreSql.MigrationScript? left, Prism.Agents.Stores.PostgreSql.MigrationScript? right) -> bool
+static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Create(string! connectionString, System.TimeProvider? time = null, System.Action<Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions!>? configure = null) -> Prism.Agents.Stores.PostgreSql.PostgreSqlStores!
+static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.MeterName.get -> string!
+static Prism.Agents.Stores.PostgreSql.SchemaGuard.CheckAsync(System.Data.Common.DbDataSource! database, Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
