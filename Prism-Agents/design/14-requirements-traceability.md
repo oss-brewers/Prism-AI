@@ -404,7 +404,7 @@ Section 13 of the requirements leaves six questions open. The design takes a pos
 
 ## 7. Suite requirements
 
-The [suite architecture](../../architecture/prism-suite-architecture.md) binds the three products with requirements of its own. The table shows what Prism-Agents contributes to each. A suite requirement is verified at suite level, and nothing here replaces that.
+The [suite architecture](../../docs/architecture/prism-suite-architecture.md) binds the three products with requirements of its own. The table shows what Prism-Agents contributes to each. A suite requirement is verified at suite level, and nothing here replaces that.
 
 | Suite requirement | What Prism-Agents contributes | Design |
 |---|---|---|

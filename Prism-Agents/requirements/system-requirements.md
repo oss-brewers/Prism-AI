@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.7 |
+| Status | Draft 0.8 |
 | Date | 2026-12-22 |
 | Scope | Version 1.0 of the framework |
 
@@ -10,9 +10,9 @@
 
 Prism-Agents is an open-source .NET framework for building AI agents: programs in which a language model pursues a goal over several steps by calling tools, reading the results and deciding what to do next.
 
-It is built on Microsoft Agent Framework (MAF), which supplies the agent loop, the model and tool interfaces, workflows and telemetry. Prism-Agents adds what a multi-tenant production service needs on top of MAF: tenant isolation, run limits and budgets, tool, approval and guardrail policy, an audit record, sandboxed code execution, and a connection to Prism-RAG for knowledge and memory. It builds no durable run engine: durable runs and their approvals are hosted on Prism AI Workflow. Version 1.0 is not written from nothing: it is extracted from the agent runtime that Prism-RAG already has (decision D12).
+It is built on Microsoft Agent Framework (MAF), which supplies the agent loop, the model and tool interfaces, workflows and telemetry. Prism-Agents adds what a multi-tenant production service needs on top of MAF: tenant isolation, run limits and budgets, tool, approval and guardrail policy, an audit record, sandboxed code execution, and a connection to Prism-RAG for knowledge and memory. It builds no durable run engine: durable runs and their approvals are hosted on Prism AI Workflow. It builds no model gateway: model access is provided by Prism Gateway, a component that every Prism product uses (sections 7.2 and 7.19). Version 1.0 is not written from nothing: it is extracted from the agent runtime that Prism-RAG already has (decision D12).
 
-Prism-Agents is one of three Prism products built on .NET and MAF, and the [suite architecture](../../architecture/prism-suite-architecture.md) says how they fit together. Prism-RAG supplies knowledge (section 7.5). Prism AI Workflow is the durable workflow host, and Prism-Agents runs on it (sections 7.7, 7.9 and 7.18).
+Prism-Agents is one of three Prism products built on .NET and MAF, and the [suite architecture](../../docs/architecture/prism-suite-architecture.md) says how they fit together. Prism-RAG supplies knowledge (section 7.5). Prism AI Workflow is the durable workflow host, and Prism-Agents runs on it (sections 7.7, 7.9 and 7.18).
 
 The framework is a set of libraries that a host application embeds. This document states what the framework must do and how well it must do it. It fixes a design choice only where a decision in section 2 does.
 
@@ -35,6 +35,7 @@ These decisions were taken on 2026-12-22. Section 13 lists the questions that ar
 | D11 | Durable runs are hosted on Prism AI Workflow, behind a run-host port. Prism-Agents builds no durable run host of its own, and its approvals are Prism AI Workflow approvals. | Sections 7.7, 7.9 and 7.18 |
 | D12 | Version 1.0 is built by extraction from the agent runtime of Prism-RAG, after Prism-RAG 1.0 has shipped. This document is the acceptance test for the extracted code. | PLT-11 to PLT-13 |
 | D13 | The names of the Prism AI suite contract are used for telemetry and configuration. Prism-RAG adopts them before its release 1.0, and Prism-Agents from the start. | PLT-10 |
+| D14 | Model access is provided by Prism Gateway, a component of its own that every Prism product uses. Prism-Agents builds no model gateway: it reaches models through Prism Gateway, and adds only what belongs to a run. | Sections 7.2 and 7.19 |
 
 ## 3. Terms
 
@@ -59,6 +60,7 @@ These decisions were taken on 2026-12-22. Section 13 lists the questions that ar
 | MAF | Microsoft Agent Framework for .NET. |
 | Prism-RAG | A knowledge platform built on .NET, MAF and PostgreSQL. It offers retrieval with citations, and memory, through its REST API, its .NET client and its MCP server. Its tenancy boundary is the workspace. |
 | Prism AI Workflow | A durable workflow runtime and host built on MAF workflows. It keeps a workflow instance alive across restarts, with leases, checkpoints, approval gates and an event history. |
+| Prism Gateway | The component of the Prism AI suite through which every Prism product reaches a language model. It is a set of .NET libraries built on Microsoft.Extensions.AI, and supplies provider access, a tenant's own credentials, capability checks, retry and fallback, rate limits, usage, cost and quotas. |
 | Run host | The component that keeps a run alive: it starts the run, records its checkpoints, parks it while it waits, and resumes it after a failure. Prism-Agents defines the interface and ships two: an in-process host without durability, and a host on Prism AI Workflow. |
 | Instance | Prism AI Workflow's record of one run. |
 
@@ -83,7 +85,7 @@ Each requirement has an identifier and a priority:
 
 Identifiers are stable. A requirement keeps its identifier when its wording changes, and the identifier of a removed requirement is not reused. Section 14 lists what each draft changed.
 
-In sections 7.7 and 7.9 a column names who delivers each requirement when the Prism AI Workflow host is used: Prism AI Workflow, Prism-Agents, or both.
+In sections 7.7 and 7.9 a column names who delivers each requirement when the Prism AI Workflow host is used: Prism AI Workflow, Prism-Agents, or both. In section 7.2 a column of the same kind names Prism Gateway, Prism-Agents, or both.
 
 Every requirement is verified by an automated test unless it says otherwise. Numeric targets in section 8 are proposals to confirm against a prototype.
 
@@ -103,7 +105,7 @@ Prism-Agents is a layer on MAF, not a second agent engine. MAF releases a minor 
 | PLT-8 | A probe project compiles and runs against the pinned MAF version, and fails the build when a MAF type or behaviour that Prism-Agents relies on has changed. | Should |
 | PLT-9 | The run controls of Prism-Agents (tenancy, limits, policy and audit) can be applied to an existing MAF agent without rewriting it. | Should |
 | PLT-10 | Prism-Agents uses the names of the Prism AI suite contract: the service name `prism-agents`, the attributes `prism.tenant.id`, `prism.run.id` and `prism.session.id`, metric names that start with `prism.agents.`, and configuration keys under `Prism:Agents:`. | Must |
-| PLT-11 | Version 1.0 starts from the code of Prism-RAG's agent runtime as released in Prism-RAG 1.0: the model gateway pipeline, tool governance, the MCP client, the sandbox and the audit chain. A part is rewritten only when moving it is shown to cost more, and the reason is recorded. Verified by review. | Must |
+| PLT-11 | Version 1.0 starts from the code of Prism-RAG's agent runtime as released in Prism-RAG 1.0: tool governance, the MCP client, the sandbox and the audit chain. The model gateway pipeline of that runtime is extracted into Prism Gateway, and not into Prism-Agents (decision D14). A part is rewritten only when moving it is shown to cost more, and the reason is recorded. Verified by review. | Must |
 | PLT-12 | Each extracted part passes the conformance kit that it passed in Prism-RAG. | Must |
 | PLT-13 | Prism-RAG can run its assistants and canvas agents on Prism-Agents with no change in their behaviour. Verified by Prism-RAG's own test suites. | Should |
 
@@ -112,16 +114,18 @@ The table below shows where each capability comes from. It was drawn from the MA
 | Area | MAF and Microsoft.Extensions.AI supply | Prism AI Workflow supplies | Prism-Agents adds |
 |---|---|---|---|
 | Agent loop | The chat-client agent and the function-invoking chat client | Nothing | Run limits and budgets, loop detection, the durable record of each model response and tool result |
-| Models | `IChatClient` and the provider clients | Nothing | Retry and fallback policy, capability checks, the price table, credentials per tenant |
+| Models | `IChatClient` and the provider clients | Nothing | The budget of a run, and the capability check when an agent is built |
 | Tools | `AIFunction`, MCP client tools, approval-required functions | Nothing | Risk classes, policy, result size limits, the outbound network guard |
 | Context | `AIContextProvider`, `ChatHistoryProvider`, compaction strategies | Nothing | A PostgreSQL history provider, the Prism-RAG context providers |
 | Orchestration | Workflows, handoff, agent as a tool | Nothing | Limits across the tree of agents, attribution of events |
 | Run hosting | Workflow checkpoints, requests that pause a workflow | Instances, leases, checkpointed resumption, retries, parked requests, graceful drain, idempotent starts | The run-host port, the in-process host, the mapping of a run to an instance |
 | Human in the loop | Tool approval requests | Approval gates with assignees, quorum, expiry, escalation and segregation of duties; tenant policy with locked floors; the approval queue | The policy that decides which tool calls need approval, and what the approver is shown |
 | Events | The workflow event stream | A sequenced event history for each instance, and a live stream | The run event contract and the lifecycle handlers |
-| Telemetry | OpenTelemetry instrumentation for agents and model calls | Instrumentation for workflows and executors | Tenant attributes, cost metrics, the audit record |
+| Telemetry | OpenTelemetry instrumentation for agents and model calls | Instrumentation for workflows and executors | Tenant attributes, the audit record |
 | Stores | Nothing | Store interfaces with contracts; in-memory and SQL Server implementations | PostgreSQL implementations, and stores for what only Prism-Agents holds |
 | Tenancy, quotas, audit, sandbox | Nothing | The tenant on instances, approvals and gate policies | Everything else |
+
+Prism Gateway is not a column of this table. For models it supplies the providers, retry and fallback, the price table and credentials per tenant, and with them the token and cost metrics of a model call and a tenant's quotas for tokens and cost (decision D14; section 7.19).
 
 ## 7. Functional requirements
 
@@ -149,18 +153,20 @@ The table below shows where each capability comes from. It was drawn from the MA
 
 ### 7.2 Model providers
 
-| ID | Requirement | Priority |
-|---|---|---|
-| MDL-1 | Agent code depends on one provider-neutral model interface, `IChatClient` from Microsoft.Extensions.AI, which covers messages, tool calling, streaming and usage reporting. | Must |
-| MDL-2 | Version 1.0 supports Anthropic, OpenAI and Ollama. Ollama is the option for models that run locally. | Must |
-| MDL-3 | A third party can add a provider as a separate package, without changing the core. | Must |
-| MDL-4 | Each provider declares its model's capabilities: tool calling, structured output, image input, context window size and prompt caching. The framework rejects an agent configuration that needs a missing capability when the agent is built, not during a run. Capabilities are declared per model, because models served by Ollama differ in what they support. | Should |
-| MDL-5 | The framework retries transient provider failures (rate limits, timeouts and server errors) with exponential backoff and jitter, honours a provider's retry-after value, and makes the policy configurable. | Must |
-| MDL-6 | A developer can configure an ordered list of fallback models, used when the primary model fails after its retries. | Should |
-| MDL-7 | Model parameters can be set per agent and overridden per run. | Must |
-| MDL-8 | The framework reports the token usage that the provider returns for each call, and derives cost from a price table that the operator can edit. | Must |
-| MDL-9 | The framework uses provider prompt caching where the provider declares it. | Could |
-| MDL-10 | Each supported provider passes one conformance suite that covers tool calling, streaming, structured output, usage reporting, cancellation and error mapping (EXT-7). For Ollama the suite runs against a named reference model. | Must |
+Models are reached through Prism Gateway (decision D14). Prism-Agents builds no provider package, no retry of a model call and no price table. The column names who delivers each requirement: Prism Gateway, Prism-Agents, or both. Section 7.19 lists what Prism-Agents needs of Prism Gateway.
+
+| ID | Requirement | Delivered by | Priority |
+|---|---|---|---|
+| MDL-1 | Agent code depends on one provider-neutral model interface, `IChatClient` from Microsoft.Extensions.AI, which covers messages, tool calling, streaming and usage reporting. | Prism-Agents | Must |
+| MDL-2 | Version 1.0 supports Anthropic, OpenAI and Ollama, through the provider packages of Prism Gateway. Ollama is the option for models that run locally. | Prism Gateway | Must |
+| MDL-3 | A third party can add a provider as a separate package of Prism Gateway, without changing the core of either product. | Prism Gateway | Must |
+| MDL-4 | Each provider declares its model's capabilities: tool calling, structured output, image input, context window size and prompt caching. The framework rejects an agent configuration that needs a missing capability when the agent is built, not during a run. Capabilities are declared per model, because models served by Ollama differ in what they support. | Both | Should |
+| MDL-5 | Transient provider failures (rate limits, timeouts and server errors) are retried with exponential backoff and jitter, a provider's retry-after value is honoured, and the policy is configurable. No retry goes beyond the time that the run has left. | Prism Gateway | Must |
+| MDL-6 | A developer can configure an ordered list of fallback models for an agent. Prism-Agents passes the list with each model call, and Prism Gateway uses it when the primary model fails after its retries. | Both | Should |
+| MDL-7 | Model parameters can be set per agent and overridden per run. | Prism-Agents | Must |
+| MDL-8 | The token usage that the provider returns for each call is reported, and cost is derived from a price table that the operator can edit. Prism Gateway reports the usage and derives the cost, and the run result carries them. | Both | Must |
+| MDL-9 | Provider prompt caching is used where the provider declares it. | Prism Gateway | Could |
+| MDL-10 | Each supported provider passes one conformance suite, published by Prism Gateway, that covers tool calling, streaming, structured output, usage reporting, cancellation and error mapping (EXT-7). For Ollama the suite runs against a named reference model. | Prism Gateway | Must |
 
 ### 7.3 Tools
 
@@ -297,6 +303,8 @@ Prism-Agents decides whether a tool call needs approval and what the approver is
 | TEN-13 | A change to a tenant's settings applies to runs that start after it, without a restart. | Should |
 | TEN-14 | An operation that spans tenants, such as listing the runs of all tenants, exists only as a management operation with a permission of its own (SEC-10), and is audited. | Must |
 
+Model credentials and permitted models (TEN-5), the quotas for tokens and cost (TEN-6) and the provider client that holds a tenant's credential (TEN-7) are delivered through Prism Gateway (section 7.19).
+
 ### 7.11 Safety and security
 
 | ID | Requirement | Priority |
@@ -379,7 +387,7 @@ Code execution (section 7.12) passes files in and out through this store, so the
 | ID | Requirement | Priority |
 |---|---|---|
 | EXT-1 | Providers, store adapters, run hosts, guardrails, context strategies, sandbox providers and telemetry exporters are each defined by a public interface and can be replaced by the host. | Must |
-| EXT-2 | The core package depends on MAF and Microsoft.Extensions.AI, and on no provider SDK, database driver, web framework, Prism-RAG package or Prism AI Workflow package. | Must |
+| EXT-2 | The core package depends on MAF, Microsoft.Extensions.AI and the core packages of Prism Gateway, and on no provider SDK, database driver, web framework, Prism-RAG package or Prism AI Workflow package. | Must |
 | EXT-3 | Configuration is validated when the agent is built, and each error names the setting and the fix. | Must |
 | EXT-4 | An agent can also be defined in a declarative file that refers to tools registered in code. Where MAF's declarative format covers the definition, Prism-Agents uses it and adds no format of its own. | Should |
 | EXT-5 | Releases follow semantic versioning. The public API changes incompatibly only in a major release. | Must |
@@ -412,6 +420,25 @@ The state column was read from Prism AI Workflow's documentation at version 1.1.
 | FLW-6 | The records of one instance, and of one tenant, can be deleted on request: the instance, its events, checkpoints, blobs, requests, approvals and logs (MEM-6, TEN-8). | Retention by age is described. Deletion on request is not documented. | Prism AI Workflow's store interfaces. | Must |
 | FLW-7 | Tenant isolation in the stores holds under the tenant isolation suite, with row-level security in PostgreSQL (TEN-4, TEN-11). | Instances, approvals and gate policies carry a tenant. Enforcement is left to each store implementation. | The store package of FLW-1. | Must |
 | FLW-8 | A limit on concurrent runs for each tenant (TEN-6). | There are limits for the host and for each workflow. None for a tenant is documented. | Prism AI Workflow, or Prism-Agents when a run starts. | Should |
+
+### 7.19 What Prism Gateway must provide
+
+Prism Gateway delivers most of section 7.2, and what sections 7.10, 7.14 and 7.15 ask of a model call. This section lists what Prism-Agents needs of it. Each row is a condition of decision D14: version 1.0 of Prism-Agents needs every Must here from a Prism Gateway release.
+
+The state column was read from Prism Gateway's requirements at draft 0.1. Prism Gateway is specified and not yet built, so each row is confirmed when Prism-Agents passes its own suites on a Prism Gateway release (section 11).
+
+| ID | What Prism-Agents needs | State in Prism Gateway's requirements, draft 0.1 | Priority |
+|---|---|---|---|
+| GWY-1 | Chat clients for Anthropic, OpenAI and Ollama, each as an `IChatClient` (MDL-1, MDL-2). | Required by GW-PRV-1, a Must. | Must |
+| GWY-2 | A descriptor with its capabilities for each model, which can be read before a call is made (MDL-4). | Required by GW-CAT-1 and GW-CAT-3, both Must. | Must |
+| GWY-3 | Retry, and fallback over the models that a request names, within a deadline that the caller gives (MDL-5, MDL-6). | Retry and the deadline are required by GW-RES-1 and GW-API-8, both Must. Fallback, and a request's own list of fallback models, are GW-RES-3 and GW-API-10, both Should, as MDL-6 is. | Must |
+| GWY-4 | The usage and the cost of a call, returned with its response (MDL-8, AGT-10). | Required by GW-API-9, a Must. | Must |
+| GWY-5 | A tenant's own credentials, and the models that it is permitted to use (TEN-5, TEN-7). | Required by GW-TEN-2 and GW-TEN-3, both Must. | Must |
+| GWY-6 | Quotas for tokens and cost for each tenant (TEN-6). | Required by GW-QTA-1, a Must. | Must |
+| GWY-7 | Tags for the run, the session, the agent and the step, on usage records and on telemetry (OBS-1, OBS-2). | A request can carry them by GW-API-2, a Must. GW-USE-1 puts them on a usage record, and GW-OBS-1 on a span. | Must |
+| GWY-8 | A scripted model for tests (EVL-1). | Required by GW-TST-1, a Must. | Must |
+| GWY-9 | The ledger can forget a user, a session and a run, and keep the tenant's totals (MEM-6). | Not yet a requirement there. The nearest is GW-TEN-6, the deletion of all that is held for a tenant. | Should |
+| GWY-10 | Token counting for a model (MEM-2). | Required by GW-CAT-6, a Should. | Should |
 
 ## 8. Non-functional requirements
 
@@ -518,7 +545,7 @@ Hyperlight is the option to revisit. Once it is stable, lets the guest use packa
 Version 1.0 is ready when all of these hold:
 
 1. Every Must requirement has a passing verification. Each Should requirement that slipped is recorded with its reason.
-2. The three model providers and the PostgreSQL implementations pass their conformance suites on .NET 10 and .NET 11, on Windows, Linux and macOS.
+2. The PostgreSQL implementations pass their conformance suites on .NET 10 and .NET 11, on Windows, Linux and macOS. Prism-Agents passes its own suites on a released Prism Gateway whose providers pass theirs.
 3. The tenant isolation suite (TEN-11) passes against the PostgreSQL implementations, the run host's tables included.
 4. Every Must of section 7.18 is met, by a released Prism AI Workflow version or by the Prism AI Workflow host package, and the Prism AI Workflow host passes the run-host conformance suite.
 5. The crash, resume and shutdown tests pass against the Prism AI Workflow host on PostgreSQL (STA-2, STA-6, STA-7, STA-13, STA-14).
@@ -536,6 +563,7 @@ Version 1.0 is ready when all of these hold:
 - Authenticating users. The host authenticates, and the framework authorises (SEC-10).
 - Hosts written in languages other than .NET.
 - A durable run engine. Prism AI Workflow provides it (section 7.7).
+- A model gateway. Prism Gateway provides it (section 7.2).
 - A managed cloud service for running agents.
 
 ## 13. Open questions
@@ -560,6 +588,7 @@ Version 1.0 is ready when all of these hold:
 | 0.5 | 2026-12-22 | Decision D11 added: durable runs are hosted on Prism Workflow, behind a run-host port. Sections 7.7, 7.8 and 7.9 restructured around it, with a column that names who delivers each requirement. Section 7.18 added: what Prism Workflow must still provide (FLW-1 to FLW-8). Reworded: AGT-12, STA-1 to STA-9, STO-1 to STO-6, HIL-2, HIL-3, HIL-5, HIL-7, HIL-8, TEN-3, TEN-4, EXT-1, EXT-2, EXT-7, DX-1, DX-4. Raised: AGT-16 and STA-4 to Must, HIL-8 to Should. Added: STA-10 to STA-17, STO-8, HIL-9 to HIL-11. STA-2 and STA-4 now state at-least-once execution. Earlier drafts promised that no completed tool call would repeat, which no host that resumes from checkpoints can promise; STA-13 and STA-14 narrow the gap. |
 | 0.6 | 2026-12-22 | Decisions D12 and D13 added: version 1.0 is built by extraction from Prism-RAG's agent runtime, and the names of the suite contract are used. Added: PLT-10 to PLT-13. Reworded: PLT-9. The document moved with its folder into the Prism suite folder, where the folder is named Prism-Agents. |
 | 0.7 | 2026-12-22 | Renamed: Prism Workflow is now Prism AI Workflow, and the Prism suite is now the Prism AI suite. No requirement changed. |
+| 0.8 | 2026-12-22 | Decision D14 added: model access is provided by Prism Gateway. Section 7.2 gained a column that names who delivers each requirement. Section 7.19 added: what Prism Gateway must provide (GWY-1 to GWY-10). Reworded: PLT-11, EXT-2, MDL-2, MDL-3, MDL-5, MDL-6, MDL-8 to MDL-10. No identifier was removed. |
 
 ## 15. References
 
@@ -572,4 +601,5 @@ Version 1.0 is ready when all of these hold:
 - Azure Container Apps dynamic sessions: <https://learn.microsoft.com/azure/container-apps/sessions>
 - Prism-RAG: product specification, document 05 (API and integration surface), and design documents 04 (AI runtime, sections 3.2 and 10) and 06 (retrieval), in the Prism-RAG repository.
 - Prism AI Workflow, version 1.1: the README, and the wiki chapters on embedding, the instance lifecycle, checkpoints and resumption, approval gates and tenant configuration, in the Prism AI Workflow repository.
-- Prism AI suite: the [strategic product architecture](../../architecture/prism-suite-architecture.md) and the [simplification plan](../../architecture/prism-suite-simplification-plan.md).
+- Prism AI suite: the [strategic product architecture](../../docs/architecture/prism-suite-architecture.md) and the [simplification plan](../../docs/design-changes/prism-suite-simplification-plan.md).
+- Prism Gateway: its [system requirements](../../Prism-Gateway/requirements/system-requirements.md), draft 0.1.

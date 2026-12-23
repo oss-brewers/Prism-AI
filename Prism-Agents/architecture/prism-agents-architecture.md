@@ -6,7 +6,7 @@
 | Date | 2026-12-22 |
 | Covers | Version 1.0 of Prism-Agents |
 | Satisfies | [System requirements](../requirements/system-requirements.md), draft 0.7 |
-| Parent | [Prism AI suite: strategic product architecture](../../architecture/prism-suite-architecture.md) |
+| Parent | [Prism AI suite: strategic product architecture](../../docs/architecture/prism-suite-architecture.md) |
 | Detail | [Design documents](../design/README.md), 01 to 14 |
 
 ## 1. Summary
@@ -362,7 +362,7 @@ The design is written as if each stands, so that it can be reviewed as a whole. 
 ## 15. Sources
 
 - Prism-Agents: [system requirements](../requirements/system-requirements.md), draft 0.7, and the [design documents](../design/README.md).
-- The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md) and [simplification plan](../../architecture/prism-suite-simplification-plan.md), both draft 0.3.
+- The Prism AI suite: [strategic product architecture](../../docs/architecture/prism-suite-architecture.md) and [simplification plan](../../docs/design-changes/prism-suite-simplification-plan.md), both draft 0.3.
 - Prism AI Workflow: its [README](../../Prism-Workflow/README.md) and [wiki](../../Prism-Workflow/docs/wiki.md), and its source at commit `1a52965`.
-- Prism-RAG: its [design documents](../../Prism-RAG/design/README.md), in particular the [AI runtime](../../Prism-RAG/design/04-ai-runtime-agent-framework.md), and the source of its agent runtime.
+- Prism-RAG: its [design documents](../../Prism-RAG/docs/design/README.md), in particular the [AI runtime](../../Prism-RAG/docs/design/04-ai-runtime-agent-framework.md), and the source of its agent runtime.
 - Microsoft Agent Framework for .NET and `Microsoft.Extensions.AI`, examined at versions 1.28.0 and 11.0.1.
