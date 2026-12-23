@@ -1,6 +1,6 @@
 # 01 — Solution Structure and Contracts
 
-> **Revised 2026-12-23:** section 6 (one validator for every section) and section 7 (`ProviderRequestId` and `Detail` on `ModelException`), to match the built component ([implementation/STATUS.md](../implementation/STATUS.md), section 4).
+> **Revised 2026-12-23:** section 6 (one validator for every section), section 7 (`ProviderRequestId` and `Detail` on `ModelException`), and sections 8 and 9 (.NET 11, the owner's rule that every component of the suite targets it), to match the built component ([implementation/STATUS.md](../implementation/STATUS.md), section 4).
 
 This document specifies how Prism Gateway is divided into packages, what each may depend on, how a host composes them, and the contracts that every other document builds on: how a consumer asks for a model, how a provider plugs in, the error model, and the conventions for configuration and versions. It satisfies section 6 of the [requirements](../product/requirements/system-requirements.md), and sections 7.1, 7.11 and 7.13 in part.
 
@@ -252,7 +252,7 @@ A provider package throws only the first seven. It never lets an SDK's exception
 
 | Topic | Rule |
 |---|---|
-| Language | C# on .NET 10, nullable reference types on, warnings as errors |
+| Language | C# on .NET 11, nullable reference types on, warnings as errors |
 | Types | `sealed` unless designed for inheritance. Data is a `record` with `required` and `init` members |
 | Asynchrony | `ValueTask` on paths that often complete at once, `Task` otherwise, `IAsyncEnumerable` for a stream. The cancellation token is the last parameter (GW-PLT-7) |
 | Time | `TimeProvider`, injected. Nothing reads the system clock, so every timeout, backoff and period can be tested without waiting |
@@ -265,7 +265,7 @@ A provider package throws only the first seven. It never lets an SDK's exception
 
 | Requirement | Design |
 |---|---|
-| GW-NFR-MNT-3 | Packages target .NET 10. Every release is tested on each .NET version that Microsoft supports when it ships |
+| GW-NFR-MNT-3 | Packages target the suite's .NET version, .NET 11, and every release is tested on it |
 | GW-NFR-PRT-1 | Windows, Linux and macOS, and a Linux container |
 | GW-PLT-5 | Each release states the range of `Microsoft.Extensions.AI` versions it supports, and its pipeline runs the tests against the lowest and the highest. The suite release names one version for all its products |
 | GW-PLT-4 | The core depends on stable releases only. `Microsoft.Extensions.AI` marks its own failover client and its reducing client as experimental; the gateway uses neither |

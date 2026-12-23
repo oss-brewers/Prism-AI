@@ -248,7 +248,7 @@ A security review of credentials, tenancy and the guard on tenants' endpoints is
 | Matrix | Cells | Requirement |
 |---|---|---|
 | `Microsoft.Extensions.AI` | The lowest and the highest version of the supported range: the probe, the Unit and Component tiers, the conformance suites in memory | GW-PLT-5 |
-| .NET | Every version that Microsoft supports when the release ships | GW-NFR-MNT-3 |
+| .NET | The suite's .NET version (.NET 11): every cell of the other matrices runs on it, and `PlatformTests` hold the target framework | GW-NFR-MNT-3 |
 | Platform | Windows, Linux x64, Linux arm64 and macOS; and a Linux container | GW-NFR-PRT-1 |
 | PostgreSQL | 15, 16, 17 and 18 | GW-STO-1 |
 

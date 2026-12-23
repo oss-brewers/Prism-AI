@@ -1,6 +1,6 @@
 # Prism Gateway — Architecture and Design
 
-**Status:** Draft 0.1 · **Date:** 2026-12-22 · **Target:** .NET 10 (LTS), `Microsoft.Extensions.AI` 11 · **Requirements:** draft 0.1
+**Status:** Draft 0.1 · **Date:** 2026-12-22 · **Target:** .NET 11 (revised 2026-12-23, the suite's rule), `Microsoft.Extensions.AI` 11 · **Requirements:** draft 0.1
 
 This folder specifies **how** Prism Gateway is built: the packages, the contracts, the pipelines, the data and the tests, at the level from which the code can be written. The requirements these documents satisfy are in [`../requirements/`](../product/requirements/system-requirements.md). The system view — context, layers, the anatomy of a call, deployment, trust boundaries and the technology stack — is in the [architecture document](../architecture/prism-gateway-architecture.md). How the gateway fits with the three Prism products is in [08](08-extraction-and-adoption.md), and in the [suite architecture](../../architecture/prism-suite-architecture.md), which has yet to be revised for it.
 

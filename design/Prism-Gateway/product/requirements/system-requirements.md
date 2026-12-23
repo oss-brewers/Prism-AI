@@ -317,7 +317,7 @@ Decision G1 holds only if each product gives up its own path to a model. These a
 |---|---|---|
 | GW-NFR-MNT-1 | Automated tests cover at least 80% of the lines in the core packages. | Must |
 | GW-NFR-MNT-2 | Every public type and member has reference documentation. | Must |
-| GW-NFR-MNT-3 | Packages target .NET 10, the current long-term-support release, and are tested on every .NET version that Microsoft supports when a release ships. | Must |
+| GW-NFR-MNT-3 | Packages target the suite's .NET version, the one every component of the Prism AI suite targets (.NET 11 for version 1.0), and every release is tested on it. | Must |
 | GW-NFR-PRT-1 | The gateway runs on Windows, Linux and macOS, and in a Linux container. | Must |
 
 ### 8.6 Licensing and distribution
@@ -390,6 +390,7 @@ Version 1.0 is ready when all of these hold:
 |---|---|---|
 | 0.1 | 2026-12-22 | First draft, after the owner's decision that the model gateway leaves Prism-Agents and becomes a component of its own. |
 | 0.1 | 2026-12-23 | GW-SRV-5, the operator console, added as a Could, and section 11 narrowed to match: the owner's decision. |
+| 0.1 | 2026-12-23 | GW-NFR-MNT-3: packages target and are tested on the suite's .NET version (.NET 11), not every version Microsoft supports: the owner's decision. |
 
 ## 15. References
 

@@ -139,7 +139,7 @@ TESTS = {
     "GW-NFR-SEC-2": "Review: the published security policy",
     "GW-NFR-MNT-1": "Gate: line coverage of the core packages",
     "GW-NFR-MNT-2": "Gate: documentation comments on every public member",
-    "GW-NFR-MNT-3": "Pipeline: the .NET version matrix",
+    "GW-NFR-MNT-3": "`PlatformTests`",
     "GW-NFR-PRT-1": "Pipeline: the platform matrix",
     "GW-NFR-LIC-1": "Review; Gate: the licence expression of every package",
     "GW-NFR-LIC-2": "Gate: the licence allow-list",

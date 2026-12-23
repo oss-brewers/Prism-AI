@@ -47,7 +47,7 @@
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `BuildSmokeTests` | Unit | the core assembly loads · it targets `net10.0` · its informational version carries a commit |
+| `BuildSmokeTests` | Unit | the core assembly loads · it targets `net11.0` · its informational version carries a commit |
 
 **Coverage:** none yet · **Verify:** `restore`, `build`, `format`, `test-unit`
 

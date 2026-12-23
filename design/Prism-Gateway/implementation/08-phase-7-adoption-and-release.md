@@ -149,7 +149,7 @@ Until Prism-Agents has code, release criterion 4 of the requirements is met by `
 |---|---|
 | Conformance | `TCK-MODEL-CHAT` for the three provider packages and the two forms of a compatible endpoint; `TCK-MODEL-EMBED` for OpenAI, a compatible endpoint and Ollama; `TCK-MODEL-RERANK` on the scripted provider; `TCK-GATEWAY-STORE` and `TCK-GATEWAY-TENANCY` in memory and on PostgreSQL 15 to 18 (GW-PRV-10) |
 | `Microsoft.Extensions.AI` | The lowest and the highest version of the supported range: the probe, the unit and component tiers, the in-memory conformance tier (GW-PLT-5) |
-| .NET | Every version that Microsoft supports when the release ships (GW-NFR-MNT-3) |
+| .NET | The suite's .NET version, .NET 11; `PlatformTests` hold the target framework (GW-NFR-MNT-3) |
 | Platform | Windows, Linux x64, Linux arm64 and macOS; and a Linux container (GW-NFR-PRT-1) |
 | Live | One recorded run of the provider suites against each vendor, with real credentials, by hand, before a release |
 

@@ -230,7 +230,7 @@ The requirements hold 128 identifiers: 89 Must, 31 Should, 4 Could, and 4 condit
 |---|---|---|---|
 | GW-NFR-MNT-1 | Must | 10 §10 | Gate: line coverage of the core packages |
 | GW-NFR-MNT-2 | Must | 01 §8; 10 §10 | Gate: documentation comments on every public member |
-| GW-NFR-MNT-3 | Must | 01 §9; 10 §10 | Pipeline: the .NET version matrix |
+| GW-NFR-MNT-3 | Must | 01 §9; 10 §10 | `PlatformTests` |
 | GW-NFR-PRT-1 | Must | 01 §9; 10 §10 | Pipeline: the platform matrix |
 
 ## 21. Licensing and distribution

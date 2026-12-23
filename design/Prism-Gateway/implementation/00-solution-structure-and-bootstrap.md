@@ -1,6 +1,6 @@
 # 00 — Solution Structure and Bootstrap
 
-> **Revised 2026-12-23** (also: section 2, the plan and its scripts are in `design/Prism-Gateway`; `deploy/`, the user documentation and the operator console) for the deviations of work package 0.1 ([STATUS.md](STATUS.md), section 4): the SDK roll-forward, the package versions, the analysis level, types per file, and the test tooling. Also: the coverage collector and its licence exception (WP-0.2); Agent Framework 1.29.0 as a test-only reference (WP-1.5).
+> **Revised 2026-12-23** (also: section 2, the plan and its scripts are in `design/Prism-Gateway`; `deploy/`, the user documentation and the operator console) for the deviations of work package 0.1 ([STATUS.md](STATUS.md), section 4): the SDK roll-forward, the package versions, the analysis level, types per file, and the test tooling; the retarget to .NET 11 (`net11.0`, SDK 11.0.100), the owner's rule that every component of the suite targets .NET 11. Also: the coverage collector and its licence exception (WP-0.2); Agent Framework 1.29.0 as a test-only reference (WP-1.5).
 
 This document fixes what every work package relies on: where the code lives, which projects exist and what each may reference, the build files, the commands, the test tiers, the coverage gates and the pipeline. Work package 0.1 creates what sections 2 to 5 describe, and work package 0.2 creates what sections 6 to 9 describe.
 
@@ -10,7 +10,7 @@ Sources: [design 01](../design/01-solution-structure-and-contracts.md) (names, p
 
 | Item | Version | Needed for |
 |---|---|---|
-| .NET SDK | 10.0.400, pinned by `global.json` with `rollForward: latestPatch` | Everything |
+| .NET SDK | 11.0.100, pinned by `global.json` with `rollForward: latestPatch` | Everything |
 | PowerShell | 7.4 or later | `build.ps1`, on Windows, Linux and macOS |
 | A container engine | Docker Engine 27 or later, or Podman 5 or later | The integration, security and conformance tiers on PostgreSQL and Ollama |
 | PostgreSQL | 15, 16, 17 and 18, as containers | The store suites. No local installation is needed |
@@ -94,8 +94,8 @@ A test project may reference Microsoft Agent Framework (1.29.0, the suite's pin)
 
 | File | Content |
 |---|---|
-| `global.json` | SDK 10.0.400 with `rollForward: latestPatch`; `Microsoft.Testing.Platform` as the test runner |
-| `Directory.Build.props` | `TargetFramework` `net10.0`; nullable on; `TreatWarningsAsErrors`; `AnalysisLevel` latest-recommended, with each suppression and its reason in `.editorconfig`; `GenerateDocumentationFile` with a missing comment as an error under `src/`; deterministic builds; `PackageLicenseExpression` `Apache-2.0`; Source Link; `InternalsVisibleTo` for each project's test project only |
+| `global.json` | SDK 11.0.100 with `rollForward: latestPatch`; `Microsoft.Testing.Platform` as the test runner |
+| `Directory.Build.props` | `TargetFramework` `net11.0`; nullable on; `TreatWarningsAsErrors`; `AnalysisLevel` latest-recommended, with each suppression and its reason in `.editorconfig`; `GenerateDocumentationFile` with a missing comment as an error under `src/`; deterministic builds; `PackageLicenseExpression` `Apache-2.0`; Source Link; `InternalsVisibleTo` for each project's test project only |
 | `Directory.Build.targets` | `Microsoft.CodeAnalysis.BannedApiAnalyzers`, `Microsoft.CodeAnalysis.PublicApiAnalyzers` under `src/`; the notices target |
 | `Directory.Packages.props` | Central package management with transitive pinning; the versions of the architecture document, section 9 |
 | `BannedSymbols.txt` | `new HttpClient()`, `new SocketsHttpHandler()` and `new Socket()` outside the transport; `DateTime.Now`, `DateTime.UtcNow`, `Stopwatch.GetTimestamp` outside the clock; `Console.*`; `Task.Result`, `Task.Wait`, `Thread.Sleep`; `Environment.GetEnvironmentVariable` outside composition (rule 7 of design 01, section 3) |
