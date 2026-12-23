@@ -1,0 +1,309 @@
+# Phase 8 — Observability, hosting and tooling
+
+**Goal.** What an operator and a developer need around the runtime: traces, metrics and logs under the suite's names, health checks, a way to see exactly what a model was sent, an HTTP surface, the rest of the command-line tool, record and replay, an evaluation harness, declarative agents, samples and documentation.
+
+**Milestone.** M8 — Operable.
+
+**Effort.** 13.5 engineer-weeks in 10 work packages.
+
+**Entry criteria.** Phases 1 to 3 are complete. Work packages 8.4 and 8.9 need phase 4, and work package 8.9 needs phases 5 and 6. The others can start as soon as their own dependencies are done, and several are best done alongside earlier phases.
+
+**Exit criteria.**
+
+1. One trace shows a run from its start to its end across steps, model calls of Prism Gateway, tool calls, approvals and a resume in another process.
+2. With content capture off, no message, argument, result or passage appears in any span, metric or log (`ContentCaptureTests`).
+3. The runtime registers no exporter and no listener of its own (`NoDefaultExporterTests`).
+4. Every endpoint of the server package refuses a caller without its permission and never serves another tenant's data.
+5. The quick start of the documentation runs as written, checked by `QuickStartSampleTests`.
+6. An agent's test suite can run from cassettes with no model and no network.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 8.1 | Traces, metrics and logs | L | 1.9, 2.3 |
+| 8.2 | Health checks | S | 3.2 |
+| 8.3 | Reconstructing a step | M | 5.2, 3.2 |
+| 8.4 | The server package | L | 4.8, 3.6 |
+| 8.5 | The command-line tool: the rest | M | 3.11 |
+| 8.6 | Record and replay, and the rest of the testing package | M | 0.7, 2.3 |
+| 8.7 | The evaluation harness | L | 8.6 |
+| 8.8 | Declarative agents | M | 1.1 |
+| 8.9 | Samples and the quick start | M | 4.7, 5.6, 6.8 |
+| 8.10 | Documentation | L | all of the above |
+
+---
+
+### WP-8.1 — Traces, metrics and logs
+
+**Requirements:** OBS-1, OBS-2, OBS-3, OBS-4, OBS-5, TEN-10, PLT-10; design 11 §1 to §5 · **Depends on:** WP-1.9, WP-2.3 · **Size:** L
+
+**Code** — `src/Prism.Agents` (`Prism.Agents.Diagnostics`), `src/Prism.Agents.OpenTelemetry`
+
+| Type | Responsibility |
+|---|---|
+| `PrismAgentsTelemetry` | The activity source and the meter named `Prism.Agents`, built on `System.Diagnostics` only, so that the core needs no telemetry package |
+| Spans | The shape of design 11 §2: run, step, tool call, approval wait, context provider, sandbox execution, with the generative-AI semantic conventions where they exist. The model call's span is Prism Gateway's and is a child of the step, joined by the tags of WP-1.4. A resumed run links to or continues its trace as `Prism:Agents:Telemetry:ResumeMode` says |
+| Metrics | The instruments of design 11 §3 under `prism.agents.*`: runs by end reason, steps, step duration, tool calls by outcome, approvals and their wait, quota refusals, journal commit time, sandbox executions. Token and cost metrics are Prism Gateway's and are not duplicated. The tenant is a dimension only when `Prism:Agents:Telemetry:MetricsByTenant` is set |
+| Logs | Source-generated `ILogger` messages with stable event identifiers, and a scope that carries the tenant, the run, the step and the agent (OBS-3, TEN-10) |
+| Content capture | `Prism:Agents:Telemetry:CaptureContent`, off by default. When on, content passes the redactor for the purpose `Telemetry` first, and the framework's `EnableSensitiveData` is set to match (OBS-4) |
+| `AddPrismAgentsTelemetry` | In the OpenTelemetry package: adds the source and the meter to a host's tracer and meter providers. It adds no exporter (OBS-5) |
+| Suite names | The names of spans, attributes and metrics that the suite's contract fixes, as constants that a test compares with the contract (PLT-10) |
+
+**Tests** — `tests/Prism.Agents.Tests`, `tests/Prism.Agents.OpenTelemetry.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `TraceShapeTests` | Component | the span tree of a run with a tool call matches the snapshot · the gateway's model span is a child of the step · a resume in another process joins the trace as configured · an error marks the right span |
+| `MetricNamesTests` | Component | every instrument, unit and dimension matches the committed list · no token or cost instrument is defined here · the tenant dimension appears only with the option |
+| `LogScopeTests` | Component | every log line of a run carries tenant, run, step and agent · event identifiers are unique and stable |
+| `ContentCaptureTests` | Component | with capture off, a known marker placed in messages, arguments, results and passages appears in no span, metric or log · with capture on, it appears after redaction |
+| `NoDefaultExporterTests` | Component | the core starts no listener and opens no port · with no telemetry package there is no export · the telemetry package adds sources and no exporter |
+| `TelemetryTenantTests` | Component | each span and log of a run names its tenant · two tenants' runs never share a trace |
+| `SuiteContractNamesTests` | Unit | the names used equal the suite contract's, read from the shared contract file |
+
+**Coverage:** core thresholds · **Verify:** `test-component`
+
+**Done when:** exit criteria 1 to 3 hold; the committed list of instruments is the one the documentation publishes.
+
+---
+
+### WP-8.2 — Health checks
+
+**Requirements:** OBS-7; design 11 §7 · **Depends on:** WP-3.2 · **Size:** S
+
+**Code** — `src/Prism.Agents` (`Prism.Agents.Diagnostics`)
+
+| Type | Responsibility |
+|---|---|
+| `AddPrismAgentsHealthChecks` | Registers checks with the host's health-check service, tagged for liveness and readiness: the stores (a bounded query), the schema version, the run host, the sandbox provider's probe, the model gateway's own check, and the knowledge connection as degraded only |
+| Check rules | Each check has a timeout, never calls a model, never reads tenant data, and reports no secret or connection string in its description |
+
+**Tests** — `tests/Prism.Agents.Tests`, `tests/Prism.Agents.IntegrationTests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `HealthCheckTests` | Component, Integration | healthy when all are up · unready when the database is down · degraded, not unready, when an optional component is down · a slow dependency times out · no description holds a secret |
+
+**Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
+
+**Done when:** an orchestrator can use the readiness check to route traffic and the liveness check to restart.
+
+---
+
+### WP-8.3 — Reconstructing a step
+
+**Requirements:** OBS-6; design 11 §6; design 07 §1 · **Depends on:** WP-5.2, WP-3.2 · **Size:** M
+
+**Code** — `src/Prism.Agents` (`Prism.Agents.Management`)
+
+| Type | Responsibility |
+|---|---|
+| `IRunReader.ReconstructStepAsync` | Rebuilds the request a model was sent for a step, from the journal: the agent version's instructions, the history as the strategy left it (the request manifest), the context items, the tools offered, the parameters, and the response received |
+| `StepReconstruction` | The result, with a flag for each part that could not be rebuilt exactly (content deleted by retention, lossy redaction, a version that is gone) and the reason |
+| Access | Needs `runs.read_content`. Each use is audited |
+
+**Tests** — `tests/Prism.Agents.Tests`, `tests/Prism.Agents.IntegrationTests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `StepReconstructionTests` | Component, Integration | the reconstructed request equals the request the scripted model recorded, for a plain step, a step after compaction, a step with context providers and a step with a tool selection · deleted content is flagged, not invented · it needs the permission and is audited |
+
+**Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
+
+**Done when:** an engineer can answer "what exactly did the model see at step n" for any run whose content is still retained.
+
+---
+
+### WP-8.4 — The server package
+
+**Requirements:** DX-4; design 11 §9 · **Depends on:** WP-4.8, WP-3.6 · **Size:** L
+
+**Code** — `src/Prism.Agents.Server` (`Prism.Agents.Server`)
+
+| Type | Responsibility |
+|---|---|
+| `MapPrismAgents` | Maps the endpoints of design 11 §9 on a host's ASP.NET Core application: start a run, stream its events (server-sent events, resumable from a sequence number), get and list runs, cancel, suspend and resume, answer a question, list and decide approvals, read an approval request, read files of a run, read tenant settings |
+| Authentication and tenancy | The host's authentication is used; the package adds none. The tenant comes from `ITenantResolver` on the request, and an endpoint filter refuses a request with no tenant |
+| Authorisation | Every endpoint calls the same gate as the library's interfaces. A refusal is problem details with `code`, `retryable` and the trace identifier |
+| Prism AI Workflow's interface | `MapWorkflowApi` is mapped behind the same filter, with a route allow-list, so that Prism AI Workflow's own interface never serves across tenants (ADR-025) |
+| Limits | Request size limits, a limit on concurrent streams per caller, and idempotency keys on start |
+| The interface description | An OpenAPI document generated at build and committed, compared by a gate |
+
+**Tests** — `tests/Prism.Agents.Server.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ServerEndpointsTests` | Component | each endpoint's success shape · each error as problem details with its code · the event stream resumes from a sequence number · start with an idempotency key · the OpenAPI document matches the committed one |
+| `ServerTenantFilterTests` | Component | a request with no tenant is refused on every route · no route returns another tenant's run, approval or file · the mapped workflow routes pass the same filter, and a route outside the allow-list is not found |
+| `AuthorizationMatrixTests` | Component | adds a row for each endpoint (adds to WP-3.6) |
+
+**Coverage:** adapter thresholds · **Verify:** `test-component`, `api-baseline`
+
+**Done when:** exit criterion 4 holds; a host exposes the runtime over HTTP with one call and keeps its own authentication.
+
+---
+
+### WP-8.5 — The command-line tool: the rest
+
+**Requirements:** DX-5, SBX-3, STA-16; design 11 §10 · **Depends on:** WP-3.11 · **Size:** M
+
+**Code** — `src/Prism.Agents.Cli`
+
+| Command | Responsibility |
+|---|---|
+| `prism-agents trace <run>` | Prints a run's steps, tool calls, approvals and end reason from the stores; with `--step`, the reconstruction of WP-8.3. Content only with the permission and an explicit flag |
+| `prism-agents sandbox probe` | Runs each configured provider's isolation probe and prints the level it gives on this machine (SBX-3) |
+| `prism-agents agents list` | Lists the agent versions the stores have seen, with their hashes and the number of runs in flight on each (STA-16) |
+| `prism-agents eval` | Runs an evaluation set with `--fail-under`, through the harness of WP-8.7 |
+| `prism-agents tenants` | Create, suspend, resume, request deletion, export: the operations of WP-3.10, each audited with the operator's identity |
+
+**Tests** — `tests/Prism.Agents.Cli.Tests`, `tests/Prism.Agents.IntegrationTests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `CliTests` | Component, Integration | each command's output as text and JSON · `trace` hides content without the flag · `sandbox probe` reports each provider · `agents list` shows versions with runs in flight · exit codes (adds to WP-3.11) |
+| `IsolationLevelProbeTests` | Integration | the tool reports the level the provider's own probe returns (adds to WP-6.1) |
+
+**Coverage:** adapter thresholds · **Verify:** `test-component`, `test-integration`
+
+**Done when:** an operator can inspect a run, check the sandbox of a machine and manage a tenant from a terminal.
+
+---
+
+### WP-8.6 — Record and replay, and the rest of the testing package
+
+**Requirements:** EVL-2, EVL-5; design 13 §4 · **Depends on:** WP-0.7, WP-2.3 · **Size:** M
+
+**Code** — `src/Prism.Agents.Testing`
+
+| Type | Responsibility |
+|---|---|
+| `Cassette`, `RecordingChatClient`, `ReplayChatClient` | Recording and replaying model calls. The cassette format and the two clients are Prism Gateway's testing package; this package wires them into `AgentTestHost` behind the test model gateway, and keys a cassette by agent version, so that a changed prompt is seen as a miss and not silently replayed |
+| `RecordingToolSet`, `ReplayToolSet` | Records the results of real tools for a run and replays them, matched by tool name and arguments |
+| Cassette hygiene | A recorded cassette passes the redactor before it is written. A known secret pattern in a cassette fails the recording |
+| `AgentTestHost` additions | `WithCassette`, `WithApprover`, `WithPostgreSql` (a container, for integration tests of a host's agents), `Advance` for the clock, assertions on events, tool calls and the end reason |
+
+**Tests** — `tests/Prism.Agents.Testing.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `CassetteTests` | Component | a recorded run replays with the same events · a changed request is a miss with a readable difference · a changed agent version is a miss · a secret pattern stops the recording |
+| `ReplayToolSetTests` | Component | recorded tool results replay by name and arguments · an unrecorded call fails the test with the call |
+| `TestDoublesTests` | Unit | the additions to the host (adds to WP-0.7) |
+
+**Coverage:** adapter thresholds · **Verify:** `test-unit`, `test-component`
+
+**Done when:** exit criterion 6 holds; a team can record once against a real model and run its agent tests offline afterwards.
+
+---
+
+### WP-8.7 — The evaluation harness
+
+**Requirements:** EVL-3, EVL-4; design 13 §7 · **Depends on:** WP-8.6 · **Size:** L
+
+**Code** — `src/Prism.Agents.Evaluation` (`Prism.Agents.Evaluation`)
+
+| Type | Responsibility |
+|---|---|
+| `EvaluationSet`, `EvaluationCase` | A set of cases as files: input, optional session history, expectations, tags |
+| `IEvaluator` | Scores one aspect of a run. Built in: the end reason, the tools called and their order, structured output against a schema, text by exact, contains and pattern matching, citations resolve, cost and steps within bounds. A model-graded evaluator is supported as an extension that names its judging model through Prism Gateway |
+| `EvaluationRunner` | Runs a set against an agent, live or from cassettes, with bounded concurrency, and gathers scores, usage and cost per case |
+| `EvaluationReport` | Results as JSON and Markdown: per case, per evaluator and in aggregate |
+| `EvaluationBaseline` | Compares a report with a committed baseline and fails on a regression beyond a tolerance (EVL-4) |
+
+**Tests** — `tests/Prism.Agents.Evaluation.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `EvaluationHarnessTests` | Component | a set runs and each built-in evaluator scores as expected · a failing case is reported with what differed · the run is deterministic from cassettes · concurrency is bounded · the report formats are stable (snapshot) |
+| `EvaluationBaselineTests` | Component | no change passes · a regression beyond tolerance fails and names the cases · an improvement passes and can update the baseline |
+
+**Coverage:** adapter thresholds · **Verify:** `test-component`
+
+**Done when:** a pipeline can run `prism-agents eval --fail-under` on an agent and fail a pull request that makes it worse.
+
+---
+
+### WP-8.8 — Declarative agents
+
+**Requirements:** EXT-4; design 04 §2.3 · **Depends on:** WP-1.1 · **Size:** M
+
+**Code** — `src/Prism.Agents.Declarative` (`Prism.Agents.Declarative`)
+
+| Type | Responsibility |
+|---|---|
+| `ConfigurationAgentDefinitionSource` | An `IAgentDefinitionSource` that reads definitions from `Prism:Agents:Agents:<name>`: instructions, model, parameters, limits, approval rules, and tools by the names they were registered under in code |
+| Binding rules | Configuration can name a tool, a guardrail or a context provider that code registered. It cannot define code. An unknown name fails start-up |
+| Validation | A declared definition passes the same validator as a built one, with errors that name the configuration key |
+| Reload | A changed definition yields a new version by its hash, and runs in flight keep theirs |
+
+**Tests** — `tests/Prism.Agents.Declarative.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `DeclarativeAgentTests` | Component | a definition in configuration equals the same definition built in code, by hash · an unknown tool name fails start-up with the key · every validation error names its key · a reload creates a new version and leaves runs in flight alone |
+
+**Coverage:** adapter thresholds · **Verify:** `test-component`
+
+**Done when:** an operator can change an agent's instructions or limits in configuration, and the change is a new, traceable version.
+
+---
+
+### WP-8.9 — Samples and the quick start
+
+**Requirements:** DX-1, DX-3; design 01 §6 · **Depends on:** WP-4.7, WP-5.6, WP-6.8 · **Size:** M
+
+**Code** — `samples/`, `tests/Prism.Agents.SampleTests`
+
+| Sample | Shows |
+|---|---|
+| `QuickStart` | An agent with one tool in a console program: under thirty lines, in memory, one model from Prism Gateway |
+| `DurableApprovals` | The Prism AI Workflow host on PostgreSQL, a tool that needs approval, a second process that decides |
+| `KnowledgeAgent` | The Prism-RAG connection: retrieval as the user, sources and citations |
+| `CodeInterpreter` | The code tool on the container provider, with a file in and a chart out |
+| `MultiAgent` | Delegation, handoff and a sequential workflow under one budget |
+| `ThirdPartyProvider` | A model provider registered with Prism Gateway by a third party, used with no change to the agent |
+
+Each sample has a README with what it needs and how to run it, and runs with the scripted model by default, so that it needs no key to try.
+
+**Tests** — `tests/Prism.Agents.SampleTests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `QuickStartSampleTests` | Samples | the quick start builds and runs with the scripted model · the code in the documentation's quick start is the code of the sample, compared by the documentation build · a new developer's steps are counted and stay within the number that DX-3 allows |
+| `SampleTests` | Samples | each sample builds · each runs to its expected end with the scripted model, with containers where it needs them |
+| `ThirdPartyProviderSampleTests` | Samples | the sample of WP-1.4, now complete |
+| `EmbeddedRuntimeTests` | Samples | the quick start starts no service and opens no port (adds to WP-1.3) |
+
+**Coverage:** n/a · **Verify:** `test-samples`
+
+**Done when:** exit criterion 5 holds; every sample is run by the pipeline on every pull request.
+
+---
+
+### WP-8.10 — Documentation
+
+**Requirements:** DX-2, NFR-MNT-2; design 11 §15 · **Depends on:** all of the above · **Size:** L
+
+**Code** — `docs/` in the folder `Prism-Agents`, and XML documentation in `src/`
+
+| Item | Content |
+|---|---|
+| Getting started | Installation, the quick start, the concepts on one page |
+| Guides | Defining agents; tools and MCP; guardrails and hooks; approvals and questions; sessions and context; knowledge with Prism-RAG; code execution; multi-agent work; testing and evaluation |
+| Operations | Deployment shapes, configuration reference (generated from the option classes), the database and migrations, upgrade and rolling upgrade, backup and restore, telemetry reference (generated from the instrument list), the security model, tenant administration, the runbook for each alert |
+| Reference | The public API from XML documentation; the error catalogue (generated); the permissions; the audit actions; the sandbox protocol; the conformance suites and how to run them for an adapter |
+| For adapter authors | One page for each extension point: the contract, the suite, a worked example |
+| The documentation build | Every code block marked as compiled is compiled against the current packages; links are checked; generated pages are regenerated and compared (the gate of NFR-MNT-2) |
+
+Every public type and member has XML documentation: the build treats a missing comment as an error in the packable projects.
+
+**Tests** — the documentation build
+
+| Check | Tier | Cases |
+|---|---|---|
+| The documentation build | Gate | compiled samples compile · no broken link · generated references are current · every option, error code, permission, audit action and instrument is documented |
+| Review | Review | a reader who was not on the project follows the getting-started guide and each operations procedure on a clean machine, and the record of that review is kept (DX-2) |
+
+**Coverage:** n/a · **Verify:** `verify`, the documentation build
+
+**Done when:** the review record exists with no open finding of the highest severity; the documentation build is a required gate of the pipeline.
