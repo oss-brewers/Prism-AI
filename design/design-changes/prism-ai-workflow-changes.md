@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. Implemented on 2026-12-23, on the assumptions of section 8, except FL-6 (phase W7), which waits for Prism Gateway; see `Prism-Workflow/CHANGELOG.md`, Unreleased. The builds target .NET 11 at the owner's instruction |
+| Status | Draft 0.1. A proposal to the owner. Implemented on 2026-12-23, on the assumptions of section 8, FL-6 (phase W7) included, on Prism Gateway 1.0.0-alpha.1 from the gateway's local feed; see `Prism-Workflow/CHANGELOG.md`, Unreleased. The removals of W7.3 are scheduled for 2.0.0. The builds target .NET 11 at the owner's instruction |
 | Date | 2026-12-23 |
 | Parent | [Simplification plan](prism-suite-simplification-plan.md), section 4; [suite architecture](../architecture/prism-suite-architecture.md) |
 | Companion | [Changes to Prism-RAG](prism-rag-changes.md) |

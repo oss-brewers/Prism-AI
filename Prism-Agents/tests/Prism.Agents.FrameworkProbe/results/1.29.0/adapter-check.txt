@@ -1,0 +1,31 @@
+Microsoft.Extensions.AI.Abstractions: 11.0.1+1e8c914781cf8378f3bbb547bcb024518a2be74c
+Microsoft.Extensions.AI.OpenAI: 11.0.1+1e8c914781cf8378f3bbb547bcb024518a2be74c
+OpenAI: 2.15.0+df2ac26b0f466aa022d5418833cdf70d86cfd40a
+
+--- adapter=chat-completions | FunctionCallContent.InformationalOnly=False
+    adapter returned: ok from fake chat completions
+    requests captured: 1
+    POST http://in-memory.invalid/v1/chat/completions
+    body: {"messages":[{"role":"user","content":"What does tool A say for 7?"},{"role":"assistant","tool_calls":[{"id":"call_h1","type":"function","function":{"name":"toolA","arguments":"{\r\n  \"x\": 7\r\n}"}}]},{"role":"tool","tool_call_id":"call_h1","content":"A(7)"}],"model":"model-x"}
+    OBSERVED: request carries the function call: True; request carries the function result: True
+
+--- adapter=chat-completions | FunctionCallContent.InformationalOnly=True
+    adapter returned: ok from fake chat completions
+    requests captured: 1
+    POST http://in-memory.invalid/v1/chat/completions
+    body: {"messages":[{"role":"user","content":"What does tool A say for 7?"},{"role":"assistant","tool_calls":[{"id":"call_h1","type":"function","function":{"name":"toolA","arguments":"{\r\n  \"x\": 7\r\n}"}}]},{"role":"tool","tool_call_id":"call_h1","content":"A(7)"}],"model":"model-x"}
+    OBSERVED: request carries the function call: True; request carries the function result: True
+
+--- adapter=responses | FunctionCallContent.InformationalOnly=False
+    adapter returned: ok from fake responses
+    requests captured: 1
+    POST http://in-memory.invalid/v1/responses
+    body: {"model":"model-x","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"What does tool A say for 7?"}]},{"type":"function_call","call_id":"call_h1","name":"toolA","arguments":"{\r\n  \"x\": 7\r\n}"},{"type":"function_call_output","call_id":"call_h1","output":"A(7)"}]}
+    OBSERVED: request carries the function call: True; request carries the function result: True
+
+--- adapter=responses | FunctionCallContent.InformationalOnly=True
+    adapter returned: ok from fake responses
+    requests captured: 1
+    POST http://in-memory.invalid/v1/responses
+    body: {"model":"model-x","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"What does tool A say for 7?"}]},{"type":"function_call","call_id":"call_h1","name":"toolA","arguments":"{\r\n  \"x\": 7\r\n}"},{"type":"function_call_output","call_id":"call_h1","output":"A(7)"}]}
+    OBSERVED: request carries the function call: True; request carries the function result: True

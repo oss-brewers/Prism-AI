@@ -104,6 +104,7 @@ public static class Program
         if (Want("B4")) { await B4Async(); }
         if (Want("X1")) { await X1Async(); }
         if (Want("X2")) { await X2Async(); }
+        if (Want("WF")) { await WorkflowProbe.RunAsync(); }
         Checks.PrintSummary();
         return 0;
     }

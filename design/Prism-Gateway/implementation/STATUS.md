@@ -17,8 +17,8 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | 4 Tenancy and storage | 6 | 9.5 | 0 | 0 | 1 | 5 |
 | 5 Security and management | 5 | 5.5 | 0 | 0 | 0 | 5 |
 | 6 Observability, hosting and tooling | 9 | 10.5 | 0 | 0 | 2 | 7 |
-| 7 Adoption and release | 8 | 9 | 2 | 2 | 4 | 0 |
-| **Total** | **62** | **72.5** | **3** | **2** | **12** | **45** |
+| 7 Adoption and release | 8 | 9 | 1 | 2 | 5 | 0 |
+| **Total** | **62** | **72.5** | **2** | **2** | **13** | **45** |
 
 ## 2. What must arrive from outside
 
@@ -26,7 +26,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|
 | `RAG-1.0` | Prism-RAG 1.0 released: the code that is extracted, and the two kits frozen at that commit | Built, in review; not released |
 | `AG-P1` | Prism-Agents has reached phase 1 of its own plan, so that there is a consumer to build and test | Specified, not built |
-| `PW-NODE` | A release of Prism AI Workflow whose model node can take its client from a service | Its node makes its own client |
+| `PW-NODE` | A release of Prism AI Workflow whose model node can take its client from a service | Built, not released: the model node takes `IModelGateway` (Prism AI Workflow's FL-6, on 1.0.0-alpha.1 from this folder's `build/local-feed`) |
 
 ## 3. Work packages
 
@@ -125,7 +125,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|
 | 7.1 | Prism-Agents on the gateway | M | 3.1, 0.6, AG-P1 | In review |
 | 7.2 | Prism-RAG's adapter and its source of connections | L | 5.3, RAG-1.0 | In review |
-| 7.3 | Prism AI Workflow's model node | S | 3.1, PW-NODE | Not started — external (PW-NODE) |
+| 7.3 | Prism AI Workflow's model node | S | 3.1, PW-NODE | In review — built in Prism AI Workflow, not released |
 | 7.4 | Performance on the reference deployment | L | 4.3, 6.4 | In review |
 | 7.5 | The conformance, version and platform matrices | M | 2.5, 4.4 | In progress |
 | 7.6 | Parity and the extraction record | S | 0.7, 2.5, 6.1 | Not started — waits for WP-0.7 |
@@ -204,6 +204,7 @@ Each entry: the date, the work package, what the plan or the design said, what w
 | 6.8 | The review: a reader who was not on the project follows the quick start and each operations procedure on a clean machine (GW-DX-2) |
 | 6.9 | An operator has not yet administered a tenant with the console in a browser against a deployment; `webui` in the pipeline has not run |
 | 7.1 | The downstream job that builds Prism-Agents against the packages: Prism-Agents has no code yet (`AG-P1`) |
+| 7.3 | Built in Prism AI Workflow on 2026-12-23 (its change log, Unreleased): `ModelClientRuleTests` and the ledger test (`ModelNodeGatewayTests`) pass locally. Prism AI Workflow is not released, and no pipeline of the monorepo builds it yet; a stable release of it waits for a published gateway (NU5104) |
 | 7.2 | The adapter in Prism-RAG (its own plan) |
 | 7.4 | The four budgets pass on a development machine (BenchmarkDotNet, short job); the reference deployment of design 10 §8 has not been provisioned |
 | 7.5 | The matrices are defined in the workflow; none has run |

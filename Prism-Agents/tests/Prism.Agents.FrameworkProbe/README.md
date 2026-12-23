@@ -14,7 +14,7 @@ The design names this project as the framework probe: a test project that fails 
 
 ## Versions
 
-The four packages are pinned exactly in the project file: `Microsoft.Extensions.AI` and its abstractions at 11.0.1, `Microsoft.Agents.AI` and its abstractions at 1.28.0. The requirements ask for Agent Framework 1.29 or later, so the first thing to do with this probe is to change those versions and run it again.
+The packages are pinned exactly in the project file: `Microsoft.Extensions.AI` and its abstractions at 11.0.1, and `Microsoft.Agents.AI`, its abstractions and `Microsoft.Agents.AI.Workflows` at 1.29.0, the suite's pinned version. The probe targets .NET 11, as every build of the suite's products does. It was first run at 1.28.0 on .NET 10; the run at 1.29.0 observed the same 218 agent-loop statements with the same answers.
 
 ## Running it
 
@@ -25,7 +25,7 @@ dotnet run -c Release --project tests/Prism.Agents.FrameworkProbe
 dotnet run -c Release --project tests/Prism.Agents.FrameworkProbe -- B1 B6
 ```
 
-With no argument every scenario runs. The scenario ids are `B1 B2 B5 B6 B7 B8 E B3 B4 X1 X2`.
+With no argument every scenario runs. The scenario ids are `B1 B2 B5 B6 B7 B8 E B3 B4 X1 X2 WF`.
 
 The output ends with a summary. Each line states something and says whether it was observed: `[TRUE ]` or `[FALSE]`. A `[FALSE]` is not a failure. "The custom invoker was called for the unknown function" is `[FALSE]`, for example, and that is the behaviour the design relies on.
 
@@ -46,6 +46,7 @@ The scenario ids are the probe's own. The last column gives the behaviour of the
 | `E` | An exception that leaves the invoker before and after it has set `Terminate` | B8 |
 | `X1` | The whole flow through `ChatClientAgent`: one model call for each run, and a second run with no new message | Section 5 |
 | `X2` | A session serialised and restored after a run that `Terminate` ended | B10 |
+| `WF` | What Prism AI Workflow relies on in `Microsoft.Agents.AI.Workflows`: the five protected hooks its framework-executor adapter forwards by reflection, and whether any has a public equivalent (WF1); typed executor binding (WF2); one checkpoint per superstep and a resume from one (WF3); a request port that ends the stream without blocking and a response that resumes it (WF4); a halt inside a delivery (WF5). Contributed by Prism AI Workflow's change plan, work package W0.2, so that one probe serves every component | Prism AI Workflow, FL-3 |
 
 ## The adapter check
 
@@ -59,7 +60,7 @@ The other provider clients have not been checked. The design gives that to `TCK-
 
 ## Recorded results
 
-`results/1.28.0/` holds the output of a run at the pinned versions, on .NET 10.0.16:
+`results/1.29.0/` holds the run at the current pins, on .NET 11.0.0: 241 statements, of which 210 were observed and 31 were not. The 218 agent-loop statements are those of the 1.28.0 run, with the same answers; the 23 others are the `WF` scenarios, whose five `[FALSE]` say that no hook has a public equivalent yet. `results/1.28.0/` holds the earlier output, on .NET 10.0.16:
 
 | File | Content |
 |---|---|

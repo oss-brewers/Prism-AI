@@ -1,0 +1,242 @@
+==================== SUMMARY OF OBSERVATIONS ====================
+[TRUE ] B1-two-calls/serial/GetResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-two-calls/serial/GetResponseAsync: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/serial/GetResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1,c2]
+[TRUE ] B1-two-calls/serial/GetResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1,c2]
+[TRUE ] B1-two-calls/serial/GetResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-two-calls/concurrent/GetResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-two-calls/concurrent/GetResponseAsync: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/concurrent/GetResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1,c2]
+[TRUE ] B1-two-calls/concurrent/GetResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1,c2]
+[TRUE ] B1-two-calls/concurrent/GetResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1,c2]
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1,c2]
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: the raw streamed updates carry the FunctionCallContent items
+[TRUE ] B1-two-calls/serial/GetStreamingResponseAsync: the raw streamed updates carry tool-role update(s) with the FunctionResultContent items
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: every call of the response was executed (toolA=1, toolB=1)
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1,c2]
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1,c2]
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: the raw streamed updates carry the FunctionCallContent items
+[TRUE ] B1-two-calls/concurrent/GetStreamingResponseAsync: the raw streamed updates carry tool-role update(s) with the FunctionResultContent items
+[TRUE ] B1-single-call/serial/GetResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-single-call/serial/GetResponseAsync: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/serial/GetResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1]
+[TRUE ] B1-single-call/serial/GetResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1]
+[TRUE ] B1-single-call/serial/GetResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-single-call/concurrent/GetResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-single-call/concurrent/GetResponseAsync: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/concurrent/GetResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1]
+[TRUE ] B1-single-call/concurrent/GetResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1]
+[TRUE ] B1-single-call/concurrent/GetResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1]
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1]
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: the raw streamed updates carry the FunctionCallContent items
+[TRUE ] B1-single-call/serial/GetStreamingResponseAsync: the raw streamed updates carry tool-role update(s) with the FunctionResultContent items
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: every call of the response was executed (toolA=1, toolB=0)
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: what is returned has an assistant message holding FunctionCallContent [c1]
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: what is returned has tool message(s) holding FunctionResultContent [c1]
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: message roles in order = [assistant,tool]
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: the raw streamed updates carry the FunctionCallContent items
+[TRUE ] B1-single-call/concurrent/GetStreamingResponseAsync: the raw streamed updates carry tool-role update(s) with the FunctionResultContent items
+[TRUE ] B2/serial/GetResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B2/serial/GetResponseAsync: only the first call was executed (toolA=1, toolB=0, toolC=0)
+[FALSE] B2/serial/GetResponseAsync: all three were executed (toolA=1, toolB=0, toolC=0)
+[TRUE ] B2/serial/GetResponseAsync: FunctionCallContent ids returned = [c1,c2,c3]; FunctionResultContent ids returned = [c1]; calls WITHOUT a result = [c2,c3]
+[TRUE ] B2/concurrent/GetResponseAsync: inner client called exactly once (count=1)
+[FALSE] B2/concurrent/GetResponseAsync: only the first call was executed (toolA=1, toolB=1, toolC=1)
+[TRUE ] B2/concurrent/GetResponseAsync: all three were executed (toolA=1, toolB=1, toolC=1)
+[FALSE] B2/concurrent/GetResponseAsync: FunctionCallContent ids returned = [c1,c2,c3]; FunctionResultContent ids returned = [c1,c2,c3]; calls WITHOUT a result = []
+[TRUE ] B2/serial/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B2/serial/GetStreamingResponseAsync: only the first call was executed (toolA=1, toolB=0, toolC=0)
+[FALSE] B2/serial/GetStreamingResponseAsync: all three were executed (toolA=1, toolB=0, toolC=0)
+[TRUE ] B2/serial/GetStreamingResponseAsync: FunctionCallContent ids returned = [c1,c2,c3]; FunctionResultContent ids returned = [c1]; calls WITHOUT a result = [c2,c3]
+[TRUE ] B2/concurrent/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[FALSE] B2/concurrent/GetStreamingResponseAsync: only the first call was executed (toolA=1, toolB=1, toolC=1)
+[TRUE ] B2/concurrent/GetStreamingResponseAsync: all three were executed (toolA=1, toolB=1, toolC=1)
+[FALSE] B2/concurrent/GetStreamingResponseAsync: FunctionCallContent ids returned = [c1,c2,c3]; FunctionResultContent ids returned = [c1,c2,c3]; calls WITHOUT a result = []
+[TRUE ] B5/serial/GetStreamingResponseAsync: first 'invoker ENTER' (event 17) comes after 'inner#1 stream END' (event 10)
+[TRUE ] B5/serial/GetStreamingResponseAsync: all 6 inner updates were yielded before any invoker call (6 of 6)
+[TRUE ] B5/serial/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[TRUE ] B5/concurrent/GetStreamingResponseAsync: first 'invoker ENTER' (event 17) comes after 'inner#1 stream END' (event 10)
+[TRUE ] B5/concurrent/GetStreamingResponseAsync: all 6 inner updates were yielded before any invoker call (6 of 6)
+[TRUE ] B5/concurrent/GetStreamingResponseAsync: inner client called exactly once (count=1)
+[FALSE] B6a/serial/GetResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6a/serial/GetResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[TRUE ] B6a/serial/GetResponseAsync: inner client was called a second time (count=2)
+[FALSE] B6a/serial/GetResponseAsync: the second response's call k2 was executed (toolA=0)
+[TRUE ] B6a/serial/GetResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[u1,k2], results=[u1])
+[FALSE] B6a/concurrent/GetResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6a/concurrent/GetResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[TRUE ] B6a/concurrent/GetResponseAsync: inner client was called a second time (count=2)
+[FALSE] B6a/concurrent/GetResponseAsync: the second response's call k2 was executed (toolA=0)
+[TRUE ] B6a/concurrent/GetResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[u1,k2], results=[u1])
+[FALSE] B6a/serial/GetStreamingResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6a/serial/GetStreamingResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[TRUE ] B6a/serial/GetStreamingResponseAsync: inner client was called a second time (count=2)
+[FALSE] B6a/serial/GetStreamingResponseAsync: the second response's call k2 was executed (toolA=0)
+[TRUE ] B6a/serial/GetStreamingResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[u1,k2], results=[u1])
+[FALSE] B6a/concurrent/GetStreamingResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6a/concurrent/GetStreamingResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[TRUE ] B6a/concurrent/GetStreamingResponseAsync: inner client was called a second time (count=2)
+[FALSE] B6a/concurrent/GetStreamingResponseAsync: the second response's call k2 was executed (toolA=0)
+[TRUE ] B6a/concurrent/GetStreamingResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[u1,k2], results=[u1])
+[TRUE ] B6b/serial/GetResponseAsync: inner client was called a second time (count=2)
+[TRUE ] B6b/serial/GetResponseAsync: first response's call executed, second response's call NOT executed (toolA=1, toolB=0)
+[TRUE ] B6b/serial/GetResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[k1,k2], results=[k1])
+[TRUE ] B6b/concurrent/GetResponseAsync: inner client was called a second time (count=2)
+[TRUE ] B6b/concurrent/GetResponseAsync: first response's call executed, second response's call NOT executed (toolA=1, toolB=0)
+[TRUE ] B6b/concurrent/GetResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[k1,k2], results=[k1])
+[TRUE ] B6b/serial/GetStreamingResponseAsync: inner client was called a second time (count=2)
+[TRUE ] B6b/serial/GetStreamingResponseAsync: first response's call executed, second response's call NOT executed (toolA=1, toolB=0)
+[TRUE ] B6b/serial/GetStreamingResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[k1,k2], results=[k1])
+[TRUE ] B6b/concurrent/GetStreamingResponseAsync: inner client was called a second time (count=2)
+[TRUE ] B6b/concurrent/GetStreamingResponseAsync: first response's call executed, second response's call NOT executed (toolA=1, toolB=0)
+[TRUE ] B6b/concurrent/GetStreamingResponseAsync: the second response's call k2 is returned WITHOUT a result (calls=[k1,k2], results=[k1])
+[FALSE] B6c/serial/GetResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6c/serial/GetResponseAsync: with the unknown call LAST, the 'Terminate on last call' rule never fired and the inner client was called again (count=2)
+[FALSE] B6c/concurrent/GetResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6c/concurrent/GetResponseAsync: with the unknown call LAST, the 'Terminate on last call' rule never fired and the inner client was called again (count=2)
+[FALSE] B6c/serial/GetStreamingResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6c/serial/GetStreamingResponseAsync: with the unknown call LAST, the 'Terminate on last call' rule never fired and the inner client was called again (count=2)
+[FALSE] B6c/concurrent/GetStreamingResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6c/concurrent/GetStreamingResponseAsync: with the unknown call LAST, the 'Terminate on last call' rule never fired and the inner client was called again (count=2)
+[FALSE] B6d/serial/GetResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6d/serial/GetResponseAsync: with the unknown call FIRST, the rule fired on k2 and the inner client was called once (count=1)
+[TRUE ] B6d/serial/GetResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[FALSE] B6d/concurrent/GetResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6d/concurrent/GetResponseAsync: with the unknown call FIRST, the rule fired on k2 and the inner client was called once (count=1)
+[TRUE ] B6d/concurrent/GetResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[FALSE] B6d/serial/GetStreamingResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6d/serial/GetStreamingResponseAsync: with the unknown call FIRST, the rule fired on k2 and the inner client was called once (count=1)
+[TRUE ] B6d/serial/GetStreamingResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[FALSE] B6d/concurrent/GetStreamingResponseAsync: custom invoker was called for the unknown function
+[TRUE ] B6d/concurrent/GetStreamingResponseAsync: with the unknown call FIRST, the rule fired on k2 and the inner client was called once (count=1)
+[TRUE ] B6d/concurrent/GetStreamingResponseAsync: a FunctionResultContent was produced for the unknown call: FunctionResult(callId=u1, result=(String)"Error: Requested function \"no_such_tool\" not found.", exception=null)
+[TRUE ] B6e/serial/GetResponseAsync: (TerminateOnUnknownCalls=true) inner called once (count=1); toolA executions=0; results=[]
+[TRUE ] B6e/concurrent/GetResponseAsync: (TerminateOnUnknownCalls=true) inner called once (count=1); toolA executions=0; results=[]
+[TRUE ] B6e/serial/GetStreamingResponseAsync: (TerminateOnUnknownCalls=true) inner called once (count=1); toolA executions=0; results=[]
+[TRUE ] B6e/concurrent/GetStreamingResponseAsync: (TerminateOnUnknownCalls=true) inner called once (count=1); toolA executions=0; results=[]
+[TRUE ] B6f/serial/GetResponseAsync: second inner call options: tools=null toolMode=null instructions=null conversationId=null allowMultipleToolCalls=True | caller's options afterwards: tools=[toolA,toolB] toolMode=RequiredChatToolMode instructions=null conversationId=null allowMultipleToolCalls=True
+[TRUE ] B6f/concurrent/GetResponseAsync: second inner call options: tools=null toolMode=null instructions=null conversationId=null allowMultipleToolCalls=True | caller's options afterwards: tools=[toolA,toolB] toolMode=RequiredChatToolMode instructions=null conversationId=null allowMultipleToolCalls=True
+[TRUE ] B6f/serial/GetStreamingResponseAsync: second inner call options: tools=null toolMode=null instructions=null conversationId=null allowMultipleToolCalls=True | caller's options afterwards: tools=[toolA,toolB] toolMode=RequiredChatToolMode instructions=null conversationId=null allowMultipleToolCalls=True
+[TRUE ] B6f/concurrent/GetStreamingResponseAsync: second inner call options: tools=null toolMode=null instructions=null conversationId=null allowMultipleToolCalls=True | caller's options afterwards: tools=[toolA,toolB] toolMode=RequiredChatToolMode instructions=null conversationId=null allowMultipleToolCalls=True
+[TRUE ] B8/serial/GetResponseAsync: invoker returned string: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetResponseAsync: invoker returned custom record instance: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetResponseAsync: invoker returned boxed int: FunctionResultContent.Result is that very value (same reference / null)
+[FALSE] B8/serial/GetResponseAsync: invoker returned null: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetResponseAsync: invoker returned JsonElement: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetResponseAsync: invoker returned TextContent instance: FunctionResultContent.Result is that very value (same reference / null)
+[FALSE] B8/serial/GetResponseAsync: invoker returned FunctionResultContent with the same callId: FunctionResultContent.Result is that very value (same reference / null) [NOTE: the returned FunctionResultContent object itself was used as the result content]
+[TRUE ] B8/serial/GetResponseAsync: invoker returned FunctionResultContent with another callId: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetStreamingResponseAsync: invoker returned string: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetStreamingResponseAsync: invoker returned custom record instance: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetStreamingResponseAsync: invoker returned boxed int: FunctionResultContent.Result is that very value (same reference / null)
+[FALSE] B8/serial/GetStreamingResponseAsync: invoker returned null: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetStreamingResponseAsync: invoker returned JsonElement: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8/serial/GetStreamingResponseAsync: invoker returned TextContent instance: FunctionResultContent.Result is that very value (same reference / null)
+[FALSE] B8/serial/GetStreamingResponseAsync: invoker returned FunctionResultContent with the same callId: FunctionResultContent.Result is that very value (same reference / null) [NOTE: the returned FunctionResultContent object itself was used as the result content]
+[TRUE ] B8/serial/GetStreamingResponseAsync: invoker returned FunctionResultContent with another callId: FunctionResultContent.Result is that very value (same reference / null)
+[TRUE ] B8-two-calls/serial/GetResponseAsync: each FunctionResultContent.Result is the very object the invoker returned for that call id
+[TRUE ] B8-two-calls/concurrent/GetResponseAsync: each FunctionResultContent.Result is the very object the invoker returned for that call id
+[TRUE ] B8-two-calls/serial/GetStreamingResponseAsync: each FunctionResultContent.Result is the very object the invoker returned for that call id
+[TRUE ] B8-two-calls/concurrent/GetStreamingResponseAsync: each FunctionResultContent.Result is the very object the invoker returned for that call id
+[TRUE ] E1/serial/GetResponseAsync: Terminate set before the throw was still honoured: inner client called once (count=1); exception reached the caller: False
+[TRUE ] E1/concurrent/GetResponseAsync: Terminate set before the throw was still honoured: inner client called once (count=1); exception reached the caller: False
+[TRUE ] E1/serial/GetStreamingResponseAsync: Terminate set before the throw was still honoured: inner client called once (count=1); exception reached the caller: False
+[TRUE ] E1/concurrent/GetStreamingResponseAsync: Terminate set before the throw was still honoured: inner client called once (count=1); exception reached the caller: False
+[TRUE ] E2/serial/GetResponseAsync: with MaximumConsecutiveErrorsPerRequest=0 the exception reached the caller (InvalidOperationException); inner calls=1
+[TRUE ] E2/concurrent/GetResponseAsync: with MaximumConsecutiveErrorsPerRequest=0 the exception reached the caller (InvalidOperationException); inner calls=1
+[TRUE ] E2/serial/GetStreamingResponseAsync: with MaximumConsecutiveErrorsPerRequest=0 the exception reached the caller (InvalidOperationException); inner calls=1
+[TRUE ] E2/concurrent/GetStreamingResponseAsync: with MaximumConsecutiveErrorsPerRequest=0 the exception reached the caller (InvalidOperationException); inner calls=1
+[TRUE ] E3/serial/GetResponseAsync: an exception on c1 did not stop c2 from terminating the request: inner calls=1, toolB executions=1
+[TRUE ] E3/concurrent/GetResponseAsync: an exception on c1 did not stop c2 from terminating the request: inner calls=1, toolB executions=1
+[TRUE ] E3/serial/GetStreamingResponseAsync: an exception on c1 did not stop c2 from terminating the request: inner calls=1, toolB executions=1
+[TRUE ] E3/concurrent/GetStreamingResponseAsync: an exception on c1 did not stop c2 from terminating the request: inner calls=1, toolB executions=1
+[TRUE ] E4/serial/GetResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E4/concurrent/GetResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E4/serial/GetStreamingResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E4/concurrent/GetStreamingResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E5/serial/GetResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E5/concurrent/GetResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E5/serial/GetStreamingResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] E5/concurrent/GetStreamingResponseAsync: the invoker threw without setting Terminate: the inner client was called a second time (count=2); exception reached the caller: False
+[TRUE ] B3/asIs=True/RunAsync: tool never executed (toolA=0), inner called once (count=1), response holds FunctionCallContent c1 (True) and no FunctionResultContent (True)
+[TRUE ] B3/asIs=True/RunAsync: no FunctionInvokingChatClient in the agent's pipeline
+[TRUE ] B3/asIs=True/RunStreamingAsync: tool never executed (toolA=0), inner called once (count=1), response holds FunctionCallContent c1 (True) and no FunctionResultContent (True)
+[TRUE ] B3/asIs=True/RunStreamingAsync: no FunctionInvokingChatClient in the agent's pipeline
+[TRUE ] B3/asIs=False/RunAsync: default: tool executed (toolA=1), inner called twice (count=2), response holds call (True) and result (True)
+[TRUE ] B3/asIs=False/RunAsync: default: a FunctionInvokingChatClient is in the agent's pipeline
+[TRUE ] B3/asIs=False/RunStreamingAsync: default: tool executed (toolA=1), inner called twice (count=2), response holds call (True) and result (True)
+[TRUE ] B3/asIs=False/RunStreamingAsync: default: a FunctionInvokingChatClient is in the agent's pipeline
+[TRUE ] B4/design-FICC-as-is/custom-provider/AIAgent.RunAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/design-FICC-as-is/custom-provider/AIAgent.RunAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] B4/design-FICC-as-is/custom-provider/ChatClientAgent.RunAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/design-FICC-as-is/custom-provider/ChatClientAgent.RunAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] B4/design-FICC-as-is/custom-provider/AIAgent.RunStreamingAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/design-FICC-as-is/custom-provider/AIAgent.RunStreamingAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] B4/design-FICC-as-is/in-memory-default/AIAgent.RunAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/design-FICC-as-is/in-memory-default/AIAgent.RunAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] B4/design-FICC-as-is/in-memory-default/AIAgent.RunStreamingAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/design-FICC-as-is/in-memory-default/AIAgent.RunStreamingAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] B4/raw-scripted-as-is/custom-provider/AIAgent.RunAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/raw-scripted-as-is/custom-provider/AIAgent.RunAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] B4/raw-scripted-default-pipeline/custom-provider/AIAgent.RunAsync: the call was accepted (no exception) and the inner client was called once (count=1)
+[TRUE ] B4/raw-scripted-default-pipeline/custom-provider/AIAgent.RunAsync: inner client received exactly the 3 history messages (user, assistant function call, tool result), in order (received 3)
+[TRUE ] X1/serial/RunAsync/custom-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/serial/RunAsync/custom-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/serial/RunAsync/custom-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/concurrent/RunAsync/custom-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/concurrent/RunAsync/custom-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/concurrent/RunAsync/custom-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/serial/RunStreamingAsync/custom-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/serial/RunStreamingAsync/custom-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/serial/RunStreamingAsync/custom-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/concurrent/RunStreamingAsync/custom-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/concurrent/RunStreamingAsync/custom-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/concurrent/RunStreamingAsync/custom-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/serial/RunAsync/default-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/serial/RunAsync/default-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/serial/RunAsync/default-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/concurrent/RunAsync/default-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/concurrent/RunAsync/default-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/concurrent/RunAsync/default-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/serial/RunStreamingAsync/default-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/serial/RunStreamingAsync/default-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/serial/RunStreamingAsync/default-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X1/concurrent/RunStreamingAsync/default-provider: run 1: one inner call (count=1), both tools executed, AgentResponse has the assistant call message (True) and the tool result message (True)
+[TRUE ] X1/concurrent/RunStreamingAsync/default-provider: history after run 1 = user, assistant(calls), tool(results) (3 messages)
+[TRUE ] X1/concurrent/RunStreamingAsync/default-provider: run 2: accepted, exactly one more inner call (total=2), and it received exactly the 3 stored messages
+[TRUE ] X2/pass-through (AIFunctionFactory result): session serialized, deserialized and continued with no new message without an exception
+[TRUE ] X2/invoker returns a CustomResult record: session serialized, deserialized and continued with no new message without an exception
+[TRUE ] WF1: Executor.InitializeAsync(IWorkflowContext, CancellationToken) exists and is not public
+[FALSE] WF1: Executor.InitializeAsync has a public equivalent the adapter could call instead
+[TRUE ] WF1: Executor.OnMessageDeliveryStartingAsync(IWorkflowContext, CancellationToken) exists and is not public
+[FALSE] WF1: Executor.OnMessageDeliveryStartingAsync has a public equivalent the adapter could call instead
+[TRUE ] WF1: Executor.OnMessageDeliveryFinishedAsync(IWorkflowContext, CancellationToken) exists and is not public
+[FALSE] WF1: Executor.OnMessageDeliveryFinishedAsync has a public equivalent the adapter could call instead
+[TRUE ] WF1: Executor.OnCheckpointingAsync(IWorkflowContext, CancellationToken) exists and is not public
+[FALSE] WF1: Executor.OnCheckpointingAsync has a public equivalent the adapter could call instead
+[TRUE ] WF1: Executor.OnCheckpointRestoredAsync(IWorkflowContext, CancellationToken) exists and is not public
+[FALSE] WF1: Executor.OnCheckpointRestoredAsync has a public equivalent the adapter could call instead
+[TRUE ] WF2: an int sent to the first executor reaches the second as its return value (1 -> 2 -> 3)
+[TRUE ] WF2: DescribeProtocol reports the typed route the adapter re-creates
+[TRUE ] WF3: every completed superstep reports the checkpoint it committed
+[TRUE ] WF3: the checkpoint store was asked for one checkpoint per superstep
+[TRUE ] WF3: a resume from the first checkpoint does not run the first executor again
+[TRUE ] WF3: a resume from the first checkpoint runs the second executor once
+[TRUE ] WF3: the resumed run yields the same output
+[TRUE ] WF4: the port raises a RequestInfoEvent with the message it was sent
+[TRUE ] WF4: the stream ends with the request pending, when not blocking on it
+[TRUE ] WF4: the response is delivered to the port's successor
+[TRUE ] WF5: RequestHaltAsync ends the stream
+[TRUE ] WF5: no executor after the halting one runs
+[TRUE ] WF5: the halted run yields no output
