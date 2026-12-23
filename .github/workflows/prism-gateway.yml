@@ -1,19 +1,21 @@
-# The pipeline of Prism Gateway (Prism-Gateway/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2, WP-7.5, WP-7.8).
+# The pipeline of Prism Gateway (docs/Prism-Gateway/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2, WP-7.5, WP-7.8).
+# The plan, requirements and their tools are in docs/Prism-Gateway; the code is in Prism-Gateway.
 # Every step calls Prism-Gateway/build.ps1, so a developer runs the same commands locally.
 #
 # The Prism-Gateway folder is also published as its own repository, oss-brewers/Prism-ModelGateway, which carries a copy
 # of this file at .github/workflows/prism-gateway.yml with paths relative to its root and without the downstream job.
 # Publishing the folder again does not update that copy: make the same change there when this file changes.
+# The image ghcr.io/oss-brewers/prism-modelgateway is published by that repository's workflow (its publish-image job), not by this one:
+# a package linked to Prism-ModelGateway is pushed with that repository's own token. Locally: Prism-Gateway/deploy/publish-image.ps1.
 #
 #   Pull request / push to master   the pull-request job
 #   Nightly (02:00 UTC)             the pull-request job, the PostgreSQL, Microsoft.Extensions.AI and platform matrices,
-#                                   pack-local, the vulnerability scan, the downstream placeholder
+#                                   pack-local, the vulnerability scan, mutation, the Ollama suites, the downstream placeholder
 #   Weekly (Sunday 04:00 UTC)       the bench placeholder
 #   Tag gateway-v*                  everything nightly runs, then pack, the bill of materials and release-check
 #
-# Not yet available, so no job runs them (see Prism-Gateway/implementation/STATUS.md):
+# Not yet available, so no job runs them (see docs/Prism-Gateway/implementation/STATUS.md):
 #   test-parity  waits for the frozen kits of Prism-RAG (WP-0.7)
-#   mutation     waits for the Stryker tool manifest (WP-0.2)
 #   bench        waits for the Perf tier and the reference deployment (WP-7.4); the weekly job is a placeholder
 #   signing      waits for a code-signing certificate in the repository secrets (WP-7.8)
 
@@ -23,11 +25,13 @@ on:
   pull_request:
     paths:
       - 'Prism-Gateway/**'
+      - 'docs/Prism-Gateway/**'
       - '.github/workflows/prism-gateway.yml'
   push:
     branches: [master]
     paths:
       - 'Prism-Gateway/**'
+      - 'docs/Prism-Gateway/**'
       - '.github/workflows/prism-gateway.yml'
     tags: ['gateway-v*']
   schedule:
@@ -116,6 +120,15 @@ jobs:
         run: ./build.ps1 licences
       - name: status
         run: ./build.ps1 status
+      - name: documentation is current (guides, generated reference pages, API pages against the baselines)
+        run: python3 ../docs/Prism-Gateway/tools/prism-gateway-docs.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Prism-Gateway/src/Prism.Gateway.WebUI/package-lock.json
+      - name: the operator console (types, tests, licences, build; WP-6.9)
+        run: ./build.ps1 webui
       - name: upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4
@@ -239,10 +252,95 @@ jobs:
         run: ./build.ps1 vulnerability
       - name: pack-local
         run: ./build.ps1 pack-local
+      - name: the third-party sample against the packages (WP-2.7)
+        run: ./build.ps1 test-sample-packages
       - uses: actions/upload-artifact@v4
         with:
           name: local-feed
           path: Prism-Gateway/build/local-feed/*.nupkg
+
+  image:
+    name: Reference host image, built and scanned
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/gateway-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: build the image (WP-6.5)
+        run: ./build.ps1 image
+      - name: scan the image (High and Critical with a fix available fail)
+        run: |
+          # Trivy from its own image, pinned, so that no third-party action runs with the repository's token.
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "${{ runner.temp }}/trivy:/root/.cache/trivy" `
+            aquasec/trivy:0.77.0 image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress prism-gateway:dev
+          if ($LASTEXITCODE -ne 0) { throw 'The image has High or Critical vulnerabilities with a fix available.' }
+
+  mutation:
+    name: Mutation (Stryker)
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/gateway-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Gateway/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-Gateway/Directory.Packages.props', 'Prism-Gateway/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: mutation (every area of build/mutation-scope.json at 70% or more)
+        run: ./build.ps1 mutation
+      - name: upload the mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: Prism-Gateway/TestResults/mutation/
+          if-no-files-found: ignore
+
+  ollama:
+    name: Ollama suites on the reference models
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/gateway-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PRISM_GATEWAY_OLLAMA_ENDPOINT: http://127.0.0.1:11434/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Gateway/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-Gateway/Directory.Packages.props', 'Prism-Gateway/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: cache the reference models
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama-models
+          # The digests are pinned in tests/Prism.Gateway.Providers.Ollama.Tests/OllamaLiveTests.cs: a change there pulls again.
+          key: ollama-models-${{ hashFiles('Prism-Gateway/tests/Prism.Gateway.Providers.Ollama.Tests/OllamaLiveTests.cs') }}
+      - name: start Ollama and pull the reference models
+        working-directory: .
+        run: |
+          New-Item -ItemType Directory -Force ~/.ollama-models | Out-Null
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 -v "$(Resolve-Path ~/.ollama-models):/root/.ollama" ollama/ollama:0.40.21
+          foreach ($i in 1..30) { try { Invoke-RestMethod http://127.0.0.1:11434/api/version | Out-Null; break } catch { Start-Sleep 2 } }
+          foreach ($model in 'llama3.2:3b', 'nomic-embed-text') { docker exec ollama ollama pull $model; if ($LASTEXITCODE -ne 0) { throw "pull of $model failed" } }
+      - name: the Ollama suites, scripted and live
+        run: ./build.ps1 test-conformance -Project Prism.Gateway.Providers.Ollama.Tests
 
   # ---------------------------------------------------------------- downstream (WP-7.1, placeholder)
   downstream-agents:
@@ -287,7 +385,7 @@ jobs:
   release:
     name: Release ${{ github.ref_name }}
     if: startsWith(github.ref, 'refs/tags/gateway-v')
-    needs: [pull-request, postgres, extensions-ai, platforms, pack-and-scan]
+    needs: [pull-request, postgres, extensions-ai, platforms, pack-and-scan, image, mutation, ollama]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -7,6 +7,7 @@ credentials.txt
 .env.local
 .env.*.local
 *.pfx
+*.p12
 *.publishsettings
 
 # .NET / Visual Studio build output
