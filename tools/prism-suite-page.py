@@ -1,7 +1,7 @@
-"""Builds the shareable page "Prism AI suite at a glance" from the SVG figures in architecture/images.
+"""Builds the shareable page "Prism AI suite at a glance" from the SVG figures in docs/architecture/images.
 
 Run:  python tools/prism-suite-page.py   (from any folder)
-It writes architecture/prism-suite-at-a-glance.html, one self-contained file with every figure
+It writes docs/architecture/prism-suite-at-a-glance.html, one self-contained file with every figure
 inlined. Run the figure scripts first when a figure has changed:
     python tools/prism-suite-overview.py
     python tools/prism-suite-figures.py
@@ -11,8 +11,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IMG = ROOT / "architecture" / "images"
-OUT = ROOT / "architecture" / "prism-suite-at-a-glance.html"
+IMG = ROOT / "docs" / "architecture" / "images"
+OUT = ROOT / "docs" / "architecture" / "prism-suite-at-a-glance.html"
 
 sections = [
     ("overview", "prism-suite-overview.svg", "Overview",

@@ -2,7 +2,7 @@
 
 The **Prism AI Suite** is a family of .NET 10 products and shared components built on [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) (MAF) and `Microsoft.Extensions.AI`, designed for organizations that want to run accountable AI on their own infrastructure with **PostgreSQL** and a model endpoint as the only mandatory dependencies.
 
-![Prism AI Suite Overview](architecture/images/prism-suite-overview.svg)
+![Prism AI Suite Overview](docs/architecture/images/prism-suite-overview.svg)
 
 ## Products & Components
 
@@ -24,7 +24,7 @@ Each product is designed to be useful on its own and to compose cleanly through 
 
 ```text
 Prism-Suite/
-├── architecture/        Suite-level architecture, simplification plan, and diagrams
+├── docs/                Suite-level documentation: architecture, simplification plan, and diagrams
 ├── Prism-RAG/           Prism-RAG specs, design, implementation plan, .NET solution & web client
 ├── Prism-Agents/        Prism-Agents requirements, architecture, design docs, and framework probe
 ├── Prism-Workflow/      Prism AI Workflow .NET solution, service host, stores, and tests
@@ -35,9 +35,9 @@ Prism-Suite/
 
 ## Architecture & Documentation
 
-- **[Strategic Product Architecture](architecture/prism-suite-architecture.md)** — Layering, seams (`S1`–`S7`), suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), operating model, and deployment profiles (`Minimal`, `Standard`, `Scale`).
-- **[Suite at a Glance](architecture/prism-suite-at-a-glance.html)** — Visual overview page of the suite.
-- **[Simplification Plan](architecture/prism-suite-simplification-plan.md)** — Phased plan to eliminate overlap across the products so each concern has one owner.
+- **[Strategic Product Architecture](docs/architecture/prism-suite-architecture.md)** — Layering, seams (`S1`–`S7`), suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), operating model, and deployment profiles (`Minimal`, `Standard`, `Scale`).
+- **[Suite at a Glance](docs/architecture/prism-suite-at-a-glance.html)** — Visual overview page of the suite.
+- **[Simplification Plan](docs/design-changes/prism-suite-simplification-plan.md)** — Phased plan to eliminate overlap across the products so each concern has one owner.
 
 ## Building & Running Existing Codebases
 

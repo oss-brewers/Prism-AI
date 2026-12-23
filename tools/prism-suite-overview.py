@@ -1,14 +1,14 @@
 """Generates prism-suite-overview.svg, the pictorial view in prism-suite-architecture.md (figure 1).
 
 Run:  python tools/prism-suite-overview.py   (from any folder)
-It writes architecture/images/prism-suite-overview.svg. Edit the content here
+It writes docs/architecture/images/prism-suite-overview.svg. Edit the content here
 (layers, seams, contract) rather than the SVG itself.
 """
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent / "architecture" / "images" / "prism-suite-overview.svg")
+OUT = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent / "docs" / "architecture" / "images" / "prism-suite-overview.svg")
 W, H = 1410, 1075
 FONT = "Segoe UI, -apple-system, Helvetica, Arial, sans-serif"
 INK, MUTED, FAINT = "#111827", "#4B5563", "#6B7280"

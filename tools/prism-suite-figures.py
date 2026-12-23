@@ -1,14 +1,14 @@
 """Generates figures 2 to 4 of prism-suite-architecture.md, in the style of figure 1.
 
 Run:  python tools/prism-suite-figures.py   (from any folder)
-Writes, into architecture/images, prism-suite-request.svg (section 5), prism-suite-minimal-profile.svg (section 7.1)
+Writes, into docs/architecture/images, prism-suite-request.svg (section 5), prism-suite-minimal-profile.svg (section 7.1)
 and prism-suite-lineage.svg (section 8.5), and for prism-suite-simplification-plan.md,
 prism-suite-plan-order.svg (section 8). Edit the content here rather than the SVG files.
 """
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "architecture" / "images"
+OUT_DIR = Path(__file__).resolve().parent.parent / "docs" / "architecture" / "images"
 
 FONT = "Segoe UI, -apple-system, Helvetica, Arial, sans-serif"
 INK, MUTED, FAINT, LINE = "#111827", "#4B5563", "#6B7280", "#D1D5DB"

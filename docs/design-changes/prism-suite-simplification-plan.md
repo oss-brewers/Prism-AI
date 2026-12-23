@@ -4,11 +4,11 @@
 |---|---|
 | Status | Draft 0.3. The owner took its three main decisions on 2026-12-22 (section 11). Nothing in it has been started. |
 | Date | 2026-12-22 |
-| Parent | [Strategic product architecture](prism-suite-architecture.md) |
+| Parent | [Strategic product architecture](../architecture/prism-suite-architecture.md) |
 
 ## 1. Purpose
 
-The [suite architecture](prism-suite-architecture.md) gives every concern one owner. This plan says what each product hands over, takes on or stops doing to get there, and in what order.
+The [suite architecture](../architecture/prism-suite-architecture.md) gives every concern one owner. This plan says what each product hands over, takes on or stops doing to get there, and in what order.
 
 It was drawn from the three products' documents and from a count of their source files. The runtime code of Prism-RAG has not been reviewed for how cleanly it lifts out. Item AG-6 answers that before anything is moved.
 
@@ -107,7 +107,7 @@ The requirement count does not fall: Prism-Agents keeps its 160 Must requirement
 
 ## 8. Order
 
-![Order of the work: A, decide and name, first; B, Prism AI Workflow, and C, Prism-RAG 1.0, side by side; D, Prism-Agents 1.0, after both; E, Prism-RAG next release, after B and D; F, suite assets, last](images/prism-suite-plan-order.svg)
+![Order of the work: A, decide and name, first; B, Prism AI Workflow, and C, Prism-RAG 1.0, side by side; D, Prism-Agents 1.0, after both; E, Prism-RAG next release, after B and D; F, suite assets, last](../architecture/images/prism-suite-plan-order.svg)
 
 *Figure 1. Order of the work. Box colours show which product each phase works on.*
 
@@ -142,7 +142,7 @@ Phases B and C do not depend on each other and can run side by side. Phase D sta
 
 - The three products stay three products, in three repositories.
 - Prism AI Workflow's SQL Server, Redis and RabbitMQ adapters stay, as options.
-- Licences do not change, apart from Prism AI Workflow's move from MIT to Apache-2.0 ([architecture](prism-suite-architecture.md), section 12.2, decision 6).
+- Licences do not change, apart from Prism AI Workflow's move from MIT to Apache-2.0 ([architecture](../architecture/prism-suite-architecture.md), section 12.2, decision 6).
 - Nothing in Prism-RAG's knowledge side moves.
 
 **Risks**

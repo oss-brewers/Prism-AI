@@ -5,7 +5,7 @@
 | Status | Draft 0.3. The owner took six decisions on 2026-12-22, and none is open at suite level (section 12.2) |
 | Date | 2026-12-22 |
 | Covers | Prism AI Workflow, Prism-Agents and Prism-RAG |
-| Companion | [Simplification plan](prism-suite-simplification-plan.md) |
+| Companion | [Simplification plan](../design-changes/prism-suite-simplification-plan.md) |
 
 ## 1. Summary
 
@@ -21,7 +21,7 @@ Each product is useful alone. Together, a higher layer uses the layers below it 
 
 The suite is designed for the person who operates it. A deployment has one mandatory dependency (PostgreSQL), one identity and tenant model, one durable run host, one approval queue, one audit trail and one telemetry pipeline. Section 7 states these as commitments and section 9 as requirements.
 
-That is the target. Today the products overlap: durable run hosting exists twice, and the agent runtime is about to. Section 11 lists the gaps, and the [simplification plan](prism-suite-simplification-plan.md) closes them.
+That is the target. Today the products overlap: durable run hosting exists twice, and the agent runtime is about to. Section 11 lists the gaps, and the [simplification plan](../design-changes/prism-suite-simplification-plan.md) closes them.
 
 ![Prism AI suite at a glance: Prism-RAG on top of Prism-Agents on top of Prism AI Workflow, connected by seams S1 to S7, with the suite contract crossing every seam and a shared foundation underneath](images/prism-suite-overview.svg)
 
@@ -71,7 +71,7 @@ The seams are named and the contract is shared, so a second product is designed 
 | An AI feature in a .NET application | Prism-Agents, in process | Prism AI Workflow when runs must survive restarts or wait for approval; Prism-RAG when agents need the organisation's knowledge |
 | Cited answers for the people of an organisation | Prism-RAG | Nothing to add: the agent and run layers come with it |
 
-This is the target. Today Prism AI Workflow is published as Prism Flowline 1.1.1, Prism-RAG is built and waiting for its release 1.0 with an agent runtime and run host of its own, and Prism-Agents is specified but not yet written. The combinations above arrive as the [simplification plan](prism-suite-simplification-plan.md) is carried out (section 11).
+This is the target. Today Prism AI Workflow is published as Prism Flowline 1.1.1, Prism-RAG is built and waiting for its release 1.0 with an agent runtime and run host of its own, and Prism-Agents is specified but not yet written. The combinations above arrive as the [simplification plan](../design-changes/prism-suite-simplification-plan.md) is carried out (section 11).
 
 ## 2. The three products
 
@@ -443,6 +443,6 @@ None at suite level. The simplification plan keeps two open questions of its own
 
 ## 13. Sources
 
-- Prism AI Workflow: [README](../Prism-Workflow/README.md) and [wiki](../Prism-Workflow/docs/wiki.md).
-- Prism-RAG: [README](../Prism-RAG/README.md), [architecture overview](../Prism-RAG/design/01-architecture-overview.md), [AI runtime](../Prism-RAG/design/04-ai-runtime-agent-framework.md), [decision records](../Prism-RAG/design/09-architecture-decision-records.md), [non-functional requirements](../Prism-RAG/product/03-non-functional-requirements.md) and [implementation status](../Prism-RAG/implementation/STATUS.md).
-- Prism-Agents: [system requirements](../Prism-Agents/requirements/system-requirements.md), draft 0.6.
+- Prism AI Workflow: [README](../../Prism-Workflow/README.md) and [wiki](../../Prism-Workflow/docs/wiki.md).
+- Prism-RAG: [README](../../Prism-RAG/README.md), [architecture overview](../../Prism-RAG/docs/design/01-architecture-overview.md), [AI runtime](../../Prism-RAG/docs/design/04-ai-runtime-agent-framework.md), [decision records](../../Prism-RAG/docs/design/09-architecture-decision-records.md), [non-functional requirements](../../Prism-RAG/docs/product/03-non-functional-requirements.md) and [implementation status](../../Prism-RAG/docs/implementation/STATUS.md).
+- Prism-Agents: [system requirements](../../Prism-Agents/requirements/system-requirements.md), draft 0.6.
