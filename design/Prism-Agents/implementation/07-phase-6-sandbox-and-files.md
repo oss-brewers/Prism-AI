@@ -93,6 +93,8 @@ Extraction: starts from Prism-RAG's `ContainerSandbox` and its hardening options
 
 **Done when:** a container created by the provider has every hardening item, checked from outside and from inside; the kit that passed in Prism-RAG passes on the extracted code.
 
+*Revised 2026-12-23 (WP-6.2; STATUS.md, section 4):* the public surface is `ContainerSandboxProvider`, `ContainerSandboxOptions` (`Prism:Agents:Sandbox:Container`: `Endpoint`, `Runtime`, the two images pinned by digest, `WarmPool`, `MaxAge`, `SweepInterval`, `SeccompProfile`, `EngineTimeout`) and `AddContainerSandbox`; `ContainerRuntimeSelector`, `ContainerHardening`, `ContainerSandbox` and `SandboxPlatformDescriptor` are internal. A sandbox is one container with a fresh volume (`/sandbox/run` the runner's, read-only to programs; `/sandbox/result`; `/sandbox/work` the work folder) that lives until it is disposed of; sessions, which keep it between acquisitions, are WP-6.3's, so the provider does not declare `Sessions` and refuses a network list (`CapabilityNotSupportedException`, `NetworkAllowList`). Programs run by `exec` as 65534; the container's own processes (an init and an idle process) run as 65533, so that no program can trace or signal them, which the escape set's `ptrace` of process 1 showed necessary once an init was added. At the wall-clock limit, or on cancellation, the container is restarted, which stops whatever the program forked and keeps the work folder. The level is measured for every sandbox (the runtime the engine gave its container, and the kernel release inside against the engine host's). Containers and volumes are labelled `prism.agents.sandbox` with an expiry; a sweep at start and every `SweepInterval` removes the expired ones, never one the provider holds. The tests are in `tests/Prism.Agents.Sandbox.Container.Tests` (unit, integration, conformance and security tiers): `TCK-SANDBOX`'s contract and the cases of Prism-RAG's kit it lacks run here, ahead of WP-6.9's matrix, and so does the escape set, lifted with a fixture of the new shape; there is no `tests/Prism.Agents.SecurityTests`. Run on Docker Desktop on Windows only: Podman, Linux and `runsc` are open.
+
 ---
 
 ### WP-6.3 — Sessions, limits and the network
@@ -152,6 +154,8 @@ Extraction: starts from Prism-RAG's `ContainerSandbox` and its hardening options
 **Coverage:** adapter thresholds · **Verify:** `test-conformance -Integration`, `test-integration`
 
 **Done when:** exit criterion 5 holds; no component writes a file of a run anywhere but through `IFileStore`.
+
+*Revised 2026-12-23 (WP-6.4; STATUS.md, section 4):* `IFileStore` stays in `Prism.Agents.Storage` (WP-1.3); `PostgreSqlFileStore` is internal behind `PostgreSqlStores.Files`, as the other stores are (WP-3.2). `FileLimits` is a type of the abstractions over `Prism:Agents:Files` (`FilesOptions`), applied by each store, with `FileAllowance`; `FileIntegrityException` is thrown for a changed, missing or unauthenticated chunk. The access rule holds for the tenant (a `FileId` of another tenant finds, lists and deletes nothing); the permission to read the run waits for WP-3.6, and a tenant's settings do not lower the limits yet. `FileAccessTests` has the tenant case only; `InMemoryFileStoreTests` (beyond the plan) holds the in-memory store to the limits; `DeletionCompletenessTests` has the run's and the session's files, and the tenant's case is skipped until WP-3.10. The rule that no component writes a file but through `IFileStore` is `FileStoreRuleTests`, an architecture test.
 
 ---
 

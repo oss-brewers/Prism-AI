@@ -1,4 +1,67 @@
 #nullable enable
+Prism.Agents.Conformance.Hosting.IRunHostFixture
+Prism.Agents.Conformance.Hosting.IRunHostFixture.StartAsync(Prism.Agents.Hosting.IRunStepper! stepper, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Conformance.Hosting.IRunHostUnderTest!>
+Prism.Agents.Conformance.Hosting.IRunHostUnderTest
+Prism.Agents.Conformance.Hosting.IRunHostUnderTest.AdmitAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Conformance.Hosting.IRunHostUnderTest.Host.get -> Prism.Agents.Hosting.IRunHost!
+Prism.Agents.Conformance.Hosting.IRunHostUnderTest.StartSecondInstanceAsync(Prism.Agents.Hosting.IRunStepper! stepper, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Hosting.IRunHost?>
+Prism.Agents.Conformance.Hosting.RecordedAdvance
+Prism.Agents.Conformance.Hosting.RecordedAdvance.<Clone>$() -> Prism.Agents.Conformance.Hosting.RecordedAdvance!
+Prism.Agents.Conformance.Hosting.RecordedAdvance.Answers.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Hosting.RequestAnswer!>!
+Prism.Agents.Conformance.Hosting.RecordedAdvance.Answers.init -> void
+Prism.Agents.Conformance.Hosting.RecordedAdvance.Cursor.get -> Prism.Agents.Hosting.RunCursor!
+Prism.Agents.Conformance.Hosting.RecordedAdvance.Cursor.init -> void
+Prism.Agents.Conformance.Hosting.RecordedAdvance.Deconstruct(out Prism.Agents.Hosting.RunCursor! Cursor, out System.Collections.Generic.IReadOnlyList<Prism.Agents.Hosting.RequestAnswer!>! Answers, out string! HostInstance, out bool StopRequested) -> void
+Prism.Agents.Conformance.Hosting.RecordedAdvance.Equals(Prism.Agents.Conformance.Hosting.RecordedAdvance? other) -> bool
+Prism.Agents.Conformance.Hosting.RecordedAdvance.HostInstance.get -> string!
+Prism.Agents.Conformance.Hosting.RecordedAdvance.HostInstance.init -> void
+Prism.Agents.Conformance.Hosting.RecordedAdvance.RecordedAdvance(Prism.Agents.Hosting.RunCursor! Cursor, System.Collections.Generic.IReadOnlyList<Prism.Agents.Hosting.RequestAnswer!>! Answers, string! HostInstance, bool StopRequested) -> void
+Prism.Agents.Conformance.Hosting.RecordedAdvance.StopRequested.get -> bool
+Prism.Agents.Conformance.Hosting.RecordedAdvance.StopRequested.init -> void
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_host_says_whether_it_is_durable() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_late_reader_replays_then_follows_and_a_reader_may_start_after_a_sequence() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_run_that_finished_with_a_failure_is_not_advanced_again() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_run_whose_instance_stops_resumes_on_the_second_instance() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_second_start_with_the_same_run_is_a_duplicate_and_concurrent_starts_start_one_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_step_that_throws_is_advanced_again_with_the_same_cursor() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_suspended_run_finishes_its_step_and_waits_until_resumed() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_suspended_run_is_advanced_again_with_the_same_cursor_only_when_resumed() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.An_answer_resumes_a_waiting_run_once_with_the_answers() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.An_answer_to_a_run_that_is_not_waiting_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Another_tenants_run_does_not_exist() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Cancel_ends_a_running_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Cancel_ends_a_waiting_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Erase_leaves_nothing_of_the_run_in_the_host() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Events_are_sequenced_from_one_without_gaps_and_deltas_are_delivered_but_not_stored() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Fixture.get -> TFixture
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.RunHostConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Start_runs_the_stepper_to_the_end() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Tenants.get -> Prism.Agents.Testing.TwoTenantFixture!
+Prism.Agents.Conformance.Hosting.ScriptedAdvance
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.<Clone>$() -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.EndReason.get -> Prism.Agents.Runs.RunEndReason
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Equals(Prism.Agents.Conformance.Hosting.ScriptedAdvance? other) -> bool
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Failure.get -> System.Exception?
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Kind.get -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Reason.get -> string?
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Release.get -> System.Threading.Tasks.TaskCompletionSource?
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Requests.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Status.get -> Prism.Agents.Runs.RunStatus
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Continue = 0 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Finish = 3 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Hold = 6 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Supersede = 4 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Suspend = 2 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Throw = 5 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind.Wait = 1 -> Prism.Agents.Conformance.Hosting.ScriptedAdvanceKind
+Prism.Agents.Conformance.Hosting.ScriptedRunStepper
+Prism.Agents.Conformance.Hosting.ScriptedRunStepper.AdvanceAsync(Prism.Agents.Hosting.RunCursor! cursor, Prism.Agents.Hosting.IRunSegment! segment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Hosting.StepOutcome!>
+Prism.Agents.Conformance.Hosting.ScriptedRunStepper.Advances(Prism.Agents.RunId run) -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Hosting.RecordedAdvance!>!
+Prism.Agents.Conformance.Hosting.ScriptedRunStepper.Script(Prism.Agents.RunId run, params Prism.Agents.Conformance.Hosting.ScriptedAdvance![]! advances) -> Prism.Agents.Conformance.Hosting.ScriptedRunStepper!
+Prism.Agents.Conformance.Hosting.ScriptedRunStepper.ScriptedRunStepper(System.TimeProvider? time = null) -> void
+Prism.Agents.Conformance.Hosting.ScriptedRunStepper.WaitForAdvancesAsync(Prism.Agents.RunId run, int count, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Hosting.RecordedAdvance!>!>!
 Prism.Agents.Conformance.Isolation.IsolationLayer
 Prism.Agents.Conformance.Isolation.IsolationLayer.<Clone>$() -> Prism.Agents.Conformance.Isolation.IsolationLayer!
 Prism.Agents.Conformance.Isolation.IsolationLayer.Deconstruct(out int Number, out string! Name, out string! Mechanism, out string! Requirements, out System.Collections.Generic.IReadOnlyList<string!>! ProvedBy, out string? Open) -> void
@@ -97,6 +160,25 @@ Prism.Agents.Conformance.Isolation.TwoTenantSeed.First.init -> void
 Prism.Agents.Conformance.Isolation.TwoTenantSeed.Second.get -> Prism.Agents.Conformance.Isolation.SeededTenant!
 Prism.Agents.Conformance.Isolation.TwoTenantSeed.Second.init -> void
 Prism.Agents.Conformance.Isolation.TwoTenantSeed.TwoTenantSeed(Prism.Agents.Conformance.Isolation.SeededTenant! First, Prism.Agents.Conformance.Isolation.SeededTenant! Second) -> void
+Prism.Agents.Conformance.Net.IOutboundGuardFixture
+Prism.Agents.Conformance.Net.IOutboundGuardFixture.CreateFactory(Prism.Agents.Security.OutboundHttpOptions! options, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Net.IPAddress![]!>>? resolve = null) -> Prism.Agents.Security.IGuardedHttpClientFactory!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_name_that_resolves_differently_the_second_time_is_reached_at_the_address_checked() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_name_that_resolves_to_refused_addresses_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_name_that_resolves_to_refused_and_public_addresses_is_reached_only_at_a_public_one() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_public_address_is_attempted_not_refused(string! address) -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_redirect_to_a_refused_address_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_refused_address_is_refused_before_a_connection(string! address) -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.A_scheme_other_than_http_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.An_address_with_credentials_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.An_allowed_host_is_reached() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Every_client_has_the_guards_finite_timeout() -> void
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Fixture.get -> TFixture
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Loopback_in_any_spelling_is_refused_and_reached_once_allowed(string! spelling) -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.OutboundGuardConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Plain_http_is_refused_when_TLS_is_required() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Redirects_beyond_the_limit_are_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Net.OutboundGuardVectors
 Prism.Agents.Conformance.Sandbox.ISandboxFixture
 Prism.Agents.Conformance.Sandbox.ISandboxFixture.CreateProviderAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.ISandboxProvider!>
 Prism.Agents.Conformance.Sandbox.ISandboxFixture.Programs.get -> Prism.Agents.Conformance.Sandbox.SandboxPrograms!
@@ -146,6 +228,7 @@ Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.Verificatio
 Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>
 Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.A_file_round_trips_with_its_size_and_checksum(int size) -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.A_read_with_another_tenants_identifier_finds_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.Another_tenant_cannot_delete_a_file() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.FileStoreConformanceTests(TFixture fixture) -> void
 Prism.Agents.Conformance.Stores.FileStoreConformanceTests<TFixture>.Listing_is_paged_and_a_deleted_file_is_gone() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.IStoreFixture
@@ -181,6 +264,7 @@ Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_response
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_write_out_of_sequence_is_refused() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.Decisions_are_recorded_and_a_rejected_call_does_not_run() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.StepJournalConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.The_arguments_screening_changed_are_kept_beside_the_models() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.The_step_commit_is_conditional_and_reaches_each_of_its_three_results() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.Two_writers_on_one_step_leave_one_commit() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>
@@ -221,6 +305,12 @@ abstract Prism.Agents.Conformance.Isolation.TenancyConformance.OpenRuntimeConnec
 abstract Prism.Agents.Conformance.Isolation.TenancyConformance.Schema.get -> Prism.Agents.Conformance.Isolation.TenancySchema!
 abstract Prism.Agents.Conformance.Isolation.TenancyConformance.SeedAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Conformance.Isolation.SeededTenants!>
 const Prism.Agents.Conformance.Isolation.TwoTenantSeed.SharedKey = "tck-shared-key" -> string!
+override Prism.Agents.Conformance.Hosting.RecordedAdvance.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Hosting.RecordedAdvance.GetHashCode() -> int
+override Prism.Agents.Conformance.Hosting.RecordedAdvance.ToString() -> string!
+override Prism.Agents.Conformance.Hosting.ScriptedAdvance.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Hosting.ScriptedAdvance.GetHashCode() -> int
+override Prism.Agents.Conformance.Hosting.ScriptedAdvance.ToString() -> string!
 override Prism.Agents.Conformance.Isolation.IsolationLayer.Equals(object? obj) -> bool
 override Prism.Agents.Conformance.Isolation.IsolationLayer.GetHashCode() -> int
 override Prism.Agents.Conformance.Isolation.IsolationLayer.ToString() -> string!
@@ -245,6 +335,18 @@ override Prism.Agents.Conformance.Sandbox.SandboxPrograms.ToString() -> string!
 override Prism.Agents.Conformance.Stores.StoreSet.Equals(object? obj) -> bool
 override Prism.Agents.Conformance.Stores.StoreSet.GetHashCode() -> int
 override Prism.Agents.Conformance.Stores.StoreSet.ToString() -> string!
+static Prism.Agents.Conformance.Hosting.RecordedAdvance.operator !=(Prism.Agents.Conformance.Hosting.RecordedAdvance? left, Prism.Agents.Conformance.Hosting.RecordedAdvance? right) -> bool
+static Prism.Agents.Conformance.Hosting.RecordedAdvance.operator ==(Prism.Agents.Conformance.Hosting.RecordedAdvance? left, Prism.Agents.Conformance.Hosting.RecordedAdvance? right) -> bool
+static Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Skip(string! reason) -> void
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Continue() -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Finish(Prism.Agents.Runs.RunStatus status = Prism.Agents.Runs.RunStatus.Completed, Prism.Agents.Runs.RunEndReason reason = Prism.Agents.Runs.RunEndReason.Completed) -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Hold(System.Threading.Tasks.TaskCompletionSource! release) -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Supersede() -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Suspend(string! reason = "tenant.suspended") -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Throw(System.Exception! failure) -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.Wait(params string![]! requests) -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.operator !=(Prism.Agents.Conformance.Hosting.ScriptedAdvance? left, Prism.Agents.Conformance.Hosting.ScriptedAdvance? right) -> bool
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.operator ==(Prism.Agents.Conformance.Hosting.ScriptedAdvance? left, Prism.Agents.Conformance.Hosting.ScriptedAdvance? right) -> bool
 static Prism.Agents.Conformance.Isolation.IsolationLayer.operator !=(Prism.Agents.Conformance.Isolation.IsolationLayer? left, Prism.Agents.Conformance.Isolation.IsolationLayer? right) -> bool
 static Prism.Agents.Conformance.Isolation.IsolationLayer.operator ==(Prism.Agents.Conformance.Isolation.IsolationLayer? left, Prism.Agents.Conformance.Isolation.IsolationLayer? right) -> bool
 static Prism.Agents.Conformance.Isolation.IsolationLayerReport.Layers.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Isolation.IsolationLayer!>!
@@ -262,6 +364,14 @@ static Prism.Agents.Conformance.Isolation.TenancySchema.operator ==(Prism.Agents
 static Prism.Agents.Conformance.Isolation.TwoTenantSeed.SeedAsync(Prism.Agents.Conformance.Stores.StoreSet! stores, Prism.Agents.Testing.TwoTenantFixture! tenants, System.Func<System.DateTimeOffset>! next, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Conformance.Isolation.TwoTenantSeed!>!
 static Prism.Agents.Conformance.Isolation.TwoTenantSeed.operator !=(Prism.Agents.Conformance.Isolation.TwoTenantSeed? left, Prism.Agents.Conformance.Isolation.TwoTenantSeed? right) -> bool
 static Prism.Agents.Conformance.Isolation.TwoTenantSeed.operator ==(Prism.Agents.Conformance.Isolation.TwoTenantSeed? left, Prism.Agents.Conformance.Isolation.TwoTenantSeed? right) -> bool
+static Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Allowed.get -> Xunit.TheoryData<string!>!
+static Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.LoopbackSpellings.get -> Xunit.TheoryData<string!>!
+static Prism.Agents.Conformance.Net.OutboundGuardConformanceTests<TFixture>.Refused.get -> Xunit.TheoryData<string!>!
+static Prism.Agents.Conformance.Net.OutboundGuardVectors.Allowed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Agents.Conformance.Net.OutboundGuardVectors.CarrierForms.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Agents.Conformance.Net.OutboundGuardVectors.LoopbackSpellings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Agents.Conformance.Net.OutboundGuardVectors.RedirectTarget.get -> string!
+static Prism.Agents.Conformance.Net.OutboundGuardVectors.Refused.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Prism.Agents.Conformance.Sandbox.SandboxPrograms.operator !=(Prism.Agents.Conformance.Sandbox.SandboxPrograms? left, Prism.Agents.Conformance.Sandbox.SandboxPrograms? right) -> bool
 static Prism.Agents.Conformance.Sandbox.SandboxPrograms.operator ==(Prism.Agents.Conformance.Sandbox.SandboxPrograms? left, Prism.Agents.Conformance.Sandbox.SandboxPrograms? right) -> bool
 static Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Skip(string! reason) -> void
@@ -272,3 +382,7 @@ static Prism.Agents.Conformance.Stores.StoreSet.operator !=(Prism.Agents.Conform
 static Prism.Agents.Conformance.Stores.StoreSet.operator ==(Prism.Agents.Conformance.Stores.StoreSet? left, Prism.Agents.Conformance.Stores.StoreSet? right) -> bool
 virtual Prism.Agents.Conformance.Isolation.TenancyConformance.SetScopeAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, string! scope, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 virtual Prism.Agents.Conformance.Isolation.TenancyConformance.SetTenantAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, string! tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_child_run_takes_no_slot() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_parked_run_holds_no_slot_and_its_resumption_is_not_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_repeated_start_at_the_limit_returns_its_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Deleting_a_run_in_flight_frees_its_slot_and_a_limit_of_zero_admits_nothing() -> System.Threading.Tasks.Task!

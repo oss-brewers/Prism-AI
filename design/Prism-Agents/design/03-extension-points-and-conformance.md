@@ -64,7 +64,7 @@ Prism-RAG's plugin model — manifests, a loader, dynamically loaded assemblies 
 | `IPermissionAuthorizer` | May this caller do this? | Grants nothing |
 | `ISecretProvider` | What is the value behind this reference? | Reads .NET configuration |
 | `IKeyProvider` | Which key encrypts this tenant's content? | None: content is not encrypted |
-| `IRedactor` | What must not be stored or exported? | A pattern redactor, with no patterns |
+| `IRedactor` | What must not be stored or exported? | A pattern redactor, with no patterns. *Revised 2026-12-23 (WP-3.9):* none until the pattern redactor extracted by WP-0.8 arrives: nothing is redacted, and the host says so at start. `UseRedactor` and `UseKeyProvider` register the host's (design 09, section 9) |
 | `IUserTokenProvider` | A token for this user and this audience | None |
 | `ITenantConnectionResolver` | Which database holds this tenant? | One for all |
 | `IAgentDefinitionSource` | A definition that was not registered at start-up | None |
@@ -115,7 +115,7 @@ public sealed class PostgreSqlRunStoreConformance(PostgreSqlFixture fixture)
 | `TCK-MODEL` | `IModelProvider` | Text, streaming, tools, structured output, usage, cancellation, error mapping; every declared capability is true | [05](05-model-gateway.md), section 11 |
 | `TCK-STORE` | Each store interface | Round trips; idempotent creation; the step commit's condition; journal replay; the audit chain; file streaming and checksums; paging; deletion | Below |
 | `TCK-TENANCY` | Every store, every durable run host | No read or write crosses a tenant, with real, guessed and forged identifiers | [09](09-tenancy-security-and-audit.md), section 4 |
-| `TCK-RUNHOST` | `IRunHost` | Idempotent start; stepping; events; parking and answers; cancel and suspend; lifecycle delivery; and for a durable host, resumption on a second instance | [08](08-run-hosting-and-human-in-the-loop.md), section 8 |
+| `TCK-RUNHOST` | `IRunHost` | Idempotent start; stepping; events; parking and answers; cancel and suspend; lifecycle delivery; and for a durable host, resumption on a second instance. *Revised 2026-12-23 (WP-1.8):* built as `RunHostConformanceTests<TFixture>` over `IRunHostFixture`, with `ScriptedRunStepper`; lifecycle delivery joins with WP-4.3 | [08](08-run-hosting-and-human-in-the-loop.md), section 8 |
 | `TCK-SANDBOX` | `ISandboxProvider` | Execution and limits; isolation level and its minimum; sessions; network; the escape set | [10](10-sandbox-and-files.md), section 16 |
 | `TCK-EXECUTOR` | A remote executor | The remote sandbox protocol, versions 1.0 and 1.1 | [10](10-sandbox-and-files.md), section 16 |
 | `TCK-GUARD` | The outbound guard | The suite's shared vectors | [06](06-tools-and-guardrails.md), section 8 |

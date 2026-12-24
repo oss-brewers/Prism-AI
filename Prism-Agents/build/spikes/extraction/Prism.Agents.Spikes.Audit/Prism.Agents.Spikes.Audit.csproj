@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike: the audit chain, lifted from Prism-RAG (WP-0.8): the hash rule, the writer and the verifier. References Npgsql and the types
+       of WP-0.3 only; Prism-RAG's EF Core persistence is left behind. -->
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="PrismRagAuditSchema.sql" LogicalName="PrismRagAuditSchema.sql" />
+  </ItemGroup>
+</Project>

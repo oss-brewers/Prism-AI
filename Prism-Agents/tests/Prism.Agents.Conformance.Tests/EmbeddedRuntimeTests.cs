@@ -15,7 +15,7 @@ namespace Prism.Agents.Conformance.Tests;
 public sealed class EmbeddedRuntimeTests
 {
     [Fact]
-    public async Task The_runtime_starts_and_admits_a_run_with_no_database_and_no_external_service()
+    public async Task The_runtime_starts_and_runs_an_agent_with_no_database_and_no_external_service()
     {
         using var host = Build(Environments.Development);
         await host.StartAsync(TestContext.Current.CancellationToken);
@@ -23,8 +23,10 @@ public sealed class EmbeddedRuntimeTests
         services.GetRequiredService<IRunStore>().Descriptor.Should().Be(InMemoryStores.Descriptor);
         var handle = await services.GetRequiredService<IAgentRunner>().StartAsync(
             new RunRequest { Agent = "support", Input = [new ChatMessage(ChatRole.User, "Where is my order?")] }, TestContext.Current.CancellationToken);
+        var result = await handle.WaitAsync(TestContext.Current.CancellationToken);
         var run = await services.GetRequiredService<IRunStore>().GetAsync(handle.Tenant, handle.Id, TestContext.Current.CancellationToken);
-        (run!.Status, run.AgentName, handle.Tenant.Value).Should().Be((RunStatus.Pending, "support", "default"));
+        (run!.Status, run.AgentName, handle.Tenant.Value).Should().Be((RunStatus.Completed, "support", "default"), "the runner starts the run on the in-process host (WP-1.8)");
+        result.Output.Should().Be("It left on Monday.");
         (await services.GetRequiredService<ITenantStore>().GetAsync(handle.Tenant, TestContext.Current.CancellationToken)).Should().NotBeNull("a single-tenant host creates its tenant");
         await host.StopAsync(TestContext.Current.CancellationToken);
     }
@@ -53,7 +55,7 @@ public sealed class EmbeddedRuntimeTests
 
         // Prism Gateway in the same process, with a scripted model: every model call of an agent goes to it (WP-1.4), and it needs no service.
         var models = new ScriptedModelProvider();
-        models.AddChatModel("helper");
+        models.AddChatModel("helper").Enqueue(ScriptedResponse.WithText("It left on Monday."));
         builder.Services.AddPrismGateway(builder.Configuration).AddModelProvider(models).AddDefaultConnection(new DefaultConnectionRegistration("scripted", models.Id, null));
         builder.Services.AddPrismAgents(o =>
         {

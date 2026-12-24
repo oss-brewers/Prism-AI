@@ -80,8 +80,9 @@ public sealed class TenancyConformanceSelfTests(PostgresFixture db)
 }
 
 /// <summary>The database half of <c>TCK-TENANCY</c> on a database of its own: two tenants are seeded through the PostgreSQL stores, and the tables
-/// that no store of this release writes yet (<c>run_context_items</c>, <c>quota_usage</c>, <c>operations</c>) as the runtime role, under each tenant's
-/// setting, as their work packages' code will.</summary>
+/// that no store of this release writes yet (<c>run_context_items</c>, <c>operations</c>) as the runtime role, under each tenant's setting, as their
+/// work packages' code will. The run store takes a root run's slot in <c>quota_usage</c> itself (WP-3.4); the seed adds that row only where the
+/// store has not.</summary>
 public abstract class PrismAgentsTenancySuite(PostgresFixture db, (string User, string Password)? connectAs = null) : TenancyConformance
 {
     private Task<(string Owner, string App)>? _database;
@@ -111,7 +112,7 @@ public abstract class PrismAgentsTenancySuite(PostgresFixture db, (string User, 
                         INSERT INTO prism_agents.run_context_items (tenant_id, run_id, step_index, provider_key, cadence, content, content_sha256, created_at)
                         VALUES ($1, $2, 0, 'memory', 'run', '\x01007b7d'::bytea, sha256('{}'::bytea), now())
                         """, tenant.Tenant.Value, tenant.Run.Value),
-                    Command("INSERT INTO prism_agents.quota_usage (tenant_id, kind, used, updated_at) VALUES ($1, 'concurrent_runs', 1, now())", tenant.Tenant.Value),
+                    Command("INSERT INTO prism_agents.quota_usage (tenant_id, kind, used, updated_at) VALUES ($1, 'concurrent_runs', 1, now()) ON CONFLICT (tenant_id, kind) DO NOTHING", tenant.Tenant.Value),
                     Command("""
                         INSERT INTO prism_agents.operations (tenant_id, id, kind, state, requested_by, requested_at)
                         VALUES ($1, $2, 'tenant_export', 'pending', 'seed', now())

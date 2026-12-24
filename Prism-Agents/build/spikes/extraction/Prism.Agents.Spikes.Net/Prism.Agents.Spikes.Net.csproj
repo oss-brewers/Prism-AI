@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike: the outbound guard, lifted from Prism-RAG (WP-0.8). References Microsoft.Extensions.Http and the types of WP-0.3 only. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

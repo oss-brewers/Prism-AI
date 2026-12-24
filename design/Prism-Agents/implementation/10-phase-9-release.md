@@ -157,6 +157,7 @@
 | The extraction record, final | For each part: what moved, what was rewritten and why, and the behaviours that differ on purpose with the requirement or the decision that asked for the difference |
 | The adoption trial | A branch of Prism-RAG in which its agent runtime is replaced by Prism-Agents and Prism Gateway: Prism-RAG's own test suites are run on it (PLT-13). The trial is evidence, not a merge: adopting it is Prism-RAG's decision |
 | The gap list | What Prism-RAG's runtime does that Prism-Agents does not, each with a disposition: delivered, deliberately left out, or proposed |
+| The re-check at `RAG-1.0` | *Revised 2026-12-23 (STATUS.md, section 4):* WP-0.8 ran against Prism-RAG's code at `dfcd05ab` (Prism-RAG last changed at `aa0e3ad7`), not a released 1.0. When Prism-RAG 1.0 is released, each source and test file the extraction record names is compared with the release; a part whose files changed is lifted again and its kit run as it stands at the release; the record gains the release's commit, the files that changed and any changed verdict, and a verdict that becomes "rewrite" re-checks its work package's size ([extraction record](extraction-record.md), section 9) |
 
 **Tests** — `tests/Prism.Agents.IntegrationTests`, the trial branch
 
@@ -167,7 +168,7 @@
 
 **Coverage:** n/a · **Verify:** `test-integration`; the trial's pipeline
 
-**Done when:** every extracted part passes its original kit; the extraction record is reviewed (PLT-11); the gap list has no item without a disposition.
+**Done when:** every extracted part passes its original kit; the extraction record is reviewed (PLT-11); the gap list has no item without a disposition; the re-check at `RAG-1.0` is recorded.
 
 ---
 
@@ -179,14 +180,14 @@
 
 | Item | Responsibility |
 |---|---|
-| Versioning | Semantic versions from tags. The API baseline is moved from unshipped to shipped by the release, and a breaking change needs a major version |
-| Packing | Every packable project, with symbols, Source Link, a README, the licence expression `Apache-2.0`, deterministic and reproducible from the tag |
-| Signing | Packages and images are signed. The pipeline verifies the signatures before publishing |
-| The bill of materials | One for each package and each image, in a standard format, published with the release |
-| The vulnerability scan | Packages, their transitive graph, and both images. A high or critical finding blocks the release unless an exception with an expiry is recorded |
-| Licences | The allow-list gate on the final graph, and `THIRD-PARTY-NOTICES.txt` regenerated and included in each package and image |
-| Provenance | An attestation of how each artefact was built. The release notes are generated from the work packages and the deviations of `STATUS.md` |
-| Publishing | Packages to the public feed and images to the registry, from the pipeline only, after `release-check` |
+| Versioning | Semantic versions from tags. The API baseline is moved from unshipped to shipped by the release, and a breaking change needs a major version. *Revised 2026-12-23 (WP-9.6; STATUS.md, section 4):* the tag is `agents-v<semver>`; `build.ps1 pack -Version` and `release -Version` refuse a version that is not semantic or not above the previous release tag, a public member that the previous release shipped and that is gone without a new major version (a minor one below 1.0), and a stable version with entries left in `PublicAPI.Unshipped.txt`. The move is `build.ps1 api-ship`, run and committed on the release commit before the tag, since the pipeline does not commit |
+| Packing | Every packable project, with symbols, Source Link, a README, the licence expression `Apache-2.0`, deterministic and reproducible from the tag. *Revised 2026-12-23 (WP-9.6):* the README is generated from the project's description and `build/release/package-readme.md`, so a project needs no README of its own. NuGet stamps each entry with the time of the pack, so `Set-ZipTimestamp` stamps every entry with the commit's time after the pack; a release packs twice, in two artifacts folders, and fails unless the two are byte-identical. `pack-local` packs into `build/local-feed` for the suite's other components |
+| Signing | Packages and images are signed. The pipeline verifies the signatures before publishing. *Revised 2026-12-23 (the owner's decision; STATUS.md, section 4):* signing is deferred. The release job has a marked placeholder step; `build.ps1 signatures` reports the unsigned packages, and with `-RequireSignatures`, as the publish job runs it, refuses them, so nothing unsigned can be published |
+| The bill of materials | One for each package and each image, in a standard format, published with the release. *Revised 2026-12-23 (WP-9.6):* CycloneDX 1.7 JSON by the tool pinned in `.config/dotnet-tools.json` (CycloneDX 6.3.2, as Prism Gateway), made from a throw-away consumer that references that package alone, so that it lists what installing the package brings. The images do not exist yet: theirs arrive with WP-6.6 and WP-6.7 |
+| The vulnerability scan | Packages, their transitive graph, and both images. A high or critical finding blocks the release unless an exception with an expiry is recorded. *Revised 2026-12-23 (WP-9.6):* the exceptions are `build/release/vulnerability-exceptions.json` (package, advisory, reason, approver, expiry); `vulnerability` scans the solution and `package-check` the graph of the packages' consumers. The images' scan arrives with them |
+| Licences | The allow-list gate on the final graph, and `THIRD-PARTY-NOTICES.txt` regenerated and included in each package and image. *Revised 2026-12-23 (WP-9.6):* the final graph is that of the throw-away consumers, with no test-only exception; each package carries the solution's notices, written with LF, and `package-check` fails when a package's copy is not the current file or the file misses a package of the graph |
+| Provenance | An attestation of how each artefact was built. The release notes are generated from the work packages and the deviations of `STATUS.md`. *Revised 2026-12-23 (WP-9.6):* `actions/attest-build-provenance` signs one in the release job; `build.ps1 release` writes the same facts, unsigned, as an in-toto statement, `build/release/provenance.intoto.json`. `release-notes` lists the work packages by status and the deviations since the previous release tag |
+| Publishing | Packages to the public feed and images to the registry, from the pipeline only, after `release-check`. *Revised 2026-12-23 (WP-9.6):* the publish job runs after the release job, in the environment `prism-agents-release` whose approval is the owner's, and only when the repository variable `PRISM_AGENTS_PUBLISH` is `true` |
 
 **Tests** — the release pipeline
 
@@ -195,6 +196,8 @@
 | Gate: signatures, the bill of materials and the vulnerability scan | Release | an unsigned package is refused · a package with a known vulnerable dependency is refused · every artefact has its bill of materials |
 | Gate: the licence expression of every package; the licence allow-list; the generated third-party notices | Release | every package declares `Apache-2.0` · no dependency outside the allow-list · the notices are current |
 | `PackageContentTests` | Release | each package contains its assembly, documentation file, README and notices, and nothing else · two builds of the tag are byte-identical |
+
+*Revised 2026-12-23 (WP-9.6; STATUS.md, section 4):* the gates are scripts of `build.ps1` (`package-check`, `signatures`, `vulnerability`, `licences`) over `build/scripts/Release.psm1`, whose cases are Pester tests in `build/tests`: `PackageContent.Tests.ps1` (the cases of `PackageContentTests`, the signature gate and the bill of materials) and `Release.Tests.ps1` (versions, the API baseline, vulnerability exceptions, the notes and the provenance record). The byte-identity of two builds is checked by `build.ps1 release` on the real packages.
 
 **Coverage:** n/a · **Verify:** the release pipeline on a release candidate tag
 

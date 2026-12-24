@@ -1,0 +1,49 @@
+using System.Text.Json;
+
+namespace Prism.Agents.Tools.Pipeline;
+
+/// <summary>What screening decides for a call (design 06, section 2): it may run, perhaps with changed arguments; its arguments do not match the
+/// schema; it is refused; it waits for a person's approval; or it waits for the user's answer. Screening decides once, and the verdict is
+/// written with the step's response (T1), so that execution, in this process or another, reads it instead of deciding again.</summary>
+internal abstract record ToolVerdict
+{
+    private ToolVerdict()
+    {
+    }
+
+    /// <summary>The call may run.</summary>
+    /// <param name="ChangedArguments">The arguments a stage replaced the model's with; the arguments as they were when null.</param>
+    public sealed record Allow(JsonElement? ChangedArguments = null) : ToolVerdict
+    {
+        /// <summary>The call may run as it is.</summary>
+        public static Allow Unchanged { get; } = new();
+    }
+
+    /// <summary>The arguments do not match the tool's schema (TOOL-2).</summary>
+    /// <param name="Errors">What is wrong, each fault with its path.</param>
+    public sealed record Invalid(IReadOnlyList<string> Errors) : ToolVerdict;
+
+    /// <summary>The call is refused: by the allow-list, the policy, a guardrail or a hook, or because a stage could not be evaluated.</summary>
+    /// <param name="Code">The code of the catalogue, such as <c>tool.not_available</c> or <c>policy.unavailable</c>.</param>
+    /// <param name="Reason">What the model is told: what was wrong, with no internal detail and no policy text.</param>
+    public sealed record Deny(string Code, string Reason) : ToolVerdict;
+
+    /// <summary>The call waits for a person's approval (HIL-1).</summary>
+    /// <param name="Request">Who may approve, and why.</param>
+    public sealed record NeedsApproval(ApprovalRequestSpec Request) : ToolVerdict;
+
+    /// <summary>The call waits for the user's answer: the verdict of the built-in <c>ask_user</c> (HIL-4).</summary>
+    /// <param name="Request">The question.</param>
+    public sealed record NeedsInput(InputRequestSpec Request) : ToolVerdict;
+}
+
+/// <summary>What an approval of a call asks for (design 08, section 4.1): who may approve, how long the request waits, and why it is needed. The
+/// approval request of WP-4.6 grows from it.</summary>
+/// <param name="Approvers">Who may approve, such as <c>group:support-leads</c>.</param>
+/// <param name="Expiry">How long the request waits; the deployment's default when null.</param>
+/// <param name="Reason">Why the call needs approval.</param>
+internal sealed record ApprovalRequestSpec(IReadOnlyList<string> Approvers, TimeSpan? Expiry, string Reason);
+
+/// <summary>What a question to the user asks (design 08, section 5). The input request of WP-4.10 grows from it.</summary>
+/// <param name="Question">The question.</param>
+internal sealed record InputRequestSpec(string Question);

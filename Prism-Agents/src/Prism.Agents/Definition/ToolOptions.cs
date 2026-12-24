@@ -8,6 +8,9 @@ public sealed class ToolOptions
     /// <summary>How long one call may take. Default: 60 seconds.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>How a call is retried on a transient failure; by the risk class when null (<see cref="ToolRetryPolicy.For"/>).</summary>
+    public ToolRetryPolicy? Retry { get; set; }
+
     /// <summary>Whether a failure of the tool ends the run. Default: false.</summary>
     public bool ErrorsEndRun { get; set; }
 

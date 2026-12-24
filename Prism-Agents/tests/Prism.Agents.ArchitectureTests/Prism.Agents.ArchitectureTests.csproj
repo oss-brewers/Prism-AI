@@ -7,6 +7,8 @@
     <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Declarative\Prism.Agents.Declarative.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Container\Prism.Agents.Sandbox.Container.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\build\dependency-rules.json" Link="dependency-rules.json" CopyToOutputDirectory="PreserveNewest" />

@@ -32,6 +32,14 @@ public sealed class InMemoryStepJournal : IStepJournal
         ArgumentNullException.ThrowIfNull(response);
         ArgumentNullException.ThrowIfNull(calls);
         ct.ThrowIfCancellationRequested();
+
+        // What a resumed step needs exactly is kept exact until the step's commit redacts it, unless the lossy resume redacts it now (design 02,
+        // section 9; ADR-017). Hashes are of the exact content.
+        var content = _state.Content;
+        var atOnce = content.RedactsResumeContentAtOnce;
+        var storedResponse = atOnce ? content.Redact(tenant, response.Response) : response.Response;
+        var storedCalls = calls.Select(c => (Arguments: atOnce ? content.Redact(tenant, c.Arguments) : c.Arguments,
+            Effective: atOnce ? content.Redact(tenant, c.EffectiveArguments) : c.EffectiveArguments)).ToList();
         lock (_state.Gate)
         {
             var entry = Run(tenant, run);
@@ -62,11 +70,11 @@ public sealed class InMemoryStepJournal : IStepJournal
                 Run = run,
                 Index = stepIndex,
                 State = StepState.Responded,
-                Response = response with { Response = response.Response.Clone() },
+                Response = response with { Response = storedResponse.Clone() },
                 ResponseSha256 = Sha256(response.Response),
                 Calls = [],
             });
-            step.Calls.AddRange(calls.Select(c => new ToolCallView
+            step.Calls.AddRange(calls.Select((c, i) => new ToolCallView
             {
                 Tenant = tenant,
                 Run = run,
@@ -76,8 +84,9 @@ public sealed class InMemoryStepJournal : IStepJournal
                 Tool = c.Tool,
                 Risk = c.Risk,
                 Origin = c.Origin,
-                Arguments = c.Arguments.Clone(),
+                Arguments = storedCalls[i].Arguments.Clone(),
                 ArgumentsSha256 = Sha256(c.Arguments),
+                EffectiveArguments = storedCalls[i].Effective?.Clone(),
                 Verdict = c.Verdict,
                 VerdictReason = c.VerdictReason,
                 ApprovalRef = c.ApprovalRef,
@@ -94,10 +103,12 @@ public sealed class InMemoryStepJournal : IStepJournal
     {
         ArgumentNullException.ThrowIfNull(decisions);
         ct.ThrowIfCancellationRequested();
+        var atOnce = _state.Content.RedactsResumeContentAtOnce;
+        var edits = decisions.Select(d => atOnce ? _state.Content.Redact(tenant, d.EffectiveArguments) : d.EffectiveArguments).ToList();
         lock (_state.Gate)
         {
             var step = Open(tenant, run, stepIndex);
-            foreach (var decision in decisions)
+            foreach (var (decision, edit) in decisions.Zip(edits))
             {
                 var (index, call) = Call(step, decision.CallId);
                 if (call.Verdict != ToolVerdict.Approval)
@@ -114,7 +125,8 @@ public sealed class InMemoryStepJournal : IStepJournal
                 {
                     Decision = decision.Decision,
                     DecidedBy = decision.DecidedBy,
-                    EffectiveArguments = decision.EffectiveArguments?.Clone(),
+                    // An approver's edit replaces what screening wrote; an approval without one keeps it (design 02, section 4.5).
+                    EffectiveArguments = edit?.Clone() ?? call.EffectiveArguments,
                     State = decision.Decision == ToolDecisionKind.Approved ? call.State : ToolCallState.Rejected,
                 };
             }
@@ -144,6 +156,7 @@ public sealed class InMemoryStepJournal : IStepJournal
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(audit);
         ct.ThrowIfCancellationRequested();
+        var stored = _state.Content.Redact(tenant, result.Result);
         lock (_state.Gate)
         {
             var step = Find(tenant, run, stepIndex);
@@ -159,7 +172,7 @@ public sealed class InMemoryStepJournal : IStepJournal
             {
                 State = result.Succeeded ? ToolCallState.Completed : ToolCallState.Failed,
                 Attempts = Math.Max(call.Attempts, 1),
-                Result = result.Result?.Clone(),
+                Result = stored?.Clone(),
                 ResultSha256 = result.Result is { } value ? Sha256(value) : null,
                 ResultFile = result.ResultFile,
                 Truncated = result.Truncated,
@@ -178,6 +191,11 @@ public sealed class InMemoryStepJournal : IStepJournal
     {
         ArgumentNullException.ThrowIfNull(commit);
         ct.ThrowIfCancellationRequested();
+        var content = _state.Content;
+        var messages = InMemorySessionStore.Redacted(content, tenant, commit.Messages);
+        var state = content.Redact(tenant, commit.SessionState);
+        var output = content.Redact(tenant, commit.End?.Output);
+        var structured = content.Redact(tenant, commit.End?.StructuredOutput);
         lock (_state.Gate)
         {
             var data = _state.For(tenant);
@@ -206,13 +224,31 @@ public sealed class InMemoryStepJournal : IStepJournal
                 throw new InvalidOperationException($"The call '{open.CallId}' of step {stepIndex} has no outcome ({open.State}); a step is committed when every call has one.");
             }
 
-            step.Record = step.Record with { State = StepState.Committed, CommittedAt = commit.CommittedAt, CommittedBy = commit.Writer };
+            // The step is done: what a resume needed exactly is replaced by its redacted form, all of it computed before anything changes.
+            var swap = content.Redacts && !content.AllowLossyResume;
+            var response = swap ? content.Redact(tenant, step.Record.Response.Response) : step.Record.Response.Response;
+            var redactedCalls = swap
+                ? step.Calls.Select(c => c with { Arguments = content.Redact(tenant, c.Arguments), EffectiveArguments = content.Redact(tenant, c.EffectiveArguments) }).ToList()
+                : null;
+            step.Record = step.Record with
+            {
+                State = StepState.Committed,
+                CommittedAt = commit.CommittedAt,
+                CommittedBy = commit.Writer,
+                Response = step.Record.Response with { Response = response },
+            };
+            if (redactedCalls is not null)
+            {
+                step.Calls.Clear();
+                step.Calls.AddRange(redactedCalls);
+            }
+
             if (data.Sessions.TryGetValue(record.Session, out var session))
             {
-                InMemorySessionStore.Append(session, tenant, commit.Messages);
+                InMemorySessionStore.Append(session, tenant, messages);
                 session.Record = session.Record with
                 {
-                    State = commit.SessionState?.Clone() ?? session.Record.State,
+                    State = state?.Clone() ?? session.Record.State,
                     ActiveAgent = commit.ActiveAgent ?? session.Record.ActiveAgent,
                     UpdatedAt = commit.CommittedAt > session.Record.UpdatedAt ? commit.CommittedAt : session.Record.UpdatedAt,
                 };
@@ -238,8 +274,8 @@ public sealed class InMemoryStepJournal : IStepJournal
                     Status = end.Status,
                     StatusAt = commit.CommittedAt,
                     EndReason = end.Reason,
-                    Output = end.Output,
-                    StructuredOutput = end.StructuredOutput?.Clone(),
+                    Output = output,
+                    StructuredOutput = structured?.Clone(),
                     Error = end.Error,
                     FinishedAt = commit.CommittedAt,
                 };

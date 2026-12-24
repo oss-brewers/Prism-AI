@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike: the sandbox, lifted from Prism-RAG (WP-0.8): the port ICodeSandbox, the container provider and the remote provider. References the
+       types of WP-0.3, the Docker Engine API client Prism-RAG uses and the HTTP client factory, nothing else. -->
+  <ItemGroup>
+    <PackageReference Include="Docker.DotNet.Enhanced" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

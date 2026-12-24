@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using Prism.Agents.Events;
+using Prism.Agents.Runs;
 using Prism.Agents.Storage;
 using Prism.Agents.Tools;
+using Prism.Agents.Tools.Pipeline;
 
 namespace Prism.Agents.Runtime;
 
@@ -61,32 +64,53 @@ internal sealed class ToolInvocationRecorder(StepExecution execution, TimeProvid
             case CallAction.ReturnResult:
                 return call.Result?.Clone() ?? Null;
             case CallAction.ReturnDenial:
+                EndRunOnDenial(context, call, last);
                 return Text(call.VerdictReason ?? $"The call of '{call.Tool}' was refused.");
             case CallAction.ReturnRejection:
+                if (execution.DecidedHere.Contains(call.CallId) && execution.Events is { } rejected)
+                {
+                    await rejected.ToolCompletedAsync(execution.Index, call, ToolCallOutcome.Rejected, null, null, ct);
+                }
+
                 return Text($"The call of '{call.Tool}' was rejected{(call.DecidedBy is { } by ? " by " + by : string.Empty)}, and it did not run.");
             default:
-                var result = await ExecuteAsync(context, call, ct);
+                var result = await ExecuteAsync(context, call, last, ct);
 
                 // A tool may set Terminate itself; the step still ends after the calls of its response, every one of them settled, so that it
-                // can be committed (design 02, section 6).
-                context.Terminate = last;
+                // can be committed (design 02, section 6). A failed tool that ends the run ends the step at once.
+                context.Terminate = last || execution.Ending is not null;
                 return result;
         }
     }
 
-    private async ValueTask<JsonElement> ExecuteAsync(FunctionInvocationContext context, ToolCallView call, CancellationToken ct)
+    private async ValueTask<JsonElement> ExecuteAsync(FunctionInvocationContext context, ToolCallView call, bool last, CancellationToken ct)
     {
         var run = execution.Run;
         var journal = execution.Journal;
         var attempt = call.Risk == ToolRisk.ReadOnly
             ? call.Attempts + 1
             : await journal.MarkCallStartedAsync(run.Tenant, run.Id, execution.Index, call.CallId, time.GetUtcNow(), ct);
+        if (execution.Events is { } events)
+        {
+            await events.ToolStartedAsync(execution.Index, call, attempt, ct);
+        }
+
+        var started = time.GetTimestamp();
         var arguments = call.EffectiveArguments is { } edited ? Edited(edited, context.Arguments) : context.Arguments;
         JsonElement result;
         string? errorCode = null;
         try
         {
-            result = ToJson(await context.Function.InvokeAsync(arguments, ct));
+            // Arguments that an approver edited are validated again before the tool sees them (design 06, section 4.1).
+            if (EditErrors(call) is { } errors)
+            {
+                result = Text(DenialResult.Text(call.Tool, errors));
+                errorCode = AgentErrorCodes.ToolArgumentsInvalid;
+            }
+            else
+            {
+                result = ToJson(await ToolCallPipeline.InvokeAsync(context.Function, arguments, ToolContextOf(context, call, attempt, ct), ct));
+            }
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
@@ -100,7 +124,70 @@ internal sealed class ToolInvocationRecorder(StepExecution execution, TimeProvid
         await journal.RecordResultAsync(run.Tenant, run.Id, execution.Index, call.CallId,
             new ToolResultRecord { Succeeded = errorCode is null, Result = result, ErrorCode = errorCode, CompletedAt = completed },
             Audit(call, attempt, errorCode, completed), ct);
+        if (execution.Events is { } done)
+        {
+            await done.ToolCompletedAsync(execution.Index, call, errorCode is null ? ToolCallOutcome.Succeeded : ToolCallOutcome.Failed, time.GetElapsedTime(started), errorCode, ct);
+        }
+
+        // A tool marked to end the run on failure ends it with tool.failed (design 04, section 6; design 06, section 4). The step is committed
+        // with the end when this was its last call, so every call is settled; otherwise the calls after it do not run.
+        if (errorCode is not null && execution.Agent.Tools.FirstOrDefault(t => string.Equals(t.Name, call.Tool, StringComparison.Ordinal)) is { Descriptor.ErrorsEndRun: true })
+        {
+            execution.EndRun(RunBudget.Failed(RunEndReason.ToolFailed, AgentErrorCodes.ToolFailed,
+                $"The tool '{call.Tool}', marked to end the run when it fails, failed in step {execution.Index}."), commits: last);
+        }
+
         return result;
+    }
+
+    // What the tool learns of its call (design 04, section 5.7; WP-2.1): from the run's record and the step, never from an ambient value. The
+    // user is the run's, by its identifier: a run keeps no claims of the request (STATUS.md, section 4).
+    private ToolContext ToolContextOf(FunctionInvocationContext context, ToolCallView call, int attempt, CancellationToken ct)
+    {
+        var run = execution.Run;
+        var services = context.Arguments.Services ?? execution.Services ?? EmptyServices.Instance;
+        return new ToolContext
+        {
+            Tenant = run.Tenant,
+            User = run.User is { } user ? new RunPrincipal(user) : null,
+            Session = run.Session,
+            Run = run.Id,
+            Agent = execution.Agent.Name,
+            Step = execution.Index,
+            CallId = call.CallId,
+            Attempt = attempt,
+            DryRun = run.DryRun,
+            Logger = logger,
+            Services = services,
+            Cancellation = ct,
+        };
+    }
+
+    // A denial is a result the model reads, and the run goes on, unless the tool is marked to end the run when it fails (design 06, section 3;
+    // WP-2.2): then the run ends with tool.failed's reason and the denial's code, and no later call of the step runs.
+    private void EndRunOnDenial(FunctionInvocationContext context, ToolCallView call, bool last)
+    {
+        if (execution.Agent.Tools.FirstOrDefault(t => string.Equals(t.Name, call.Tool, StringComparison.Ordinal)) is not { Descriptor.ErrorsEndRun: true })
+        {
+            return;
+        }
+
+        execution.EndRun(RunBudget.Failed(RunEndReason.ToolFailed, DenialResult.CodeOf(call.VerdictReason) ?? AgentErrorCodes.PolicyDenied,
+            $"The call of the tool '{call.Tool}', marked to end the run when it fails, was denied in step {execution.Index}."), commits: last);
+        context.Terminate = true;
+    }
+
+    private IReadOnlyList<string>? EditErrors(ToolCallView call) =>
+        call.EffectiveArguments is { } effective && execution.Agent.Tools.FirstOrDefault(t => string.Equals(t.Name, call.Tool, StringComparison.Ordinal)) is { } binding
+        && JsonSchemaChecker.Check(binding.Descriptor.ParameterSchema, effective) is { Count: > 0 } errors
+            ? errors
+            : null;
+
+    private sealed class EmptyServices : IServiceProvider
+    {
+        public static EmptyServices Instance { get; } = new();
+
+        public object? GetService(Type serviceType) => null;
     }
 
     private AuditRecordDraft Audit(ToolCallView call, int attempt, string? errorCode, DateTimeOffset at)
@@ -132,7 +219,7 @@ internal sealed class ToolInvocationRecorder(StepExecution execution, TimeProvid
         };
     }
 
-    // The arguments an approver edited replace the model's (design 08, section 4.1); their validation joins with WP-2.2.
+    // The arguments an approver edited, or a stage of screening changed, replace the model's (design 08, section 4.1); EditErrors checks them.
     private static AIFunctionArguments Edited(JsonElement edited, AIFunctionArguments original)
     {
         var values = edited.ValueKind == JsonValueKind.Object

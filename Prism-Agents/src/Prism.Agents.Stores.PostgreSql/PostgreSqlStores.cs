@@ -1,3 +1,5 @@
+using Prism.Agents.Files;
+using Prism.Agents.Security;
 using Prism.Agents.Storage;
 using Prism.Agents.Stores.PostgreSql.Internal;
 
@@ -15,12 +17,15 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
     /// <param name="connections">Which database holds each tenant.</param>
     /// <param name="options">The settings: the command timeout.</param>
     /// <param name="time">The host's clock, for the times the stores set themselves.</param>
-    public PostgreSqlStores(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time)
-        : this(connections, options, time, owned: null)
+    /// <param name="content">The redaction and encryption of content (design 02, section 9); none when null.</param>
+    /// <param name="files">The limits of a file's write (design 10, section 15); the defaults of <c>Prism:Agents:Files</c> when null.</param>
+    public PostgreSqlStores(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time, ContentProtector? content = null, FileLimits? files = null)
+        : this(connections, options, time, content, files, owned: null)
     {
     }
 
-    private PostgreSqlStores(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time, DefaultTenantConnectionResolver? owned)
+    private PostgreSqlStores(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time, ContentProtector? content, FileLimits? files,
+        DefaultTenantConnectionResolver? owned)
     {
         ArgumentNullException.ThrowIfNull(connections);
         ArgumentNullException.ThrowIfNull(options);
@@ -28,7 +33,8 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
         _owned = owned;
         _metrics = new StoreMetrics(this);
         Connections = connections;
-        var db = new PostgreSqlDatabase(connections, options, time, _metrics);
+        Content = content ?? ContentProtector.None;
+        var db = new PostgreSqlDatabase(connections, options, time, _metrics, Content, files ?? FileLimits.Default);
         Runs = new PostgreSqlRunStore(db);
         Journal = new PostgreSqlStepJournal(db);
         Sessions = new PostgreSqlSessionStore(db);
@@ -37,6 +43,8 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
         Files = new PostgreSqlFileStore(db);
         AgentVersions = new PostgreSqlAgentVersionStore(db);
         Management = new PostgreSqlManagementReader(db);
+        Quotas = new QuotaReconciler(db);
+        Rekey = new ContentRekeyService(db);
     }
 
     /// <summary>What every PostgreSQL store says of itself: <c>postgresql</c>, durable.</summary>
@@ -48,6 +56,12 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
 
     /// <summary>Which database holds each tenant.</summary>
     public ITenantConnectionResolver Connections { get; }
+
+    /// <summary>The redaction and encryption of content that every store applies.</summary>
+    public ContentProtector Content { get; }
+
+    /// <summary>Re-encrypts a tenant's content under its current key (design 02, section 9).</summary>
+    public ContentRekeyService Rekey { get; }
 
     /// <summary>The runs.</summary>
     public IRunStore Runs { get; }
@@ -73,18 +87,24 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
     /// <summary>The reader across tenants.</summary>
     public IManagementReader Management { get; }
 
+    /// <summary>The recount of the quota on concurrent runs from the run records (WP-3.4).</summary>
+    public QuotaReconciler Quotas { get; }
+
     /// <summary>Creates the stores over one shared database, with a resolver of their own that they dispose.</summary>
     /// <param name="connectionString">The application role's connection string.</param>
     /// <param name="time">The clock; the system's when null.</param>
     /// <param name="configure">Changes to the settings.</param>
+    /// <param name="content">The redaction and encryption of content; none when null.</param>
+    /// <param name="files">The limits of a file's write; the defaults when null.</param>
     /// <returns>The stores.</returns>
-    public static PostgreSqlStores Create(string connectionString, TimeProvider? time = null, Action<PostgreSqlStoreOptions>? configure = null)
+    public static PostgreSqlStores Create(string connectionString, TimeProvider? time = null, Action<PostgreSqlStoreOptions>? configure = null, ContentProtector? content = null,
+        FileLimits? files = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         var options = new PostgreSqlStoreOptions { ConnectionString = connectionString };
         configure?.Invoke(options);
         var resolver = new DefaultTenantConnectionResolver(options);
-        return new PostgreSqlStores(resolver, options, time ?? TimeProvider.System, resolver);
+        return new PostgreSqlStores(resolver, options, time ?? TimeProvider.System, content, files, resolver);
     }
 
     /// <inheritdoc />

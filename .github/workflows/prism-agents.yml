@@ -12,10 +12,17 @@
 #                                   Prism AI Workflow, WP-0.6; the PostgreSQL stores, TCK-STORE and TCK-TENANCY on PostgreSQL
 #                                   15, 16, 17 and 18, WP-3.1 to WP-3.5)
 #   Weekly (Sunday 04:30 UTC)       the bench placeholder
+#   Tag agents-v<version>           everything nightly runs, then the release job (WP-9.6): build.ps1 release packs every package at the
+#                                   tag's version, packs again and compares the bytes, checks the packages in a throw-away consumer
+#                                   (content, licences, notices, vulnerabilities of their graph), writes a CycloneDX bill of materials
+#                                   for each, scans the solution, writes the release notes and a provenance record; then release-check
+#                                   (WP-9.7), a signed provenance attestation, and the publish job behind the owner's approval
 #
 # Not yet available, so no job runs them (design/Prism-Agents/implementation/STATUS.md):
 #   test-durability  WP-4.13;  test-samples  WP-8.9;  bench on the reference deployment  WP-9.1
-#   release           WP-9.6 and WP-9.7
+#   signing          deferred by the owner's decision of 2026-12-23: the release job has a placeholder step, and publishing requires
+#                    signed packages (build.ps1 signatures -RequireSignatures), so nothing unsigned can be published
+#   images           the executor and sandbox images, their scan, bill of materials and signature arrive with WP-6.6 and WP-6.7
 
 name: Prism-Agents
 
@@ -33,6 +40,7 @@ on:
       - 'design/Prism-Agents/**'
       - 'Prism-Workflow/**'
       - '.github/workflows/prism-agents.yml'
+    tags: ['agents-v*']
   schedule:
     - cron: '30 2 * * *'   # nightly
     - cron: '30 4 * * 0'   # weekly
@@ -135,7 +143,8 @@ jobs:
     name: Agent Framework ${{ matrix.end }}
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -178,7 +187,8 @@ jobs:
     name: Unit and component on ${{ matrix.os }}
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -205,7 +215,8 @@ jobs:
     name: Vulnerability scan and mutation
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -234,7 +245,8 @@ jobs:
     name: Integration on PostgreSQL ${{ matrix.postgres }}
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly')
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -282,3 +294,95 @@ jobs:
       - name: bench is not yet available
         working-directory: .
         run: Write-Host '::notice title=Bench placeholder::bench runs on the reference deployment, which arrives with WP-9.1. build.ps1 bench reports the same.'
+
+  # ---------------------------------------------------------------- release (WP-9.6; release-check is WP-9.7)
+  release:
+    name: Release ${{ github.ref_name }}
+    if: startsWith(github.ref, 'refs/tags/agents-v')
+    needs: [pull-request, framework, platforms, scan-and-mutate, integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write       # the signed provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the previous release tag and the API it shipped, for the version check
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: version from the tag
+        id: version
+        run: |
+          Import-Module ./build/scripts/Release.psm1
+          $v = Get-ReleaseVersionFromTag '${{ github.ref_name }}'
+          "value=$v" >> $env:GITHUB_OUTPUT
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: restore
+        run: ./build.ps1 restore
+      - name: build (warnings as errors)
+        run: ./build.ps1 build -Configuration Release
+      - name: release (version, notices, pack twice and compare, package check, bills of materials, vulnerability scan, notes, provenance)
+        run: ./build.ps1 release -Version ${{ steps.version.outputs.value }}
+      - name: release check
+        run: ./build.ps1 release-check -Configuration Release
+      - name: signing (placeholder)
+        run: |
+          Write-Host '::notice title=Signing placeholder::Packages are not signed yet: signing is deferred by the owner''s decision of 2026-12-23 until a code-signing certificate is in the repository secrets (WP-9.6). The publish job requires signatures.'
+      - name: provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            Prism-Agents/build/release/packages/*.nupkg
+            Prism-Agents/build/release/packages/*.snupkg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agents-release-${{ steps.version.outputs.value }}
+          path: |
+            Prism-Agents/build/release/packages/
+            Prism-Agents/build/release/bom/
+            Prism-Agents/build/release/release-notes.md
+            Prism-Agents/build/release/package-check.md
+            Prism-Agents/build/release/provenance.intoto.json
+            Prism-Agents/build/release/release-report.md
+            Prism-Agents/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: ignore
+
+  publish:
+    name: Publish ${{ github.ref_name }}
+    # Off until the repository variable PRISM_AGENTS_PUBLISH is 'true'; the environment holds the owner's approval and the feed's key.
+    if: startsWith(github.ref, 'refs/tags/agents-v') && vars.PRISM_AGENTS_PUBLISH == 'true'
+    needs: [release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prism-agents-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: version from the tag
+        id: version
+        run: |
+          Import-Module ./build/scripts/Release.psm1
+          "value=$(Get-ReleaseVersionFromTag '${{ github.ref_name }}')" >> $env:GITHUB_OUTPUT
+      - uses: actions/download-artifact@v4
+        with:
+          name: agents-release-${{ steps.version.outputs.value }}
+          path: Prism-Agents/build/release-download
+      - name: the released packages
+        run: |
+          New-Item -ItemType Directory -Force build/release | Out-Null
+          Move-Item build/release-download/build/release/packages build/release/packages
+      - name: signatures (required before publishing)
+        run: ./build.ps1 signatures -RequireSignatures
+      - name: push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push 'build/release/packages/*.nupkg' --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate

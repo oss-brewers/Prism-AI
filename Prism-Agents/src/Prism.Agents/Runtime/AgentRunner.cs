@@ -1,7 +1,12 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Prism.Agents.Definition;
+using Prism.Agents.Events;
+using Prism.Agents.Hosting;
+using Prism.Agents.Hosting.InProcess;
+using Prism.Agents.Runs;
 using Prism.Agents.Storage;
 using Prism.Agents.Tenancy;
 using Prism.Gateway;
@@ -11,12 +16,99 @@ namespace Prism.Agents.Runtime;
 /// <summary>Starts runs (design 04, section 4; AGT-14, AGT-4, TEN-2). Admission does its checks in order and refuses with the first that
 /// fails, before anything exists: the tenant is resolved, it is active, the agent's version exists, the tenant may use its tools and models,
 /// the input suits the models, and the limits are within the ceilings. The run, its session and its input are then created in one transaction
-/// that applies the quota on concurrent runs. A start whose idempotency key was seen returns the first run.</summary>
-/// <remarks>Step 7 of admission, the start on the run host, joins with the run host (WP-1.8): until then a run rests in <c>Pending</c>.</remarks>
+/// that applies the quota on concurrent runs, and the run is started on the run host (step 7), whose run identifier is its idempotency key. A
+/// start whose idempotency key was seen returns the first run. The handle's events and completion are the run host's, and its result is built
+/// from the journal (WP-1.8, WP-1.9).</summary>
 internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolver, ITenantStore tenants, IRunStore runs, IOptions<PrismAgentsOptions> options,
     TimeProvider time, IServiceProvider services) : IAgentRunner
 {
     public async ValueTask<RunHandle> StartAsync(RunRequest request, CancellationToken ct)
+    {
+        var (record, start) = await AdmitAsync(request, ct);
+        if (start is not null)
+        {
+            await StartOnHostAsync(record, start, ct);
+        }
+
+        return Handle(record);
+    }
+
+    public async ValueTask<RunResult> RunAsync(RunRequest request, CancellationToken ct)
+    {
+        var handle = await StartAsync(request, ct);
+        return await handle.WaitAsync(ct);
+    }
+
+    public async IAsyncEnumerable<RunEvent> RunStreamingAsync(RunRequest request, [EnumeratorCancellation] CancellationToken ct)
+    {
+        var (record, start) = await AdmitAsync(request, ct);
+        var host = services.GetRequiredService<IRunHost>();
+
+        // The in-process host is followed before the run starts, so that no delta of its first step is missed (design 04, section 7.2); another
+        // host is read from its first stored event once the run has started.
+        var events = host is InProcessRunHost inProcess ? inProcess.Follow(record.Tenant, record.Id, ct) : null;
+        if (start is not null)
+        {
+            try
+            {
+                await StartOnHostAsync(record, start, ct);
+            }
+            catch when (events is not null)
+            {
+                await host.EraseAsync(record.Tenant, record.Id, CancellationToken.None);
+                throw;
+            }
+        }
+
+        events ??= Events(host, record, ct);
+        await foreach (var e in events.WithCancellation(ct))
+        {
+            yield return e.Event;
+        }
+    }
+
+    public async ValueTask<RunHandle> AttachAsync(TenantId tenant, RunId run, CancellationToken ct)
+    {
+        var record = await runs.GetAsync(tenant, run, ct)
+            ?? throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.RunNotFound, $"The tenant '{tenant}' has no run '{run}'."));
+        return Handle(record);
+    }
+
+    private static async IAsyncEnumerable<RunHostEvent> Events(IRunHost host, RunRecord record, [EnumeratorCancellation] CancellationToken ct)
+    {
+        await foreach (var e in host.ReadEventsAsync(record.Tenant, record.Id, 0, follow: true, ct))
+        {
+            yield return e;
+        }
+    }
+
+    private RunHandle Handle(RunRecord record)
+    {
+        var host = services.GetRequiredService<IRunHost>();
+        var results = new RunResultBuilder(runs, services.GetRequiredService<IStepJournal>(), services.GetRequiredService<ISessionStore>(), host);
+        return new RunHandle(record.Id, record.Tenant, record.Session, host, ct => results.BuildAsync(record.Tenant, record.Id, ct), time);
+    }
+
+    // 7. The start on the run host; the run identifier is its idempotency key (design 04, section 4). A refusal ends the run, which exists, with
+    // host.start_refused, and is thrown as a refusal of the start.
+    private async ValueTask StartOnHostAsync(RunRecord record, RunHostStartRequest start, CancellationToken ct)
+    {
+        try
+        {
+            await services.GetRequiredService<IRunHost>().StartAsync(start, ct);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            var error = AgentErrorCatalogue.Create(AgentErrorCodes.HostStartRefused, $"The run host refused to start the run '{record.Id}': {exception.Message}");
+            await new RunEnder(runs, services.GetRequiredService<IStepJournal>(), time)
+                .EndAsync(record.Tenant, record.Id, new Hosting.RunCompletion { Status = RunStatus.Failed, Reason = RunEndReason.HostFailed, Error = error }, null, CancellationToken.None);
+            throw new RunRefusedException(error, exception);
+        }
+    }
+
+    // Steps 1 to 6 of admission: the run record, and the start to hand the run host; no start for a run that an earlier start created and that
+    // has left Pending, since its host has it.
+    private async ValueTask<(RunRecord Record, RunHostStartRequest? Start)> AdmitAsync(RunRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrWhiteSpace(request.Agent))
@@ -30,7 +122,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         var requestHash = RunRequestHasher.Compute(request);
         if (request.IdempotencyKey is { } key && await runs.FindByIdempotencyKeyAsync(tenant, key, ct) is { } seen)
         {
-            return SameRequest(seen, requestHash, tenant);
+            return (SameRequest(seen, requestHash), StartOf(seen, request));
         }
 
         // 2. Its status and settings (TEN-5, TEN-8).
@@ -78,8 +170,12 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             limits = asked;
         }
 
-        // 6. The run, its session and its input, under the quota on concurrent runs (TEN-6).
-        var quota = (await tenants.ReadQuotasAsync(tenant, ct)).FirstOrDefault(q => q.Kind == Storage.QuotaKind.ConcurrentRuns);
+        // 6. The run, its session and its input, under the quota on concurrent runs (TEN-6): the tenant's limit, else the deployment's default; a
+        // tenant already over a quota of Prism Gateway's is refused first (GWY-6; WP-3.4).
+        var quotas = new ConcurrentRunQuota(tenants, options, time, services,
+            services.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?.CreateLogger(typeof(ConcurrentRunQuota).FullName!));
+        await quotas.CheckGatewayAsync(tenant, ct);
+        var limit = await quotas.LimitAsync(tenant, ct);
         var now = time.GetUtcNow();
         var run = request.Run ?? RunId.New(time);
         var session = request.Session ?? SessionId.New(time);
@@ -99,22 +195,29 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             DryRun = request.DryRun,
             Mode = request.Mode,
             Input = [.. request.Input.Select((message, i) => NewMessage.From(message, now, run, step: null, ordinal: i))],
-            ConcurrentRunLimit = quota is null ? null : (int)Math.Min(quota.Limit, int.MaxValue),
+            ConcurrentRunLimit = limit,
             CreatedAt = now,
         }, ct);
+        if (admission.Outcome == RunAdmissionOutcome.Created)
+        {
+            quotas.Admitted(tenant, admission.ActiveRuns, limit);
+        }
+
         return admission.Outcome switch
         {
-            RunAdmissionOutcome.Created or RunAdmissionOutcome.Existing => new RunHandle(admission.Run!.Id, tenant, admission.Run.Session),
+            RunAdmissionOutcome.Created or RunAdmissionOutcome.Existing => (admission.Run!, StartOf(admission.Run!, request)),
             RunAdmissionOutcome.IdempotencyConflict => throw Conflict(),
-            _ => throw new RunRefusedException(AgentErrorCatalogue.Create(AgentErrorCodes.QuotaExceeded,
-                $"The tenant '{tenant}' has {admission.ActiveRuns} runs in flight, at its quota of {quota?.Limit} concurrent runs. Retry when a run has ended.",
-                retryAfter: TimeSpan.Zero,
-                metadata: new Dictionary<string, object?> { ["quota"] = "concurrent_runs", ["limit"] = quota?.Limit, ["used"] = admission.ActiveRuns })),
+            _ => throw ConcurrentRunQuota.Refusal(tenant, admission.ActiveRuns, limit),
         };
     }
 
-    private static RunHandle SameRequest(RunRecord seen, string requestHash, TenantId tenant) =>
-        string.Equals(seen.RequestHash, requestHash, StringComparison.Ordinal) ? new RunHandle(seen.Id, tenant, seen.Session) : throw Conflict();
+    private static RunRecord SameRequest(RunRecord seen, string requestHash) =>
+        string.Equals(seen.RequestHash, requestHash, StringComparison.Ordinal) ? seen : throw Conflict();
+
+    private static RunHostStartRequest? StartOf(RunRecord run, RunRequest request) =>
+        run.Status == RunStatus.Pending
+            ? new RunHostStartRequest(run.Id, run.Tenant, run.AgentName, run.AgentVersion, request.User?.Id.ToString() ?? TenantAdministration.Actor(request.Caller), request.Mode, run.TraceParent)
+            : null;
 
     private static RunRefusedException Conflict() =>
         Refuse(AgentErrorCodes.RunIdempotencyConflict, "The idempotency key was used for another request: another agent, input or setting. Use a new key for a new request.");

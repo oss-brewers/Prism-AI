@@ -1,13 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Prism.Agents.Files;
+using Prism.Agents.Security;
 using Prism.Agents.Tenancy;
 
 namespace Prism.Agents.Storage.InMemory;
 
 /// <summary>What the in-memory stores share, keyed by tenant first (design 02, section 11). One lock guards it, so that each write is one
 /// transaction, as it is in PostgreSQL: the step commit sees the run's next step, and the run's creation sees its session.</summary>
-internal sealed class InMemoryStoreState(TimeProvider time, InMemoryStoreOptions options)
+internal sealed class InMemoryStoreState(TimeProvider time, InMemoryStoreOptions options, ContentProtector content, FileLimits files)
 {
     private readonly Dictionary<TenantId, TenantData> _tenants = [];
 
@@ -16,6 +18,12 @@ internal sealed class InMemoryStoreState(TimeProvider time, InMemoryStoreOptions
     public TimeProvider Time { get; } = time;
 
     public InMemoryStoreOptions Options { get; } = options;
+
+    // Redaction of what is written (design 02, section 9); the in-memory stores keep nothing beyond the process, and encrypt nothing.
+    public ContentProtector Content { get; } = content;
+
+    // The limits of a file's write (design 10, section 15).
+    public FileLimits Files { get; } = files;
 
     // Callers hold the gate.
     public TenantData For(TenantId tenant)

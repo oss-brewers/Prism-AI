@@ -52,7 +52,7 @@ internal sealed class PostgreSqlManagementReader(PostgreSqlDatabase db) : IManag
                 await using var reader = await s.ReadAsync(batch, ct);
                 while (await reader.ReadAsync(ct))
                 {
-                    list.Add(Run(reader));
+                    list.Add(await RunAsync(reader, db.Content, ct));
                 }
 
                 return list;

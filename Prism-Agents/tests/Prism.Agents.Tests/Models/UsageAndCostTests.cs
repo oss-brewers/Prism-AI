@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Models;
 using Prism.Agents.Storage;
 using Prism.Agents.Testing;
+using Prism.Agents.Tests.Runtime;
 using Prism.Gateway;
 using Prism.Gateway.Testing;
 using static Prism.Agents.Tests.Models.ModelChains;
@@ -125,6 +126,7 @@ public sealed class UsageAndCostTests
             .WithModel("helper", script)
             .WithAgent("support", a => a.WithInstructions("You resolve order problems.").UseModel("scripted/helper"))
             .WithModelGateway(g => g.WithPrices("scripted/helper", inputPerMillion: 1m, outputPerMillion: 2m))
+            .Idle()
             .BuildAsync(Ct);
 
     // A run admitted by the runner, and its chain context at step 0, so that the journal's writes reach a real run record.

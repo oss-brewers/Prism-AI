@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Prism.Agents.Tenancy;
 using Prism.Gateway;
 
@@ -66,6 +67,10 @@ internal sealed class RunModelContext
 
     /// <summary>Requests for a client made in the step in flight: one for a step that reaches a model, none for one replayed.</summary>
     public int RequestsInStep { get; private set; }
+
+    /// <summary>Where each update of a streamed model call goes the moment it arrives, before it is forwarded (design 04, section 7.2): the
+    /// stepper's deltas. None when nothing listens.</summary>
+    public Func<ChatResponseUpdate, CancellationToken, ValueTask>? OnUpdate { get; set; }
 
     /// <summary>The models the step could be answered from, once asked for in the step.</summary>
     internal ResolvedRoute? Route => _route;

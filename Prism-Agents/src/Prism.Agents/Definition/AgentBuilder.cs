@@ -16,6 +16,9 @@ public sealed class AgentBuilder
     private readonly List<ToolBinding> _tools = [];
     private readonly List<AIContextProvider> _providers = [];
     private readonly List<ApprovalRule> _rules = [];
+    private readonly List<(IToolProvider Provider, IReadOnlyList<string>? Names)> _toolProviders = [];
+    private IToolSelector? _toolSelector;
+    private ToolSelectorFailure _onToolSelectorFailure;
     private string? _version;
     private string? _description;
     private string _instructions = string.Empty;
@@ -158,7 +161,7 @@ public sealed class AgentBuilder
     public AgentBuilder AddTool(Delegate method, ToolRisk risk, Action<ToolOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(method);
-        return AddTool(AIFunctionFactory.Create(method), risk, configure);
+        return AddTool(ToolFunctions.Create(method), risk, configure);
     }
 
     /// <summary>Adds a function as a tool, with a schema of its own included (design 06, section 1).</summary>
@@ -185,6 +188,7 @@ public sealed class AgentBuilder
             ParameterSchema = function.JsonSchema,
             Risk = risk,
             Timeout = options.Timeout,
+            Retry = options.Retry,
             ErrorsEndRun = options.ErrorsEndRun,
             MaxResultBytes = options.MaxResultBytes,
             OnOverflow = options.OnOverflow,
@@ -210,6 +214,41 @@ public sealed class AgentBuilder
 
         _pending.Add(new(AgentErrorCodes.ToolRiskMissing, $"Tools[{function.Name}].Risk", $"The tool '{function.Name}' declares no risk class.",
             "Add it with AddTool(function, ToolRisk.ReadOnly | StateChanging | Destructive), or declare the class under the property 'prism.tool.risk'."));
+        return this;
+    }
+
+    /// <summary>Adds every tool of a provider, such as a tool package (design 06, section 1). The provider describes its tools when the agent
+    /// is built, each with its risk class, and creates their functions when a run first calls one.</summary>
+    /// <param name="provider">The provider.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddTools(IToolProvider provider)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        _toolProviders.Add((provider, null));
+        return this;
+    }
+
+    /// <summary>Adds some tools of a provider, by name (design 06, section 1).</summary>
+    /// <param name="provider">The provider.</param>
+    /// <param name="tools">The names of the tools to add; a name the provider does not describe is refused when the agent is built.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddTools(IToolProvider provider, params string[] tools)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(tools);
+        _toolProviders.Add((provider, [.. tools]));
+        return this;
+    }
+
+    /// <summary>Chooses, before each step, which of the agent's tools the model is offered (design 06, section 6; TOOL-9). The selector narrows
+    /// and never adds; its choice is recorded with the step, so that a replayed step never asks it again.</summary>
+    /// <param name="selector">The selector.</param>
+    /// <param name="onFailure">What a step offers when the selector throws: no tool (the default), or every tool of the agent.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder WithToolSelector(IToolSelector selector, ToolSelectorFailure onFailure = ToolSelectorFailure.OfferNone)
+    {
+        _toolSelector = selector ?? throw new ArgumentNullException(nameof(selector));
+        _onToolSelectorFailure = onFailure;
         return this;
     }
 
@@ -308,6 +347,7 @@ public sealed class AgentBuilder
     // The definition and every error of it; no definition when it names no model.
     internal (AgentDefinition? Definition, IReadOnlyList<ConfigurationError> Errors) Collect(RunLimits? ceiling)
     {
+        var (tools, toolErrors) = ToolRegistry.Build(_tools, _toolProviders);
         var candidate = new AgentDefinition
         {
             Name = Name,
@@ -317,7 +357,9 @@ public sealed class AgentBuilder
             Model = _model ?? new ModelTarget.Default(ModelKind.Chat),
             FallbackModels = _fallbacks,
             Parameters = _parameters,
-            Tools = _tools,
+            Tools = tools,
+            ToolSelector = _toolSelector,
+            OnToolSelectorFailure = _onToolSelectorFailure,
             Approvals = new ApprovalPolicy { Rules = _rules },
             Output = _output,
             Limits = _limits,
@@ -331,6 +373,7 @@ public sealed class AgentBuilder
         }
 
         errors.AddRange(_pending);
+        errors.AddRange(toolErrors);
         errors.AddRange(AgentDefinitionValidator.Check(candidate, ceiling));
         return (_model is null ? null : candidate, errors);
     }

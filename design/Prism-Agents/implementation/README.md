@@ -28,7 +28,7 @@ Phase 0 has started; [STATUS.md](STATUS.md) says where each work package stands.
 | 11 | [Traceability matrix](11-traceability-matrix.md) | Requirement → work package → proving tests |
 | — | [Implementation status](STATUS.md) | Where every work package stands, and the log of deviations from this plan |
 
-Two files are written by work packages and do not exist yet: `extraction-record.md` in this folder (work package 0.8, completed by 9.5), and the product documentation under `Prism-Agents/docs` (work package 8.10).
+Two files are written by work packages: [`extraction-record.md`](extraction-record.md) in this folder (work package 0.8, completed by 9.5; written 2026-12-23, in review), and the product documentation under `Prism-Agents/docs` (work package 8.10), which does not exist yet.
 
 ## How to execute a work package
 
@@ -106,7 +106,7 @@ Prism-Agents stands on three other components. The plan names what it needs of e
 | Name in the plan | What it is | Requirements | First needed by |
 |---|---|---|---|
 | `GW-1.0` | A released Prism Gateway: chat clients for the three providers, the catalogue, usage and cost with each response, and its testing package | GWY-1 to GWY-10 | WP-0.7, WP-1.4 |
-| `RAG-1.0` | Prism-RAG 1.0 released: the code that is extracted, and its retrieval and memory routes with their .NET client | PLT-11, CTX-12 | WP-0.8, WP-5.5 |
+| `RAG-1.0` | Prism-RAG 1.0 released: the code that is extracted, and its retrieval and memory routes with their .NET client. *Revised 2026-12-23:* WP-0.8 ran against Prism-RAG's current code by the owner's decision, and WP-9.5 re-checks the extracted parts at the release | PLT-11, CTX-12 | WP-0.8 (waived), WP-9.5, WP-5.5 |
 | `PW-1.29` | Prism AI Workflow built on Agent Framework 1.29 | FLW-2 | WP-4.1 |
 | `PW-PG` | Prism AI Workflow's PostgreSQL stores and messaging | FLW-1, FLW-3, FLW-7 | WP-4.12 |
 | `PW-ERASE` | Erasure of an instance and of a tenant in Prism AI Workflow's stores | FLW-6 | WP-3.10, WP-4.12 |

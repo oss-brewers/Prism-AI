@@ -1,5 +1,6 @@
 using Prism.Agents.Internal;
 using Prism.Agents.Sandbox;
+using Prism.Agents.Tools;
 using Prism.Gateway;
 
 namespace Prism.Agents;
@@ -41,6 +42,13 @@ public sealed record AgentDefinition
     /// <summary>The tools the model may call, each with its risk class.</summary>
     public IReadOnlyList<ToolBinding> Tools { get => _tools; init => _tools = Frozen.List(value); }
 
+    /// <summary>Chooses, before each step, which of the tools the model is offered (design 06, section 6; TOOL-9); every tool when null. The
+    /// selector is code, and is not in the configuration hash; what it falls back to is.</summary>
+    public IToolSelector? ToolSelector { get; init; }
+
+    /// <summary>What a step offers when the selector fails. Default: <see cref="ToolSelectorFailure.OfferNone"/>.</summary>
+    public ToolSelectorFailure OnToolSelectorFailure { get; init; }
+
     /// <summary>The approval rules of the agent's tools.</summary>
     public ApprovalPolicy Approvals { get; init; } = ApprovalPolicy.None;
 
@@ -62,7 +70,8 @@ public sealed record AgentDefinition
         other is not null && string.Equals(Name, other.Name, StringComparison.Ordinal) && string.Equals(Version, other.Version, StringComparison.Ordinal)
         && string.Equals(Description, other.Description, StringComparison.Ordinal) && string.Equals(Instructions, other.Instructions, StringComparison.Ordinal)
         && Equals(Model, other.Model) && FallbackModels.SequenceEqual(other.FallbackModels) && Parameters.Equals(other.Parameters)
-        && Tools.SequenceEqual(other.Tools) && Approvals.Equals(other.Approvals) && Equals(Output, other.Output) && Limits.Equals(other.Limits)
+        && Tools.SequenceEqual(other.Tools) && ReferenceEquals(ToolSelector, other.ToolSelector) && OnToolSelectorFailure == other.OnToolSelectorFailure
+        && Approvals.Equals(other.Approvals) && Equals(Output, other.Output) && Limits.Equals(other.Limits)
         && Context.Equals(other.Context) && Equals(Sandbox, other.Sandbox);
 
     /// <inheritdoc />

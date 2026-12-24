@@ -264,6 +264,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 
 *Revised 2026-12-23 (the owner's decision; STATUS.md, section 4):* `RepeatedCallLimit` must be positive, as design 04, section 6 and the validator of phase 0 have it, so loop detection cannot be turned off; the case of a limit of zero that disables it is removed, and a limit below one is refused with `limits.invalid` when the agent is built.
 
+*Revised 2026-12-23 (WP-1.7; STATUS.md, section 4):* the types are internal to `Prism.Agents.Runtime`, and `RunEndReason` is WP-1.6's. `RunBudget` is computed from the totals the run's committed steps wrote to its record and checked before each step (steps, tokens, cost, active time, in that order); the model chain's budget of WP-1.4 checks each call. `LoopDetector` reads the session's history, which the step reads anyway, and ends the run before the model is asked again when the last `RepeatedCallLimit` calls are one tool with one set of canonical arguments (design 04, section 6: "`RepeatedCallLimit` times in a row"). `ActiveTimeClock` counts a segment and carries the model call of a response that an earlier segment recorded; the step's cancellation is set to the active time that remains, and a time limit reached mid-step ends the run without a commit. `RunEnder` writes an end that no commit wrote through the run store's projection, once; a step that ends the run with its calls settled commits the end. Beyond the plan: a response asks for at most `MaxToolCallsPerStep` calls and the rest are denied at screening; a tool marked `ErrorsEndRun` that fails ends the run with `tool.failed`. The component class `RunLimitsTests` is `RunLimitsComponentTests`, since WP-1.1's unit class has the name; `RunLimitsUnitTests` is added.
+
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 
 **Done when:** exit criterion 4 holds for the reasons listed; no limit is kept in memory only.
@@ -298,6 +300,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 
 **Done when:** exit criterion 2 holds for the host; the stepper has no knowledge of which host calls it; the core has no reference to a workflow package (`PackageDependencyRuleTests`).
 
+*Revised 2026-12-23 (WP-1.8; STATUS.md, section 4):* the port's types are in `Prism.Agents.Hosting` with the stepper's; `RunHostStartRequest` names the agent and version as strings; `run.not_found` joins the catalogue for a run the tenant does not have. `InProcessRunHost` is internal, registered as `IRunHost` with `TryAdd`, with `InProcessRunHostLifetime` for the shutdown; it declares `OperatorSuspend` and `Erase`, retries an advance that fails as a failure of the host (`MaxAttempts`, `RetryDelay`) before `host.retries_exhausted`, and reports a gap in its log with a transient `events.dropped`. Expiry of a request, and the start-up sweep that marks a stopped process's runs `host.lost`, wait for WP-4.6 and WP-4.11, and WP-1.13. `TCK-RUNHOST` is `RunHostConformanceTests<TFixture>` over `IRunHostFixture`, with `ScriptedRunStepper`; the lifecycle group joins with WP-4.3 and the durable group with WP-4.1 and WP-4.13. The step 7 of admission is built: `IAgentRunner` gains `RunAsync`, `RunStreamingAsync` and `AttachAsync(tenant, run)`, and `RunHandle` its events, completion and steering. `ConcurrentRunsTests` measures the return to baseline as the host holding nothing of a run once its retention has passed. Beyond the plan: `InProcessRunHostTests`, `AgentRunnerHostTests`, `RunHostOptionsValidationTests`, and `PostgreSqlRunHostTests` in `tests/Prism.Agents.IntegrationTests`, which runs the host on the PostgreSQL stores.
+
 ---
 
 ### WP-1.9 — Events, the streaming path and the result
@@ -327,6 +331,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 **Coverage:** core thresholds · **Verify:** `test-component`, `bench -Project Prism.Agents.Benchmarks`
 
 **Done when:** exit criterion 5 holds; the event snapshots are committed; a caller can stream a run and read its result afterwards and see the same content.
+
+*Revised 2026-12-23 (WP-1.9; STATUS.md, section 4):* the host gives a stored event its sequence (design 08, section 1), so `RunEventWriter` builds and emits events and does not number them. The kinds are design 04, section 7.1's of phase 1, one `RunEndedEvent` for the three ends, and a transient `events.dropped`; "usage" is `model.completed` and `step.completed`. A segment emits only what it did, so a replayed step emits no duplicate. `RunResult` has no `Sources` or `Citations` until WP-5.7, lists `RunModelCall`s, and adds `Steps`, `ActiveTime` and `Messages`. `StreamingBridge` turns each update that `StepJournalChatClient` forwards into deltas; the stepper the container holds streams where every model of the step's route can. `StreamingLatencyBenchmark` is a component test of `tests/Prism.Agents.Tests` in a collection of its own (no `tests/Prism.Agents.Benchmarks` exists); the snapshots are `tests/Prism.Agents.Tests/Snapshots/run-events-*.txt`.
 
 ---
 
@@ -410,6 +416,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 
 **Done when:** a framework orchestration accepts a `PrismAgent` with no adapter code; governing an existing agent needs one line and changes none of its definition.
 
+*Revised 2026-12-23 (WP-1.12; STATUS.md, section 4):* the types are in `Prism.Agents.Framework`: `PrismAgent` (public; a keyed `AIAgent` of each agent registered by name), `PrismAgentSession`, `PrismRunOptions`, `GovernedAgentOptions` and `PrismAgentBuilderExtensions.UsePrismAgents`; `GovernedAgent` is internal. `UsePrismAgents` does not wrap the chat client factory: that factory decorates the client above the agent's own function-invoking client, so the step limit is counted in rounds of tool calls by the function-invocation middleware, the tokens are counted after the run from its response, and a governed run is journalled as one step when its loop ends (design 04, section 3.2, revised). Its tool controls are a risk class per tool, the tenant's tool policy and a timeout per call; the phase 2 pipeline's approval and guardrails join with their work packages.
+
 ---
 
 ### WP-1.13 — Reading and controlling runs
@@ -436,3 +444,5 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** every way to read or change a run goes through `IRunReader` or `IRunControl`, each checks the caller, and none leaks whether another tenant's run exists.
+
+*Revised 2026-12-23 (WP-1.13; STATUS.md, section 4):* `IRunReader` reads steps and tool calls with `ReadStepsAsync` and `ReadToolCallsAsync`; `ReconstructStepAsync` is declared with WP-8.3, which defines its result `StepReconstruction`. `IRunControl.GetApprovalRequestAsync` returns the host's `PendingRequest` until WP-4.6's `ApprovalRequestSpec`, and `ProposeArgumentsAsync` checks and hashes the arguments without storing them yet. The permission check needed the seam of WP-3.6, so `IPermissionAuthorizer`, `Permissions`, `ResourceRef` and an internal `AuthorizationGate` (refusals audited, an authorizer that throws refuses, nothing granted by default) are built here; WP-3.6 keeps the rest. The table of each operation in each status is in design 04, section 11 (revised). The start-up sweep of `host.lost` (WP-1.8's hand-off) is left to WP-3.6, which makes the system scope that reads across tenants.

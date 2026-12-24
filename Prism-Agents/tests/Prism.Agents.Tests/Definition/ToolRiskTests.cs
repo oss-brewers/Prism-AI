@@ -1,9 +1,10 @@
+using Prism.Agents.Definition;
 using Prism.Agents.Tools;
 
 namespace Prism.Agents.Tests.Definition;
 
-/// <summary>WP-1.1: every tool declares its risk class (TOOL-6), and the class travels with the definition. Its use by the tool pipeline is
-/// WP-2.1.</summary>
+/// <summary>WP-1.1 and WP-2.1: every tool declares its risk class (TOOL-6), every class registers, and the class travels with the definition
+/// and its configuration hash.</summary>
 [Trait("Category", "Unit")]
 public sealed class ToolRiskTests
 {
@@ -37,5 +38,26 @@ public sealed class ToolRiskTests
             .Should().NotBe(definition with { Tools = [definition.Tools[1]] }, "the risk is part of the definition's value");
         new ApprovalRule { MinimumRisk = ToolRisk.StateChanging, Approvers = ["user:ana"] }.Covers(definition.Tools[1].Descriptor).Should().BeTrue();
         new ApprovalRule { MinimumRisk = ToolRisk.StateChanging, Approvers = ["user:ana"] }.Covers(definition.Tools[0].Descriptor).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(ToolRisk.ReadOnly)]
+    [InlineData(ToolRisk.StateChanging)]
+    [InlineData(ToolRisk.Destructive)]
+    public void Every_risk_level_registers(ToolRisk risk)
+    {
+        Agents.Support().AddTool(Agents.FindOrder, risk).Build().Tools.Single().Descriptor.Risk.Should().Be(risk);
+    }
+
+    [Fact]
+    public void The_risk_is_part_of_the_configuration_hash()
+    {
+        var readOnly = Agents.Support().AddTool(Agents.FindOrder, ToolRisk.ReadOnly).Build();
+        var destructive = Agents.Support().AddTool(Agents.FindOrder, ToolRisk.Destructive).Build();
+
+        AgentConfigurationHasher.ComputeHash(readOnly).Should().NotBe(AgentConfigurationHasher.ComputeHash(destructive));
+        AgentConfigurationHasher.CanonicalForm(destructive).GetProperty("tools")[0].GetProperty("risk").GetString().Should().Be("Destructive");
+        AgentConfigurationHasher.ComputeHash(readOnly).Should().Be(AgentConfigurationHasher.ComputeHash(Agents.Support().AddTool(Agents.FindOrder, ToolRisk.ReadOnly, t => t.Timeout = TimeSpan.FromSeconds(5)).Build()),
+            "a tool's settings beyond its declaration and risk are not in the hash");
     }
 }

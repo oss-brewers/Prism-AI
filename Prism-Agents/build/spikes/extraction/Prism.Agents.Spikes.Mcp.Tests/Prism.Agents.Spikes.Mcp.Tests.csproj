@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Parity tests of the MCP client spike: Prism-RAG's MCP tests and TCK-TOOL on the MCP tool provider, against Prism-RAG's in-process MCP
+       test server, unchanged but for namespaces and the changes marked "Spike:" (WP-0.8, ExtractionParityTests). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Prism.Agents.Spikes.Mcp/Prism.Agents.Spikes.Mcp.csproj" />
+  </ItemGroup>
+</Project>

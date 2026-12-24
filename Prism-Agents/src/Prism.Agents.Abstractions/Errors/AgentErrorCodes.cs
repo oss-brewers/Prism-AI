@@ -65,6 +65,8 @@ public static class AgentErrorCodes
     public const string ToolRiskMissing = "tool.risk_missing";
     /// <summary><c>tool.not_available</c>: The tool is not available to this agent or tenant.</summary>
     public const string ToolNotAvailable = "tool.not_available";
+    /// <summary><c>tool.arguments_invalid</c>: The arguments of a tool call do not match the tool's schema.</summary>
+    public const string ToolArgumentsInvalid = "tool.arguments_invalid";
     /// <summary><c>tool.failed</c>: A tool failed.</summary>
     public const string ToolFailed = "tool.failed";
     /// <summary><c>tool.approval_unavailable</c>: A tool needs approval, and no approval can be obtained.</summary>
@@ -103,6 +105,8 @@ public static class AgentErrorCodes
     // Run
     /// <summary><c>run.idempotency_conflict</c>: The idempotency key was used for another request.</summary>
     public const string RunIdempotencyConflict = "run.idempotency_conflict";
+    /// <summary><c>run.not_found</c>: The tenant has no such run; a run of another tenant is not found either (TEN-3).</summary>
+    public const string RunNotFound = "run.not_found";
     /// <summary><c>run.not_waiting</c>: The run is not waiting for this answer.</summary>
     public const string RunNotWaiting = "run.not_waiting";
     /// <summary><c>run.not_suspended</c>: The run is not suspended.</summary>
@@ -151,12 +155,22 @@ public static class AgentErrorCodes
     public const string SandboxControlUnavailable = "sandbox.control_unavailable";
     /// <summary><c>file.corrupt</c>: A stored file failed its checksum.</summary>
     public const string FileCorrupt = "file.corrupt";
+    /// <summary><c>file.limit_exceeded</c>: A file is larger than a limit of Prism:Agents:Files allows.</summary>
+    public const string FileLimitExceeded = "file.limit_exceeded";
+    /// <summary><c>file.media_type_not_allowed</c>: The file's media type is not one that Prism:Agents:Files allows.</summary>
+    public const string FileMediaTypeNotAllowed = "file.media_type_not_allowed";
 
     // Security
     /// <summary><c>auth.forbidden</c>: The caller lacks the permission for this operation.</summary>
     public const string AuthForbidden = "auth.forbidden";
     /// <summary><c>outbound.blocked</c>: The outbound guard blocked the address.</summary>
     public const string OutboundBlocked = "outbound.blocked";
+    /// <summary><c>redaction.failed</c>: The redactor failed, and the content was not stored.</summary>
+    public const string RedactionFailed = "redaction.failed";
+    /// <summary><c>content.key_unavailable</c>: The key that encrypts or encrypted the content is not available.</summary>
+    public const string ContentKeyUnavailable = "content.key_unavailable";
+    /// <summary><c>content.corrupt</c>: Stored content failed its authentication or cannot be read.</summary>
+    public const string ContentCorrupt = "content.corrupt";
 
     // Host and store
     /// <summary><c>host.start_refused</c>: The run host refused to start the run.</summary>

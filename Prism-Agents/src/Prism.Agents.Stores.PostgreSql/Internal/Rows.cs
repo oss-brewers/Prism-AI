@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runs;
+using Prism.Agents.Security;
 using Prism.Agents.Storage;
 using Prism.Agents.Tenancy;
 using Prism.Agents.Tools;
@@ -18,12 +19,14 @@ internal static class Rows
         "projected_sequence, host_ref, next_step, step_count, input_tokens, output_tokens, cached_tokens, cost, currency, active_ms, output, end_reason, " +
         "error::text, created_at, started_at, finished_at";
 
-    public static RunRecord Run(NpgsqlDataReader r)
+    public static async ValueTask<RunRecord> RunAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct)
     {
-        var (output, structured) = Output(r.IsDBNull(31) ? null : r.GetFieldValue<byte[]>(31));
+        var tenant = new TenantId(r.GetString(0));
+        var (output, structured) = r.IsDBNull(31) ? (null, null)
+            : Output(await content.OpenJsonAsync(Bind.Output(tenant, r.GetString(1)), r.GetFieldValue<byte[]>(31), ct));
         return new RunRecord
         {
-            Tenant = new TenantId(r.GetString(0)),
+            Tenant = tenant,
             Id = new RunId(r.GetString(1)),
             RootRun = new RunId(r.GetString(2)),
             ParentRun = r.IsDBNull(3) ? null : new RunId(r.GetString(3)),
@@ -66,14 +69,14 @@ internal static class Rows
 
     public const string SessionColumns = "tenant_id, id, user_id, entry_agent, active_agent, state, next_seq, created_at, updated_at, expires_at";
 
-    public static SessionRecord Session(NpgsqlDataReader r) => new()
+    public static async ValueTask<SessionRecord> SessionAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct) => new()
     {
         Tenant = new TenantId(r.GetString(0)),
         Id = new SessionId(r.GetString(1)),
         User = r.IsDBNull(2) ? null : new UserId(r.GetString(2)),
         EntryAgent = r.GetString(3),
         ActiveAgent = r.GetString(4),
-        State = r.IsDBNull(5) ? null : Envelope.ReadJson(r.GetFieldValue<byte[]>(5)),
+        State = r.IsDBNull(5) ? null : await content.OpenJsonAsync(Bind.State(new TenantId(r.GetString(0)), r.GetString(1)), r.GetFieldValue<byte[]>(5), ct),
         NextSeq = r.GetInt64(6),
         CreatedAt = Wire.At(r.GetDateTime(7)),
         UpdatedAt = Wire.At(r.GetDateTime(8)),
@@ -82,7 +85,7 @@ internal static class Rows
 
     public const string MessageColumns = "tenant_id, session_id, seq, run_id, step_index, ordinal, role, author_agent, content, content_sha256, tokens, created_at";
 
-    public static StoredMessage Message(NpgsqlDataReader r) => new()
+    public static async ValueTask<StoredMessage> MessageAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct) => new()
     {
         Tenant = new TenantId(r.GetString(0)),
         Session = new SessionId(r.GetString(1)),
@@ -92,7 +95,8 @@ internal static class Rows
         Ordinal = r.GetInt32(5),
         Role = r.GetString(6),
         AuthorAgent = Text(r, 7),
-        Content = Envelope.ReadJson(r.GetFieldValue<byte[]>(8)),
+        Content = await content.OpenJsonAsync(Bind.Message(new TenantId(r.GetString(0)), r.GetString(1), r.IsDBNull(3) ? null : r.GetString(3),
+            r.IsDBNull(4) ? null : r.GetInt32(4), r.GetInt32(5), r.GetInt64(2)), r.GetFieldValue<byte[]>(8), ct),
         ContentSha256 = Wire.Hex(r.GetFieldValue<byte[]>(9)),
         Tokens = r.IsDBNull(10) ? null : r.GetInt32(10),
         CreatedAt = Wire.At(r.GetDateTime(11)),
@@ -102,7 +106,7 @@ internal static class Rows
         "input_tokens, output_tokens, cached_tokens, cache_write_tokens, reasoning_tokens, cost, currency, price_version, model_attempts, failed_over, " +
         "started_at, responded_at, committed_at, committed_by";
 
-    public static StepRecord Step(NpgsqlDataReader r, IReadOnlyList<ToolCallView> calls) => new()
+    public static async ValueTask<StepRecord> StepAsync(NpgsqlDataReader r, IReadOnlyList<ToolCallView> calls, ContentProtector content, CancellationToken ct) => new()
     {
         Tenant = new TenantId(r.GetString(0)),
         Run = new RunId(r.GetString(1)),
@@ -113,7 +117,7 @@ internal static class Rows
             AgentName = r.GetString(3),
             Model = Text(r, 5),
             RequestManifest = r.IsDBNull(6) ? null : Parse(r.GetString(6)),
-            Response = Envelope.ReadJson(r.GetFieldValue<byte[]>(7)),
+            Response = await content.OpenJsonAsync(Bind.Response(new TenantId(r.GetString(0)), r.GetString(1), r.GetInt32(2)), r.GetFieldValue<byte[]>(7), ct),
             FinishReason = Text(r, 9),
             Usage = new StepUsage
             {
@@ -141,7 +145,7 @@ internal static class Rows
         "verdict, verdict_reason, approval_ref, decision, decided_by, state, attempts, result, result_sha256, result_file_id, truncated, error_code, " +
         "started_at, completed_at";
 
-    public static ToolCallView Call(NpgsqlDataReader r) => new()
+    public static async ValueTask<ToolCallView> CallAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct) => new()
     {
         Tenant = new TenantId(r.GetString(0)),
         Run = new RunId(r.GetString(1)),
@@ -151,9 +155,10 @@ internal static class Rows
         Tool = r.GetString(5),
         Risk = Wire.Parse<ToolRisk>(r.GetString(6)),
         Origin = Wire.Parse<ToolCallOrigin>(r.GetString(7)),
-        Arguments = Envelope.ReadJson(r.GetFieldValue<byte[]>(8)),
+        Arguments = await content.OpenJsonAsync(Bind.Arguments(new TenantId(r.GetString(0)), r.GetString(1), r.GetInt32(2), r.GetString(3)), r.GetFieldValue<byte[]>(8), ct),
         ArgumentsSha256 = Wire.Hex(r.GetFieldValue<byte[]>(9)),
-        EffectiveArguments = r.IsDBNull(10) ? null : Envelope.ReadJson(r.GetFieldValue<byte[]>(10)),
+        EffectiveArguments = r.IsDBNull(10) ? null
+            : await content.OpenJsonAsync(Bind.Effective(new TenantId(r.GetString(0)), r.GetString(1), r.GetInt32(2), r.GetString(3)), r.GetFieldValue<byte[]>(10), ct),
         Verdict = Wire.Parse<ToolVerdict>(r.GetString(11)),
         VerdictReason = Text(r, 12),
         ApprovalRef = Text(r, 13),
@@ -161,7 +166,8 @@ internal static class Rows
         DecidedBy = Text(r, 15),
         State = Wire.Parse<ToolCallState>(r.GetString(16)),
         Attempts = r.GetInt32(17),
-        Result = r.IsDBNull(18) ? null : Envelope.ReadJson(r.GetFieldValue<byte[]>(18)),
+        Result = r.IsDBNull(18) ? null
+            : await content.OpenJsonAsync(Bind.Result(new TenantId(r.GetString(0)), r.GetString(1), r.GetInt32(2), r.GetString(3)), r.GetFieldValue<byte[]>(18), ct),
         ResultSha256 = r.IsDBNull(19) ? null : Wire.Hex(r.GetFieldValue<byte[]>(19)),
         ResultFile = r.IsDBNull(20) ? null : new FileId(r.GetString(20)),
         Truncated = r.GetBoolean(21),
@@ -221,26 +227,33 @@ internal static class Rows
         Hash = Wire.Hex(r.GetFieldValue<byte[]>(14)),
     };
 
-    /// <summary>The run's output as one envelope: its text and its structured value.</summary>
-    public static (byte[]? Envelope, byte[]? Sha256) Output(RunEnd? end)
-    {
-        if (end is null || (end.Output is null && end.StructuredOutput is null))
-        {
-            return (null, null);
-        }
-
-        var value = JsonSerializer.SerializeToElement(new Dictionary<string, JsonElement?>
+    /// <summary>The run's output as one value: its text and its structured value; null when it has neither.</summary>
+    public static JsonElement? OutputValue(RunEnd? end) => end is null || (end.Output is null && end.StructuredOutput is null)
+        ? null
+        : JsonSerializer.SerializeToElement(new Dictionary<string, JsonElement?>
         {
             ["text"] = end.Output is null ? null : JsonSerializer.SerializeToElement(end.Output),
             ["structured"] = end.StructuredOutput,
         });
-        return Envelope.Json(value);
+
+    /// <summary>The run's output as it is stored: redacted, then sealed for the run's row; its SHA-256 over the exact output.</summary>
+    public static (byte[]? Envelope, byte[]? Sha256) Output(ContentProtector content, DataKey? key, TenantId tenant, string run, RunEnd? end)
+    {
+        if (OutputValue(end) is not { } value)
+        {
+            return (null, null);
+        }
+
+        var sealedOutput = Sealed.Of(key, Bind.Output(tenant, run), value, content.Redact(tenant, value));
+        return (sealedOutput.Envelope, sealedOutput.Sha256);
     }
 
-    /// <summary>Messages as the parameters of the functions that append them: one array per column.</summary>
-    public static object[] Messages(IReadOnlyList<NewMessage> messages)
+    /// <summary>Messages as the parameters of the functions that append them: one array per column, each content redacted and sealed for its
+    /// place (<see cref="Bind.Message"/>). <paramref name="firstSeq"/> is the sequence of the first message where the append names it.</summary>
+    public static object[] Messages(IReadOnlyList<NewMessage> messages, ContentProtector protector, DataKey? key, TenantId tenant, string session, long? firstSeq)
     {
-        var content = messages.Select(m => Envelope.Json(m.Content)).ToArray();
+        var content = messages.Select((m, i) => Sealed.Of(key, Bind.Message(tenant, session, m.Run?.Value, m.Step, m.Ordinal, firstSeq + i), m.Content,
+            protector.Redact(tenant, m.Content))).ToArray();
         return
         [
             Array(NpgsqlDbType.Text, messages.Select(m => m.Run?.Value).ToArray()),
@@ -268,14 +281,8 @@ internal static class Rows
     public static string Call(string function, params string[] types) =>
         $"SELECT * FROM prism_agents.{function}({string.Join(", ", types.Select((t, i) => $"${i + 1}::{t}"))})";
 
-    private static (string? Text, JsonElement? Structured) Output(byte[]? envelope)
+    private static (string? Text, JsonElement? Structured) Output(JsonElement value)
     {
-        if (envelope is null)
-        {
-            return (null, null);
-        }
-
-        var value = Envelope.ReadJson(envelope);
         var text = value.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
         JsonElement? structured = value.TryGetProperty("structured", out var s) && s.ValueKind != JsonValueKind.Null ? s.Clone() : null;
         return (text, structured);

@@ -1,0 +1,6 @@
+# The stored events of a text run (WP-1.9, RunEventSequenceTests): sequence, type, step, agent and the facts that do not vary between runs.
+1 run.started step=- agent=support session=set
+2 step.started step=0 agent=support
+3 model.completed step=0 agent=support model=scripted/helper input=30 output=7 finish=stop
+4 step.completed step=0 agent=support input=30 output=7
+5 run.completed step=- agent=support status=Completed reason=Completed error= calls=1 input=30 output=7

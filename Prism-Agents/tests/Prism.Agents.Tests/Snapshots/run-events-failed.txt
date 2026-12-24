@@ -1,0 +1,9 @@
+# The stored events of a failed run (WP-1.9, RunEventSequenceTests): sequence, type, step, agent and the facts that do not vary between runs.
+1 run.started step=- agent=support session=set
+2 step.started step=0 agent=support
+3 model.completed step=0 agent=support model=scripted/helper input=10 output=5 finish=tool_calls
+4 tool.started step=0 agent=support call=c1 tool=find_order risk=ReadOnly attempt=1
+5 tool.completed step=0 agent=support call=c1 tool=find_order outcome=Succeeded error=
+6 step.completed step=0 agent=support input=10 output=5
+7 step.started step=1 agent=support
+8 run.failed step=- agent=support status=Failed reason=ModelFailed error=model.bad_request calls=1 input=10 output=5

@@ -20,6 +20,7 @@ public sealed class InMemoryRunStore : IRunStore
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
+        var input = InMemorySessionStore.Redacted(_state.Content, tenant, run.Input);
         lock (_state.Gate)
         {
             var data = _state.For(tenant);
@@ -38,7 +39,7 @@ public sealed class InMemoryRunStore : IRunStore
             }
 
             var session = InMemorySessionStore.GetOrCreate(_state, data, tenant, run.Session, run.SessionDefaults);
-            InMemorySessionStore.Append(session, tenant, run.Input);
+            InMemorySessionStore.Append(session, tenant, input);
             var record = new RunRecord
             {
                 Tenant = tenant,
@@ -132,6 +133,8 @@ public sealed class InMemoryRunStore : IRunStore
     {
         ArgumentNullException.ThrowIfNull(projection);
         ct.ThrowIfCancellationRequested();
+        var output = _state.Content.Redact(tenant, projection.End?.Output);
+        var structured = _state.Content.Redact(tenant, projection.End?.StructuredOutput);
         lock (_state.Gate)
         {
             var entry = Entry(tenant, run);
@@ -153,7 +156,13 @@ public sealed class InMemoryRunStore : IRunStore
                 record = record with { FinishedAt = projection.At };
                 if (projection.End is { } end && record.EndReason is null)
                 {
-                    record = record with { EndReason = end.Reason, Output = end.Output, StructuredOutput = end.StructuredOutput, Error = end.Error };
+                    record = record with
+                    {
+                        EndReason = end.Reason,
+                        Output = output,
+                        StructuredOutput = structured,
+                        Error = end.Error,
+                    };
                 }
             }
 

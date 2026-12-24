@@ -30,7 +30,7 @@ internal sealed class PostgreSqlSessionStore(PostgreSqlDatabase db) : ISessionSt
                 ($"SELECT {SessionColumns} FROM prism_agents.sessions WHERE tenant_id = $1 AND id = $2", [t, session.Value]));
             await using var reader = await s.ReadAsync(batch, ct);
             await reader.ReadAsync(ct);
-            return Session(reader);
+            return await SessionAsync(reader, db.Content, ct);
         }, ct);
     }
 
@@ -39,15 +39,17 @@ internal sealed class PostgreSqlSessionStore(PostgreSqlDatabase db) : ISessionSt
         {
             await using var batch = s.Command($"SELECT {SessionColumns} FROM prism_agents.sessions WHERE tenant_id = $1 AND id = $2", Wire.Tenant(tenant), session.Value);
             await using var reader = await s.ReadAsync(batch, ct);
-            return await reader.ReadAsync(ct) ? Session(reader) : null;
+            return await reader.ReadAsync(ct) ? await SessionAsync(reader, db.Content, ct) : null;
         }, ct);
 
     public async ValueTask<SessionAppendResult> AppendAsync(TenantId tenant, SessionId session, long expectedNextSeq, IReadOnlyList<NewMessage> messages, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(messages);
+        var key = await db.Content.GetSealingKeyAsync(tenant, ct);
+        var content = Messages(messages, db.Content, key, tenant, session.Value, expectedNextSeq);
         return await db.RunAsync(tenant, "session.append", async s =>
         {
-            await using var batch = s.Command(AppendCall, [Wire.Tenant(tenant), session.Value, expectedNextSeq, .. Messages(messages)]);
+            await using var batch = s.Command(AppendCall, [Wire.Tenant(tenant), session.Value, expectedNextSeq, .. content]);
             await using var reader = await s.ReadAsync(batch, ct);
             await reader.ReadAsync(ct);
             return new SessionAppendResult(reader.GetBoolean(0), reader.GetInt64(1));
@@ -66,7 +68,7 @@ internal sealed class PostgreSqlSessionStore(PostgreSqlDatabase db) : ISessionSt
             await using var reader = await s.ReadAsync(batch, ct);
             while (await reader.ReadAsync(ct))
             {
-                list.Add(Message(reader));
+                list.Add(await MessageAsync(reader, db.Content, ct));
             }
 
             return list;
@@ -102,7 +104,7 @@ internal sealed class PostgreSqlSessionStore(PostgreSqlDatabase db) : ISessionSt
         return await db.RunAsync(tenant, "session.list", async s =>
         {
             await using var batch = s.Command($"SELECT {SessionColumns} FROM prism_agents.sessions WHERE {where} ORDER BY created_at DESC, id DESC LIMIT ${parameters.Count}", [.. parameters]);
-            return await PostgreSqlRunStore.PageAsync(s, batch, limit, Session, r => Cursor.Encode(r.CreatedAt, r.Id.Value), ct);
+            return await PostgreSqlRunStore.PageAsync(s, batch, limit, (r, c) => SessionAsync(r, db.Content, c), r => Cursor.Encode(r.CreatedAt, r.Id.Value), ct);
         }, ct);
     }
 

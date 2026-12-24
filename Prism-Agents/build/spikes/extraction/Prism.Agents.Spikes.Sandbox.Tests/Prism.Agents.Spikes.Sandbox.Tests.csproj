@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Parity tests of the sandbox spike (WP-0.8, ExtractionParityTests): TCK-SANDBOX as Prism-RAG has it, run on the lifted container and
+       remote providers, the escape set on the container provider, and the remote provider's edge cases, unchanged but for namespaces and the
+       changes marked "Spike:". The container cases need a Docker engine; the remote cases an executor in process (ASP.NET Core). -->
+  <PropertyGroup>
+    <!-- Spike: CA2026 (JsonElement.Parse over JsonDocument.Parse(...).RootElement) is a rule of the .NET 11 analyzers that Prism-RAG, on .NET 10,
+         does not have; the lifted test keeps its line, as the parity rule asks. -->
+    <NoWarn>$(NoWarn);CA2026</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Prism.Agents.Spikes.Sandbox/Prism.Agents.Spikes.Sandbox.csproj" />
+  </ItemGroup>
+</Project>

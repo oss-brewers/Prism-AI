@@ -89,6 +89,26 @@ public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : 
         (await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(), Ct)).Should().Be(StepCommitResult.Committed);
     }
 
+    /// <summary>The arguments that screening changed are kept beside the model's (WP-2.2; design 02, section 4.5); an approval without an edit
+    /// keeps them, and an approver's edit replaces them.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task The_arguments_screening_changed_are_kept_beside_the_models()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        var changed = System.Text.Json.JsonElement.Parse("""{"amount":100}""");
+        var edited = System.Text.Json.JsonElement.Parse("""{"amount":50}""");
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(),
+            [Call("a") with { EffectiveArguments = changed }, Call("b", 1, ToolVerdict.Approval) with { EffectiveArguments = changed }, Call("c", 2, ToolVerdict.Approval) with { EffectiveArguments = changed }], Ct);
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0,
+            [new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Approved, DecidedBy = "user:ana", At = Next() },
+             new ToolCallDecision { CallId = "c", Decision = ToolDecisionKind.Approved, DecidedBy = "user:ana", EffectiveArguments = edited, At = Next() }], Ct);
+        var calls = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls;
+        calls.Select(c => c.EffectiveArguments!.Value.GetProperty("amount").GetInt32()).Should().Equal(100, 100, 50);
+        calls.Should().OnlyContain(c => c.Arguments.GetProperty("number").GetString() == "ORD-1042", "the model's arguments are kept");
+    }
+
     /// <summary>The step commit is conditional, and each of its three results is reached; a repeat changes nothing.</summary>
     /// <returns>A task.</returns>
     [Fact]

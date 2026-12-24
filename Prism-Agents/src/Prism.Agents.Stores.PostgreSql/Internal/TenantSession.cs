@@ -2,6 +2,8 @@ using System.Data.Common;
 using System.Diagnostics.Metrics;
 using System.Net.Sockets;
 using Npgsql;
+using Prism.Agents.Files;
+using Prism.Agents.Security;
 using Prism.Agents.Tenancy;
 
 namespace Prism.Agents.Stores.PostgreSql.Internal;
@@ -142,9 +144,16 @@ internal sealed class StoreMetrics : IDisposable
 
 /// <summary>What every store shares: the tenant's database, the clock, the command timeout and the instruments; and the one place where a driver's
 /// failure becomes a port exception (design 03, section 4): none escapes a store.</summary>
-internal sealed class PostgreSqlDatabase(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time, StoreMetrics metrics)
+internal sealed class PostgreSqlDatabase(ITenantConnectionResolver connections, PostgreSqlStoreOptions options, TimeProvider time, StoreMetrics metrics,
+    ContentProtector content, FileLimits files)
 {
     public TimeProvider Time { get; } = time;
+
+    /// <summary>Redaction and encryption of content (design 02, section 9).</summary>
+    public ContentProtector Content { get; } = content;
+
+    /// <summary>The limits of a file's write (design 10, section 15).</summary>
+    public FileLimits Files { get; } = files;
 
     public ITenantConnectionResolver Connections { get; } = connections;
 

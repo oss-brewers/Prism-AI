@@ -23,11 +23,11 @@ Each write locks the run's row (`prism_agents.lock_run`, `FOR NO KEY UPDATE` thr
 | Operation | Statement | Reached through | Round trips |
 |---|---|---|---|
 | `ReadAsync` | The run, the step and its calls: three statements in one batch | `runs_pkey`, `run_steps_pkey`, `run_tool_calls_pkey` | 1 |
-| `RecordResponseAsync` (T1) | `prism_agents.record_response(…)`: the step and its calls | `run_steps_pkey`, `run_tool_calls_pkey` | 1 |
-| `RecordDecisionsAsync` (T2) | `prism_agents.record_decisions(…)` | `run_tool_calls_pkey` | 1 |
+| `RecordResponseAsync` (T1) | `prism_agents.record_response(…)`: the step and its calls. With a redactor (WP-3.9), in the same batch: `UPDATE run_steps SET response_redacted … WHERE tenant_id AND run_id AND step_index AND state = 'responded' AND response = $exact`, and `UPDATE run_tool_calls … FROM unnest(…) WHERE … AND call_id AND arguments = $exact` | `run_steps_pkey`, `run_tool_calls_pkey` | 1 |
+| `RecordDecisionsAsync` (T2) | `prism_agents.record_decisions(…)`. With a redactor and an edit, in the same batch: `UPDATE run_tool_calls SET effective_arguments_redacted … WHERE … AND effective_arguments = $exact` | `run_tool_calls_pkey` | 1 |
 | `MarkCallStartedAsync` (T3) | `prism_agents.mark_call_started(…)` | `run_tool_calls_pkey` | 1 |
 | `RecordResultAsync` (T4) | `prism_agents.record_result(…)`, which appends the audit record in the same transaction | `run_tool_calls_pkey`; `audit_heads_pkey` (locked), the insert into `audit_records` | 1 |
-| `CommitStepAsync` (T5) | `prism_agents.commit_step(…)`: the step, the session's next sequence and state, the messages, the run's counters and end | `runs_pkey`, `run_steps_pkey`, `run_tool_calls_pkey` (no open call), `sessions_pkey`, `session_messages_pkey` and `session_messages_step` | 1 |
+| `CommitStepAsync` (T5) | `prism_agents.commit_step(…)`: the step, the session's next sequence and state, the messages, the run's counters and end. With a redactor, in the same batch: `UPDATE run_steps SET response = response_redacted …` and `UPDATE run_tool_calls SET arguments = coalesce(arguments_redacted, arguments), …` where the step is committed (WP-3.9). When the commit changes the session's state, a read of the run's session before it, for the state's binding | `runs_pkey`, `run_steps_pkey`, `run_tool_calls_pkey` (no open call), `sessions_pkey`, `session_messages_pkey` and `session_messages_step` | 1; 2 when the state changes |
 
 ## Sessions (`PostgreSqlSessionStore`)
 
@@ -60,10 +60,16 @@ Each write locks the run's row (`prism_agents.lock_run`, `FOR NO KEY UPDATE` thr
 
 | Operation | Statement | Reached through | Round trips |
 |---|---|---|---|
-| `WriteAsync` | A file of one chunk: its row, complete, and its chunk in one batch. A larger one: its row as `writing` with the first chunk, one batch a chunk, and `UPDATE … SET state = 'complete'` | `files_pkey`, `file_chunks_pkey` | 1, or 2 + one per chunk after the first |
-| `GetAsync`, `OpenReadAsync` | The row of a complete file (and its chunk count); then one chunk a read | `files_pkey`, `file_chunks_pkey` | 1, then 1 per chunk |
+| `WriteAsync` | A file of a run, or under a tenant limit (WP-6.4): first `SELECT coalesce(sum(size_bytes), 0) FROM files WHERE tenant_id AND run_id` (or the tenant's total with the run's as a filter). A file of one chunk: its row, complete, and its chunk in one batch. A larger one: its row as `writing` with the first chunk, one batch a chunk, and `UPDATE … SET state = 'complete'`; a write that fails, is cancelled or passes a limit deletes its row (its chunks by their key) | `files_run` (the tenant's total: a scan of the tenant's rows of `files`), `files_pkey`, `file_chunks_pkey` | 1, or 2 + one per chunk after the first; one more for the count |
+| `GetAsync`, `OpenReadAsync` | The row of a complete file; then one chunk a read, the number of chunks following from the size (WP-6.4) | `files_pkey`, `file_chunks_pkey` | 1, then 1 per chunk |
 | `ListAsync` | `… WHERE tenant_id AND state = 'complete' [AND run_id \| session_id] [AND cursor] ORDER BY created_at DESC, id DESC` | `files_created`, `files_run`, `files_session` | 1 |
 | `DeleteAsync` | `DELETE FROM files WHERE tenant_id AND id` (its chunks by their key) | `files_pkey` | 1 |
+
+## Content rekey (`ContentRekeyService`, WP-3.9)
+
+| Operation | Statement | Reached through | Round trips |
+|---|---|---|---|
+| `RekeyBatchAsync` | For one table in turn (`sessions`, `session_messages`, `runs`, `run_steps`, `run_tool_calls`, `file_chunks`): `SELECT key, content columns FROM … WHERE tenant_id = $1 [AND (key) > cursor] ORDER BY key LIMIT n`; then, in one batch, `UPDATE … SET column = $new WHERE tenant_id AND key AND column = $old` for each value not under the current key | each table's primary key | 1, and 1 when a value is rewritten |
 
 ## No tenant, or every tenant
 

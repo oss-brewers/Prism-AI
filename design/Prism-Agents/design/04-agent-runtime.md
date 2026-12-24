@@ -103,6 +103,8 @@ A definition registered at start-up wins, then the sources in the order they wer
 
 An agent can also be defined in a file that refers to tools registered in code (EXT-4). Where Agent Framework's declarative agent format covers a definition, the package `PrismAI.Agents.Declarative` reads that format and adds none of its own. What the format does not cover — risk classes, approval rules and limits — is read from the configuration section `Prism:Agents:Agents:<name>`, so that a file stays valid for any other consumer of the format. The framework's package for declarative agents could not be verified at 1.28.0, because it is not among the packages on the build machine. If it is a preview at 1.29, `PrismAI.Agents.Declarative` ships as a preview too (PLT-4).
 
+*Revised 2026-12-23 (WP-8.8):* Agent Framework's package for declarative agents, `Microsoft.Agents.AI.Declarative`, is a release candidate at 1.29 (1.29.0-rc1; it has had no stable release), so reading its format would make a package a preview. `PrismAI.Agents.Declarative` ships stable with what does not need it: `ConfigurationAgentDefinitionSource`, which reads the whole definition from `Prism:Agents:Agents:<name>` (instructions, description, version, model or route, fallback models, parameters, tools and context providers by the names code registered them under, limits from the deployment's defaults, approval rules), builds it with `AgentBuilder` and has it checked by the catalogue as any source's definition, each error naming its configuration key, and a misspelt key an error too. Reading the framework's format, with only risk classes, approval rules and limits from configuration, is left to a separate preview package when it is built (PLT-4; STATUS.md, section 4). The package references the core for the builder. A changed definition is a new version by its hash; a run in flight keeps its version through the catalogue, which holds every version it has resolved, in this process: after a restart a configuration that changed no longer answers for the old version, and such a run ends with `agent.version_unavailable` (STA-16 asks more of a source, and a source over configuration cannot give it). Guardrails are not named yet, since they do not exist (WP-2.8).
+
 ### 2.4 What is checked when an agent is built
 
 A definition is validated when the agent is built, not during a run (EXT-3). Every error names the setting and the fix, and all errors of one agent are reported together in an `AgentConfigurationException`.
@@ -151,6 +153,8 @@ An approval decided this way is a decision by the caller, and it is accepted onl
 
 `PrismRunOptions : AgentRunOptions` carries what a framework caller may want to set: the authenticated caller, an idempotency key, the user the run acts for, parameter overrides and limits.
 
+*Revised 2026-12-23 (WP-1.12):* as built, `PrismAgent` (namespace `Prism.Agents.Framework`, public, made with `new PrismAgent(services, name[, version])`) is registered as a keyed `AIAgent` under its name by `AddAgent(name, …)` and `AddAgent(definition)`; an agent whose name is known only when the host starts (a factory, a source) is made with the constructor, and `IAgentCatalog` returns descriptors, not agents. `PrismAgentSession` (of `Prism.Agents.Framework`; the stepper's own session of `Prism.Agents.Runtime` is internal) holds the session's id, its tenant and the run that rests on it with the requests it waits for, and is serialised with the state bag. A session created with no caller to resolve a tenant from is bound by its first run; a run whose caller resolves another tenant is refused with `auth.forbidden`, and one with no tenant at all with `tenant.unresolved`. `RunCoreStreamingAsync` maps `content.delta` to `TextContent` and `reasoning.delta` to `TextReasoningContent`; the calls and results, which events carry only as identifiers and hashes, come from the step's committed messages when `step.completed` arrives (with the step's text where it came without deltas), and `UsageContent` comes last. The setting `AllowCallerDecisions` is not built: a host that declares `ApprovalQueue` takes no decision from the caller, and the response only says that the run waits; with the in-process host the response is applied as a decision of `TenantAdministration.Actor(PrismRunOptions.Caller)` through the host. The assignee check, the quorum and the separation from the requester join with WP-4.6 and WP-4.7.
+
 ### 3.2 Governing an agent that already exists
 
 The run controls can be applied to an existing Agent Framework agent without rewriting it (PLT-9):
@@ -176,6 +180,8 @@ AIAgent governed = existingAgent.AsBuilder()
 | An approval waits in memory | As above |
 
 An agent that needs durability is defined with `AddAgent`.
+
+*Revised 2026-12-23 (WP-1.12):* `ChatClientAgentRunOptions.ChatClientFactory` decorates the agent's chat client above the agent's own function-invoking client: a decorator sees one call for a loop of several model calls (shown by a probe of this work package at Agent Framework 1.29.0). No control can sit between two model calls of an existing agent, so the third row of the first table does not hold. As built, `UsePrismAgents(services, configure)` adds `GovernedAgent : DelegatingAIAgent` (internal), and for a `ChatClientAgent` the function-invocation middleware; `GovernedAgentOptions` has `Name`, `MaxSteps`, `TimeLimit`, `ToolRisks` and `ToolTimeout`. Every governed agent has its tenant (from `PrismRunOptions.Caller`), the tenant's status, admission under the quota on concurrent runs, the run record (agent version `governed`), the time limit and cancellation. A governed run is journalled as one step, written when its loop has ended: T1 with the response and its calls, T3 and T4 for each call that ran (each with its audit record `tool.call`), T5 with the messages, the usage the response reports and the end; its tokens are counted then, for a `ChatClientAgent` as for any other. For a `ChatClientAgent` the middleware adds the step limit, counted in rounds of tool calls (the round that reaches it runs and sets `Terminate`; the run ends failed with `run.step_limit`), a risk class for each tool (`ToolRisks`; a tool without one is denied, TOOL-6), the tenant's tool policy and a timeout for each call; a denied call is answered to the model with the reason. `MaxSteps` or `ToolRisks` on an agent that is not a `ChatClientAgent` is refused when the agent is built, with the reason (`AgentConfigurationException`). Not built for a governed agent: budgets during the run, approval, guardrails, retry and fallback, and the audit of the run itself (WP-2.x, WP-3.8, WP-4.x). A governed run cannot be repeated by its idempotency key (`run.idempotency_conflict`), since its loop is not journalled step by step.
 
 ## 4. Starting a run
 
@@ -214,6 +220,8 @@ public sealed class RunHandle
     public ValueTask CancelAsync(string? reason, CancellationToken ct);
 }
 ```
+
+*Revised 2026-12-23 (WP-1.8, WP-1.9):* as built, `IAgentRunner` also has `RunStreamingAsync`, which returns the run's events from its first, deltas included, and `AttachAsync` takes the tenant beside the run, since the host's own code knows it and no caller is resolved. `RunHandle` is made over the run host and a reader of the result; it has the run, its tenant and session, `Events`, `ReadEventsAsync` from a sequence, `Completion` and `WaitAsync`, `DecideAsync`, `AnswerAsync` (which names who answered) and `CancelAsync`.
 
 `IAgentRunner` and `RunHandle` are for the host application's own code, which has already decided that its caller may start and steer this run. They check no permission, and `RunHandle` takes no caller. What a caller reaches from outside the host's code, over HTTP or from a console, goes through `IRunControl` and `IRunReader` (section 11), where every member takes the caller and checks a permission.
 
@@ -358,6 +366,8 @@ public sealed class ToolContext                    // never shown to the model (
 
 A tool method takes a `ToolContext` parameter when it wants one. The parameter is bound from `AIFunctionArguments.Context` and left out of the schema through `AIFunctionFactoryOptions.ConfigureParameterBinding`, so the model neither sees it nor can supply it.
 
+*Revised 2026-12-23 (WP-2.1; STATUS.md, section 4):* `ToolContext` is a class of `Prism.Agents.Tools` with these members, `required` and `init`, and `ToolContext.From(arguments)` reads it from the context of a call's arguments, under the key `typeof(ToolContext)`. `ToolFunctions.Create` (and `ToolFunctions.Options` for a function made otherwise) configures the binding; a call made outside the pipeline has no context, and the binding refuses it. A run keeps the identifier of its user and nothing else of the request's `RunPrincipal`, so `User` carries the identifier, and is null for an anonymous run. The tool pipeline (`ToolCallPipeline`) is the one place that places the context and invokes the function.
+
 ## 6. Limits and budgets
 
 Every run has finite limits. A developer can change them and cannot remove them by leaving them out, because none is nullable but the cost (AGT-4).
@@ -413,6 +423,8 @@ public sealed record RunLimits
 
 The run result states which one ended it. A failed run keeps everything it produced up to that point.
 
+*Revised 2026-12-23 (WP-1.7):* as built, the stepper checks the limits before each step from what the run's committed steps wrote to its record (`RunBudget`: steps, tokens, cost, active time), so that no limit is kept in memory only; within a step the model chain's budget refuses a call it cannot cover, and the step's cancellation is set to the active time that remains. The step limit ends a run at the limit: a run of at most N steps takes N. Repeated calls are counted from the session's history, which the step reads anyway, before the model is asked again: the run whose last `RepeatedCallLimit` calls are one tool with one set of canonical arguments ends with `run.loop_detected` (the limit is positive, the owner's decision). A response may ask for at most `MaxToolCallsPerStep` calls: the calls beyond it are denied at screening, and the model is told why. A tool marked `ErrorsEndRun` that fails ends the run with `tool.failed`; its step is committed with the end when the call was the step's last, and otherwise its later calls do not run. `RunEnder` is the one place a run ends: a final answer and a step that ends the run with its calls settled are written by the step's commit; any other end is written once to the run record through the run store's projection, and a second end returns the first. The time of a model call whose response an earlier segment recorded, such as one that waited for an approval, is active time of the step; the time parked is not.
+
 ## 7. Events, streaming and the result
 
 ### 7.1 Events
@@ -461,6 +473,8 @@ The names that overlap with Prism-RAG's public run events are the same names, so
 
 A stored event is delivered at least once. A step that is replayed emits the events of the calls it replays again, with the same identifiers, and a consumer drops what it has seen. Text deltas are transient: they are delivered live and never stored, and a replayed response emits none.
 
+*Revised 2026-12-23 (WP-1.9):* as built, the events are in the namespace `Prism.Agents.Events` (plan 02 names it). `Type` is the wire name of each kind and `Id` is computed from the run and the sequence, which the host gives a stored event (design 08, section 1); `IsTransient` marks a delta. Built: `run.started`, `run.resumed`, `run.suspended`, one `RunEndedEvent` for `run.completed`, `run.failed` and `run.cancelled`, `step.started`, `step.completed`, `content.delta`, `reasoning.delta`, `model.completed`, `tool.started`, `tool.completed`, `approval.requested`, `approval.decided`, the types of `input.requested` and `input.received` (raised with WP-4.10), and a transient `events.dropped` that tells a reader of the in-process host's log of a gap. `context.supplied`, `guardrail.verdict`, `handoff`, `delegation.*` and `approval.expired` join with their work packages. A segment emits what it did itself and nothing that an earlier segment of the step did: a replayed response emits no `model.completed`, a call whose result was recorded emits no tool event, and a denial is emitted once, by the segment that screened it, so a replayed step emits no duplicate of a stored event (plan 02, WP-1.9). `approval.requested` carries the request, the call and the tool until WP-4.6 gives it the approval request.
+
 ### 7.2 The streaming path
 
 A model's delta reaches the caller without being buffered by any layer (NFR-PERF-2).
@@ -495,6 +509,8 @@ public sealed record RunResult
     public required IAsyncEnumerable<RunEvent> Events { get; init; }              // the stored history, read on demand
 }
 ```
+
+*Revised 2026-12-23 (WP-1.9):* as built, `ModelCalls` is a list of `RunModelCall` (the step, the agent, the model, the attempts, whether it failed over, the finish reason, the usage as `StepUsage`, the start and end times), read from the journal; `Usage` is `UsageTotals`, with the calls that reported no tokens counted apart; `EstimatedCost` is null when any call had no cost. The result also has `Steps`, `ActiveTime` and `Messages`, the messages the run added. `Sources` and `Citations` join with WP-5.7. `RunResultBuilder` builds it from the record and the journal, so a result read later equals the one returned.
 
 This is AGT-10. The history is read from the run host when it is enumerated, so a result is cheap to hold. What it holds depends on the host. A durable host returns every stored event of the run. The in-process host returns what its bounded log holds, for five minutes after the run has ended ([08](08-run-hosting-and-human-in-the-loop.md), section 2); a caller that needs every event of a long run in process reads the stream while the run is running. Text deltas are part of the history under neither host.
 
@@ -681,6 +697,17 @@ public interface IRunControl                                    // what a caller
 | One run | The status is read from the run host, the authority |
 | A list | Read from the run records, in keyset pages of at most 200, newest first. The status in a list follows the host by the delay of the projection ([08](08-run-hosting-and-human-in-the-loop.md), section 3.6), and each row says when it was last projected |
 | Across tenants | `IManagementReader`, with the permission `runs.read_all_tenants`, audited (TEN-14) |
+
+*Revised 2026-12-23 (WP-1.13):* as built, `IRunReader` and `IRunControl` are in the namespace `Prism.Agents`, registered with `TryAdd` and implemented by `RunReader` and `RunControl` of `Prism.Agents.Management`. `IRunReader` also has `ReadStepsAsync` and `ReadToolCallsAsync` (the journal's steps and calls), and `ReconstructStepAsync` is declared with WP-8.3, which defines its result. `GetAsync` and `GetResultAsync` return null for a run of another tenant as for one that does not exist; the other members throw `run.not_found`, worded alike for both. Without `runs.read_content` a caller reads the record without its output, the result without its output and messages, steps and calls with JSON `null` for the response, the arguments and the result (their hashes kept), and events without `content.delta`, `reasoning.delta` and the question of `input.requested`. The status of one run is resolved by `RunStatusResolver`: a terminal record stands; a host that holds the run gives its status, and the projection is stale when the two differ; a host that no longer holds a run that has not ended leaves the record's status. `IRunControl.GetApprovalRequestAsync` returns the host's `PendingRequest` until WP-4.6 brings `ApprovalRequestSpec`; `ProposeArgumentsAsync` checks the arguments against the tool's schema and returns the SHA-256 of their canonical JSON, and stores nothing yet (keeping it with the call joins WP-4.6 and WP-4.1); `OpenFileAsync`, `DeleteRunAsync` and `DeleteSessionAsync` join with the work packages of files and erasure. A decision or an answer is recorded as the caller's, whatever the outcome names. Each operation on a run in each status:
+
+| Operation | Pending, running, waiting or suspended | Ended |
+|---|---|---|
+| Cancel | Allowed; a second is a no-op. A run whose host no longer holds it is ended `Cancelled` on its record | `run.already_ended` |
+| Suspend | Allowed, from the next step (a waiting run suspends once its step ends); a second is a no-op. `CapabilityNotSupportedException` on a host without `OperatorSuspend` | `run.already_ended` |
+| Resume | Allowed when suspended or a suspension is requested; otherwise `run.not_suspended` | `run.already_ended` |
+| Decide, answer, propose | Allowed while the run waits for that request; a request of the other kind, or none, is `run.not_waiting`; a second answer to one request is a no-op | `run.already_ended` |
+
+The permission check is `IPermissionAuthorizer` (design 09, section 6), built with this work package with `Permissions`, `ResourceRef` and the internal `AuthorizationGate`; the authorizer Prism-Agents registers grants nothing.
 
 ## 12. The framework surface this design relies on
 

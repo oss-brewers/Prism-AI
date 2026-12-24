@@ -24,6 +24,7 @@ gateway.unavailable | DependencyFailed | retryable
 tool.invalid | Validation | final
 tool.risk_missing | Validation | final
 tool.not_available | Unprocessable | final
+tool.arguments_invalid | Validation | final
 tool.failed | DependencyFailed | final
 tool.approval_unavailable | Validation | final
 policy.not_permitted | PolicyDenied | final
@@ -39,6 +40,7 @@ limits.cost_unpriced | Validation | final
 quota.exceeded | LimitExceeded | retryable
 quota.exhausted | LimitExceeded | final
 run.idempotency_conflict | Conflict | final
+run.not_found | NotFound | final
 run.not_waiting | Conflict | final
 run.not_suspended | Conflict | final
 run.already_ended | Conflict | final
@@ -60,8 +62,13 @@ sandbox.isolation_too_low | Validation | final
 sandbox.image_not_pinned | Validation | final
 sandbox.control_unavailable | Unprocessable | final
 file.corrupt | Unprocessable | final
+file.limit_exceeded | LimitExceeded | final
+file.media_type_not_allowed | PolicyDenied | final
 auth.forbidden | Forbidden | final
 outbound.blocked | PolicyDenied | final
+redaction.failed | DependencyFailed | final
+content.key_unavailable | DependencyFailed | final
+content.corrupt | Unprocessable | final
 host.start_refused | Unprocessable | final
 host.lost | DependencyFailed | retryable
 host.retries_exhausted | DependencyFailed | final

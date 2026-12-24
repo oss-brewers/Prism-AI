@@ -63,7 +63,7 @@ public sealed class StepBarrierTests
 
         outcomes.Select(o => o.GetType()).Should().Equal(typeof(StepOutcome.Continue), typeof(StepOutcome.Finished));
         rig.ModelCalls.Should().Be(2);
-        (await rig.StepAsync(cursor, 0))!.Calls.Single().VerdictReason.Should().Contain("has no tool 'no_such_tool'");
+        (await rig.StepAsync(cursor, 0))!.Calls.Single().VerdictReason.Should().Contain("The tool 'no_such_tool' does not exist");
     }
 
     [Fact]

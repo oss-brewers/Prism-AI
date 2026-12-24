@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Prism.Agents.Runs;
+using Prism.Agents.Security;
 using Prism.Agents.Storage;
 using Prism.Agents.Stores.PostgreSql.Internal;
 using Prism.Agents.Tenancy;
@@ -230,23 +231,37 @@ public sealed class WireTests
     }
 
     [Fact]
-    public void A_content_envelope_round_trips_its_json_exactly_and_hashes_the_text()
+    public async Task A_content_envelope_round_trips_its_json_exactly_and_hashes_the_text()
     {
         var value = JsonElement.Parse("""{"z": 1, "a": "é"}""");
-        var (envelope, sha) = Envelope.Json(value);
+        var binding = Bind.Response(new TenantId("acme"), "run-1", 0);
+        var (envelope, sha) = Sealed.Of(null, binding, value);
         (envelope[0], envelope[1]).Should().Be(((byte)1, (byte)0));
-        Envelope.ReadJson(envelope).GetRawText().Should().Be(value.GetRawText(), "the text keeps its order and spacing, which jsonb would not");
+        (await ContentProtector.None.OpenJsonAsync(binding, envelope, default)).GetRawText().Should().Be(value.GetRawText(), "the text keeps its order and spacing, which jsonb would not");
         sha.Should().Equal(SHA256.HashData(Encoding.UTF8.GetBytes(value.GetRawText())));
     }
 
     [Theory]
     [InlineData(new byte[0], "format none")]
     [InlineData(new byte[] { 2, 0, 0x7b, 0x7d }, "format 2")]
-    [InlineData(new byte[] { 1, 2, 0x7b, 0x7d }, "flags 02")]
-    public void An_envelope_this_release_cannot_read_is_refused(byte[] envelope, string named)
+    [InlineData(new byte[] { 1, 1, 0x7b, 0x7d }, "flags 01")]
+    public async Task An_envelope_this_release_cannot_read_is_refused(byte[] envelope, string named)
     {
-        var read = () => Envelope.ReadJson(envelope);
-        read.Should().Throw<InvalidDataException>().WithMessage($"*{named}*");
+        var read = () => ContentProtector.None.OpenJsonAsync(Bind.Output(new TenantId("acme"), "run-1"), envelope, default).AsTask();
+        (await read.Should().ThrowAsync<AgentException>().WithMessage($"*{named}*")).Which.Error.Code.Should().Be(AgentErrorCodes.ContentCorrupt);
+    }
+
+    [Fact]
+    public void Each_content_column_is_bound_to_its_row_and_a_message_to_its_place()
+    {
+        var acme = new TenantId("acme");
+        Bind.Arguments(acme, "r", 2, "c").Should().Be(new ContentBinding(acme, "run_tool_calls", "arguments", "r/2/c"));
+        Bind.Message(acme, "s", "r", 1, 3, null).Key.Should().Be("run:r/1/3");
+        Bind.Message(acme, "s", "r", null, 0, null).Key.Should().Be("run:r/-/0");
+        Bind.Message(acme, "s", null, null, 0, 7).Key.Should().Be("seq:s/7");
+        var orphan = () => Bind.Message(acme, "s", null, null, 0, null);
+        orphan.Should().Throw<InvalidOperationException>();
+        Bind.Chunk(acme, "f", 4).Should().Be(new ContentBinding(acme, "file_chunks", "data", "f/4"));
     }
 
     [Fact]
@@ -296,10 +311,12 @@ public sealed class WireTests
     [Fact]
     public void A_run_output_holds_its_text_and_its_structured_value()
     {
-        Rows.Output(null).Should().Be(((byte[]?)null, (byte[]?)null));
-        Rows.Output(new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed }).Envelope.Should().BeNull();
-        var (envelope, sha) = Rows.Output(new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed, Output = "done" });
-        Envelope.ReadJson(envelope!).GetProperty("text").GetString().Should().Be("done");
+        var acme = new TenantId("acme");
+        Rows.Output(ContentProtector.None, null, acme, "run-1", null).Should().Be(((byte[]?)null, (byte[]?)null));
+        Rows.Output(ContentProtector.None, null, acme, "run-1", new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed }).Envelope.Should().BeNull();
+        var (envelope, sha) = Rows.Output(ContentProtector.None, null, acme, "run-1", new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed, Output = "done" });
+        ContentEnvelope.Unwrap(envelope!).Length.Should().BePositive();
+        JsonDocument.Parse(ContentEnvelope.Unwrap(envelope!)).RootElement.GetProperty("text").GetString().Should().Be("done");
         sha.Should().HaveCount(32);
     }
 
@@ -309,7 +326,7 @@ public sealed class WireTests
         Rows.Call("lock_run", "text", "text").Should().Be("SELECT * FROM prism_agents.lock_run($1::text, $2::text)");
         Rows.Array(NpgsqlTypes.NpgsqlDbType.Text, new string?[] { null }).NpgsqlDbType.Should().Be(NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text);
         Rows.Typed(NpgsqlTypes.NpgsqlDbType.Bytea, null).Value.Should().Be(DBNull.Value);
-        Rows.Messages([]).Should().HaveCount(Rows.MessageTypes.Length);
+        Rows.Messages([], ContentProtector.None, null, new TenantId("acme"), "s", null).Should().HaveCount(Rows.MessageTypes.Length);
     }
 }
 

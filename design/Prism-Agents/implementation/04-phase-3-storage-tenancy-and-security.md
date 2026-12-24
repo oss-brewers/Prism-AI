@@ -157,6 +157,8 @@ No table for usage records exists here: the ledger is in Prism Gateway's schema 
 
 **Done when:** the concurrent-run quota holds under contention on PostgreSQL; no code of Prism-Agents counts tokens or cost against a quota.
 
+*Revised 2026-12-23 (WP-3.4; STATUS.md, section 4):* `ConcurrentRunQuota` is internal to `Prism.Agents.Tenancy` and applies the limit at admission; the slot is taken by `prism_agents.create_run` and released, on a park as on an end, by the trigger `runs_concurrent_count` in the transaction that changes the run, not by `commit_step` and `ProjectAsync` themselves; `QuotaReconciler` is in the PostgreSQL package (`PostgreSqlStores.Quotas`), since the in-memory store counts under its lock and cannot drift. The settings are `Prism:Agents:Quotas:DefaultConcurrentRuns` and `WarningFraction`. Fair admission needs no code: no run host of this release has a global limit, and the per-tenant quota is applied at admission, before any host. A gateway quota that runs out ends the run with `QuotaExhausted` (WP-1.4's mapping); its audit record joins with WP-3.8. `TenantFairnessLoadTests` is in `tests/Prism.Agents.IntegrationTests` with the other perf tests, its budget judged only on the reference deployment.
+
 ---
 
 ### WP-3.5 — The tenant isolation suite
@@ -214,6 +216,8 @@ No table for usage records exists here: the ledger is in Prism Gateway's schema 
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** every public operation has a row in the authorisation matrix; nothing is allowed when no authoriser is configured.
+
+*Revised 2026-12-23 (WP-1.13):* `IPermissionAuthorizer`, `Permissions`, `ResourceRef`, the internal `AuthorizationGate` and the default `DenyAllAuthorizer` exist, built with WP-1.13 for `IRunReader` and `IRunControl` (STATUS.md, section 3, the record of WP-1.12, WP-1.13 and WP-3.4). This work package adds `AuthorizeAllForDevelopment()`, the matrix, the gate in `ITenantAdministration` and the audit reader, the cross-tenant and session rules, and the start-up sweep of `host.lost`.
 
 ---
 
@@ -307,6 +311,8 @@ Extraction: starts from Prism-RAG's hash chain and verifier (the extraction reco
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
 
 **Done when:** a database dump shows no content in clear when a key provider is configured; rotation and rekey work without stopping the runtime.
+
+*Revised 2026-12-23 (WP-3.9; STATUS.md, section 4):* `IRedactor`, `RedactionContext`, `RedactionPurpose` (with `Logging`, as design 09 has it), `IKeyProvider` and `DataKey` are in `Prism.Agents.Security`; the encryptor is `ContentProtector` in the abstractions, because the PostgreSQL package references only them, with the envelope `ContentEnvelope` and the associated data `ContentBinding`; `RedactionPoints` and `DevelopmentKeyProvider` are in the core, `ContentRekeyService` in the PostgreSQL package, where the content columns are. The resume rule covers the model's response as well as the calls' arguments (design 02, section 9). `RedactionTests` is in `tests/Prism.Agents.Tests` and `ContentEncryptionTests`, `KeyRotationTests` with `PostgreSqlRedactionTests` (beyond the plan) in `tests/Prism.Agents.IntegrationTests`; `TCK-STORE` also runs on encrypted PostgreSQL stores. The dump is shown by a scan of every column of the schema as the owner. The stepper's half of the lossy resume and the command `prism-agents content rekey` are not part of this work package's code (they are WP-1.5's runtime and WP-3.11's).
 
 ---
 

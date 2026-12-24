@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
+using Prism.Agents.Files;
 using Prism.Agents.Tenancy;
 using static Prism.Agents.Storage.InMemory.InMemoryStoreState;
 
 namespace Prism.Agents.Storage.InMemory;
 
-/// <summary>The files, in memory (design 02, section 11): content is kept in chunks of 256 KiB, written and read as a stream, and its SHA-256
-/// is verified as the last byte is read.</summary>
+/// <summary>The files, in memory (design 02, section 11; design 10, section 15): content is kept in chunks of 256 KiB, written and read as a
+/// stream, and its SHA-256 is verified as the last byte is read. A write is held to <c>Prism:Agents:Files</c> while it streams, and is kept only
+/// when it completes: one that fails, is cancelled or passes a limit leaves nothing.</summary>
 public sealed class InMemoryFileStore : IFileStore
 {
     /// <summary>The size of a chunk, as the durable store keeps them.</summary>
@@ -28,6 +30,14 @@ public sealed class InMemoryFileStore : IFileStore
             throw new ArgumentException("The tenant is required; every operation of a store names one (TEN-3).", nameof(tenant));
         }
 
+        _state.Files.CheckMediaType(file);
+        FileAllowance allowance;
+        lock (_state.Gate)
+        {
+            var held = _state.Find(tenant)?.Files.Values.Select(f => f.Record).ToList() ?? [];
+            allowance = _state.Files.AllowanceFor(file, held.Where(f => f.Run is not null && f.Run == file.Run).Sum(f => f.SizeBytes), held.Sum(f => f.SizeBytes));
+        }
+
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var chunks = new List<byte[]>();
         long size = 0;
@@ -44,6 +54,11 @@ public sealed class InMemoryFileStore : IFileStore
             if (filled == 0)
             {
                 break;
+            }
+
+            if (size + filled > allowance.Bytes)
+            {
+                throw allowance.Exceeded(file);
             }
 
             chunks.Add(buffer[..filled]);
@@ -181,7 +196,7 @@ public sealed class InMemoryFileStore : IFileStore
                 _verified = true;
                 if (!string.Equals(Convert.ToHexStringLower(_hash.GetHashAndReset()), record.Sha256, StringComparison.Ordinal))
                 {
-                    throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.FileCorrupt, $"The file '{record.Id}' failed its checksum."));
+                    throw new FileIntegrityException(record.Id, "failed its checksum");
                 }
             }
 

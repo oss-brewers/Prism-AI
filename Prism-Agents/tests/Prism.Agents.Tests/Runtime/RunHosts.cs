@@ -26,7 +26,8 @@ internal static class RunHosts
             .WithAgent("support", a => a.WithVersion("1").WithInstructions("You resolve order problems.").UseModel("scripted/helper")
                 .AddTool(Definition.Agents.Refund, ToolRisk.Destructive))
             .WithAgent("reader", a => a.WithInstructions("You read.").UseModel("scripted/blind"))
-            .WithServices(s => s.AddSingleton(TenantResolvers.FromClaim("tenant")));
+            .WithServices(s => s.AddSingleton(TenantResolvers.FromClaim("tenant")))
+            .Idle();
         configure?.Invoke(builder);
         return builder.BuildAsync(Ct);
     }

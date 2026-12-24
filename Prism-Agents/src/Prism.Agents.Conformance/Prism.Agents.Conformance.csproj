@@ -10,6 +10,10 @@
     <ProjectReference Include="..\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- TCK-GUARD's vectors, the file the suite's products share (design 06, section 8; WP-2.6). -->
+    <EmbeddedResource Include="Net\outbound-guard-vectors.json" LogicalName="Prism.Agents.Conformance.Net.outbound-guard-vectors.json" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="xunit.v3.extensibility.core" />
     <PackageReference Include="AwesomeAssertions" />
   </ItemGroup>

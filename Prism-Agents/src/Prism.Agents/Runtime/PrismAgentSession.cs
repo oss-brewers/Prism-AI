@@ -27,32 +27,34 @@ internal sealed record PrismAgentSession(TenantId Tenant, RunId Run, SessionId S
         return new PrismAgentSession(run.Tenant, run.Id, run.Session, run.User, run.ActiveAgent ?? run.AgentName);
     }
 
-    /// <summary>The conversation so far, in order.</summary>
+    /// <summary>The conversation so far, in order, as the session store keeps it: with the run and the step of each message, which the loop
+    /// detector reads (design 04, section 6).</summary>
     /// <param name="sessions">The session store.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The messages.</returns>
-    public async ValueTask<List<ChatMessage>> ReadHistoryAsync(ISessionStore sessions, CancellationToken ct)
+    public async ValueTask<List<StoredMessage>> ReadStoredAsync(ISessionStore sessions, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sessions);
-        var history = new List<ChatMessage>();
+        var history = new List<StoredMessage>();
         await foreach (var message in sessions.ReadMessagesAsync(Tenant, Session, MessageRange.All, ct))
         {
-            history.Add(message.ToChatMessage());
+            history.Add(message);
         }
 
         return history;
     }
 
-    /// <summary>A new framework session for the step's agent, holding the conversation so far.</summary>
+    /// <summary>A new framework session for the step's agent, holding the conversation given.</summary>
     /// <param name="agent">The step's agent.</param>
-    /// <param name="sessions">The session store.</param>
-    /// <param name="ct">Cancels the read.</param>
+    /// <param name="history">The conversation so far, as the session store keeps it.</param>
+    /// <param name="ct">Cancels the call.</param>
     /// <returns>The framework's session.</returns>
-    public async ValueTask<AgentSession> CreateInnerAsync(AIAgent agent, ISessionStore sessions, CancellationToken ct)
+    public static async ValueTask<AgentSession> CreateInnerAsync(AIAgent agent, IEnumerable<StoredMessage> history, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(agent);
+        ArgumentNullException.ThrowIfNull(history);
         var session = await agent.CreateSessionAsync(ct);
-        session.SetInMemoryChatHistory(await ReadHistoryAsync(sessions, ct));
+        session.SetInMemoryChatHistory([.. history.Select(m => m.ToChatMessage())]);
         return session;
     }
 }

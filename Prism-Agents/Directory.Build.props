@@ -34,6 +34,17 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
     <PackageId>$(MSBuildProjectName.Replace('Prism.Agents', 'PrismAI.Agents'))</PackageId>
+    <!-- Packaging (WP-9.6): the version comes from the release tag (build.ps1 pack -Version, from agents-v<version>); the README is
+         generated from the project's description and build/release/package-readme.md, and the notices are packed, by
+         Directory.Build.targets; symbols go to a .snupkg; Source Link names the commit, and a release build (ContinuousIntegrationBuild)
+         maps the paths so that two packs of one commit are byte-identical. -->
+    <Copyright>Copyright 2026 the Prism AI suite authors</Copyright>
+    <PackageTags>ai;agents;llm;agent-framework;durable;sandbox;prism</PackageTags>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-AI</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsPrismAgentsProject)' == 'true' and '$(IsPrismAgentsTest)' == 'true'">

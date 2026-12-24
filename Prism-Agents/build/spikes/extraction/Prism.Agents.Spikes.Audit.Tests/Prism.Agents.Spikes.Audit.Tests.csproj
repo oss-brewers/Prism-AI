@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Parity tests of the audit chain spike: the tests the lifted types passed in Prism-RAG, unchanged but for namespaces and the changes
+       marked "Spike:" (WP-0.8, ExtractionParityTests), on PostgreSQL in a container (PRISM_AGENTS_POSTGRES_IMAGE, postgres:17-alpine by
+       default), as Prism-Agents' integration tier runs it. -->
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Prism.Agents.Spikes.Audit/Prism.Agents.Spikes.Audit.csproj" />
+  </ItemGroup>
+</Project>

@@ -11,7 +11,7 @@
     "Prism.Agents.Sandbox.Remote": { "createdBy": "WP-6.5", "projects": ["Prism.Agents.Abstractions"], "packages": [] },
     "Prism.Agents.Sandbox.Executor": { "createdBy": "WP-6.6", "projects": ["Prism.Agents.Abstractions", "Prism.Agents.Sandbox.Container"], "packages": ["Microsoft.AspNetCore.*"] },
     "Prism.Agents.Tools": { "createdBy": "WP-2.9", "projects": ["Prism.Agents.Abstractions"], "packages": [] },
-    "Prism.Agents.Declarative": { "createdBy": "WP-8.8", "projects": ["Prism.Agents.Abstractions"], "packages": ["Microsoft.Extensions.Configuration.Binder"] },
+    "Prism.Agents.Declarative": { "createdBy": "WP-8.8", "projects": ["Prism.Agents.Abstractions", "Prism.Agents"], "packages": ["Microsoft.Extensions.Configuration.Binder"] },
     "Prism.Agents.OpenTelemetry": { "createdBy": "WP-8.1", "projects": ["Prism.Agents.Abstractions", "Prism.Agents"], "packages": ["OpenTelemetry.Extensions.Hosting"] },
     "Prism.Agents.Server": { "createdBy": "WP-8.4", "projects": ["Prism.Agents.Abstractions", "Prism.Agents", "Prism.Agents.PrismWorkflow"], "packages": ["Microsoft.AspNetCore.*"] },
     "Prism.Agents.Cli": { "createdBy": "WP-3.11", "projects": ["Prism.Agents.Abstractions", "Prism.Agents", "Prism.Agents.Stores.PostgreSql", "Prism.Agents.Evaluation"], "packages": [] },

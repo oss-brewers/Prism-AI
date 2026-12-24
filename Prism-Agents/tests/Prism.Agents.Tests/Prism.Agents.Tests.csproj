@@ -3,12 +3,18 @@
     <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
     <!-- The component tier runs on AgentTestHost (document 00, section 3.2). -->
     <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <!-- TCK-GUARD on the outbound guard, whose resolver seam is internal to the core (WP-2.6). -->
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <!-- Prism Gateway's SecretProviderConformance, run through the secret cache (WP-3.7). -->
     <PackageReference Include="PrismAI.Gateway.Conformance" />
+    <!-- Prism Gateway's reference guard, PublicEndpointGuard, which the outbound guard answers alike (WP-2.6). -->
+    <PackageReference Include="PrismAI.Gateway" />
+    <!-- A PrismAgent as a participant of a framework workflow (WP-1.12). -->
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Snapshots\**" CopyToOutputDirectory="PreserveNewest" />

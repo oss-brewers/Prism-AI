@@ -8,7 +8,8 @@ namespace Prism.Agents.Testing;
 /// blocks until it is released, and records every call it receives.</summary>
 public sealed class FakeTool : AIFunction
 {
-    private static readonly JsonElement EmptyObjectSchema = JsonElement.Parse("""{"type":"object","properties":{}}""");
+    // An object that lists no property takes any argument: screening refuses an argument that a schema with properties does not list (WP-2.2).
+    private static readonly JsonElement AnyObjectSchema = JsonElement.Parse("""{"type":"object"}""");
     private readonly ConcurrentQueue<object?> _results = new();
     private readonly ConcurrentQueue<FakeToolCall> _calls = new();
     private readonly Lock _gate = new();
@@ -21,14 +22,14 @@ public sealed class FakeTool : AIFunction
     /// <summary>Creates a tool that answers <c>ok</c> until it is scripted.</summary>
     /// <param name="name">The tool's name.</param>
     /// <param name="description">What the model is told it does.</param>
-    /// <param name="jsonSchema">The schema of its arguments; an object with no properties when null.</param>
+    /// <param name="jsonSchema">The schema of its arguments; an object that takes any argument when null.</param>
     /// <param name="time">The clock of its delays and of its calls' times; the system clock when null.</param>
     public FakeTool(string name, string? description = null, JsonElement? jsonSchema = null, TimeProvider? time = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         Name = name;
         Description = description ?? $"The fake tool {name}.";
-        JsonSchema = jsonSchema ?? EmptyObjectSchema;
+        JsonSchema = jsonSchema ?? AnyObjectSchema;
         Time = time ?? TimeProvider.System;
     }
 

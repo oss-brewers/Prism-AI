@@ -19,6 +19,7 @@ model.bad_response
 tool.invalid
 tool.risk_missing
 tool.not_available
+tool.arguments_invalid
 tool.failed
 tool.approval_unavailable
 policy.not_permitted

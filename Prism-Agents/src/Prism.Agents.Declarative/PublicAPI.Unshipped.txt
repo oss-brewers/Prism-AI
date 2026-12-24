@@ -1,0 +1,11 @@
+#nullable enable
+Prism.Agents.Declarative.ConfigurationAgentDefinitionSource
+Prism.Agents.Declarative.ConfigurationAgentDefinitionSource.ConfigurationAgentDefinitionSource(Microsoft.Extensions.Configuration.IConfiguration! configuration, System.IServiceProvider! services) -> void
+Prism.Agents.Declarative.ConfigurationAgentDefinitionSource.FindAsync(string! name, string? version, Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.AgentDefinition?>
+Prism.Agents.Declarative.ConfigurationAgentDefinitionSource.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Declarative.ConfigurationAgentDefinitionSource.Read(string! name) -> (Prism.Agents.AgentDefinition? Definition, System.Collections.Generic.IReadOnlyList<Prism.Agents.ConfigurationError!>! Errors)
+Prism.Agents.DeclarativeAgentsBuilderExtensions
+const Prism.Agents.Declarative.ConfigurationAgentDefinitionSource.SectionName = "Prism:Agents:Agents" -> string!
+static Prism.Agents.DeclarativeAgentsBuilderExtensions.AddDeclarativeAgents(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.DeclarativeAgentsBuilderExtensions.AddNamedContextProvider(this Prism.Agents.PrismAgentsBuilder! builder, string! name, System.Func<System.IServiceProvider!, Microsoft.Agents.AI.AIContextProvider!>! factory) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.DeclarativeAgentsBuilderExtensions.AddNamedTool(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.AI.AIFunction! function, Prism.Agents.Tools.ToolRisk risk, System.Action<Prism.Agents.Definition.ToolOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!

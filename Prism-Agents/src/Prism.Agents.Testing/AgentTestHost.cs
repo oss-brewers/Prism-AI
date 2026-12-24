@@ -11,7 +11,7 @@ namespace Prism.Agents.Testing;
 /// <summary>Builds Prism-Agents in memory for a test, in one call (design 13, section 4; EVL-1, EVL-5): a single tenant, one fake clock for
 /// the whole host, Prism Gateway's test host serving scripted models behind <see cref="IModelGateway"/>, the tools given, and a scripted
 /// approver. Agents are registered with <see cref="Builder.WithAgent"/> and checked against the scripted models' catalogue; <see cref="Runner"/>
-/// starts their runs. The run host that executes a run arrives with WP-1.8.</summary>
+/// starts their runs on the in-process run host (WP-1.8), which the host stops when it is disposed.</summary>
 public sealed class AgentTestHost : IAsyncDisposable
 {
     private readonly ServiceProvider _services;
@@ -91,9 +91,12 @@ public sealed class AgentTestHost : IAsyncDisposable
         }
 
         _disposed = true;
+
+        // As the generic host stops: the run host lets the steps in flight finish within the deadline, and ends what cannot go on.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         foreach (var service in Enumerable.Reverse(_hosted))
         {
-            await service.StopAsync(CancellationToken.None);
+            await service.StopAsync(deadline.Token);
         }
 
         await _services.DisposeAsync();

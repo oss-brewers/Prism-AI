@@ -6,8 +6,9 @@ using Xunit;
 namespace Prism.Agents.Conformance.Stores;
 
 /// <summary><c>TCK-STORE</c> for <see cref="IFileStore"/> (design 03, section 6): content is written and read as a stream with its size and
-/// SHA-256, a file larger than a chunk round-trips, another tenant finds nothing, listing is paged, and a deleted file is gone. A corrupted
-/// chunk needs access past the interface, and is each adapter's own case (WP-6.4).</summary>
+/// SHA-256, a file larger than a chunk round-trips, another tenant finds nothing and deletes nothing, listing is paged, and a deleted file is
+/// gone. A corrupted chunk, the limits of <c>Prism:Agents:Files</c> and encryption need access past the interface or settings of the store, and
+/// are each adapter's own cases (WP-6.4: <c>FileIntegrityTests</c>, <c>FileLimitTests</c>, <c>FileStreamingTests</c>).</summary>
 /// <typeparam name="TFixture">The adapter's fixture.</typeparam>
 /// <param name="fixture">The fixture.</param>
 [Trait("Category", "Conformance")]
@@ -68,6 +69,21 @@ public abstract class FileStoreConformanceTests<TFixture>(TFixture fixture) : St
         second.NextCursor.Should().BeNull();
         await stores.Files.DeleteAsync(Tenants.First, written[0].Id, Ct);
         (await stores.Files.GetAsync(Tenants.First, written[0].Id, Ct)).Should().BeNull();
+    }
+
+    /// <summary>Another tenant's delete with a file's identifier changes nothing (ART-4).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Another_tenant_cannot_delete_a_file()
+    {
+        var stores = await StoresAsync();
+        var record = await stores.Files.WriteAsync(Tenants.First, NewFile(), new MemoryStream([1, 2, 3]), Ct);
+        await stores.Files.DeleteAsync(Tenants.Second, record.Id, Ct);
+        (await stores.Files.GetAsync(Tenants.First, record.Id, Ct)).Should().BeEquivalentTo(record);
+        await using var stream = await stores.Files.OpenReadAsync(Tenants.First, record.Id, Ct);
+        var copy = new MemoryStream();
+        await stream.CopyToAsync(copy, Ct);
+        copy.ToArray().Should().Equal(1, 2, 3);
     }
 
     private NewFile NewFile(RunId? run = null) => new() { Name = "report.csv", MediaType = "text/csv", Run = run, Origin = FileOrigin.Tool, CreatedAt = Next() };

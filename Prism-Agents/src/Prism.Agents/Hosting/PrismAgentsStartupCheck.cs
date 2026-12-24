@@ -32,6 +32,7 @@ internal sealed class PrismAgentsStartupCheck(
             errors.AddRange(CheckStores(options));
             errors.AddRange(CheckGateway());
             errors.AddRange(CheckResolver());
+            errors.AddRange(CheckContentProtection(options));
         }
 
         if (errors.Count > 0)
@@ -40,6 +41,7 @@ internal sealed class PrismAgentsStartupCheck(
         }
 
         WarnOfSandboxMinimum(options);
+        ReportRedaction();
         if (options.Tenancy.Mode == TenancyMode.SingleTenant)
         {
             await services.GetRequiredService<ITenantStore>().CreateAsync(TenantId.Parse(options.Tenancy.DefaultTenant),
@@ -71,6 +73,39 @@ internal sealed class PrismAgentsStartupCheck(
             yield return new(AgentErrorCodes.ConfigurationInvalid, $"{PrismAgentsOptions.SectionName}:Tenancy",
                 "The tenant resolver reads a request header, which nothing checks against the caller, and the environment is not development.",
                 "Resolve the tenant from the authenticated caller, with TenantResolvers.FromClaim(\"tenant_id\"), or a resolver of the host's own.");
+        }
+    }
+
+    // Redaction and encryption of content (design 02, section 9; ADR-017): the development key provider is not for production, and a redactor
+    // with no key provider under a durable run host would redact what a resumed step needs exactly, unless the operator accepts that.
+    private IEnumerable<ConfigurationError> CheckContentProtection(PrismAgentsOptions options)
+    {
+        var keys = services.GetService<Security.IKeyProvider>();
+        if (keys is Security.DevelopmentKeyProvider && services.GetService<IHostEnvironment>()?.IsProduction() == true)
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, nameof(Security.IKeyProvider),
+                "The key provider is the DevelopmentKeyProvider, whose keys are derived from one master key held by the process, and the environment is production.",
+                "Register a key provider over the deployment's key service with UseKeyProvider, or start in the development environment.");
+        }
+
+        if (services.GetService<Security.IRedactor>() is not null && keys is null && !options.Redaction.AllowLossyResume
+            && services.GetService<IRunHost>()?.Descriptor.Durable == true)
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, $"{PrismAgentsOptions.SectionName}:Redaction:AllowLossyResume",
+                "A redactor is registered and no key provider, and the run host is durable: the arguments of a call that has not run must survive a restart exactly, "
+                + "which needs them encrypted until the call has run (design 02, section 9; ADR-017).",
+                "Register a key provider with UseKeyProvider, or set Prism:Agents:Redaction:AllowLossyResume to true to accept that a call the redactor changed is not "
+                + "executed after a restart.");
+        }
+    }
+
+    // The default redacts nothing, and says so (design 09, section 9; SEC-8).
+    private void ReportRedaction()
+    {
+        if (services.GetService<Security.IRedactor>() is null)
+        {
+            var logger = (ILogger?)services.GetService<ILoggerFactory>()?.CreateLogger<PrismAgentsStartupCheck>() ?? NullLogger.Instance;
+            logger.LogInformation("No redactor is registered: content is stored as the model, the tools and the callers gave it (SEC-8). Register one with UseRedactor.");
         }
     }
 

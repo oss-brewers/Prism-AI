@@ -28,6 +28,9 @@ public sealed record ToolDescriptor
     /// <summary>How long one call may take. Default: 60 seconds.</summary>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>How a call is retried on a transient failure; null leaves it to the risk class (<see cref="ToolRetryPolicy.For"/>).</summary>
+    public ToolRetryPolicy? Retry { get; init; }
+
     /// <summary>Whether a failure of the tool ends the run with <c>tool.failed</c>, rather than being told to the model. Default: false.</summary>
     public bool ErrorsEndRun { get; init; }
 
@@ -53,7 +56,7 @@ public sealed record ToolDescriptor
     /// <inheritdoc />
     public bool Equals(ToolDescriptor? other) =>
         other is not null && string.Equals(Name, other.Name, StringComparison.Ordinal) && string.Equals(Description, other.Description, StringComparison.Ordinal)
-        && JsonElement.DeepEquals(ParameterSchema, other.ParameterSchema) && Risk == other.Risk && Timeout == other.Timeout && ErrorsEndRun == other.ErrorsEndRun
+        && JsonElement.DeepEquals(ParameterSchema, other.ParameterSchema) && Risk == other.Risk && Timeout == other.Timeout && Equals(Retry, other.Retry) && ErrorsEndRun == other.ErrorsEndRun
         && MaxResultBytes == other.MaxResultBytes && OnOverflow == other.OnOverflow && ParallelSafe == other.ParallelSafe && RequiresSandbox == other.RequiresSandbox
         && CredentialKinds.SequenceEqual(other.CredentialKinds, StringComparer.Ordinal);
 

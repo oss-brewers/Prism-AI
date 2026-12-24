@@ -1,5 +1,19 @@
 #nullable enable
 Prism.Agents.PostgreSqlStoresBuilderExtensions
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.<Clone>$() -> Prism.Agents.Stores.PostgreSql.ContentRekeyBatch!
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.ContentRekeyBatch(int Examined, int Rewritten, string? NextCursor) -> void
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Deconstruct(out int Examined, out int Rewritten, out string? NextCursor) -> void
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Equals(Prism.Agents.Stores.PostgreSql.ContentRekeyBatch? other) -> bool
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Examined.get -> int
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Examined.init -> void
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.NextCursor.get -> string?
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.NextCursor.init -> void
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Rewritten.get -> int
+Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Rewritten.init -> void
+Prism.Agents.Stores.PostgreSql.ContentRekeyService
+Prism.Agents.Stores.PostgreSql.ContentRekeyService.RekeyAsync(Prism.Agents.Tenancy.TenantId tenant, string? cursor = null, int batchSize = 200, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
+Prism.Agents.Stores.PostgreSql.ContentRekeyService.RekeyBatchAsync(Prism.Agents.Tenancy.TenantId tenant, string? cursor, int batchSize, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Stores.PostgreSql.ContentRekeyBatch!>
 Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver
 Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.DefaultTenantConnectionResolver(Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options) -> void
 Prism.Agents.Stores.PostgreSql.DefaultTenantConnectionResolver.Dispose() -> void
@@ -57,12 +71,14 @@ Prism.Agents.Stores.PostgreSql.PostgreSqlStores
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.AgentVersions.get -> Prism.Agents.IAgentVersionStore!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Audit.get -> Prism.Agents.Storage.IAuditStore!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Connections.get -> Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Content.get -> Prism.Agents.Security.ContentProtector!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Dispose() -> void
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Files.get -> Prism.Agents.Storage.IFileStore!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Journal.get -> Prism.Agents.Storage.IStepJournal!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Management.get -> Prism.Agents.Storage.IManagementReader!
-Prism.Agents.Stores.PostgreSql.PostgreSqlStores.PostgreSqlStores(Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver! connections, Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options, System.TimeProvider! time) -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.PostgreSqlStores(Prism.Agents.Stores.PostgreSql.ITenantConnectionResolver! connections, Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options, System.TimeProvider! time, Prism.Agents.Security.ContentProtector? content = null, Prism.Agents.Files.FileLimits? files = null) -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Rekey.get -> Prism.Agents.Stores.PostgreSql.ContentRekeyService!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Runs.get -> Prism.Agents.Storage.IRunStore!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Sessions.get -> Prism.Agents.Storage.ISessionStore!
 Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Tenants.get -> Prism.Agents.Storage.ITenantStore!
@@ -79,6 +95,9 @@ const Prism.Agents.Stores.PostgreSql.MigrationRunner.PartitionMonths = 24 -> int
 const Prism.Agents.Stores.PostgreSql.MigrationRunner.SchemaVersion = "1.0" -> string!
 const Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.LowestServerVersion = 15 -> int
 const Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions.SectionName = "Prism:Agents:Stores:PostgreSql" -> string!
+override Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.ToString() -> string!
 override Prism.Agents.Stores.PostgreSql.MigrationResult.Equals(object? obj) -> bool
 override Prism.Agents.Stores.PostgreSql.MigrationResult.GetHashCode() -> int
 override Prism.Agents.Stores.PostgreSql.MigrationResult.ToString() -> string!
@@ -86,6 +105,8 @@ override Prism.Agents.Stores.PostgreSql.MigrationScript.Equals(object? obj) -> b
 override Prism.Agents.Stores.PostgreSql.MigrationScript.GetHashCode() -> int
 override Prism.Agents.Stores.PostgreSql.MigrationScript.ToString() -> string!
 static Prism.Agents.PostgreSqlStoresBuilderExtensions.AddPostgreSqlStores(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.operator !=(Prism.Agents.Stores.PostgreSql.ContentRekeyBatch? left, Prism.Agents.Stores.PostgreSql.ContentRekeyBatch? right) -> bool
+static Prism.Agents.Stores.PostgreSql.ContentRekeyBatch.operator ==(Prism.Agents.Stores.PostgreSql.ContentRekeyBatch? left, Prism.Agents.Stores.PostgreSql.ContentRekeyBatch? right) -> bool
 static Prism.Agents.Stores.PostgreSql.MigrationResult.operator !=(Prism.Agents.Stores.PostgreSql.MigrationResult? left, Prism.Agents.Stores.PostgreSql.MigrationResult? right) -> bool
 static Prism.Agents.Stores.PostgreSql.MigrationResult.operator ==(Prism.Agents.Stores.PostgreSql.MigrationResult? left, Prism.Agents.Stores.PostgreSql.MigrationResult? right) -> bool
 static Prism.Agents.Stores.PostgreSql.MigrationRunner.FindDestructive(Prism.Agents.Stores.PostgreSql.MigrationScript! script) -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -94,7 +115,28 @@ static Prism.Agents.Stores.PostgreSql.MigrationRunner.PendingAsync(string! owner
 static Prism.Agents.Stores.PostgreSql.MigrationRunner.Scripts() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.MigrationScript!>!
 static Prism.Agents.Stores.PostgreSql.MigrationScript.operator !=(Prism.Agents.Stores.PostgreSql.MigrationScript? left, Prism.Agents.Stores.PostgreSql.MigrationScript? right) -> bool
 static Prism.Agents.Stores.PostgreSql.MigrationScript.operator ==(Prism.Agents.Stores.PostgreSql.MigrationScript? left, Prism.Agents.Stores.PostgreSql.MigrationScript? right) -> bool
-static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Create(string! connectionString, System.TimeProvider? time = null, System.Action<Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions!>? configure = null) -> Prism.Agents.Stores.PostgreSql.PostgreSqlStores!
+static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Create(string! connectionString, System.TimeProvider? time = null, System.Action<Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions!>? configure = null, Prism.Agents.Security.ContentProtector? content = null, Prism.Agents.Files.FileLimits? files = null) -> Prism.Agents.Stores.PostgreSql.PostgreSqlStores!
 static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
 static Prism.Agents.Stores.PostgreSql.PostgreSqlStores.MeterName.get -> string!
 static Prism.Agents.Stores.PostgreSql.SchemaGuard.CheckAsync(System.Data.Common.DbDataSource! database, Prism.Agents.Stores.PostgreSql.PostgreSqlStoreOptions! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Quotas.get -> Prism.Agents.Stores.PostgreSql.QuotaReconciler!
+Prism.Agents.Stores.PostgreSql.QuotaReconciler
+Prism.Agents.Stores.PostgreSql.QuotaReconciler.ReconcileAllAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.QuotaReconciliation!>!>
+Prism.Agents.Stores.PostgreSql.QuotaReconciler.ReconcileAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Stores.PostgreSql.QuotaReconciliation!>
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.<Clone>$() -> Prism.Agents.Stores.PostgreSql.QuotaReconciliation!
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.After.get -> long
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.After.init -> void
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Before.get -> long
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Before.init -> void
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Changed.get -> bool
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Deconstruct(out Prism.Agents.Tenancy.TenantId Tenant, out long Before, out long After) -> void
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Equals(Prism.Agents.Stores.PostgreSql.QuotaReconciliation? other) -> bool
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.QuotaReconciliation(Prism.Agents.Tenancy.TenantId Tenant, long Before, long After) -> void
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Tenant.init -> void
+override Prism.Agents.Stores.PostgreSql.QuotaReconciliation.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.QuotaReconciliation.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.QuotaReconciliation.ToString() -> string!
+static Prism.Agents.Stores.PostgreSql.QuotaReconciliation.operator !=(Prism.Agents.Stores.PostgreSql.QuotaReconciliation? left, Prism.Agents.Stores.PostgreSql.QuotaReconciliation? right) -> bool
+static Prism.Agents.Stores.PostgreSql.QuotaReconciliation.operator ==(Prism.Agents.Stores.PostgreSql.QuotaReconciliation? left, Prism.Agents.Stores.PostgreSql.QuotaReconciliation? right) -> bool

@@ -4,6 +4,7 @@ using Prism.Agents.Runs;
 using Prism.Agents.Runtime;
 using Prism.Agents.Storage;
 using Prism.Agents.Testing;
+using Prism.Agents.Tests.Runtime;
 
 namespace Prism.Agents.Tests.Definition;
 
@@ -59,8 +60,8 @@ public sealed class AgentVersionGoneTests
     [Fact]
     public async Task Changing_the_instructions_yields_a_new_version_with_no_code_change()
     {
-        await using var before = await AgentTestHost.Create().WithModel("helper").WithAgent("support", a => a.WithInstructions("Be brief.").UseModel("scripted/helper")).BuildAsync(Ct);
-        await using var after = await AgentTestHost.Create().WithModel("helper").WithAgent("support", a => a.WithInstructions("Be thorough.").UseModel("scripted/helper")).BuildAsync(Ct);
+        await using var before = await AgentTestHost.Create().WithModel("helper").WithAgent("support", a => a.WithInstructions("Be brief.").UseModel("scripted/helper")).Idle().BuildAsync(Ct);
+        await using var after = await AgentTestHost.Create().WithModel("helper").WithAgent("support", a => a.WithInstructions("Be thorough.").UseModel("scripted/helper")).Idle().BuildAsync(Ct);
         var one = await before.Services.GetRequiredService<IRunStore>().GetAsync(before.Tenant, (await before.Runner.StartAsync(Request(), Ct)).Id, Ct);
         var two = await after.Services.GetRequiredService<IRunStore>().GetAsync(after.Tenant, (await after.Runner.StartAsync(Request(), Ct)).Id, Ct);
         one!.AgentVersion.Should().NotBe(two!.AgentVersion);
@@ -70,5 +71,5 @@ public sealed class AgentVersionGoneTests
     private static RunRequest Request() => new() { Agent = "support", Input = [new ChatMessage(ChatRole.User, "Where is my order?")] };
 
     private static Task<AgentTestHost> Host(DictionarySource source) =>
-        AgentTestHost.Create().WithModel("helper").WithServices(s => s.AddSingleton<IAgentDefinitionSource>(source)).BuildAsync(Ct);
+        AgentTestHost.Create().WithModel("helper").WithServices(s => s.AddSingleton<IAgentDefinitionSource>(source)).Idle().BuildAsync(Ct);
 }

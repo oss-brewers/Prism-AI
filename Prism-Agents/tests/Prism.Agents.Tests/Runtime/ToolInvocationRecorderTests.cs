@@ -164,7 +164,10 @@ public sealed class ToolInvocationRecorderTests
         await rig.Recorder.InvokeAsync(Context(rig, "c2", 1, 2), Ct);
 
         rig.Refund.Calls.Single().Arguments["number"]!.ToString().Should().Be("43");
-        rig.Close.Calls.Single().Arguments.Should().BeEmpty("edited arguments that are not an object give the tool none");
+        rig.Close.Calls.Should().BeEmpty("edited arguments that do not match the tool's schema are refused before the tool sees them (WP-2.2)");
+        await rig.RefreshAsync();
+        var refused = rig.Execution.Step!.Calls.Single(c => c.CallId == "c2");
+        (refused.State, refused.ErrorCode).Should().Be((ToolCallState.Failed, AgentErrorCodes.ToolArgumentsInvalid));
         rig.Refund.Seen.Single().Should().Match<AIFunctionArguments>(a => a.Services == services && (string?)a.Context!["k"] == "v");
     }
 

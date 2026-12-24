@@ -236,6 +236,8 @@
 
 **Requirements:** PLT-11, PLT-12; design 01 §11 · **Depends on:** WP-0.1, RAG-1.0 · **Size:** M
 
+*Revised 2026-12-23 (STATUS.md, section 4):* run against Prism-RAG's current code in this repository, not a released `RAG-1.0`, by the owner's decision; each extracted part is re-checked against the frozen kits when Prism-RAG 1.0 ships (WP-9.5). The work packages that wait on WP-0.8 (2.6, 3.8, 6.2) no longer wait for `RAG-1.0`. The verdicts are extract, adapt or rewrite. The solution is `build/spikes/extraction`, with one project per part and one test project of its parity tests beside it; a line of a lifted test that had to change beyond its namespace is marked `Spike:` and counted in the [record](extraction-record.md).
+
 **Code** — a throw-away solution under `build/spikes/` (not shipped), and `implementation/extraction-record.md`
 
 | Part | What the spike does |

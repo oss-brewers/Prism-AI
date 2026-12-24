@@ -20,6 +20,8 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
     {
         ArgumentNullException.ThrowIfNull(run);
         var t = Wire.Tenant(tenant);
+        var key = await db.Content.GetSealingKeyAsync(tenant, ct);
+        var input = Messages(run.Input, db.Content, key, tenant, run.Session.Value, firstSeq: null);
         return await db.RunAsync(tenant, "run.create", async session =>
         {
             object?[] parameters =
@@ -27,7 +29,7 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
                 t, run.Id.Value, run.RootRun?.Value, run.ParentRun?.Value, run.ParentCallId, run.Depth, run.Session.Value, run.SessionDefaults.User?.Value,
                 run.SessionDefaults.EntryAgent, Wire.Utc(run.SessionDefaults.CreatedAt), Wire.Utc(run.SessionDefaults.ExpiresAt), run.User?.Value, run.AgentName,
                 run.AgentVersion, run.ConfigHash, run.IdempotencyKey, run.RequestHash, run.SettingsVersion, StoreJson.Write(run.Limits), run.DryRun,
-                run.TraceParent, Wire.Name(run.Mode), run.ConcurrentRunLimit, Wire.Utc(run.CreatedAt), .. Messages(run.Input),
+                run.TraceParent, Wire.Name(run.Mode), run.ConcurrentRunLimit, Wire.Utc(run.CreatedAt), .. input,
             ];
             await using var batch = session.Batch(
                 (CreateCall, parameters),
@@ -44,7 +46,7 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
             };
             var active = reader.GetInt32(2);
             await reader.NextResultAsync(ct);
-            var record = outcome == RunAdmissionOutcome.QuotaExceeded || !await reader.ReadAsync(ct) ? null : Run(reader);
+            var record = outcome == RunAdmissionOutcome.QuotaExceeded || !await reader.ReadAsync(ct) ? null : await RunAsync(reader, db.Content, ct);
             return new RunAdmission(outcome, record, active);
         }, ct);
     }
@@ -53,7 +55,7 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         await db.RunAsync(tenant, "run.get", async session =>
         {
             await using var batch = session.Command($"SELECT {RunColumns} FROM prism_agents.runs WHERE tenant_id = $1 AND id = $2", Wire.Tenant(tenant), run.Value);
-            return await One(session, batch, ct);
+            return await OneAsync(session, batch, ct);
         }, ct);
 
     public async ValueTask<RunRecord?> FindByIdempotencyKeyAsync(TenantId tenant, string idempotencyKey, CancellationToken ct)
@@ -62,7 +64,7 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         return await db.RunAsync(tenant, "run.find_by_key", async session =>
         {
             await using var batch = session.Command($"SELECT {RunColumns} FROM prism_agents.runs WHERE tenant_id = $1 AND idempotency_key = $2", Wire.Tenant(tenant), idempotencyKey);
-            return await One(session, batch, ct);
+            return await OneAsync(session, batch, ct);
         }, ct);
     }
 
@@ -74,7 +76,7 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         return await db.RunAsync(tenant, "run.list", async session =>
         {
             await using var batch = session.Command(sql, [.. parameters]);
-            return await PageAsync(session, batch, limit, Run, r => Cursor.Encode(r.CreatedAt, r.Id.Value), ct);
+            return await PageAsync(session, batch, limit, (r, c) => RunAsync(r, db.Content, c), r => Cursor.Encode(r.CreatedAt, r.Id.Value), ct);
         }, ct);
     }
 
@@ -101,7 +103,8 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         ArgumentNullException.ThrowIfNull(projection);
         var terminal = projection.Status is RunStatus.Completed or RunStatus.Failed or RunStatus.Cancelled;
         var end = terminal ? projection.End : null;
-        var (output, outputSha) = Output(end);
+        var key = end is null ? null : await db.Content.GetSealingKeyAsync(tenant, ct);
+        var (output, outputSha) = Output(db.Content, key, tenant, run.Value, end);
         return await db.RunAsync(tenant, "run.project", async session =>
         {
             const string sql = """
@@ -183,13 +186,17 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         return (where, parameters);
     }
 
-    internal static async Task<Page<T>> PageAsync<T>(TenantSession session, Npgsql.NpgsqlBatch batch, int limit, Func<Npgsql.NpgsqlDataReader, T> read, Func<T, string> cursor, CancellationToken ct)
+    internal static Task<Page<T>> PageAsync<T>(TenantSession session, Npgsql.NpgsqlBatch batch, int limit, Func<Npgsql.NpgsqlDataReader, T> read, Func<T, string> cursor, CancellationToken ct) =>
+        PageAsync(session, batch, limit, (r, _) => ValueTask.FromResult(read(r)), cursor, ct);
+
+    internal static async Task<Page<T>> PageAsync<T>(TenantSession session, Npgsql.NpgsqlBatch batch, int limit, Func<Npgsql.NpgsqlDataReader, CancellationToken, ValueTask<T>> read,
+        Func<T, string> cursor, CancellationToken ct)
     {
         var items = new List<T>();
         await using var reader = await session.ReadAsync(batch, ct);
         while (await reader.ReadAsync(ct))
         {
-            items.Add(read(reader));
+            items.Add(await read(reader, ct));
         }
 
         if (items.Count <= limit)
@@ -201,9 +208,9 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         return new Page<T>(items, cursor(items[^1]));
     }
 
-    private static async Task<RunRecord?> One(TenantSession session, Npgsql.NpgsqlBatch batch, CancellationToken ct)
+    private async Task<RunRecord?> OneAsync(TenantSession session, Npgsql.NpgsqlBatch batch, CancellationToken ct)
     {
         await using var reader = await session.ReadAsync(batch, ct);
-        return await reader.ReadAsync(ct) ? Run(reader) : null;
+        return await reader.ReadAsync(ct) ? await RunAsync(reader, db.Content, ct) : null;
     }
 }

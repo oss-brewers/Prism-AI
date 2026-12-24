@@ -66,7 +66,7 @@ A project may reference only what its row allows. The table is kept as data in `
 | `Prism.Agents.Sandbox.Remote` | WP-6.5 | Abstractions |
 | `Prism.Agents.Sandbox.Executor` | WP-6.6 | Abstractions, `Prism.Agents.Sandbox.Container`; ASP.NET Core |
 | `Prism.Agents.Tools` | WP-2.9 | Abstractions |
-| `Prism.Agents.Declarative` | WP-8.8 | Abstractions; `Microsoft.Extensions.Configuration.Binder` |
+| `Prism.Agents.Declarative` | WP-8.8 | Abstractions, the core; `Microsoft.Extensions.Configuration.Binder`. *Revised 2026-12-23 (WP-8.8):* the core added, so that a declared definition is built with `AgentBuilder` and checked by the same validator as one built in code (STATUS.md, section 4) |
 | `Prism.Agents.OpenTelemetry` | WP-8.1 | Abstractions, the core; `OpenTelemetry.Extensions.Hosting` |
 | `Prism.Agents.Server` | WP-8.4 | Abstractions, the core; ASP.NET Core; optionally `Prism.Agents.PrismWorkflow` |
 | `Prism.Agents.Cli` | WP-3.11 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql`, `Prism.Agents.Evaluation` |
@@ -123,7 +123,7 @@ No source project references a model provider's SDK, a tokenizer or a price tabl
 | `BenchmarkDotNet` | 0.15.8 | `Microsoft.Testing.Extensions.CodeCoverage` | 18.12.0 |
 | `dotnet-reportgenerator-globaltool` | 5.6.1 | `dotnet-stryker` | 5.1.0 |
 
-The design requires Agent Framework 1.29 or later ([design 01](../design/01-solution-structure-and-conventions.md), section 10). The behaviour probe was run at 1.28.0; work package 0.5 repeated it at 1.29.0, and `Directory.Packages.props` pins 1.29.0 as `FrameworkVersion`, which the nightly matrix overrides. The console probe keeps its own exact pins. `NetArchTest.Rules`, `Verify.XunitV3` and `dotnet-reportgenerator-globaltool` are not used yet: the architecture rules are reflection over the built assemblies, and the snapshots of phase 0 are plain files. Microsoft.Extensions.* and ASP.NET Core packages are on the 11.0 line (11.0.1).
+The design requires Agent Framework 1.29 or later ([design 01](../design/01-solution-structure-and-conventions.md), section 10). The behaviour probe was run at 1.28.0; work package 0.5 repeated it at 1.29.0, and `Directory.Packages.props` pins 1.29.0 as `FrameworkVersion`, which the nightly matrix overrides. The console probe keeps its own exact pins. `NetArchTest.Rules`, `Verify.XunitV3` and `dotnet-reportgenerator-globaltool` are not used yet: the architecture rules are reflection over the built assemblies, and the snapshots of phase 0 are plain files. Microsoft.Extensions.* and ASP.NET Core packages are on the 11.0 line (11.0.1). *Added 2026-12-23 (WP-9.6):* the bill-of-materials tool `CycloneDX` 6.3.2, as Prism Gateway pins it, is a local tool of `.config/dotnet-tools.json`, beside `dotnet-stryker`.
 
 ## 5. Bootstrap
 
@@ -166,12 +166,18 @@ Every other project is created by the work package that section 3 names, with th
 | `coverage-gate` | Merges coverage, applies the thresholds of section 8, and checks changed lines against the merge base |
 | `mutation` | Stryker over the projects of section 8 |
 | `verify` | `format`, `build`, `architecture`, `api-baseline`, `licences` |
-| `vulnerability` | `dotnet list package --vulnerable --include-transitive`; High and Critical fail (NFR-SEC-3) |
+| `vulnerability` | `dotnet list package --vulnerable --include-transitive`; High and Critical fail (NFR-SEC-3). *Revised 2026-12-23 (WP-9.6):* unless `build/release/vulnerability-exceptions.json` records an exception that has not expired |
 | `docs` | The documentation build: relative links resolve and code fences close, in `design/Prism-Agents` and `Prism-Agents` (NFR-MNT-2) |
 | `gate-tests` | The Pester tests of the gates, `build/tests` |
 | `gateway-feed`, `workflow-feed` | Pack Prism Gateway, or Prism AI Workflow, from the same repository into `build/local-feed` |
 | `probe` | Runs the framework probe and compares its summary with the recorded one |
 | `release-check` | The release criteria of work package 9.7 |
+| `pack`, `pack-local` | *Added 2026-12-23 (WP-9.6):* every packable project of `src/`, with symbols, README, notices and Source Link, as a continuous-integration build in an artifacts folder of its own, stamped with the commit's time: `pack [-Version]` into `build/release/packages` (with a version, checked against the previous release tag and the API baseline), `pack-local` at the version of `Directory.Build.props` into `build/local-feed`, for the suite's other components |
+| `package-check` | *Added 2026-12-23 (WP-9.6):* the content of each package; throw-away consumers that restore the packages from their folder alone, build, and load every assembly; the licence allow-list, the notices and the vulnerability scan on the graph they bring. Writes `build/release/package-check.md` |
+| `bom` | *Added 2026-12-23 (WP-9.6):* a CycloneDX bill of materials for each package, by the pinned tool, into `build/release/bom` |
+| `signatures` | *Added 2026-12-23 (WP-9.6):* reports the unsigned packages; with `-RequireSignatures`, refuses them. Signing is deferred (the owner's decision) |
+| `release-notes`, `api-ship` | *Added 2026-12-23 (WP-9.6):* the release notes from `STATUS.md`; the move of the public API from unshipped to shipped, on the release commit |
+| `release` | *Added 2026-12-23 (WP-9.6):* `-Version` from the tag: the version check, `licences`, `pack`, a second pack that must be byte-identical, `package-check`, `bom`, `vulnerability`, `signatures`, `release-notes`, and the provenance record `build/release/provenance.intoto.json` |
 | `status` | Checks that `STATUS.md` and the traceability matrix name every work package and every requirement |
 
 ## 7. Test tiers

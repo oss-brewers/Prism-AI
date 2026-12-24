@@ -1,0 +1,13 @@
+<Project>
+  <!-- The solution's central versions, and the packages that only the spikes use, at the versions Prism-RAG pins
+       (Prism-RAG/Prism-RAG/Directory.Packages.props at the commit of implementation/extraction-record.md). The work packages that move a
+       part add its package to the solution's Directory.Packages.props: ModelContextProtocol with WP-2.7, Docker.DotNet.Enhanced with
+       WP-6.2, Microsoft.Extensions.Http with WP-2.6. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)../'))" />
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MsExtVersion)" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.3.3" />
+  </ItemGroup>
+</Project>

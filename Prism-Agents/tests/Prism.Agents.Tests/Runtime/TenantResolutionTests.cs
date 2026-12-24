@@ -19,7 +19,7 @@ public sealed class TenantResolutionTests
         var resolver = TenantResolvers.SingleTenant();
         (await resolver.ResolveAsync(new TenantResolutionContext(null, new ServiceCollection().BuildServiceProvider()), Ct)).Should().Be(TenantId.Default);
         await using var host = await AgentTestHost.Create().WithTenant("solo").WithModel("helper")
-            .WithAgent("support", a => a.WithInstructions("Help.").UseModel("scripted/helper")).BuildAsync(Ct);
+            .WithAgent("support", a => a.WithInstructions("Help.").UseModel("scripted/helper")).Idle().BuildAsync(Ct);
         var handle = await host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [new ChatMessage(ChatRole.User, "Hi")] }, Ct);
         handle.Tenant.Value.Should().Be("solo");
         (await host.Services.GetRequiredService<ITenantStore>().GetAsync(handle.Tenant, Ct)).Should().NotBeNull("a single-tenant host creates its tenant");

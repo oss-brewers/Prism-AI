@@ -313,6 +313,7 @@ public sealed class StepExecutionTests
             .WithModels(p => p.AddChatModel("plain", capabilities: ModelCapabilities.Streaming | ModelCapabilities.Tools))
             .WithAgent("support", a => a.WithInstructions("You resolve order problems.").UseModel("scripted/plain").WithParameters(p => p with { ReasoningEffort = "high" }))
             .WithServices(s => s.AddLogging(b => b.AddProvider(logs)))
+            .Idle()
             .BuildAsync(Ct);
         host.Model("plain").Enqueue(ScriptedSteps.Answer("Done."));
         var handle = await host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Ask()] }, Ct);
@@ -333,6 +334,7 @@ public sealed class StepExecutionTests
             .WithModels(p => p.AddChatModel("plain", capabilities: ModelCapabilities.Streaming | ModelCapabilities.Tools))
             .WithAgent("support", a => a.WithInstructions("You resolve order problems.").UseModel("scripted/plain").WithParameters(p => p with { ReasoningEffort = "high" }))
             .WithServices(s => s.AddLogging(b => b.AddProvider(logs)))
+            .Idle()
             .BuildAsync(Ct);
         host.Model("plain").Enqueue(ScriptedSteps.Answer("Done."));
         var handle = await host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Ask()] }, Ct);

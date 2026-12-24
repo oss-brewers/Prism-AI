@@ -112,6 +112,16 @@ public static class AgentConfigurationHasher
                 WriteSandbox(w, sandbox);
             }
 
+            // Written only for an agent with a selector, so that the hashes of the others stand (WP-2.5). The selector is code: its type is
+            // hashed, as a context provider's is, with what a step falls back to when it fails.
+            if (definition.ToolSelector is { } selector)
+            {
+                w.WriteStartObject("tool_selection");
+                w.WriteString("on_failure", definition.OnToolSelectorFailure.ToString());
+                w.WriteString("selector", selector.GetType().FullName);
+                w.WriteEndObject();
+            }
+
             w.WriteStartArray("tools");
             foreach (var tool in definition.Tools.Select(t => t.Descriptor).OrderBy(d => d.Name, StringComparer.Ordinal))
             {

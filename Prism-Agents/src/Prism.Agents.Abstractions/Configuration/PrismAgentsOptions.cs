@@ -27,4 +27,19 @@ public sealed class PrismAgentsOptions
 
     /// <summary>Content capture (<c>Prism:Agents:Telemetry</c>).</summary>
     public TelemetryOptions Telemetry { get; set; } = new();
+
+    /// <summary>Whether what a resumed step needs exactly may be redacted at once (<c>Prism:Agents:Redaction</c>).</summary>
+    public RedactionOptions Redaction { get; set; } = new();
+
+    /// <summary>The limits of the file store: the size of a file, of a run's files and of a tenant's, the media types (<c>Prism:Agents:Files</c>).</summary>
+    public FilesOptions Files { get; set; } = new();
+
+    /// <summary>The outbound guard's limits on calls to destinations a model, a tool or a tenant chose (<c>Prism:Agents:Http</c>).</summary>
+    public HttpOptions Http { get; set; } = new();
+
+    /// <summary>The run hosts: the in-process host's event log, retention and retries (<c>Prism:Agents:RunHost</c>).</summary>
+    public RunHostOptions RunHost { get; set; } = new();
+
+    /// <summary>The deployment's default quotas: <c>Prism:Agents:Quotas</c> (WP-3.4).</summary>
+    public QuotasOptions Quotas { get; set; } = new();
 }

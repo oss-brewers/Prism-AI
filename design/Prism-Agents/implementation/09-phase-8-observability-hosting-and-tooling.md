@@ -246,6 +246,8 @@
 
 **Done when:** an operator can change an agent's instructions or limits in configuration, and the change is a new, traceable version.
 
+*Revised 2026-12-23 (WP-8.8; STATUS.md, section 4):* Agent Framework's declarative package is a release candidate at 1.29 (`Microsoft.Agents.AI.Declarative` 1.29.0-rc1), so this package reads the whole definition from configuration and stays stable (PLT-4; design 04, section 2.3). It references the core, for `AgentBuilder`, and registers with `AddDeclarativeAgents`; code registers what configuration may name with `AddNamedTool` and `AddNamedContextProvider`, and a tool of an `IToolProvider` in the container can be named too. Every declared agent is found through the catalogue when the host starts (`DeclarativeAgentsStartupCheck`), so the deployment's ceiling and Prism Gateway's catalogue are checked as for any source. Guardrails are not named, since they do not exist yet (WP-2.8). A run in flight keeps its version in the process that started it; after a restart a changed configuration no longer answers for it.
+
 ---
 
 ### WP-8.9 — Samples and the quick start

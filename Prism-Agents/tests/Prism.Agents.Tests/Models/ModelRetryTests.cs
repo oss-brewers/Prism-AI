@@ -76,7 +76,9 @@ public sealed class ModelRetryTests
         context.BeginStep(3, context.Agent.Limits.MaxActiveTime - used);
         var start = host.Time.GetUtcNow();
 
-        var call = () => host.Time.DriveAsync(Chain(host, context).Client.GetResponseAsync([Ask()], cancellationToken: Ct), TimeSpan.FromSeconds(5));
+        // The clock goes no further than 90 seconds: the response, five minutes away, can only end by the deadline at one minute.
+        var call = () => host.Time.DriveAsync(Chain(host, context).Client.GetResponseAsync([Ask()], cancellationToken: Ct), TimeSpan.FromSeconds(5),
+            limit: start + TimeSpan.FromSeconds(90));
 
         var exception = (await call.Should().ThrowAsync<ModelException>()).Which;
         recording.Requests.Single().Deadline.Should().Be(start + TimeSpan.FromMinutes(1));

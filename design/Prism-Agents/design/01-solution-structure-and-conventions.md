@@ -204,7 +204,7 @@ public class AgentException : Exception { public AgentError Error { get; } }
 | `AuthenticationPortException` | The credential was refused | no |
 | `CapabilityNotSupportedException` | The adapter cannot do what was asked | no |
 
-These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox code throws what it throws today.
+These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox code throws what it throws today. *Revised 2026-12-23 (WP-0.8, [extraction record](../implementation/extraction-record.md), section 1):* their names and meaning moved, not their hierarchy. In Prism-RAG a timeout and a throttle are kinds of `TransientPortException`; here every port exception derives from `PortException` directly and states `Retryable`. Extracted code that catches `TransientPortException` to mean "retryable" tests `Retryable` instead.
 
 | Area | Codes |
 |---|---|
@@ -212,16 +212,18 @@ These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox c
 | Tenant | `tenant.unresolved`, `tenant.suspended`, `tenant.unavailable` |
 | Agent | `agent.unknown`, `agent.model_unknown`, `agent.version_conflict`, `agent.version_unavailable`, `agent.target_unknown` |
 | Model | `model.capability_missing`, `model.auth_failed`, `model.rate_limited`, `model.timeout`, `model.unavailable`, `model.bad_request`, `model.bad_response`, `model.unknown`, `connection.unknown`, `route.unknown`, `model.not_permitted`, `endpoint.blocked`, `gateway.unavailable`. *Revised 2026-12-23: the last six added by WP-1.4, Prism Gateway's codes, so that a failed model call reaches the error with the gateway's code unchanged ([05](05-model-gateway.md), section 5.1)* |
-| Tool | `tool.invalid`, `tool.risk_missing`, `tool.not_available`, `tool.failed`, `tool.approval_unavailable` |
+| Tool | `tool.invalid`, `tool.risk_missing`, `tool.not_available`, `tool.arguments_invalid`, `tool.failed`, `tool.approval_unavailable`. *Revised 2026-12-23: `tool.arguments_invalid` added by WP-2.2, the code of a call whose arguments do not match the tool's schema (the verdict `Invalid` of [06](06-tools-and-guardrails.md), section 2), which `tool.invalid`, a tool's definition, does not name* |
 | Policy | `policy.not_permitted`, `policy.denied`, `policy.unavailable`, `settings.exceeds_deployment`, `settings.version_conflict` (a write of a tenant's settings over a version that is no longer current; the same code as Prism Gateway's). *Revised 2026-12-23: `settings.version_conflict` added by WP-1.3, for the stale write that `ITenantStore` refuses* |
 | Approval | `approval.rule_invalid`, `approval.expired` |
 | Limits and quotas | `limits.invalid`, `limits.above_ceiling`, `limits.cost_unpriced`, `quota.exceeded`, `quota.exhausted` |
-| Run | `run.idempotency_conflict`, `run.not_waiting`, `run.not_suspended`, `run.already_ended`, `run.not_ended`, `run.step_limit`, `run.token_budget`, `run.cost_budget`, `run.time_limit`, `run.loop_detected`, `run.cancelled` |
+| Run | `run.idempotency_conflict`, `run.not_found`, `run.not_waiting`, `run.not_suspended`, `run.already_ended`, `run.not_ended`, `run.step_limit`, `run.token_budget`, `run.cost_budget`, `run.time_limit`, `run.loop_detected`, `run.cancelled` |
 | Guardrails and hooks | `guardrail.blocked`, `guardrail.unavailable`, `hook.vetoed` |
 | Output and context | `output.invalid`, `context.window_exceeded`, `knowledge.unavailable` |
-| Sandbox and files | `sandbox.unavailable`, `sandbox.isolation_too_low`, `sandbox.image_not_pinned`, `sandbox.control_unavailable`, `file.corrupt` |
-| Security | `auth.forbidden`, `outbound.blocked` |
+| Sandbox and files | `sandbox.unavailable`, `sandbox.isolation_too_low`, `sandbox.image_not_pinned`, `sandbox.control_unavailable`, `file.corrupt`, `file.limit_exceeded`, `file.media_type_not_allowed`. *Revised 2026-12-23: the last two added by WP-6.4, for a write that passes a limit of `Prism:Agents:Files` and a media type it does not allow* |
+| Security | `auth.forbidden`, `outbound.blocked`, `redaction.failed`, `content.key_unavailable`, `content.corrupt`. *Revised 2026-12-23: the last three added by WP-3.9: a redactor that failed, so that the content was not stored (SEC-9); a key the provider cannot give or no longer holds; a stored value that fails its authentication or that this release cannot read ([02](02-domain-and-data-design.md), section 9)* |
 | Host and store | `host.start_refused`, `host.lost`, `host.retries_exhausted`, `checkpoint.unsupported`, `checkpoint.corrupt`, `store.unavailable` |
+
+*Revised 2026-12-23 (WP-1.8):* `run.not_found` added: the run host refuses a call on a run the tenant does not have with it, and a run of another tenant is not found either (TEN-3); `IRunControl` (WP-1.13) answers with it too.
 
 The codes are constants of `AgentErrorCodes` in the abstractions package, each described in `AgentErrorCatalogue` with its kind, whether a retry can succeed and a default message. A test fails when one is removed or renamed, and the catalogue is held to a committed snapshot.
 
@@ -307,7 +309,7 @@ Prism-RAG's code was read for this design, type by type. The reading confirms th
 | The sandbox executor | Prism-RAG's runs each program as a child process inside its own container. A sandbox for one tenant and one session, at a level that is reported, needs the container provider underneath ([10](10-sandbox-and-files.md), section 9) |
 | Persistence | Prism-RAG's is an object-relational mapper over its own model. Prism-Agents' stores are a handful of keyed writes, so they use the PostgreSQL driver directly; ADR-008 records it |
 
-**The spike comes first.** The simplification plan asks for a spike before anything is moved: lift the model gateway into an empty solution and list what it drags with it. This design is that list, made by reading. The spike confirms it by compiling: the gateway's nine core files, the Anthropic provider and the scripted model, in a solution that references only the framework, with the adapters of the table above written as stubs. It passes when `TCK-MODEL` runs green there.
+**The spike comes first.** The simplification plan asks for a spike before anything is moved: lift the model gateway into an empty solution and list what it drags with it. This design is that list, made by reading. The spike confirms it by compiling: the gateway's nine core files, the Anthropic provider and the scripted model, in a solution that references only the framework, with the adapters of the table above written as stubs. It passes when `TCK-MODEL` runs green there. *Revised 2026-12-23 (WP-0.8):* the model gateway went to Prism Gateway (decision D14), so the spike of WP-0.8 lifted the five other parts instead, each into an empty project, against Prism-RAG's current code rather than a released 1.0 by the owner's decision, to be re-checked when 1.0 ships (WP-9.5). The verdicts confirm the table above, part by part, with the changes the [extraction record](../implementation/extraction-record.md) lists.
 
 **Parity (PLT-12, PLT-13).** Each extracted part passes the kit that it passed in Prism-RAG, before the kit grows. Prism-RAG then runs its assistants and canvas agents on Prism-Agents through six seams: a definition source over its stored agents, its own model client handed to `UseModel`, its context providers attached in process, a usage sink, the audit store, and a tenant resolver that reads its workspace. Prism-RAG's own test suites are the proof that nothing changed, with two differences that are meant and that those suites are adjusted for: a call that is repeated ends the run, where Prism-RAG's loop guard answered the fourth call with a message; and approval is decided for each call, where Prism-RAG decided once for all the calls of a turn ([06](06-tools-and-guardrails.md), section 12).
 

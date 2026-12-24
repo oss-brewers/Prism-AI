@@ -6,7 +6,11 @@ using Microsoft.Extensions.Options;
 using Prism.Agents.Configuration;
 using Prism.Agents.Definition;
 using Prism.Agents.Hosting;
+using Prism.Agents.Hosting.InProcess;
+using Prism.Agents.Management;
+using Prism.Agents.Net;
 using Prism.Agents.Runtime;
+using Prism.Agents.Security;
 using Prism.Agents.Storage;
 using Prism.Agents.Storage.InMemory;
 using Prism.Agents.Tenancy;
@@ -51,18 +55,41 @@ public static class PrismAgentsServiceCollectionExtensions
         services.TryAddSingleton<IFileStore>(sp => stores.Get(sp).Files);
         services.TryAddSingleton<IAgentVersionStore, InMemoryAgentVersionStore>();
 
+        // The outbound guard: the one way to a client for a destination a model, a tool or a tenant chose (design 06, section 8; SEC-11).
+        services.TryAddSingleton<IGuardedHttpClientFactory>(sp => new GuardedHttpClientFactory(sp.GetRequiredService<IOptions<PrismAgentsOptions>>()));
+
         // The catalogue, the tenant resolver the settings imply, and the runner (design 04, sections 2.2 and 4; design 09, section 1).
         services.TryAddSingleton<IAgentCatalog, AgentCatalog>();
         services.TryAddSingleton<ITenantResolver, OptionsTenantResolver>();
         services.TryAddSingleton<IAgentRunner, AgentRunner>();
+
+        // The run reader and controls a caller reaches, each behind the authorisation gate; the authorizer grants nothing until the host
+        // registers its own (design 04, section 11; design 09, section 6).
+        services.TryAddSingleton<IPermissionAuthorizer, DenyAllAuthorizer>();
+        services.TryAddSingleton<IRunReader>(sp => new RunReader(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
+            sp.GetRequiredService<ISessionStore>(), sp.GetRequiredService<IRunHost>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<RunReader>>()));
+        services.TryAddSingleton<IRunControl>(sp => new RunControl(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
+            sp.GetRequiredService<IRunHost>(), sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>()));
 
         // Tenant administration, over the settings in effect that the runner, the sandbox policy and the secret cache share (design 09, sections
         // 2, 5 and 7; design 10, section 2).
         services.TryAddSingleton<ITenantAdministration>(sp => new TenantAdministration(sp.GetRequiredService<ITenantStore>(), sp.GetRequiredService<IAuditStore>(),
             PolicyServices.Of(sp).Settings, sp.GetRequiredService<TimeProvider>()));
 
-        // The stepper that run hosts advance runs with (design 08, section 1). It keeps no state between two calls.
-        services.TryAddSingleton<IRunStepper, RunStepper>();
+        // The stepper that run hosts advance runs with (design 08, section 1). It keeps no state between two calls, and streams the model's
+        // answer where the models of a step can, so that its deltas reach the caller as events (design 04, section 7.2).
+        services.TryAddSingleton<IRunStepper>(sp => new RunStepper(sp, sp.GetRequiredService<IStepJournal>(), sp.GetRequiredService<ISessionStore>(),
+            sp.GetRequiredService<ITenantStore>(), sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>())
+        {
+            Streaming = true,
+        });
+
+        // The run host: in process unless the host registered its own, such as Prism AI Workflow's (design 08, sections 2 and 3). Its lifetime
+        // service stops it with the application.
+        services.TryAddSingleton<IRunHost>(sp => new InProcessRunHost(sp.GetRequiredService<IRunStepper>(), sp.GetRequiredService<IRunStore>(),
+            sp.GetRequiredService<IStepJournal>(), sp.GetRequiredService<IOptions<PrismAgentsOptions>>(), sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, InProcessRunHostLifetime>());
         return new PrismAgentsBuilder(services);
     }
 

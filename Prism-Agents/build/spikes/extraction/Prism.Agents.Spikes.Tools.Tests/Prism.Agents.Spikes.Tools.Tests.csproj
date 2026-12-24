@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Parity tests of the tool governance spike: the tests the lifted types passed in Prism-RAG, unchanged but for namespaces and the
+       changes marked "Spike:" (WP-0.8, ExtractionParityTests). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Prism.Agents.Spikes.Tools/Prism.Agents.Spikes.Tools.csproj" />
+  </ItemGroup>
+</Project>

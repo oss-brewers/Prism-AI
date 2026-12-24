@@ -51,6 +51,8 @@ agent.AddTool(Refund, ToolRisk.Destructive, tool => tool.Timeout = TimeSpan.From
 
 **Only what was given (SEC-2).** The tools of a step are exactly the agent's tools after the tenant's policy and the selector of section 6. They are the request's `ChatOptions.Tools`. A model can name a tool it was not given; screening refuses that call, and the function-invoking client would not find it either.
 
+*Revised 2026-12-23 (WP-2.1; STATUS.md, section 4):* `IToolProvider` is `Name`, `Describe()` and `CreateToolsAsync(ToolActivationContext, ct)`, returning `AIFunction`s; an agent takes a provider's tools with `AddTools(provider[, names])`, and the pipeline asks the provider for the real function when a run first calls one. `ToolFunctions.Create` is how a method's `ToolContext` parameter is bound and kept out of the schema. The registry by name of `AddTools(registry => …)` joins with the declarative definitions (WP-8.8). A tenant's policy is applied at admission, which refuses a run whose agent has a tool the tenant forbids, and again at screening; the step's `ChatOptions.Tools` is the agent's set narrowed by the selector. The function-invoking client keeps the agent's whole set, so that a call of an agent's tool that the step did not offer reaches screening and is denied there.
+
 ## 2. The tool pipeline
 
 ![The tool pipeline in two phases: screening when the model's response arrives, with hooks, allow-list, validation, policy, guardrails and approval rules; and execution when the call is invoked, with the journal, the verdict, the timeout and retry, the result limits and the audit record](images/tool-call-pipeline.svg)
@@ -97,6 +99,8 @@ One pipeline serves every origin of a call: the model, code in a sandbox, and a 
 | Validation before approval | Nobody is asked to approve arguments that the tool would refuse |
 | Order of a response's calls | Each call is screened in the order the model gave. If one waits for approval, none of the response executes until it is decided ([04](04-agent-runtime.md), section 5.5) |
 | Audit | A denial and a refused authorisation are audit records (SEC-7), and `tool.completed` events with the outcome `denied` |
+
+*Revised 2026-12-23 (WP-2.2; STATUS.md, section 4):* the allow-list runs first, before the hooks (plan 03, WP-2.1: "enforced before any other stage"), so that the host's code is never shown a call of a tool the step does not have; the order is otherwise as above, with the deployment's approval rules and the tenant's overrides after the agent's own. Every stage has a time limit, ten seconds by default; a stage that fails is named in the denial, whose code is `policy.unavailable`, or `guardrail.unavailable` for a guardrail. Arguments that a stage changed are validated again before the call may run or wait, and are written with the verdict at T1 (`effective_arguments`). The journal keeps three verdicts, `allow`, `deny` and `approval` ([02](02-domain-and-data-design.md), section 4.5): `Invalid` is written as a denial with the code `tool.arguments_invalid`, the denial's reason is the text the model reads, `<code>: <reason>`, and `NeedsInput` is denied with `policy.unavailable` until the journal can keep a question (WP-4.10). A denied call of a tool marked `ErrorsEndRun` ends the run. The audit record of a denial joins with the audit trail (WP-3.8).
 
 ## 4. Execution
 
@@ -167,6 +171,8 @@ public interface IToolSelector
 | Approval under Prism AI Workflow | A tool that the agent's version did not declare is governed by the gate declaration of its risk class, `risk:<class>` ([08](08-run-hosting-and-human-in-the-loop.md), section 4.5) |
 | MCP | A server's tool list can change. The pool refreshes it, and the next step sees the new list |
 
+*Revised 2026-12-23 (WP-2.5; STATUS.md, section 4):* a selector narrows and never adds (plan 03, WP-2.5): a name outside the agent's set is ignored, and there is no host-wide registry for it to add from yet. `ToolSelection` is `All`, `None` or `Only(names)`; `ToolSelectionContext` carries the tenant, the run, the agent, the step, the messages about to be sent and the agent's descriptors. A selector that throws offers no tool, or every tool of the agent, as the agent's `OnToolSelectorFailure` says (`OfferNone` by default). The manifest records `tools`, `tools_sha256` and, when the selector failed, `tool_selector_failed`. The selector's type and the fallback are in the configuration hash only where an agent has a selector.
+
 ## 7. Model Context Protocol
 
 The package `PrismAI.Agents.Mcp` connects an agent to MCP servers and offers their tools like any other tool (TOOL-5). It is extracted from Prism-RAG's connector, connection pool and tool source, which use the official `ModelContextProtocol` client.
@@ -206,6 +212,8 @@ public sealed record McpToolSettings(ToolRisk? Risk = null, TimeSpan? Timeout = 
 
 ## 8. The outbound guard
 
+*Revised 2026-12-23 (WP-2.6; implementation/STATUS.md, section 4):* the interface, the options, the exception (with `OutboundBlockReason`), `PublicAddress` and `CappedContent` are in `Prism.Agents.Abstractions`, so that an adapter that references nothing else can take a guarded client; the guard and the factory are internal to the core (`Prism.Agents.Net`). Its clients are built over the guard's own handler, not through the host's `IHttpClientFactory`, so that no resilience a host adds to every named client sends a call twice; the handler uses no proxy, which would resolve the name itself, follows redirects itself (each target checked, never from `https` to `http`, credentials dropped when the origin changes), and offers TLS 1.2 and 1.3 only. **Decided by the lead:** the IPv6 forms that carry an IPv4 address are refused, as Prism Gateway refuses them, where this section first judged them by the address they carry. `OutboundEndpointGuard` is the guard behind Prism Gateway's `IEndpointGuard`, which a host registers with `UseEndpointGuard<OutboundEndpointGuard>()`; it is not registered by default, since the gateway's own default refuses every tenant endpoint. A tenant's list can add nothing because tenant settings hold no list yet; the audit record is written by the caller that knows the tenant.
+
 A network destination that comes from a model, from a tool argument or from a tenant's settings passes a guard before any connection is made (SEC-11). The guard is Prism-RAG's, extracted with an options type of its own. The suite contract holds all three products to the same refusal rules and the same test vectors.
 
 ```csharp
@@ -223,6 +231,7 @@ public sealed class OutboundHttpOptions                      // Prism:Agents:Htt
     public IList<string> AllowedHosts { get; } = [];         // exact host names
     public bool RequireTls { get; set; } = true;
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
+    public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(10);
     public int MaxRedirects { get; set; } = 5;
     public long MaxResponseBytes { get; set; } = 10 * 1024 * 1024;
 }
@@ -230,7 +239,7 @@ public sealed class OutboundHttpOptions                      // Prism:Agents:Htt
 
 | Rule | Design |
 |---|---|
-| What is refused | Loopback, unspecified and broadcast addresses; the private IPv4 ranges; the carrier-grade range `100.64/10`; link-local, which holds the cloud metadata address; the reserved and multicast ranges; in IPv6 link-local, site-local, unique-local and multicast; and an IPv4 address embedded in an IPv6 one is judged as that IPv4 address |
+| What is refused | Loopback, unspecified and broadcast addresses; the private IPv4 ranges; the carrier-grade range `100.64/10`; link-local, which holds the cloud metadata address; the reserved and multicast ranges; in IPv6 link-local, site-local, unique-local and multicast; the documentation, benchmarking and 6to4-relay ranges; in IPv6 everything outside the global unicast range `2000::/3`; and every IPv6 form that carries an IPv4 address (IPv4-mapped, IPv4-compatible, NAT64, 6to4, Teredo), whatever that address, because the address reached is not the one checked. This is Prism Gateway's rule (`PublicEndpointGuard.IsPublic`), written out as `PublicAddress.IsPublic`: the suite has one |
 | The allow-list | A host named in `AllowedHosts` is permitted although its address is private. A tenant's settings can add nothing that the deployment's list does not contain |
 | The address that was checked is the address that is used | The guard resolves the name once, inside `SocketsHttpHandler.ConnectCallback`, filters the addresses, and opens the socket itself. There is no second resolution for a rebinding attack to win |
 | Redirects | Each hop is a new connection and is checked like the first. At most five |
@@ -248,7 +257,7 @@ public sealed class OutboundHttpOptions                      // Prism:Agents:Htt
 
 Prism-RAG's code has places that reach the network without the guard: a few tool plugins make their own clients. In Prism-Agents a banned-API analyzer keeps `HttpClient`, `SocketsHttpHandler` and raw sockets out of every package that handles a destination from a model or a tenant, so a new tool cannot repeat that.
 
-The test vectors live in one data file, `outbound-guard-vectors.json`, taken from Prism-RAG's security tests: 35 private addresses, 6 public ones, 7 spellings of loopback, and the redirect to a private address. `TCK-GUARD` runs them. The file is what the suite's conformance kit shares between the products.
+The test vectors live in one data file, `outbound-guard-vectors.json`, taken from Prism-RAG's security tests: 35 private addresses, 2 IPv6 forms of a public IPv4 address that the suite refuses (Prism-RAG counted them among its 6 public ones), 4 public ones, 7 spellings of loopback, and the redirect to a private address. `TCK-GUARD` runs them. The file is what the suite's conformance kit shares between the products.
 
 ## 9. Guardrails
 

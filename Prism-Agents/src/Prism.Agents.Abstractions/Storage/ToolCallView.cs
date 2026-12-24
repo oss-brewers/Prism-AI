@@ -37,7 +37,7 @@ public sealed record ToolCallView
     /// <summary>The SHA-256 of the arguments, in lower-case hexadecimal.</summary>
     public required string ArgumentsSha256 { get; init; }
 
-    /// <summary>The arguments the call runs with, where a decision changed them.</summary>
+    /// <summary>The arguments the call runs with, where screening (T1) or an approver (T2) changed them; the model's when null.</summary>
     public JsonElement? EffectiveArguments { get; init; }
 
     /// <summary>What screening decided.</summary>

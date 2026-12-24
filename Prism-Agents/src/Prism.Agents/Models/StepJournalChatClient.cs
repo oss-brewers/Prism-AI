@@ -26,13 +26,25 @@ internal interface IStepResponseJournal
     /// <param name="ct">Cancels the write.</param>
     /// <returns>A task that completes when the response is recorded.</returns>
     ValueTask RecordAsync(RunModelContext context, StepModelResponse response, CancellationToken ct);
+
+    /// <summary>The options of the step's model call as the model is to receive them: the step's tools, narrowed by the agent's selector
+    /// (design 06, section 6; WP-2.5). Asked only for a step whose response is not recorded, just before the model is called; a replayed step
+    /// reaches no model and never asks. By default the options are unchanged.</summary>
+    /// <param name="context">The run's chain context.</param>
+    /// <param name="messages">The messages the model is about to be sent.</param>
+    /// <param name="options">The options.</param>
+    /// <param name="ct">Cancels the selection.</param>
+    /// <returns>The options to send.</returns>
+    ValueTask<ChatOptions?> OfferAsync(RunModelContext context, IEnumerable<ChatMessage> messages, ChatOptions? options, CancellationToken ct) => ValueTask.FromResult(options);
 }
 
 /// <summary>Decorator 2 of the model chain (design 04, section 5.3; design 05, section 2; STA-13), beneath the framework's function-invoking
 /// client: it journals the model's response before anything acts on it. A step whose response is recorded is answered from the journal, and
 /// reaches neither the budget nor the gateway: it reserves nothing, asks for no client and makes no usage record. Otherwise it passes the
 /// request down and records the response when it is complete; in a stream, each update is forwarded the moment it arrives, and the response is
-/// recorded when the stream ends, which is before the function-invoking client invokes anything.</summary>
+/// recorded when the stream ends, which is before the function-invoking client invokes anything. Each update of a call that reaches a model
+/// is handed to <see cref="RunModelContext.OnUpdate"/> as it arrives, so that its deltas reach the caller unbuffered; a replayed response emits
+/// none.</summary>
 /// <remarks>The barrier that answers a second request of one segment (design 04, section 5.6) is the stepper's, WP-1.5.</remarks>
 internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext context, IStepResponseJournal journal) : DelegatingChatClient(inner)
 {
@@ -46,6 +58,7 @@ internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext c
             return recorded;
         }
 
+        options = await journal.OfferAsync(context, messages, options, cancellationToken);
         var started = context.Now();
         var response = await base.GetResponseAsync(messages, options, cancellationToken);
         await journal.RecordAsync(context, new StepModelResponse(response, StepUsageReader.Read(response), started, context.Now()), cancellationToken);
@@ -65,10 +78,16 @@ internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext c
             yield break;
         }
 
+        options = await journal.OfferAsync(context, messages, options, cancellationToken);
         var started = context.Now();
         var updates = new List<ChatResponseUpdate>();
         await foreach (var update in base.GetStreamingResponseAsync(messages, options, cancellationToken))
         {
+            if (context.OnUpdate is { } sink)
+            {
+                await sink(update, cancellationToken);
+            }
+
             yield return update;
             updates.Add(update);
         }

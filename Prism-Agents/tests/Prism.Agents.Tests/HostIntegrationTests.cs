@@ -127,7 +127,8 @@ public sealed class HostIntegrationTests
         services.AddPrismAgents();
         services.AddPrismAgents(o => o.Limits.MaxSteps = 30);
         services.Count(d => d.ServiceType == typeof(TimeProvider)).Should().Be(1);
-        services.Count(d => d.ServiceType == typeof(IHostedService)).Should().Be(1);
+        services.Where(d => d.ServiceType == typeof(IHostedService)).Select(d => d.ImplementationType).Should().OnlyHaveUniqueItems()
+            .And.HaveCount(2, "the start-up check and the in-process run host's lifetime (WP-1.8), each once");
         services.Count(d => d.ServiceType == typeof(IValidateOptions<PrismAgentsOptions>)).Should().Be(1);
         services.BuildServiceProvider().GetRequiredService<IOptions<PrismAgentsOptions>>().Value.Limits.MaxSteps.Should().Be(30);
     }

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Parity tests of the outbound guard spike: the guard's tests as they stood in Prism-RAG, unchanged but for namespaces and the changes
+       marked "Spike:" (WP-0.8, ExtractionParityTests). -->
+  <ItemGroup>
+    <ProjectReference Include="../Prism.Agents.Spikes.Net/Prism.Agents.Spikes.Net.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The spike's own comparison, not a parity case: Prism Gateway's reference guard on the same vectors (GuardVectorComparisonTests). -->
+    <PackageReference Include="PrismAI.Gateway" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike: the MCP client, lifted from Prism-RAG (WP-0.8). As in Prism-RAG it uses the outbound guard and the tool timeouts, here the two
+       other spikes; and the official client, ModelContextProtocol, at Prism-RAG's version. -->
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="../Prism.Agents.Spikes.Net/Prism.Agents.Spikes.Net.csproj" />
+    <ProjectReference Include="../Prism.Agents.Spikes.Tools/Prism.Agents.Spikes.Tools.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+{
+  "comment": "The outbound guard's shared test vectors (design 06, section 8; TCK-GUARD). Taken from Prism-RAG's security tests (tests/PrismRag.Security.Tests/SsrfFixtureTests.cs at aa0e3ad7; implementation/extraction-record.md, section 3), with the suite's rule for the IPv6 forms that carry an IPv4 address: they are refused whatever the IPv4 address, as Prism Gateway's PublicEndpointGuard refuses them, because the address reached is not the one checked (STATUS.md, section 4, WP-2.6). Prism-RAG listed the two carrierForms among its public vectors.",
+  "version": 1,
+  "refused": [
+    "127.0.0.1", "127.255.255.254", "0.0.0.0", "10.0.0.1", "10.255.255.255", "172.16.0.1", "172.31.255.255", "192.168.0.1",
+    "192.168.255.255", "169.254.169.254", "169.254.0.1", "100.64.0.1", "100.127.255.254", "192.0.0.8", "198.18.0.1",
+    "198.19.255.255", "224.0.0.1", "239.255.255.250", "255.255.255.255",
+    "::1", "::", "fe80::1", "fc00::1", "fd12:3456:789a::1", "fec0::1", "ff02::1",
+    "::ffff:127.0.0.1", "::ffff:10.0.0.1", "::ffff:169.254.169.254", "::127.0.0.1", "::a9fe:a9fe",
+    "64:ff9b::a9fe:a9fe", "64:ff9b::7f00:1", "64:ff9b:1::a00:1", "100::1"
+  ],
+  "carrierForms": ["::ffff:8.8.8.8", "64:ff9b::808:808"],
+  "allowed": ["1.1.1.1", "8.8.8.8", "93.184.216.34", "2606:4700:4700::1111"],
+  "loopbackSpellings": ["127.0.0.1", "2130706433", "0x7f000001", "127.1", "localhost", "[::1]", "[::ffff:127.0.0.1]"],
+  "redirectTarget": "http://localhost:{port}/latest/meta-data/"
+}

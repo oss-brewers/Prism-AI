@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The container provider's tests (WP-6.2; document 00, section 3.2). In the unit tier, the settings, the runtime's level, the platforms,
+       the path checks and the output's cut, none of which reaches an engine; in the integration, conformance and security tiers, the provider on
+       the machine's container engine (Docker, or Podman's compatible API): the hardening inspected from outside and checked from inside, the
+       life of a container, TCK-SANDBOX and the escape set. Those tiers need an engine with the two images at the digests the provider pins. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Container\Prism.Agents.Sandbox.Container.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Docker.DotNet.Enhanced" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

@@ -217,6 +217,8 @@ CREATE TABLE prism_agents.run_steps (
     request_manifest   jsonb,
     response           bytea NOT NULL,
     response_sha256    bytea NOT NULL CHECK (octet_length(response_sha256) = 32),
+    -- With a redactor, the response's redacted form until the step's commit puts it in place of the response (design 02, section 9; ADR-017).
+    response_redacted  bytea,
     finish_reason      text,
     input_tokens       bigint,
     output_tokens      bigint,
@@ -251,6 +253,9 @@ CREATE TABLE prism_agents.run_tool_calls (
     arguments                 bytea NOT NULL,
     arguments_sha256          bytea NOT NULL CHECK (octet_length(arguments_sha256) = 32),
     effective_arguments       bytea,
+    -- With a redactor, the redacted forms of the arguments until the step's commit puts them in their place (design 02, section 9; ADR-017).
+    arguments_redacted        bytea,
+    effective_arguments_redacted bytea,
     proposed_arguments        bytea,
     proposed_arguments_sha256 bytea,
     verdict                   text NOT NULL CHECK (verdict IN ('allow', 'deny', 'approval')),
@@ -470,8 +475,8 @@ END
 $fn$;
 
 -- T0: creates the run, its session when new and its input, in one transaction that also applies the quota on concurrent runs (AGT-14, TEN-6); or
--- returns the run that the same identifier or idempotency key created. With a limit, the tenant's admissions are serialised by a transaction lock
--- of that tenant alone.
+-- returns the run that the same identifier or idempotency key created. A root run takes a slot of the tenant's counter in quota_usage, whose row
+-- lock serialises that tenant's admissions alone.
 CREATE FUNCTION prism_agents.create_run(p_tenant text, p_id text, p_root text, p_parent text, p_parent_call text, p_depth integer, p_session text,
     p_session_user text, p_entry_agent text, p_session_created timestamptz, p_session_expires timestamptz, p_user text, p_agent_name text,
     p_agent_version text, p_config_hash text, p_idempotency_key text, p_request_hash text, p_settings_version integer, p_limits jsonb,
@@ -488,10 +493,6 @@ DECLARE
     v_first bigint;
     v_new_session boolean := false;
 BEGIN
-    IF p_concurrent_limit IS NOT NULL AND p_parent IS NULL THEN
-        PERFORM pg_advisory_xact_lock(hashtextextended('prism_agents.concurrent_runs:' || p_tenant, 0));
-    END IF;
-
     SELECT r.id, r.request_hash INTO v_id, v_hash FROM prism_agents.runs r
     WHERE r.tenant_id = p_tenant AND (r.id = p_id OR (p_idempotency_key IS NOT NULL AND r.idempotency_key = p_idempotency_key))
     ORDER BY (r.id = p_id) DESC LIMIT 1;
@@ -500,11 +501,29 @@ BEGIN
         RETURN;
     END IF;
 
-    SELECT count(*)::integer INTO v_active FROM prism_agents.runs r
-    WHERE r.tenant_id = p_tenant AND r.parent_run_id IS NULL AND r.status IN ('pending', 'running');
-    IF p_concurrent_limit IS NOT NULL AND p_parent IS NULL AND v_active >= p_concurrent_limit THEN
-        RETURN QUERY SELECT 'quota_exceeded'::text, NULL::text, v_active;
-        RETURN;
+    -- The quota on concurrent runs (TEN-6, WP-3.4): the tenant's counter of root runs that are pending or running, taken by one conditional
+    -- statement whose row lock serialises the tenant's admissions alone. A refused start looks again for the run, which a concurrent start with
+    -- the same identifier or key may have created meanwhile. The trigger runs_concurrent_count releases and takes the slot as the run's status
+    -- moves, in the transaction that moves it.
+    IF p_parent IS NULL THEN
+        IF p_concurrent_limit IS NULL OR p_concurrent_limit > 0 THEN
+            INSERT INTO prism_agents.quota_usage AS q (tenant_id, kind, used, updated_at) VALUES (p_tenant, 'concurrent_runs', 1, p_created_at)
+            ON CONFLICT (tenant_id, kind) DO UPDATE SET used = q.used + 1, updated_at = greatest(q.updated_at, excluded.updated_at)
+            WHERE p_concurrent_limit IS NULL OR q.used < p_concurrent_limit
+            RETURNING q.used::integer INTO v_active;
+        END IF;
+        IF v_active IS NULL THEN
+            SELECT r.id, r.request_hash INTO v_id, v_hash FROM prism_agents.runs r
+            WHERE r.tenant_id = p_tenant AND (r.id = p_id OR (p_idempotency_key IS NOT NULL AND r.idempotency_key = p_idempotency_key))
+            ORDER BY (r.id = p_id) DESC LIMIT 1;
+            IF FOUND THEN
+                RETURN QUERY SELECT CASE WHEN v_hash IS NOT DISTINCT FROM p_request_hash THEN 'existing' ELSE 'idempotency_conflict' END, v_id, 0;
+                RETURN;
+            END IF;
+            SELECT coalesce(max(q.used), 0)::integer INTO v_active FROM prism_agents.quota_usage q WHERE q.tenant_id = p_tenant AND q.kind = 'concurrent_runs';
+            RETURN QUERY SELECT 'quota_exceeded'::text, NULL::text, v_active;
+            RETURN;
+        END IF;
     END IF;
 
     INSERT INTO prism_agents.sessions (tenant_id, id, user_id, entry_agent, active_agent, next_seq, created_at, updated_at, expires_at)
@@ -521,6 +540,9 @@ BEGIN
         -- A concurrent create with the same identifier or key committed first: this one returns it, and leaves no session of its own behind.
         IF v_new_session THEN
             DELETE FROM prism_agents.sessions s WHERE s.tenant_id = p_tenant AND s.id = p_session;
+        END IF;
+        IF p_parent IS NULL THEN
+            UPDATE prism_agents.quota_usage q SET used = greatest(q.used - 1, 0) WHERE q.tenant_id = p_tenant AND q.kind = 'concurrent_runs';
         END IF;
         SELECT r.id, r.request_hash INTO v_id, v_hash FROM prism_agents.runs r
         WHERE r.tenant_id = p_tenant AND (r.id = p_id OR (p_idempotency_key IS NOT NULL AND r.idempotency_key = p_idempotency_key))
@@ -541,7 +563,45 @@ BEGIN
             AS m (run_id, step_index, ordinal, role, author, content, sha, tokens, created, o);
     END IF;
 
-    RETURN QUERY SELECT 'created'::text, p_id, v_active + CASE WHEN p_parent IS NULL THEN 1 ELSE 0 END;
+    RETURN QUERY SELECT 'created'::text, p_id, coalesce(v_active, 0);
+END
+$fn$;
+
+-- The counter of concurrent runs follows each root run's status in the transaction that changes it (WP-3.4): a run that parks, is suspended,
+-- ends or is deleted releases its slot, and one that resumes takes it again without a check, since the quota bounds admission, not resumption
+-- (design 09, section 3). create_run takes the slot of a new run itself, conditionally on the limit.
+CREATE FUNCTION prism_agents.count_concurrent_runs() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+DECLARE
+    v_delta integer := CASE WHEN OLD.status IN ('pending', 'running') THEN -1 ELSE 0 END;
+BEGIN
+    IF TG_OP = 'UPDATE' AND NEW.status IN ('pending', 'running') THEN
+        v_delta := v_delta + 1;
+    END IF;
+    IF v_delta <> 0 THEN
+        UPDATE prism_agents.quota_usage q SET used = greatest(q.used + v_delta, 0), updated_at = greatest(q.updated_at, now())
+        WHERE q.tenant_id = OLD.tenant_id AND q.kind = 'concurrent_runs';
+    END IF;
+    RETURN NULL;
+END
+$fn$;
+CREATE TRIGGER runs_concurrent_count AFTER UPDATE OF status OR DELETE ON prism_agents.runs
+    FOR EACH ROW WHEN (OLD.parent_run_id IS NULL) EXECUTE FUNCTION prism_agents.count_concurrent_runs();
+
+-- QuotaReconciler: recounts a tenant's concurrent runs from its run records. The counter's row is locked first, so that no admission or change of
+-- status of the tenant moves between the count, which a new snapshot reads once the lock is held, and the write.
+CREATE FUNCTION prism_agents.reconcile_concurrent_runs(p_tenant text, p_at timestamptz) RETURNS TABLE (before_used bigint, after_used bigint)
+LANGUAGE plpgsql AS $fn$
+DECLARE
+    v_before bigint;
+    v_count bigint;
+BEGIN
+    SELECT q.used INTO v_before FROM prism_agents.quota_usage q WHERE q.tenant_id = p_tenant AND q.kind = 'concurrent_runs' FOR UPDATE;
+    SELECT count(*) INTO v_count FROM prism_agents.runs r
+    WHERE r.tenant_id = p_tenant AND r.parent_run_id IS NULL AND r.status IN ('pending', 'running');
+    INSERT INTO prism_agents.quota_usage AS q (tenant_id, kind, used, updated_at) VALUES (p_tenant, 'concurrent_runs', v_count, p_at)
+    ON CONFLICT (tenant_id, kind) DO UPDATE SET used = excluded.used, updated_at = excluded.updated_at;
+    RETURN QUERY SELECT coalesce(v_before, 0), v_count;
 END
 $fn$;
 
@@ -852,7 +912,8 @@ DECLARE
     f text;
 BEGIN
     FOREACH f IN ARRAY ARRAY['append_audit', 'create_run', 'append_messages', 'lock_run', 'open_step', 'check_runnable', 'record_response',
-        'record_decisions', 'mark_call_started', 'record_result', 'commit_step', 'write_settings'] LOOP
+        'record_decisions', 'mark_call_started', 'record_result', 'commit_step', 'write_settings', 'count_concurrent_runs',
+        'reconcile_concurrent_runs'] LOOP
         EXECUTE format('REVOKE ALL ON FUNCTION prism_agents.%I FROM PUBLIC', f);
         EXECUTE format('GRANT EXECUTE ON FUNCTION prism_agents.%I TO prism_agents_app', f);
     END LOOP;

@@ -1,3 +1,6 @@
+using Prism.Agents.Files;
+using Prism.Agents.Security;
+
 namespace Prism.Agents.Storage.InMemory;
 
 /// <summary>The in-memory stores of Prism-Agents, sharing one state (design 02, section 11; STO-2, DX-1): for development, tests and the
@@ -8,10 +11,13 @@ public sealed class InMemoryStores
     /// <summary>Creates the stores.</summary>
     /// <param name="time">The host's clock, for the times the stores set themselves.</param>
     /// <param name="options">The capacity per tenant; the defaults when null.</param>
-    public InMemoryStores(TimeProvider time, InMemoryStoreOptions? options = null)
+    /// <param name="content">The redaction of content before it is kept (design 02, section 9); none when null. The in-memory stores encrypt
+    /// nothing, since they keep nothing beyond the process.</param>
+    /// <param name="files">The limits of a file's write (design 10, section 15); the defaults of <c>Prism:Agents:Files</c> when null.</param>
+    public InMemoryStores(TimeProvider time, InMemoryStoreOptions? options = null, ContentProtector? content = null, FileLimits? files = null)
     {
         ArgumentNullException.ThrowIfNull(time);
-        var state = new InMemoryStoreState(time, options ?? new InMemoryStoreOptions());
+        var state = new InMemoryStoreState(time, options ?? new InMemoryStoreOptions(), content ?? ContentProtector.None, files ?? FileLimits.Default);
         Runs = new InMemoryRunStore(state);
         Journal = new InMemoryStepJournal(state);
         Sessions = new InMemorySessionStore(state);

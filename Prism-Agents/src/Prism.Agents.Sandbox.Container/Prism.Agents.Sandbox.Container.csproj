@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Sandbox.Container</RootNamespace>
+    <Description>The container sandbox provider of Prism-Agents (design 10, section 7; SBX-8, SBX-12): code a model wrote runs in a hardened OCI container, through any engine with the Docker Engine API, at the isolation level its runtime is measured to give.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Options, dependency injection, hosting, logging and configuration abstractions come with the framework on .NET 11. -->
+    <PackageReference Include="Docker.DotNet.Enhanced" />
+  </ItemGroup>
+</Project>

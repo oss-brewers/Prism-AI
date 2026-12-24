@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="Prism.Agents.Spikes.Tools/Prism.Agents.Spikes.Tools.csproj" />
+    <Project Path="Prism.Agents.Spikes.Tools.Tests/Prism.Agents.Spikes.Tools.Tests.csproj" />
+  </Folder>
+  <Folder Name="/net/">
+    <Project Path="Prism.Agents.Spikes.Net/Prism.Agents.Spikes.Net.csproj" />
+    <Project Path="Prism.Agents.Spikes.Net.Tests/Prism.Agents.Spikes.Net.Tests.csproj" />
+  </Folder>
+  <Folder Name="/mcp/">
+    <Project Path="Prism.Agents.Spikes.Mcp/Prism.Agents.Spikes.Mcp.csproj" />
+    <Project Path="Prism.Agents.Spikes.Mcp.Tests/Prism.Agents.Spikes.Mcp.Tests.csproj" />
+  </Folder>
+  <Folder Name="/sandbox/">
+    <Project Path="Prism.Agents.Spikes.Sandbox/Prism.Agents.Spikes.Sandbox.csproj" />
+    <Project Path="Prism.Agents.Spikes.Sandbox.Tests/Prism.Agents.Spikes.Sandbox.Tests.csproj" />
+  </Folder>
+  <Folder Name="/audit/">
+    <Project Path="Prism.Agents.Spikes.Audit/Prism.Agents.Spikes.Audit.csproj" />
+    <Project Path="Prism.Agents.Spikes.Audit.Tests/Prism.Agents.Spikes.Audit.Tests.csproj" />
+  </Folder>
+</Solution>

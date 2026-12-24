@@ -1,0 +1,19 @@
+# The stored events of a tool run (WP-1.9, RunEventSequenceTests): sequence, type, step, agent and the facts that do not vary between runs.
+1 run.started step=- agent=support session=set
+2 step.started step=0 agent=support
+3 model.completed step=0 agent=support model=scripted/helper input=10 output=5 finish=tool_calls
+4 tool.completed step=0 agent=support call=c2 tool=unknown_tool outcome=Denied error=
+5 tool.started step=0 agent=support call=c1 tool=find_order risk=ReadOnly attempt=1
+6 tool.completed step=0 agent=support call=c1 tool=find_order outcome=Succeeded error=
+7 step.completed step=0 agent=support input=10 output=5
+8 step.started step=1 agent=support
+9 model.completed step=1 agent=support model=scripted/helper input=10 output=5 finish=tool_calls
+10 approval.requested step=1 agent=support call=c3 tool=refund_order
+11 approval.decided step=1 agent=support decision=Approved by=user:ana
+12 tool.started step=1 agent=support call=c3 tool=refund_order risk=StateChanging attempt=1
+13 tool.completed step=1 agent=support call=c3 tool=refund_order outcome=Succeeded error=
+14 step.completed step=1 agent=support input=10 output=5
+15 step.started step=2 agent=support
+16 model.completed step=2 agent=support model=scripted/helper input=10 output=5 finish=stop
+17 step.completed step=2 agent=support input=10 output=5
+18 run.completed step=- agent=support status=Completed reason=Completed error= calls=3 input=30 output=15

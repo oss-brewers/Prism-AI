@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike: tool governance, lifted from Prism-RAG (WP-0.8). References the framework's AI abstractions and the types of WP-0.3 only. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Prism.Agents.Abstractions/Prism.Agents.Abstractions.csproj" />
+    <InternalsVisibleTo Include="Prism.Agents.Spikes.Tools.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Declarative</RootNamespace>
+    <Description>Declarative agents for Prism-Agents (design 04, section 2.3; EXT-4): definitions read from the configuration section Prism:Agents:Agents, naming tools and context providers that code registered, validated like a definition built in code, and versioned by their configuration hash.</Description>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The core, for the agent builder and its validator, so that a declared definition is checked exactly as one built in code (STATUS.md,
+         deviation of WP-8.8). Configuration and hosting abstractions come with the framework on .NET 11. -->
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+</Project>

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Definition;
+using Prism.Agents.Events;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runtime;
 using Prism.Agents.Storage;
@@ -21,7 +22,9 @@ internal static class Steppers
 
     /// <summary>A host whose agent <c>support</c> answers from the scripted model <c>helper</c>, with a read-only tool <c>find_order</c>, a
     /// state-changing tool <c>refund_order</c> and a destructive tool <c>close_account</c>, each a <see cref="FakeTool"/>.</summary>
-    public static async Task<Rig> RigAsync(ScriptedResponse[] script, Action<AgentBuilder>? agent = null, Action<AgentTestHost.Builder>? host = null)
+    /// <remarks>A run admitted by the rig is not started on a run host unless <paramref name="runHost"/> is set, so that a test drives it with
+    /// steppers of its own; with it set, the runner starts runs on the in-process host (WP-1.8).</remarks>
+    public static async Task<Rig> RigAsync(ScriptedResponse[] script, Action<AgentBuilder>? agent = null, Action<AgentTestHost.Builder>? host = null, bool runHost = false)
     {
         var find = new FakeTool("find_order", "Finds an order.").Returns("order 42: shipped on Monday");
         var refund = new FakeTool("refund_order", "Refunds an order.").Returns("refunded");
@@ -37,11 +40,20 @@ internal static class Steppers
                 agent?.Invoke(a);
             })
             .RecordingRequests(recording);
+        if (!runHost)
+        {
+            builder.Idle();
+        }
+
         host?.Invoke(builder);
         return new Rig(await builder.BuildAsync(Ct), recording, find, refund, close);
     }
 
     public static ChatMessage Ask(string text = "Where is my order 42?") => new(ChatRole.User, text);
+
+    /// <summary>A host whose runner admits runs without running them (<see cref="IdleRunHost"/>), for a test that drives the stepper or the model
+    /// chain itself, or tests admission alone.</summary>
+    public static AgentTestHost.Builder Idle(this AgentTestHost.Builder builder) => builder.WithServices(s => s.AddSingleton<IRunHost>(new IdleRunHost()));
 }
 
 /// <summary>A host, its gateway's requests and its tools.</summary>
@@ -121,14 +133,30 @@ internal sealed class Rig(AgentTestHost host, RecordingGateway gateway, FakeTool
     public ValueTask DisposeAsync() => Host.DisposeAsync();
 }
 
-/// <summary>A segment of a host: an instance name and the answers it resumes a step with.</summary>
+/// <summary>A segment of a host: an instance name, the answers it resumes a step with, and the events the steps emitted through it, numbered as a
+/// host numbers stored events.</summary>
 internal sealed class TestSegment(string instance = "instance-1") : IRunSegment
 {
+    private readonly ConcurrentQueue<RunEvent> _events = new();
+    private long _sequence;
+
     public string HostInstance { get; } = instance;
 
     public bool StopRequested { get; set; }
 
     public IReadOnlyList<RequestAnswer> Answers { get; set; } = [];
+
+    /// <summary>Every event emitted, in order; a stored one with its sequence.</summary>
+    public IReadOnlyList<RunEvent> Events => [.. _events];
+
+    /// <summary>The types of the stored events, in order.</summary>
+    public IReadOnlyList<string> Stored => [.. _events.Where(e => !e.IsTransient).Select(e => e.Type)];
+
+    public ValueTask EmitAsync(RunEvent runEvent, CancellationToken ct)
+    {
+        _events.Enqueue(runEvent.IsTransient ? runEvent : runEvent with { Sequence = Interlocked.Increment(ref _sequence) });
+        return ValueTask.CompletedTask;
+    }
 }
 
 /// <summary>The process stopped: thrown by <see cref="RecordingJournal"/> between two writes of a step.</summary>
@@ -208,4 +236,28 @@ internal sealed class RecordingJournal(IStepJournal inner) : IStepJournal
             throw new SimulatedCrashException($"after {name}");
         }
     }
+}
+
+/// <summary>A run host that takes every start and runs nothing, so that a test advances the run itself.</summary>
+internal sealed class IdleRunHost : IRunHost
+{
+    public RunHostDescriptor Descriptor { get; } = new("idle", false, RunHostCapabilities.None);
+
+    public ValueTask<RunHostStart> StartAsync(RunHostStartRequest request, CancellationToken ct) => ValueTask.FromResult(new RunHostStart(false, "idle/" + request.Run));
+
+    public ValueTask AnswerAsync(TenantId tenant, RunId run, RequestAnswer answer, CancellationToken ct) => ValueTask.CompletedTask;
+
+    public ValueTask CancelAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct) => ValueTask.CompletedTask;
+
+    public ValueTask SuspendAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct) => ValueTask.CompletedTask;
+
+    public ValueTask ResumeAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct) => ValueTask.CompletedTask;
+
+    public ValueTask<RunHostState?> GetStateAsync(TenantId tenant, RunId run, CancellationToken ct) => ValueTask.FromResult<RunHostState?>(null);
+
+    public IAsyncEnumerable<RunHostEvent> ReadEventsAsync(TenantId tenant, RunId run, long afterSequence, bool follow, CancellationToken ct) => AsyncEnumerable.Empty<RunHostEvent>();
+
+    public ValueTask EraseAsync(TenantId tenant, RunId run, CancellationToken ct) => ValueTask.CompletedTask;
+
+    public ValueTask EraseTenantAsync(TenantId tenant, CancellationToken ct) => ValueTask.CompletedTask;
 }

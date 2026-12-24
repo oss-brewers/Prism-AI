@@ -8,7 +8,7 @@ namespace Prism.Agents;
 /// <summary>Registers agents, definition sources and the tenant resolver on the builder of <c>AddPrismAgents</c> (design 04, section 2).</summary>
 public static class PrismAgentsBuilderAgentExtensions
 {
-    /// <summary>Registers an agent written with the builder (AGT-1). The builder starts from the deployment's default limits, and the definition
+    /// <summary>Registers an agent written with the builder (AGT-1), and the agent as a keyed <c>AIAgent</c> of Agent Framework under its name. The builder starts from the deployment's default limits, and the definition
     /// is validated, hashed and versioned when the host starts; an invalid definition stops the start with every problem listed.</summary>
     /// <param name="builder">The builder of <c>AddPrismAgents</c>.</param>
     /// <param name="name">The agent's name.</param>
@@ -25,7 +25,7 @@ public static class PrismAgentsBuilderAgentExtensions
             configure(agent);
             return agent.Collect(ceiling);
         }));
-        return builder;
+        return builder.AddFrameworkAgent(name);
     }
 
     /// <summary>Registers an agent's definition.</summary>
@@ -35,7 +35,7 @@ public static class PrismAgentsBuilderAgentExtensions
     public static PrismAgentsBuilder AddAgent(this PrismAgentsBuilder builder, AgentDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return builder.AddAgent(_ => definition);
+        return builder.AddAgent(_ => definition).AddFrameworkAgent(definition.Name);
     }
 
     /// <summary>Registers an agent whose definition is made from the host's services when the host starts.</summary>
@@ -51,6 +51,14 @@ public static class PrismAgentsBuilderAgentExtensions
             var definition = factory(services) ?? throw new InvalidOperationException("The factory of an agent returned no definition.");
             return (definition, AgentDefinitionValidator.Check(definition, ceiling));
         }));
+        return builder;
+    }
+
+    // The agent as an Agent Framework agent, a keyed AIAgent under its name (design 04, section 3.1; PLT-1). An agent whose name is known only
+    // when the host starts (a factory, a source) is made with new PrismAgent(services, name).
+    private static PrismAgentsBuilder AddFrameworkAgent(this PrismAgentsBuilder builder, string name)
+    {
+        builder.Services.TryAddKeyedSingleton<Microsoft.Agents.AI.AIAgent>(name, (services, _) => new Framework.PrismAgent(services, name));
         return builder;
     }
 

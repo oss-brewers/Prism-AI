@@ -42,15 +42,25 @@ internal static class ModelChains
 
     public static ChatOptions WithTool() => new() { Tools = [Definition.Agents.FindOrder] };
 
-    /// <summary>Drives a task that waits on the fake clock, as the gateway's backoff does, advancing it until the task ends. No test waits in real time.</summary>
-    public static async Task<T> DriveAsync<T>(this FakeTimeProvider time, Task<T> task, TimeSpan? step = null)
+    /// <summary>Drives a task that waits on the fake clock, as the gateway's backoff does, advancing it until the task ends. No test waits in real time.
+    /// With a limit, the clock is not advanced past it: the task must then end on what the clock has reached, however long its continuations take
+    /// to run, so a test can bound the fake time a task took without racing the driver.</summary>
+    public static async Task<T> DriveAsync<T>(this FakeTimeProvider time, Task<T> task, TimeSpan? step = null, DateTimeOffset? limit = null)
     {
         for (var i = 0; i < 4000 && !task.IsCompleted; i++)
         {
             await Task.Delay(1, Ct);
+            var advance = step ?? TimeSpan.FromMilliseconds(500);
+            if (limit is { } until && time.GetUtcNow() + advance > until)
+            {
+                // The limit is reached: no further advance; the task has until the real-time patience to end.
+                await ((Task)task).WaitAsync(TimeSpan.FromSeconds(20), Ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                break;
+            }
+
             if (!task.IsCompleted)
             {
-                time.Advance(step ?? TimeSpan.FromMilliseconds(500));
+                time.Advance(advance);
             }
         }
 

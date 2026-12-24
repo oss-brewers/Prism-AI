@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Prism.Agents.Files;
+using Prism.Agents.Security;
 using Prism.Agents.Stores.PostgreSql;
 
 namespace Prism.Agents;
@@ -38,8 +40,16 @@ public static class PostgreSqlStoresBuilderExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PostgreSqlStoreOptions>, PostgreSqlStoreOptionsValidator>(_ =>
             new PostgreSqlStoreOptionsValidator(hostResolver: HostResolver(services))));
         services.TryAddSingleton<ITenantConnectionResolver>(DefaultResolver);
-        services.TryAddSingleton(sp => new PostgreSqlStores(sp.GetRequiredService<ITenantConnectionResolver>(), sp.GetRequiredService<IOptions<PostgreSqlStoreOptions>>().Value,
-            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton(sp =>
+        {
+            // Content is redacted with the host's redactor and encrypted with its key provider, where it registered them (design 02, section 9),
+            // and files are held to Prism:Agents:Files (design 10, section 15).
+            var time = sp.GetService<TimeProvider>() ?? TimeProvider.System;
+            var agents = sp.GetService<IOptions<PrismAgentsOptions>>()?.Value ?? new PrismAgentsOptions();
+            var content = new ContentProtector(sp.GetService<IRedactor>(), sp.GetService<IKeyProvider>(), agents.Redaction.AllowLossyResume, time);
+            return new PostgreSqlStores(sp.GetRequiredService<ITenantConnectionResolver>(), sp.GetRequiredService<IOptions<PostgreSqlStoreOptions>>().Value, time,
+                content, new FileLimits(agents.Files));
+        });
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Runs));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Journal));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Sessions));

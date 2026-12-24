@@ -1,4 +1,6 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Prism.Agents.Security;
 using Prism.Agents.Tenancy;
 using static Prism.Agents.Storage.InMemory.InMemoryStoreState;
 
@@ -41,6 +43,7 @@ public sealed class InMemorySessionStore : ISessionStore
     {
         ArgumentNullException.ThrowIfNull(messages);
         ct.ThrowIfCancellationRequested();
+        var redacted = Redacted(_state.Content, tenant, messages);
         lock (_state.Gate)
         {
             var entry = _state.Find(tenant)?.Sessions.GetValueOrDefault(session)
@@ -50,7 +53,7 @@ public sealed class InMemorySessionStore : ISessionStore
                 return ValueTask.FromResult(new SessionAppendResult(false, entry.Record.NextSeq));
             }
 
-            Append(entry, tenant, messages);
+            Append(entry, tenant, redacted);
             return ValueTask.FromResult(new SessionAppendResult(true, entry.Record.NextSeq));
         }
     }
@@ -136,13 +139,17 @@ public sealed class InMemorySessionStore : ISessionStore
         return entry;
     }
 
-    // Callers hold the gate.
-    internal static void Append(SessionEntry entry, TenantId tenant, IEnumerable<NewMessage> messages)
+    // Redacts messages before anything is written, so that a redactor that fails leaves nothing behind (SEC-8, SEC-9).
+    internal static IReadOnlyList<(NewMessage Message, JsonElement Stored)> Redacted(ContentProtector content, TenantId tenant, IEnumerable<NewMessage> messages) =>
+        [.. messages.Select(m => (m, content.Redact(tenant, m.Content)))];
+
+    // Callers hold the gate. Each message is kept as redacted, with the SHA-256 of what it was.
+    internal static void Append(SessionEntry entry, TenantId tenant, IReadOnlyList<(NewMessage Message, JsonElement Stored)> messages)
     {
         var record = entry.Record;
         var next = record.NextSeq;
         var updated = record.UpdatedAt;
-        foreach (var message in messages)
+        foreach (var (message, stored) in messages)
         {
             entry.Messages.Add(new StoredMessage
             {
@@ -154,7 +161,7 @@ public sealed class InMemorySessionStore : ISessionStore
                 Ordinal = message.Ordinal,
                 Role = message.Role,
                 AuthorAgent = message.AuthorAgent,
-                Content = message.Content.Clone(),
+                Content = stored.Clone(),
                 ContentSha256 = Sha256(message.Content),
                 Tokens = message.Tokens,
                 CreatedAt = message.CreatedAt,

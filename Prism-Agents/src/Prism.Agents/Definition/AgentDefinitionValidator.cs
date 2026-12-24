@@ -98,6 +98,12 @@ internal static partial class AgentDefinitionValidator
 
     private static IEnumerable<ConfigurationError> CheckTools(AgentDefinition definition)
     {
+        if (!Enum.IsDefined(definition.OnToolSelectorFailure))
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, "OnToolSelectorFailure", $"The fallback {(int)definition.OnToolSelectorFailure} of the tool selector is not one.",
+                "Use ToolSelectorFailure.OfferNone or ToolSelectorFailure.OfferAll.");
+        }
+
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var tool in definition.Tools)
         {

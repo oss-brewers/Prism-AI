@@ -1,0 +1,125 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+using Prism.Agents.Storage;
+using StoredVerdict = Prism.Agents.Storage.ToolVerdict;
+
+namespace Prism.Agents.Tools.Pipeline;
+
+/// <summary>Screens the calls of a step's response and writes what screening decided into the records that T1 stores with the response
+/// (design 04, sections 5.3 and 5.4; design 06, sections 2 and 3): each call's verdict, its reason, and the arguments it runs with where a stage
+/// changed them. The calls are screened in the order the model gave. Because the records are durable before anything executes, a replayed
+/// step reads the verdicts and never screens a decided call again.</summary>
+/// <remarks>The journal keeps three verdicts (design 02, section 4.5): <c>Invalid</c> and <c>Deny</c> are written as a denial whose reason is
+/// the text the model reads (<see cref="DenialResult"/>, with the code), and <c>NeedsApproval</c> as a call that waits, under the request id
+/// <c>&lt;run id&gt;/&lt;step&gt;/&lt;call id&gt;</c>. <c>NeedsInput</c> fails closed as a denial until the journal can keep a question
+/// (WP-4.10).</remarks>
+internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider time, ILogger logger)
+{
+    /// <summary>The records of T1 for the calls of a response.</summary>
+    /// <param name="run">The run.</param>
+    /// <param name="agent">The run's agent.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="response">The model's response.</param>
+    /// <param name="offered">The tools the step offered, by name; every tool of the agent when null.</param>
+    /// <param name="ct">Cancels the screening.</param>
+    /// <returns>The records, in the order of the response.</returns>
+    public async ValueTask<IReadOnlyList<ToolCallRecord>> ScreenAsync(RunRecord run, AgentDefinition agent, int step, ChatResponse response, IReadOnlySet<string>? offered,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(agent);
+        ArgumentNullException.ThrowIfNull(response);
+        var seams = ToolScreeningSeams.Of(services);
+        var screener = new ToolCallScreener(seams.Stages(), seams.StageTimeout, time, logger);
+        var records = new List<ToolCallRecord>();
+        foreach (var call in Calls(response))
+        {
+            var arguments = Arguments(call);
+            var binding = agent.Tools.FirstOrDefault(t => string.Equals(t.Name, call.Name, StringComparison.Ordinal));
+            var (verdict, effective) = await screener.ScreenAsync(new ToolScreeningCall
+            {
+                Run = run,
+                Agent = agent,
+                Step = step,
+                CallId = call.CallId,
+                Ordinal = records.Count,
+                Tool = call.Name,
+                Binding = binding,
+                ModelArguments = arguments,
+                Arguments = arguments,
+                Origin = ToolCallOrigin.Model,
+                Offered = offered,
+                Services = services,
+            }, ct);
+            records.Add(Record(run.Id, step, call, records.Count, binding, arguments, effective, verdict));
+        }
+
+        return records;
+    }
+
+    /// <summary>The record of one screened call.</summary>
+    /// <param name="run">The run.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="call">The call.</param>
+    /// <param name="ordinal">Its place in the response.</param>
+    /// <param name="binding">The agent's tool, where it has one.</param>
+    /// <param name="arguments">The model's arguments.</param>
+    /// <param name="effective">The arguments as screening left them.</param>
+    /// <param name="verdict">The verdict.</param>
+    /// <returns>The record.</returns>
+    public static ToolCallRecord Record(RunId run, int step, FunctionCallContent call, int ordinal, ToolBinding? binding, JsonElement arguments, JsonElement effective,
+        ToolVerdict verdict)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        ArgumentNullException.ThrowIfNull(verdict);
+        var record = new ToolCallRecord
+        {
+            CallId = call.CallId,
+            Ordinal = ordinal,
+            Tool = call.Name,
+
+            // A tool the agent does not have is recorded at the highest class: nothing about it is known.
+            Risk = binding?.Descriptor.Risk ?? ToolRisk.Destructive,
+            Origin = ToolCallOrigin.Model,
+            Arguments = arguments,
+        };
+        var changed = JsonElement.DeepEquals(arguments, effective) ? (JsonElement?)null : effective;
+        return verdict switch
+        {
+            ToolVerdict.Allow => record with { Verdict = StoredVerdict.Allow, EffectiveArguments = changed },
+            ToolVerdict.Invalid invalid => record with { Verdict = StoredVerdict.Deny, VerdictReason = DenialResult.Text(call.Name, invalid.Errors) },
+            ToolVerdict.Deny deny => record with { Verdict = StoredVerdict.Deny, VerdictReason = DenialResult.Text(deny) },
+            ToolVerdict.NeedsApproval approval => record with
+            {
+                Verdict = StoredVerdict.Approval,
+                VerdictReason = approval.Request.Reason,
+                ApprovalRef = RequestId(run, step, call.CallId),
+                EffectiveArguments = changed,
+            },
+            _ => record with
+            {
+                Verdict = StoredVerdict.Deny,
+                VerdictReason = DenialResult.Text(AgentErrorCodes.PolicyUnavailable, $"The call of '{call.Name}' asks the user a question, which this host cannot ask yet; it did not run."),
+            },
+        };
+    }
+
+    /// <summary>The request of a call that waits: <c>&lt;run id&gt;/&lt;step&gt;/&lt;call id&gt;</c>, stable across a resume.</summary>
+    /// <param name="run">The run.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="callId">The call.</param>
+    /// <returns>The request's identifier.</returns>
+    public static string RequestId(RunId run, int step, string callId) => $"{run}/{step}/{callId}";
+
+    /// <summary>The calls a response requested, in order.</summary>
+    /// <param name="response">The response.</param>
+    /// <returns>The calls.</returns>
+    public static IEnumerable<FunctionCallContent> Calls(ChatResponse response) => response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>();
+
+    /// <summary>A call's arguments as JSON, as the model gave them.</summary>
+    /// <param name="call">The call.</param>
+    /// <returns>The arguments: an object.</returns>
+    public static JsonElement Arguments(FunctionCallContent call) =>
+        JsonSerializer.SerializeToElement(call.Arguments ?? new Dictionary<string, object?>(), AIJsonUtilities.DefaultOptions.GetTypeInfo<IDictionary<string, object?>>());
+}

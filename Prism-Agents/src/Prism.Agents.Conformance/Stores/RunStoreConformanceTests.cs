@@ -130,6 +130,71 @@ public abstract class RunStoreConformanceTests<TFixture>(TFixture fixture) : Sto
         (await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 1), Ct)).Outcome.Should().Be(RunAdmissionOutcome.Created);
     }
 
+    /// <summary>A parked or suspended run holds no slot, and its resumption is not refused although the tenant is at its limit: the quota bounds
+    /// admission, not resumption (design 09, section 3; WP-3.4).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_parked_run_holds_no_slot_and_its_resumption_is_not_refused()
+    {
+        var stores = await StoresAsync();
+        var first = await CreatedAsync(stores, Tenants.First, NewRun(limit: 1));
+        await stores.Runs.ProjectAsync(Tenants.First, first.Id, new RunProjection { Status = RunStatus.Running, Sequence = 1, At = Next() }, Ct);
+        await stores.Runs.ProjectAsync(Tenants.First, first.Id, new RunProjection { Status = RunStatus.WaitingForApproval, Sequence = 2, At = Next() }, Ct);
+        var second = await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 1), Ct);
+        second.Outcome.Should().Be(RunAdmissionOutcome.Created, "a parked run holds nothing");
+
+        (await stores.Runs.ProjectAsync(Tenants.First, first.Id, new RunProjection { Status = RunStatus.Running, Sequence = 3, At = Next() }, Ct)).Should().BeTrue();
+        var third = await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 2), Ct);
+        (third.Outcome, third.ActiveRuns).Should().Be((RunAdmissionOutcome.QuotaExceeded, 2), "the resumed run counts again, unrefused");
+
+        await stores.Runs.ProjectAsync(Tenants.First, second.Run!.Id, new RunProjection { Status = RunStatus.Suspended, Sequence = 1, At = Next() }, Ct);
+        (await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 2), Ct)).Outcome.Should().Be(RunAdmissionOutcome.Created, "a suspended run holds nothing");
+    }
+
+    /// <summary>A child run takes no slot: it counts with its root (design 09, section 3; WP-3.4).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_child_run_takes_no_slot()
+    {
+        var stores = await StoresAsync();
+        var root = await CreatedAsync(stores, Tenants.First, NewRun(limit: 1));
+
+        var child = await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 1) with { ParentRun = root.Id, RootRun = root.Id, ParentCallId = "c1", Depth = 1 }, Ct);
+        await stores.Runs.ProjectAsync(Tenants.First, child.Run!.Id, new RunProjection { Status = RunStatus.Completed, Sequence = 1, At = Next() }, Ct);
+
+        child.Outcome.Should().Be(RunAdmissionOutcome.Created);
+        (await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 1), Ct)).Outcome.Should().Be(RunAdmissionOutcome.QuotaExceeded, "the child's end freed nothing it held");
+    }
+
+    /// <summary>Deleting a run in flight frees its slot, and a limit of zero admits nothing (WP-3.4).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Deleting_a_run_in_flight_frees_its_slot_and_a_limit_of_zero_admits_nothing()
+    {
+        var stores = await StoresAsync();
+        var first = await CreatedAsync(stores, Tenants.First, NewRun(limit: 1));
+        await stores.Runs.DeleteAsync(Tenants.First, first.Id, Ct);
+
+        (await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 1), Ct)).Outcome.Should().Be(RunAdmissionOutcome.Created);
+        (await stores.Runs.CreateAsync(Tenants.Second, NewRun(limit: 0), Ct)).Should().Match<RunAdmission>(a => a.Outcome == RunAdmissionOutcome.QuotaExceeded && a.Run == null);
+    }
+
+    /// <summary>A start repeated at the limit returns its run, not a refusal: the run it created holds the slot (WP-3.4).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_repeated_start_at_the_limit_returns_its_run()
+    {
+        var stores = await StoresAsync();
+        var run = NewRun(key: "once", limit: 1);
+        await CreatedAsync(stores, Tenants.First, run);
+
+        var again = await stores.Runs.CreateAsync(Tenants.First, run with { Id = new RunId(Guid.NewGuid().ToString("N")) }, Ct);
+        var same = await stores.Runs.CreateAsync(Tenants.First, run, Ct);
+
+        (again.Outcome, again.Run!.Id).Should().Be((RunAdmissionOutcome.Existing, run.Id));
+        (same.Outcome, same.Run!.Id).Should().Be((RunAdmissionOutcome.Existing, run.Id));
+    }
+
     /// <summary>Listing is paged newest first, and a page is stable while runs are added.</summary>
     /// <returns>A task.</returns>
     [Fact]

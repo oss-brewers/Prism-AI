@@ -24,6 +24,10 @@ public sealed record ToolCallRecord
     /// <summary>The arguments, as the model gave them.</summary>
     public required JsonElement Arguments { get; init; }
 
+    /// <summary>The arguments the call runs with, where screening changed them (a before-call hook or a tool-call guardrail; design 06,
+    /// section 3); the model's when null.</summary>
+    public JsonElement? EffectiveArguments { get; init; }
+
     /// <summary>What screening decided.</summary>
     public ToolVerdict Verdict { get; init; }
 

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP-8.8: declarative agents (design 04, section 2.3; EXT-4), on the testing package's host with a scripted model. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Declarative\Prism.Agents.Declarative.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+</Project>

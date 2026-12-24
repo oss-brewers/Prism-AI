@@ -1,0 +1,38 @@
+#nullable enable
+Prism.Agents.ContainerSandboxBuilderExtensions
+const Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DefaultPythonImage = "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7" -> string!
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.ContainerSandboxOptions() -> void
+const Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DefaultJavaScriptImage = "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb" -> string!
+const Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SectionName = "Prism:Agents:Sandbox:Container" -> string!
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider
+const Prism.Agents.Sandbox.Container.ContainerSandboxProvider.ProviderId = "container" -> string!
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.Endpoint.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.Runtime.get -> string?
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.Runtime.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.PythonImage.get -> string!
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.PythonImage.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.JavaScriptImage.get -> string!
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.JavaScriptImage.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.WarmPool.get -> int
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.WarmPool.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxAge.get -> System.TimeSpan
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxAge.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SweepInterval.get -> System.TimeSpan
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SeccompProfile.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SweepInterval.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SeccompProfile.get -> string?
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.EngineTimeout.get -> System.TimeSpan
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.EngineTimeout.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.ImageOf(string! language) -> string!
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.Endpoint.get -> System.Uri?
+static Prism.Agents.ContainerSandboxBuilderExtensions.AddContainerSandbox(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Sandbox.Container.ContainerSandboxOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.ContainerSandboxProvider(Prism.Agents.Sandbox.Container.ContainerSandboxOptions! options, System.TimeProvider? timeProvider = null) -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.Descriptor.get -> Prism.Agents.Sandbox.SandboxProviderDescriptor!
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.Options.get -> Prism.Agents.Sandbox.Container.ContainerSandboxOptions!
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.ProbeIsolationAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxIsolation>
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.AcquireAsync(Prism.Agents.Sandbox.SandboxSpec! spec, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.ISandbox!>
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.CheckHealthAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxHealth!>
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.SweepAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.DisposeAsync() -> System.Threading.Tasks.ValueTask

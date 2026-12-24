@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Prism.Agents.Security;
 using Prism.Agents.Tenancy;
 
 namespace Prism.Agents.Stores.PostgreSql.Internal;
@@ -117,48 +118,47 @@ internal static class StoreJson
     private sealed record StoredError(string Code, ErrorKind Kind, string Message, bool Retryable, TimeSpan? RetryAfter, Dictionary<string, JsonElement>? Metadata);
 }
 
-/// <summary>The envelope of a content column (design 02, section 9): one byte of format version, one byte of flags (compressed, encrypted), then the
-/// payload, here UTF-8 JSON. Format 1 with no flag is what this release writes; WP-3.9 adds encryption under the same format.</summary>
-internal static class Envelope
+/// <summary>Where each content column's values belong (design 02, section 9): the associated data of their ciphertext is the tenant, the table,
+/// the column and the row's key, all known where each value is written and where it is read. A pending redacted form (<c>*_redacted</c>) is
+/// sealed for the column it replaces at the step's commit. A message of a run is keyed by its unique place in the run (run, step, ordinal), since
+/// its sequence is given by the database; a message of no run by its sequence, which its append names.</summary>
+internal static class Bind
 {
-    public const byte FormatVersion = 1;
+    public static ContentBinding Response(TenantId tenant, string run, int step) => new(tenant, "run_steps", "response", Text(run, step));
 
-    /// <summary>Wraps a JSON value, and gives the SHA-256 of its text, which is over the content before any encryption.</summary>
-    public static (byte[] Envelope, byte[] Sha256) Json(JsonElement value)
-    {
-        var payload = Wire.Utf8(value);
-        return (Wrap(payload), Wire.Sha256(payload));
-    }
+    public static ContentBinding Arguments(TenantId tenant, string run, int step, string call) => new(tenant, "run_tool_calls", "arguments", Text(run, step, call));
 
-    public static byte[] Wrap(ReadOnlySpan<byte> payload)
-    {
-        var envelope = new byte[payload.Length + 2];
-        envelope[0] = FormatVersion;
-        payload.CopyTo(envelope.AsSpan(2));
-        return envelope;
-    }
+    public static ContentBinding Effective(TenantId tenant, string run, int step, string call) => new(tenant, "run_tool_calls", "effective_arguments", Text(run, step, call));
 
-    public static ReadOnlyMemory<byte> Unwrap(byte[] envelope)
-    {
-        ArgumentNullException.ThrowIfNull(envelope);
-        if (envelope.Length < 2 || envelope[0] != FormatVersion)
-        {
-            throw new InvalidDataException($"A stored value has the envelope format {(envelope.Length == 0 ? "none" : envelope[0].ToString(CultureInfo.InvariantCulture))}, which this release cannot read.");
-        }
+    public static ContentBinding Result(TenantId tenant, string run, int step, string call) => new(tenant, "run_tool_calls", "result", Text(run, step, call));
 
-        if (envelope[1] != 0)
-        {
-            throw new InvalidDataException($"A stored value has the flags {envelope[1]:x2} (compressed or encrypted), which this release cannot read without a key provider.");
-        }
+    public static ContentBinding Output(TenantId tenant, string run) => new(tenant, "runs", "output", run);
 
-        return envelope.AsMemory(2);
-    }
+    public static ContentBinding State(TenantId tenant, string session) => new(tenant, "sessions", "state", session);
 
-    public static JsonElement ReadJson(byte[] envelope)
-    {
-        using var document = JsonDocument.Parse(Unwrap(envelope));
-        return document.RootElement.Clone();
-    }
+    public static ContentBinding Message(TenantId tenant, string session, string? run, int? step, int ordinal, long? seq) => new(tenant, "session_messages", "content",
+        run is not null
+            ? string.Create(CultureInfo.InvariantCulture, $"run:{run}/{(step is { } s ? s.ToString(CultureInfo.InvariantCulture) : "-")}/{ordinal}")
+            : seq is { } q ? string.Create(CultureInfo.InvariantCulture, $"seq:{session}/{q}")
+            : throw new InvalidOperationException("A message of no run is appended at a sequence the append names; a run's messages name their run."));
+
+    public static ContentBinding Chunk(TenantId tenant, string file, int ordinal) => new(tenant, "file_chunks", "data", Text(file, ordinal));
+
+    private static string Text(string run, int step) => string.Create(CultureInfo.InvariantCulture, $"{run}/{step}");
+
+    private static string Text(string run, int step, string call) => string.Create(CultureInfo.InvariantCulture, $"{run}/{step}/{call}");
+}
+
+/// <summary>A content value as a store writes it: its envelope, sealed with the write's key when content is encrypted, and the SHA-256 of the exact
+/// content, before redaction and encryption, which audit records name (design 02, section 9).</summary>
+internal readonly record struct Sealed(byte[] Envelope, byte[] Sha256)
+{
+    /// <summary>Seals <paramref name="stored"/>, and hashes <paramref name="exact"/>.</summary>
+    public static Sealed Of(DataKey? key, ContentBinding binding, JsonElement exact, JsonElement stored) =>
+        new(ContentProtector.Seal(key, binding, stored), Wire.Sha256(Wire.Utf8(exact)));
+
+    /// <summary>Seals and hashes content that is stored as it is.</summary>
+    public static Sealed Of(DataKey? key, ContentBinding binding, JsonElement content) => Of(key, binding, content, content);
 }
 
 /// <summary>Keyset cursors, newest first by (creation time, identifier), as the in-memory stores write them: a cursor names the last record of its
