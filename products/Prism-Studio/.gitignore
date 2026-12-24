@@ -1,0 +1,8 @@
+# Prism AI Studio's own ignores; the root .gitignore covers bin/, obj/, TestResults/ and node_modules/.
+# The local feeds, filled by ./build.ps1 feeds from the components in this repository.
+build/feeds/
+build/feeds.log
+# Coverage, mutation and release output.
+build/coverage/
+StrykerOutput/
+artifacts/

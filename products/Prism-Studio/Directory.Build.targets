@@ -1,0 +1,11 @@
+<Project>
+  <!-- Analyzers of every source project (document 00, section 5): the banned-API list of BannedSymbols.txt. -->
+  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' or '$(IsPrismStudioHost)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' and '$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)..\..\LICENSE" Pack="true" PackagePath="" Visible="false" Condition="Exists('$(MSBuildThisFileDirectory)..\..\LICENSE')" />
+    <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+</Project>

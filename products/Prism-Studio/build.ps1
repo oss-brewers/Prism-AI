@@ -1,0 +1,184 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+    The build of Prism AI Studio (design/Prism-Studio/implementation/00-solution-structure-and-bootstrap.md, section 4).
+
+.DESCRIPTION
+    ./build.ps1                      lists every target and the work package that brings it
+    ./build.ps1 feeds                fills build/feeds from Prism Gateway, Prism AI Workflow and Prism-Agents in this repository
+    ./build.ps1 restore; build; verify; test-unit
+    ./build.ps1 test-unit -Project Prism.Studio.Canvas.Tests
+    ./build.ps1 format -Fix
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Position = 0)] [string] $Target = 'list',
+    [string] $Project,
+    [string] $Configuration = 'Debug',
+    [switch] $Fix
+)
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$solution = 'Prism.Studio.slnx'
+$framework = 'net11.0'
+
+# Every target, what it does, and the work package that brings it (document 00, section 4). A target whose work package has not arrived
+# says so, instead of failing on something missing.
+$targets = [ordered]@{
+    'restore'              = @{ Does = 'NuGet restore of the solution, from the three local feeds and the public feed'; From = 'T0.1'; Ready = $true }
+    'feeds'                = @{ Does = 'Fill build/feeds from the components in this repository (build/feeds.ps1)'; From = 'T0.1'; Ready = $true }
+    'build'                = @{ Does = 'Build with warnings as errors'; From = 'T0.1'; Ready = $true }
+    'format'               = @{ Does = 'dotnet format, checking (or with -Fix, fixing)'; From = 'T0.1'; Ready = $true }
+    'verify'               = @{ Does = 'format, build and the dependency checks together'; From = 'T0.1'; Ready = $true }
+    'test-unit'            = @{ Does = 'Unit tests: every test class without another tier'; From = 'T0.1'; Ready = $true }
+    'test-component'       = @{ Does = 'Tests of the tier Component: a module with its store, on PostgreSQL in a container'; From = 'T0.6'; Ready = $true }
+    'test-runtime'         = @{ Does = 'Tests of the tier Runtime: plans built into definitions and run'; From = 'T2.2'; Ready = $true }
+    'test-contract'        = @{ Does = 'Tests of the tier Contract: each plane binding against the real component'; From = 'T1.7'; Ready = $true }
+    'test-without-context' = @{ Does = 'The unit, component and runtime tiers with the context plane absent'; From = 'T1.7'; Ready = $true }
+    'test-e2e'             = @{ Does = 'Tests of the tier E2E: the whole host, with a scripted model'; From = 'T3.6'; Ready = $true }
+    'test-security'        = @{ Does = 'Tests of the tier Security: isolation, plane identity, secrets, hostile content'; From = 'T1.5'; Ready = $true }
+    'test-web'             = @{ Does = "The web client's tests"; From = 'T5.7'; Ready = $false }
+    'web-lint'             = @{ Does = "The web client's lint"; From = 'T5.7'; Ready = $false }
+    'web-build'            = @{ Does = "The web client's build"; From = 'T5.7'; Ready = $false }
+    'test-browser'         = @{ Does = 'Browser journeys against the end-to-end host'; From = 'T9.2'; Ready = $false }
+    'test-load'            = @{ Does = 'The performance requirements'; From = 'T12.5'; Ready = $false }
+    'arch'                 = @{ Does = 'The architecture tests'; From = 'T0.3'; Ready = $true }
+    'openapi-check'        = @{ Does = 'The generated OpenAPI description against the committed one'; From = 'T3.5'; Ready = $true }
+    'coverage'             = @{ Does = 'Merge the coverage of the last test run'; From = 'T0.2'; Ready = $true }
+    'coverage-gate'        = @{ Does = 'Apply build/coverage-thresholds.json to the merged coverage'; From = 'T0.2'; Ready = $true }
+    'mutation'             = @{ Does = 'Mutation testing of Canvas and Runtime'; From = 'T0.2'; Ready = $false }
+    'scan'                 = @{ Does = 'Vulnerable packages, licences against build/licences.allow.json, secrets'; From = 'T0.2'; Ready = $true }
+    'notices'              = @{ Does = 'Write THIRD-PARTY-NOTICES.txt from the resolved graph'; From = 'T0.2'; Ready = $true }
+    'deps-check'           = @{ Does = 'No pre-release package outside build/prerelease.allow.txt'; From = 'T0.2'; Ready = $true }
+    'build-tests'          = @{ Does = 'The tests of build.ps1 and its gates (tests/build, Pester 3)'; From = 'T0.1'; Ready = $true }
+    'status'               = @{ Does = 'Check the plan and regenerate its matrix (tools/prism-studio-plan.py at the repository root)'; From = 'T0.2'; Ready = $true }
+    'migrate'              = @{ Does = "Apply every component's migrations, then Studio's, to a database"; From = 'T0.4'; Ready = $true }
+    'pack'                 = @{ Does = 'Pack the packages'; From = 'T12.1'; Ready = $false }
+    'images'               = @{ Does = 'Build the container images'; From = 'T12.4'; Ready = $false }
+    'release-check'        = @{ Does = 'The release criteria'; From = 'T12.7'; Ready = $false }
+}
+
+# The test tiers other than Unit, as values of the trait Category (document 00, section 4).
+$tiers = 'Component', 'Runtime', 'Contract', 'E2E', 'Security', 'Load'
+
+function Invoke-Step([string] $Name, [scriptblock] $Body) {
+    Write-Host "==> $Name"
+    & $Body
+    if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "$Name failed (exit code $LASTEXITCODE)." }
+}
+
+function Get-TestProjects {
+    if ($Project) { return @($Project) }
+    Get-ChildItem tests -Directory | Where-Object {
+        $file = Join-Path $_.FullName "$($_.Name).csproj"
+        (Test-Path $file) -and -not (Select-String -Path $file -Pattern '<PrismStudioReceiving>true</PrismStudioReceiving>' -Quiet)
+    } | ForEach-Object Name
+}
+
+function Get-TestExecutable([string] $Name) { Join-Path "tests/$Name/bin/$Configuration/$framework" ($IsWindows ? "$Name.exe" : $Name) }
+
+# Runs test projects' executables with a filter on the trait Category. Exit code 8 means the project has no test of the tier.
+function Invoke-Tests([string[]] $Arguments, [string] $Label) {
+    $failed = @()
+    foreach ($testProject in Get-TestProjects) {
+        if (-not (Test-Path "tests/$testProject/$testProject.csproj")) { throw "There is no test project tests/$testProject." }
+        Invoke-Step "build $testProject" { dotnet build "tests/$testProject" -c $Configuration -v q --nologo | Out-Host }
+        Write-Host "--- $testProject ($Label)"
+        $results = Join-Path $PSScriptRoot "TestResults/$Label"
+        & (Get-TestExecutable $testProject) @Arguments --progress off --results-directory $results --coverage --coverage-output-format cobertura --coverage-output "$testProject.$Label.cobertura.xml"
+        if ($LASTEXITCODE -eq 8) { Write-Host "    no test of this tier in $testProject" }
+        elseif ($LASTEXITCODE -ne 0) { $failed += $testProject }
+    }
+    if ($failed.Count -gt 0) { throw "Tests failed in: $($failed -join ', ')" }
+}
+
+function Invoke-Tier([string] $Tier) { Invoke-Tests @('--filter-trait', "Category=$Tier") $Tier.ToLowerInvariant() }
+
+function Invoke-UnitTests {
+    $exclude = $tiers | ForEach-Object { '--filter-not-trait'; "Category=$_" }
+    Invoke-Tests $exclude 'unit'
+}
+
+if ($Target -eq 'list') {
+    Write-Host 'Targets of ./build.ps1 (document 00, section 4):'
+    foreach ($entry in $targets.GetEnumerator()) {
+        $mark = $entry.Value.Ready ? '   ' : ' * '
+        Write-Host ("{0}{1,-22} {2} ({3})" -f $mark, $entry.Key, $entry.Value.Does, $entry.Value.From)
+    }
+    Write-Host ' * arrives with the work package named beside it'
+    return
+}
+
+if (-not $targets.Contains($Target)) { throw "Unknown target '$Target'. ./build.ps1 lists the targets." }
+if (-not $targets[$Target].Ready) { throw "The target '$Target' is not yet available: it arrives with $($targets[$Target].From) (design/Prism-Studio/implementation/STATUS.md)." }
+
+Import-Module (Join-Path $PSScriptRoot 'build/scripts/Gates.psm1') -Force
+
+switch ($Target) {
+    'feeds' { Invoke-Step 'feeds' { & (Join-Path $PSScriptRoot 'build/feeds.ps1') } }
+    'restore' {
+        if (-not (Test-Path build/feeds/agents)) { throw 'build/feeds is empty: run ./build.ps1 feeds first.' }
+        Invoke-Step 'restore' { dotnet restore $solution --nologo -v q }
+    }
+    'build' { Invoke-Step 'build' { dotnet build $solution -c $Configuration --nologo -v q -warnaserror } }
+    'format' {
+        $check = $Fix ? @() : @('--verify-no-changes')
+        Invoke-Step 'format' { dotnet format $solution @check --no-restore -v q }
+    }
+    'verify' {
+        Invoke-Step 'format' { dotnet format $solution --verify-no-changes --no-restore -v q }
+        Invoke-Step 'build' { dotnet build $solution -c $Configuration --nologo -v q -warnaserror }
+        Invoke-Step 'deps-check' { Assert-PrereleaseRule -Root $PSScriptRoot -Solution $solution }
+    }
+    'test-unit' { Invoke-UnitTests }
+    'test-component' { Invoke-Tier 'Component' }
+    'test-runtime' { Invoke-Tier 'Runtime' }
+    'test-contract' { Invoke-Tier 'Contract' }
+    'test-e2e' { Invoke-Tier 'E2E' }
+    'test-security' { Invoke-Tier 'Security' }
+    'test-without-context' {
+        # Every tier but Contract and E2E, with the context plane absent (STU-PLT-4): the tests read PRISM_STUDIO_CONTEXT and, when it is
+        # 'absent', register no context package and assert that none is loaded.
+        $env:PRISM_STUDIO_CONTEXT = 'absent'
+        try {
+            Invoke-UnitTests
+            Invoke-Tier 'Component'
+            Invoke-Tier 'Runtime'
+        }
+        finally { Remove-Item Env:PRISM_STUDIO_CONTEXT -ErrorAction SilentlyContinue }
+    }
+    'arch' {
+        $Project = 'Prism.Studio.ArchitectureTests'
+        Invoke-Tests @() 'arch'
+    }
+    'openapi-check' {
+        $Project = 'Prism.Studio.Server.Tests'
+        Invoke-Tests @('--filter-class', '*ApiDescriptionTests') 'openapi'
+    }
+    'coverage' { Invoke-Step 'coverage' { Merge-Coverage -Root $PSScriptRoot } }
+    'coverage-gate' { Invoke-Step 'coverage-gate' { Assert-CoverageGate -Root $PSScriptRoot } }
+    'scan' {
+        Invoke-Step 'vulnerable packages' { Assert-NoVulnerablePackage -Solution $solution }
+        Invoke-Step 'licences' { Assert-LicenceRule -Root $PSScriptRoot -Solution $solution }
+        Invoke-Step 'secrets' { Assert-NoSecret -Root $PSScriptRoot }
+    }
+    'notices' { Invoke-Step 'notices' { Write-Notices -Root $PSScriptRoot -Solution $solution } }
+    'deps-check' { Invoke-Step 'deps-check' { Assert-PrereleaseRule -Root $PSScriptRoot -Solution $solution } }
+    'status' {
+        $tool = Join-Path $PSScriptRoot '../../tools/prism-studio-plan.py'
+        if (-not (Test-Path $tool)) { throw "The plan's tool is not at ${tool}: status runs in the Prism-AI monorepo." }
+        Invoke-Step 'status' { python $tool --check }
+    }
+    'build-tests' {
+        if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version -eq [version]'3.4.0' })) {
+            Install-Module Pester -RequiredVersion 3.4.0 -Scope CurrentUser -Force -SkipPublisherCheck -AllowClobber
+        }
+        Import-Module Pester -RequiredVersion 3.4.0 -Force
+        $result = Invoke-Pester (Join-Path $PSScriptRoot 'tests/build') -PassThru -Quiet
+        Write-Host "$($result.PassedCount) passed, $($result.FailedCount) failed"
+        if ($result.FailedCount -gt 0) { throw "$($result.FailedCount) build test(s) failed." }
+    }
+    'migrate' {
+        Invoke-Step 'migrate' { dotnet run --project hosts/Prism.Studio.Migrator -c $Configuration --nologo -- migrate --all }
+    }
+}

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The architecture rules (T0.3; design 01, section 3; design 09, section 5.2). The rules read the project files of src/ and hosts/, and
+       the built assemblies of every source project this project references; a project joins the reflection rules by being referenced here. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+  </ItemGroup>
+</Project>

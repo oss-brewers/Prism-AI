@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks Prism AI Studio's implementation plan and regenerates its traceability matrix.
 
-Run from anywhere:  python tools/prism-studio-plan.py [--check]
+Run from anywhere:  python tools/prism-studio-plan.py [--check] [--root <a copy of design/Prism-Studio>]
 
 It reads the requirements and the phase documents of the plan, and
   - checks that every work package's header is well formed, that its dependencies exist and come
@@ -24,6 +24,9 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "design", "Prism-Studio"))
+# --root <folder> checks a copy of design/Prism-Studio instead (the build's gate tests use it on a copy with a stale matrix).
+if "--root" in sys.argv:
+    ROOT = os.path.abspath(sys.argv[sys.argv.index("--root") + 1])
 REQUIREMENTS = os.path.join(ROOT, "product", "requirements", "system-requirements.md")
 PLAN = os.path.join(ROOT, "implementation")
 MATRIX = os.path.join(PLAN, "14-traceability-matrix.md")

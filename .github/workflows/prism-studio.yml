@@ -1,0 +1,120 @@
+# The pipeline of Prism AI Studio (design/Prism-Studio/implementation/00-solution-structure-and-bootstrap.md, sections 4, 5 and 8; T0.2).
+# The plan, requirements and design are in design/Prism-Studio; the code is in products/Prism-Studio; the plan's tool is tools/prism-studio-plan.py.
+# Every step calls products/Prism-Studio/build.ps1, so a developer runs the same commands locally.
+#
+#   Pull request / push to master   the pull-request job: feeds, restore, verify, the architecture rules, the unit, component, runtime and
+#                                   without-context tiers, the coverage gate, the scan, the build tests and the plan's status
+#   Push to master / nightly        the merge job: the end-to-end, security and contract tiers (document 00, section 8)
+#
+# A step whose target has not arrived yet (build.ps1 lists them) is added by the work package that brings it: test-web and openapi-check
+# (T5.7, T3.5), test-browser (T9.2), test-load (T12.5).
+
+name: Prism AI Studio
+
+on:
+  pull_request:
+    paths:
+      - 'products/Prism-Studio/**'
+      - 'design/Prism-Studio/**'
+      - 'tools/prism-studio-plan.py'
+      - '.github/workflows/prism-studio.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'products/Prism-Studio/**'
+      - 'design/Prism-Studio/**'
+      - 'tools/prism-studio-plan.py'
+      - '.github/workflows/prism-studio.yml'
+  schedule:
+    - cron: '30 2 * * *'   # nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prism-studio-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+defaults:
+  run:
+    shell: pwsh
+    working-directory: products/Prism-Studio
+
+jobs:
+  pull-request:
+    name: Pull request gates
+    runs-on: ubuntu-latest   # Docker is available for the component tier
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: products/Prism-Studio/global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-studio-${{ runner.os }}-${{ hashFiles('products/Prism-Studio/Directory.Packages.props', 'products/Prism-Studio/**/*.csproj') }}
+          restore-keys: nuget-studio-${{ runner.os }}-
+      - name: feeds (Prism Gateway, Prism AI Workflow, Prism-Agents from this repository)
+        run: ./build.ps1 feeds
+      - name: restore
+        run: ./build.ps1 restore
+      - name: verify (format, build with warnings as errors, pre-release rule)
+        run: ./build.ps1 verify
+      - name: architecture
+        run: ./build.ps1 arch
+      - name: unit
+        run: ./build.ps1 test-unit
+      - name: component
+        run: ./build.ps1 test-component
+      - name: runtime
+        run: ./build.ps1 test-runtime
+      - name: without context
+        run: ./build.ps1 test-without-context
+      - name: coverage gate
+        run: |
+          ./build.ps1 coverage
+          ./build.ps1 coverage-gate
+      - name: scan (vulnerabilities, licences, secrets)
+        run: ./build.ps1 scan
+      - name: build tests
+        run: ./build.ps1 build-tests
+      - name: plan status
+        run: ./build.ps1 status
+
+  merge:
+    name: End to end, security and contract
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: pull-request
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: products/Prism-Studio/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-studio-${{ runner.os }}-${{ hashFiles('products/Prism-Studio/Directory.Packages.props', 'products/Prism-Studio/**/*.csproj') }}
+          restore-keys: nuget-studio-${{ runner.os }}-
+      - name: feeds
+        run: ./build.ps1 feeds
+      - name: restore
+        run: ./build.ps1 restore
+      - name: security
+        run: ./build.ps1 test-security
+      - name: contract
+        run: ./build.ps1 test-contract
+      - name: end to end
+        run: ./build.ps1 test-e2e

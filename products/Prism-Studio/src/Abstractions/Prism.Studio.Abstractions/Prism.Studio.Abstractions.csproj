@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Studio's contracts (L01): identifiers and results, the canvas document, node contracts, findings, plans, artefacts, the planes and the
+       extension points. It references Microsoft.Extensions.AI.Abstractions, the Microsoft.Extensions abstraction packages and nothing of
+       the suite (design 01, section 3, rule 2). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio</RootNamespace>
+    <Description>The contracts of Prism AI Studio: canvas documents, plans, published artefacts, the planes to the suite's components, and the extension points.</Description>
+  </PropertyGroup>
+</Project>

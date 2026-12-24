@@ -1,0 +1,12 @@
+{
+  "comment": "Coverage thresholds of document 00, section 5: 85% of lines and 75% of branches overall; 95% and 90% for Abstractions, Canvas and Runtime; 80% and 70% for plugins. A project that receives moved code keeps the threshold it had in Prism-RAG, named here when it arrives.",
+  "default": { "lines": 0.85, "branches": 0.75 },
+  "projects": {
+    "Prism.Studio.Abstractions": { "lines": 0.95, "branches": 0.90 },
+    "Prism.Studio.Canvas": { "lines": 0.95, "branches": 0.90 },
+    "Prism.Studio.Runtime": { "lines": 0.95, "branches": 0.90 }
+  },
+  "patterns": {
+    "Prism.Studio.Plugins.*": { "lines": 0.80, "branches": 0.70 }
+  }
+}

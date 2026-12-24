@@ -1,0 +1,63 @@
+<Project>
+  <!-- The settings of every project of Prism AI Studio (design/Prism-Studio/implementation/00-solution-structure-and-bootstrap.md, section 5;
+       design 01, section 6). Names follow the suite contract (STU-PLT-7): namespaces Prism.Studio.*, packages PrismAI.Studio.*. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Authors>Prism AI suite</Authors>
+    <Company>Prism AI suite</Company>
+    <Product>Prism AI Studio</Product>
+    <Copyright>Copyright 2026 the Prism AI suite authors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/oss-brewers/Prism-AI</PackageProjectUrl>
+    <Version>1.0.0-alpha.1</Version>
+    <!-- The suite's other components, taken as packages from build/feeds (document 00, section 3: GW, PW, AG). -->
+    <PrismGatewayVersion Condition="'$(PrismGatewayVersion)' == ''">1.0.0-alpha.1</PrismGatewayVersion>
+    <PrismWorkflowVersion Condition="'$(PrismWorkflowVersion)' == ''">1.0.0</PrismWorkflowVersion>
+    <PrismAgentsVersion Condition="'$(PrismAgentsVersion)' == ''">1.0.0-alpha.1</PrismAgentsVersion>
+    <IsPrismStudioSource Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)src$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioSource>
+    <IsPrismStudioTest Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)tests$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioTest>
+    <IsPrismStudioHost Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)hosts$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsPrismStudioHost>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsPrismStudioSource)' == 'true'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <PackageId>$(MSBuildProjectName.Replace('Prism.Studio', 'PrismAI.Studio'))</PackageId>
+    <PackageTags>ai;agents;rag;no-code;canvas;studio;prism</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsPrismStudioHost)' == 'true'">
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsPrismStudioTest)' == 'true'">
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Test code: names and shapes follow the test framework, not the library's API rules. -->
+    <NoWarn>$(NoWarn);xUnit1051;CA2012;CA1707;CA1515;CA1861;CA2007;CA1062;CA1822;CA1859;CA2201;CA1031;CA1816;CA1001;CA2000;CA1849;CA1848;CA1873;CA2263;CA1869;CA1305;CA1307;CA1310;CA1311;CA1304;CA5394;CA1852;CA1812;CA1034;CA1024;CA1063;CA1056;CA1054;CA2234;CA1308;CA1303;CA1819;CA2227;CA1002;CA1716;CA1711;CA1724</NoWarn>
+  </PropertyGroup>
+
+  <!-- A project that receives code moved from Prism-RAG (document 00, section 6) is out of the default build between the move and the
+       package that adapts it: it sets PrismStudioReceiving to true, and build.ps1 and the solution skip it. -->
+  <PropertyGroup Condition="'$(PrismStudioReceiving)' == 'true'">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true'">
+    <!-- Internals are visible to the project's own test project only. -->
+    <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>
