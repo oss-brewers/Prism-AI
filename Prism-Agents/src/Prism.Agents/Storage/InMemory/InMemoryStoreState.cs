@@ -87,6 +87,17 @@ internal sealed class InMemoryStoreState(TimeProvider time, InMemoryStoreOptions
         public RunRecord Record { get; set; } = record;
 
         public SortedDictionary<int, StepEntry> Steps { get; } = [];
+
+        // The run's context items by step and provider key (WP-5.3); they go with the run.
+        public SortedDictionary<(int Step, string Key), ContextItemRecord> ContextItems { get; } = new(ContextItemOrder.Instance);
+    }
+
+    internal sealed class ContextItemOrder : IComparer<(int Step, string Key)>
+    {
+        public static readonly ContextItemOrder Instance = new();
+
+        public int Compare((int Step, string Key) x, (int Step, string Key) y) =>
+            x.Step != y.Step ? x.Step.CompareTo(y.Step) : string.CompareOrdinal(x.Key, y.Key);
     }
 
     internal sealed class StepEntry(StepRecord record)

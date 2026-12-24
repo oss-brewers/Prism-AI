@@ -1,3 +1,5 @@
+using Prism.Agents.Guardrails;
+using Prism.Agents.Hooks;
 using Prism.Agents.Internal;
 using Prism.Agents.Sandbox;
 using Prism.Agents.Tools;
@@ -8,7 +10,7 @@ namespace Prism.Agents;
 /// <summary>The immutable description of an agent (design 04, section 2; AGT-1): its instructions, its model and fallbacks, its parameters,
 /// tools, approval rules, structured output, limits and context. It is written with the builder of <c>AddAgent</c>, validated when it is
 /// built, and versioned by the hash of its configuration (design 04, section 2.1). Equal by value.</summary>
-/// <remarks>Guardrails, hooks, MCP servers, handoffs, delegates and knowledge join the definition with the work packages that
+/// <remarks>MCP servers, handoffs, delegates and knowledge join the definition with the work packages that
 /// give them content (STATUS.md, section 4).</remarks>
 public sealed record AgentDefinition
 {
@@ -52,6 +54,9 @@ public sealed record AgentDefinition
     /// <summary>The approval rules of the agent's tools.</summary>
     public ApprovalPolicy Approvals { get; init; } = ApprovalPolicy.None;
 
+    /// <summary>The guardrails on the agent's input, tool calls and output (design 06, section 9; WP-2.8).</summary>
+    public GuardrailSet Guardrails { get; init; } = GuardrailSet.None;
+
     /// <summary>The structured output the agent must produce; text when null.</summary>
     public OutputSchema? Output { get; init; }
 
@@ -65,14 +70,18 @@ public sealed record AgentDefinition
     /// the deployment's and the tenant's, and never loosen them (design 10, section 2); theirs alone when null.</summary>
     public SandboxPolicy? Sandbox { get; init; }
 
+    /// <summary>The agent's hooks before and after a run, a model call and a tool call (design 04, section 8; AGT-9); those registered for the
+    /// deployment run before them. Hooks are code, and are not in the configuration hash.</summary>
+    public HookSet Hooks { get; init; } = HookSet.None;
+
     /// <inheritdoc />
     public bool Equals(AgentDefinition? other) =>
         other is not null && string.Equals(Name, other.Name, StringComparison.Ordinal) && string.Equals(Version, other.Version, StringComparison.Ordinal)
         && string.Equals(Description, other.Description, StringComparison.Ordinal) && string.Equals(Instructions, other.Instructions, StringComparison.Ordinal)
         && Equals(Model, other.Model) && FallbackModels.SequenceEqual(other.FallbackModels) && Parameters.Equals(other.Parameters)
         && Tools.SequenceEqual(other.Tools) && ReferenceEquals(ToolSelector, other.ToolSelector) && OnToolSelectorFailure == other.OnToolSelectorFailure
-        && Approvals.Equals(other.Approvals) && Equals(Output, other.Output) && Limits.Equals(other.Limits)
-        && Context.Equals(other.Context) && Equals(Sandbox, other.Sandbox);
+        && Approvals.Equals(other.Approvals) && Guardrails.Equals(other.Guardrails) && Equals(Output, other.Output) && Limits.Equals(other.Limits)
+        && Context.Equals(other.Context) && Equals(Sandbox, other.Sandbox) && Hooks.Equals(other.Hooks);
 
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(Name, Version, Instructions, Model, Tools.Count);

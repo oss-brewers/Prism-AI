@@ -8,4 +8,9 @@ public sealed class RedactionOptions
     /// durable run host: a call whose arguments the redactor changed, and whose step a restart interrupted, is then not executed after the
     /// restart (ADR-017). Default: false.</summary>
     public bool AllowLossyResume { get; set; }
+
+    /// <summary>Pass every tool result through the host's redactor, for the purpose <c>ModelCall</c>, before it enters the history a model is
+    /// sent (design 06, section 5; design 09, section 9). Off by default, because masking what a model is sent changes what an agent can do;
+    /// credential values revealed in the process are masked in every result whatever this says. Default: false.</summary>
+    public bool MaskToolResults { get; set; }
 }

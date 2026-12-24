@@ -11,5 +11,7 @@
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     <PackageReference Include="Microsoft.Agents.AI.Abstractions" />
     <PackageReference Include="PrismAI.Gateway.Abstractions" />
+    <!-- IComponentHealthCheck, through which a store or a provider contributes its health check (WP-8.2). -->
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" />
   </ItemGroup>
 </Project>

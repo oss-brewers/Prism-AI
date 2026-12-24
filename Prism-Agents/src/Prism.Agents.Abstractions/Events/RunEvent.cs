@@ -33,6 +33,9 @@ public abstract record RunEvent
     /// <summary>The agent of the parent run, for a child run.</summary>
     public string? ParentAgent { get; init; }
 
+    /// <summary>The parent's tool call that started the run, for a child run.</summary>
+    public string? ParentCallId { get; init; }
+
     /// <summary>The step the event belongs to, where it belongs to one.</summary>
     public int? Step { get; init; }
 
@@ -41,6 +44,10 @@ public abstract record RunEvent
 
     /// <summary>When the event happened.</summary>
     public required DateTimeOffset At { get; init; }
+
+    /// <summary>Whether the event is of a dry run, whose tools with side effects are not executed (design 04, section 9.5; AGT-17), so that it is
+    /// never mistaken for an event of a real run.</summary>
+    public bool DryRun { get; init; }
 
     /// <summary>The version of the event's schema.</summary>
     public int SchemaVersion { get; init; } = 1;

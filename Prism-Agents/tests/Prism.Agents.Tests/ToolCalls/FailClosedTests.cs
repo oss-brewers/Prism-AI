@@ -15,7 +15,7 @@ namespace Prism.Agents.Tests.ToolCalls;
 /// <summary>WP-2.2: screening fails closed (design 06, section 3; SEC-9). A stage that throws, or does not answer within its time, denies the
 /// call with a reason that names the stage and nothing of why, and no failure of screening runs the tool.</summary>
 [Trait("Category", "Component")]
-public sealed class FailClosedTests
+public sealed partial class FailClosedTests
 {
     public static TheoryData<string> Seams => ["hooks", "guardrails", "approvals"];
 

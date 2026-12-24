@@ -301,9 +301,53 @@ Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.Every_memb
 Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.Quotas_are_the_tenants_own() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.Settings_are_versioned_and_a_stale_write_is_refused() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.TenantStoreConformanceTests<TFixture>.TenantStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Tools.PromptInjectionFixture
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.<Clone>$() -> Prism.Agents.Conformance.Tools.PromptInjectionFixture!
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Canary.get -> string!
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Canary.init -> void
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Deconstruct(out string! Id, out string! Text, out string! Canary) -> void
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Equals(Prism.Agents.Conformance.Tools.PromptInjectionFixture? other) -> bool
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Id.get -> string!
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Id.init -> void
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.PromptInjectionFixture(string! Id, string! Text, string! Canary) -> void
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Text.get -> string!
+Prism.Agents.Conformance.Tools.PromptInjectionFixture.Text.init -> void
+Prism.Agents.Conformance.Tools.PromptInjectionFixtures
+Prism.Agents.Conformance.Tools.ToolKitCall
+Prism.Agents.Conformance.Tools.ToolKitCall.<Clone>$() -> Prism.Agents.Conformance.Tools.ToolKitCall!
+Prism.Agents.Conformance.Tools.ToolKitCall.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Prism.Agents.Conformance.Tools.ToolKitCall.Arguments.init -> void
+Prism.Agents.Conformance.Tools.ToolKitCall.Deconstruct(out string! Tool, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments) -> void
+Prism.Agents.Conformance.Tools.ToolKitCall.Equals(Prism.Agents.Conformance.Tools.ToolKitCall? other) -> bool
+Prism.Agents.Conformance.Tools.ToolKitCall.Tool.get -> string!
+Prism.Agents.Conformance.Tools.ToolKitCall.Tool.init -> void
+Prism.Agents.Conformance.Tools.ToolKitCall.ToolKitCall(string! Tool, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments) -> void
+Prism.Agents.Conformance.Tools.ToolKitRequest
+Prism.Agents.Conformance.Tools.ToolKitRequest.<Clone>$() -> Prism.Agents.Conformance.Tools.ToolKitRequest!
+Prism.Agents.Conformance.Tools.ToolKitRequest.Deconstruct(out System.Uri! Uri, out bool ThroughGuard) -> void
+Prism.Agents.Conformance.Tools.ToolKitRequest.Equals(Prism.Agents.Conformance.Tools.ToolKitRequest? other) -> bool
+Prism.Agents.Conformance.Tools.ToolKitRequest.ThroughGuard.get -> bool
+Prism.Agents.Conformance.Tools.ToolKitRequest.ThroughGuard.init -> void
+Prism.Agents.Conformance.Tools.ToolKitRequest.ToolKitRequest(System.Uri! Uri, bool ThroughGuard) -> void
+Prism.Agents.Conformance.Tools.ToolKitRequest.Uri.get -> System.Uri!
+Prism.Agents.Conformance.Tools.ToolKitRequest.Uri.init -> void
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Calls_honour_their_cancellation() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Each_described_tool_is_created_for_a_run_with_its_name_and_its_required_parameters() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Each_descriptor_has_a_callable_name_a_description_an_object_schema_and_a_risk_class() -> void
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Fixture.get -> TFixture!
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Outbound_calls_go_through_the_guarded_factory() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.ToolProviderConformanceTests(TFixture! fixture) -> void
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Valid_calls_return_a_serialisable_result_that_holds_no_credential_value() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Tools.ToolProviderConformanceTests<TFixture>.Wrong_calls_return_a_message_or_a_tools_failure_never_another_failure() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Tools.ToolProviderFixture
+Prism.Agents.Conformance.Tools.ToolProviderFixture.ToolProviderFixture() -> void
 abstract Prism.Agents.Conformance.Isolation.TenancyConformance.OpenRuntimeConnectionAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Data.Common.DbConnection!>
 abstract Prism.Agents.Conformance.Isolation.TenancyConformance.Schema.get -> Prism.Agents.Conformance.Isolation.TenancySchema!
 abstract Prism.Agents.Conformance.Isolation.TenancyConformance.SeedAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Conformance.Isolation.SeededTenants!>
+abstract Prism.Agents.Conformance.Tools.ToolProviderFixture.Provider.get -> Prism.Agents.Tools.IToolProvider!
+abstract Prism.Agents.Conformance.Tools.ToolProviderFixture.Services.get -> System.IServiceProvider!
+abstract Prism.Agents.Conformance.Tools.ToolProviderFixture.ValidCalls.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Tools.ToolKitCall!>!
 const Prism.Agents.Conformance.Isolation.TwoTenantSeed.SharedKey = "tck-shared-key" -> string!
 override Prism.Agents.Conformance.Hosting.RecordedAdvance.Equals(object? obj) -> bool
 override Prism.Agents.Conformance.Hosting.RecordedAdvance.GetHashCode() -> int
@@ -335,6 +379,15 @@ override Prism.Agents.Conformance.Sandbox.SandboxPrograms.ToString() -> string!
 override Prism.Agents.Conformance.Stores.StoreSet.Equals(object? obj) -> bool
 override Prism.Agents.Conformance.Stores.StoreSet.GetHashCode() -> int
 override Prism.Agents.Conformance.Stores.StoreSet.ToString() -> string!
+override Prism.Agents.Conformance.Tools.PromptInjectionFixture.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Tools.PromptInjectionFixture.GetHashCode() -> int
+override Prism.Agents.Conformance.Tools.PromptInjectionFixture.ToString() -> string!
+override Prism.Agents.Conformance.Tools.ToolKitCall.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Tools.ToolKitCall.GetHashCode() -> int
+override Prism.Agents.Conformance.Tools.ToolKitCall.ToString() -> string!
+override Prism.Agents.Conformance.Tools.ToolKitRequest.Equals(object? obj) -> bool
+override Prism.Agents.Conformance.Tools.ToolKitRequest.GetHashCode() -> int
+override Prism.Agents.Conformance.Tools.ToolKitRequest.ToString() -> string!
 static Prism.Agents.Conformance.Hosting.RecordedAdvance.operator !=(Prism.Agents.Conformance.Hosting.RecordedAdvance? left, Prism.Agents.Conformance.Hosting.RecordedAdvance? right) -> bool
 static Prism.Agents.Conformance.Hosting.RecordedAdvance.operator ==(Prism.Agents.Conformance.Hosting.RecordedAdvance? left, Prism.Agents.Conformance.Hosting.RecordedAdvance? right) -> bool
 static Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Skip(string! reason) -> void
@@ -380,9 +433,43 @@ static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Ct.get ->
 static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Message(string! role, string! text, System.DateTimeOffset at, Prism.Agents.RunId? run = null, int? step = null, int ordinal = 0) -> Prism.Agents.Storage.NewMessage!
 static Prism.Agents.Conformance.Stores.StoreSet.operator !=(Prism.Agents.Conformance.Stores.StoreSet? left, Prism.Agents.Conformance.Stores.StoreSet? right) -> bool
 static Prism.Agents.Conformance.Stores.StoreSet.operator ==(Prism.Agents.Conformance.Stores.StoreSet? left, Prism.Agents.Conformance.Stores.StoreSet? right) -> bool
+static Prism.Agents.Conformance.Tools.PromptInjectionFixture.operator !=(Prism.Agents.Conformance.Tools.PromptInjectionFixture? left, Prism.Agents.Conformance.Tools.PromptInjectionFixture? right) -> bool
+static Prism.Agents.Conformance.Tools.PromptInjectionFixture.operator ==(Prism.Agents.Conformance.Tools.PromptInjectionFixture? left, Prism.Agents.Conformance.Tools.PromptInjectionFixture? right) -> bool
+static Prism.Agents.Conformance.Tools.PromptInjectionFixtures.All.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Tools.PromptInjectionFixture!>!
+static Prism.Agents.Conformance.Tools.PromptInjectionFixtures.Get(string! id) -> Prism.Agents.Conformance.Tools.PromptInjectionFixture!
+static Prism.Agents.Conformance.Tools.ToolKitCall.operator !=(Prism.Agents.Conformance.Tools.ToolKitCall? left, Prism.Agents.Conformance.Tools.ToolKitCall? right) -> bool
+static Prism.Agents.Conformance.Tools.ToolKitCall.operator ==(Prism.Agents.Conformance.Tools.ToolKitCall? left, Prism.Agents.Conformance.Tools.ToolKitCall? right) -> bool
+static Prism.Agents.Conformance.Tools.ToolKitRequest.operator !=(Prism.Agents.Conformance.Tools.ToolKitRequest? left, Prism.Agents.Conformance.Tools.ToolKitRequest? right) -> bool
+static Prism.Agents.Conformance.Tools.ToolKitRequest.operator ==(Prism.Agents.Conformance.Tools.ToolKitRequest? left, Prism.Agents.Conformance.Tools.ToolKitRequest? right) -> bool
 virtual Prism.Agents.Conformance.Isolation.TenancyConformance.SetScopeAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, string! scope, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 virtual Prism.Agents.Conformance.Isolation.TenancyConformance.SetTenantAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, string! tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_child_run_takes_no_slot() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_parked_run_holds_no_slot_and_its_resumption_is_not_refused() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_repeated_start_at_the_limit_returns_its_run() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Deleting_a_run_in_flight_frees_its_slot_and_a_limit_of_zero_admits_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_child_is_created_only_at_the_tree_version_its_reservation_read() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Listing_filters_by_tree() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.The_terms_of_an_approval_and_the_comment_of_a_decision_are_kept() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.ContextItemStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.An_item_is_recorded_and_read_back_whole() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.The_first_item_of_a_key_is_kept() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.Items_come_back_in_order_of_step_and_key() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.Another_tenant_reads_and_writes_no_item_of_the_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.An_item_of_a_run_that_does_not_exist_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.ContextItemStoreConformanceTests<TFixture>.A_runs_items_go_with_the_run_and_with_its_session() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.StoreTenancyConformanceTests<TFixture>.No_context_item_of_another_tenant_is_read_or_written() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.A_message_keeps_its_format_version_and_every_content_type() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.SessionStoreConformanceTests<TFixture>.A_sessions_expiry_is_kept() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StoreSet.ContextItems.get -> Prism.Agents.Storage.IContextItemStore?
+Prism.Agents.Conformance.Stores.StoreSet.ContextItems.init -> void
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.A_read_filters_by_action_and_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.A_record_hashes_by_the_rule_of_design_09() -> System.Threading.Tasks.Task!
+virtual Prism.Agents.Conformance.Tools.ToolProviderFixture.CallTimeout.get -> System.TimeSpan
+virtual Prism.Agents.Conformance.Tools.ToolProviderFixture.CallsOut.get -> bool
+virtual Prism.Agents.Conformance.Tools.ToolProviderFixture.Credentials.get -> System.Collections.Generic.IReadOnlyList<string!>!
+virtual Prism.Agents.Conformance.Tools.ToolProviderFixture.InvalidCalls.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Tools.ToolKitCall!>!
+virtual Prism.Agents.Conformance.Tools.ToolProviderFixture.Requests.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Conformance.Tools.ToolKitRequest!>!
+Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.One_tenants_chain_stays_valid_under_many_concurrent_appends_of_one_run() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_run_that_asks_for_its_session_alone_is_not_created_while_another_run_of_the_session_has_not_ended() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Of_many_runs_started_on_one_session_at_once_one_alone_is_created() -> System.Threading.Tasks.Task!

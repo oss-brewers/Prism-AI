@@ -28,7 +28,7 @@ public sealed class BrokenStoreFixture(Breakage breakage) : IStoreFixture
     public ValueTask<StoreSet> CreateStoresAsync(CancellationToken ct)
     {
         var stores = new InMemoryStores(new FakeTimeProvider());
-        var set = new StoreSet(stores.Runs, stores.Journal, stores.Sessions, stores.Tenants, stores.Audit, stores.Files);
+        var set = new StoreSet(stores.Runs, stores.Journal, stores.Sessions, stores.Tenants, stores.Audit, stores.Files) { ContextItems = stores.ContextItems };
         return ValueTask.FromResult(breakage switch
         {
             Breakage.RunStoreIgnoresTenant => set with { Runs = new TenantBlindRunStore(stores.Runs) },

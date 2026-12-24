@@ -14,6 +14,9 @@ public sealed record ToolCallDecision
     /// <summary>Who decided.</summary>
     public string? DecidedBy { get; init; }
 
+    /// <summary>Why, as the decider said: the comment of a rejection, which the model reads (HIL-2).</summary>
+    public string? Reason { get; init; }
+
     /// <summary>The arguments an approver edited, which the call runs with.</summary>
     public JsonElement? EffectiveArguments { get; init; }
 

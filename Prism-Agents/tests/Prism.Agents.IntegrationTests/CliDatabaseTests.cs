@@ -1,0 +1,109 @@
+using System.Text.Json.Nodes;
+using AwesomeAssertions;
+using Prism.Agents.Cli;
+using Prism.Agents.Storage;
+
+namespace Prism.Agents.IntegrationTests;
+
+/// <summary>WP-3.11, <c>CliDatabaseTests</c> (design 11, section 10; STO-6, SEC-15): the tool alone creates a database, verifies an audit chain
+/// and names the first bad sequence, exports and verifies an export, and purges with an anchor; on PostgreSQL in a container.</summary>
+[Trait("Category", "Integration")]
+public sealed class CliDatabaseTests(PostgresFixture db)
+{
+    [Fact]
+    public async Task Migrate_creates_an_empty_database_and_dry_run_changes_nothing()
+    {
+        var owner = await db.NewDatabaseAsync();
+
+        var dry = await RunAsync("migrate", "--connection", owner, "--dry-run", "--json");
+        (await PostgresFixture.ScalarAsync(owner, "SELECT to_regclass('prism_agents.schema_info') IS NULL")).Should().Be(true, "a dry run changes nothing");
+        var applied = await RunAsync("migrate", "--connection", owner, "--json");
+        var again = await RunAsync("migrate", "--connection", owner);
+
+        dry.Code.Should().Be(0);
+        JsonNode.Parse(dry.Out)!["pending"]!.AsArray().Select(n => (string?)n).Should().Equal(MigrationScriptNames());
+        applied.Code.Should().Be(0);
+        JsonNode.Parse(applied.Out)!["applied"]!.AsArray().Select(n => (string?)n).Should().Equal(MigrationScriptNames());
+        (await PostgresFixture.ScalarAsync(owner, "SELECT version FROM prism_agents.schema_info")).Should().Be(Stores.PostgreSql.MigrationRunner.SchemaVersion);
+        again.Out.Should().Contain("no script applied");
+        (dry.Out + applied.Out + again.Out).Should().NotContain("Password=", "no output names the connection");
+    }
+
+    [Fact]
+    public async Task Audit_verify_passes_on_a_good_chain_and_fails_with_the_sequence_on_a_bad_one()
+    {
+        var tenant = AuditFixtures.NewTenant();
+        await AuditFixtures.AppendAsync(db.Stores.PostgreSql.Audit, tenant, 4);
+
+        var good = await RunAsync("audit", "verify", "--connection", db.AppConnectionString, "--tenant", tenant.Value, "--allow-insecure-transport", "--json");
+        await PostgresFixture.ExecuteAsync(db.OwnerConnectionString, "UPDATE prism_agents.audit_records SET target_id = 'forged' WHERE tenant_id = $1 AND sequence = 3", tenant.Value);
+        var bad = await RunAsync("audit", "verify", "--connection", db.AppConnectionString, "--tenant", tenant.Value, "--allow-insecure-transport");
+
+        good.Code.Should().Be(0);
+        ((bool?)JsonNode.Parse(good.Out)!["intact"], (long?)JsonNode.Parse(good.Out)!["checked"]).Should().Be((true, 4L));
+        bad.Code.Should().Be(PrismAgentsCli.Failure);
+        bad.Out.Should().Contain("broken at sequence 3");
+        var chain = await db.Stores.PostgreSql.Audit.ReadAsync(tenant, AuditRange.All, TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
+        chain.Where(r => r.Action == "audit.verify").Select(r => (r.ActorKind, r.ActorId, r.Outcome)).Should()
+            .Equal(("service", "prism-agents-cli", "succeeded"), ("service", "prism-agents-cli", "failed"));
+    }
+
+    [Fact]
+    public async Task Audit_export_writes_an_export_that_audit_verify_verifies_by_itself()
+    {
+        var tenant = AuditFixtures.NewTenant();
+        await AuditFixtures.AppendAsync(db.Stores.PostgreSql.Audit, tenant, 5);
+        var path = Path.Combine(Path.GetTempPath(), $"prism-agents-cli-{Guid.NewGuid():N}.ndjson");
+        try
+        {
+            var export = await RunAsync("audit", "export", "--connection", db.AppConnectionString, "--tenant", tenant.Value, "--from", "2", "--to", "4", "--output", path,
+                "--allow-insecure-transport");
+            var verify = await RunAsync("audit", "verify", "--file", path);
+
+            export.Code.Should().Be(0);
+            export.Out.Should().Contain("Exported 3 record(s)");
+            (verify.Code, verify.Out.Trim()).Should().Be((0, "The chain is intact: 3 record(s) verified."));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Audit_purge_removes_whole_months_and_leaves_a_chain_that_verifies()
+    {
+        var (owner, app) = await db.NewMigratedDatabaseAsync();
+        await using var stores = PostgresFixture.StoresOver(app);
+        var tenant = AuditFixtures.NewTenant();
+        await AuditFixtures.AppendAsync(stores.Audit, tenant, 3, new DateTimeOffset(2023, 6, 1, 0, 0, 0, TimeSpan.Zero));
+        await AuditFixtures.AppendAsync(stores.Audit, tenant, 2, new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
+
+        var purge = await RunAsync("audit", "purge", "--connection", owner, "--before", "2024-01-20", "--json");
+        var verify = await RunAsync("audit", "verify", "--connection", app, "--tenant", tenant.Value, "--allow-insecure-transport");
+
+        purge.Code.Should().Be(0);
+        var purged = JsonNode.Parse(purge.Out)!["tenants"]!.AsArray().Single()!;
+        ((string?)purged["tenant"], (long?)purged["anchorSequence"], (long?)purged["removed"]).Should().Be((tenant.Value, 3L, 3L));
+        (verify.Code, verify.Out.Trim()).Should().Be((0, "The chain is intact: 2 record(s) verified."));
+        var refused = await RunAsync("audit", "purge", "--connection", app, "--before", "2024-01-20");
+        refused.Code.Should().Be(PrismAgentsCli.Failure, "the runtime role cannot purge");
+    }
+
+    [Fact]
+    public async Task Retention_purge_says_it_waits_for_its_work_package()
+    {
+        var result = await RunAsync("retention", "purge", "--connection", db.AppConnectionString);
+        (result.Code, result.Out).Should().Match<(int Code, string Out)>(r => r.Code == PrismAgentsCli.Failure && r.Out.Contains("WP-3.10"));
+    }
+
+    private static IEnumerable<string> MigrationScriptNames() => Stores.PostgreSql.MigrationRunner.Scripts().Select(s => s.Name);
+
+    private static async Task<(int Code, string Out, string Err)> RunAsync(params string[] args)
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var code = await PrismAgentsCli.RunAsync(args, output, error, new Dictionary<string, string?>(), TestContext.Current.CancellationToken);
+        return (code, output.ToString(), error.ToString());
+    }
+}

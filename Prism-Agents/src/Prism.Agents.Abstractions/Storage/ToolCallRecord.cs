@@ -36,4 +36,7 @@ public sealed record ToolCallRecord
 
     /// <summary>The reference of the approval request.</summary>
     public string? ApprovalRef { get; init; }
+
+    /// <summary>The terms of the approval the call waits for (WP-4.6): who may decide, how, until when, and why. No content.</summary>
+    public Approvals.ApprovalTerms? Approval { get; init; }
 }

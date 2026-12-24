@@ -55,6 +55,13 @@ internal static class DenialResult
     /// <returns>The verdict.</returns>
     public static ToolVerdict.Deny NotPermitted(string tool) => new(AgentErrorCodes.PolicyDenied, $"A call of the tool '{tool}' is not permitted.");
 
+    /// <summary>The denial of a call from an origin that may not call the tool (design 06, section 11; WP-2.10).</summary>
+    /// <param name="tool">The tool.</param>
+    /// <param name="origin">The call's origin.</param>
+    /// <returns>The verdict.</returns>
+    public static ToolVerdict.Deny NotFromOrigin(string tool, Storage.ToolCallOrigin origin) =>
+        new(AgentErrorCodes.PolicyDenied, $"A call of the tool '{tool}' from {origin.ToString().ToLowerInvariant()} code is not permitted.");
+
     /// <summary>The denial of a call that a stage could not check (SEC-9): the stage is named, and nothing of why.</summary>
     /// <param name="stage">The stage.</param>
     /// <param name="tool">The tool.</param>

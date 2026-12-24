@@ -29,20 +29,31 @@ internal abstract record ToolVerdict
     public sealed record Deny(string Code, string Reason) : ToolVerdict;
 
     /// <summary>The call waits for a person's approval (HIL-1).</summary>
-    /// <param name="Request">Who may approve, and why.</param>
-    public sealed record NeedsApproval(ApprovalRequestSpec Request) : ToolVerdict;
+    /// <param name="Request">The rule that asked, who may approve, and why.</param>
+    public sealed record NeedsApproval(ApprovalNeed Request) : ToolVerdict;
 
     /// <summary>The call waits for the user's answer: the verdict of the built-in <c>ask_user</c> (HIL-4).</summary>
     /// <param name="Request">The question.</param>
     public sealed record NeedsInput(InputRequestSpec Request) : ToolVerdict;
 }
 
-/// <summary>What an approval of a call asks for (design 08, section 4.1): who may approve, how long the request waits, and why it is needed. The
-/// approval request of WP-4.6 grows from it.</summary>
-/// <param name="Approvers">Who may approve, such as <c>group:support-leads</c>.</param>
-/// <param name="Expiry">How long the request waits; the deployment's default when null.</param>
+/// <summary>What an approval of a call asks for (design 08, section 4.1): the rule that asked, who may approve and how, and why it is needed.
+/// The journal keeps it with the call as <see cref="Approvals.ApprovalTerms"/>, with the moment the request expires.</summary>
+/// <param name="Rule">The rule that asked: <c>deployment:&lt;n&gt;</c>, <c>agent:&lt;n&gt;</c>, <c>tenant:&lt;subject&gt;</c> or
+/// <c>guardrail:&lt;id&gt;</c>.</param>
+/// <param name="Approvers">Who may approve, and how; an expiry of null is the deployment's default.</param>
 /// <param name="Reason">Why the call needs approval.</param>
-internal sealed record ApprovalRequestSpec(IReadOnlyList<string> Approvers, TimeSpan? Expiry, string Reason);
+internal sealed record ApprovalNeed(string Rule, Approvals.ApproverRules Approvers, string Reason)
+{
+    /// <summary>A need with assignees and an expiry alone, as a stage of a test or a seam asks.</summary>
+    /// <param name="approvers">Who may approve.</param>
+    /// <param name="expiry">How long the request waits; the deployment's default when null.</param>
+    /// <param name="reason">Why.</param>
+    public ApprovalNeed(IReadOnlyList<string> approvers, TimeSpan? expiry, string reason)
+        : this("stage", new Approvals.ApproverRules { Assignees = approvers, ExpiresAfter = expiry }, reason)
+    {
+    }
+}
 
 /// <summary>What a question to the user asks (design 08, section 5). The input request of WP-4.10 grows from it.</summary>
 /// <param name="Question">The question.</param>

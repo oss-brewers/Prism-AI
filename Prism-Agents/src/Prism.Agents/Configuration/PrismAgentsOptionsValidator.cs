@@ -22,8 +22,10 @@ internal sealed class PrismAgentsOptionsValidator : IValidateOptions<PrismAgents
             .. OutboundHttpOptionsValidator.Collect(options.Http, OutboundHttpOptionsValidator.Section),
             .. RunHostOptionsValidator.Collect(options.RunHost, RunHostOptionsValidator.Section),
             .. QuotasOptionsValidator.Collect(options.Quotas, QuotasOptionsValidator.Section),
+            .. SessionsOptionsValidator.Collect(options.Sessions, SessionsOptionsValidator.Section),
             .. ContentOptionsValidator.CollectRedaction(options.Redaction, ContentOptionsValidator.RedactionSection),
             .. ContentOptionsValidator.CollectFiles(options.Files, ContentOptionsValidator.FilesSection),
+            .. ApprovalsOptionsValidator.Collect(options.Approvals, ApprovalsOptionsValidator.Section),
         ];
     }
 

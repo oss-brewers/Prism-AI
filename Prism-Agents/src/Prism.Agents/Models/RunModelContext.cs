@@ -72,6 +72,11 @@ internal sealed class RunModelContext
     /// stepper's deltas. None when nothing listens.</summary>
     public Func<ChatResponseUpdate, CancellationToken, ValueTask>? OnUpdate { get; set; }
 
+    /// <summary>The parts of the step's request manifest that the chain and the context add, by name (design 07, section 1): what the context
+    /// providers supplied (<c>context</c>) and what the context strategy did to the history (<c>history</c>). They are written with the step's
+    /// response (T1). Emptied when a step begins.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<string, System.Text.Json.JsonElement> ManifestParts { get; } = new(StringComparer.Ordinal);
+
     /// <summary>The models the step could be answered from, once asked for in the step.</summary>
     internal ResolvedRoute? Route => _route;
 
@@ -85,6 +90,7 @@ internal sealed class RunModelContext
         Deadline = _time.GetUtcNow() + (remainingActiveTime > TimeSpan.Zero ? remainingActiveTime : TimeSpan.Zero);
         RequestsInStep = 0;
         _route = null;
+        ManifestParts.Clear();
     }
 
     /// <summary>Whether the run's active time had ended at the instant given: a failure of a model call then ends the run with
@@ -96,4 +102,7 @@ internal sealed class RunModelContext
     internal void CountRequest() => RequestsInStep++;
 
     internal DateTimeOffset Now() => _time.GetUtcNow();
+
+    /// <summary>The clock of the run.</summary>
+    internal TimeProvider Time => _time;
 }

@@ -12,6 +12,10 @@ namespace Prism.Agents.Runtime;
 /// of a run that has ended changes nothing and returns the end it has.</summary>
 internal sealed class RunEnder(IRunStore runs, IStepJournal journal, TimeProvider time)
 {
+    /// <summary>Told how a run ended without an answer, once its end is written: the after-run hooks, which observe it and whose decision is
+    /// ignored (design 04, section 8; WP-1.10). None when the run's agent has no run hook, or is not known.</summary>
+    public Func<RunRecord, RunCompletion, CancellationToken, ValueTask>? Observe { get; set; }
+
     /// <summary>Ends a run that no commit ends.</summary>
     /// <param name="tenant">The run's tenant.</param>
     /// <param name="run">The run.</param>
@@ -42,6 +46,12 @@ internal sealed class RunEnder(IRunStore runs, IStepJournal journal, TimeProvide
             if (written)
             {
                 await EmitAsync(record, completion, events, ct);
+                await EndDescendantsAsync(record, ct);
+                if (Observe is { } observe)
+                {
+                    await observe(record, completion, ct);
+                }
+
                 return new StepOutcome.Finished(completion);
             }
         }
@@ -55,11 +65,26 @@ internal sealed class RunEnder(IRunStore runs, IStepJournal journal, TimeProvide
     /// <param name="events">Where its last event goes.</param>
     /// <param name="ct">Cancels the emission.</param>
     /// <returns>The outcome.</returns>
-    public async ValueTask<StepOutcome.Finished> CommittedAsync(RunRecord record, RunCompletion completion, RunEventWriter? events, CancellationToken ct)
+    public ValueTask<StepOutcome.Finished> CommittedAsync(RunRecord record, RunCompletion completion, RunEventWriter? events, CancellationToken ct) =>
+        CommittedAsync(record, completion, events, observed: false, ct);
+
+    /// <summary>Emits the last event of a run that a step's commit ended.</summary>
+    /// <param name="record">The run's record.</param>
+    /// <param name="completion">How it ended, as the commit wrote it.</param>
+    /// <param name="events">Where its last event goes.</param>
+    /// <param name="observed">Whether the after-run hooks have already judged the end, as they judge a final answer; otherwise they observe it.</param>
+    /// <param name="ct">Cancels the emission.</param>
+    /// <returns>The outcome.</returns>
+    public async ValueTask<StepOutcome.Finished> CommittedAsync(RunRecord record, RunCompletion completion, RunEventWriter? events, bool observed, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(completion);
         await EmitAsync(record, completion, events, ct);
+        if (!observed && Observe is { } observe)
+        {
+            await observe(record, completion, ct);
+        }
+
         return new StepOutcome.Finished(completion);
     }
 
@@ -82,6 +107,33 @@ internal sealed class RunEnder(IRunStore runs, IStepJournal journal, TimeProvide
             StructuredOutput = run.StructuredOutput,
             Error = run.Error,
         };
+    }
+
+    // Cancelling a run cancels every run beneath it (design 04, section 10.1; ORC-4): a run that ends with a descendant still in its tree, such as
+    // one parked for an approval, ends that descendant cancelled, the deepest first. A run that has started no child reads nothing more.
+    private async ValueTask EndDescendantsAsync(RunRecord record, CancellationToken ct)
+    {
+        if (record.ParentRun is null && record.TreeVersion == 0)
+        {
+            return;
+        }
+
+        var tree = await new Orchestration.TreeBudget(runs, journal).ReadAsync(record.Tenant, record.RootRun, ct);
+        foreach (var descendant in tree.DescendantsOf(record.Id).Where(d => !d.IsTerminal))
+        {
+            await runs.ProjectAsync(record.Tenant, descendant.Id, new RunProjection
+            {
+                Status = RunStatus.Cancelled,
+                Sequence = descendant.ProjectedSequence + 1,
+                At = time.GetUtcNow(),
+                End = new RunEnd
+                {
+                    Reason = RunEndReason.Cancelled,
+                    Status = RunStatus.Cancelled,
+                    Error = AgentErrorCatalogue.Create(AgentErrorCodes.RunCancelled, $"The run '{record.Id}' above this run in its tree ended."),
+                },
+            }, ct);
+        }
     }
 
     private async ValueTask EmitAsync(RunRecord record, RunCompletion completion, RunEventWriter? events, CancellationToken ct)

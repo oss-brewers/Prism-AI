@@ -5,34 +5,38 @@ using Prism.Agents.Testing;
 
 namespace Prism.Agents.Sandbox.Container.Tests;
 
-/// <summary>WP-6.2: the life of a container sandbox (design 10, sections 3 and 7): acquired, run, and removed with its volume on disposal; what a
-/// process that died left behind is swept by its expiry; two tenants never share a container, and a pooled container that has run code is never
-/// handed out; a request the provider cannot honour is refused, never weakened.</summary>
+/// <summary>WP-6.2 and WP-6.3: the life of a container sandbox (design 10, sections 3 and 7): acquired, run, kept for its session when given back,
+/// and removed with its volume when the session ends; what a process that died left behind is swept by its expiry; two tenants never share a
+/// container, and a pooled container that has run code is never handed out; a request the provider cannot honour is refused, never weakened.</summary>
 [Trait("Category", "Integration")]
 public sealed class ContainerLifecycleTests(ContainerFixture fixture) : IClassFixture<ContainerFixture>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Acquire_execute_and_dispose_removes_the_container_and_its_volume()
+    public async Task Acquire_execute_and_release_keep_the_sandbox_and_ending_the_session_removes_it_with_its_volume()
     {
-        var sandbox = (ContainerSandbox)await fixture.Provider.AcquireAsync(ContainerFixture.Spec(), Ct);
-        (await sandbox.ExecuteAsync(new SandboxRequest("python", "print(6 * 7)"), Ct)).StandardOutput.Trim().Should().Be("42");
-        (await sandbox.ExecuteAsync(new SandboxRequest("python", "print(open('/sandbox/run/main.py').read())"), Ct)).StandardOutput.Should().Contain("main.py",
+        var spec = ContainerFixture.Spec();
+        var lease = await fixture.Provider.AcquireAsync(spec, Ct);
+        var sandbox = ContainerFixture.Of(lease);
+        (await lease.ExecuteAsync(new SandboxRequest("python", "print(6 * 7)"), Ct)).StandardOutput.Trim().Should().Be("42");
+        (await lease.ExecuteAsync(new SandboxRequest("python", "print(open('/sandbox/run/main.py').read())"), Ct)).StandardOutput.Should().Contain("main.py",
             "programs run one after another in the same sandbox");
-        (await Engine.ContainerExistsAsync(sandbox.Id), await Engine.VolumeExistsAsync(sandbox.Volume)).Should().Be((true, true));
-        await sandbox.DisposeAsync();
-        await sandbox.DisposeAsync();
+        await lease.DisposeAsync();
+        await lease.DisposeAsync();
+        (await Engine.ContainerExistsAsync(sandbox.Id), await Engine.VolumeExistsAsync(sandbox.Volume)).Should().Be((true, true), "the session's sandbox is kept");
+        var after = async () => await lease.ExecuteAsync(new SandboxRequest("python", "print(1)"), Ct);
+        await after.Should().ThrowAsync<ObjectDisposedException>("a lease given back is not used again");
+        (await fixture.Provider.EndSessionAsync(spec.Tenant, spec.Session, Ct)).Should().BeTrue();
         (await Engine.ContainerExistsAsync(sandbox.Id), await Engine.VolumeExistsAsync(sandbox.Volume)).Should().Be((false, false));
-        var after = async () => await sandbox.ExecuteAsync(new SandboxRequest("python", "print(1)"), Ct);
-        await after.Should().ThrowAsync<ObjectDisposedException>();
+        (await fixture.Provider.EndSessionAsync(spec.Tenant, spec.Session, Ct)).Should().BeFalse("the session has no sandbox any more");
     }
 
     [Fact]
     public async Task Containers_left_by_a_killed_host_are_swept_by_their_expiry()
     {
         var dying = new ContainerSandboxProvider(new ContainerSandboxOptions { WarmPool = 0, MaxAge = TimeSpan.FromMinutes(5) });
-        var left = (ContainerSandbox)await dying.AcquireAsync(ContainerFixture.Spec(), Ct);
+        var left = ContainerFixture.Of(await dying.AcquireAsync(ContainerFixture.Spec(), Ct));
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
         await using var next = new ContainerSandboxProvider(new ContainerSandboxOptions { WarmPool = 0 }, clock);
         (await next.SweepAsync(Ct)).Should().Be(0, "nothing has expired yet");
@@ -48,7 +52,7 @@ public sealed class ContainerLifecycleTests(ContainerFixture fixture) : IClassFi
     {
         // Expired by the next host's clock, half an hour ahead; the containers of the other tests, which live an hour, are not.
         var dying = new ContainerSandboxProvider(new ContainerSandboxOptions { WarmPool = 0, MaxAge = TimeSpan.FromMinutes(1) });
-        var left = (ContainerSandbox)await dying.AcquireAsync(ContainerFixture.Spec(), Ct);
+        var left = ContainerFixture.Of(await dying.AcquireAsync(ContainerFixture.Spec(), Ct));
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.UtcNow.AddMinutes(30)));
         builder.Services.AddPrismAgents(o => o.Tenancy.SingleTenant()).AddContainerSandbox(configure: o => o.WarmPool = 0);
@@ -79,10 +83,11 @@ public sealed class ContainerLifecycleTests(ContainerFixture fixture) : IClassFi
     public async Task Two_tenants_never_share_a_container()
     {
         var tenants = new TwoTenantFixture("sbx-life");
-        await using var first = (ContainerSandbox)await fixture.Provider.AcquireAsync(ContainerFixture.Spec(tenants.First), Ct);
-        await using var second = (ContainerSandbox)await fixture.Provider.AcquireAsync(ContainerFixture.Spec(tenants.Second), Ct);
-        first.Id.Should().NotBe(second.Id);
-        first.Volume.Should().NotBe(second.Volume);
+        var session = SessionId.New(TimeProvider.System);
+        await using var first = await fixture.Provider.AcquireAsync(ContainerFixture.Spec(tenants.First) with { Session = session }, Ct);
+        await using var second = await fixture.Provider.AcquireAsync(ContainerFixture.Spec(tenants.Second) with { Session = session }, Ct);
+        first.Id.Should().NotBe(second.Id, "the same session id in another tenant is another session");
+        ContainerFixture.Of(first).Volume.Should().NotBe(ContainerFixture.Of(second).Volume);
         await first.ExecuteAsync(new SandboxRequest("python", "open('mine.txt', 'w').write('first')"), Ct);
         (await second.ListOutputAsync(Ct)).Should().BeEmpty();
         (await first.ListOutputAsync(Ct)).Should().ContainSingle(f => f.Name == "mine.txt");
@@ -94,10 +99,15 @@ public sealed class ContainerLifecycleTests(ContainerFixture fixture) : IClassFi
         var ids = new HashSet<string>();
         for (var i = 0; i < 3; i++)
         {
-            await using var sandbox = await fixture.Provider.AcquireAsync(ContainerFixture.Spec(), Ct);
-            ids.Add(sandbox.Id).Should().BeTrue("each acquisition is a container that has never run code");
-            (await sandbox.ListOutputAsync(Ct)).Should().BeEmpty();
-            await sandbox.ExecuteAsync(new SandboxRequest("python", "open('used.txt', 'w').write('x')"), Ct);
+            var spec = ContainerFixture.Spec();
+            await using (var sandbox = await fixture.Provider.AcquireAsync(spec, Ct))
+            {
+                ids.Add(sandbox.Id).Should().BeTrue("each session's sandbox is a container that has never run code");
+                (await sandbox.ListOutputAsync(Ct)).Should().BeEmpty();
+                await sandbox.ExecuteAsync(new SandboxRequest("python", "open('used.txt', 'w').write('x')"), Ct);
+            }
+
+            await fixture.Provider.EndSessionAsync(spec.Tenant, spec.Session, Ct);
         }
 
         foreach (var id in ids)
@@ -107,10 +117,8 @@ public sealed class ContainerLifecycleTests(ContainerFixture fixture) : IClassFi
     }
 
     [Fact]
-    public async Task A_network_list_a_minimum_above_the_runtime_and_an_unknown_runtime_are_refused()
+    public async Task A_minimum_above_the_runtime_and_an_unknown_runtime_are_refused()
     {
-        var network = async () => await fixture.Provider.AcquireAsync(ContainerFixture.Spec() with { Network = new SandboxNetwork { Destinations = [new SandboxDestination("pypi.org", 443)] } }, Ct);
-        (await network.Should().ThrowAsync<CapabilityNotSupportedException>()).Which.Capability.Should().Be(nameof(SandboxCapabilities.NetworkAllowList));
         var higher = async () => await fixture.Provider.AcquireAsync(ContainerFixture.Spec() with { MinimumIsolation = SandboxIsolation.UserSpaceKernel }, Ct);
         (await higher.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.SandboxIsolationTooLow);
         await using var unknown = new ContainerSandboxProvider(new ContainerSandboxOptions { Runtime = "no-such-runtime", WarmPool = 0 });

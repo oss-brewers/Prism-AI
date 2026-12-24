@@ -25,5 +25,8 @@ public sealed class PostgreSqlAuditStoreConformance(PostgresFixture db) : AuditS
 public sealed class PostgreSqlFileStoreConformance(PostgresFixture db) : FileStoreConformanceTests<PostgreSqlStoreFixture>(db.Stores);
 
 [Trait("Category", "Conformance")]
+public sealed class PostgreSqlContextItemStoreConformance(PostgresFixture db) : ContextItemStoreConformanceTests<PostgreSqlStoreFixture>(db.Stores);
+
+[Trait("Category", "Conformance")]
 [Trait("Category", "Security")]
 public sealed class PostgreSqlStoreTenancyConformance(PostgresFixture db) : StoreTenancyConformanceTests<PostgreSqlStoreFixture>(db.Stores);

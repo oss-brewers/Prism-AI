@@ -120,7 +120,7 @@ public sealed class ToolArgumentValidationTests
         ScreeningJournal.Record(Run, 3, call, 0, Binding, arguments, changed, new ToolVerdict.Allow(changed)).Should().Match<ToolCallRecord>(r =>
             r.Verdict == StoredVerdict.Allow && r.EffectiveArguments!.Value.GetProperty("amount").GetInt32() == 1 && r.Risk == ToolRisk.Destructive);
         ScreeningJournal.Record(Run, 3, call, 0, Binding, arguments, arguments, ToolVerdict.Allow.Unchanged).EffectiveArguments.Should().BeNull();
-        var approval = ScreeningJournal.Record(Run, 3, call, 0, Binding, arguments, arguments, new ToolVerdict.NeedsApproval(new ApprovalRequestSpec(["user:ana"], null, "Ana decides.")));
+        var approval = ScreeningJournal.Record(Run, 3, call, 0, Binding, arguments, arguments, new ToolVerdict.NeedsApproval(new ApprovalNeed(["user:ana"], null, "Ana decides.")));
         (approval.Verdict, approval.VerdictReason, approval.ApprovalRef).Should().Be((StoredVerdict.Approval, "Ana decides.", $"{Run}/3/c1"));
         ScreeningJournal.Record(Run, 3, new FunctionCallContent("c2", "nope"), 1, null, arguments, arguments, DenialResult.Unknown("nope"))
             .Should().Match<ToolCallRecord>(r => r.Risk == ToolRisk.Destructive && r.Verdict == StoredVerdict.Deny && r.Ordinal == 1);

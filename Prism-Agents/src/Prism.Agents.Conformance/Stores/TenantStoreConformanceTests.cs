@@ -59,7 +59,7 @@ public abstract class TenantStoreConformanceTests<TFixture>(TFixture fixture) : 
         var settings = new TenantSettings
         {
             LimitCeiling = RunLimits.Default with { MaxSteps = 12, MaxCost = 2.5m, MaxActiveTime = TimeSpan.FromMinutes(3) },
-            Tools = new ToolPolicy { Allowed = ["find_order", "refund_order"], MaxRisk = Tools.ToolRisk.StateChanging },
+            Tools = new ToolPolicy { Allowed = ["find_order", "refund_order"], MaxRisk = Prism.Agents.Tools.ToolRisk.StateChanging },
             CaptureContent = true,
             Sandbox = new Agents.Sandbox.SandboxPolicy
             {

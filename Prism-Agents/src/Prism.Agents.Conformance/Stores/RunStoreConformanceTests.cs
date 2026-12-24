@@ -99,6 +99,60 @@ public abstract class RunStoreConformanceTests<TFixture>(TFixture fixture) : Sto
         (await stores.Runs.ListAsync(Tenants.First, new RunQuery(), Ct)).Items.Should().ContainSingle();
     }
 
+    /// <summary>A run that asks for its session alone is not created while another run of the session has not ended (design 07, section 2): the
+    /// outcome is <see cref="RunAdmissionOutcome.SessionBusy"/> with the run that holds it, and nothing is written; a retried create of the run
+    /// that holds it returns it; a run that does not ask is created; and once the holder has ended the session takes a new run.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_run_that_asks_for_its_session_alone_is_not_created_while_another_run_of_the_session_has_not_ended()
+    {
+        var stores = await StoresAsync();
+        var session = new SessionId(Guid.NewGuid().ToString("N"));
+        var first = await CreatedAsync(stores, Tenants.First, NewRun(session: session) with { ExclusiveSession = true });
+        var waiting = NewRun(session: session) with { ExclusiveSession = true };
+        await stores.Runs.ProjectAsync(Tenants.First, first.Id, new RunProjection { Status = RunStatus.WaitingForApproval, Sequence = 1, At = Next() }, Ct);
+
+        var busy = await stores.Runs.CreateAsync(Tenants.First, waiting, Ct);
+
+        (busy.Outcome, busy.Run?.Id).Should().Be((RunAdmissionOutcome.SessionBusy, first.Id), "a parked run still holds its session");
+        (await stores.Runs.GetAsync(Tenants.First, waiting.Id, Ct)).Should().BeNull("a refused create writes nothing");
+        (await stores.Sessions.ReadMessagesAsync(Tenants.First, session, MessageRange.All, Ct).ToListAsync(Ct)).Should().ContainSingle("the refused run's input is not appended");
+        (await stores.Runs.CreateAsync(Tenants.First, NewRun(session: session) with { Id = first.Id, ExclusiveSession = true }, Ct)).Outcome
+            .Should().Be(RunAdmissionOutcome.Existing, "a retried create of the holder returns it");
+        (await stores.Runs.CreateAsync(Tenants.Second, NewRun(session: session) with { ExclusiveSession = true }, Ct)).Outcome
+            .Should().Be(RunAdmissionOutcome.Created, "another tenant's session of the same name is its own");
+        await stores.Runs.ProjectAsync(Tenants.First, first.Id, new RunProjection { Status = RunStatus.Completed, Sequence = 2, At = Next() }, Ct);
+        (await stores.Runs.CreateAsync(Tenants.First, waiting, Ct)).Outcome.Should().Be(RunAdmissionOutcome.Created, "the session is free once its run has ended");
+        (await stores.Runs.CreateAsync(Tenants.First, NewRun(session: session), Ct)).Outcome.Should().Be(RunAdmissionOutcome.Created, "a run that does not ask is not checked");
+    }
+
+    /// <summary>Of many runs started on one session at once, each asking for it alone, one alone is created, and the others are refused with the
+    /// run that holds it, a session that does not exist yet included: the check is in the transaction that creates the run.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Of_many_runs_started_on_one_session_at_once_one_alone_is_created()
+    {
+        var stores = await StoresAsync();
+        foreach (var existing in new[] { false, true })
+        {
+            var session = new SessionId(Guid.NewGuid().ToString("N"));
+            if (existing)
+            {
+                var before = await CreatedAsync(stores, Tenants.First, NewRun(session: session));
+                await stores.Runs.ProjectAsync(Tenants.First, before.Id, new RunProjection { Status = RunStatus.Completed, Sequence = 1, At = Next() }, Ct);
+            }
+
+            var attempts = Enumerable.Range(0, 16).Select(_ => NewRun(session: session) with { ExclusiveSession = true }).ToList();
+            var results = await Task.WhenAll(attempts.Select(r => Task.Run(async () => await stores.Runs.CreateAsync(Tenants.First, r, Ct), Ct)));
+
+            var created = results.Should().ContainSingle(r => r.Outcome == RunAdmissionOutcome.Created, "the session {0} existed: {1}", session, existing).Subject.Run!;
+            results.Where(r => r.Outcome != RunAdmissionOutcome.Created).Should().HaveCount(15)
+                .And.OnlyContain(r => r.Outcome == RunAdmissionOutcome.SessionBusy && r.Run!.Id == created.Id);
+            (await stores.Runs.ListAsync(Tenants.First, new RunQuery { Session = session }, Ct)).Items.Where(r => !r.IsTerminal).Should().ContainSingle();
+            (await stores.Sessions.ReadMessagesAsync(Tenants.First, session, MessageRange.All, Ct).ToListAsync(Ct)).Should().HaveCount(existing ? 2 : 1, "only the created run's input is appended");
+        }
+    }
+
     /// <summary>The quota on concurrent runs holds under contention, and a refused create writes nothing.</summary>
     /// <returns>A task.</returns>
     [Fact]
@@ -164,6 +218,56 @@ public abstract class RunStoreConformanceTests<TFixture>(TFixture fixture) : Sto
 
         child.Outcome.Should().Be(RunAdmissionOutcome.Created);
         (await stores.Runs.CreateAsync(Tenants.First, NewRun(limit: 1), Ct)).Outcome.Should().Be(RunAdmissionOutcome.QuotaExceeded, "the child's end freed nothing it held");
+    }
+
+    /// <summary>A child is created only while its root's tree is at the version that its reservation was computed at, and the root's tree moves
+    /// on with it: of two children created at once at one version, one is created and the other finds the tree changed and writes nothing
+    /// (ORC-4; WP-7.1).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_child_is_created_only_at_the_tree_version_its_reservation_read()
+    {
+        var stores = await StoresAsync();
+        var root = await CreatedAsync(stores, Tenants.First, NewRun());
+        root.TreeVersion.Should().Be(0);
+        NewRun Child(string call) => NewRun() with { ParentRun = root.Id, RootRun = root.Id, ParentCallId = call, Depth = 1, ExpectedTreeVersion = 0 };
+
+        var attempts = new[] { Child("c1"), Child("c2"), Child("c3"), Child("c4") };
+        var results = await Task.WhenAll(attempts.Select(c => Task.Run(async () => await stores.Runs.CreateAsync(Tenants.First, c, Ct), Ct)));
+
+        results.Count(r => r.Outcome == RunAdmissionOutcome.Created).Should().Be(1, "one reservation is made at a version");
+        results.Where(r => r.Outcome != RunAdmissionOutcome.Created).Should().OnlyContain(r => r.Outcome == RunAdmissionOutcome.TreeChanged && r.Run == null);
+        foreach (var refused in attempts.Where(a => results.All(r => r.Run?.Id != a.Id)))
+        {
+            (await stores.Runs.GetAsync(Tenants.First, refused.Id, Ct)).Should().BeNull("a refused child writes nothing");
+            (await stores.Sessions.GetAsync(Tenants.First, refused.Session, Ct)).Should().BeNull("nor its session");
+        }
+
+        (await stores.Runs.GetAsync(Tenants.First, root.Id, Ct))!.TreeVersion.Should().Be(1);
+        var created = results.Single(r => r.Outcome == RunAdmissionOutcome.Created).Run!;
+        (await stores.Runs.CreateAsync(Tenants.First, Child("c5") with { Id = created.Id }, Ct)).Outcome.Should().Be(RunAdmissionOutcome.Existing,
+            "the same child created again is found, whatever the version");
+        (await stores.Runs.CreateAsync(Tenants.First, Child("c6") with { ExpectedTreeVersion = 1 }, Ct)).Outcome.Should().Be(RunAdmissionOutcome.Created);
+        (await stores.Runs.GetAsync(Tenants.First, root.Id, Ct))!.TreeVersion.Should().Be(2);
+    }
+
+    /// <summary>A tree is listed by its root: the root and every run beneath it, and no run of another tree (design 04, section 10.1; WP-7.1).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Listing_filters_by_tree()
+    {
+        var stores = await StoresAsync();
+        var root = await CreatedAsync(stores, Tenants.First, NewRun());
+        var other = await CreatedAsync(stores, Tenants.First, NewRun());
+        var child = await CreatedAsync(stores, Tenants.First, NewRun() with { ParentRun = root.Id, RootRun = root.Id, ParentCallId = "c1", Depth = 1 });
+        var grandchild = await CreatedAsync(stores, Tenants.First, NewRun() with { ParentRun = child.Id, RootRun = root.Id, ParentCallId = "c2", Depth = 2 });
+
+        var tree = (await stores.Runs.ListAsync(Tenants.First, new RunQuery { RootRun = root.Id }, Ct)).Items;
+
+        tree.Select(r => r.Id).Should().BeEquivalentTo([root.Id, child.Id, grandchild.Id]);
+        tree.Single(r => r.Id == grandchild.Id).Should().Match<RunRecord>(r => r.RootRun == root.Id && r.ParentRun == child.Id && r.ParentCallId == "c2" && r.Depth == 2);
+        (await stores.Runs.ListAsync(Tenants.First, new RunQuery { RootRun = other.Id }, Ct)).Items.Should().ContainSingle(r => r.Id == other.Id);
+        (await stores.Runs.ListAsync(Tenants.Second, new RunQuery { RootRun = root.Id }, Ct)).Items.Should().BeEmpty("another tenant sees no tree of this one");
     }
 
     /// <summary>Deleting a run in flight frees its slot, and a limit of zero admits nothing (WP-3.4).</summary>

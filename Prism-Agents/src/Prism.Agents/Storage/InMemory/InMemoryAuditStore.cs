@@ -1,12 +1,13 @@
 using System.Runtime.CompilerServices;
-using System.Text.Json;
+using Prism.Agents.Audit;
 using Prism.Agents.Tenancy;
 using static Prism.Agents.Storage.InMemory.InMemoryStoreState;
 
 namespace Prism.Agents.Storage.InMemory;
 
 /// <summary>The audit trail, in memory (design 02, section 11): one hash chain per tenant, as the durable store keeps it, so that verification
-/// finds a changed, a removed or an inserted record. Append-only: it offers no update and no delete.</summary>
+/// finds a changed, a removed or an inserted record. Its hash is design 09's rule (<see cref="AuditHash"/>), the PostgreSQL store's. Append-only:
+/// it offers no update and no delete, and so no purge and no anchor.</summary>
 public sealed class InMemoryAuditStore : IAuditStore
 {
     private readonly InMemoryStoreState _state;
@@ -87,38 +88,8 @@ public sealed class InMemoryAuditStore : IAuditStore
         return record;
     }
 
-    // The hash of a record: the SHA-256 of the previous hash and the record's fields, in a canonical JSON form.
-    internal static string HashOf(AuditRecord record)
-    {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("prev_hash", record.PrevHash);
-            writer.WriteString("tenant", record.Tenant.Value);
-            writer.WriteNumber("sequence", record.Sequence);
-            writer.WriteString("id", record.Id);
-            writer.WriteString("actor_kind", record.ActorKind);
-            writer.WriteString("actor_id", record.ActorId);
-            writer.WriteString("action", record.Action);
-            writer.WriteString("target_kind", record.TargetKind);
-            writer.WriteString("target_id", record.TargetId);
-            writer.WriteString("outcome", record.Outcome);
-            writer.WriteString("run", record.Run?.Value);
-            writer.WriteString("trace_id", record.TraceId);
-            writer.WriteNumber("at", record.At.UtcTicks);
-            writer.WriteStartObject("details");
-            foreach (var (key, value) in record.Details.OrderBy(d => d.Key, StringComparer.Ordinal))
-            {
-                writer.WriteString(key, value);
-            }
-
-            writer.WriteEndObject();
-            writer.WriteEndObject();
-        }
-
-        return Sha256(buffer.ToArray());
-    }
+    // The hash of a record: design 09's rule, as the PostgreSQL store computes it, so that an export of either verifies alike.
+    internal static string HashOf(AuditRecord record) => AuditHash.Compute(record);
 
     internal static AuditVerification Verify(IReadOnlyList<AuditRecord> all, AuditRange range)
     {
@@ -156,8 +127,7 @@ public sealed class InMemoryAuditStore : IAuditStore
         return new AuditVerification(true, checkedCount);
     }
 
-    private static List<AuditRecord> Select(TenantData? data, AuditRange range) =>
-        data?.Audit.Where(r => r.Sequence >= range.FromSequence && (range.ToSequence is not { } to || r.Sequence <= to)).ToList() ?? [];
+    private static List<AuditRecord> Select(TenantData? data, AuditRange range) => data?.Audit.Where(range.Includes).ToList() ?? [];
 
     // Test access: tampers with the chain to show that verification finds it. Not part of the store's contract.
     internal void Tamper(TenantId tenant, Action<List<AuditRecord>> change)

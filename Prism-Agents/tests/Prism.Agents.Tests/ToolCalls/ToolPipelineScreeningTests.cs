@@ -129,8 +129,8 @@ public sealed class ToolPipelineScreeningTests
 
         log.Should().Equal("hook", "guardrail 1", "guardrail 2");
         (await rig.StepAsync(cursor, 0))!.Calls.Single().Verdict.Should().Be(StoredVerdict.Deny, "the guardrail decided before the approval rules were asked");
-        seams.Stages().Select(s => s.Name).Should().Equal("the allow-list", "hook", "argument validation", "the tool policy", "guardrail 1", "guardrail 2", "guardrail 3",
-            "the approval rules", "approval policy");
+        seams.Stages().Select(s => s.Name).Should().Equal("the allow-list", "the origin policy", "the tool-call hooks", "hook", "argument validation", "the tool policy",
+            "the tool-call guardrails", "guardrail 1", "guardrail 2", "guardrail 3", "the approval policy", "approval policy");
     }
 
     [Fact]

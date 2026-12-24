@@ -2,7 +2,7 @@
   "comment": "The reference table of design/Prism-Agents/implementation/00-solution-structure-and-bootstrap.md, section 3.1, as data (WP-0.4). The architecture tests read it; document 00 shows it as a table, and ReferenceTableTests checks that both name the same projects. A project may reference only the projects and packages of its row. A package pattern ending in '*' matches a prefix. Analyzer packages are not references.",
   "projects": {
     "Prism.Agents.Abstractions": { "createdBy": "WP-0.3", "projects": [], "packages": ["Microsoft.Extensions.AI.Abstractions", "Microsoft.Agents.AI.Abstractions", "Microsoft.Extensions.*.Abstractions", "PrismAI.Gateway.Abstractions"] },
-    "Prism.Agents": { "createdBy": "WP-0.3", "projects": ["Prism.Agents.Abstractions"], "packages": ["Microsoft.Agents.AI", "Microsoft.Agents.AI.Workflows", "Microsoft.Extensions.AI", "Microsoft.Extensions.Options", "Microsoft.Extensions.Options.ConfigurationExtensions", "Microsoft.Extensions.Configuration.Binder", "Microsoft.Extensions.Hosting.Abstractions", "Microsoft.Extensions.Http", "Microsoft.Extensions.*.Abstractions"] },
+    "Prism.Agents": { "createdBy": "WP-0.3", "projects": ["Prism.Agents.Abstractions"], "packages": ["Microsoft.Agents.AI", "Microsoft.Agents.AI.Workflows", "Microsoft.Extensions.AI", "Microsoft.Extensions.Options", "Microsoft.Extensions.Options.ConfigurationExtensions", "Microsoft.Extensions.Configuration.Binder", "Microsoft.Extensions.Hosting.Abstractions", "Microsoft.Extensions.Http", "Microsoft.Extensions.Diagnostics.HealthChecks", "Microsoft.Extensions.*.Abstractions"] },
     "Prism.Agents.Stores.PostgreSql": { "createdBy": "WP-3.1", "projects": ["Prism.Agents.Abstractions"], "packages": ["Npgsql"] },
     "Prism.Agents.PrismWorkflow": { "createdBy": "WP-4.1", "projects": ["Prism.Agents.Abstractions", "Prism.Agents"], "packages": ["PrismAI.Workflow"] },
     "Prism.Agents.Mcp": { "createdBy": "WP-2.7", "projects": ["Prism.Agents.Abstractions"], "packages": ["ModelContextProtocol"] },
@@ -14,7 +14,7 @@
     "Prism.Agents.Declarative": { "createdBy": "WP-8.8", "projects": ["Prism.Agents.Abstractions", "Prism.Agents"], "packages": ["Microsoft.Extensions.Configuration.Binder"] },
     "Prism.Agents.OpenTelemetry": { "createdBy": "WP-8.1", "projects": ["Prism.Agents.Abstractions", "Prism.Agents"], "packages": ["OpenTelemetry.Extensions.Hosting"] },
     "Prism.Agents.Server": { "createdBy": "WP-8.4", "projects": ["Prism.Agents.Abstractions", "Prism.Agents", "Prism.Agents.PrismWorkflow"], "packages": ["Microsoft.AspNetCore.*"] },
-    "Prism.Agents.Cli": { "createdBy": "WP-3.11", "projects": ["Prism.Agents.Abstractions", "Prism.Agents", "Prism.Agents.Stores.PostgreSql", "Prism.Agents.Evaluation"], "packages": [] },
+    "Prism.Agents.Cli": { "createdBy": "WP-3.11", "projects": ["Prism.Agents.Abstractions", "Prism.Agents", "Prism.Agents.Stores.PostgreSql", "Prism.Agents.Evaluation"], "packages": ["Microsoft.Extensions.DependencyInjection"] },
     "Prism.Agents.Testing": { "createdBy": "WP-0.7", "projects": ["Prism.Agents.Abstractions", "Prism.Agents"], "packages": ["PrismAI.Gateway.Testing", "Microsoft.Extensions.TimeProvider.Testing"] },
     "Prism.Agents.Conformance": { "createdBy": "WP-1.3", "projects": ["Prism.Agents.Abstractions", "Prism.Agents.Testing"], "packages": ["xunit.v3.extensibility.core", "AwesomeAssertions"] },
     "Prism.Agents.Evaluation": { "createdBy": "WP-8.7", "projects": ["Prism.Agents.Abstractions", "Prism.Agents", "Prism.Agents.Testing"], "packages": [] }

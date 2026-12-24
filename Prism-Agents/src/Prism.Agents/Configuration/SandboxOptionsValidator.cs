@@ -1,10 +1,13 @@
+using System.Net;
 using Prism.Agents.Sandbox;
+using Prism.Agents.Security;
 using static Prism.Agents.Configuration.ConfigurationErrors;
 
 namespace Prism.Agents.Configuration;
 
 /// <summary>Validates <c>Prism:Agents:Sandbox</c> (design 10, sections 2 to 5): a minimum that is a level and at least shared kernel,
-/// positive limits, destinations written as <c>host:port</c>, a positive idle limit.</summary>
+/// positive limits, destinations written as <c>host:port</c> that are not a loopback name or an address the outbound guard refuses, a positive
+/// idle limit. A name that resolves into a refused range is refused by the provider's proxy when a sandbox starts.</summary>
 internal static class SandboxOptionsValidator
 {
     public const string Section = PrismAgentsOptions.SectionName + ":Sandbox";
@@ -32,10 +35,16 @@ internal static class SandboxOptionsValidator
         var destinations = options.AllowedDestinations ?? [];
         for (var i = 0; i < destinations.Count; i++)
         {
-            if (!SandboxDestination.TryParse(destinations[i], out _))
+            if (!SandboxDestination.TryParse(destinations[i], out var destination))
             {
                 yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, $"AllowedDestinations:{i}"), $"The destination is {Show(destinations[i])}, which is not host:port.",
                     "Write it as a host and a port, such as 'pypi.org:443'.");
+            }
+            else if (Refused(destination.Host))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, $"AllowedDestinations:{i}"),
+                    $"The destination {Show(destinations[i])} is a loopback name or an address that is not public, which no sandbox may reach (SBX-5).",
+                    "Name a public host; the host machine, the engine, the database and metadata addresses are never reachable from a sandbox.");
             }
         }
 
@@ -45,4 +54,8 @@ internal static class SandboxOptionsValidator
                 "Set it above zero, such as 00:10:00.");
         }
     }
+
+    // A loopback name, or an address literal that the outbound guard refuses.
+    private static bool Refused(string host) =>
+        host is "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) || (IPAddress.TryParse(host, out var address) && !PublicAddress.IsPublic(address));
 }

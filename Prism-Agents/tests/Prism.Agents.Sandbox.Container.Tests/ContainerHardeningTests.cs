@@ -15,7 +15,9 @@ public sealed class ContainerHardeningTests(ContainerFixture fixture) : IClassFi
     public async Task Inspected_from_outside_each_hardening_item_is_set()
     {
         var limits = SandboxLimits.Default with { MemoryBytes = 300L * 1024 * 1024, Processors = 0.5, Processes = 40, TempDiskBytes = 32L * 1024 * 1024, CpuTime = TimeSpan.FromSeconds(30) };
-        await using var sandbox = (ContainerSandbox)await fixture.Provider.AcquireAsync(ContainerFixture.Spec(limits: limits), Ct);
+        var spec = ContainerFixture.Spec(limits: limits);
+        await using var lease = await fixture.Provider.AcquireAsync(spec, Ct);
+        var sandbox = ContainerFixture.Of(lease);
         var inspected = await Engine.InspectAsync(sandbox.Id);
         var host = inspected.HostConfig!;
         var config = inspected.Config!;
@@ -26,7 +28,7 @@ public sealed class ContainerHardeningTests(ContainerFixture fixture) : IClassFi
         host.SecurityOpt.Should().Contain("no-new-privileges");
         host.SecurityOpt.Should().NotContain(o => o.Contains("unconfined", StringComparison.Ordinal), "the engine's default system-call filter is kept");
         (host.Memory, host.MemorySwap, host.NanoCPUs, host.PidsLimit).Should().Be((limits.MemoryBytes, limits.MemoryBytes, 500_000_000L, (long?)40));
-        host.Ulimits.Should().Contain(u => u.Name == "cpu" && u.Hard == 30).And.Contain(u => u.Name == "fsize" && u.Hard == limits.WorkDiskBytes);
+        host.Ulimits.Should().Contain(u => u.Name == "cpu" && u.Soft == 30 && u.Hard == 31).And.Contain(u => u.Name == "fsize" && u.Hard == limits.WorkDiskBytes);
         host.Tmpfs.Should().ContainKey("/tmp").WhoseValue.Should().Contain("noexec").And.Contain("nosuid").And.Contain("size=" + limits.TempDiskBytes.ToString(CultureInfo.InvariantCulture));
         (host.Binds ?? []).Should().BeEmpty("no folder of the host is mounted");
         inspected.Mounts.Should().ContainSingle().Which.Should().Match<Docker.DotNet.Models.MountPoint>(m => m.Type == "volume" && m.Destination == "/sandbox" && m.Name == sandbox.Volume);

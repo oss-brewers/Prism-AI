@@ -17,6 +17,9 @@ public enum ToolCallOutcome
 
     /// <summary>An approver rejected the call; the tool did not run.</summary>
     Rejected,
+
+    /// <summary>The run is a dry run and the tool has side effects: it was not executed, and the model read what would have run (AGT-17).</summary>
+    NotExecuted,
 }
 
 /// <summary><c>tool.started</c>: an attempt of a tool call begins.</summary>
@@ -67,7 +70,8 @@ public sealed record ToolCompletedEvent : RunEvent
 }
 
 /// <summary><c>approval.requested</c>: a tool call waits for a decision, and the run is parked until it comes (design 08, section 4.7).</summary>
-/// <remarks>The approval request with the call's arguments and its approver rules (<c>ApprovalRequestSpec</c>) joins with WP-4.6.</remarks>
+/// <remarks>The event carries a reference to the request and no argument (WP-4.6): the full request, with the arguments, is read from the
+/// journal with <c>IRunControl.GetApprovalRequestAsync</c> by a caller who may decide.</remarks>
 public sealed record ApprovalRequestedEvent : RunEvent
 {
     /// <inheritdoc />
@@ -81,6 +85,13 @@ public sealed record ApprovalRequestedEvent : RunEvent
 
     /// <summary>The tool the call is for.</summary>
     public string? Tool { get; init; }
+
+    /// <summary>Who may decide (WP-4.6): principals and <c>group:&lt;name&gt;</c> assignees. The arguments are not in the event; an approver reads
+    /// them with <c>IRunControl.GetApprovalRequestAsync</c>.</summary>
+    public IReadOnlyList<string> Approvers { get; init; } = [];
+
+    /// <summary>When the request expires.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
 }
 
 /// <summary><c>approval.decided</c>: a decision on a tool call came in.</summary>

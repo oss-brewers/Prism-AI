@@ -1,3 +1,8 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Prism.Agents.Approvals;
+using Prism.Agents.Hosting;
+
 namespace Prism.Agents.Testing;
 
 /// <summary>Decides approval requests by a script, in order (design 13, section 4; EVL-5): approve, reject with a reason, modify the
@@ -7,6 +12,7 @@ public sealed class ScriptedApprover
     private readonly List<ScriptedApproval> _script = [];
     private readonly List<string> _requests = [];
     private readonly Lock _gate = new();
+    private string? _decider;
 
     /// <summary>The tools whose requests were decided or awaited, in order.</summary>
     public IReadOnlyList<string> Requests
@@ -84,6 +90,51 @@ public sealed class ScriptedApprover
         }
 
         return decision;
+    }
+
+    /// <summary>Names who the approver decides as, which the approver rules must admit. By default it decides as the first assignee of each
+    /// request.</summary>
+    /// <param name="decider">Who decides.</param>
+    /// <returns>This approver.</returns>
+    public ScriptedApprover DecidingAs(string decider)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(decider);
+        lock (_gate)
+        {
+            _decider = decider;
+        }
+
+        return this;
+    }
+
+    /// <summary>Decides a request inline, as the in-process host asks when a run parks on an approval (design 08, section 4.7; WP-4.11): the first
+    /// scripted decision for the request's tool or for any tool, as the approver's decider. A request with no decision scripted for it is left to
+    /// a person (null), and a decision never to answer waits until <paramref name="cancellationToken"/> is cancelled.</summary>
+    /// <param name="request">What the approver is shown.</param>
+    /// <param name="cancellationToken">Cancelled when the run stops waiting.</param>
+    /// <returns>The decision, or null.</returns>
+    public async ValueTask<ApprovalOutcome?> DecideInlineAsync(ApprovalRequestSpec request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string decider;
+        lock (_gate)
+        {
+            if (!_script.Any(d => d.Tool is null || string.Equals(d.Tool, request.Tool, StringComparison.Ordinal)))
+            {
+                return null;
+            }
+
+            decider = _decider ?? (request.Approvers.Assignees.Count > 0 ? request.Approvers.Assignees[0] : "scripted-approver");
+        }
+
+        var decision = await DecideAsync(request.Tool, cancellationToken);
+        return decision.Kind switch
+        {
+            ScriptedApprovalKind.Approve => ApprovalOutcome.Approve(decider),
+            ScriptedApprovalKind.Reject => ApprovalOutcome.Reject(decider, decision.Reason),
+            _ => ApprovalOutcome.ApproveWithEdit(decider, JsonSerializer.SerializeToElement(decision.Arguments ?? new Dictionary<string, object?>(),
+                AIJsonUtilities.DefaultOptions.GetTypeInfo<IReadOnlyDictionary<string, object?>>())),
+        };
     }
 
     private ScriptedApprover Add(ScriptedApproval decision)

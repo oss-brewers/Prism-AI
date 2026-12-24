@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
-using System.Text;
+using Prism.Agents.Audit;
 using Prism.Agents.Storage;
 using Prism.Agents.Stores.PostgreSql.Internal;
 using Prism.Agents.Tenancy;
@@ -11,8 +9,8 @@ namespace Prism.Agents.Stores.PostgreSql;
 
 /// <summary>The audit trail on PostgreSQL (design 02, section 4.7; design 09, section 8.2): one chain per tenant, appended by
 /// <c>prism_agents.append_audit</c>, which locks the tenant's row of <c>audit_heads</c>, hashes from it and inserts, in one round trip. The hash is
-/// the SHA-256 of the fields joined by U+001F (<see cref="AuditChain"/>), which the verifier recomputes from what it reads. Anchors, export and the
-/// independent verifier are WP-3.8's.</summary>
+/// the SHA-256 of the fields joined by U+001F (<see cref="AuditHash"/>), which the verifier recomputes from what it reads, from the anchor that
+/// <c>prism_agents.purge_audit</c> leaves (WP-3.8).</summary>
 internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
 {
     private static readonly string AppendCall = Call("append_audit", "text", "text", "timestamptz", "bigint", "text", "text", "text", "text", "text", "text",
@@ -55,21 +53,25 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
     public async IAsyncEnumerable<AuditRecord> ReadAsync(TenantId tenant, AuditRange range, [EnumeratorCancellation] CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(range);
-        foreach (var record in await RangeAsync(tenant, range.FromSequence, range.ToSequence, "audit.read", ct))
+        foreach (var record in await RangeAsync(tenant, range.FromSequence, range.ToSequence, range.Action, range.Run?.Value, "audit.read", ct))
         {
             ct.ThrowIfCancellationRequested();
             yield return record;
         }
     }
 
+    // Verification walks from the anchor a purge left, when the range starts at or before it: the first record after the anchor links to the
+    // anchor's hash. Otherwise it reads from the record before the range, whose hash the range's first record must hold.
     public async ValueTask<AuditVerification> VerifyAsync(TenantId tenant, AuditRange range, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(range);
-        var from = Math.Max(1, range.FromSequence);
-        var records = await RangeAsync(tenant, from - 1, range.ToSequence, "audit.verify", ct);
+        var (anchorSequence, anchorHash) = await AnchorAsync(tenant, ct);
+        var from = Math.Max(Math.Max(1, range.FromSequence), anchorSequence + 1);
+        var anchored = anchorSequence > 0 && from == anchorSequence + 1;
+        var records = await RangeAsync(tenant, anchored ? from : from - 1, range.ToSequence, null, null, "audit.verify", ct);
         long checkedCount = 0;
-        long? previousSequence = from - 1;
-        string previousHash = string.Empty;
+        long previousSequence = from - 1;
+        var previousHash = anchored ? anchorHash : string.Empty;
         foreach (var record in records)
         {
             if (record.Sequence < from)
@@ -79,7 +81,7 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
             }
 
             checkedCount++;
-            var expected = previousSequence.Value + 1;
+            var expected = previousSequence + 1;
             if (record.Sequence != expected)
             {
                 return new AuditVerification(false, checkedCount, expected,
@@ -117,20 +119,32 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
             draft.Run?.Value, draft.TraceId, StoreJson.Canonical(draft.Details));
     }
 
-    private async Task<List<AuditRecord>> RangeAsync(TenantId tenant, long from, long? to, string operation, CancellationToken ct) =>
+    private async Task<List<AuditRecord>> RangeAsync(TenantId tenant, long from, long? to, string? action, string? run, string operation, CancellationToken ct) =>
         await db.RunAsync(tenant, operation, async session =>
         {
             await using var batch = session.Command(
-                $"SELECT {AuditColumns} FROM prism_agents.audit_records WHERE tenant_id = $1 AND sequence >= $2 AND ($3::bigint IS NULL OR sequence <= $3) ORDER BY sequence",
-                Wire.Tenant(tenant), from, Typed(NpgsqlTypes.NpgsqlDbType.Bigint, to));
+                $"SELECT {AuditColumns} FROM prism_agents.audit_records WHERE tenant_id = $1 AND sequence >= $2 AND ($3::bigint IS NULL OR sequence <= $3) " +
+                "AND ($4::text IS NULL OR action = $4) AND ($5::text IS NULL OR run_id = $5) ORDER BY sequence, at",
+                Wire.Tenant(tenant), from, Typed(NpgsqlTypes.NpgsqlDbType.Bigint, to), Typed(NpgsqlTypes.NpgsqlDbType.Text, action),
+                Typed(NpgsqlTypes.NpgsqlDbType.Text, run));
             var records = new List<AuditRecord>();
             await using var reader = await session.ReadAsync(batch, ct);
             while (await reader.ReadAsync(ct))
             {
-                records.Add(Audit(reader));
+                records.Add(Rows.Audit(reader));
             }
 
             return records;
+        }, ct);
+
+    // The anchor of the tenant's chain: the sequence and hash of the last record a purge removed; (0, "") when nothing was purged.
+    private async Task<(long Sequence, string Hash)> AnchorAsync(TenantId tenant, CancellationToken ct) =>
+        await db.RunAsync(tenant, "audit.anchor", async session =>
+        {
+            await using var batch = session.Command(
+                "SELECT anchor_sequence, anchor_hash FROM prism_agents.audit_heads WHERE tenant_id = $1 AND anchor_sequence IS NOT NULL", Wire.Tenant(tenant));
+            await using var reader = await session.ReadAsync(batch, ct);
+            return await reader.ReadAsync(ct) ? (reader.GetInt64(0), Wire.Hex(reader.GetFieldValue<byte[]>(1))) : (0L, string.Empty);
         }, ct);
 }
 
@@ -140,12 +154,5 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
 /// same in SQL; this is the verifier's half.</summary>
 internal static class AuditChain
 {
-    public static string Hash(AuditRecord record)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-        var text = string.Join('\u001f', record.PrevHash, record.Tenant.Value, Wire.Text(record.Sequence), record.At.UtcTicks.ToString(CultureInfo.InvariantCulture),
-            record.ActorKind, record.ActorId, record.Action, record.TargetKind, record.TargetId, record.Outcome, record.Run?.Value ?? string.Empty,
-            record.TraceId ?? string.Empty, StoreJson.Canonical(record.Details));
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-    }
+    public static string Hash(AuditRecord record) => AuditHash.Compute(record);
 }

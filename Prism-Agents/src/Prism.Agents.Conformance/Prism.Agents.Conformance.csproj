@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- TCK-GUARD's vectors, the file the suite's products share (design 06, section 8; WP-2.6). -->
     <EmbeddedResource Include="Net\outbound-guard-vectors.json" LogicalName="Prism.Agents.Conformance.Net.outbound-guard-vectors.json" />
+    <!-- The prompt-injection fixtures that tool results and MCP descriptions are run with (design 06, section 5; WP-2.4, WP-2.7). -->
+    <EmbeddedResource Include="Tools\prompt-injection-fixtures.json" LogicalName="Prism.Agents.Conformance.Tools.prompt-injection-fixtures.json" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3.extensibility.core" />

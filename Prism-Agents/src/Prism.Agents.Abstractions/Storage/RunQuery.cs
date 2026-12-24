@@ -11,6 +11,9 @@ public sealed record RunQuery
     /// <summary>Runs in this status only.</summary>
     public RunStatus? Status { get; init; }
 
+    /// <summary>Runs of this tree only: the root and every run beneath it (design 04, section 10.1).</summary>
+    public RunId? RootRun { get; init; }
+
     /// <summary>Runs of this agent only.</summary>
     public string? Agent { get; init; }
 

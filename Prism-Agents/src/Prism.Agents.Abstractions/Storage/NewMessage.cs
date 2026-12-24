@@ -30,7 +30,7 @@ public sealed record NewMessage
     /// <summary>When it was written.</summary>
     public required DateTimeOffset CreatedAt { get; init; }
 
-    /// <summary>A message of the framework, serialised as the framework does.</summary>
+    /// <summary>A message of the framework, serialised as the framework does, in the format of <see cref="SessionMessageCodec"/>.</summary>
     /// <param name="message">The message.</param>
     /// <param name="createdAt">When it was written.</param>
     /// <param name="run">The run that produced it.</param>
@@ -47,7 +47,7 @@ public sealed record NewMessage
             Ordinal = ordinal,
             Role = message.Role.Value,
             AuthorAgent = message.AuthorName,
-            Content = JsonSerializer.SerializeToElement(message, AIJsonUtilities.DefaultOptions.GetTypeInfo<ChatMessage>()),
+            Content = SessionMessageCodec.Encode(message),
             CreatedAt = createdAt,
         };
     }

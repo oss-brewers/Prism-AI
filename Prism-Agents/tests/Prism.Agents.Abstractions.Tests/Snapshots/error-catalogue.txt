@@ -34,6 +34,7 @@ settings.exceeds_deployment | Validation | final
 settings.version_conflict | Conflict | final
 approval.rule_invalid | Validation | final
 approval.expired | PolicyDenied | final
+approval.decision_refused | Forbidden | final
 limits.invalid | Validation | final
 limits.above_ceiling | Validation | final
 limits.cost_unpriced | Validation | final
@@ -51,12 +52,19 @@ run.cost_budget | LimitExceeded | final
 run.time_limit | LimitExceeded | final
 run.loop_detected | LimitExceeded | final
 run.cancelled | Cancelled | final
+run.depth_limit | LimitExceeded | final
+run.agent_limit | LimitExceeded | final
 guardrail.blocked | PolicyDenied | final
 guardrail.unavailable | DependencyFailed | retryable
 hook.vetoed | PolicyDenied | final
 output.invalid | Unprocessable | final
 context.window_exceeded | LimitExceeded | final
 knowledge.unavailable | DependencyFailed | retryable
+context.strategy_rejected | Unexpected | final
+context.integrity_violated | Unexpected | final
+session.busy | Conflict | retryable
+session.expired | Unprocessable | final
+session.format_unsupported | Unprocessable | final
 sandbox.unavailable | DependencyFailed | retryable
 sandbox.isolation_too_low | Validation | final
 sandbox.image_not_pinned | Validation | final

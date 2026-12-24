@@ -1,6 +1,9 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Prism.Agents.Approvals;
 using Prism.Agents.Storage;
 using StoredVerdict = Prism.Agents.Storage.ToolVerdict;
 
@@ -31,6 +34,10 @@ internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider t
         ArgumentNullException.ThrowIfNull(agent);
         ArgumentNullException.ThrowIfNull(response);
         var seams = ToolScreeningSeams.Of(services);
+
+        // A request expires from the moment its call is screened, at the rule's expiry or the deployment's default (design 08, section 4.4).
+        var screenedAt = time.GetUtcNow();
+        var defaultExpiry = services.GetService<IOptions<PrismAgentsOptions>>()?.Value.Approvals.DefaultExpiry ?? TimeSpan.FromHours(24);
         var screener = new ToolCallScreener(seams.Stages(), seams.StageTimeout, time, logger);
         var records = new List<ToolCallRecord>();
         foreach (var call in Calls(response))
@@ -52,7 +59,7 @@ internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider t
                 Offered = offered,
                 Services = services,
             }, ct);
-            records.Add(Record(run.Id, step, call, records.Count, binding, arguments, effective, verdict));
+            records.Add(Record(run.Id, step, call, records.Count, binding, arguments, effective, verdict, screenedAt, defaultExpiry));
         }
 
         return records;
@@ -67,9 +74,11 @@ internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider t
     /// <param name="arguments">The model's arguments.</param>
     /// <param name="effective">The arguments as screening left them.</param>
     /// <param name="verdict">The verdict.</param>
+    /// <param name="screenedAt">When the call was screened, from which a request expires.</param>
+    /// <param name="defaultExpiry">How long a request waits when its rule sets no expiry; 24 hours when null.</param>
     /// <returns>The record.</returns>
     public static ToolCallRecord Record(RunId run, int step, FunctionCallContent call, int ordinal, ToolBinding? binding, JsonElement arguments, JsonElement effective,
-        ToolVerdict verdict)
+        ToolVerdict verdict, DateTimeOffset screenedAt = default, TimeSpan? defaultExpiry = null)
     {
         ArgumentNullException.ThrowIfNull(call);
         ArgumentNullException.ThrowIfNull(verdict);
@@ -96,12 +105,28 @@ internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider t
                 VerdictReason = approval.Request.Reason,
                 ApprovalRef = RequestId(run, step, call.CallId),
                 EffectiveArguments = changed,
+                Approval = Terms(call.Name, approval.Request, screenedAt, defaultExpiry ?? TimeSpan.FromHours(24)),
             },
             _ => record with
             {
                 Verdict = StoredVerdict.Deny,
                 VerdictReason = DenialResult.Text(AgentErrorCodes.PolicyUnavailable, $"The call of '{call.Name}' asks the user a question, which this host cannot ask yet; it did not run."),
             },
+        };
+    }
+
+    // What the journal keeps of a request (WP-4.6): the subject, the rule, the approver rules with the expiry resolved, the moment it expires and
+    // why; no argument.
+    private static ApprovalTerms Terms(string tool, ApprovalNeed need, DateTimeOffset screenedAt, TimeSpan defaultExpiry)
+    {
+        var expiresAfter = need.Approvers.ExpiresAfter ?? defaultExpiry;
+        return new ApprovalTerms
+        {
+            Subject = "tool:" + tool,
+            Rule = need.Rule,
+            Approvers = need.Approvers with { ExpiresAfter = expiresAfter },
+            ExpiresAt = screenedAt + expiresAfter,
+            Reason = need.Reason,
         };
     }
 

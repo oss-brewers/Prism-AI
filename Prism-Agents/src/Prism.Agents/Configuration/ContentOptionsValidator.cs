@@ -32,6 +32,12 @@ internal static partial class ContentOptionsValidator
                 "Set it above zero, such as 67108864 (64 MiB).");
         }
 
+        if (options.MaxModelPartBytes <= 0)
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.MaxModelPartBytes)),
+                $"The largest part of an input that goes to a model is {Show(options.MaxModelPartBytes)} bytes, which is not above zero.", "Set it above zero, such as 20971520 (20 MiB).");
+        }
+
         if (options.MaxRunBytes < options.MaxFileBytes)
         {
             yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.MaxRunBytes)),

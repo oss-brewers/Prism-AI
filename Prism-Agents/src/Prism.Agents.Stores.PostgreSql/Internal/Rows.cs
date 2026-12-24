@@ -17,7 +17,7 @@ internal static class Rows
     public const string RunColumns = "tenant_id, id, root_run_id, parent_run_id, parent_call_id, depth, session_id, user_id, agent_name, agent_version, " +
         "config_hash, active_agent, idempotency_key, request_hash, settings_version, limits::text, dry_run, trace_parent, mode, status, status_at, " +
         "projected_sequence, host_ref, next_step, step_count, input_tokens, output_tokens, cached_tokens, cost, currency, active_ms, output, end_reason, " +
-        "error::text, created_at, started_at, finished_at";
+        "error::text, created_at, started_at, finished_at, tree_version";
 
     public static async ValueTask<RunRecord> RunAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct)
     {
@@ -64,6 +64,7 @@ internal static class Rows
             CreatedAt = Wire.At(r.GetDateTime(34)),
             StartedAt = Time(r, 35),
             FinishedAt = Time(r, 36),
+            TreeVersion = r.GetInt64(37),
         };
     }
 
@@ -143,7 +144,7 @@ internal static class Rows
 
     public const string CallColumns = "tenant_id, run_id, step_index, call_id, ordinal, tool, risk, origin, arguments, arguments_sha256, effective_arguments, " +
         "verdict, verdict_reason, approval_ref, decision, decided_by, state, attempts, result, result_sha256, result_file_id, truncated, error_code, " +
-        "started_at, completed_at";
+        "started_at, completed_at, approval_terms, decision_reason";
 
     public static async ValueTask<ToolCallView> CallAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct) => new()
     {
@@ -174,6 +175,8 @@ internal static class Rows
         ErrorCode = Text(r, 22),
         StartedAt = Time(r, 23),
         CompletedAt = Time(r, 24),
+        Approval = r.IsDBNull(25) ? null : StoreJson.Read<Approvals.ApprovalTerms>(r.GetString(25)),
+        DecisionReason = Text(r, 26),
     };
 
     public const string TenantColumns = "tenant_id, status, display_name, settings_version, created_at, suspended_at";

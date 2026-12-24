@@ -111,6 +111,31 @@ public abstract class StoreTenancyConformanceTests<TFixture>(TFixture fixture) :
         await SecondIsWholeAsync(stores, seed);
     }
 
+    /// <summary>Context items (WP-5.3): the other tenant's run's items are not read, and none is recorded for it.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task No_context_item_of_another_tenant_is_read_or_written()
+    {
+        var (stores, seed) = await SeededAsync();
+        var items = stores.ContextItems ?? throw new InvalidOperationException("The adapter's StoreSet has no ContextItems: give the store set its context item store.");
+        var (a, b) = (seed.First.Tenant, seed.Second);
+        NewContextItem Item(string text) => new()
+        {
+            Step = 0,
+            ProviderKey = "probe",
+            Cadence = ContextCadence.Run,
+            Content = JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["text"] = text }),
+            CreatedAt = Next(),
+        };
+        await items.RecordAsync(b.Tenant, b.Run, [Item("theirs")], Ct);
+
+        (await items.ReadAsync(a, b.Run, Ct)).Should().BeEmpty();
+        var write = () => items.RecordAsync(a, b.Run, [Item("forged")], Ct).AsTask();
+        await write.Should().ThrowAsync<InvalidOperationException>();
+        (await items.ReadAsync(b.Tenant, b.Run, Ct)).Should().ContainSingle().Which.Content.GetProperty("text").GetString().Should().Be("theirs");
+        await SecondIsWholeAsync(stores, seed);
+    }
+
     /// <summary>Identifiers that are guessed, sequential or forged, and filters that carry SQL, find nothing of the other tenant.</summary>
     /// <returns>A task.</returns>
     [Fact]

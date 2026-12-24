@@ -53,6 +53,10 @@ public sealed record RunRequest
     /// <summary>Whether tools with side effects are not executed (AGT-17).</summary>
     public bool DryRun { get; init; }
 
+    /// <summary>What the start does when another run is advancing the session it continues (design 07, section 2): refuse with
+    /// <c>session.busy</c>, the default, or wait until that run has ended and then start. One run at a time advances a session.</summary>
+    public SessionBusyBehavior WhenSessionBusy { get; init; }
+
     /// <summary>Tokens of the user for other services, by audience, such as the user's Prism-RAG token.</summary>
     public IReadOnlyDictionary<string, string> UserTokens { get => _userTokens; init => _userTokens = Frozen.Map(value); }
 

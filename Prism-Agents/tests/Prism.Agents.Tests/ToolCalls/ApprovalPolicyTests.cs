@@ -12,21 +12,23 @@ namespace Prism.Agents.Tests.ToolCalls;
 /// <summary>WP-2.2: the seam of the approval policy (design 06, section 3; design 08, section 4.1; HIL-1). A stub policy that names a tool makes
 /// its call wait for approval; without a policy, and without a rule of the agent's, every allowed call runs. The policy itself is WP-4.6's.</summary>
 [Trait("Category", "Component")]
-public sealed class ApprovalPolicyTests
+public sealed partial class ApprovalPolicyTests
 {
     [Fact]
     public async Task The_seam_returns_NeedsApproval_for_a_tool_the_stub_policy_names()
     {
         await using var rig = await RigAsync([ScriptedSteps.ToolCalls(("find_order", new { number = "42" }, "c1"), ("close_account", new { id = "7" }, "c2")), ScriptedSteps.Answer("Closed.")]);
         rig.Seams().Approvals.Add(new StubStage("the deployment's rules", c => c.Tool == "close_account"
-            ? new ToolVerdict.NeedsApproval(new ApprovalRequestSpec(["group:security"], TimeSpan.FromHours(4), "Closing an account needs the security team."))
+            ? new ToolVerdict.NeedsApproval(new ApprovalNeed(["group:security"], TimeSpan.FromHours(4), "Closing an account needs the security team."))
             : ToolVerdict.Allow.Unchanged));
         var cursor = await rig.StartAsync();
 
         var outcome = (await rig.RunAsync(cursor)).Single();
 
         var wait = outcome.Should().BeOfType<StepOutcome.Wait>().Which;
-        wait.Requests.Should().ContainSingle().Which.Should().BeEquivalentTo(new PendingRequest($"{cursor.Run}/0/c2", PendingRequestKind.Approval) { Step = 0, CallId = "c2", Tool = "close_account" });
+        wait.Requests.Should().ContainSingle().Which.Should().BeEquivalentTo(new PendingRequest($"{cursor.Run}/0/c2", PendingRequestKind.Approval) { Step = 0, CallId = "c2", Tool = "close_account" },
+            o => o.Excluding(r => r.Approval));
+        wait.Requests[0].Approval!.Approvers.Assignees.Should().Equal("group:security");
         var call = (await rig.StepAsync(cursor, 0))!.Calls.Single(c => c.CallId == "c2");
         (call.Verdict, call.VerdictReason).Should().Be((StoredVerdict.Approval, "Closing an account needs the security team."));
         (rig.Find.Calls.Count, rig.Close.Calls.Count).Should().Be((0, 0));
@@ -47,6 +49,6 @@ public sealed class ApprovalPolicyTests
 
         (rig.Find.Calls.Count, rig.Refund.Calls.Count, rig.Close.Calls.Count).Should().Be((1, 1, 1));
         (await rig.StepAsync(cursor, 0))!.Calls.Should().OnlyContain(c => c.Verdict == StoredVerdict.Allow && c.State == ToolCallState.Completed);
-        rig.Seams().Approvals.Should().BeEmpty("the approval policy of WP-4.6 is not here yet; the agent's own rules are the only ones");
+        rig.Seams().Approvals.Should().BeEmpty("no stage follows the approval policy until a tenant's overrides join it (WP-4.9)");
     }
 }

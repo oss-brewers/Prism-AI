@@ -140,3 +140,42 @@ override Prism.Agents.Stores.PostgreSql.QuotaReconciliation.GetHashCode() -> int
 override Prism.Agents.Stores.PostgreSql.QuotaReconciliation.ToString() -> string!
 static Prism.Agents.Stores.PostgreSql.QuotaReconciliation.operator !=(Prism.Agents.Stores.PostgreSql.QuotaReconciliation? left, Prism.Agents.Stores.PostgreSql.QuotaReconciliation? right) -> bool
 static Prism.Agents.Stores.PostgreSql.QuotaReconciliation.operator ==(Prism.Agents.Stores.PostgreSql.QuotaReconciliation? left, Prism.Agents.Stores.PostgreSql.QuotaReconciliation? right) -> bool
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.ContextItems.get -> Prism.Agents.Storage.IContextItemStore!
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.<Clone>$() -> Prism.Agents.Stores.PostgreSql.AuditPurgeResult!
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.AnchorHash.get -> string!
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.AnchorHash.init -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.AnchorSequence.get -> long
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.AnchorSequence.init -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.AuditPurgeResult(Prism.Agents.Tenancy.TenantId Tenant, long AnchorSequence, string! AnchorHash, long Removed) -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Deconstruct(out Prism.Agents.Tenancy.TenantId Tenant, out long AnchorSequence, out string! AnchorHash, out long Removed) -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Equals(Prism.Agents.Stores.PostgreSql.AuditPurgeResult? other) -> bool
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Removed.get -> long
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Removed.init -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Tenant.init -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.<Clone>$() -> Prism.Agents.Stores.PostgreSql.AuditPurgeSummary!
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.AuditPurgeSummary(System.DateTimeOffset Cutoff, System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.AuditPurgeResult!>! Tenants, System.Collections.Generic.IReadOnlyList<string!>! PartitionsDropped) -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Cutoff.get -> System.DateTimeOffset
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Cutoff.init -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Deconstruct(out System.DateTimeOffset Cutoff, out System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.AuditPurgeResult!>! Tenants, out System.Collections.Generic.IReadOnlyList<string!>! PartitionsDropped) -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Equals(Prism.Agents.Stores.PostgreSql.AuditPurgeSummary? other) -> bool
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.PartitionsDropped.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.PartitionsDropped.init -> void
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Tenants.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.AuditPurgeResult!>!
+Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Tenants.init -> void
+Prism.Agents.Stores.PostgreSql.PostgreSqlAuditMaintenance
+override Prism.Agents.Stores.PostgreSql.AuditPurgeResult.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.AuditPurgeResult.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.AuditPurgeResult.ToString() -> string!
+override Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.ToString() -> string!
+static Prism.Agents.Stores.PostgreSql.AuditPurgeResult.operator !=(Prism.Agents.Stores.PostgreSql.AuditPurgeResult? left, Prism.Agents.Stores.PostgreSql.AuditPurgeResult? right) -> bool
+static Prism.Agents.Stores.PostgreSql.AuditPurgeResult.operator ==(Prism.Agents.Stores.PostgreSql.AuditPurgeResult? left, Prism.Agents.Stores.PostgreSql.AuditPurgeResult? right) -> bool
+static Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.operator !=(Prism.Agents.Stores.PostgreSql.AuditPurgeSummary? left, Prism.Agents.Stores.PostgreSql.AuditPurgeSummary? right) -> bool
+static Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.operator ==(Prism.Agents.Stores.PostgreSql.AuditPurgeSummary? left, Prism.Agents.Stores.PostgreSql.AuditPurgeSummary? right) -> bool
+static Prism.Agents.Stores.PostgreSql.MigrationRunner.MigrateAsync(string! ownerConnectionString, System.DateTimeOffset now, int? upTo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Stores.PostgreSql.MigrationResult!>!
+static Prism.Agents.Stores.PostgreSql.PostgreSqlAuditMaintenance.MonthOf(System.DateTimeOffset before) -> System.DateTimeOffset
+static Prism.Agents.Stores.PostgreSql.PostgreSqlAuditMaintenance.PurgeAsync(string! ownerConnectionString, System.DateTimeOffset before, Prism.Agents.Tenancy.TenantId? tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Stores.PostgreSql.AuditPurgeSummary!>!

@@ -53,6 +53,9 @@ public sealed record RunResult
     /// <summary>The error of a run that did not complete.</summary>
     public AgentError? Error { get; init; }
 
+    /// <summary>Whether the run was a dry run, whose tools with side effects were not executed (design 04, section 9.5; AGT-17).</summary>
+    public bool DryRun { get; init; }
+
     /// <summary>The run's stored events, read from the run host when enumerated. The in-process host holds them in a bounded log for a few
     /// minutes after the run ends; text deltas are never part of the history.</summary>
     public required IAsyncEnumerable<RunEvent> Events { get; init; }

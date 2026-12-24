@@ -188,3 +188,80 @@ Prism.Agents.Framework.GovernedAgentOptions.ToolTimeout.get -> System.TimeSpan
 Prism.Agents.Framework.GovernedAgentOptions.ToolTimeout.set -> void
 Prism.Agents.Framework.PrismAgentBuilderExtensions
 static Prism.Agents.Framework.PrismAgentBuilderExtensions.UsePrismAgents(this Microsoft.Agents.AI.AIAgentBuilder! builder, System.IServiceProvider! services, System.Action<Prism.Agents.Framework.GovernedAgentOptions!>? configure = null) -> Microsoft.Agents.AI.AIAgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddHook(Prism.Agents.Hooks.IRunHook! hook) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddHook(Prism.Agents.Hooks.IModelCallHook! hook) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddHook(Prism.Agents.Hooks.IToolCallHook! hook) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithHookTimeout(System.TimeSpan timeout) -> Prism.Agents.Definition.AgentBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddHook(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Hooks.IRunHook! hook) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddHook(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Hooks.IModelCallHook! hook) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderAgentExtensions.AddHook(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Hooks.IToolCallHook! hook) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.Definition.AgentBuilder.AddGuardrail(Prism.Agents.Guardrails.IInputGuardrail! guardrail) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddGuardrail(Prism.Agents.Guardrails.IOutputGuardrail! guardrail) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddGuardrail(Prism.Agents.Guardrails.IToolCallGuardrail! guardrail, System.Action<Prism.Agents.Definition.ApprovalRuleBuilder!>? escalateTo = null) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.ReleaseOutput(Prism.Agents.Guardrails.OutputRelease release) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.AllowEdit() -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.EscalateTo(params string![]! assignees) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.FromOrigin(params Prism.Agents.Storage.ToolCallOrigin[]! origins) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.Locked() -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.OnExpiry(Prism.Agents.Approvals.ApprovalExpiryAction action) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.RequireApprovers(int count) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.SeparateFromRequester() -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.When(System.Func<Prism.Agents.Approvals.ApprovalCall!, bool>! predicate) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.Definition.ApprovalRuleBuilder.WithReason(string! reason) -> Prism.Agents.Definition.ApprovalRuleBuilder!
+Prism.Agents.PrismAgentsBuilderApprovalExtensions
+static Prism.Agents.PrismAgentsBuilderApprovalExtensions.AddGuardrail(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Guardrails.IInputGuardrail! guardrail) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderApprovalExtensions.AddGuardrail(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Guardrails.IOutputGuardrail! guardrail) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderApprovalExtensions.AddGuardrail(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Guardrails.IToolCallGuardrail! guardrail) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderApprovalExtensions.UseInlineApprover(this Prism.Agents.PrismAgentsBuilder! builder, System.Func<Prism.Agents.Approvals.ApprovalRequestSpec!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Prism.Agents.Hosting.ApprovalOutcome?>>! approver) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.Framework.AgentWorkflowTree
+Prism.Agents.Framework.AgentWorkflowTree.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Framework.AgentWorkflowTree.Enter() -> System.IDisposable!
+Prism.Agents.Framework.AgentWorkflowTree.Root.get -> Prism.Agents.RunId
+Prism.Agents.Framework.AgentWorkflowTree.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Framework.AgentWorkflowTree.Workflow.get -> string!
+static Prism.Agents.Framework.AgentWorkflowTree.BeginAsync(System.IServiceProvider! services, string! workflow, Prism.Agents.RunLimits! limits, System.Security.Claims.ClaimsPrincipal? caller = null, Prism.Agents.RunPrincipal? user = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Prism.Agents.Framework.AgentWorkflowTree!>
+Prism.Agents.Contexts.ContextStrategies
+Prism.Agents.PrismAgentsBuilderMemoryExtensions
+Prism.Agents.Storage.InMemory.InMemoryContextItemStore
+Prism.Agents.Definition.AgentBuilder.AddContextProvider(Microsoft.Agents.AI.AIContextProvider! provider, Prism.Agents.ContextCadence cadence) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddContextProvider(Microsoft.Agents.AI.AIContextProvider! provider, Prism.Agents.ContextProviderOptions! options) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.AddMemory(Prism.Agents.Memory.MemoryContextProvider! provider, Prism.Agents.ContextProviderOptions? options = null) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithContextStrategy(Microsoft.Extensions.AI.IChatReducer! strategy) -> Prism.Agents.Definition.AgentBuilder!
+static Prism.Agents.Contexts.ContextStrategies.None.get -> Microsoft.Extensions.AI.IChatReducer!
+static Prism.Agents.Contexts.ContextStrategies.DropOldest(int keepTurns = 8) -> Microsoft.Extensions.AI.IChatReducer!
+static Prism.Agents.Contexts.ContextStrategies.Summarize(Prism.Gateway.ModelTarget! model, int keepRecent = 4) -> Microsoft.Extensions.AI.IChatReducer!
+static Prism.Agents.Contexts.ContextStrategies.Automatic(Prism.Gateway.ModelTarget? summaryModel = null) -> Microsoft.Extensions.AI.IChatReducer!
+static Prism.Agents.PrismAgentsBuilderMemoryExtensions.AddMemoryProvider(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Memory.MemoryContextProvider! provider) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderMemoryExtensions.AddUserDataEraser(this Prism.Agents.PrismAgentsBuilder! builder, Prism.Agents.Memory.IUserDataEraser! eraser) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.Storage.InMemory.InMemoryStores.ContextItems.get -> Prism.Agents.Storage.InMemory.InMemoryContextItemStore!
+Prism.Agents.Storage.InMemory.InMemoryContextItemStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryContextItemStore.RecordAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.NewContextItem!>! items, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.InMemory.InMemoryContextItemStore.ReadAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.ContextItemRecord!>!>
+Prism.Agents.Audit.AuditExport
+Prism.Agents.Audit.AuditExportSummary
+Prism.Agents.Audit.AuditExportSummary.<Clone>$() -> Prism.Agents.Audit.AuditExportSummary!
+Prism.Agents.Audit.AuditExportSummary.AnchorSequence.get -> long
+Prism.Agents.Audit.AuditExportSummary.AnchorSequence.init -> void
+Prism.Agents.Audit.AuditExportSummary.AuditExportSummary(long Records, long AnchorSequence, long LastSequence, string! Digest) -> void
+Prism.Agents.Audit.AuditExportSummary.Deconstruct(out long Records, out long AnchorSequence, out long LastSequence, out string! Digest) -> void
+Prism.Agents.Audit.AuditExportSummary.Digest.get -> string!
+Prism.Agents.Audit.AuditExportSummary.Digest.init -> void
+Prism.Agents.Audit.AuditExportSummary.Equals(Prism.Agents.Audit.AuditExportSummary? other) -> bool
+Prism.Agents.Audit.AuditExportSummary.LastSequence.get -> long
+Prism.Agents.Audit.AuditExportSummary.LastSequence.init -> void
+Prism.Agents.Audit.AuditExportSummary.Records.get -> long
+Prism.Agents.Audit.AuditExportSummary.Records.init -> void
+Prism.Agents.Hosting.PrismAgentsConfigurationCheck
+const Prism.Agents.Audit.AuditExport.Format = "prism-agents-audit" -> string!
+const Prism.Agents.Audit.AuditExport.Version = 1 -> int
+override Prism.Agents.Audit.AuditExportSummary.Equals(object? obj) -> bool
+override Prism.Agents.Audit.AuditExportSummary.GetHashCode() -> int
+override Prism.Agents.Audit.AuditExportSummary.ToString() -> string!
+static Prism.Agents.Audit.AuditExport.VerifyAsync(System.IO.Stream! source, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.AuditVerification!>
+static Prism.Agents.Audit.AuditExport.WriteAsync(Prism.Agents.Storage.IAuditStore! store, Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.AuditRange! range, System.IO.Stream! destination, System.TimeProvider! time, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Audit.AuditExportSummary!>
+static Prism.Agents.Audit.AuditExportSummary.operator !=(Prism.Agents.Audit.AuditExportSummary? left, Prism.Agents.Audit.AuditExportSummary? right) -> bool
+static Prism.Agents.Audit.AuditExportSummary.operator ==(Prism.Agents.Audit.AuditExportSummary? left, Prism.Agents.Audit.AuditExportSummary? right) -> bool
+static Prism.Agents.Hosting.PrismAgentsConfigurationCheck.Check(System.IServiceProvider! services) -> System.Collections.Generic.IReadOnlyList<Prism.Agents.ConfigurationError!>!
+Prism.Agents.Diagnostics.PrismAgentsHealthCheckExtensions
+static Prism.Agents.Diagnostics.PrismAgentsHealthCheckExtensions.AddPrismAgentsHealthChecks(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! builder, System.TimeSpan? timeout = null) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
+static readonly Prism.Agents.Diagnostics.PrismAgentsHealthCheckExtensions.DefaultTimeout -> System.TimeSpan

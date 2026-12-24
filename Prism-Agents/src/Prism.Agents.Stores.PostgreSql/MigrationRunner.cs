@@ -120,7 +120,18 @@ public static partial class MigrationRunner
     /// <param name="ct">Cancels the run.</param>
     /// <returns>What was applied.</returns>
     /// <exception cref="InvalidOperationException">A script that was applied has changed, or the login may not act as the owner.</exception>
-    public static async Task<MigrationResult> MigrateAsync(string ownerConnectionString, DateTimeOffset now, CancellationToken ct)
+    public static Task<MigrationResult> MigrateAsync(string ownerConnectionString, DateTimeOffset now, CancellationToken ct) =>
+        MigrateAsync(ownerConnectionString, now, upTo: null, ct);
+
+    /// <summary>Applies the pending scripts up to and including a number (<c>prism-agents migrate --to</c>), and keeps the audit partitions
+    /// ahead. A script past the number is left pending; a database already past it is left as it is, since a migration is never undone.</summary>
+    /// <param name="ownerConnectionString">An owner's connection string.</param>
+    /// <param name="now">The present, for the partitions and the record of each script.</param>
+    /// <param name="upTo">The last script to apply; every pending script when null.</param>
+    /// <param name="ct">Cancels the run.</param>
+    /// <returns>What was applied.</returns>
+    /// <exception cref="InvalidOperationException">A script that was applied has changed, or the login may not act as the owner.</exception>
+    public static async Task<MigrationResult> MigrateAsync(string ownerConnectionString, DateTimeOffset now, int? upTo, CancellationToken ct)
     {
         await using var connection = await OpenAsync(ownerConnectionString, ct);
         await ExecuteAsync(connection, null, "SELECT pg_advisory_lock($1)", ct, AdvisoryLockKey);
@@ -130,7 +141,7 @@ public static partial class MigrationRunner
             await CheckOwnerAsync(connection, ct);
             var applied = await AppliedAsync(connection, ct);
             var done = new List<string>();
-            foreach (var script in Scripts())
+            foreach (var script in Scripts().Where(s => upTo is not { } last || s.Number <= last))
             {
                 if (applied.TryGetValue(script.Number, out var checksum))
                 {

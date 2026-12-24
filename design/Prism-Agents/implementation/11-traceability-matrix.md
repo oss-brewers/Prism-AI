@@ -80,7 +80,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 |---|---|---|---|
 | MEM-1 | Must | WP-5.1 | `StoredChatHistoryProviderTests`, `TCK-STORE` |
 | MEM-2 | Must | WP-5.2 | `ContextStrategyTests` |
-| MEM-3 | Must | WP-5.2 | `ContextIntegrityTests` |
+| MEM-3 | Must | WP-5.2 | `ContextIntegrityTests`, `ContextStrategyTests` |
 | MEM-4 | Should | WP-5.4 | `LongTermMemoryTests` |
 | MEM-5 | Should | WP-5.4 | `ContextProviderTests`, `PackageDependencyRuleTests` |
 | MEM-6 | Must | WP-3.10 | `DeletionCompletenessTests`, `TCK-RUNHOST` |
@@ -111,7 +111,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | ORC-1 | Must | WP-7.3 | `HandoffTests` |
 | ORC-2 | Must | WP-7.2 | `DelegationTests` |
 | ORC-3 | Should | WP-7.4 | `AgentWorkflowTests` |
-| ORC-4 | Must | WP-7.1 | `TreeBudgetTests` |
+| ORC-4 | Must | WP-7.1 | `TreeBudgetTests`, `TreeCancellationTests`, `RunStoreConformanceTests` (the tree's version) |
 | ORC-5 | Must | WP-7.1 | `TreeDepthTests` |
 | ORC-6 | Must | WP-1.9, WP-7.1 | `EventAttributionTests` |
 | ORC-7 | Could | WP-7.5 | `AgentToAgentTests`, in the preview package |
@@ -147,7 +147,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | STO-3 | Must | WP-4.12 | `PostgreSqlOnlyDeploymentTests` |
 | STO-4 | Must | WP-3.1 | `TCK-STORE` on every supported PostgreSQL version; `MigrationTests` |
 | STO-5 | Must | WP-1.3, WP-1.5, WP-3.2 | `StepCommitTests`, `TCK-STORE` |
-| STO-6 | Must | WP-3.1, WP-3.11 | `MigrationTests`, `SchemaGuardTests`, `DatabaseRoleTests` |
+| STO-6 | Must | WP-3.1, WP-3.11 | `MigrationTests`, `SchemaGuardTests`, `DatabaseRoleTests`, `CliDatabaseTests` |
 | STO-7 | Should | WP-9.3 | `RollingUpgradeTests` |
 | STO-8 | Must | WP-4.12 | External: the store contract classes of `PrismAI.Workflow.Testing`; `TCK-TENANCY`; `RestoreTests` |
 
@@ -204,7 +204,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | SEC-12 | Should | WP-2.7, WP-3.7 | `SecretRotationTests` |
 | SEC-13 | Must | WP-3.8 | `AuditContentReferenceTests`, `DeletionCompletenessTests` |
 | SEC-14 | Should | WP-3.8 | `AuditChainTests`, `AuditTamperTests` |
-| SEC-15 | Must | WP-3.8, WP-3.11 | `AuditExportTests`, `IndependentVerifierTests` |
+| SEC-15 | Must | WP-3.8, WP-3.11 | `AuditExportTests`, `IndependentVerifierTests`, `CliDatabaseTests` |
 
 ## 13. Code execution sandbox
 
@@ -265,7 +265,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 |---|---|---|---|
 | EXT-1 | Must | WP-0.4 | `ExtensionPointReplacementTests` |
 | EXT-2 | Must | WP-0.4 | `PackageDependencyRuleTests` |
-| EXT-3 | Must | WP-0.3, WP-1.1, WP-3.11 | `OptionsValidationTests`, `AgentBuildValidationTests` |
+| EXT-3 | Must | WP-0.3, WP-1.1, WP-3.11 | `OptionsValidationTests`, `AgentBuildValidationTests`, `CliTests` |
 | EXT-4 | Should | WP-8.8 | `DeclarativeAgentTests` |
 | EXT-5 | Must | WP-0.2 | Gate: the public-API baseline |
 | EXT-6 | Must | WP-0.3 | `ErrorCatalogueTests`, `ErrorMappingTests` |
@@ -307,7 +307,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | GWY-7 | Must | WP-1.4 | `ModelAccessTests`, `TraceShapeTests` |
 | GWY-8 | Must | WP-0.7 | `ScriptedChatClientTests` |
 | GWY-9 | Should | WP-3.10 | `DeletionCompletenessTests` |
-| GWY-10 | Should | WP-5.2 | `ContextStrategyTests` |
+| GWY-10 | Should | WP-5.2 | `ContextStrategyTests`, `ContextWindowGuardTests` |
 
 ## 21. Performance
 

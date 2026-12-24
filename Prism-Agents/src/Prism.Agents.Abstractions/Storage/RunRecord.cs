@@ -123,6 +123,11 @@ public sealed record RunRecord
     /// <summary>When it ended.</summary>
     public DateTimeOffset? FinishedAt { get; init; }
 
+    /// <summary>The version of the run's tree, on a root run: it moves on by one with each child run created in the tree, so that a child's
+    /// reservation from the tree's budget is a conditional write on the root (ORC-4; see <see cref="NewRun.ExpectedTreeVersion"/>). 0 for a
+    /// root that has started no child, and for a child run.</summary>
+    public long TreeVersion { get; init; }
+
     /// <summary>Whether the status is terminal: completed, failed or cancelled.</summary>
     public bool IsTerminal => Status is RunStatus.Completed or RunStatus.Failed or RunStatus.Cancelled;
 }

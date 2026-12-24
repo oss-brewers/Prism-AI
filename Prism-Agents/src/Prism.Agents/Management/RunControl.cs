@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Prism.Agents.Audit;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runs;
 using Prism.Agents.Runtime;
@@ -24,14 +25,24 @@ namespace Prism.Agents.Management;
 /// otherwise <c>run.not_waiting</c> · <c>run.already_ended</c></description></item>
 /// </list>
 /// A decision or an answer is recorded as the caller's (<see cref="TenantAdministration.Actor"/>), not as the name the request carries.</summary>
-internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJournal journal, IRunHost host, IAgentCatalog catalog, TimeProvider time) : IRunControl
+internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJournal journal, IRunHost host, IAgentCatalog catalog, TimeProvider time,
+    IAuditWriter? audit = null) : IRunControl
 {
-    public async ValueTask<PendingRequest?> GetApprovalRequestAsync(ClaimsPrincipal caller, RunId run, string requestId, CancellationToken ct)
+    public async ValueTask<Approvals.ApprovalRequestSpec?> GetApprovalRequestAsync(ClaimsPrincipal caller, RunId run, string requestId, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         var record = await access.DemandAsync(caller, run, Permissions.ApprovalsDecide, ct);
-        return (await host.GetStateAsync(record.Tenant, run, ct))?.Pending
-            .FirstOrDefault(p => p.Kind == PendingRequestKind.Approval && string.Equals(p.RequestId, requestId, StringComparison.Ordinal));
+
+        // Built from the journal at this moment (WP-4.6): the terms screening wrote with the call, and its arguments under the caller's content
+        // permission. Nothing of it is read from, or copied into, the run host.
+        if (Approvals.ApprovalRequests.Parse(run, requestId) is not { } named
+            || (await journal.ReadAsync(record.Tenant, run, named.Step, ct)).Step?.Calls.FirstOrDefault(c => string.Equals(c.CallId, named.CallId, StringComparison.Ordinal)) is not { } call)
+        {
+            return null;
+        }
+
+        var content = await access.Gate.IsGrantedAsync(caller, record.Tenant, Permissions.RunsReadContent, ResourceRef.Run(run), ct);
+        return Approvals.ApprovalRequests.Build(record, call, content);
     }
 
     public async ValueTask<string> ProposeArgumentsAsync(ClaimsPrincipal caller, RunId run, string requestId, JsonElement arguments, CancellationToken ct)
@@ -55,7 +66,10 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         var record = await access.DemandAsync(caller, run, Permissions.ApprovalsDecide, ct);
         await KindAsync(record, requestId, PendingRequestKind.Approval, ct);
         var decided = outcome with { DecidedBy = TenantAdministration.Actor(caller) };
-        await host.AnswerAsync(record.Tenant, run, new RequestAnswer(requestId, decided, null, decided.DecidedBy, time.GetUtcNow()), ct);
+
+        // The caller's groups, from its role claims, against which a host that enforces the approver rules matches group:<name> (WP-4.11).
+        var groups = caller.FindAll(ClaimTypes.Role).Concat(caller.FindAll("role")).Select(c => c.Value).Distinct(StringComparer.Ordinal).ToList();
+        await host.AnswerAsync(record.Tenant, run, new RequestAnswer(requestId, decided, null, decided.DecidedBy, time.GetUtcNow()) { DeciderGroups = groups }, ct);
     }
 
     public async ValueTask AnswerAsync(ClaimsPrincipal caller, RunId run, string requestId, JsonElement answer, CancellationToken ct)
@@ -84,6 +98,8 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
                 Error = AgentErrorCatalogue.Create(AgentErrorCodes.RunCancelled, reason is null ? "The run was cancelled." : $"The run was cancelled: {reason}"),
             }, null, ct);
         }
+
+        await AuditAsync(caller, record, AuditActions.RunCancel, ct);
     }
 
     public async ValueTask SuspendAsync(ClaimsPrincipal caller, RunId run, string? reason, CancellationToken ct)
@@ -91,6 +107,7 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         var record = Live(await access.DemandAsync(caller, run, Permissions.RunsSuspend, ct));
         RequireSuspend();
         await host.SuspendAsync(record.Tenant, run, reason, ct);
+        await AuditAsync(caller, record, AuditActions.RunSuspend, ct);
     }
 
     public async ValueTask ResumeAsync(ClaimsPrincipal caller, RunId run, string? reason, CancellationToken ct)
@@ -98,6 +115,29 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         var record = Live(await access.DemandAsync(caller, run, Permissions.RunsSuspend, ct));
         RequireSuspend();
         await host.ResumeAsync(record.Tenant, run, reason, ct);
+        await AuditAsync(caller, record, AuditActions.RunResume, ct);
+    }
+
+    // Run control is audited by the operation that a caller asked for, once the host has taken it (design 09, section 8.1). The reason is the
+    // caller's own text, which the record does not keep (SEC-13).
+    private async ValueTask AuditAsync(ClaimsPrincipal caller, RunRecord record, string action, CancellationToken ct)
+    {
+        if (audit is null)
+        {
+            return;
+        }
+
+        await audit.WriteAsync(record.Tenant, new AuditRecordDraft
+        {
+            ActorKind = AuditActorKinds.User,
+            ActorId = TenantAdministration.Actor(caller),
+            Action = action,
+            TargetKind = "run",
+            TargetId = record.Id.Value,
+            Outcome = AuditOutcomes.Succeeded,
+            Run = record.Id,
+            At = time.GetUtcNow(),
+        }, ct);
     }
 
     private void RequireSuspend()

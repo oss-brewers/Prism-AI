@@ -75,6 +75,43 @@ public static class PrismAgentsBuilderAgentExtensions
         return builder;
     }
 
+    /// <summary>Registers a hook before and after every run of every agent of the deployment (design 04, section 8; AGT-9). The deployment's
+    /// hooks run in registration order, before an agent's own.</summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="hook">The hook.</param>
+    /// <returns>The builder.</returns>
+    public static PrismAgentsBuilder AddHook(this PrismAgentsBuilder builder, Hooks.IRunHook hook)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(hook);
+        builder.Services.AddSingleton(hook);
+        return builder;
+    }
+
+    /// <summary>Registers a hook before and after every model call of every agent of the deployment (design 04, section 8; AGT-9).</summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="hook">The hook.</param>
+    /// <returns>The builder.</returns>
+    public static PrismAgentsBuilder AddHook(this PrismAgentsBuilder builder, Hooks.IModelCallHook hook)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(hook);
+        builder.Services.AddSingleton(hook);
+        return builder;
+    }
+
+    /// <summary>Registers a hook before and after every tool call of every agent of the deployment (design 04, section 8; AGT-9).</summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="hook">The hook.</param>
+    /// <returns>The builder.</returns>
+    public static PrismAgentsBuilder AddHook(this PrismAgentsBuilder builder, Hooks.IToolCallHook hook)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(hook);
+        builder.Services.AddSingleton(hook);
+        return builder;
+    }
+
     /// <summary>Uses the host's tenant resolver in place of the one the tenancy settings imply (design 09, section 1; TEN-2).</summary>
     /// <param name="builder">The builder of <c>AddPrismAgents</c>.</param>
     /// <param name="resolver">The resolver, such as <c>TenantResolvers.FromClaim("tenant_id")</c>.</param>

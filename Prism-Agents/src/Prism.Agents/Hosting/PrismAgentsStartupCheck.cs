@@ -24,17 +24,7 @@ internal sealed class PrismAgentsStartupCheck(
 {
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
-        // The options as configured, without the validators of IOptions, so that the errors keep their structure.
-        var options = new OptionsFactory<PrismAgentsOptions>(setups, postConfigures).Create(Options.DefaultName);
-        var errors = new List<ConfigurationError>(PrismAgentsOptionsValidator.Collect(options));
-        if (errors.Count == 0)
-        {
-            errors.AddRange(CheckStores(options));
-            errors.AddRange(CheckGateway());
-            errors.AddRange(CheckResolver());
-            errors.AddRange(CheckContentProtection(options));
-        }
-
+        var errors = Collect(out var options);
         if (errors.Count > 0)
         {
             throw new AgentConfigurationException(errors);
@@ -52,6 +42,25 @@ internal sealed class PrismAgentsStartupCheck(
         {
             await catalog.InitializeAsync(cancellationToken);
         }
+    }
+
+    /// <summary>The errors that the start would stop on, found without acting on anything (<c>prism-agents config explain</c>, WP-3.11).</summary>
+    /// <param name="options">The options as configured.</param>
+    /// <returns>Every error; empty when the host would start.</returns>
+    internal List<ConfigurationError> Collect(out PrismAgentsOptions options)
+    {
+        // The options as configured, without the validators of IOptions, so that the errors keep their structure.
+        options = new OptionsFactory<PrismAgentsOptions>(setups, postConfigures).Create(Options.DefaultName);
+        var errors = new List<ConfigurationError>(PrismAgentsOptionsValidator.Collect(options));
+        if (errors.Count == 0)
+        {
+            errors.AddRange(CheckStores(options));
+            errors.AddRange(CheckGateway());
+            errors.AddRange(CheckResolver());
+            errors.AddRange(CheckContentProtection(options));
+        }
+
+        return errors;
     }
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -161,5 +170,21 @@ internal sealed class PrismAgentsStartupCheck(
                 $"The environment is production, and these stores keep nothing beyond the process: {string.Join(", ", volatileStores.Select(s => $"{s.Name} ({s.Descriptor.Id})"))}.",
                 "Register durable stores, such as AddPostgreSqlStores(), or set Prism:Agents:Stores:InMemory:AllowInProduction to true on purpose.");
         }
+    }
+}
+
+/// <summary>The check that a host of Prism-Agents runs when it starts, offered without starting a host (design 11, section 8; EXT-3): what
+/// <c>prism-agents config explain</c> reports is what the start would stop on.</summary>
+public static class PrismAgentsConfigurationCheck
+{
+    /// <summary>Finds every error of the options and of the host's services that the start-up check would stop on, and acts on nothing: no
+    /// tenant is created, no catalogue is initialised.</summary>
+    /// <param name="services">A provider built from services to which <c>AddPrismAgents</c> was applied.</param>
+    /// <returns>Every error, with its setting and its fix; empty when the host would start.</returns>
+    public static IReadOnlyList<ConfigurationError> Check(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var check = new PrismAgentsStartupCheck(services.GetServices<IConfigureOptions<PrismAgentsOptions>>(), services.GetServices<IPostConfigureOptions<PrismAgentsOptions>>(), services);
+        return check.Collect(out _);
     }
 }

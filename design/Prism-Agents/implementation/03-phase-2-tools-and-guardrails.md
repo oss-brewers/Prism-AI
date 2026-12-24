@@ -133,6 +133,8 @@ Extraction: starts from Prism-RAG's `ToolTimeouts.Apply` and `ToolLoopGuard`. Th
 
 **Done when:** exit criterion 1 holds; no tool side effect occurs twice in the replay cases; the kit `TCK-TOOL` that passed in Prism-RAG passes here on the extracted code before any new case is added.
 
+*Revised 2026-12-24 (WP-2.3; STATUS.md, section 4):* `ToolExecutor` is the execution phase, in `Prism.Agents.Tools.Pipeline` with `ToolTimeout`, `ToolRetrier`, `ToolErrorMapper` and `ConcurrencyGate`; `ToolInvocationRecorder` stays the function-invoking client's door (the end of the loop, the wait, the replay table) and hands every call that runs to it. `ToolCallPipeline.InvokeFunctionAsync` is still the one call of a tool's function. `Prism:Agents:Tools:DefaultTimeout` applies to a tool that leaves its descriptor's timeout at 60 seconds; a call past its limit is cancelled, abandoned five seconds later if it ignores the cancellation, recorded as `tool.failed` and told to the model with the limit, and is never retried. A tool may be retried when it is read-only or its `Retry` says so; the transient failures are `ToolTransientException` (a `ToolException`), `HttpRequestException`, `TimeoutException`, and a port's or Prism Gateway's exception whose `Retryable` is true; at most ten attempts, each with the same call id. `ToolException` and its `Code` are public in the abstractions; the code is recorded as the call's. The gate is the run's, per container, and the tree's with WP-7.2; a call from another origin does not take it. `TCK-TOOL` is `ToolProviderConformanceTests<TFixture>` over `ToolProviderFixture` in `Prism.Agents.Conformance.Tools`, run on host functions in `tests/Prism.Agents.Conformance.Tests`; it invokes a provider's functions itself, the one exception to the single-invoker rule.
+
 ---
 
 ### WP-2.4 — Results: limits, masking and storing
@@ -161,6 +163,8 @@ Extraction: starts from Prism-RAG's `ToolResultPolicy` and `CappedContent`.
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-security`
 
 **Done when:** no tool result reaches a model unbounded or undelimited; the fixture set is committed and runs in the security tier.
+
+*Revised 2026-12-24 (WP-2.4; STATUS.md, section 4):* `ToolResultPolicy`, `ResultMasker`, `ResultDelimiter` and `StoredResult` are in `Prism.Agents.Tools.Results`. The result is recorded as compact JSON, masked of every credential value revealed in the process (Prism Gateway's `SecretMasker`), and passed through the redactor for `ModelCall` only where `Prism:Agents:Redaction:MaskToolResults` is set; a redactor that fails withholds it with `redaction.failed`. The journal and the history keep the bounded, masked result; the `<tool-result name="…" origin="…">` block, with the line that says it is data, is made in the request a model is sent (`StepJournalChatClient`), so that every result, a denial's included, reaches a model in it. A binary result (bytes, `DataContent`) is stored whatever its size; a result that cannot be stored is truncated. The fixtures are `prompt-injection-fixtures.json`, embedded in the conformance package (`PromptInjectionFixtures`) for WP-2.7 to reuse; `PromptInjectionFixtureTests` runs in `tests/Prism.Agents.Tests` with the trait `Security`, which `test-security` now reads there.
 
 ---
 
@@ -283,6 +287,8 @@ Extraction: starts from Prism-RAG's MCP client registration and tool adapter (th
 
 **Done when:** a guardrail can stop input, a tool call and output, and no failure of a guardrail lets content through.
 
+*Revised 2026-12-24 (WP-2.8; STATUS.md, section 4):* the input guardrails run at admission, after the before-run hooks and before anything of the run is written: a change is the input stored, and a block refuses the start with `guardrail.blocked` (no run exists, no model was called). The tool-call guardrails are a screening stage (`ToolCallGuardrailStage`) after the tool policy; a guardrail's registration names its escalation rule, `AddGuardrail(guardrail, escalateTo: rule => …)`, and one that escalates with none has its call denied. The output guardrails run before the final step's commit (`OutputGuardrailCheck`), and `OutputRelease.AfterGuardrails` holds the deltas until they pass (`OutputHold`). An escalation of the input or the output fails closed as a block. The deployment's guardrails are registered with `PrismAgentsBuilder.AddGuardrail` and run first. Every verdict that is not an allow is audited through WP-3.8's writer; the event is emitted at the output stage. The core's pattern and size guardrails of design 06 §9 are not built here.
+
 ---
 
 ### WP-2.9 — Built-in tools and tool packages
@@ -333,3 +339,5 @@ Extraction: starts from Prism-RAG's MCP client registration and tool adapter (th
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** every origin of a tool call that the design names enters through one method, and the default policy denies all but the model's.
+
+*Revised 2026-12-24 (WP-2.10; STATUS.md, section 4):* `IToolCallPipeline`, `ToolCallRequest` (with the run's tenant, run and step) and `ToolResult` are public in the abstractions; the core registers the pipeline with `TryAdd`. A direct call is screened by the same stages, with `ToolOriginStage` after the allow-list and before the hooks, executed by `ToolExecutor.RunAsync`, and recorded in the audit trail as `tool.call` with its origin, verdict and outcome, since the step's journal keeps the calls of the model's response alone. `OriginPolicy` is internal and per container (`ToolScreeningSeams.Origins`), `ModelOnly` by default; no host setting changes it in version 1.0 (ADR-024). A direct call that needs approval is refused with `tool.approval_unavailable`, and one that asks the user with `policy.unavailable`.

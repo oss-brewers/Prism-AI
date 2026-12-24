@@ -69,6 +69,16 @@ internal sealed partial class ContainerSandboxOptionsValidator : IValidateOption
                 "Give the JSON of a profile stricter than the engine's default, or leave it unset for the default."));
         }
 
+        var endpoints = options.DeploymentEndpoints ?? [];
+        for (var i = 0; i < endpoints.Count; i++)
+        {
+            if (ContainerEgress.HostOf(endpoints[i]) is null)
+            {
+                errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:DeploymentEndpoints:{i}", "The endpoint names no host.",
+                    "Give a host, an address, host:port or a URI, such as 'db.example.com:5432'."));
+            }
+        }
+
         return errors;
     }
 

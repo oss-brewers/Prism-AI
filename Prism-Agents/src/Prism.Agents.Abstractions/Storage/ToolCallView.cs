@@ -55,6 +55,12 @@ public sealed record ToolCallView
     /// <summary>Who decided.</summary>
     public string? DecidedBy { get; init; }
 
+    /// <summary>Why, as the decider said: the comment of a rejection, which the model reads (HIL-2).</summary>
+    public string? DecisionReason { get; init; }
+
+    /// <summary>The terms of the approval the call waits or waited for (WP-4.6).</summary>
+    public Approvals.ApprovalTerms? Approval { get; init; }
+
     /// <summary>Where the call is.</summary>
     public ToolCallState State { get; init; }
 

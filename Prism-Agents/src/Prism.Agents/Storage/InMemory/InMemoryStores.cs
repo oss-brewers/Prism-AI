@@ -24,6 +24,7 @@ public sealed class InMemoryStores
         Tenants = new InMemoryTenantStore(state);
         Audit = new InMemoryAuditStore(state);
         Files = new InMemoryFileStore(state);
+        ContextItems = new InMemoryContextItemStore(state);
     }
 
     /// <summary>What every in-memory store says of itself: <c>in-memory</c>, not durable.</summary>
@@ -46,4 +47,7 @@ public sealed class InMemoryStores
 
     /// <summary>The files.</summary>
     public InMemoryFileStore Files { get; }
+
+    /// <summary>The context items of runs (WP-5.3).</summary>
+    public InMemoryContextItemStore ContextItems { get; }
 }

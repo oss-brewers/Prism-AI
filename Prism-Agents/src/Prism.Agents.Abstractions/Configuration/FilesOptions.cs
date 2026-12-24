@@ -13,6 +13,10 @@ public sealed class FilesOptions
     /// <summary>The most bytes the files of one tenant may hold together; no limit when null. Default: null.</summary>
     public long? MaxTenantBytes { get; set; }
 
+    /// <summary>The largest part of a run's input that goes to a model, such as an image, in bytes: its bytes are held in memory for the request
+    /// that carries them, so a larger part is refused before the run starts (design 04, section 9.2; AGT-11). Default: 20 MiB.</summary>
+    public long MaxModelPartBytes { get; set; } = 20L * 1024 * 1024;
+
     /// <summary>The media types a file may have, such as <c>text/csv</c> or <c>image/*</c>; every type when empty. Default: empty.</summary>
     public IList<string> AllowedMediaTypes { get; set; } = [];
 

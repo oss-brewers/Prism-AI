@@ -14,8 +14,14 @@ public sealed class AgentBuilder
     private readonly List<ConfigurationError> _pending = [];
     private readonly List<ModelRef> _fallbacks = [];
     private readonly List<ToolBinding> _tools = [];
-    private readonly List<AIContextProvider> _providers = [];
+    private readonly List<ContextProviderRegistration> _providers = [];
+    private IChatReducer? _contextStrategy;
     private readonly List<ApprovalRule> _rules = [];
+    private readonly List<Guardrails.IInputGuardrail> _inputGuardrails = [];
+    private readonly List<Guardrails.IToolCallGuardrail> _toolCallGuardrails = [];
+    private readonly List<Guardrails.IOutputGuardrail> _outputGuardrails = [];
+    private readonly Dictionary<string, ApprovalRule> _escalations = new(StringComparer.Ordinal);
+    private Guardrails.OutputRelease _outputRelease;
     private readonly List<(IToolProvider Provider, IReadOnlyList<string>? Names)> _toolProviders = [];
     private IToolSelector? _toolSelector;
     private ToolSelectorFailure _onToolSelectorFailure;
@@ -27,6 +33,10 @@ public sealed class AgentBuilder
     private RunLimits _limits;
     private OutputSchema? _output;
     private Sandbox.SandboxPolicy? _sandbox;
+    private readonly List<Hooks.IRunHook> _runHooks = [];
+    private readonly List<Hooks.IModelCallHook> _modelCallHooks = [];
+    private readonly List<Hooks.IToolCallHook> _toolCallHooks = [];
+    private TimeSpan _hookTimeout = Hooks.HookSet.DefaultTimeout;
 
     /// <summary>Starts the definition of an agent, with the design's default limits.</summary>
     /// <param name="name">The agent's name: lower-case letters, digits, hyphens and underscores, at most 64 characters.</param>
@@ -252,12 +262,46 @@ public sealed class AgentBuilder
         return this;
     }
 
-    /// <summary>Adds a context provider, asked for context at each step (design 07).</summary>
-    /// <param name="provider">The provider.</param>
+    /// <summary>Adds a context provider, asked once per run with the default options (design 07, section 4): its contributions are journalled,
+    /// delimited as data, held to a time limit of 10 seconds, and its failure ends the run.</summary>
+    /// <param name="provider">The provider: any framework <see cref="AIContextProvider"/>.</param>
     /// <returns>This builder.</returns>
-    public AgentBuilder AddContextProvider(AIContextProvider provider)
+    public AgentBuilder AddContextProvider(AIContextProvider provider) => AddContextProvider(provider, ContextProviderOptions.Default);
+
+    /// <summary>Adds a context provider asked with the cadence given (design 07, section 4): once per run, or before every model call.</summary>
+    /// <param name="provider">The provider.</param>
+    /// <param name="cadence">When it is asked.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddContextProvider(AIContextProvider provider, ContextCadence cadence) =>
+        AddContextProvider(provider, ContextProviderOptions.Default with { Cadence = cadence });
+
+    /// <summary>Adds a context provider with its options (design 07, section 4): its key, cadence, allowance of tokens, time limit, and what its
+    /// failure does.</summary>
+    /// <param name="provider">The provider.</param>
+    /// <param name="options">How it is asked.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddContextProvider(AIContextProvider provider, ContextProviderOptions options)
     {
-        _providers.Add(provider ?? throw new ArgumentNullException(nameof(provider)));
+        _providers.Add(new ContextProviderRegistration(provider ?? throw new ArgumentNullException(nameof(provider)), options ?? throw new ArgumentNullException(nameof(options))));
+        return this;
+    }
+
+    /// <summary>Adds long-term memory (design 07, section 5; MEM-4): a memory provider is a context provider with a declared scope, journalled like
+    /// any other; it is asked before every model call by default. Register the same provider with <c>AddMemoryProvider</c>, so that deleting a
+    /// user reaches what it stored.</summary>
+    /// <param name="provider">The memory provider.</param>
+    /// <param name="options">How it is asked; when null, before every model call, under the key <c>memory</c>, with <see cref="ContextProviderFailure.Continue"/>.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddMemory(Memory.MemoryContextProvider provider, ContextProviderOptions? options = null) =>
+        AddContextProvider(provider, options ?? new ContextProviderOptions { Key = "memory", Cadence = ContextCadence.Step, OnFailure = ContextProviderFailure.Continue });
+
+    /// <summary>Sets the strategy that keeps the history within the model's window (design 07, section 3; MEM-2): one of
+    /// <c>ContextStrategies</c>, or any <see cref="IChatReducer"/>. Without one, <c>ContextStrategies.Automatic()</c>.</summary>
+    /// <param name="strategy">The strategy.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder WithContextStrategy(IChatReducer strategy)
+    {
+        _contextStrategy = strategy ?? throw new ArgumentNullException(nameof(strategy));
         return this;
     }
 
@@ -333,6 +377,100 @@ public sealed class AgentBuilder
         return this;
     }
 
+    /// <summary>Adds a guardrail on the agent's input (design 06, section 9): it runs after the deployment's, in the order added.</summary>
+    /// <param name="guardrail">The guardrail.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddGuardrail(Guardrails.IInputGuardrail guardrail)
+    {
+        ArgumentNullException.ThrowIfNull(guardrail);
+        _inputGuardrails.Add(guardrail);
+        return this;
+    }
+
+    /// <summary>Adds a guardrail on the agent's tool calls (design 06, section 9), and the approval rule whose approvers are asked when it
+    /// escalates a call; a guardrail with none that escalates has its call denied.</summary>
+    /// <param name="guardrail">The guardrail.</param>
+    /// <param name="escalateTo">The approvers of an escalation, such as <c>rule =&gt; rule.AssignTo("group:security")</c>; the tools of the rule
+    /// are not used.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddGuardrail(Guardrails.IToolCallGuardrail guardrail, Action<ApprovalRuleBuilder>? escalateTo = null)
+    {
+        ArgumentNullException.ThrowIfNull(guardrail);
+        _toolCallGuardrails.Add(guardrail);
+        if (escalateTo is not null)
+        {
+            var rule = new ApprovalRuleBuilder();
+            escalateTo(rule);
+            _escalations[guardrail.Id ?? string.Empty] = rule.Build();
+        }
+
+        return this;
+    }
+
+    /// <summary>Adds a guardrail on the agent's output (design 06, section 9).</summary>
+    /// <param name="guardrail">The guardrail.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddGuardrail(Guardrails.IOutputGuardrail guardrail)
+    {
+        ArgumentNullException.ThrowIfNull(guardrail);
+        _outputGuardrails.Add(guardrail);
+        return this;
+    }
+
+    /// <summary>Sets when the deltas of the final answer reach the caller: as the model writes them (the default), or only after the output
+    /// guardrails have passed the answer (design 06, section 9).</summary>
+    /// <param name="release">The release.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder ReleaseOutput(Guardrails.OutputRelease release)
+    {
+        _outputRelease = release;
+        return this;
+    }
+
+    /// <summary>Adds a hook before and after each run of the agent (design 04, section 8; AGT-9). Hooks run in registration order before the
+    /// operation and in reverse after it, after those registered for the deployment.</summary>
+    /// <param name="hook">The hook.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddHook(Hooks.IRunHook hook)
+    {
+        _runHooks.Add(hook ?? throw new ArgumentNullException(nameof(hook)));
+        return this;
+    }
+
+    /// <summary>Adds a hook before and after each model call of the agent (design 04, section 8; AGT-9).</summary>
+    /// <param name="hook">The hook.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddHook(Hooks.IModelCallHook hook)
+    {
+        _modelCallHooks.Add(hook ?? throw new ArgumentNullException(nameof(hook)));
+        return this;
+    }
+
+    /// <summary>Adds a hook before and after each tool call of the agent (design 04, section 8; AGT-9).</summary>
+    /// <param name="hook">The hook.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder AddHook(Hooks.IToolCallHook hook)
+    {
+        _toolCallHooks.Add(hook ?? throw new ArgumentNullException(nameof(hook)));
+        return this;
+    }
+
+    /// <summary>Sets how long one hook of the agent may take before it is taken to have vetoed (design 04, section 8; SEC-9). Default: ten
+    /// seconds.</summary>
+    /// <param name="timeout">The time limit, above zero.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder WithHookTimeout(TimeSpan timeout)
+    {
+        if (timeout <= TimeSpan.Zero)
+        {
+            _pending.Add(new(AgentErrorCodes.ConfigurationInvalid, "Hooks.Timeout", $"The hook time limit {timeout:c} is not above zero.", "Give a time limit above zero, such as TimeSpan.FromSeconds(10)."));
+            return this;
+        }
+
+        _hookTimeout = timeout;
+        return this;
+    }
+
     /// <summary>Builds the definition, after every check that needs nothing of the host: the name, the model, the instructions, the tools and
     /// their risk classes, the approval rules, the output schema and the limits. The checks against the deployment's ceiling and Prism
     /// Gateway's catalogue run when the host starts (design 04, section 2.4).</summary>
@@ -361,10 +499,21 @@ public sealed class AgentBuilder
             ToolSelector = _toolSelector,
             OnToolSelectorFailure = _onToolSelectorFailure,
             Approvals = new ApprovalPolicy { Rules = _rules },
+            Guardrails = new Guardrails.GuardrailSet
+            {
+                Input = _inputGuardrails,
+                ToolCalls = _toolCallGuardrails,
+                Output = _outputGuardrails,
+                Escalations = _escalations,
+                Release = _outputRelease,
+            },
             Output = _output,
             Limits = _limits,
-            Context = new ContextOptions { Providers = _providers },
+            Context = new ContextOptions { Registrations = _providers, Strategy = _contextStrategy },
             Sandbox = _sandbox,
+            Hooks = _runHooks.Count == 0 && _modelCallHooks.Count == 0 && _toolCallHooks.Count == 0 && _hookTimeout == Hooks.HookSet.DefaultTimeout
+                ? Hooks.HookSet.None
+                : new Hooks.HookSet { Run = _runHooks, ModelCalls = _modelCallHooks, ToolCalls = _toolCallHooks, Timeout = _hookTimeout },
         };
         var errors = new List<ConfigurationError>();
         if (_model is null && !_pending.Any(e => e.Setting == "Model"))

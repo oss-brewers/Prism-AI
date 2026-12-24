@@ -355,8 +355,9 @@ public sealed class StepExecutionTests
     [Fact]
     public async Task A_steps_active_time_is_committed_and_the_next_steps_deadline_is_what_remains()
     {
+        // The tool takes longer than the default limit of a call, 60 seconds (WP-2.3), which this test does not exercise.
         await using var rig = await RigAsync([ScriptedSteps.ToolCall("find_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("Shipped.")],
-            a => a.WithLimits(l => l with { MaxActiveTime = TimeSpan.FromMinutes(10) }));
+            a => a.WithLimits(l => l with { MaxActiveTime = TimeSpan.FromMinutes(10) }), h => h.WithOptions(o => o.Tools.DefaultTimeout = TimeSpan.FromMinutes(5)));
         rig.Find.Delays(TimeSpan.FromSeconds(90));
         var cursor = await rig.StartAsync();
 

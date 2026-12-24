@@ -40,5 +40,11 @@ internal static class SecurityOptionsValidator
         {
             yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.Allowed)), "The list has an empty name.", "Name each tool the deployment permits.");
         }
+
+        if (options.DefaultTimeout <= TimeSpan.Zero || options.DefaultTimeout > TimeSpan.FromHours(1))
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.DefaultTimeout)), $"The timeout is {Show(options.DefaultTimeout)}, which is not above zero and at most an hour.",
+                "Set it above zero and at most 01:00:00, such as 00:01:00 (design 06, section 4.2).");
+        }
     }
 }

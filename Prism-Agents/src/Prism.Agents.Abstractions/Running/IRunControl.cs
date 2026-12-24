@@ -13,15 +13,17 @@ namespace Prism.Agents;
 /// <remarks>Opening a run's file and deleting a run or a session (design 04, section 11) join with the work packages of files and erasure.</remarks>
 public interface IRunControl
 {
-    /// <summary>The approval a run waits for.</summary>
+    /// <summary>What an approver is shown for a call that waits (design 08, section 4.1; HIL-6): built from the journal at this moment, so that it
+    /// is the same after a restart, with the arguments read under the caller's content permission. A caller without <c>runs.read_content</c>
+    /// receives it with the arguments left out (<see cref="Approvals.ApprovalRequestSpec.ArgumentsWithheld"/>).</summary>
     /// <param name="caller">The caller.</param>
     /// <param name="run">The run.</param>
     /// <param name="requestId">The request, from <c>approval.requested</c>.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <returns>The request, or null when the run does not wait for it.</returns>
+    /// <returns>The request, or null when the run has no call that waits under it.</returns>
     /// <exception cref="PermissionDeniedException">The caller lacks <c>approvals.decide</c>.</exception>
     /// <exception cref="AgentException"><c>run.not_found</c>.</exception>
-    ValueTask<PendingRequest?> GetApprovalRequestAsync(ClaimsPrincipal caller, RunId run, string requestId, CancellationToken ct);
+    ValueTask<Approvals.ApprovalRequestSpec?> GetApprovalRequestAsync(ClaimsPrincipal caller, RunId run, string requestId, CancellationToken ct);
 
     /// <summary>An approver's edit of the arguments of a call that waits (design 08, section 4.2): checked against the tool's schema, and
     /// returned as the SHA-256 of its canonical JSON, which a decision through a host's approval queue carries in place of the arguments.</summary>
@@ -36,7 +38,8 @@ public interface IRunControl
     ValueTask<string> ProposeArgumentsAsync(ClaimsPrincipal caller, RunId run, string requestId, JsonElement arguments, CancellationToken ct);
 
     /// <summary>Decides a tool call that waits for approval. The decision is recorded as the caller's, whatever
-    /// <see cref="ApprovalOutcome.DecidedBy"/> says.</summary>
+    /// <see cref="ApprovalOutcome.DecidedBy"/> says, with the groups of the caller's role claims for a host that enforces the approver rules;
+    /// a decision those rules refuse is <c>approval.decision_refused</c>, and is audited.</summary>
     /// <param name="caller">The caller.</param>
     /// <param name="run">The run.</param>
     /// <param name="requestId">The request.</param>
@@ -44,7 +47,7 @@ public interface IRunControl
     /// <param name="ct">Cancels the call.</param>
     /// <returns>A task that completes when the decision is taken.</returns>
     /// <exception cref="PermissionDeniedException">The caller lacks <c>approvals.decide</c>.</exception>
-    /// <exception cref="AgentException"><c>run.not_found</c>; <c>run.already_ended</c>; <c>run.not_waiting</c>.</exception>
+    /// <exception cref="AgentException"><c>run.not_found</c>; <c>run.already_ended</c>; <c>run.not_waiting</c>; <c>approval.decision_refused</c>.</exception>
     ValueTask DecideAsync(ClaimsPrincipal caller, RunId run, string requestId, ApprovalOutcome outcome, CancellationToken ct);
 
     /// <summary>Answers a question that the run asked, as the caller.</summary>

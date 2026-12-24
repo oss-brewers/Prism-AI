@@ -45,7 +45,6 @@ public sealed record StoredMessage
 
     /// <summary>The message as the framework's type.</summary>
     /// <returns>The message.</returns>
-    public ChatMessage ToChatMessage() =>
-        Content.Deserialize(AIJsonUtilities.DefaultOptions.GetTypeInfo<ChatMessage>())
-        ?? throw new InvalidOperationException($"The message {Seq} of the session '{Session}' is empty.");
+    /// <exception cref="AgentException"><c>session.format_unsupported</c>: the message was written in a later format (<see cref="SessionMessageCodec"/>).</exception>
+    public ChatMessage ToChatMessage() => SessionMessageCodec.Decode(Content);
 }

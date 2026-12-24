@@ -57,22 +57,20 @@ internal sealed class ToolPolicyStage : IToolScreeningStage
     }
 }
 
-/// <summary>The agent's approval rules (design 06, section 3; design 08, section 4.1; HIL-1): the first rule that covers the tool, by name or
-/// by risk class, makes the call wait for its approvers. The deployment's rules before it and the tenant's overrides after it join with WP-4.6
-/// and WP-4.9, behind the same seam.</summary>
-internal sealed class AgentApprovalRules : IToolScreeningStage
+/// <summary>The origin of a call (design 06, section 11; SBX-9): a call that does not come from the model runs only where the origin policy of
+/// the container names its tool for its origin. By default no such call runs. The origin is the caller's, never read from the arguments.</summary>
+internal sealed class ToolOriginStage : IToolScreeningStage
 {
-    public static AgentApprovalRules Instance { get; } = new();
+    public static ToolOriginStage Instance { get; } = new();
 
-    public string Name => "the approval rules";
+    public string Name => "the origin policy";
 
     public ValueTask<ToolVerdict> ScreenAsync(ToolScreeningCall call, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(call);
-        var descriptor = (call.Binding ?? throw new InvalidOperationException("Approval follows the allow-list.")).Descriptor;
-        ToolVerdict verdict = call.Agent.Approvals.Rules.FirstOrDefault(r => r.Covers(descriptor)) is { } rule
-            ? new ToolVerdict.NeedsApproval(new ApprovalRequestSpec(rule.Approvers, rule.Expiry, $"A call of '{call.Tool}' needs the approval of {string.Join(", ", rule.Approvers)}."))
-            : ToolVerdict.Allow.Unchanged;
+        ToolVerdict verdict = ToolScreeningSeams.Of(call.Services).Origins.Permits(call.Origin, call.Tool)
+            ? ToolVerdict.Allow.Unchanged
+            : DenialResult.NotFromOrigin(call.Tool, call.Origin);
         return ValueTask.FromResult(verdict);
     }
 }

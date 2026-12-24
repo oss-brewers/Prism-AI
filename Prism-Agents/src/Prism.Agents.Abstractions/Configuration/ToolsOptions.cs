@@ -11,4 +11,8 @@ public sealed class ToolsOptions
 
     /// <summary>The highest risk class the deployment permits. Default: <see cref="ToolRisk.Destructive"/>, every class.</summary>
     public ToolRisk MaxRisk { get; set; } = ToolRisk.Destructive;
+
+    /// <summary>How long a call of a tool may take when the tool leaves its <see cref="ToolDescriptor.Timeout"/> at the default of 60 seconds
+    /// (design 06, section 4.2). Default: 60 seconds.</summary>
+    public TimeSpan DefaultTimeout { get; set; } = TimeSpan.FromSeconds(60);
 }

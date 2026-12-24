@@ -131,6 +131,8 @@ The reconstruction is exact unless a redactor is registered. With one, the store
 
 The suite contract gives every host `/health/live` and `/health/ready`, where readiness reflects required dependencies only. The server package maps both, and `ready` selects the checks with that tag.
 
+*Revised 2026-12-24 (WP-8.2):* as built, `AddPrismAgentsHealthChecks` is an extension of the host's `IHealthChecksBuilder` (`Prism.Agents.Diagnostics`). It adds `prism-agents-live`, tagged `live`, which depends on nothing; `prism-agents-stores` and `prism-agents-run-host`, tagged `ready`; `prism-agents-sandbox`, tagged `optional`; and every `IComponentHealthCheck` a component registers (the PostgreSQL stores register the stores' check, a bounded query of `prism_agents.schema_info` and its version), a component's check replacing the engine's of the same name. Each has a time limit, two seconds unless the host gives another; an optional check is never worse than degraded; a failed or late check reports its kind, never an exception's message or data. Prism Gateway's checks of its store and connections are the gateway's own extensions (`AddPrismGatewayStore`, `AddPrismGatewayConnection`), which a host adds beside these. The checks of Prism-RAG, MCP servers and partitions join with their work packages as optional component checks.
+
 ## 8. Configuration
 
 Prism-Agents binds its settings from .NET configuration, under one root, and validates them as options when the host starts (PLT-6, EXT-3).

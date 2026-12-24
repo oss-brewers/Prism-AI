@@ -21,3 +21,7 @@ public sealed class InMemoryAuditStoreConformance(InMemoryStoreFixture fixture) 
 
 [Trait("Category", "Conformance")]
 public sealed class InMemoryFileStoreConformance(InMemoryStoreFixture fixture) : FileStoreConformanceTests<InMemoryStoreFixture>(fixture), IClassFixture<InMemoryStoreFixture>;
+
+// WP-5.3: the context items.
+[Trait("Category", "Conformance")]
+public sealed class InMemoryContextItemStoreConformance(InMemoryStoreFixture fixture) : ContextItemStoreConformanceTests<InMemoryStoreFixture>(fixture), IClassFixture<InMemoryStoreFixture>;

@@ -45,6 +45,8 @@ internal static partial class AgentDefinitionValidator
         errors.AddRange(CheckTools(definition));
         errors.AddRange(CheckSandbox(definition.Sandbox));
         errors.AddRange(CheckApprovals(definition));
+        errors.AddRange(CheckGuardrails(definition));
+        errors.AddRange(CheckContext(definition.Context));
         errors.AddRange(CheckOutput(definition.Output));
         errors.AddRange(RunLimitsRules.Check(definition.Limits, ceiling, "Limits"));
         return errors;
@@ -152,6 +154,60 @@ internal static partial class AgentDefinitionValidator
 
     // The agent's own sandbox policy (design 10, section 2): a minimum that is a level, positive limits. Whether a provider reaches the minimum
     // needs the host, and is the sandbox policy's check when the catalogue is built (SandboxPolicyEvaluator.CheckAgentAsync).
+    // The context providers (design 07, section 4): each has a key of its own in the journal, a positive time limit and allowance, and a known
+    // cadence and failure.
+    private static IEnumerable<ConfigurationError> CheckContext(ContextOptions context)
+    {
+        var keys = Contexts.ContextProviderKeys.Of(context.Registrations);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var stateKeys = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < context.Registrations.Count; i++)
+        {
+            var options = context.Registrations[i].Options;
+            var key = $"Context.Providers[{i}]";
+            if (string.IsNullOrWhiteSpace(keys[i]) || keys[i].Length > Contexts.ContextProviderKeys.MaxLength)
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, $"{key}.Key", $"The key '{keys[i]}' is blank or longer than {Contexts.ContextProviderKeys.MaxLength} characters.",
+                    "Give the provider a short key of its own, or leave it unset for its type's name.");
+            }
+            else if (!seen.Add(keys[i]))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, $"{key}.Key", $"Two context providers have the key '{keys[i]}'.", "Give each provider a key of its own.");
+            }
+
+            if (options.Timeout <= TimeSpan.Zero)
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, $"{key}.Timeout", "The provider's time limit is not positive.", "Set it above zero, such as 00:00:10.");
+            }
+
+            if (options.MaxTokens is < 1)
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, $"{key}.MaxTokens", $"The provider's allowance of {options.MaxTokens} tokens is not positive.",
+                    "Set it to at least 1, or leave it unset for no allowance of its own.");
+            }
+
+            // The framework keeps each provider's state in the session under the provider's state keys: two providers with one key would write
+            // over each other's state, and the framework refuses them when the step's agent is made.
+            foreach (var stateKey in context.Registrations[i].Provider.StateKeys)
+            {
+                if (stateKeys.TryGetValue(stateKey, out var other))
+                {
+                    yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The context providers {other} and {i} keep their state under the same key '{stateKey}'.",
+                        "Override StateKeys of one of them, so that each keeps its state under a key of its own.");
+                }
+                else
+                {
+                    stateKeys[stateKey] = i;
+                }
+            }
+
+            if (!Enum.IsDefined(options.Cadence) || !Enum.IsDefined(options.OnFailure))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, "The provider's cadence or failure is not one.", "Use ContextCadence.Run or Step, and ContextProviderFailure.FailRun or Continue.");
+            }
+        }
+    }
+
     private static IEnumerable<ConfigurationError> CheckSandbox(Sandbox.SandboxPolicy? policy)
     {
         if (policy?.MinimumIsolation is { } level && (!Enum.IsDefined(level) || level == Sandbox.SandboxIsolation.None))
@@ -163,6 +219,77 @@ internal static partial class AgentDefinitionValidator
         foreach (var name in policy?.Limits?.NotPositive() ?? [])
         {
             yield return new(AgentErrorCodes.ConfigurationInvalid, $"Sandbox.Limits.{name}", "The limit is not positive.", "Set it above zero, or leave the limits unset.");
+        }
+    }
+
+    // The approver rules of a rule (design 08, sections 4.1 and 4.4): a quorum of at least one that the named approvers can reach, and no blank
+    // escalation approver. Approval on expiry is checked against the deployment's setting when the host starts (ApprovalOptionsRules).
+    private static IEnumerable<ConfigurationError> CheckApprovers(ApprovalRule rule, string key)
+    {
+        if (rule.RequiredApprovers < 1)
+        {
+            yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, $"The rule requires {rule.RequiredApprovers} approvers.", "Require at least one approver, or leave the quorum unset.");
+        }
+        else if (rule.Approvers.Count > 0 && rule.Approvers.All(a => !a.StartsWith("group:", StringComparison.Ordinal))
+            && rule.RequiredApprovers > rule.Approvers.Concat(rule.EscalationAssignees).Distinct(StringComparer.Ordinal).Count())
+        {
+            yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, $"The rule requires {rule.RequiredApprovers} approvers and names only {rule.Approvers.Count}.",
+                "Name more approvers, name a group, or lower the quorum.");
+        }
+
+        if (rule.EscalationAssignees.Any(string.IsNullOrWhiteSpace))
+        {
+            yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, "The rule names a blank escalation approver.", "Remove it, or name who joins the approvers on escalation.");
+        }
+    }
+
+    // The guardrails (design 06, section 9): each has an identifier, unique within its stage; an escalation rule names a tool-call guardrail of the
+    // agent and has approvers.
+    private static IEnumerable<ConfigurationError> CheckGuardrails(AgentDefinition definition)
+    {
+        var set = definition.Guardrails;
+        foreach (var (stage, ids) in new[]
+                 {
+                     ("Input", set.Input.Select(g => g.Id).ToList()), ("ToolCalls", set.ToolCalls.Select(g => g.Id).ToList()), ("Output", set.Output.Select(g => g.Id).ToList()),
+                 })
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(ids[i]))
+                {
+                    yield return new(AgentErrorCodes.ConfigurationInvalid, $"Guardrails.{stage}[{i}]", "The guardrail has no identifier.", "Give the guardrail an Id.");
+                }
+                else if (ids.IndexOf(ids[i]) < i)
+                {
+                    yield return new(AgentErrorCodes.ConfigurationInvalid, $"Guardrails.{stage}[{i}]", $"The identifier '{ids[i]}' is used by another guardrail of the stage.",
+                        "Give each guardrail of a stage an identifier of its own.");
+                }
+            }
+        }
+
+        foreach (var (id, rule) in set.Escalations)
+        {
+            var key = $"Guardrails.Escalations[{id}]";
+            if (!set.ToolCalls.Any(g => string.Equals(g.Id, id, StringComparison.Ordinal)))
+            {
+                yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, $"The escalation names the guardrail '{id}', which is not a tool-call guardrail of the agent.",
+                    "Name the escalation with the guardrail it belongs to.");
+            }
+
+            if (rule.Approvers.Count == 0 || rule.Approvers.Any(string.IsNullOrWhiteSpace))
+            {
+                yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, "The escalation names no approver.", "Name who decides with AssignTo, such as AssignTo(\"group:security\").");
+            }
+
+            if (rule.Expiry is { } expiry && expiry <= TimeSpan.Zero)
+            {
+                yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, "The escalation's expiry is not positive.", "Set it above zero, or leave it to the deployment's default.");
+            }
+
+            foreach (var error in CheckApprovers(rule, key))
+            {
+                yield return error;
+            }
         }
     }
 
@@ -191,6 +318,11 @@ internal static partial class AgentDefinitionValidator
             if (rule.Expiry is { } expiry && expiry <= TimeSpan.Zero)
             {
                 yield return new(AgentErrorCodes.ApprovalRuleInvalid, key, "The rule's expiry is not positive.", "Set it above zero, or leave it to the deployment's default.");
+            }
+
+            foreach (var error in CheckApprovers(rule, key))
+            {
+                yield return error;
             }
         }
     }

@@ -206,6 +206,8 @@
 
 **Done when:** a tool call that policy marks waits instead of running; everything an approver needs is in the spec, and nothing sensitive leaves the journal to produce it.
 
+*Revised 2026-12-24 (WP-4.6; STATUS.md, section 4):* `ApprovalRule` keeps WP-1.1's shape and gains the predicate (`When`, over `ApprovalCall`), the origins, the quorum, the action on expiry, the escalation approvers, the edit, the separation, `Locked` and a reason. The first matching rule (the deployment's, then the agent's) names the approvers, and every other tightens the rest. Screening writes the request's terms with the call (`ApprovalTerms`, migration V0005), and the spec is built from them, the call and the run's record; `IRunControl.GetApprovalRequestAsync` returns it, without the arguments for a caller without `runs.read_content`. A tenant's overrides are evaluated, with no source until WP-4.9. Approval on expiry is refused at start for an agent's rule and by the options' validation for the deployment's. The mutation score was not measured (the shared tree was red).
+
 ---
 
 ### WP-4.7 — Approvals on Prism AI Workflow
@@ -339,6 +341,8 @@
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** a developer can exercise approvals with no database, with the same code as production except for one configuration line.
+
+*Revised 2026-12-24 (WP-4.11; STATUS.md, section 4):* `InProcessApprovals` enforces the approver rules, the quorum, the expiry and one escalation, so the host declares `ApproverRules`; `RequestAnswer.DeciderGroups` carries the groups the caller vouches for (`IRunControl` passes the caller's roles), and a refusal is `approval.decision_refused`, audited. A rejection's comment is journalled (`ToolCallDecision.Reason`) and read by the model. The callback approver is `PrismAgentsBuilder.UseInlineApprover`; `AgentTestHost` wires its `ScriptedApprover` to it.
 
 ---
 

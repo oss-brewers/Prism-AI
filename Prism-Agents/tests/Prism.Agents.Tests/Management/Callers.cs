@@ -18,9 +18,9 @@ internal static class Callers
     /// <summary>A caller of the host's tenant (<c>default</c>) with the permissions given.</summary>
     public static ClaimsPrincipal With(params string[] permissions) => Of(TenantId.Default.Value, permissions);
 
-    /// <summary>A caller of a tenant with the permissions given.</summary>
+    /// <summary>A caller of a tenant with the permissions given, who holds the group <c>support-leads</c>, which the tests' approval rules name.</summary>
     public static ClaimsPrincipal Of(string tenant, params string[] permissions) =>
-        new(new ClaimsIdentity([new Claim("sub", "user:ana"), new Claim("tenant", tenant), .. permissions.Select(p => new Claim("permission", p))], "test"));
+        new(new ClaimsIdentity([new Claim("sub", "user:ana"), new Claim("tenant", tenant), new Claim(ClaimTypes.Role, "support-leads"), .. permissions.Select(p => new Claim("permission", p))], "test"));
 
     /// <summary>Every permission of the reader and the controls.</summary>
     public static ClaimsPrincipal Operator => With(Permissions.RunsRead, Permissions.RunsReadContent, Permissions.RunsCancel, Permissions.RunsSuspend,

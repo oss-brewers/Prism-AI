@@ -1,0 +1,6 @@
+#nullable enable
+Prism.Agents.Cli.PrismAgentsCli
+const Prism.Agents.Cli.PrismAgentsCli.Failure = 1 -> int
+const Prism.Agents.Cli.PrismAgentsCli.InvalidUsage = 2 -> int
+const Prism.Agents.Cli.PrismAgentsCli.Success = 0 -> int
+static Prism.Agents.Cli.PrismAgentsCli.RunAsync(System.Collections.Generic.IReadOnlyList<string!>! args, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? environment = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

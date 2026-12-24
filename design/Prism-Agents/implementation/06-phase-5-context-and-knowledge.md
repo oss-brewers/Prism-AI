@@ -55,6 +55,8 @@
 
 **Done when:** a conversation continues across runs and across processes; the session store is the only place history is kept.
 
+*Revised 2026-12-24 (WP-5.1):* as built, the codec is `Prism.Agents.Storage.SessionMessageCodec` in the abstractions, `StoredChatHistoryProvider` is internal, a conversation identifier is never sent (design 07 §2 over this plan's provider-held history), and a busy session is refused or queued through `RunRequest.WhenSessionBusy` ([STATUS](STATUS.md), section 4).
+
 ---
 
 ### WP-5.2 — Context strategies and the integrity check
@@ -84,6 +86,8 @@
 
 **Done when:** exit criterion 1 holds; no strategy, built-in or supplied, can send a model a broken history.
 
+*Revised 2026-12-24 (WP-5.2):* as built, in `Prism.Agents.Contexts`; a strategy whose result breaks the history is replaced by the window of whole turns and logged as `context.strategy_rejected`, as design 07 §3 says, and the step fails only when that window cannot make it whole ([STATUS](STATUS.md), section 4).
+
 ---
 
 ### WP-5.3 — Context providers and their journal
@@ -111,6 +115,8 @@
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-security`
 
 **Done when:** exit criterion 2 holds; any framework context provider works unchanged and gains journalling.
+
+*Revised 2026-12-24 (WP-5.3):* as built, in `Prism.Agents.Contexts`; the items are written through `IContextItemStore` when supplied, the providers are told what was said once when the run has completed (design 07 §4 over this plan's once per committed step), and the cases of WP-2.4's classes are in `UntrustedContextTests` and `PromptInjectionContextTests` ([STATUS](STATUS.md), section 4).
 
 ---
 

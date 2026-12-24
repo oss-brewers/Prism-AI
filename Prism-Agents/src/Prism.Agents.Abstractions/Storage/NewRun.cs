@@ -70,4 +70,16 @@ public sealed record NewRun
 
     /// <summary>When the run is created.</summary>
     public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>For a child run: the version of the tree that its reservation from the tree's budget was computed at (ORC-4). The run is created
+    /// only while the root's <see cref="RunRecord.TreeVersion"/> is this version, and the root's moves on by one in the same transaction;
+    /// otherwise nothing is created and the outcome is <see cref="RunAdmissionOutcome.TreeChanged"/>, so that two children created at once
+    /// cannot both spend what the tree has once. Not checked when null.</summary>
+    public long? ExpectedTreeVersion { get; init; }
+
+    /// <summary>Whether one run at a time advances the run's session (design 07, section 2; MEM-1): the run is created only while no other run of
+    /// the session has not ended, checked in the same transaction, so that two starts on one session at once cannot both be created; otherwise
+    /// nothing is created and the outcome is <see cref="RunAdmissionOutcome.SessionBusy"/>. A run that exists already, by its identifier or its
+    /// idempotency key, is returned as it would be without the check.</summary>
+    public bool ExclusiveSession { get; init; }
 }

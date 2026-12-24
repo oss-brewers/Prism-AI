@@ -49,7 +49,7 @@ internal sealed class ToolCallScreener(IReadOnlyList<IToolScreeningStage> stages
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
         // The deadline starts before the stage is asked, so that the stage's time is counted from the moment it could begin.
-        var deadline = Task.Delay(stageTimeout, time, budget.Token);
+        var deadline = Task.Delay(stage.TimeLimit(call, stageTimeout), time, budget.Token);
         Task<ToolVerdict> work;
         try
         {

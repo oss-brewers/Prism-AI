@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
+using Prism.Agents.Tools.Results;
 
 namespace Prism.Agents.Models;
 
@@ -44,7 +45,7 @@ internal interface IStepResponseJournal
 /// request down and records the response when it is complete; in a stream, each update is forwarded the moment it arrives, and the response is
 /// recorded when the stream ends, which is before the function-invoking client invokes anything. Each update of a call that reaches a model
 /// is handed to <see cref="RunModelContext.OnUpdate"/> as it arrives, so that its deltas reach the caller unbuffered; a replayed response emits
-/// none.</summary>
+/// none. The request a model is sent has every tool result in its data block (<see cref="ResultDelimiter"/>, WP-2.4).</summary>
 /// <remarks>The barrier that answers a second request of one segment (design 04, section 5.6) is the stepper's, WP-1.5.</remarks>
 internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext context, IStepResponseJournal journal) : DelegatingChatClient(inner)
 {
@@ -58,6 +59,8 @@ internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext c
             return recorded;
         }
 
+        // Every tool result reaches the model as data, in its block (design 06, section 5; WP-2.4); the history keeps the result itself.
+        messages = ResultDelimiter.Delimit(messages, context.Agent);
         options = await journal.OfferAsync(context, messages, options, cancellationToken);
         var started = context.Now();
         var response = await base.GetResponseAsync(messages, options, cancellationToken);
@@ -78,6 +81,8 @@ internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext c
             yield break;
         }
 
+        // Every tool result reaches the model as data, in its block (design 06, section 5; WP-2.4); the history keeps the result itself.
+        messages = ResultDelimiter.Delimit(messages, context.Agent);
         options = await journal.OfferAsync(context, messages, options, cancellationToken);
         var started = context.Now();
         var updates = new List<ChatResponseUpdate>();

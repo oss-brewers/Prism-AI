@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Cli</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>prism-agents</ToolCommandName>
+    <Description>The command-line tool of Prism-Agents (design 11, section 10): creates and upgrades the schema, verifies, exports and purges the audit chain, and explains a configuration with the validators of the runtime.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Document 00, section 3.1: the abstractions, the core and the PostgreSQL stores; the evaluation package joins with WP-8.7. -->
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The service provider that config explain builds, to run the engine's start-up check as a host would. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+</Project>

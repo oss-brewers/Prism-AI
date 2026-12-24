@@ -115,6 +115,12 @@ public sealed class PrismAgent : AIAgent
         await foreach (var e in Host.ReadEventsAsync(handle.Tenant, handle.Id, after, follow: true, cancellationToken))
         {
             after = Math.Max(after, e.Sequence);
+            if (e.Event.Run != handle.Id)
+            {
+                // An event of a run that this run started (WP-7.1): the tree's history, not this agent's response.
+                continue;
+            }
+
             if (e.Event is RunEndedEvent)
             {
                 break;

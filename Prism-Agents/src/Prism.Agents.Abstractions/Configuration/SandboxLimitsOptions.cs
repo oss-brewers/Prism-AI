@@ -35,4 +35,7 @@ public sealed class SandboxLimitsOptions
 
     /// <summary>The files of one execution together, in bytes. Default: 64 MiB.</summary>
     public long ExecutionFileBytes { get; set; } = 64 * MiB;
+
+    /// <summary>How many files may be copied in, and how many copied out, for one execution. Default: 64.</summary>
+    public int ExecutionFiles { get; set; } = 64;
 }

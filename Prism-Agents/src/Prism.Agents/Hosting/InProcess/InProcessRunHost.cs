@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -30,11 +31,16 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
     private readonly IRunStore _store;
     private readonly IStepJournal _journal;
     private readonly ILogger _logger;
+    private readonly IServiceProvider? _services;
+    private readonly ApprovalsOptions _approvalOptions;
     private volatile bool _stopping;
 
-    public InProcessRunHost(IRunStepper stepper, IRunStore store, IStepJournal journal, IOptions<PrismAgentsOptions> options, TimeProvider time, ILoggerFactory? loggers = null)
+    public InProcessRunHost(IRunStepper stepper, IRunStore store, IStepJournal journal, IOptions<PrismAgentsOptions> options, TimeProvider time, ILoggerFactory? loggers = null,
+        IServiceProvider? services = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _services = services;
+        _approvalOptions = options.Value.Approvals;
         _stepper = stepper ?? throw new ArgumentNullException(nameof(stepper));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
@@ -44,7 +50,9 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
         _logger = loggers?.CreateLogger<InProcessRunHost>() ?? (ILogger)NullLogger.Instance;
     }
 
-    public RunHostDescriptor Descriptor { get; } = new(HostId, Durable: false, RunHostCapabilities.OperatorSuspend | RunHostCapabilities.Erase);
+    /// <remarks>The host enforces the approver rules, the quorum and the expiry of a request (WP-4.11): <see cref="RunHostCapabilities.ApproverRules"/>.
+    /// It is not durable: a pending approval is lost with the process.</remarks>
+    public RunHostDescriptor Descriptor { get; } = new(HostId, Durable: false, RunHostCapabilities.OperatorSuspend | RunHostCapabilities.Erase | RunHostCapabilities.ApproverRules);
 
     /// <summary>This process, as the commits of its segments name it.</summary>
     public string Instance { get; }
@@ -91,11 +99,33 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
         return new RunHostStart(false, entry.HostReference);
     }
 
-    public ValueTask AnswerAsync(TenantId tenant, RunId run, RequestAnswer answer, CancellationToken ct)
+    public async ValueTask AnswerAsync(TenantId tenant, RunId run, RequestAnswer answer, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(answer);
-        Find(tenant, run).Answer(answer);
-        return ValueTask.CompletedTask;
+        var entry = Find(tenant, run);
+        if (answer.Approval is null || entry.Approvals is not { } approvals || !approvals.Requests.Contains(answer.RequestId))
+        {
+            entry.Answer(answer);
+            return;
+        }
+
+        // A decision counts only when the approver rules admit it (WP-4.11); a refusal is audited, and changes nothing. One that counts towards a
+        // quorum not yet reached, or comes after the request was settled, changes nothing either.
+        RequestAnswer? settled;
+        try
+        {
+            settled = approvals.Decide(answer, entry.Record?.User?.ToString());
+        }
+        catch (AgentException refused) when (refused.Error.Code == AgentErrorCodes.ApprovalDecisionRefused)
+        {
+            await approvals.AuditAsync(Audit.AuditActions.ApprovalDecisionRefused, answer.RequestId, answer.Approval.DecidedBy, Audit.AuditOutcomes.Denied, null, ct);
+            throw;
+        }
+
+        if (settled is not null)
+        {
+            entry.Answer(settled);
+        }
     }
 
     public ValueTask CancelAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct)
@@ -424,6 +454,22 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
 
     private async ValueTask<IReadOnlyList<RequestAnswer>> ParkAsync(InProcessRun entry, IReadOnlyList<PendingRequest> requests, CancellationToken token)
     {
+        // The approver rules and the expiry of the park's approvals are the host's to enforce (WP-4.11); they are in place before the run takes
+        // its first answer, so that no decision passes them.
+        using var approvals = new InProcessApprovals(entry, requests, Time, _approvalOptions, _services, _logger);
+        entry.Approvals = approvals;
+        try
+        {
+            return await ParkCoreAsync(entry, requests, approvals, token);
+        }
+        finally
+        {
+            entry.Approvals = null;
+        }
+    }
+
+    private async ValueTask<IReadOnlyList<RequestAnswer>> ParkCoreAsync(InProcessRun entry, IReadOnlyList<PendingRequest> requests, InProcessApprovals approvals, CancellationToken token)
+    {
         var answered = entry.Park(requests);
         var record = entry.Record!;
         var agent = record.ActiveAgent ?? record.AgentName;
@@ -443,6 +489,8 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
                     RequestId = request.RequestId,
                     CallId = request.CallId,
                     Tool = request.Tool,
+                    Approvers = request.Approval?.Approvers.Assignees ?? [],
+                    ExpiresAt = request.Approval?.ExpiresAt,
                 }
                 : new InputRequestedEvent
                 {
@@ -454,12 +502,20 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
                     At = Time.GetUtcNow(),
                     RequestId = request.RequestId,
                 };
+            if (request.Approval is { } terms)
+            {
+                await approvals.AuditAsync(Audit.AuditActions.ApprovalRequested, request.RequestId, agent, Audit.AuditOutcomes.Succeeded,
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["subject"] = terms.Subject, ["rule"] = terms.Rule, ["tool"] = request.Tool ?? string.Empty }, token);
+            }
+
             await entry.EmitAsync(raised, token);
             sequence = entry.LastSequence;
         }
 
         entry.SetStatus(status, Time.GetUtcNow());
         await ProjectAsync(entry, status, sequence);
+        approvals.Arm(answer => entry.Answer(answer));
+        StartInlineApprover(entry, requests, approvals, token);
         await answered.WaitAsync(token);
         var answers = entry.TakeAnswers();
         foreach (var answer in answers)
@@ -489,12 +545,58 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
                     RequestId = answer.RequestId,
                     AnsweredBy = answer.AnsweredBy,
                 };
+            if (answer.Approval is { } decided && approvals.Requests.Contains(answer.RequestId))
+            {
+                await approvals.AuditAsync(Audit.AuditActions.ApprovalDecision, answer.RequestId, decided.DecidedBy,
+                    decided.Decision == ApprovalDecision.Approved ? Audit.AuditOutcomes.Succeeded : Audit.AuditOutcomes.Denied,
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["decision"] = decided.Decision.ToString().ToLowerInvariant(), ["edited"] = (decided.EditedArguments is not null).ToString().ToLowerInvariant() }, token);
+            }
+
             await entry.EmitAsync(received, token);
         }
 
         entry.SetStatus(RunStatus.Running, Time.GetUtcNow());
         await ProjectAsync(entry, RunStatus.Running, entry.LastSequence);
         return answers;
+    }
+
+    // An approver registered with UseInlineApprover decides each approval of the park as it is raised (WP-4.11): a test, a sample, or a host's
+    // own policy code. It is given the full request from the journal; its decision goes through the approver rules like any other, and one it
+    // does not give (null) leaves the request to a person.
+    private void StartInlineApprover(InProcessRun entry, IReadOnlyList<PendingRequest> requests, InProcessApprovals approvals, CancellationToken runToken)
+    {
+        if (_services?.GetService<Approvals.InlineApprover>() is not { } inline || entry.Record is not { } record)
+        {
+            return;
+        }
+
+        var token = CancellationTokenSource.CreateLinkedTokenSource(runToken, approvals.Parked).Token;
+
+        foreach (var request in requests.Where(r => r.Kind == PendingRequestKind.Approval && r.CallId is not null))
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var call = (await _journal.ReadAsync(entry.Tenant, entry.Run, request.Step, token)).Step?.Calls.FirstOrDefault(c => string.Equals(c.CallId, request.CallId, StringComparison.Ordinal));
+                    if (call is null || Approvals.ApprovalRequests.Build(record, call, withContent: true) is not { } spec
+                        || await inline.DecideAsync(spec, token) is not { } outcome)
+                    {
+                        return;
+                    }
+
+                    await AnswerAsync(entry.Tenant, entry.Run, new RequestAnswer(request.RequestId, outcome, null, outcome.DecidedBy, Time.GetUtcNow()), token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    // The run stopped waiting.
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(exception, "The inline approver did not decide the request {Request} of the run {Run}.", request.RequestId, entry.Run);
+                }
+            }, CancellationToken.None);
+        }
     }
 
     // An operator's suspension (requested) or the step's. The signal is armed with the status, so a resume that comes while the suspension is

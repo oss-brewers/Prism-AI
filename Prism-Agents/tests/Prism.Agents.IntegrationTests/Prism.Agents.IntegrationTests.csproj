@@ -6,6 +6,8 @@
     <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <!-- WP-3.11: the command-line tool against PostgreSQL (CliDatabaseTests), through its entry point. -->
+    <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Testcontainers.PostgreSql" />

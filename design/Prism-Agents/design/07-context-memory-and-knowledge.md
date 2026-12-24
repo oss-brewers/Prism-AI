@@ -51,6 +51,8 @@ public sealed class StoredChatHistoryProvider : ChatHistoryProvider
 
 Prism-RAG's `ConversationHistoryProvider` reads from its Conversations tables and stores nothing through the provider. `StoredChatHistoryProvider` replaces it, because Prism-Agents owns its session store.
 
+*Revised 2026-12-24 (WP-5.1):* as built, `StoredChatHistoryProvider` is internal, in `Prism.Agents.Sessions`, made by the stepper for each step with the messages the segment has read; each message it returns carries its sequence (`prism.seq`), so that the request manifest can name the range a strategy kept. A message is stored in the form of `SessionMessageCodec` (`Prism.Agents.Storage`): the framework's serialisation with a property `format_version`; a message of a later format is refused with `session.format_unsupported`. A conversation identifier that a response carried is removed before the next request (`ContextStrategyChatClient`). The rules of a session are checked at admission: an expired session (`expires_at`, from `Prism:Agents:Sessions:Retention` until a tenant has a retention) is refused with `session.expired`; another user's needs `sessions.continue_any`; one run at a time advances a session, and a start on a session that another run holds is refused with `session.busy` or waits for that run to end, as `RunRequest.WhenSessionBusy` says. That check reads the session's runs before the creation, and the store checks again in the transaction that creates the run (`NewRun.ExclusiveSession`, `RunAdmissionOutcome.SessionBusy`; on PostgreSQL `prism_agents.claim_session`, `V0006__session_claim.sql`), so that of two starts on one session in the same instant one alone is created *(revised 2026-12-24, the integration pass; [STATUS](../implementation/STATUS.md), section 4)*.
+
 ## 3. Context strategies
 
 A long session eventually exceeds the model's context window. The framework detects that and applies a configurable strategy (MEM-2).
@@ -92,6 +94,8 @@ The instructions cannot be removed, because a strategy never sees them: they tra
 | A summary is made once | The session's state keeps the summary and the sequence number it covers. Later steps start from it |
 | A summary is a model call | It goes through the gateway, under the run's budget, attributed to the strategy |
 
+*Revised 2026-12-24 (WP-5.2):* as built, the strategies are in `Prism.Agents.Contexts` (a namespace `Prism.Agents.Context` would hide the name `Context` in every file under `Prism.Agents`). `Automatic()` is the default of every agent, and summarises only where a model is named. The built-in strategies keep the latest turn, from the most recent user message, whole and reduce what comes before it: the framework's token-driven strategies keep their most recent groups, which need not hold the question. A strategy's result that fails the check is discarded and the window of whole turns applied, as above; the step fails with `context.integrity_violated` only when that window cannot make the history whole. With an estimated token count the guard keeps a margin of a tenth of the usable window. A summary is written for each request that needs one: keeping it in the session's state is not built yet ([STATUS](../implementation/STATUS.md), section 4).
+
 ## 4. Context providers
 
 An agent accepts any Agent Framework `AIContextProvider` (CTX-1). Retrieval reaches an agent through context providers and tools, and in no other way. Prism-RAG is the first source (section 6); a connection to another source is a separate package that supplies a provider, tools or both (MEM-5).
@@ -124,6 +128,8 @@ Each provider is wrapped in a `JournalledContextProvider`, which is what makes s
 | Tools from a provider | `AIContext.Tools` may add tools. Each must be a registered tool that the agent's tenant may use, or it is dropped (SEC-2) |
 | Provider state | Lives in `AgentSession.StateBag`, under the provider's state keys, and is stored with the session |
 
+*Revised 2026-12-24 (WP-5.3):* as built, a context item is written when its provider has supplied it, before the model is called, through `IContextItemStore` (keyed by run, step and provider key; the first is kept), and the step commit writes none: a step entered again reads its item, and a provider of cadence `Run` is read by every later step. A provider's key is its options' `Key` or its type's name. What it supplies, instructions included, is one user message after the history, `<context source="key">…</context>`, recorded with its estimated tokens; a contribution beyond `MaxTokens` is cut with a marker. Its tools are dropped and their names recorded, since a tool from a provider cannot be journalled. A provider is asked with the run's own messages as the call's messages and earlier runs' as history. Two providers whose state keys collide are refused when the agent is built. The constructors of the framework's provider contexts are marked for evaluation in Agent Framework 1.29, so a second adapter file, `FrameworkContext.cs`, holds their suppression.
+
 ## 5. Long-term memory
 
 Long-term memory persists across sessions, is scoped by tenant, user and agent, and reaches the agent through context providers (MEM-4).
@@ -142,6 +148,8 @@ public interface IUserDataEraser
     ValueTask EraseTenantAsync(TenantId tenant, CancellationToken ct);            // when the tenant itself is deleted (TEN-8)
 }
 ```
+
+*Revised 2026-12-24 (WP-5.4):* as built (`Prism.Agents.Memory`), a memory provider derives `MemoryContextProvider`, an `AIContextProvider` that is also an `IUserDataEraser`, with a declared `MemoryScopeLevel`: `User` (tenant, agent and user), `Session`, `Agent` or `Tenant`. The runtime hands every provider an agent that answers `MemoryScope.Of(agent)` with the run's scope, and the base class narrows it to its level; at a level that needs a user, a run without one is served nothing. `AgentBuilder.AddMemory` registers it as a context provider asked before every model call, and `AddMemoryProvider` registers it as an eraser. `IUserDataEraser.EraseAsync` takes a `UserId`.
 
 ## 6. The Prism-RAG connection
 

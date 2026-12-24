@@ -90,6 +90,7 @@ public sealed class InMemoryStepJournal : IStepJournal
                 Verdict = c.Verdict,
                 VerdictReason = c.VerdictReason,
                 ApprovalRef = c.ApprovalRef,
+                Approval = c.Approval,
                 State = c.Verdict == ToolVerdict.Deny ? ToolCallState.Denied : ToolCallState.Proposed,
             }));
             entry.Steps[stepIndex] = step;
@@ -125,6 +126,7 @@ public sealed class InMemoryStepJournal : IStepJournal
                 {
                     Decision = decision.Decision,
                     DecidedBy = decision.DecidedBy,
+                    DecisionReason = decision.Reason,
                     // An approver's edit replaces what screening wrote; an approval without one keeps it (design 02, section 4.5).
                     EffectiveArguments = edit?.Clone() ?? call.EffectiveArguments,
                     State = decision.Decision == ToolDecisionKind.Approved ? call.State : ToolCallState.Rejected,

@@ -27,6 +27,23 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
     private static readonly string CommitCall = Call("commit_step", ["text", "text", "integer", "text", "timestamptz", "bytea", "text", "bigint", "bigint", "bigint",
         "numeric", "text", "bigint", "text", "text", "bytea", "bytea", "jsonb", .. MessageTypes]);
 
+    // The terms of the approvals a response's calls wait for (WP-4.6), written in the transaction of T1. A response recorded first by another
+    // segment wrote its own: terms are written only where none are.
+    private const string ApprovalTerms = """
+        UPDATE prism_agents.run_tool_calls c SET approval_terms = p.terms::jsonb
+        FROM unnest($4::text[], $5::text[]) AS p (call_id, terms)
+        WHERE c.tenant_id = $1 AND c.run_id = $2 AND c.step_index = $3 AND c.call_id = p.call_id AND c.approval_terms IS NULL
+        """;
+
+    // The comment of a decision (WP-4.11), written in the transaction of T2 beside the decision it belongs to: a call that kept an earlier
+    // decision keeps its comment.
+    private const string DecisionReasons = """
+        UPDATE prism_agents.run_tool_calls c SET decision_reason = p.reason
+        FROM unnest($4::text[], $5::text[], $6::text[], $7::timestamptz[]) AS p (call_id, reason, decided_by, decided_at)
+        WHERE c.tenant_id = $1 AND c.run_id = $2 AND c.step_index = $3 AND c.call_id = p.call_id AND c.decision_reason IS NULL
+            AND c.decided_by IS NOT DISTINCT FROM p.decided_by AND c.decided_at = p.decided_at
+        """;
+
     private const string PendingResponse =
         "UPDATE prism_agents.run_steps SET response_redacted = $4 WHERE tenant_id = $1 AND run_id = $2 AND step_index = $3 AND state = 'responded' AND response = $5";
 
@@ -112,6 +129,13 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
                 Array(NpgsqlDbType.Bytea, effective.Select(e => e.Envelope).ToArray())]),
             };
 
+            var waiting = calls.Where(c => c.Approval is not null).ToList();
+            if (waiting.Count > 0)
+            {
+                statements.Add((ApprovalTerms, [t, run.Value, stepIndex, Array(NpgsqlDbType.Text, waiting.Select(c => c.CallId).ToArray()),
+                    Array(NpgsqlDbType.Text, waiting.Select(c => StoreJson.Write(c.Approval)).ToArray())]));
+            }
+
             // The redacted forms are written only where this write's exact value is the one kept, so that a response recorded first by another
             // segment never takes them (each envelope is unique, by its nonce or its content).
             if (pendingBody is not null)
@@ -150,6 +174,14 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
                     Array(NpgsqlDbType.Bytea, edits.Select(e => e.Envelope).ToArray()),
                     Array(NpgsqlDbType.TimestampTz, decisions.Select(d => Wire.Utc(d.At)).ToArray())]),
             };
+
+            var commented = decisions.Where(d => d.Reason is not null).ToList();
+            if (commented.Count > 0)
+            {
+                statements.Add((DecisionReasons, [t, run.Value, stepIndex, Array(NpgsqlDbType.Text, commented.Select(d => d.CallId).ToArray()),
+                    Array(NpgsqlDbType.Text, commented.Select(d => d.Reason).ToArray()), Array(NpgsqlDbType.Text, commented.Select(d => d.DecidedBy).ToArray()),
+                    Array(NpgsqlDbType.TimestampTz, commented.Select(d => Wire.Utc(d.At)).ToArray())]));
+            }
 
             // An approver's edit replaces screening's arguments, and its redacted form (or none) replaces screening's pending one, where the edit is
             // the one kept.

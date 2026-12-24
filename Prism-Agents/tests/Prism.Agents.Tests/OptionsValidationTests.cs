@@ -37,6 +37,8 @@ public sealed class OptionsValidationTests
         { "Prism:Agents:Tenancy:SettingsCacheExpiry", o => o.Tenancy.SettingsCacheExpiry = TimeSpan.Zero, "configuration.invalid", "such as 00:00:30" },
         { "Prism:Agents:Tools", o => o.Tools = null!, "configuration.invalid", "give the section its settings" },
         { "Prism:Agents:Tools:MaxRisk", o => o.Tools.MaxRisk = (Tools.ToolRisk)9, "configuration.invalid", "ReadOnly, StateChanging or Destructive" },
+        { "Prism:Agents:Tools:DefaultTimeout", o => o.Tools.DefaultTimeout = TimeSpan.Zero, "configuration.invalid", "Set it above zero and at most 01:00:00" },
+        { "Prism:Agents:Tools:DefaultTimeout", o => o.Tools.DefaultTimeout = TimeSpan.FromHours(2), "configuration.invalid", "Set it above zero and at most 01:00:00" },
         { "Prism:Agents:Tools:Allowed", o => o.Tools.Allowed = ["find_order", " "], "configuration.invalid", "Name each tool" },
         { "Prism:Agents:Sandbox", o => o.Sandbox = null!, "configuration.invalid", "give the section its settings" },
         { "Prism:Agents:Sandbox:Limits", o => o.Sandbox.Limits = null!, "configuration.invalid", "give the section its settings" },

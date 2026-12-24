@@ -26,6 +26,10 @@ public sealed class ContentRekeyService
                 ("effective_arguments_redacted", "effective_arguments"), ("result", "result")],
             (t, v) => Bind.Arguments(t, (string)v[0]!, (int)v[1]!, (string)v[2]!)),
         new("file_chunks", ["file_id", "ordinal"], ["text", "integer"], [], [("data", "data")], (t, v) => Bind.Chunk(t, (string)v[0]!, (int)v[1]!)),
+
+        // WP-5.3, last so that a cursor of an earlier release still names its table.
+        new("run_context_items", ["run_id", "step_index", "provider_key"], ["text", "integer", "text"], [], [("content", "content")],
+            (t, v) => Bind.ContextItem(t, (string)v[0]!, (int)v[1]!, (string)v[2]!)),
     ];
 
     private readonly PostgreSqlDatabase _db;

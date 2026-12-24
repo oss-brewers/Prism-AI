@@ -32,6 +32,25 @@ public sealed class InMemoryRunStore : IRunStore
                 return ValueTask.FromResult(new RunAdmission(same ? RunAdmissionOutcome.Existing : RunAdmissionOutcome.IdempotencyConflict, existing, 0));
             }
 
+            // A child's reservation from its tree's budget is a conditional write on the root (ORC-4): the root's tree version must be the one the
+            // reservation was computed at, and moves on with the child's creation.
+            RunEntry? root = null;
+            if (run.ExpectedTreeVersion is { } expected && run.RootRun is { } rootId && rootId != run.Id)
+            {
+                root = data.Runs.GetValueOrDefault(rootId);
+                if (root is null || root.Record.TreeVersion != expected)
+                {
+                    return ValueTask.FromResult(new RunAdmission(RunAdmissionOutcome.TreeChanged, null, 0));
+                }
+            }
+
+            // One run at a time advances a session (design 07, section 2), checked under the gate that the creation holds.
+            if (run.ExclusiveSession && data.Runs.Values.Select(r => r.Record).Where(r => r.Session == run.Session && !r.IsTerminal)
+                    .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id.Value, StringComparer.Ordinal).FirstOrDefault() is { } holder)
+            {
+                return ValueTask.FromResult(new RunAdmission(RunAdmissionOutcome.SessionBusy, holder, 0));
+            }
+
             var active = data.Runs.Values.Count(r => r.Record.ParentRun is null && r.Record.Status is RunStatus.Pending or RunStatus.Running);
             if (run.ParentRun is null && run.ConcurrentRunLimit is { } limit && active >= limit)
             {
@@ -65,6 +84,11 @@ public sealed class InMemoryRunStore : IRunStore
                 CreatedAt = run.CreatedAt,
             };
             data.Runs[run.Id] = new RunEntry(record);
+            if (root is not null)
+            {
+                root.Record = root.Record with { TreeVersion = root.Record.TreeVersion + 1 };
+            }
+
             if (run.IdempotencyKey is { } newKey)
             {
                 data.IdempotencyKeys[newKey] = run.Id;
@@ -107,6 +131,7 @@ public sealed class InMemoryRunStore : IRunStore
             var runs = (_state.Find(tenant)?.Runs.Values.Select(r => r.Record) ?? [])
                 .Where(r => query.Session is not { } session || r.Session == session)
                 .Where(r => query.Status is not { } status || r.Status == status)
+                .Where(r => query.RootRun is not { } rootRun || r.RootRun == rootRun)
                 .Where(r => query.Agent is not { } agent || string.Equals(r.AgentName, agent, StringComparison.Ordinal))
                 .Where(r => query.CreatedFrom is not { } from || r.CreatedAt >= from)
                 .Where(r => query.CreatedBefore is not { } before || r.CreatedAt < before);

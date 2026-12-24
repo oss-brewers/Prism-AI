@@ -19,4 +19,8 @@ public sealed record SandboxExecution(int ExitCode, string StandardOutput, strin
 
     /// <summary>The limits that were reached, by the names of <see cref="SandboxLimits"/>, such as <c>WallClock</c> or <c>MemoryBytes</c>.</summary>
     public IReadOnlyList<string> LimitsReached { get => _limitsReached; init => _limitsReached = Frozen.List(value); }
+
+    /// <summary>Whether what earlier executions of this sandbox kept in memory was lost before this one ran (design 10, section 3), because the
+    /// sandbox was restarted at a limit or its interpreter ended; the files of the work folder remain. The <c>sessionReset</c> of protocol 1.1.</summary>
+    public bool SessionReset { get; init; }
 }

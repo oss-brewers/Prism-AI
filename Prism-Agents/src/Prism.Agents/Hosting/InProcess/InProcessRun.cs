@@ -98,6 +98,10 @@ internal sealed class InProcessRun : IRunSegment, IDisposable
 
     public IReadOnlyList<RequestAnswer> Answers { get; set; } = [];
 
+    /// <summary>The approvals of the park the run is in, whose approver rules and expiry the host enforces (WP-4.11); null when it is not parked
+    /// on an approval.</summary>
+    public InProcessApprovals? Approvals { get; set; }
+
     public IReadOnlyList<PendingRequest> Pending
     {
         get
@@ -128,6 +132,8 @@ internal sealed class InProcessRun : IRunSegment, IDisposable
 
     private async ValueTask EmitCoreAsync(RunEvent runEvent, CancellationToken ct)
     {
+        // The host's own events of a dry run (run.started, approval.requested, …) say so, as the stepper's do (design 04, section 9.5; WP-1.11).
+        runEvent = Record is { DryRun: true } && !runEvent.DryRun ? runEvent with { DryRun = true } : runEvent;
         RunHostEvent delivered;
         Channel<RunHostEvent>[] readers;
         lock (_gate)

@@ -120,6 +120,7 @@
 | Framework orchestrations | `PrismAgent` instances in the framework's builders: `AgentWorkflowBuilder.BuildSequential`, `BuildConcurrent`, and graphs with `AddFanOutEdge` and `AddFanInBarrierEdge`. Prism-Agents adds no orchestration engine: it supplies governed agents |
 | Lineage across a workflow | When a workflow runs several governed agents, each run records the workflow's identifier as its parent reference, and a shared `TreeBudget` can be attached to the workflow |
 | `AddWorkflowAgent` | Exposes such a workflow as an agent, where the framework supports it |
+| `AgentWorkflowTree` | *Revised 2026-12-24 (WP-7.4; STATUS.md, section 4):* the framework does not support `Workflow.AsAIAgent()` at 1.29, so the shared tree and budget are given to a workflow by `AgentWorkflowTree.BeginAsync` and `Enter()`, and `AddWorkflowAgent` waits for the framework |
 
 **Tests** — `tests/Prism.Agents.Tests`
 

@@ -57,7 +57,7 @@ A project may reference only what its row allows. The table is kept as data in `
 | Project (package `PrismAI.Agents.*`) | Created by | May reference |
 |---|---|---|
 | `Prism.Agents.Abstractions` | WP-0.3 | `Microsoft.Extensions.AI.Abstractions`, `Microsoft.Agents.AI.Abstractions`, `Microsoft.Extensions.*.Abstractions`, `PrismAI.Gateway.Abstractions` |
-| `Prism.Agents` (the core) | WP-0.3 | Abstractions; `Microsoft.Agents.AI`, `Microsoft.Agents.AI.Workflows`, `Microsoft.Extensions.AI`; `Microsoft.Extensions.Options`, `.Options.ConfigurationExtensions`, `.Configuration.Binder`, `.Hosting.Abstractions`, `.Http`, `.*.Abstractions`. *Revised 2026-12-23 (STATUS.md, section 4):* the binder and the options' configuration extensions added, to bind `Prism:Agents` without reflection |
+| `Prism.Agents` (the core) | WP-0.3 | Abstractions; `Microsoft.Agents.AI`, `Microsoft.Agents.AI.Workflows`, `Microsoft.Extensions.AI`; `Microsoft.Extensions.Options`, `.Options.ConfigurationExtensions`, `.Configuration.Binder`, `.Hosting.Abstractions`, `.Http`, `.*.Abstractions`. *Revised 2026-12-23 (STATUS.md, section 4):* the binder and the options' configuration extensions added, to bind `Prism:Agents` without reflection. *Revised 2026-12-24 (WP-8.2):* `Microsoft.Extensions.Diagnostics.HealthChecks` added, for `AddPrismAgentsHealthChecks` on the host's `IHealthChecksBuilder` |
 | `Prism.Agents.Stores.PostgreSql` | WP-3.1 | Abstractions; `Npgsql` |
 | `Prism.Agents.PrismWorkflow` | WP-4.1 | Abstractions, the core; `PrismAI.Workflow`. *Revised 2026-12-23 (WP-0.6):* Prism AI Workflow ships no `PrismAI.Workflow.Abstractions` package |
 | `Prism.Agents.Mcp` | WP-2.7 | Abstractions; `ModelContextProtocol` |
@@ -69,7 +69,7 @@ A project may reference only what its row allows. The table is kept as data in `
 | `Prism.Agents.Declarative` | WP-8.8 | Abstractions, the core; `Microsoft.Extensions.Configuration.Binder`. *Revised 2026-12-23 (WP-8.8):* the core added, so that a declared definition is built with `AgentBuilder` and checked by the same validator as one built in code (STATUS.md, section 4) |
 | `Prism.Agents.OpenTelemetry` | WP-8.1 | Abstractions, the core; `OpenTelemetry.Extensions.Hosting` |
 | `Prism.Agents.Server` | WP-8.4 | Abstractions, the core; ASP.NET Core; optionally `Prism.Agents.PrismWorkflow` |
-| `Prism.Agents.Cli` | WP-3.11 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql`, `Prism.Agents.Evaluation` |
+| `Prism.Agents.Cli` | WP-3.11 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql`, `Prism.Agents.Evaluation`; `Microsoft.Extensions.DependencyInjection`. *Revised 2026-12-24 (WP-3.11; STATUS.md, section 4):* the container, which `config explain` builds to run the engine's start-up check as a host does |
 | `Prism.Agents.Testing` | WP-0.7 | Abstractions, the core; `PrismAI.Gateway.Testing`; `Microsoft.Extensions.TimeProvider.Testing` |
 | `Prism.Agents.Conformance` | WP-1.3 | Abstractions, `Prism.Agents.Testing`; `xunit.v3.extensibility.core`, `AwesomeAssertions` |
 | `Prism.Agents.Evaluation` | WP-8.7 | Abstractions, the core, `Prism.Agents.Testing` |

@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Runtime.ExceptionServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Prism.Agents.Audit;
 using Prism.Agents.Hosting;
 using Prism.Agents.Models;
 using Prism.Agents.Storage;
@@ -21,6 +24,7 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
     : IStepResponseJournal
 {
     private ExceptionDispatchInfo? _fault;
+    private ParallelToolGate? _gate;
 
     public RunRecord Run { get; } = run;
 
@@ -67,8 +71,39 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
     /// <summary>The host's services, which screening reads the tenant's settings and its seams from (WP-2.2).</summary>
     public IServiceProvider? Services { get; } = services;
 
+    /// <summary>The deltas held back until the output guardrails pass the answer (<see cref="Guardrails.OutputRelease.AfterGuardrails"/>, WP-2.8);
+    /// null when the step streams them as they come.</summary>
+    public Guardrails.OutputHold? Hold { get; set; }
+
+    /// <summary>The session's state after the step, as the framework serialises it, which the step's commit stores (WP-5.3: the state of the
+    /// context providers); unchanged when null.</summary>
+    public JsonElement? SessionState { get; set; }
+
     /// <summary>The tools this segment offered the model for the step (WP-2.5); null until the model is about to be called.</summary>
     public StepToolSet? Offered { get; private set; }
+
+    /// <summary>The hooks of the agent and the deployment (WP-1.10); none when the stepper gives none.</summary>
+    public Hooks.HookPipeline? Hooks { get; init; }
+
+    /// <summary>The model-call hooks that changed this step's request, in order: recorded in the request manifest at T1 (WP-1.10).</summary>
+    public List<string> HookChanges { get; } = [];
+
+    /// <summary>How many times the run has asked the model to repair its structured output (WP-1.11).</summary>
+    public int OutputRepairs { get; init; }
+
+    /// <summary>The order in which the calls of the step's response run (WP-1.11), made once from the recorded calls.</summary>
+    /// <param name="step">The step, with its calls.</param>
+    /// <returns>The gate.</returns>
+    public ParallelToolGate Gate(StepRecord step)
+    {
+        if (Volatile.Read(ref _gate) is { } gate)
+        {
+            return gate;
+        }
+
+        Interlocked.CompareExchange(ref _gate, new ParallelToolGate(step, Agent), null);
+        return _gate!;
+    }
 
     public async ValueTask<ChatOptions?> OfferAsync(RunModelContext context, IEnumerable<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
     {
@@ -95,8 +130,10 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
         var services = Services ?? throw new InvalidOperationException("A step that records a response screens its calls, and needs the host's services.");
         var screened = await StepCallScreener.ScreenAsync(services, Run, Agent, Index, response.Response, Offered?.Offered,
             services.GetService<TimeProvider>() ?? TimeProvider.System, Logger(), ct);
-        record = Offered is { } offered ? record with { RequestManifest = offered.Manifest() } : record;
+        record = record with { RequestManifest = StepManifest.Compose(Offered?.Manifest(), context.ManifestParts) ?? record.RequestManifest };
+        record = HookChanges.Count > 0 ? record with { RequestManifest = WithHookChanges(record.RequestManifest, HookChanges) } : record;
         var calls = Limit(screened, Run.Limits.MaxToolCallsPerStep);
+        await AuditDenialsAsync(services, calls, ct);
         await Journal.RecordResponseAsync(Run.Tenant, Run.Id, Index, record, calls, ct);
 
         // The journal keeps the first response of a step. One that is not this one was recorded by another segment.
@@ -120,6 +157,68 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
                 await events.ToolCompletedAsync(Index, denied, Prism.Agents.Events.ToolCallOutcome.Denied, null, null, ct);
             }
         }
+    }
+
+    // Each denial of screening is audited as tool.denied before the response that holds it is recorded (design 06, section 3; design 09,
+    // section 8.1; WP-3.8), so that a stop between the two loses none: a step stopped before T1 is screened again, and its denials are audited
+    // again. A record that cannot be written fails the step before anything of it is recorded. The record names the arguments by their hash.
+    private async ValueTask AuditDenialsAsync(IServiceProvider services, IReadOnlyList<ToolCallRecord> calls, CancellationToken ct)
+    {
+        if (services.GetService<IAuditWriter>() is not { } audit)
+        {
+            return;
+        }
+
+        foreach (var call in calls.Where(c => c.Verdict == ToolVerdict.Deny))
+        {
+            await audit.WriteAsync(Run.Tenant, new AuditRecordDraft
+            {
+                ActorKind = AuditActorKinds.Agent,
+                ActorId = Agent.Name,
+                Action = AuditActions.ToolDenied,
+                TargetKind = "tool",
+                TargetId = call.Tool,
+                Outcome = AuditOutcomes.Denied,
+                Run = Run.Id,
+                Details = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["step"] = Index.ToString(CultureInfo.InvariantCulture),
+                    ["call_id"] = call.CallId,
+                    ["risk"] = call.Risk.ToString(),
+                    ["arguments_sha256"] = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(call.Arguments.GetRawText()))),
+                    ["code"] = Tools.Pipeline.DenialResult.CodeOf(call.VerdictReason) ?? AgentErrorCodes.PolicyDenied,
+                },
+                At = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
+            }, ct);
+        }
+    }
+
+    // The request manifest records which model-call hooks changed the request (design 04, section 8), beside the tools the step offered.
+    private static JsonElement WithHookChanges(JsonElement? manifest, IReadOnlyList<string> hooks)
+    {
+        var buffer = new System.Buffers.ArrayBufferWriter<byte>();
+        using (var w = new Utf8JsonWriter(buffer))
+        {
+            w.WriteStartObject();
+            if (manifest is { ValueKind: JsonValueKind.Object } existing)
+            {
+                foreach (var property in existing.EnumerateObject().Where(p => p.Name != "hooks"))
+                {
+                    property.WriteTo(w);
+                }
+            }
+
+            w.WriteStartArray("hooks");
+            foreach (var hook in hooks)
+            {
+                w.WriteStringValue(hook);
+            }
+
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
+
+        return JsonElement.Parse(buffer.WrittenSpan);
     }
 
     /// <summary>Ends the run because of what happened in the step.</summary>

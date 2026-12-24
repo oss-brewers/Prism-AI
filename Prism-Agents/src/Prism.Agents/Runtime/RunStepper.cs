@@ -3,9 +3,11 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Prism.Agents.Contexts;
 using Prism.Agents.Hosting;
 using Prism.Agents.Models;
 using Prism.Agents.Runs;
+using Prism.Agents.Sessions;
 using Prism.Agents.Storage;
 using Prism.Gateway;
 
@@ -39,6 +41,9 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
                 $"The cursor's format {cursor.FormatVersion} is not one this release reads (1 to {RunCursor.CurrentFormatVersion})."));
         }
 
+        // A cancelled run takes no further step: nothing is read, written or called (design 04, sections 5.3 and 9.4; WP-1.11).
+        ct.ThrowIfCancellationRequested();
+
         // 1. Read the journal view of the step, with the run's counters (design 04, section 5.3).
         var view = await journal.ReadAsync(cursor.Tenant, cursor.Run, cursor.Step, ct);
         var run = view.Run ?? throw new InvalidOperationException($"The tenant '{cursor.Tenant}' has no run '{cursor.Run}'.");
@@ -64,8 +69,9 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             return new StepOutcome.Suspend(cursor, AgentErrorCodes.TenantSuspended);
         }
 
-        var events = new RunEventWriter(segment, run, time);
-        var ender = new RunEnder(services.GetRequiredService<IRunStore>(), journal, time);
+        var runStore = services.GetRequiredService<IRunStore>();
+        var events = await RunEventWriter.ForAsync(segment, run, runStore, time, ct);
+        var ender = new RunEnder(runStore, journal, time);
 
         // The version the run started with, every time it is entered; a run is never migrated (STA-16).
         var resolution = await new RunAgentResolver(catalog).ResolveAsync(run, ct);
@@ -74,8 +80,16 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             return await ender.EndAsync(run.Tenant, run.Id, new RunCompletion { Status = RunStatus.Failed, Reason = RunEndReason.AgentVersionUnavailable, Error = resolution.Error }, events, ct);
         }
 
+        // The after-run hooks observe a run that ends without an answer (design 04, section 8; WP-1.10).
+        if (Hooks.HookPipeline.For(agent.Definition, services) is { HasRunHooks: true } runHooks)
+        {
+            ender.Observe = (record, completion, c) => RunHooks.ObserveAsync(runHooks, record, agent.Definition, completion, services, journal, c);
+        }
+
         // 2. The limits (design 04, section 6), from the committed totals and the history, before anything of the step is written or run.
-        if (RunBudget.Of(run).Exhausted() is { } exhausted)
+        // A run of a tree counts what its children hold as spent (ORC-4; WP-7.1); a root that has started no child reads only its record.
+        var budget = await new Orchestration.TreeBudget(runStore, journal).BudgetAsync(run, ct);
+        if (budget.Exhausted() is { } exhausted)
         {
             return await ender.EndAsync(run.Tenant, run.Id, exhausted, events, ct);
         }
@@ -91,7 +105,7 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         if (standing == StepStanding.Waiting)
         {
             step = await DecideAsync(run, cursor.Step, step!, segment.Answers, decided, ct);
-            if (StepReplayPlanner.Waiting(step).Count > 0)
+            if (StepReplayPlanner.Waiting(step).Count > 0 && ExpiredToEnd(step) is null)
             {
                 return Wait(cursor, step);
             }
@@ -101,11 +115,18 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             await events.StepStartedAsync(cursor.Step, ct);
         }
 
-        return await ExecuteAsync(cursor, segment, run, agent.Definition, step, history, events, ender, decided, ct);
+        // An approval that expired under ApprovalExpiryAction.EndRun ends the run, and no call of the step runs (design 08, sections 4.2 and 4.4).
+        if (step is not null && ExpiredToEnd(step) is { } expired)
+        {
+            return await ender.EndAsync(run.Tenant, run.Id, RunBudget.Failed(RunEndReason.ApprovalExpired, AgentErrorCodes.ApprovalExpired,
+                $"Nobody decided the approval of the call of '{expired.Tool}' in step {cursor.Step} in time, and its rule ends the run when that happens."), events, ct);
+        }
+
+        return await ExecuteAsync(cursor, segment, run, agent.Definition, step, history, events, ender, decided, budget, ct);
     }
 
     private async ValueTask<StepOutcome> ExecuteAsync(RunCursor cursor, IRunSegment segment, RunRecord run, AgentDefinition agent, StepRecord? step,
-        IReadOnlyList<StoredMessage> history, RunEventWriter events, RunEnder ender, ISet<string> decided, CancellationToken ct)
+        IReadOnlyList<StoredMessage> history, RunEventWriter events, RunEnder ender, ISet<string> decided, RunBudget budget, CancellationToken ct)
     {
         var clock = ActiveTimeClock.Start(time);
         if (step is not null)
@@ -116,25 +137,42 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
 
         // The step's cancellation is set to the active time the run has left (design 04, section 6): a limit reached mid-step cancels the step,
         // what it recorded stays in the journal, and the run ends with the reason.
-        var remaining = RunBudget.Of(run).RemainingActiveTime - clock.Carried;
+        var remaining = budget.RemainingActiveTime - clock.Carried;
         using var limit = new CancellationTokenSource(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         var token = linked.Token;
         var loggers = services.GetService<ILoggerFactory>();
         var logger = loggers?.CreateLogger<RunStepper>() ?? (ILogger)NullLogger.Instance;
-        var execution = new StepExecution(run, agent, cursor.Step, step, journal, services) { Events = events };
+        var hooks = Hooks.HookPipeline.For(agent, services);
+        var execution = new StepExecution(run, agent, cursor.Step, step, journal, services)
+        {
+            Events = events,
+            Hooks = hooks,
+            OutputRepairs = OutputContract.RepairsIn(history, run.Id),
+        };
         foreach (var call in decided)
         {
             execution.DecidedHere.Add(call);
         }
 
-        var context = new RunModelContext(run.Tenant, run.Id, run.Session, run.User, agent, ModelBudget.For(run.Limits, run), time, agent.Parameters);
+        var context = new RunModelContext(run.Tenant, run.Id, run.Session, run.User, agent, new ModelBudget(run.Limits.MaxTokens, run.Limits.MaxCost, budget.TokensUsed, budget.CostUsed), time, agent.Parameters);
         context.BeginStep(cursor.Step, remaining);
         var recorder = new ToolInvocationRecorder(execution, time, logger);
         IReadOnlyList<ChatMessage> messages;
+        StepConversation? conversation = null;
+
+        // A child that a tool of this step starts joins the run's tree, through the run's segment (design 04, section 10.2; WP-7.1).
+        using var scope = Orchestration.RunScope.Enter(run, cursor.Step, segment);
         try
         {
-            var chain = new ModelChainFactory(services).Create(context, execution, f => f.FunctionInvoker = recorder.InvokeAsync);
+            // The calls of a response are handed at once where the run lets several run (WP-1.11); the model-call hooks sit beneath the journal,
+            // so that a replayed step never asks them and the journal holds what they return (WP-1.10).
+            var chain = new ModelChainFactory(services).Create(context, execution, f =>
+                {
+                    f.FunctionInvoker = recorder.InvokeAsync;
+                    f.AllowConcurrentInvocation = ParallelToolGate.Concurrent(run.Limits);
+                },
+                hooks.HasModelCallHooks ? beneath => new Hooks.ModelCallHookChatClient(beneath, context, hooks, services, execution.HookChanges.Add) : null);
 
             // A replayed step reaches no model, so the route is not resolved and no parameter is dropped for it.
             IReadOnlyList<ModelDescriptor> route = step is null
@@ -143,21 +181,45 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             var streaming = Streaming && route.All(m => m.Has(ModelCapabilities.Streaming));
             if (streaming)
             {
-                context.OnUpdate = (update, c) => events.DeltaAsync(cursor.Step, update, c);
+                // An agent that releases its output only after its guardrails holds the deltas until they pass the answer (WP-2.8).
+                var hold = execution.Hold = Guardrails.OutputHold.For(services, agent);
+                context.OnUpdate = hold is null ? (update, c) => events.DeltaAsync(cursor.Step, update, c) : (update, _) => hold.Keep(update);
             }
 
-            var inner = InnerAgentFactory.Create(chain, agent, InnerAgentFactory.Options(agent, context.Parameters, route, logger), loggers, services);
-            var session = await PrismAgentSession.CreateInnerAsync(inner, history, token);
+            // Structured output, a dry run and several calls in one response are asked for in the step's options (WP-1.11).
+            var options = InnerAgentFactory.Options(agent, context.Parameters, route, logger);
+            OutputContract.Apply(options, agent, route, logger);
+            DryRunMode.Apply(options, run);
+            ParallelToolGate.Apply(options, run.Limits, route);
+            // The history comes through the session store's provider and the context through each provider's journal (WP-5.1, WP-5.3).
+            conversation = await StepConversation.OpenAsync(services, sessions, run, agent, cursor.Step, history, context, token);
+            var inner = InnerAgentFactory.Create(chain, agent, options, loggers, services, conversation.History, conversation.ContextProviders);
+            var session = await conversation.CreateSessionAsync(inner, token);
             messages = streaming ? await StreamAsync(inner, session, token) : (await inner.RunAsync(session, null, token)).Messages.ToList();
         }
         catch (Exception) when (execution.IsSuperseded)
         {
             return new StepOutcome.Superseded(cursor);
         }
+        catch (Hooks.HookVetoedException vetoed) when (!execution.Faulted)
+        {
+            // A model-call hook vetoed, or failed: the call is not made, or its response not recorded, and the run ends (design 04, section 8).
+            return await ender.EndAsync(run.Tenant, run.Id, RunBudget.Failed(RunEndReason.HookVetoed, AgentErrorCodes.HookVetoed, vetoed.Message), events, ct);
+        }
         catch (OperationCanceledException) when (limit.IsCancellationRequested && !ct.IsCancellationRequested && !execution.Faulted)
         {
             return await ender.EndAsync(run.Tenant, run.Id, RunBudget.Failed(RunEndReason.TimeLimit, AgentErrorCodes.RunTimeLimit,
                 $"The run's active time of {run.Limits.MaxActiveTime:c} (MaxActiveTime) ended during step {cursor.Step}."), events, ct);
+        }
+        catch (ContextProviderFailedException e) when (!execution.Faulted)
+        {
+            // A context provider whose failure ends the run failed or took too long (design 07, section 4).
+            return await ender.EndAsync(run.Tenant, run.Id, new RunCompletion
+            {
+                Status = RunStatus.Failed,
+                Reason = RunEndReason.KnowledgeUnavailable,
+                Error = AgentErrorCatalogue.Create(AgentErrorCodes.KnowledgeUnavailable, e.Message, metadata: new Dictionary<string, object?> { ["provider"] = e.Key }),
+            }, events, ct);
         }
         catch (Exception e) when (!execution.Faulted && ModelErrorMapper.Map(e, context.ActiveTimeEnded()) is { } failure)
         {
@@ -181,7 +243,11 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             return Wait(cursor, execution.Step!);
         }
 
-        return await new StepCommitter(journal, ender, time).CommitAsync(cursor, segment, execution, messages, clock, ct);
+        var committed = await conversation!.CommittedAsync(messages, ct);
+        execution.SessionState = conversation.SessionState;
+        var outcome = await new StepCommitter(journal, ender, time).CommitAsync(cursor, segment, execution, committed, clock, ct);
+        await conversation.EndedAsync(outcome, committed, ct);
+        return outcome;
     }
 
     private static async ValueTask<List<ChatMessage>> StreamAsync(ChatClientAgent agent, AgentSession session, CancellationToken ct)
@@ -218,6 +284,7 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
                     _ => ToolDecisionKind.Rejected,
                 },
                 DecidedBy = outcome.DecidedBy,
+                Reason = outcome.Reason,
                 EffectiveArguments = outcome.Decision == ApprovalDecision.Approved ? outcome.EditedArguments : null,
                 At = answer.AnsweredAt,
             });
@@ -243,5 +310,9 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             Step = cursor.Step,
             CallId = c.CallId,
             Tool = c.Tool,
+            Approval = c.Approval,
         })]);
+
+    private static ToolCallView? ExpiredToEnd(StepRecord step) =>
+        step.Calls.FirstOrDefault(c => c.Decision == ToolDecisionKind.Expired && c.Approval?.Approvers.OnExpiry == Approvals.ApprovalExpiryAction.EndRun);
 }

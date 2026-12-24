@@ -36,3 +36,6 @@ Prism.Agents.Sandbox.Container.ContainerSandboxProvider.AcquireAsync(Prism.Agent
 Prism.Agents.Sandbox.Container.ContainerSandboxProvider.CheckHealthAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxHealth!>
 Prism.Agents.Sandbox.Container.ContainerSandboxProvider.SweepAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 Prism.Agents.Sandbox.Container.ContainerSandboxProvider.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DeploymentEndpoints.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DeploymentEndpoints.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxProvider.EndSessionAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>

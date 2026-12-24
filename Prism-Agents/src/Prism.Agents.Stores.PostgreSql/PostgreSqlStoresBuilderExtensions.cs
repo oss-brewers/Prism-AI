@@ -40,6 +40,7 @@ public static class PostgreSqlStoresBuilderExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PostgreSqlStoreOptions>, PostgreSqlStoreOptionsValidator>(_ =>
             new PostgreSqlStoreOptionsValidator(hostResolver: HostResolver(services))));
         services.TryAddSingleton<ITenantConnectionResolver>(DefaultResolver);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Diagnostics.IComponentHealthCheck, PostgreSqlHealthCheck>());
         services.TryAddSingleton(sp =>
         {
             // Content is redacted with the host's redactor and encrypted with its key provider, where it registered them (design 02, section 9),
@@ -56,6 +57,7 @@ public static class PostgreSqlStoresBuilderExtensions
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Tenants));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Audit));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Files));
+        services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().ContextItems));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().AgentVersions));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Management));
 

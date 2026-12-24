@@ -10,4 +10,8 @@ namespace Prism.Agents.Conformance.Stores;
 /// <param name="Tenants">The tenant store.</param>
 /// <param name="Audit">The audit store.</param>
 /// <param name="Files">The file store.</param>
-public sealed record StoreSet(IRunStore Runs, IStepJournal Journal, ISessionStore Sessions, ITenantStore Tenants, IAuditStore Audit, IFileStore Files);
+public sealed record StoreSet(IRunStore Runs, IStepJournal Journal, ISessionStore Sessions, ITenantStore Tenants, IAuditStore Audit, IFileStore Files)
+{
+    /// <summary>The context item store, over the same state (WP-5.3); the suite of context items fails a set without one.</summary>
+    public IContextItemStore? ContextItems { get; init; }
+}

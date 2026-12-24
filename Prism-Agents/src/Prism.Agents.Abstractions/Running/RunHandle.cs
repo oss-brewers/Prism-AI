@@ -46,8 +46,13 @@ public sealed class RunHandle
     public SessionId Session { get; }
 
     /// <summary>The run's events from its first, then as they come, until the run ends. Text deltas are delivered live only: a reader that
-    /// starts late has the stored events again and the deltas from then on.</summary>
+    /// starts late has the stored events again and the deltas from then on. The events of the runs that this run started are left out; see
+    /// <see cref="TreeEvents"/>.</summary>
     public IAsyncEnumerable<RunEvent> Events => ReadEventsAsync(0, CancellationToken.None);
+
+    /// <summary>The events of the run's tree (design 04, section 10.1; ORC-6): the run's own and those of every run it started, in the order the
+    /// host stored them, which is the order of each run's own events. Each names its run, its parent run and call, its agent and its parent's.</summary>
+    public IAsyncEnumerable<RunEvent> TreeEvents => ReadEventsAsync(0, includeTree: true, CancellationToken.None);
 
     /// <summary>The run's result, when it has ended.</summary>
     public Task<RunResult> Completion => _completion.Value;
@@ -56,11 +61,21 @@ public sealed class RunHandle
     /// <param name="afterSequence">The last sequence the reader has.</param>
     /// <param name="ct">Ends the reading.</param>
     /// <returns>The events.</returns>
-    public async IAsyncEnumerable<RunEvent> ReadEventsAsync(long afterSequence, [EnumeratorCancellation] CancellationToken ct)
+    public IAsyncEnumerable<RunEvent> ReadEventsAsync(long afterSequence, CancellationToken ct) => ReadEventsAsync(afterSequence, includeTree: false, ct);
+
+    /// <summary>The run's events after a sequence, then as they come, until the run ends; with the events of the runs it started, where asked.</summary>
+    /// <param name="afterSequence">The last sequence the reader has.</param>
+    /// <param name="includeTree">Whether the events of the runs that this run started are included (ORC-6).</param>
+    /// <param name="ct">Ends the reading.</param>
+    /// <returns>The events.</returns>
+    public async IAsyncEnumerable<RunEvent> ReadEventsAsync(long afterSequence, bool includeTree, [EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var e in _host.ReadEventsAsync(Tenant, Id, afterSequence, follow: true, ct))
         {
-            yield return e.Event;
+            if (includeTree || e.Event.Run == Id)
+            {
+                yield return e.Event;
+            }
         }
     }
 
@@ -80,6 +95,22 @@ public sealed class RunHandle
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         ArgumentNullException.ThrowIfNull(outcome);
         return _host.AnswerAsync(Tenant, Id, new RequestAnswer(requestId, outcome, null, outcome.DecidedBy, _time.GetUtcNow()), ct);
+    }
+
+    /// <summary>Decides a tool call that waits for approval, naming the groups the decider holds, against which a host that enforces the approver
+    /// rules matches a <c>group:&lt;name&gt;</c> assignee (design 08, section 4.7). The caller vouches for the name and the groups.</summary>
+    /// <param name="requestId">The request, from <see cref="ApprovalRequestedEvent.RequestId"/>.</param>
+    /// <param name="outcome">The decision.</param>
+    /// <param name="deciderGroups">The groups the decider holds.</param>
+    /// <param name="ct">Cancels the call.</param>
+    /// <returns>A task that completes when the decision is taken.</returns>
+    /// <exception cref="AgentException"><c>run.not_waiting</c>; <c>approval.decision_refused</c>: the approver rules do not admit the decision.</exception>
+    public ValueTask DecideAsync(string requestId, ApprovalOutcome outcome, IReadOnlyList<string> deciderGroups, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        ArgumentNullException.ThrowIfNull(outcome);
+        ArgumentNullException.ThrowIfNull(deciderGroups);
+        return _host.AnswerAsync(Tenant, Id, new RequestAnswer(requestId, outcome, null, outcome.DecidedBy, _time.GetUtcNow()) { DeciderGroups = deciderGroups }, ct);
     }
 
     /// <summary>Answers a question that the run asked the user.</summary>
@@ -110,7 +141,7 @@ public sealed class RunHandle
         {
             await foreach (var e in _host.ReadEventsAsync(Tenant, Id, state.LastSequence, follow: true, ct))
             {
-                if (e.Event is RunEndedEvent)
+                if (e.Event is RunEndedEvent ended && ended.Run == Id)
                 {
                     break;
                 }

@@ -16,10 +16,12 @@
     <Project Path="src/Prism.Agents.Stores.PostgreSql/Prism.Agents.Stores.PostgreSql.csproj" />
     <Project Path="src/Prism.Agents.Sandbox.Container/Prism.Agents.Sandbox.Container.csproj" />
     <Project Path="src/Prism.Agents.Declarative/Prism.Agents.Declarative.csproj" />
+    <Project Path="src/Prism.Agents.Cli/Prism.Agents.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Prism.Agents.ArchitectureTests/Prism.Agents.ArchitectureTests.csproj" />
     <Project Path="tests/Prism.Agents.Abstractions.Tests/Prism.Agents.Abstractions.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Cli.Tests/Prism.Agents.Cli.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Conformance.Tests/Prism.Agents.Conformance.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Declarative.Tests/Prism.Agents.Declarative.Tests.csproj" />
     <Project Path="tests/Prism.Agents.IntegrationTests/Prism.Agents.IntegrationTests.csproj" />
@@ -29,5 +31,8 @@
     <Project Path="tests/Prism.Agents.Stores.PostgreSql.Tests/Prism.Agents.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Tests/Prism.Agents.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Testing.Tests/Prism.Agents.Testing.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/MultiAgent/MultiAgent.csproj" />
   </Folder>
 </Solution>

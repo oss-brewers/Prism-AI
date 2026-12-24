@@ -145,7 +145,14 @@ public sealed class StepReplayTests
 
         var wait = first.Should().BeOfType<StepOutcome.Wait>().Which;
         wait.Resume.Should().Be(cursor);
-        wait.Requests.Should().ContainSingle().Which.Should().Be(new PendingRequest($"{cursor.Run}/0/c2", PendingRequestKind.Approval) { Step = 0, CallId = "c2", Tool = "refund_order" });
+        wait.Requests.Should().ContainSingle().Which.Should().Be(new PendingRequest($"{cursor.Run}/0/c2", PendingRequestKind.Approval)
+        {
+            Step = 0,
+            CallId = "c2",
+            Tool = "refund_order",
+            Approval = wait.Requests[0].Approval,
+        });
+        wait.Requests[0].Approval!.Rule.Should().Be("agent:0", "the request carries the terms screening wrote (WP-4.6)");
         again.Should().BeOfType<StepOutcome.Wait>().Which.Requests.Should().Equal(wait.Requests);
         unrelated.Should().BeOfType<StepOutcome.Wait>();
         (rig.ModelCalls, rig.Find.Calls.Count, rig.Refund.Calls.Count).Should().Be((1, 0, 0), "no call of a response runs while one of them waits");
@@ -221,6 +228,59 @@ public sealed class StepReplayTests
         rig.ModelCalls.Should().Be(2, "a recorded response is never asked for again");
         rig.Close.Calls.Should().ContainSingle("the destructive call either had not started, or its result was recorded, at the stop");
         rig.Find.Calls.Should().HaveCount(write == "T4" && !after ? 2 : 1, "only the read-only call that ran and has no result runs again");
+    }
+
+    // WP-2.3: the tool rows of the replay table, through the pipeline's execution: a call that the pipeline retried, failed or bounded is
+    // recorded once, and a replay returns what it recorded without executing the tool again.
+    [Fact]
+    public async Task A_call_the_pipeline_retried_is_not_run_again_once_its_result_is_recorded()
+    {
+        await using var rig = await ToolCalls.ExecutionRigs.ToolRigAsync([ScriptedSteps.ToolCall("find_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("Shipped.")],
+            find: o => o.Retry = new Prism.Agents.Tools.ToolRetryPolicy(3, TimeSpan.Zero, TimeSpan.Zero));
+        rig.Find.Fails(new HttpRequestException("the order service is restarting"), times: 1);
+        var journal = new RecordingJournal(rig.Journal) { CrashAfter = "T4" };
+        var cursor = await rig.StartAsync();
+
+        await CrashAsync(rig, journal, cursor);
+        var outcomes = await rig.RunAsync(cursor, journal: journal);
+
+        outcomes.Last().Should().BeOfType<StepOutcome.Finished>();
+        rig.Find.Calls.Should().HaveCount(2, "the failed attempt and the retry, and nothing after the stop");
+        journal.Writes.Count(w => w == "T4:0:c1").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_failure_the_pipeline_recorded_is_returned_on_replay_and_the_tool_does_not_run_again()
+    {
+        await using var rig = await RigAsync([ScriptedSteps.ToolCall("refund_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("It failed.")]);
+        rig.Refund.Fails(new InvalidOperationException("the payment service refused"));
+        var journal = new RecordingJournal(rig.Journal) { CrashAfter = "T4" };
+        var cursor = await rig.StartAsync();
+
+        await CrashAsync(rig, journal, cursor);
+        await rig.RunAsync(cursor, journal: journal);
+
+        rig.Refund.Calls.Should().ContainSingle();
+        var result = (await rig.HistoryAsync(cursor)).SelectMany(m => m.Contents).OfType<FunctionResultContent>().Single().Result?.ToString();
+        result.Should().Be($"The tool failed. Error {cursor.Run}/0/c1#1.");
+    }
+
+    [Fact]
+    public async Task A_bounded_result_is_replayed_as_it_was_recorded()
+    {
+        await using var rig = await ToolCalls.ExecutionRigs.ToolRigAsync([ScriptedSteps.ToolCall("find_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("Shipped.")],
+            find: o => o.MaxResultBytes = 64, finds: [new string('x', 500)]);
+        var journal = new RecordingJournal(rig.Journal) { CrashAfter = "T4" };
+        var cursor = await rig.StartAsync();
+
+        await CrashAsync(rig, journal, cursor);
+        await rig.RunAsync(cursor, journal: journal);
+
+        rig.Find.Calls.Should().ContainSingle();
+        var call = (await rig.StepAsync(cursor, 0))!.Calls.Single();
+        call.Truncated.Should().BeTrue();
+        var result = (await rig.HistoryAsync(cursor)).SelectMany(m => m.Contents).OfType<FunctionResultContent>().Single().Result?.ToString();
+        result.Should().Be(call.Result!.Value.GetString()).And.Contain("bytes of the result were left out");
     }
 
     private static async Task CrashAsync(Rig rig, RecordingJournal journal, RunCursor cursor)

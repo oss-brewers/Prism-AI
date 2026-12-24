@@ -42,4 +42,11 @@ public sealed class PrismAgentsOptions
 
     /// <summary>The deployment's default quotas: <c>Prism:Agents:Quotas</c> (WP-3.4).</summary>
     public QuotasOptions Quotas { get; set; } = new();
+
+    /// <summary>How long a new session may be continued (<c>Prism:Agents:Sessions</c>; WP-5.1).</summary>
+    public SessionsOptions Sessions { get; set; } = new();
+
+    /// <summary>The deployment's approval rules, whether a tenant may relax an author's, approval on expiry and the default expiry
+    /// (<c>Prism:Agents:Approvals</c>; WP-4.6).</summary>
+    public ApprovalsOptions Approvals { get; set; } = new();
 }

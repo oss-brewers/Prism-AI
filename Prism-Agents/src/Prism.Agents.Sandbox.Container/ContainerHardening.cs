@@ -6,7 +6,8 @@ namespace Prism.Agents.Sandbox.Container;
 /// <summary>How every container of the provider is created (design 10, sections 4 to 7; SBX-5, SBX-6, SBX-7, SBX-8), as Prism-RAG's provider
 /// made them, with the runtime, the system-call filter and the processor-time and file-size limits added: programs run as the unprivileged user
 /// 65534, and the container's own processes as another unprivileged user, on a read-only root file system; every capability dropped and no new privileges; the engine's default seccomp filter or a stricter one; no
-/// network; no host mount, no engine socket, no host namespace; memory with no swap, processors and processes limited; a size-limited
+/// network, or with a network list an internal network whose one neighbour is the sandbox's egress proxy (<see cref="ContainerEgress"/>);
+/// no host mount, no engine socket, no host namespace; memory with no swap, processors and processes limited; a size-limited
 /// temporary folder in memory, <c>noexec</c> and <c>nosuid</c>; the work in a fresh volume; a fixed environment with nothing of the host's; no
 /// log kept by the engine; and an init process that reaps what a program leaves behind.</summary>
 internal static class ContainerHardening
@@ -52,9 +53,12 @@ internal static class ContainerHardening
     /// <param name="volume">The fresh volume of the work.</param>
     /// <param name="labels">The labels.</param>
     /// <param name="seccompProfile">A stricter system-call filter, as JSON; the engine's default when null.</param>
+    /// <param name="egress">The internal network and proxy of a sandbox with a network list; none when null.</param>
     /// <returns>The parameters.</returns>
+    /// <remarks>The processor-time limit is a soft limit with a hard limit a second above it, so that a process that reaches it is ended by
+    /// <c>SIGXCPU</c> (exit code 152), which names the limit, rather than by <c>SIGKILL</c>, which an out-of-memory kill also gives.</remarks>
     public static CreateContainerParameters Parameters(string image, ContainerLanguage language, SandboxLimits limits, string? runtime, string volume,
-        IDictionary<string, string> labels, string? seccompProfile)
+        IDictionary<string, string> labels, string? seccompProfile, SandboxEgress? egress = null)
     {
         var security = new List<string> { "no-new-privileges" };
         if (!string.IsNullOrWhiteSpace(seccompProfile))
@@ -69,9 +73,9 @@ internal static class ContainerHardening
             Cmd = [.. language.Idle],
             User = $"{Keeper}:{Keeper}",
             WorkingDir = "/",
-            Env = [.. Environment(limits)],
+            Env = [.. Environment(limits), .. egress is null ? [] : ContainerEgress.Environment(egress.ProxyAddress)],
             Labels = labels,
-            NetworkDisabled = true,
+            NetworkDisabled = egress is null,
             AttachStdin = false,
             AttachStdout = false,
             AttachStderr = false,
@@ -80,7 +84,9 @@ internal static class ContainerHardening
             HostConfig = new HostConfig
             {
                 Runtime = string.IsNullOrWhiteSpace(runtime) ? null : runtime.Trim(),
-                NetworkMode = "none",
+                NetworkMode = egress?.Network ?? "none",
+                DNS = egress is null ? [] : [ContainerEgress.NoResolver],
+                DNSOptions = egress is null ? [] : ["timeout:1", "attempts:1"],
                 ReadonlyRootfs = true,
                 Privileged = false,
                 CapDrop = ["ALL"],
@@ -92,7 +98,7 @@ internal static class ContainerHardening
                 PidsLimit = limits.Processes,
                 Ulimits =
                 [
-                    new Ulimit { Name = "cpu", Soft = cpuSeconds, Hard = cpuSeconds },
+                    new Ulimit { Name = "cpu", Soft = cpuSeconds, Hard = cpuSeconds + 1 },
                     new Ulimit { Name = "fsize", Soft = limits.WorkDiskBytes, Hard = limits.WorkDiskBytes },
                     new Ulimit { Name = "nofile", Soft = 1024, Hard = 1024 },
                 ],

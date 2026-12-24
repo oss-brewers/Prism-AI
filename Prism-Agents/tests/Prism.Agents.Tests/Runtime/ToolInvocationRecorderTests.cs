@@ -67,7 +67,7 @@ public sealed class ToolInvocationRecorderTests
         Text(recorded).Should().Be("order 42: shipped on Monday");
         Text(denied).Should().Be("The call of 'refund_order' was refused.");
         Text(rejected).Should().Be("The call of 'refund_order' was rejected by lead-1, and it did not run.");
-        Text(expired).Should().Be("The call of 'close_account' was rejected, and it did not run.");
+        Text(expired).Should().Be("Nobody approved the call of 'close_account' in time: the approval expired, and the call did not run.");
         (rig.Find.Calls.Count, rig.Refund.Calls.Count, rig.Close.Calls.Count).Should().Be((1, 0, 0));
     }
 
@@ -99,6 +99,9 @@ public sealed class ToolInvocationRecorderTests
                 ["attempt"] = "1",
                 ["risk"] = "StateChanging",
                 ["arguments_sha256"] = call.ArgumentsSha256,
+
+                // WP-3.8: the result by the hash the journal keeps beside it.
+                ["result_sha256"] = call.ResultSha256!,
             },
         });
     }

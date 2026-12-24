@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Prism.Agents.Audit;
 using Prism.Agents.Configuration;
 using Prism.Agents.Definition;
 using Prism.Agents.Hosting;
@@ -53,6 +54,7 @@ public static class PrismAgentsServiceCollectionExtensions
         services.TryAddSingleton<ITenantStore>(sp => stores.Get(sp).Tenants);
         services.TryAddSingleton<IAuditStore>(sp => stores.Get(sp).Audit);
         services.TryAddSingleton<IFileStore>(sp => stores.Get(sp).Files);
+        services.TryAddSingleton<IContextItemStore>(sp => stores.Get(sp).ContextItems);
         services.TryAddSingleton<IAgentVersionStore, InMemoryAgentVersionStore>();
 
         // The outbound guard: the one way to a client for a destination a model, a tool or a tenant chose (design 06, section 8; SEC-11).
@@ -69,12 +71,22 @@ public static class PrismAgentsServiceCollectionExtensions
         services.TryAddSingleton<IRunReader>(sp => new RunReader(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
             sp.GetRequiredService<ISessionStore>(), sp.GetRequiredService<IRunHost>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<RunReader>>()));
         services.TryAddSingleton<IRunControl>(sp => new RunControl(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
-            sp.GetRequiredService<IRunHost>(), sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<IRunHost>(), sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IAuditWriter>()));
+
+        // The audit trail: the writer port of every audited action, and the reader a caller reaches behind the gate (design 09, sections 8.1 and
+        // 8.3; WP-3.8).
+        services.TryAddSingleton<IAuditWriter>(sp => new AuditWriter(sp.GetRequiredService<IAuditStore>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<AuditWriter>>()));
+        services.TryAddSingleton<IAuditReader>(sp => new AuditReader(CallerAccess.Of(sp).Gate, sp.GetRequiredService<IAuditStore>(),
+            sp.GetRequiredService<IAuditWriter>(), sp.GetRequiredService<TimeProvider>()));
 
         // Tenant administration, over the settings in effect that the runner, the sandbox policy and the secret cache share (design 09, sections
         // 2, 5 and 7; design 10, section 2).
         services.TryAddSingleton<ITenantAdministration>(sp => new TenantAdministration(sp.GetRequiredService<ITenantStore>(), sp.GetRequiredService<IAuditStore>(),
             PolicyServices.Of(sp).Settings, sp.GetRequiredService<TimeProvider>()));
+
+        // The tool pipeline's entry for a call that does not come from the model (design 06, section 11): the same screening and execution.
+        services.TryAddSingleton<Prism.Agents.Tools.IToolCallPipeline>(sp => new Prism.Agents.Tools.Pipeline.ToolCallPipeline(sp));
 
         // The stepper that run hosts advance runs with (design 08, section 1). It keeps no state between two calls, and streams the model's
         // answer where the models of a step can, so that its deltas reach the caller as events (design 04, section 7.2).
@@ -88,7 +100,7 @@ public static class PrismAgentsServiceCollectionExtensions
         // service stops it with the application.
         services.TryAddSingleton<IRunHost>(sp => new InProcessRunHost(sp.GetRequiredService<IRunStepper>(), sp.GetRequiredService<IRunStore>(),
             sp.GetRequiredService<IStepJournal>(), sp.GetRequiredService<IOptions<PrismAgentsOptions>>(), sp.GetRequiredService<TimeProvider>(),
-            sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+            sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(), sp));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, InProcessRunHostLifetime>());
         return new PrismAgentsBuilder(services);
     }

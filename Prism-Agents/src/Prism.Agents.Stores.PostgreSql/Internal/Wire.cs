@@ -95,22 +95,7 @@ internal static class StoreJson
     }
 
     /// <summary>The canonical text of an audit record's details (design 09, section 8.2): a JSON object of strings, keys in ordinal order.</summary>
-    public static string Canonical(IReadOnlyDictionary<string, string> details)
-    {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-            foreach (var (key, value) in details.OrderBy(d => d.Key, StringComparer.Ordinal))
-            {
-                writer.WriteString(key, value);
-            }
-
-            writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray());
-    }
+    public static string Canonical(IReadOnlyDictionary<string, string> details) => Prism.Agents.Audit.AuditHash.CanonicalDetails(details);
 
     public static Dictionary<string, string> ReadDetails(string json) =>
         JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>(StringComparer.Ordinal);
@@ -143,6 +128,8 @@ internal static class Bind
             : throw new InvalidOperationException("A message of no run is appended at a sequence the append names; a run's messages name their run."));
 
     public static ContentBinding Chunk(TenantId tenant, string file, int ordinal) => new(tenant, "file_chunks", "data", Text(file, ordinal));
+
+    public static ContentBinding ContextItem(TenantId tenant, string run, int step, string key) => new(tenant, "run_context_items", "content", Text(run, step, key));
 
     private static string Text(string run, int step) => string.Create(CultureInfo.InvariantCulture, $"{run}/{step}");
 

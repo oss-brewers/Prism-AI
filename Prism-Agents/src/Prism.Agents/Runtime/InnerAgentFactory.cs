@@ -10,8 +10,8 @@ namespace Prism.Agents.Runtime;
 /// given as is (<c>UseProvidedChatClientAsIs</c>), so that the chain's one function-invoking client is the only one (probe B3); the agent's
 /// instructions and tools; and the parameters in effect written onto the options. History is stored once per step by the step commit, so the
 /// agent persists none per service call.</summary>
-/// <remarks>The context providers of the definition are not given to the inner agent until their journal exists (WP-5.3): a replayed step
-/// would ask them again. Structured output joins with WP-1.11.</remarks>
+/// <remarks>The history comes from <c>StoredChatHistoryProvider</c> over the session store (WP-5.1), and each context provider of the
+/// definition is given wrapped in its journal (WP-5.3), so that a replayed step does not ask it again. Structured output joins with WP-1.11.</remarks>
 internal static class InnerAgentFactory
 {
     /// <summary>The options of the step's model call: the instructions, the tools, and the parameters mapped for the models of the route.</summary>
@@ -44,18 +44,32 @@ internal static class InnerAgentFactory
     /// <param name="options">The options of the step's model call.</param>
     /// <param name="loggers">The host's loggers, where there are any.</param>
     /// <param name="services">The host's services.</param>
+    /// <param name="history">The history provider over the session store (WP-5.1); the framework's in-memory one when null.</param>
+    /// <param name="contextProviders">The agent's context providers, each wrapped in its journal (WP-5.3); none when null.</param>
     /// <returns>The framework's agent.</returns>
-    public static ChatClientAgent Create(ModelChain chain, AgentDefinition agent, ChatOptions options, ILoggerFactory? loggers, IServiceProvider services)
+    public static ChatClientAgent Create(ModelChain chain, AgentDefinition agent, ChatOptions options, ILoggerFactory? loggers, IServiceProvider services,
+        ChatHistoryProvider? history = null, IReadOnlyList<AIContextProvider>? contextProviders = null)
     {
         ArgumentNullException.ThrowIfNull(chain);
         ArgumentNullException.ThrowIfNull(agent);
-        return new ChatClientAgent(chain.Client, new ChatClientAgentOptions
+        var agentOptions = new ChatClientAgentOptions
         {
             Name = agent.Name,
             Description = agent.Description,
             UseProvidedChatClientAsIs = true,
             ChatOptions = options,
             RequirePerServiceCallChatHistoryPersistence = false,
-        }, loggers, services);
+        };
+        if (history is not null)
+        {
+            agentOptions.ChatHistoryProvider = history;
+        }
+
+        if (contextProviders is { Count: > 0 })
+        {
+            agentOptions.AIContextProviders = [.. contextProviders];
+        }
+
+        return new ChatClientAgent(chain.Client, agentOptions, loggers, services);
     }
 }

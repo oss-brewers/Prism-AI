@@ -1,0 +1,104 @@
+{
+  "comment": "Written by build.ps1 sandbox-image (WP-6.7; images/sandbox/packages.md): the digest of the image for each platform it was built for, the pinned bases, and what the image holds. A release writes its digest into ContainerSandboxOptions.DefaultPythonImage and DefaultJavaScriptImage.",
+  "repository": "prism-agents/sandbox",
+  "sourceDateEpoch": 1798070400,
+  "bases": {
+    "python": "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+    "node": "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime": "gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a"
+  },
+  "platforms": {
+    "linux/amd64": {
+      "digest": "sha256:030089c7d3bb2717161c1828d162c38b662e9684297d913f7552e16eaacd3eee",
+      "reference": "prism-agents/sandbox@sha256:030089c7d3bb2717161c1828d162c38b662e9684297d913f7552e16eaacd3eee"
+    },
+    "linux/arm64": {
+      "digest": "sha256:7cb495078f3f603580ba910d2efd885bd482e73b06d22c2aeff3a6c349224834",
+      "reference": "prism-agents/sandbox@sha256:7cb495078f3f603580ba910d2efd885bd482e73b06d22c2aeff3a6c349224834"
+    }
+  },
+  "python": "3.13.18",
+  "node": "22.23.5",
+  "libraries": [
+    {
+      "name": "contourpy",
+      "version": "1.4.0"
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1"
+    },
+    {
+      "name": "et_xmlfile",
+      "version": "2.0.0"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.69.1"
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.5.1"
+    },
+    {
+      "name": "lxml",
+      "version": "6.2.1"
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.10.7"
+    },
+    {
+      "name": "numpy",
+      "version": "2.3.5"
+    },
+    {
+      "name": "openpyxl",
+      "version": "3.1.5"
+    },
+    {
+      "name": "packaging",
+      "version": "26.4"
+    },
+    {
+      "name": "pandas",
+      "version": "2.3.3"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0"
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.3.4"
+    },
+    {
+      "name": "pypdf",
+      "version": "7.4.2"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0"
+    },
+    {
+      "name": "python-docx",
+      "version": "1.2.0"
+    },
+    {
+      "name": "pytz",
+      "version": "2026.6"
+    },
+    {
+      "name": "tabulate",
+      "version": "0.9.0"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6"
+    }
+  ]
+}

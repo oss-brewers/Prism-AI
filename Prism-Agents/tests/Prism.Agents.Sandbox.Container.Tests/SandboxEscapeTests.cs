@@ -314,7 +314,6 @@ public sealed class SandboxEscapeTests(ContainerFixture fixture) : IClassFixture
             MemoryBytes = memory ?? SandboxLimits.Default.MemoryBytes,
             OutputBytes = output ?? SandboxLimits.Default.OutputBytes,
         };
-        await using var sandbox = await fixture.Provider.AcquireAsync(ContainerFixture.Spec(limits: limits), Cancellation);
-        return await sandbox.ExecuteAsync(new SandboxRequest("python", code), Cancellation);
+        return await fixture.RunAsync(code, limits, ct: Cancellation);
     }
 }

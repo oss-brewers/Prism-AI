@@ -41,6 +41,7 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
         Tenants = new PostgreSqlTenantStore(db);
         Audit = new PostgreSqlAuditStore(db);
         Files = new PostgreSqlFileStore(db);
+        ContextItems = new PostgreSqlContextItemStore(db);
         AgentVersions = new PostgreSqlAgentVersionStore(db);
         Management = new PostgreSqlManagementReader(db);
         Quotas = new QuotaReconciler(db);
@@ -80,6 +81,9 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
 
     /// <summary>The files.</summary>
     public IFileStore Files { get; }
+
+    /// <summary>The context items of runs (WP-5.3).</summary>
+    public IContextItemStore ContextItems { get; }
 
     /// <summary>The versions of agents.</summary>
     public IAgentVersionStore AgentVersions { get; }

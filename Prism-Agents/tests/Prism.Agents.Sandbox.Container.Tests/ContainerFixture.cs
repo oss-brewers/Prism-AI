@@ -37,21 +37,35 @@ public class ContainerFixture : ISandboxFixture, IAsyncLifetime
         new(tenant ?? TenantId.Parse("container-tests"), SessionId.New(TimeProvider.System), language, SandboxIsolation.SharedKernel, limits ?? SandboxLimits.Default,
             SandboxNetwork.None, TimeSpan.FromMinutes(1));
 
-    /// <summary>Runs one program in a new sandbox, which is then removed.</summary>
-    public async Task<SandboxExecution> RunAsync(string code, TimeSpan? wallClock = null, long? memory = null, string language = "python", CancellationToken ct = default)
+    /// <summary>Runs one program in the sandbox of a new session, which is then ended, so that the sandbox is removed.</summary>
+    public async Task<SandboxExecution> RunAsync(string code, TimeSpan? wallClock = null, long? memory = null, string language = "python", CancellationToken ct = default) =>
+        await RunAsync(code, SandboxLimits.Default with { WallClock = wallClock ?? TimeSpan.FromSeconds(60), MemoryBytes = memory ?? SandboxLimits.Default.MemoryBytes }, language, ct);
+
+    /// <summary>Runs one program in the sandbox of a new session with the limits given, then ends the session.</summary>
+    public async Task<SandboxExecution> RunAsync(string code, SandboxLimits limits, string language = "python", CancellationToken ct = default)
     {
-        var limits = SandboxLimits.Default with { WallClock = wallClock ?? TimeSpan.FromSeconds(60), MemoryBytes = memory ?? SandboxLimits.Default.MemoryBytes };
-        await using var sandbox = await Provider.AcquireAsync(Spec(limits: limits, language: language), ct);
-        return await sandbox.ExecuteAsync(new SandboxRequest(language, code), ct);
+        var spec = Spec(limits: limits, language: language);
+        try
+        {
+            await using var sandbox = await Provider.AcquireAsync(spec, ct);
+            return await sandbox.ExecuteAsync(new SandboxRequest(language, code), ct);
+        }
+        finally
+        {
+            await Provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
+        }
     }
 
-    public ValueTask InitializeAsync()
+    /// <summary>The session's sandbox behind a lease the provider returned.</summary>
+    internal static ContainerSandbox Of(ISandbox lease) => ((ContainerSandboxLease)lease).Sandbox;
+
+    public virtual ValueTask InitializeAsync()
     {
         _provider = new ContainerSandboxProvider(Options());
         return ValueTask.CompletedTask;
     }
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         if (_provider is not null)
         {

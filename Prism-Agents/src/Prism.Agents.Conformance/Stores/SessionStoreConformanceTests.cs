@@ -1,11 +1,13 @@
 using AwesomeAssertions;
+using Microsoft.Extensions.AI;
 using Prism.Agents.Storage;
 using Xunit;
 
 namespace Prism.Agents.Conformance.Stores;
 
 /// <summary><c>TCK-STORE</c> for <see cref="ISessionStore"/> (design 03, section 6): sessions are created once, messages come back in order and
-/// keep it under contention, the append is conditional, listing is paged and stable, and a deleted session takes its runs with it.</summary>
+/// keep it under contention, the append is conditional, listing is paged and stable, a message keeps its format and every content type, a
+/// session keeps its expiry, and a deleted session takes its runs with it.</summary>
 /// <typeparam name="TFixture">The adapter's fixture.</typeparam>
 /// <param name="fixture">The fixture.</param>
 [Trait("Category", "Conformance")]
@@ -143,6 +145,55 @@ public abstract class SessionStoreConformanceTests<TFixture>(TFixture fixture) :
         (await stores.Sessions.ReadMessagesAsync(Tenants.First, run.Session, MessageRange.All, Ct).ToListAsync(Ct)).Should().BeEmpty();
         (await stores.Runs.GetAsync(Tenants.First, run.Id, Ct)).Should().BeNull();
         (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step.Should().BeNull();
+    }
+
+    /// <summary>A message keeps the codec's format version, and every content type the runtime produces survives the store (WP-5.1).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_message_keeps_its_format_version_and_every_content_type()
+    {
+        var stores = await StoresAsync();
+        var id = await NewSessionAsync(stores);
+        var message = new ChatMessage(ChatRole.Assistant,
+        [
+            new TextContent("Order 42 shipped."),
+            new TextReasoningContent("The order table says so.") { ProtectedData = "opaque-signature" },
+            new FunctionCallContent("c1", "find_order", new Dictionary<string, object?> { ["number"] = "42" }),
+            new FunctionResultContent("c1", "shipped on Monday"),
+            new DataContent(new byte[] { 1, 2, 3 }, "image/png"),
+            new UriContent(new Uri("https://example.com/receipt.pdf"), "application/pdf"),
+            new UsageContent(new UsageDetails { InputTokenCount = 12, OutputTokenCount = 3 }),
+        ])
+        { AuthorName = "support" };
+        await stores.Sessions.AppendAsync(Tenants.First, id, 0, [NewMessage.From(message, Next())], Ct);
+
+        var stored = (await stores.Sessions.ReadMessagesAsync(Tenants.First, id, MessageRange.All, Ct).ToListAsync(Ct)).Should().ContainSingle().Subject;
+        SessionMessageCodec.FormatVersionOf(stored.Content).Should().Be(SessionMessageCodec.CurrentFormatVersion);
+        var read = stored.ToChatMessage();
+        (read.Role, read.AuthorName, stored.AuthorAgent).Should().Be((ChatRole.Assistant, "support", "support"));
+        read.Contents.Select(c => c.GetType()).Should().Equal(message.Contents.Select(c => c.GetType()));
+        read.Contents.OfType<TextReasoningContent>().Single().ProtectedData.Should().Be("opaque-signature");
+        read.Contents.OfType<FunctionCallContent>().Single().Arguments!["number"]!.ToString().Should().Be("42");
+        read.Contents.OfType<DataContent>().Single().Data.ToArray().Should().Equal(1, 2, 3);
+        read.Contents.OfType<UriContent>().Single().Uri.Should().Be(new Uri("https://example.com/receipt.pdf"));
+        read.Contents.OfType<UsageContent>().Single().Details.InputTokenCount.Should().Be(12);
+    }
+
+    /// <summary>A session's expiry is kept, and a second creation does not change it (WP-5.1).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_sessions_expiry_is_kept()
+    {
+        var stores = await StoresAsync();
+        var id = NewSessionId();
+        var created = Next();
+        var expires = created.AddDays(30);
+        var session = await stores.Sessions.GetOrCreateAsync(Tenants.First, id, new NewSession { EntryAgent = "support", CreatedAt = created, ExpiresAt = expires }, Ct);
+        var again = await stores.Sessions.GetOrCreateAsync(Tenants.First, id, new NewSession { EntryAgent = "support", CreatedAt = Next(), ExpiresAt = expires.AddDays(1) }, Ct);
+
+        (session.ExpiresAt, again.ExpiresAt, (await stores.Sessions.GetAsync(Tenants.First, id, Ct))!.ExpiresAt).Should().Be((expires, expires, expires));
+        var forever = await stores.Sessions.GetOrCreateAsync(Tenants.First, NewSessionId(), new NewSession { EntryAgent = "support", CreatedAt = Next() }, Ct);
+        forever.ExpiresAt.Should().BeNull();
     }
 
     private static SessionId NewSessionId() => new(Guid.NewGuid().ToString("N"));

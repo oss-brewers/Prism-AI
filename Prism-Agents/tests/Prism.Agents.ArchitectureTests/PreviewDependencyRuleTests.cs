@@ -5,8 +5,9 @@ namespace Prism.Agents.ArchitectureTests;
 [Trait("Category", "Unit")]
 public sealed class PreviewDependencyRuleTests
 {
-    // The adapter files allowed to suppress an experimental diagnostic (design 07, section 3: the compaction strategies). None yet.
-    private static readonly string[] AllowedSuppressions = [];
+    // The adapter files allowed to suppress an experimental diagnostic: the framework's compaction strategies (design 07, section 3) and the
+    // constructors of its provider contexts, which Agent Framework 1.29 marks for evaluation (design 07, section 4; WP-5.2, WP-5.3).
+    private static readonly string[] AllowedSuppressions = ["Prism.Agents/Contexts/FrameworkCompaction.cs", "Prism.Agents/Contexts/FrameworkContext.cs"];
 
     [Fact]
     public void No_packable_project_references_a_prerelease_package()

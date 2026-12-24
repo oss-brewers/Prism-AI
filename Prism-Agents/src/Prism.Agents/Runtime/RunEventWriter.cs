@@ -16,6 +16,24 @@ internal sealed class RunEventWriter(IRunSegment segment, RunRecord run, TimePro
     /// <summary>The agent that produces the run's events: the one that holds the conversation.</summary>
     public string Agent => run.ActiveAgent ?? run.AgentName;
 
+    /// <summary>The agent of the parent run, for a child run (ORC-6); every event of the run names it, with the parent's call.</summary>
+    public string? ParentAgent { get; init; }
+
+    /// <summary>The writer of a run's events, with its parent's agent read from the parent's record for a child run (WP-7.1).</summary>
+    /// <param name="segment">The segment the events go through.</param>
+    /// <param name="run">The run's record.</param>
+    /// <param name="runs">The run store, for the parent's record.</param>
+    /// <param name="time">The clock.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>The writer.</returns>
+    public static async ValueTask<RunEventWriter> ForAsync(IRunSegment segment, RunRecord run, IRunStore runs, TimeProvider time, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(runs);
+        var parent = run.ParentRun is { } id ? await runs.GetAsync(run.Tenant, id, ct) : null;
+        return new RunEventWriter(segment, run, time) { ParentAgent = parent is null ? null : parent.ActiveAgent ?? parent.AgentName };
+    }
+
     public ValueTask StepStartedAsync(int step, CancellationToken ct) =>
         EmitAsync(new StepStartedEvent { Run = run.Id, RootRun = run.RootRun, ParentRun = run.ParentRun, Agent = Agent, Step = step, At = time.GetUtcNow() }, ct);
 
@@ -53,6 +71,10 @@ internal sealed class RunEventWriter(IRunSegment segment, RunRecord run, TimePro
         }, ct);
 
     public ValueTask ToolCompletedAsync(int step, ToolCallView call, ToolCallOutcome outcome, TimeSpan? duration, string? errorCode, CancellationToken ct) =>
+        ToolCompletedAsync(step, call, outcome, duration, errorCode, truncated: false, ct);
+
+    // The flag says that the model received part of the result, cut or stored (design 06, section 5; WP-2.4).
+    public ValueTask ToolCompletedAsync(int step, ToolCallView call, ToolCallOutcome outcome, TimeSpan? duration, string? errorCode, bool truncated, CancellationToken ct) =>
         EmitAsync(new ToolCompletedEvent
         {
             Run = run.Id,
@@ -65,6 +87,7 @@ internal sealed class RunEventWriter(IRunSegment segment, RunRecord run, TimePro
             Tool = call.Tool,
             Outcome = outcome,
             Duration = duration,
+            Truncated = truncated,
             ErrorCode = errorCode,
         }, ct);
 
@@ -130,5 +153,11 @@ internal sealed class RunEventWriter(IRunSegment segment, RunRecord run, TimePro
         };
     }
 
-    private ValueTask EmitAsync(RunEvent e, CancellationToken ct) => segment.EmitAsync(e, ct);
+    // Every event of a child names its parent's agent and call besides its run, root and parent run (ORC-6; WP-7.1). Every event of a dry run
+    // says so (design 04, section 9.5; WP-1.11).
+    private ValueTask EmitAsync(RunEvent e, CancellationToken ct)
+    {
+        e = run.DryRun ? e with { DryRun = true } : e;
+        return segment.EmitAsync(run.ParentRun is null ? e : e with { ParentAgent = ParentAgent, ParentCallId = run.ParentCallId }, ct);
+    }
 }

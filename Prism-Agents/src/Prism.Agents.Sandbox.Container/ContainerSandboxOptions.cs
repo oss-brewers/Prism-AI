@@ -10,10 +10,10 @@ public sealed class ContainerSandboxOptions
     /// <summary>The configuration section: <c>Prism:Agents:Sandbox:Container</c>.</summary>
     public const string SectionName = "Prism:Agents:Sandbox:Container";
 
-    /// <summary>Python 3.13 (slim), pinned by the digest of its multi-platform index; Prism-RAG's stock image until the project's own (WP-6.7).</summary>
+    /// <summary>Python 3.13 (slim), pinned by the digest of its multi-platform index; Prism-RAG's stock image until the first release of the project's own (WP-6.7), whose digest replaces it.</summary>
     public const string DefaultPythonImage = "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7";
 
-    /// <summary>Node.js 22 (slim), pinned by the digest of its multi-platform index; Prism-RAG's stock image until the project's own (WP-6.7).</summary>
+    /// <summary>Node.js 22 (slim), pinned by the digest of its multi-platform index; Prism-RAG's stock image until the first release of the project's own (WP-6.7), whose digest replaces it.</summary>
     public const string DefaultJavaScriptImage = "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb";
 
     /// <summary>The address of the engine's API, such as <c>unix:///run/podman/podman.sock</c>; the platform's default socket or pipe when null.
@@ -48,6 +48,12 @@ public sealed class ContainerSandboxOptions
     /// <summary>The timeout of each call to the engine's API (NFR-REL-3), above the longest execution. Positive. Default: 15 minutes.</summary>
     public TimeSpan EngineTimeout { get; set; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>The deployment's own endpoints, each a host, an address, <c>host:port</c> or a URI, such as the database's host: no sandbox's
+    /// proxy connects to any of their addresses, whatever a network list allows (design 10, section 5). The engine's address, when it is reached
+    /// over the network, is added; <see cref="ContainerSandboxBuilderExtensions.AddContainerSandbox"/> adds the hosts of the PostgreSQL stores'
+    /// connection string (<c>Prism:Agents:Stores:PostgreSql:ConnectionString</c>). Private, loopback and link-local addresses are refused anyway.</summary>
+    public IList<string> DeploymentEndpoints { get; set; } = [];
+
     /// <summary>The image of a language.</summary>
     /// <param name="language">The language, such as <c>python</c>.</param>
     /// <returns>The image reference.</returns>
@@ -68,6 +74,13 @@ public sealed class ContainerSandboxOptions
         SweepInterval = Time(section[nameof(SweepInterval)]) ?? SweepInterval;
         SeccompProfile = section[nameof(SeccompProfile)] ?? SeccompProfile;
         EngineTimeout = Time(section[nameof(EngineTimeout)]) ?? EngineTimeout;
+        foreach (var own in section.GetSection(nameof(DeploymentEndpoints)).GetChildren().Select(c => c.Value).OfType<string>())
+        {
+            if (!DeploymentEndpoints.Contains(own, StringComparer.OrdinalIgnoreCase))
+            {
+                DeploymentEndpoints.Add(own);
+            }
+        }
     }
 
     private static TimeSpan? Time(string? text) => text is { Length: > 0 } ? TimeSpan.Parse(text, CultureInfo.InvariantCulture) : null;

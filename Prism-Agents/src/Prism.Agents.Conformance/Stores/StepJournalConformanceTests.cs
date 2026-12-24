@@ -109,6 +109,48 @@ public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : 
         calls.Should().OnlyContain(c => c.Arguments.GetProperty("number").GetString() == "ORD-1042", "the model's arguments are kept");
     }
 
+    /// <summary>The terms of an approval are kept with the call that waits, and the comment of a decision with the decision (WP-4.6, WP-4.11):
+    /// a second response keeps the first's terms, and a second decision the first's comment.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task The_terms_of_an_approval_and_the_comment_of_a_decision_are_kept()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        var terms = new Prism.Agents.Approvals.ApprovalTerms
+        {
+            Subject = "tool:refund_order",
+            Rule = "agent:0",
+            Approvers = new Prism.Agents.Approvals.ApproverRules
+            {
+                Assignees = ["group:support-leads", "user:ana"],
+                RequiredApprovers = 2,
+                ExpiresAfter = TimeSpan.FromHours(4),
+                OnExpiry = Prism.Agents.Approvals.ApprovalExpiryAction.EndRun,
+                EscalationAssignees = ["group:managers"],
+                AllowEdit = true,
+                SeparateFromRequester = true,
+            },
+            ExpiresAt = Next(),
+            Reason = "Refunds need two leads.",
+        };
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(),
+            [Call("a"), Call("b", 1, ToolVerdict.Approval) with { Approval = terms }, Call("c", 2, ToolVerdict.Approval) with { Approval = terms with { Rule = "deployment:0" } }], Ct);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response("second"), [Call("b", 0, ToolVerdict.Approval) with { Approval = terms with { Rule = "other" } }], Ct);
+        var at = Next();
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0,
+            [new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Rejected, DecidedBy = "user:ana", Reason = "Not this customer.", At = at },
+             new ToolCallDecision { CallId = "c", Decision = ToolDecisionKind.Approved, DecidedBy = "user:bo", At = at }], Ct);
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0,
+            [new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Approved, DecidedBy = "user:cy", Reason = "Fine.", At = Next() }], Ct);
+        var calls = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls;
+        calls.Single(c => c.CallId == "a").Approval.Should().BeNull();
+        calls.Single(c => c.CallId == "b").Approval.Should().Be(terms);
+        calls.Single(c => c.CallId == "c").Approval!.Rule.Should().Be("deployment:0");
+        (calls.Single(c => c.CallId == "b").DecidedBy, calls.Single(c => c.CallId == "b").DecisionReason).Should().Be(("user:ana", "Not this customer."));
+        calls.Single(c => c.CallId == "c").DecisionReason.Should().BeNull();
+    }
+
     /// <summary>The step commit is conditional, and each of its three results is reached; a repeat changes nothing.</summary>
     /// <returns>A task.</returns>
     [Fact]

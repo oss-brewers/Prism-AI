@@ -434,6 +434,8 @@ public sealed record ApprovalRequestSpec
 
 The request is content: it holds the arguments. It is kept with the call in the journal, encrypted where encryption is on, and is read through `IRunControl.GetApprovalRequestAsync` by a caller who may decide ([04](04-agent-runtime.md), section 11). What a run host stores for an approval is a view without the arguments (section 4.2).
 
+*Revised 2026-12-24 (WP-4.6):* as built, `ApprovalRule` keeps the shape of WP-1.1 (tools by name, a lowest risk class, the approvers, the expiry) and gains `When` (over `ApprovalCall`, the call as screening sees it), `Origins`, `RequiredApprovers`, `OnExpiry`, `EscalationAssignees`, `AllowEdit`, `SeparateFromRequester`, `Locked` and `Reason`; `ApproverRules` is the request's. First match wins for the approvers, and every other matching rule tightens the quorum, the expiry, the action on expiry, the edit and the separation, so the stricter always wins. Screening writes `ApprovalTerms` with the call (subject, rule, approver rules, expiry, reason; no content), and `ApprovalRequestSpec` is built from them, the call and the run when it is asked for: the agent and its version as strings, with the step, the call, the arguments' SHA-256 and the rule. A caller without `runs.read_content` receives it without the arguments. The types are in `Prism.Agents.Approvals`.
+
 ### 4.2 The approval under the Prism AI Workflow host
 
 ![Sequence of a tool-call approval: the model asks for a tool call, the response is journalled, an approval is raised, the run parks, an approver decides, the run resumes and executes the call](images/approval-sequence.svg)
@@ -546,6 +548,8 @@ public enum ApprovalDecision { Approved, Rejected, Expired, Cancelled }
 ```
 
 The caller supplies the decision and names who made it. The host enforces what it can know: the decider must be named in the rule's assignees, must differ from the requester where the rule says so, and the quorum must be reached, counting one decision per decider. It cannot know that the caller tells the truth about the decider; the host application authenticated that person, and the audit record states the name the caller gave.
+
+*Revised 2026-12-24 (WP-4.11):* as built, the host enforces the approver rules and declares `ApproverRules` (section 2's table said it does not). A `group:<name>` assignee admits a decider whose groups, passed in `RequestAnswer.DeciderGroups`, hold it; when the caller says nothing of the groups the host takes the decider on the caller's word, and `IRunControl.DecideAsync` always passes the caller's roles. A refusal is `approval.decision_refused`, audited, and changes nothing. Expiry runs on the host's clock: one escalation where the rule names escalation approvers, then the action on expiry, with `system:expiry` as the decider; `EndRun` is applied by the stepper. A rejection's comment is journalled and the model reads it. `UseInlineApprover` registers a callback that decides as the run parks, which the testing package's `ScriptedApprover` uses.
 
 ## 5. What Prism AI Workflow must provide
 

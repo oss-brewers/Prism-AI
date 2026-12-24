@@ -50,35 +50,38 @@ public static class AgentConfigurationHasher
             w.WriteStartArray("approvals");
             foreach (var rule in definition.Approvals.Rules)
             {
-                w.WriteStartObject();
-                w.WriteStartArray("approvers");
-                foreach (var approver in rule.Approvers)
-                {
-                    w.WriteStringValue(approver);
-                }
-
-                w.WriteEndArray();
-                WriteNullable(w, "expiry_ticks", rule.Expiry?.Ticks);
-                w.WriteString("minimum_risk", rule.MinimumRisk?.ToString());
-                w.WriteStartArray("tools");
-                foreach (var tool in rule.Tools)
-                {
-                    w.WriteStringValue(tool);
-                }
-
-                w.WriteEndArray();
-                w.WriteEndObject();
+                WriteRule(w, rule);
             }
 
             w.WriteEndArray();
             w.WriteStartObject("context");
             w.WriteStartArray("providers");
-            foreach (var provider in definition.Context.Providers)
+            foreach (var registration in definition.Context.Registrations)
             {
-                w.WriteStringValue(provider.GetType().FullName);
+                // A provider with options of its own is written with them; one with the defaults as its type only, as before WP-5.3, so that
+                // the hash of an agent that sets none is unchanged.
+                if (registration.Options == ContextProviderOptions.Default)
+                {
+                    w.WriteStringValue(registration.Provider.GetType().FullName);
+                    continue;
+                }
+
+                w.WriteStartObject();
+                w.WriteString("cadence", registration.Options.Cadence.ToString());
+                w.WriteString("key", registration.Options.Key);
+                WriteNullable(w, "max_tokens", registration.Options.MaxTokens);
+                w.WriteString("on_failure", registration.Options.OnFailure.ToString());
+                w.WriteNumber("timeout_ticks", registration.Options.Timeout.Ticks);
+                w.WriteString("type", registration.Provider.GetType().FullName);
+                w.WriteEndObject();
             }
 
             w.WriteEndArray();
+            if (definition.Context.Strategy is { } strategy)
+            {
+                w.WriteString("strategy", Contexts.ContextStrategies.Describe(strategy));
+            }
+
             w.WriteEndObject();
             w.WriteStartArray("fallback_models");
             foreach (var model in definition.FallbackModels)
@@ -88,6 +91,7 @@ public static class AgentConfigurationHasher
 
             w.WriteEndArray();
             w.WriteNumber("format_version", FormatVersion);
+            WriteGuardrails(w, definition.Guardrails);
             w.WriteString("instructions", definition.Instructions);
             WriteLimits(w, definition.Limits);
             w.WriteString("model", definition.Model?.ToString());
@@ -174,6 +178,7 @@ public static class AgentConfigurationHasher
             w.WriteStartObject("limits");
             w.WriteNumber("cpu_time_ticks", l.CpuTime.Ticks);
             w.WriteNumber("execution_file_bytes", l.ExecutionFileBytes);
+            w.WriteNumber("execution_files", l.ExecutionFiles);
             w.WriteNumber("file_bytes", l.FileBytes);
             w.WriteNumber("memory_bytes", l.MemoryBytes);
             w.WriteNumber("output_bytes", l.OutputBytes);
@@ -253,6 +258,98 @@ public static class AgentConfigurationHasher
         {
             w.WriteNull(name);
         }
+    }
+
+    // An approval rule's declarative part, its keys in order. A member that has its default is left out, so that the hash of an agent written
+    // before WP-4.6 gave the rules these members is unchanged; the predicate is code, and is not hashed.
+    private static void WriteRule(Utf8JsonWriter w, ApprovalRule rule)
+    {
+        w.WriteStartObject();
+        if (rule.AllowEdit)
+        {
+            w.WriteBoolean("allow_edit", true);
+        }
+
+        WriteStrings(w, "approvers", rule.Approvers);
+        if (rule.EscalationAssignees.Count > 0)
+        {
+            WriteStrings(w, "escalation_assignees", rule.EscalationAssignees);
+        }
+
+        WriteNullable(w, "expiry_ticks", rule.Expiry?.Ticks);
+        if (rule.Locked)
+        {
+            w.WriteBoolean("locked", true);
+        }
+
+        w.WriteString("minimum_risk", rule.MinimumRisk?.ToString());
+        if (rule.OnExpiry != Approvals.ApprovalExpiryAction.Reject)
+        {
+            w.WriteString("on_expiry", rule.OnExpiry.ToString());
+        }
+
+        if (rule.Origins.Count > 0)
+        {
+            WriteStrings(w, "origins", rule.Origins.Select(o => o.ToString()));
+        }
+
+        if (rule.Reason is { } reason)
+        {
+            w.WriteString("reason", reason);
+        }
+
+        if (rule.RequiredApprovers != 1)
+        {
+            w.WriteNumber("required_approvers", rule.RequiredApprovers);
+        }
+
+        if (rule.SeparateFromRequester)
+        {
+            w.WriteBoolean("separate_from_requester", true);
+        }
+
+        WriteStrings(w, "tools", rule.Tools);
+        if (rule.When is not null)
+        {
+            w.WriteBoolean("when", true);
+        }
+
+        w.WriteEndObject();
+    }
+
+    // The guardrails' identifiers by stage, their escalation rules and the release (design 04, section 2.1); nothing for an agent without.
+    private static void WriteGuardrails(Utf8JsonWriter w, Guardrails.GuardrailSet set)
+    {
+        if (set.IsEmpty && set.Escalations.Count == 0 && set.Release == Guardrails.OutputRelease.Streaming)
+        {
+            return;
+        }
+
+        w.WriteStartObject("guardrails");
+        w.WriteStartObject("escalations");
+        foreach (var (id, rule) in set.Escalations.OrderBy(e => e.Key, StringComparer.Ordinal))
+        {
+            w.WritePropertyName(id);
+            WriteRule(w, rule);
+        }
+
+        w.WriteEndObject();
+        WriteStrings(w, "input", set.Input.Select(g => g.Id));
+        WriteStrings(w, "output", set.Output.Select(g => g.Id));
+        w.WriteString("release", set.Release.ToString());
+        WriteStrings(w, "tool_calls", set.ToolCalls.Select(g => g.Id));
+        w.WriteEndObject();
+    }
+
+    private static void WriteStrings(Utf8JsonWriter w, string name, IEnumerable<string> values)
+    {
+        w.WriteStartArray(name);
+        foreach (var value in values)
+        {
+            w.WriteStringValue(value);
+        }
+
+        w.WriteEndArray();
     }
 
     private static void WriteNullable(Utf8JsonWriter w, string name, long? value)

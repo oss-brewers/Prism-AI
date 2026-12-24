@@ -66,6 +66,9 @@ public sealed class RunReaderTests
         await using var rig = await RigAsync([ScriptedSteps.Answer("unused")], host: h => h.Authorizing());
         var session = SessionId.New(TimeProvider.System);
         var first = await rig.Host.Runner.StartAsync(Request() with { Session = session }, Ct);
+
+        // One run at a time advances a session (WP-5.1): the first has ended before the second continues the session.
+        await rig.Runs.ProjectAsync(first.Tenant, first.Id, new RunProjection { Status = RunStatus.Completed, Sequence = 1, At = rig.Host.Time.GetUtcNow() }, Ct);
         rig.Host.Time.Advance(TimeSpan.FromMinutes(1));
         var cut = rig.Host.Time.GetUtcNow();
         var second = await rig.Host.Runner.StartAsync(Request() with { Session = session }, Ct);
@@ -78,7 +81,8 @@ public sealed class RunReaderTests
 
         (await Ids(new RunQuery { Session = session })).Should().BeEquivalentTo([first.Id, second.Id]);
         (await Ids(new RunQuery { Status = RunStatus.Running })).Should().Equal(second.Id);
-        (await Ids(new RunQuery { Status = RunStatus.Pending })).Should().BeEquivalentTo([first.Id, elsewhere.Id]);
+        (await Ids(new RunQuery { Status = RunStatus.Pending })).Should().Equal(elsewhere.Id);
+        (await Ids(new RunQuery { Status = RunStatus.Completed })).Should().Equal(first.Id);
         (await Ids(new RunQuery { CreatedFrom = cut })).Should().BeEquivalentTo([second.Id, elsewhere.Id]);
         (await Ids(new RunQuery { CreatedBefore = cut })).Should().Equal(first.Id);
         (await Ids(new RunQuery { Agent = "nobody" })).Should().BeEmpty();

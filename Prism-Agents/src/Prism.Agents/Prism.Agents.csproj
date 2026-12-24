@@ -17,5 +17,7 @@
     <PackageReference Include="Microsoft.Extensions.AI" />
     <!-- The framework's ChatClientAgent, which runs each step (design 04, section 5.2; WP-1.5). -->
     <PackageReference Include="Microsoft.Agents.AI" />
+    <!-- AddPrismAgentsHealthChecks on the host's IHealthChecksBuilder (design 11, section 7; WP-8.2). -->
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
   </ItemGroup>
 </Project>

@@ -11,6 +11,10 @@ internal sealed record SandboxAcquireRequest(Tenancy.TenantId Tenant, SessionId 
 
     /// <summary>The version of the tenant's settings the run started under; the current version when null.</summary>
     public int? SettingsVersion { get; init; }
+
+    /// <summary>Whether code has run in the session before, as the session's history says: a run that resumes in another process knows it,
+    /// and a new sandbox then means that what those programs kept in memory is gone (design 10, section 3).</summary>
+    public bool HadExecutions { get; init; }
 }
 
 /// <summary>Which provider would serve a request, at which level, with which spec: what the runtime can state before any code runs.</summary>
@@ -25,4 +29,12 @@ internal sealed record SandboxPlan(ISandboxProvider Provider, SandboxIsolation P
 /// <param name="ProviderId">The provider's id.</param>
 /// <param name="Isolation">The level established for this sandbox, at or above the minimum.</param>
 /// <param name="Spec">The spec it was acquired for.</param>
-internal sealed record SandboxAcquisition(ISandbox Sandbox, string ProviderId, SandboxIsolation Isolation, SandboxSpec Spec);
+internal sealed record SandboxAcquisition(ISandbox Sandbox, string ProviderId, SandboxIsolation Isolation, SandboxSpec Spec)
+{
+    /// <summary>Whether the session had a sandbox with state and this one is new, so that what earlier programs kept in memory is gone: the
+    /// sandbox was removed at its idle limit or its maximum age, or the run resumed in another process. Set by <see cref="SandboxSessionManager"/>.</summary>
+    public bool StateLost { get; init; }
+
+    /// <summary>What the model is told when <see cref="StateLost"/> is true; null otherwise.</summary>
+    public string? Notice { get; init; }
+}

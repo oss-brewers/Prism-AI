@@ -26,17 +26,20 @@ internal sealed class ModelChainFactory(IServiceProvider services)
     /// <param name="context">The run's chain context.</param>
     /// <param name="journal">Where the step's response is found and recorded.</param>
     /// <param name="configure">Changes to the function-invoking client: its invoker, which is the tool pipeline, and concurrency (AGT-8).</param>
+    /// <param name="beneathJournal">A client to put beneath the journal client, over the context strategy, such as the model-call hooks of an
+    /// agent that has them (WP-1.10): a replayed step never reaches it, and the journal records what it returns. None by default.</param>
     /// <returns>The chain.</returns>
     /// <exception cref="AgentException"><c>configuration.invalid</c>: no <see cref="IModelGateway"/> is registered.</exception>
-    public ModelChain Create(RunModelContext context, IStepResponseJournal journal, Action<FunctionInvokingChatClient>? configure = null)
+    public ModelChain Create(RunModelContext context, IStepResponseJournal journal, Action<FunctionInvokingChatClient>? configure = null,
+        Func<IChatClient, IChatClient>? beneathJournal = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(journal);
         var gateway = services.GetService<IModelGateway>() ?? throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ConfigurationInvalid, MissingGateway));
         var models = new StepModelClientFactory(gateway, services.GetService<IModelCatalogue>());
         var budget = new BudgetChatClient(context, models);
-        var window = new ContextStrategyChatClient(budget, context, models);
-        var recorder = new StepJournalChatClient(window, context, journal);
+        var window = new ContextStrategyChatClient(budget, context, models, services.GetService<ILoggerFactory>()?.CreateLogger<ContextStrategyChatClient>());
+        var recorder = new StepJournalChatClient(beneathJournal?.Invoke(window) ?? window, context, journal);
         var invoking = new FunctionInvokingChatClient(recorder, services.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance, services)
         {
             MaximumIterationsPerRequest = 1,

@@ -283,6 +283,8 @@ Extraction: starts from Prism-RAG's hash chain and verifier (the extraction reco
 
 **Done when:** exit criterion 3 holds; the format of the chain and of an export is documented well enough that the independent verifier was written from the document alone.
 
+*Revised 2026-12-24 (WP-3.8; STATUS.md, section 4):* the record, the draft, the range and `IAuditStore` stay in `Prism.Agents.Storage` as WP-3.2 built them; the new types are in `Prism.Agents.Audit`: `IAuditWriter` (the port each component that performs an action of §8.1 calls; a record not written after three attempts fails the action with `store.unavailable`), `IAuditReader`, `AuditHash` (the rule, which both stores and the exporter apply), `AuditActions`, `AuditOutcomes` and `AuditActorKinds` in the abstractions, and `AuditExport` (the export and its verifier) in the core. `tool.denied` is written before T1, and `run.cancel`, `run.suspend`, `run.resume` by `RunControl`. The export is sealed by the SHA-256 of its lines, not signed with a key; anchors are written by a purge (`prism_agents.purge_audit`, `V0004__audit_purge.sql`; `PostgreSqlAuditMaintenance`), and an export's first line is its range's anchor. `AuditRange` filters a read by action and run. `AuditTamperTests` is in `tests/Prism.Agents.IntegrationTests` with the trait `Security`, and the format is published in [WP-3.8's record](records/wp-3.8-audit-export-format.md) until the operator's guide exists (WP-8.10).
+
 ---
 
 ### WP-3.9 — Redaction and encryption of content
@@ -374,3 +376,5 @@ Extraction: starts from Prism-RAG's hash chain and verifier (the extraction reco
 **Coverage:** adapter thresholds · **Verify:** `test-component`, `test-integration`
 
 **Done when:** an operator can create a database, verify an audit chain and explain a configuration with the tool alone; the remaining commands arrive in WP-8.5.
+
+*Revised 2026-12-24 (WP-3.11; STATUS.md, section 4):* `retention purge` and `content rekey` are commands that fail with "not available yet" until `RetentionService` (WP-3.10) and a way for the tool to load the host's key provider (WP-8.5) exist; the case of `CliDatabaseTests` for `retention purge` waits for WP-3.10. `--to` takes a script number (`MigrationRunner.MigrateAsync(…, upTo, …)`); a connection is `--connection` or `PRISM_AGENTS_CONNECTION`. `config explain` runs the engine's start-up check through `PrismAgentsConfigurationCheck.Check`, so it reports what a start stops on. The tool's public entry is `PrismAgentsCli.RunAsync`, and its database is behind `ICliDatabase`.

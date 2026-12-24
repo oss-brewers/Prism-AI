@@ -396,7 +396,7 @@ public sealed class EncryptedPostgreSqlStoreFixture(PostgresFixture db) : IStore
     private readonly PostgreSqlStores _stores = Protected.Stores(db.AppConnectionString, new DevelopmentKeyProvider(new byte[32]));
 
     public ValueTask<StoreSet> CreateStoresAsync(CancellationToken ct) =>
-        ValueTask.FromResult(new StoreSet(_stores.Runs, _stores.Journal, _stores.Sessions, _stores.Tenants, _stores.Audit, _stores.Files));
+        ValueTask.FromResult(new StoreSet(_stores.Runs, _stores.Journal, _stores.Sessions, _stores.Tenants, _stores.Audit, _stores.Files) { ContextItems = _stores.ContextItems });
 
     public ValueTask DisposeAsync() => _stores.DisposeAsync();
 }
@@ -409,6 +409,9 @@ public sealed class EncryptedPostgreSqlStepJournalConformance(PostgresFixture db
 
 [Trait("Category", "Conformance")]
 public sealed class EncryptedPostgreSqlSessionStoreConformance(PostgresFixture db) : SessionStoreConformanceTests<EncryptedPostgreSqlStoreFixture>(new EncryptedPostgreSqlStoreFixture(db));
+
+[Trait("Category", "Conformance")]
+public sealed class EncryptedPostgreSqlContextItemStoreConformance(PostgresFixture db) : ContextItemStoreConformanceTests<EncryptedPostgreSqlStoreFixture>(new EncryptedPostgreSqlStoreFixture(db));
 
 [Trait("Category", "Conformance")]
 public sealed class EncryptedPostgreSqlFileStoreConformance(PostgresFixture db) : FileStoreConformanceTests<EncryptedPostgreSqlStoreFixture>(new EncryptedPostgreSqlStoreFixture(db));

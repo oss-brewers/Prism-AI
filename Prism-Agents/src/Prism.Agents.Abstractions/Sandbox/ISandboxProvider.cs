@@ -1,3 +1,5 @@
+using Prism.Agents.Tenancy;
+
 namespace Prism.Agents.Sandbox;
 
 /// <summary>The one way to run code that a model or a user wrote (design 10, section 1; SBX-1): no package of the framework runs such code in
@@ -26,4 +28,12 @@ public interface ISandboxProvider
     /// <param name="ct">Cancels the check.</param>
     /// <returns>The provider's health.</returns>
     ValueTask<SandboxHealth> CheckHealthAsync(CancellationToken ct);
+
+    /// <summary>Ends a session (design 10, section 3): every sandbox the provider keeps for the tenant and the session is destroyed with its
+    /// files, at once or, while one is in use, when it is released. A provider that keeps nothing between acquisitions has nothing to end.</summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="session">The session.</param>
+    /// <param name="ct">Cancels the wait; the session is ended all the same.</param>
+    /// <returns>Whether the provider kept a sandbox for the session.</returns>
+    ValueTask<bool> EndSessionAsync(TenantId tenant, SessionId session, CancellationToken ct) => ValueTask.FromResult(false);
 }

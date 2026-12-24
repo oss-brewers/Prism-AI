@@ -54,6 +54,7 @@ internal sealed class RunResultBuilder(IRunStore runs, IStepJournal journal, ISe
             ActiveTime = record.ActiveTime,
             Messages = messages,
             Error = record.Error,
+            DryRun = record.DryRun,
             Events = StoredEventsAsync(tenant, run, CancellationToken.None),
         };
     }

@@ -7,7 +7,8 @@ public sealed record SandboxLimits
     private const long MiB = 1024 * 1024;
 
     /// <summary>The design's defaults: one processor, 60 seconds of processor time, 512 MiB of memory, 64 processes, 256 MiB of work folder,
-    /// 64 MiB of temporary folder, 60 seconds of wall-clock time, 1 MiB of each output stream, 16 MiB a file and 64 MiB of files an execution.</summary>
+    /// 64 MiB of temporary folder, 60 seconds of wall-clock time, 1 MiB of each output stream, 16 MiB a file, 64 MiB of files an execution and
+    /// 64 files an execution.</summary>
     public static SandboxLimits Default { get; } = new();
 
     /// <summary>Processors. Default: 1.</summary>
@@ -40,6 +41,9 @@ public sealed record SandboxLimits
     /// <summary>The files of one execution together. Default: 64 MiB.</summary>
     public long ExecutionFileBytes { get; init; } = 64 * MiB;
 
+    /// <summary>How many files may be copied in, and how many copied out, for one execution. Default: 64.</summary>
+    public int ExecutionFiles { get; init; } = 64;
+
     /// <summary>The limits of a settings section.</summary>
     /// <param name="options">The settings.</param>
     /// <returns>The limits.</returns>
@@ -58,6 +62,7 @@ public sealed record SandboxLimits
             OutputBytes = options.OutputBytes,
             FileBytes = options.FileBytes,
             ExecutionFileBytes = options.ExecutionFileBytes,
+            ExecutionFiles = options.ExecutionFiles,
         };
     }
 
@@ -79,6 +84,7 @@ public sealed record SandboxLimits
             OutputBytes = Math.Min(OutputBytes, ceiling.OutputBytes),
             FileBytes = Math.Min(FileBytes, ceiling.FileBytes),
             ExecutionFileBytes = Math.Min(ExecutionFileBytes, ceiling.ExecutionFileBytes),
+            ExecutionFiles = Math.Min(ExecutionFiles, ceiling.ExecutionFiles),
         };
     }
 
@@ -100,6 +106,7 @@ public sealed record SandboxLimits
             (nameof(OutputBytes), OutputBytes > ceiling.OutputBytes),
             (nameof(FileBytes), FileBytes > ceiling.FileBytes),
             (nameof(ExecutionFileBytes), ExecutionFileBytes > ceiling.ExecutionFileBytes),
+            (nameof(ExecutionFiles), ExecutionFiles > ceiling.ExecutionFiles),
         }.Where(l => l.Above).Select(l => l.Name)];
     }
 
@@ -119,6 +126,7 @@ public sealed record SandboxLimits
             (nameof(OutputBytes), OutputBytes <= 0),
             (nameof(FileBytes), FileBytes <= 0),
             (nameof(ExecutionFileBytes), ExecutionFileBytes <= 0),
+            (nameof(ExecutionFiles), ExecutionFiles <= 0),
         }.Where(l => l.Bad).Select(l => l.Name),
     ];
 }

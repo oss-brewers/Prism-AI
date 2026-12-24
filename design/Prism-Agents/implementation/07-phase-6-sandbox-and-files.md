@@ -124,6 +124,8 @@ Extraction: starts from Prism-RAG's `ContainerSandbox` and its hardening options
 
 **Done when:** a multi-step data analysis keeps its state across tool calls of one run; every limit ends an execution with its name in the result.
 
+*Revised 2026-12-24 (WP-6.3; STATUS.md, section 4):* sessions are the design's (tenant, session and language, kept across runs within `IdleLimit`), kept by the container provider, which now declares `Sessions` and `NetworkAllowList`: each acquisition is a lease, the sandbox keeps one interpreter per language so that variables persist, and the reaper removes it at its idle limit or a minute before its container's expiry (`MaxAge`); `ISandboxProvider.EndSessionAsync` ends a session. `SandboxSessionManager` (core, internal, in `PolicyServices`) acquires through the evaluator and sets `SandboxAcquisition.StateLost` and its notice when a session with state gets a new sandbox, here or after a resume elsewhere (`SandboxAcquireRequest.HadExecutions`). `SandboxLimits` is the existing record with `ExecutionFiles` added; the session's total is its idle limit and maximum age, and the processor time of its interpreter. `SandboxExecution.SessionReset` reports a lost state. The network is an internal network per sandbox and an egress proxy container with routes the provider resolved and checked by the outbound guard's rule, less the deployment's endpoints (`ContainerSandboxOptions.DeploymentEndpoints`). `SandboxFileTransfer` (core, internal) copies files of the store in under safe names and stores what a program left as files of the run. The container tests are in `tests/Prism.Agents.Sandbox.Container.Tests` (as WP-6.2's), the core's in `tests/Prism.Agents.Tests`.
+
 ---
 
 ### WP-6.4 — The file store
@@ -237,6 +239,8 @@ Extraction: starts from Prism-RAG's `RemoteSandbox` client and its protocol 1.0 
 **Coverage:** n/a · **Verify:** `test-integration`; the image scan and signature in the pipeline
 
 **Done when:** exit criterion 4 holds; a release can state the exact digest and contents of its sandbox image.
+
+*Revised 2026-12-24 (WP-6.7; STATUS.md, section 4):* the image is the design's one image for both languages, in `images/sandbox` (Dockerfile, `requirements.in` and the hashed `requirements.txt`, `packages.md`, `image.lock.json`); `build.ps1 sandbox-image` builds it reproducibly for `linux/amd64` and, with `-Platforms`, `linux/arm64`, and `sandbox-image-scan` scans it. Signing is deferred by the owner's decision, as for the packages. The provider's defaults stay Prism-RAG's stock images until a release publishes the image, which writes its digest into them; `SandboxImageTests` checks the lock's digest against the built image. `SandboxImageOptions` is not a type: the deployment's image is `ContainerSandboxOptions.PythonImage` and `JavaScriptImage`, and a tenant's own image waits for a tenant setting. The tests are in `tests/Prism.Agents.Sandbox.Container.Tests`; the pipeline's job is the lead's to add.
 
 ---
 

@@ -23,4 +23,13 @@ public sealed class SingleInvokerRuleTests
         Rules.SingleToolInvoker([typeof(SingleInvokerRuleTests).Assembly], Rules.ToolInvokers).Should().ContainSingle()
             .Which.Should().StartWith("Prism.Agents.ArchitectureTests.Fixtures.InvokesATool", "a fixture that calls a tool directly is a violation");
     }
+
+    [Fact]
+    public void Outside_the_pipeline_only_the_tool_suite_of_the_conformance_package_calls_a_function()
+    {
+        var conformance = SolutionModel.Assemblies.Single(a => a.GetName().Name == "Prism.Agents.Conformance");
+        Rules.SingleToolInvoker([conformance], ["Prism.Agents.Tools.Pipeline.ToolCallPipeline"]).Should().NotBeEmpty()
+            .And.OnlyContain(v => v.StartsWith("Prism.Agents.Conformance.Tools.ToolProviderConformanceTests`1", StringComparison.Ordinal),
+                "TCK-TOOL tests a provider's functions outside a run (WP-2.3); no other type of the package calls one");
+    }
 }

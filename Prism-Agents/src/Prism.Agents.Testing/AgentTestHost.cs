@@ -262,7 +262,10 @@ public sealed class AgentTestHost : IAsyncDisposable
 
             services.AddSingleton(models.Gateway);
             services.AddSingleton(models.Catalogue);
-            services.AddSingleton(new ScriptedApprover());
+            // The scripted approver decides approvals inline with the in-process host (WP-4.11); a request it has no decision for is left to the test.
+            var approver = new ScriptedApprover();
+            agents.UseInlineApprover(approver.DecideInlineAsync);
+            services.AddSingleton(approver);
             foreach (var tool in _tools)
             {
                 services.AddSingleton(tool);

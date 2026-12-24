@@ -169,7 +169,8 @@ public sealed class ContainerSandboxOptionsTests
         var provider = new ContainerSandboxProvider(new ContainerSandboxOptions());
         provider.Descriptor.Id.Should().Be(ContainerSandboxProvider.ProviderId);
         provider.Descriptor.Languages.Should().Equal("python", "javascript");
-        provider.Descriptor.Capabilities.Should().Be(SandboxCapabilities.FileInput | SandboxCapabilities.FileOutput, "sessions and the network list join with WP-6.3");
+        provider.Descriptor.Capabilities.Should().Be(SandboxCapabilities.FileInput | SandboxCapabilities.FileOutput | SandboxCapabilities.Sessions | SandboxCapabilities.NetworkAllowList,
+            "sessions and the network list are WP-6.3's; host tool calls are not in version 1.0");
         provider.Descriptor.ConfiguredIsolation.Should().Be(SandboxIsolation.SharedKernel);
         provider.Options.WarmPool.Should().Be(1);
     }
@@ -226,5 +227,61 @@ public sealed class ContainerOutputTests
         using var bytes = new MemoryStream();
         bytes.Write(Encoding.UTF8.GetBytes(text).AsSpan(0, keep));
         ContainerOutput.Text(bytes, cut).Should().Be(expected);
+    }
+}
+
+/// <summary>WP-6.3: the egress proxy's routes (design 10, section 5; SBX-5): each listed destination keeps the addresses its host resolves to that
+/// the outbound guard's rule allows and that are not the deployment's, none when every address is refused or the name does not resolve; an
+/// endpoint is written as a host, an address, <c>host:port</c> or a URI; the sandbox's proxy variables name the proxy.</summary>
+[Trait("Category", "Unit")]
+public sealed class ContainerEgressTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static Task<System.Net.IPAddress[]> Resolve(string host, CancellationToken ct) => host switch
+    {
+        "public.test" => Task.FromResult<System.Net.IPAddress[]>([System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("10.0.0.1"), System.Net.IPAddress.Parse("1.1.1.1")]),
+        "db.test" => Task.FromResult<System.Net.IPAddress[]>([System.Net.IPAddress.Parse("1.1.1.1")]),
+        "private.test" => Task.FromResult<System.Net.IPAddress[]>([System.Net.IPAddress.Parse("192.168.1.10")]),
+        _ => throw new System.Net.Sockets.SocketException(11001),
+    };
+
+    [Fact]
+    public async Task A_route_keeps_the_allowed_addresses_less_the_deployments_and_none_when_every_one_is_refused()
+    {
+        var denied = await ContainerEgress.DeniedAsync(["tcp://db.test:2375", "", "   "], Resolve, Ct);
+        denied.Should().BeEquivalentTo([System.Net.IPAddress.Parse("1.1.1.1")]);
+        var network = new SandboxNetwork
+        {
+            Destinations = [new SandboxDestination("public.test", 443), new SandboxDestination("private.test", 443), new SandboxDestination("missing.test", 443),
+                new SandboxDestination("9.9.9.9", 53), new SandboxDestination("127.0.0.1", 80), new SandboxDestination("public.test", 443)],
+        };
+        var routes = await ContainerEgress.RoutesAsync(network, Prism.Agents.Security.PublicAddress.IsPublic, denied, Resolve, Ct);
+        routes.Select(r => (r.Host, r.Port, string.Join(",", r.Addresses))).Should().Equal(
+            ("public.test", 443, "8.8.8.8"), ("private.test", 443, ""), ("missing.test", 443, ""), ("9.9.9.9", 53, "9.9.9.9"), ("127.0.0.1", 80, ""));
+        ContainerEgress.RoutesJson([routes[0]]).Should().Be("""[{"host":"public.test","port":443,"addresses":["8.8.8.8"]}]""");
+    }
+
+    [Theory]
+    [InlineData("db.example.com", "db.example.com")]
+    [InlineData("DB.Example.com:5432", "db.example.com")]
+    [InlineData("tcp://10.1.2.3:2375", "10.1.2.3")]
+    [InlineData("https://[2001:db8::1]:443/x", "2001:db8::1")]
+    [InlineData("[2001:db8::1]:5432", "2001:db8::1")]
+    [InlineData("2001:db8::2", "2001:db8::2")]
+    [InlineData("  ", null)]
+    [InlineData("unix:///run/docker.sock", null)]
+    public void An_endpoint_names_its_host(string endpoint, string? host) => ContainerEgress.HostOf(endpoint).Should().Be(host);
+
+    [Fact]
+    public void The_proxy_variables_name_the_proxy_and_its_container_is_hardened()
+    {
+        ContainerEgress.Environment("10.9.0.2").Should().Contain(["HTTPS_PROXY=http://10.9.0.2:3128", "http_proxy=http://10.9.0.2:3128"]).And.HaveCount(6);
+        var proxy = ContainerEgress.ProxyParameters("python@sha256:" + new string('a', 64), "[]", "10.9.0.0/24", new Dictionary<string, string>(), "{}", "egress");
+        var host = proxy.HostConfig!;
+        (proxy.User, host.ReadonlyRootfs, host.NetworkMode).Should().Be(("65533:65533", true, "egress"));
+        host.CapDrop.Should().Equal("ALL");
+        host.SecurityOpt.Should().Equal("no-new-privileges", "seccomp={}");
+        proxy.Cmd.Skip(proxy.Cmd.Count - 2).Should().Equal("[]", "10.9.0.0/24");
     }
 }

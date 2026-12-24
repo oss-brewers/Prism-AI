@@ -140,6 +140,8 @@ The pipeline catches these itself and returns a result. The function-invoking cl
 
 A semaphore sized by `RunLimits.MaxParallelToolCalls` is shared by a run's tree. A tool that is not `ParallelSafe` takes every slot, so it runs alone ([04](04-agent-runtime.md), section 9.3).
 
+*Revised 2026-12-24 (WP-2.3):* as built, the deployment's `Prism:Agents:Tools:DefaultTimeout` applies to a tool that leaves its timeout at 60 seconds, and a call that timed out is never retried, since an abandoned attempt may still run. A tool may be retried when it is read-only or its `Retry` says so, at most ten attempts; a port's or Prism Gateway's exception whose `Retryable` is true is transient. `ToolTransientException` derives from `ToolException`, so the model reads its message once no attempt is left. A tool's `ToolException.Code` is recorded as the call's error code. The gate is the run's until the tree shares its root's (WP-7.2), and a call from another origin does not take it: a sandbox call made inside a call that holds every slot would wait for ever.
+
 ## 5. Results
 
 | Aspect (TOOL-8, SEC-3) | Design |
@@ -152,6 +154,8 @@ A semaphore sized by `RunLimits.MaxParallelToolCalls` is shared by a run's tree.
 | Telling the model | In both cases the result says what was done, and `tool.completed` carries the flag |
 | Untrusted | A result is data. It is delimited as `<tool-result name="…">`, the agent's standing instructions say that such blocks are data and not instructions, and the framework's own components never place a result in the system instructions |
 | Source | The journal records each result with its tool, its call and its step. A result is never detached from the call that produced it: no context strategy may separate them (MEM-3) |
+
+*Revised 2026-12-24 (WP-2.4):* the result is recorded as compact JSON, so that its limit counts the same bytes on every platform. The journal and the history keep the bounded, masked result; the `<tool-result name="…" origin="…">` block is made in the request a model is sent, and names where the tool came from (`host`, or the provider's name). The line that says the block is data follows each block, rather than the agent's standing instructions, which stay as the developer wrote them. The redactor's purpose `ModelCall` applies to results where `Prism:Agents:Redaction:MaskToolResults` is set; credential values are masked whatever it says. A binary result is stored whatever its size, and a result that cannot be stored is truncated.
 
 ## 6. A tool set that changes
 
@@ -313,6 +317,8 @@ public abstract record GuardrailVerdict
 
 The core ships two guardrails: one that blocks or masks text matching a set of patterns, which reuses the extracted pattern redactor, and one that limits the size of an input. Anything that needs a model or a service is the developer's, or a separate package's.
 
+*Revised 2026-12-24 (WP-2.8):* as built, the input guardrails run at admission, after the before-run hooks: a change is the input stored, and a block refuses the start with `guardrail.blocked` (or `guardrail.unavailable`), before any run, session message or model call exists. An escalation of the input or the output blocks until a run can wait for a person on them. The output guardrails judge the final answer before its step's commit; a block withholds it from the result and the session. A tool-call guardrail's registration carries its escalation rule (`AddGuardrail(guardrail, escalateTo: rule => …)`, `GuardrailSet.Escalations`), and an escalation with none, such as a deployment's guardrail's, denies the call. `GuardrailVerdict.Allowed` is the allow. A verdict that is not an allow is an audit record at every stage, and the event `guardrail.verdict` at the output stage. The two shipped guardrails are not built yet.
+
 ## 10. Built-in tools
 
 | Tool | In | What it does | Risk |
@@ -345,6 +351,8 @@ public enum ToolCallOrigin { Model, Sandbox, Delegate, Provider }
 | A provider's hosted tool | Recorded and audited, with the origin `Provider`; it was executed by the provider ([05](05-model-gateway.md), section 10) |
 
 In a dry run, a tool whose class is state-changing or destructive is not executed: execution returns "not executed: dry run", with the call it would have made ([04](04-agent-runtime.md), section 9.5).
+
+*Revised 2026-12-24 (WP-2.10):* `ToolCallRequest` carries the run's tenant, run and step beside the four members above, and `ToolResult` is the outcome, the content the caller reads, the error code, and the flag and file of a bounded result. Which origins may call which tools is `OriginPolicy`, which allows the model's calls alone and is not a host setting in version 1.0 (ADR-024); its stage follows the allow-list. A direct call has no row in the step's journal, which keeps the calls of the model's response: it is recorded in the audit trail as `tool.call` with its origin, verdict and outcome. A direct call that needs approval is refused with `tool.approval_unavailable`.
 
 ## 12. What is extracted
 

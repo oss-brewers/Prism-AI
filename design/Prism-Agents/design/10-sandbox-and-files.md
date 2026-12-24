@@ -12,6 +12,8 @@ Code blocks are **contract sketches**: normative for names, shapes and semantics
 
 ## 1. The model and the port
 
+*Revised 2026-12-24 (WP-6.3):* the port gains `ISandboxProvider.EndSessionAsync(tenant, session, ct)`, with a default that ends nothing for a provider that keeps nothing, and `SandboxExecution.SessionReset`, protocol 1.1's `sessionReset`: what earlier executions kept in memory was lost, by a restart at a limit or an interpreter that ended, and the files remain. `SandboxLimits.ExecutionFiles` (64) bounds the files copied in for one execution and out after it.
+
 ![The sandbox: the code tool asks the provider port for a sandbox that belongs to one tenant and one session; a container provider runs it through a container engine with the runtime chosen by configuration, and a remote provider sends it to an executor pool on separate machines; files enter and leave through the file store](images/sandbox-architecture.svg)
 
 *Figure 1. The sandbox, its two providers and the file store.*
@@ -92,6 +94,8 @@ public sealed record SandboxExecution(int ExitCode, string StandardOutput, strin
 
 ## 3. Sessions
 
+*Revised 2026-12-24 (WP-6.3; implementation/STATUS.md, section 4):* as built on the container provider, which declares `Sessions`. The key is the tenant, the session and the language, which names the image. Each acquisition is a lease of the kept sandbox; giving it back keeps it. A kept sandbox is not leased again, and is replaced, when its spec's limits, network or minimum level differ, when it has been idle for its `IdleLimit`, or when an execution could not finish a minute before its container's expiry (`MaxAge`, one hour, from the container's making, so a pooled container's session is shorter); a reaper every 15 seconds, and every acquisition, removes the idle and the expiring, never one in use. Ending a session (`EndSessionAsync`) removes its sandboxes at once, or when the lease in use is given back. What a program defined persists because each sandbox keeps one interpreter per language: the first execution starts it, and each execution's client asks it, over a socket in the temporary folder, to run the program in the globals earlier programs left. The core's `SandboxSessionManager` acquires through the policy evaluator and says when a session that had state got a new sandbox (`StateLost`, with the notice for the model): in this process, or, as the caller says from the session's history, in another before the run resumed here. The plan's key of a run is the design's session, which outlives a run within its idle limit.
+
 A sandbox belongs to one tenant and one session (SBX-4).
 
 | Rule | Design |
@@ -104,6 +108,8 @@ A sandbox belongs to one tenant and one session (SBX-4).
 | Several instances | A container lives on the host that made it. A run that resumes on another instance gets a new sandbox. What must survive that is files, and files do: every output is copied to the file store after each execution, and the session's files are copied into a new sandbox (section 11). What a program kept in memory is gone, and the tool's result says that the sandbox was reset |
 
 ## 4. Limits
+
+*Revised 2026-12-24 (WP-6.3):* as built on the container provider, a limit reached is named in `LimitsReached` from the container's own counters, read after each execution by the language's interpreter as the container's user (65533), and from the exit code: `MemoryBytes` by an out-of-memory kill, `Processes` by a refused fork, `CpuTime` by `SIGXCPU` (exit code 152, the soft limit a second below the hard one), `WorkDiskBytes` by a work folder at its size or `SIGXFSZ` (153), `TempDiskBytes` by a full temporary folder, `WallClock` and `OutputBytes` as before. The processor-time limit holds for each process, the session's interpreter included, so it bounds the processor time of a session's state; one execution's is bounded by the wall clock and the processors. At the process limit the container is restarted, as at the wall clock, so that what the program forked stops with it. The files of one execution are bounded at copy by `FileBytes`, `ExecutionFileBytes` and `ExecutionFiles`, and a path through a link is refused both ways. The work folder is not a sized volume: its size is checked after each execution, and each file by the file-size limit.
 
 Each execution has finite default limits (SBX-6). A tenant's policy can lower them.
 
@@ -122,6 +128,8 @@ Each execution has finite default limits (SBX-6). A tenant's policy can lower th
 The keys are under `Prism:Agents:Sandbox:Limits`. A limit that was reached is in the execution's result and in its audit record.
 
 ## 5. Network
+
+*Revised 2026-12-24 (WP-6.3; implementation/STATUS.md, section 4):* as built on the container provider, which declares `NetworkAllowList`. A sandbox with a list joins an internal network of its own (no route, and `inhibit_ipv4`, so the engine's host has no address on it), with the resolver set to an address that answers nothing (`192.0.2.1`); its one neighbour is its proxy, a container of the sandbox image's Python, hardened as a sandbox is, on that network and on the provider's egress network, whose containers cannot reach each other. The provider resolves each listed name on the host when the sandbox is made and keeps the addresses the outbound guard's rule allows (`PublicAddress.IsPublic`), less every address of the deployment's endpoints (`Prism:Agents:Sandbox:Container:DeploymentEndpoints`, the engine's address, and the hosts of the PostgreSQL stores' connection strings); the proxy connects only to those, by `CONNECT` or an absolute `http` request, and resolves nothing itself, so no answer can rebind a name; a listed name with no allowed address is refused by the proxy. The usual proxy variables are set in the sandbox. The deployment's `AllowedDestinations` refuses a loopback name or an address that is not public when the settings are read. The addresses are those of the sandbox's making, for its life.
 
 | Rule (SBX-5) | Design |
 |---|---|
@@ -219,6 +227,8 @@ Version 1.0 ships an executor for the remote provider (SBX-17).
 | In its place | A Prism-RAG executor that implements protocol 1.1 can be used in its place. Its executor of today speaks 1.0: it runs programs as child processes inside its own container, reports no isolation level and applies two limits. The client refuses it unless the deployment allows protocol 1.0 on purpose (section 8.3), and then only where the minimum is shared kernel |
 
 ## 10. The default image
+
+*Revised 2026-12-24 (WP-6.7; implementation/STATUS.md, section 4):* as built in `images/sandbox` (the plan's `images/sandbox-python`): Python 3.13 and Node.js 22 (the binary alone) on `gcr.io/distroless/cc-debian13`, each base pinned by digest, with numpy, pandas, matplotlib, openpyxl, pypdf, python-docx and tabulate from wheels checked against their hashes; no shell, package manager, compiler or network tool. `build.ps1 sandbox-image` builds it reproducibly (two builds without the cache give one digest) and writes `image.lock.json`; `sandbox-image-scan` runs Trivy. Signing is deferred by the owner's decision of 2026-12-23, as for the packages. The image is pushed nowhere by the build; until a release publishes it, the provider's defaults stay Prism-RAG's stock images, and the release writes its digest into them.
 
 | Aspect (SBX-16) | Design |
 |---|---|

@@ -56,6 +56,13 @@ internal interface IToolScreeningStage
     /// guardrail (design 06, sections 3 and 9).</summary>
     string FailureCode => AgentErrorCodes.PolicyUnavailable;
 
+    /// <summary>How long the stage may take for a call: the standard time of a stage, unless the stage runs checks of its own, each with that time
+    /// (the tool-call guardrails, WP-2.8).</summary>
+    /// <param name="call">The call.</param>
+    /// <param name="standard">The standard time of a stage.</param>
+    /// <returns>The stage's time for the call.</returns>
+    TimeSpan TimeLimit(ToolScreeningCall call, TimeSpan standard) => standard;
+
     /// <summary>Judges a call.</summary>
     /// <param name="call">The call.</param>
     /// <param name="ct">Cancelled when the stage's time is up, or the step is cancelled.</param>

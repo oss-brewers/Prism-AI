@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP-3.11: the command-line tool's parsing, output and configuration explanation (design 11, sections 8 and 10), with its database behind
+       a substitute; the commands against PostgreSQL are CliDatabaseTests of Prism.Agents.IntegrationTests. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

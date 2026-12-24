@@ -1,3 +1,4 @@
+using Npgsql;
 using NpgsqlTypes;
 using Prism.Agents.Runs;
 using Prism.Agents.Storage;
@@ -22,7 +23,7 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         var t = Wire.Tenant(tenant);
         var key = await db.Content.GetSealingKeyAsync(tenant, ct);
         var input = Messages(run.Input, db.Content, key, tenant, run.Session.Value, firstSeq: null);
-        return await db.RunAsync(tenant, "run.create", async session =>
+        var admission = await db.RunAsync(tenant, "run.create", async session =>
         {
             object?[] parameters =
             [
@@ -31,11 +32,42 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
                 run.AgentVersion, run.ConfigHash, run.IdempotencyKey, run.RequestHash, run.SettingsVersion, StoreJson.Write(run.Limits), run.DryRun,
                 run.TraceParent, Wire.Name(run.Mode), run.ConcurrentRunLimit, Wire.Utc(run.CreatedAt), .. input,
             ];
-            await using var batch = session.Batch(
+            List<(string Sql, object?[] Parameters)> statements =
+            [
                 (CreateCall, parameters),
                 ($"SELECT {RunColumns} FROM prism_agents.runs WHERE tenant_id = $1 AND (id = $2 OR ($3::text IS NOT NULL AND idempotency_key = $3)) ORDER BY (id = $2) DESC LIMIT 1",
-                    [t, run.Id.Value, Typed(NpgsqlDbType.Text, run.IdempotencyKey)]));
-            await using var reader = await session.ReadAsync(batch, ct);
+                    [t, run.Id.Value, Typed(NpgsqlDbType.Text, run.IdempotencyKey)]),
+            ];
+
+            // A child's reservation from its tree's budget is a conditional write on the root, in the transaction that creates the child (ORC-4).
+            if (run.ExpectedTreeVersion is { } expected && run.RootRun is { } root && root != run.Id)
+            {
+                statements.Insert(0, ("CALL prism_agents.advance_tree($1, $2, $3, $4)", [t, root.Value, expected, run.Id.Value]));
+            }
+
+            // One run at a time advances a session (design 07, section 2): the claim of the session, first in the transaction that creates the run,
+            // serialises the session's starts and refuses one while another of its runs has not ended (PA423).
+            if (run.ExclusiveSession)
+            {
+                statements.Insert(0, ("CALL prism_agents.claim_session($1, $2, $3, $4)", [t, run.Session.Value, run.Id.Value, Typed(NpgsqlDbType.Text, run.IdempotencyKey)]));
+            }
+
+            await using var batch = session.Batch([.. statements]);
+            NpgsqlDataReader reader;
+            try
+            {
+                reader = await session.ReadAsync(batch, ct);
+            }
+            catch (PostgresException e) when (e.SqlState == "PA413")
+            {
+                return new RunAdmission(RunAdmissionOutcome.TreeChanged, null, 0);
+            }
+            catch (PostgresException e) when (e.SqlState == "PA423")
+            {
+                return new RunAdmission(RunAdmissionOutcome.SessionBusy, null, 0);
+            }
+
+            await using var _ = reader;
             await reader.ReadAsync(ct);
             var outcome = reader.GetString(0) switch
             {
@@ -49,7 +81,19 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
             var record = outcome == RunAdmissionOutcome.QuotaExceeded || !await reader.ReadAsync(ct) ? null : await RunAsync(reader, db.Content, ct);
             return new RunAdmission(outcome, record, active);
         }, ct);
+        return admission.Outcome == RunAdmissionOutcome.SessionBusy ? admission with { Run = await HolderAsync(tenant, run.Session, run.Id, ct) } : admission;
     }
+
+    // The run that holds a session, read after a refused claim in a transaction of its own (the refusal ended the creating one); none when it
+    // has ended meanwhile.
+    private async ValueTask<RunRecord?> HolderAsync(TenantId tenant, SessionId session, RunId self, CancellationToken ct) =>
+        await db.RunAsync(tenant, "run.session_holder", async s =>
+        {
+            await using var batch = s.Command(
+                $"SELECT {RunColumns} FROM prism_agents.runs WHERE tenant_id = $1 AND session_id = $2 AND id <> $3 AND status NOT IN ('completed', 'failed', 'cancelled') " +
+                "ORDER BY created_at, id LIMIT 1", Wire.Tenant(tenant), session.Value, self.Value);
+            return await OneAsync(s, batch, ct);
+        }, ct);
 
     public async ValueTask<RunRecord?> GetAsync(TenantId tenant, RunId run, CancellationToken ct) =>
         await db.RunAsync(tenant, "run.get", async session =>
@@ -158,6 +202,11 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
         if (query.Status is { } status)
         {
             Add("status = @", Wire.Name(status));
+        }
+
+        if (query.RootRun is { } rootRun)
+        {
+            Add("root_run_id = @", rootRun.Value);
         }
 
         if (query.Agent is { } agent)

@@ -10,6 +10,6 @@ public sealed class InMemoryStoreFixture : IStoreFixture
     public ValueTask<StoreSet> CreateStoresAsync(CancellationToken ct)
     {
         var stores = new InMemoryStores(new FakeTimeProvider());
-        return ValueTask.FromResult(new StoreSet(stores.Runs, stores.Journal, stores.Sessions, stores.Tenants, stores.Audit, stores.Files));
+        return ValueTask.FromResult(new StoreSet(stores.Runs, stores.Journal, stores.Sessions, stores.Tenants, stores.Audit, stores.Files) { ContextItems = stores.ContextItems });
     }
 }

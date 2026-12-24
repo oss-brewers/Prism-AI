@@ -8,8 +8,9 @@ namespace Prism.Agents.ArchitectureTests;
 /// tool's function, so that no call escapes screening, the journal and the audit record.</summary>
 public static partial class Rules
 {
-    /// <summary>The types that may call <see cref="AIFunction.InvokeAsync"/>: the tool pipeline alone.</summary>
-    public static readonly string[] ToolInvokers = ["Prism.Agents.Tools.Pipeline.ToolCallPipeline"];
+    /// <summary>The types that may call <see cref="AIFunction.InvokeAsync"/>: the tool pipeline, and the suite <c>TCK-TOOL</c>, which tests a
+    /// provider's functions outside a run and is test code that an adapter's test project runs (WP-2.3; STATUS.md, section 4).</summary>
+    public static readonly string[] ToolInvokers = ["Prism.Agents.Tools.Pipeline.ToolCallPipeline", "Prism.Agents.Conformance.Tools.ToolProviderConformanceTests`1"];
 
     private static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(f => (OpCode)f.GetValue(null)!).ToDictionary(o => o.Value);

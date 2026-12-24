@@ -28,6 +28,17 @@ public sealed class PackageDependencyRuleTests
     }
 
     [Fact]
+    public void The_core_references_no_vector_store_and_no_embedding_package()
+    {
+        // WP-5.4 (design 07, section 5; MEM-5): long-term memory is a context provider with a scope, and the core carries no storage for it.
+        string[] stores = ["VectorData", "Qdrant", "Pgvector", "Pinecone", "Weaviate", "Milvus", "Chroma", "SemanticKernel", "Embedding", "Faiss", "Lucene", "Elastic"];
+        var core = SolutionModel.Core.SelectMany(p => SolutionModel.Declared(p).Packages).ToList();
+        core.Where(p => stores.Any(s => p.Contains(s, StringComparison.OrdinalIgnoreCase))).Should().BeEmpty();
+        SolutionModel.Assemblies.Where(a => SolutionModel.Core.Contains(a.GetName().Name!)).SelectMany(a => a.GetReferencedAssemblies()).Select(r => r.Name!)
+            .Where(n => stores.Any(s => n.Contains(s, StringComparison.OrdinalIgnoreCase))).Should().BeEmpty();
+    }
+
+    [Fact]
     public void No_core_assembly_references_a_provider_SDK_through_another_package()
     {
         var core = SolutionModel.Assemblies.Where(a => SolutionModel.Core.Contains(a.GetName().Name!));

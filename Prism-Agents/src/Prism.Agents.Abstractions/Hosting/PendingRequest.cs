@@ -3,8 +3,9 @@ namespace Prism.Agents.Hosting;
 /// <summary>What a step waits for (design 08, section 1): a decision on a tool call, or a user's answer.</summary>
 /// <param name="RequestId">The request: <c>&lt;run id&gt;/&lt;step&gt;/&lt;call id&gt;</c> for a call, stable across a resume.</param>
 /// <param name="Kind">Whether a decision or an answer is awaited.</param>
-/// <remarks>The approval's subject, its arguments and its approver rules (<c>ApprovalRequestSpec</c>) join with WP-4.6, and a question to the
-/// user with WP-4.10.</remarks>
+/// <remarks>An approval carries its terms (<see cref="Approval"/>): the subject, the rule, the approver rules and the expiry, and no argument,
+/// so that a host may keep the request in its own stores (design 08, section 4.1). The arguments are read from the journal with
+/// <c>IRunControl.GetApprovalRequestAsync</c>. A question to the user joins with WP-4.10.</remarks>
 public sealed record PendingRequest(string RequestId, PendingRequestKind Kind)
 {
     /// <summary>The step that waits.</summary>
@@ -15,4 +16,7 @@ public sealed record PendingRequest(string RequestId, PendingRequestKind Kind)
 
     /// <summary>The tool the call is for, for an approval.</summary>
     public string? Tool { get; init; }
+
+    /// <summary>The terms of an approval, as screening wrote them with the call: who may decide, how, until when, and why. No content.</summary>
+    public Approvals.ApprovalTerms? Approval { get; init; }
 }

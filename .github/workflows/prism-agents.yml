@@ -8,9 +8,11 @@
 #
 #   Pull request / push to master   the pull-request job
 #   Nightly (02:30 UTC)             the pull-request job, the framework version matrix (lowest and newest Agent Framework),
-#                                   the platform matrix, the vulnerability scan, mutation, the integration tier (the probe on
-#                                   Prism AI Workflow, WP-0.6; the PostgreSQL stores, TCK-STORE and TCK-TENANCY on PostgreSQL
-#                                   15, 16, 17 and 18, WP-3.1 to WP-3.5)
+#                                   the platform matrix, the vulnerability scan, mutation, the default sandbox image (WP-6.7:
+#                                   built twice for linux/amd64 and linux/arm64, the second time without the cache, the digests
+#                                   compared, then scanned; pushed nowhere), then the integration tier (the probe on Prism AI
+#                                   Workflow, WP-0.6; the PostgreSQL stores, TCK-STORE and TCK-TENANCY on PostgreSQL 15, 16, 17
+#                                   and 18, WP-3.1 to WP-3.5)
 #   Weekly (Sunday 04:30 UTC)       the bench placeholder
 #   Tag agents-v<version>           everything nightly runs, then the release job (WP-9.6): build.ps1 release packs every package at the
 #                                   tag's version, packs again and compares the bytes, checks the packages in a throw-away consumer
@@ -22,7 +24,7 @@
 #   test-durability  WP-4.13;  test-samples  WP-8.9;  bench on the reference deployment  WP-9.1
 #   signing          deferred by the owner's decision of 2026-12-23: the release job has a placeholder step, and publishing requires
 #                    signed packages (build.ps1 signatures -RequireSignatures), so nothing unsigned can be published
-#   images           the executor and sandbox images, their scan, bill of materials and signature arrive with WP-6.6 and WP-6.7
+#   images           the executor image (WP-6.6); the sandbox image's publication, bill of materials and signature (WP-9.6)
 
 name: Prism-Agents
 
@@ -241,12 +243,42 @@ jobs:
           path: Prism-Agents/TestResults/mutation/
           if-no-files-found: ignore
 
+  sandbox-image:
+    name: Sandbox image (reproducible build and scan)
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3   # linux/arm64 is built under emulation
+      # The engine's containerd image store keeps an image of another platform and an unpacked one (type=image,unpack=false), which
+      # build.ps1 sandbox-image writes with the engine's own builder; a builder of the docker-container driver would keep it from the engine.
+      - uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: |
+            { "features": { "containerd-snapshotter": true } }
+      - name: sandbox image (both platforms, each built twice and compared)
+        run: ./build.ps1 sandbox-image -Verify -Platforms linux/amd64,linux/arm64
+      - name: sandbox image scan (High and Critical fail, unless an unexpired exception accepts them)
+        run: ./build.ps1 sandbox-image-scan
+      - name: the image's record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-sandbox-image-lock
+          path: Prism-Agents/images/sandbox/image.lock.json
+          if-no-files-found: ignore
+
   integration:
     name: Integration on PostgreSQL ${{ matrix.postgres }}
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
       (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
       startsWith(github.ref, 'refs/tags/agents-v')
+    needs: [sandbox-image]   # the image is reproducible and passes its scan before the integration tier runs in it
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -299,7 +331,7 @@ jobs:
   release:
     name: Release ${{ github.ref_name }}
     if: startsWith(github.ref, 'refs/tags/agents-v')
-    needs: [pull-request, framework, platforms, scan-and-mutate, integration]
+    needs: [pull-request, framework, platforms, scan-and-mutate, sandbox-image, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

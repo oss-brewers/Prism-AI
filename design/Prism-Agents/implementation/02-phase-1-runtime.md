@@ -360,6 +360,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 
 **Done when:** a hook can observe, change and veto each of the three operations; no failure of a hook lets its operation through.
 
+*Revised 2026-12-24 (WP-1.10; STATUS.md, section 4):* the public types are in `Prism.Agents.Hooks` of the abstractions (`IRunHook`, `IModelCallHook`, `IToolCallHook`, `HookDecision<TEdit>`, the edits and contexts of design 04 §8, and `HookSet` on `AgentDefinition.Hooks`, with its time limit); `HookPipeline` is internal in the core, with `ToolCallHookStage` (screening), `ModelCallHookChatClient` (beneath the journal client), `ToolResultHooks` (execution, before T4) and `RunHooks` (the after-run hooks in the commit, and their observation of a run that ends without an answer through `RunEnder.Observe`). The before-run hook runs in admission, before the run is written; its veto ends the created run with `hook.vetoed` and refuses the start. Hooks registered for the deployment (`PrismAgentsBuilder.AddHook`) run before an agent's own. `FailClosedTests` is a partial class, the hooks' cases in `tests/Prism.Agents.Tests/Hooks`.
+
 ---
 
 ### WP-1.11 — Structured output, inputs, parallel calls, cancellation and dry run
@@ -389,6 +391,8 @@ Conformance of the providers themselves is Prism Gateway's suite `TCK-MODEL-CHAT
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** each of the five behaviours has its component tests green on both the streaming and the non-streaming path.
+
+*Revised 2026-12-24 (WP-1.11; STATUS.md, section 4):* `OutputContract`, `InputPartValidator`, `ParallelToolGate` and `DryRunMode` are internal in `Prism.Agents.Runtime`; `OutputMode` and `OutputSchema` were WP-1.1's. `RunCanceller` is not a type: the run host maps a cancellation (WP-1.8) and the stepper checks the token before a step; a started call keeps its T3 and no result. `ParallelToolGate` orders the calls of one response; the slots are the run's `ConcurrencyGate` of WP-2.3 (design 06 §4.4), which every executing call passes, so the gate is not duplicated. Public additions: `Prism:Agents:Files:MaxModelPartBytes`, `ToolCallOutcome.NotExecuted`, `RunEvent.DryRun` and `RunResult.DryRun`.
 
 ---
 

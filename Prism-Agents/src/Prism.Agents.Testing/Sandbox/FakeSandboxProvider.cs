@@ -107,6 +107,18 @@ public sealed class FakeSandboxProvider : ISandboxProvider
     /// <inheritdoc />
     public ValueTask<SandboxHealth> CheckHealthAsync(CancellationToken ct) => ValueTask.FromResult(Health);
 
+    /// <inheritdoc />
+    public ValueTask<bool> EndSessionAsync(TenantId tenant, SessionId session, CancellationToken ct)
+    {
+        if (_kept.TryRemove((tenant, session), out var kept))
+        {
+            kept.Destroyed = true;
+            return ValueTask.FromResult(true);
+        }
+
+        return ValueTask.FromResult(false);
+    }
+
     // A session's sandbox is kept; any other is destroyed with its files.
     private void Release(FakeSandbox sandbox)
     {

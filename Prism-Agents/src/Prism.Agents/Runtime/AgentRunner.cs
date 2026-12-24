@@ -7,6 +7,7 @@ using Prism.Agents.Events;
 using Prism.Agents.Hosting;
 using Prism.Agents.Hosting.InProcess;
 using Prism.Agents.Runs;
+using Prism.Agents.Sessions;
 using Prism.Agents.Storage;
 using Prism.Agents.Tenancy;
 using Prism.Gateway;
@@ -63,7 +64,11 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         events ??= Events(host, record, ct);
         await foreach (var e in events.WithCancellation(ct))
         {
-            yield return e.Event;
+            // The run's own events; those of the runs it starts are its tree's, read with RunHandle.TreeEvents (WP-7.1).
+            if (e.Event.Run == record.Id)
+            {
+                yield return e.Event;
+            }
         }
     }
 
@@ -145,10 +150,10 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
 
         var route = await ResolveModelsAsync(definition, tenant, ct);
 
-        // 4. The input (AGT-11).
-        if (route is not null && NeedsImageInput(request.Input) && route.Models.FirstOrDefault(m => !m.Has(ModelCapabilities.ImageInput)) is { } blind)
+        // 4. The input (AGT-11): each part that goes to a model suits every model of the route, its size and its media type (WP-1.11).
+        if (InputPartValidator.Check(request.Input, route?.Models, options.Value.Files, agent.Name) is { } refused)
         {
-            throw Refuse(AgentErrorCodes.ModelCapabilityMissing, $"The input has an image, and the model {blind.Reference} of the agent '{agent.Name}' does not accept images.");
+            throw new RunRefusedException(refused);
         }
 
         // 5. The limits (AGT-4).
@@ -170,6 +175,11 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             limits = asked;
         }
 
+        // The session's rules (design 07, section 2): an expired session cannot be continued, another user's needs sessions.continue_any, and one
+        // run at a time advances a session; a request that queues waits here for the run that holds it.
+        await new SessionAdmission(services, services.GetRequiredService<ISessionStore>(), runs, time)
+            .CheckAsync(tenant, request, async (holder, c) => await Handle(holder).WaitAsync(c), ct);
+
         // 6. The run, its session and its input, under the quota on concurrent runs (TEN-6): the tenant's limit, else the deployment's default; a
         // tenant already over a quota of Prism Gateway's is refused first (GWY-6; WP-3.4).
         var quotas = new ConcurrentRunQuota(tenants, options, time, services,
@@ -179,28 +189,72 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         var now = time.GetUtcNow();
         var run = request.Run ?? RunId.New(time);
         var session = request.Session ?? SessionId.New(time);
-        var admission = await runs.CreateAsync(tenant, new NewRun
+
+        // The before-run hooks (design 04, section 8; WP-1.10), once admission's checks have passed and before the run and its input are
+        // written: a change is the input that is stored and that every step reads, and a retried start, which returns the first run above,
+        // never asks them again. A veto ends the run that is created with hook.vetoed, and the start is refused.
+        var (input, vetoed) = await BeforeRunAsync(request, definition, agent.Name, route, tenant, run, session, ct);
+
+        // The input guardrails (design 06, section 9; WP-2.8), after the before-run hooks and before anything of the run is written, so before any
+        // model call: a change is the input that is stored; a block refuses the start with guardrail.blocked and keeps nothing.
+        if (vetoed is null)
         {
-            Id = run,
-            Session = session,
-            SessionDefaults = new NewSession { User = request.User?.Id, EntryAgent = agent.Name, CreatedAt = now },
-            User = request.User?.Id,
-            AgentName = agent.Name,
-            AgentVersion = agent.Version,
-            ConfigHash = agent.ConfigHash,
-            IdempotencyKey = request.IdempotencyKey,
-            RequestHash = requestHash,
-            SettingsVersion = settings.Version == 0 ? null : settings.Version,
-            Limits = limits,
-            DryRun = request.DryRun,
-            Mode = request.Mode,
-            Input = [.. request.Input.Select((message, i) => NewMessage.From(message, now, run, step: null, ordinal: i))],
-            ConcurrentRunLimit = limit,
-            CreatedAt = now,
-        }, ct);
+            input = await Guardrails.InputGuardrailCheck.ApplyAsync(services, tenant, run, definition, input, request.User, ct);
+        }
+
+        // The session is the run's alone (ExclusiveSession): the store checks, in the transaction that creates the run, that no other run of the
+        // session has not ended, which closes the window between the check above and the creation. A start that lost that race is refused with
+        // session.busy, or, when it queues, waits for the run that holds the session and tries again.
+        RunAdmission admission;
+        while (true)
+        {
+            admission = await CreateAsync(tenant, new NewRun
+            {
+                Id = run,
+                Session = session,
+                SessionDefaults = new NewSession { User = request.User?.Id, EntryAgent = agent.Name, CreatedAt = now, ExpiresAt = SessionAdmission.ExpiryOf(options.Value, now) },
+                User = request.User?.Id,
+                AgentName = agent.Name,
+                AgentVersion = agent.Version,
+                ConfigHash = agent.ConfigHash,
+                IdempotencyKey = request.IdempotencyKey,
+                RequestHash = requestHash,
+                SettingsVersion = settings.Version == 0 ? null : settings.Version,
+                Limits = limits,
+                DryRun = request.DryRun,
+                Mode = request.Mode,
+                Input = [.. input.Select((message, i) => NewMessage.From(message, now, run, step: null, ordinal: i))],
+                ConcurrentRunLimit = limit,
+                CreatedAt = now,
+                ExclusiveSession = true,
+            }, limits, ct);
+            if (admission.Outcome != RunAdmissionOutcome.SessionBusy)
+            {
+                break;
+            }
+
+            if (request.WhenSessionBusy != SessionBusyBehavior.Queue)
+            {
+                throw SessionAdmission.Busy(admission.Run?.Id, session);
+            }
+
+            if (admission.Run is { } holder)
+            {
+                await Handle(holder).WaitAsync(ct);
+            }
+
+            await new SessionAdmission(services, services.GetRequiredService<ISessionStore>(), runs, time)
+                .CheckAsync(tenant, request with { Session = session }, async (other, c) => await Handle(other).WaitAsync(c), ct);
+            now = time.GetUtcNow();
+        }
+
         if (admission.Outcome == RunAdmissionOutcome.Created)
         {
             quotas.Admitted(tenant, admission.ActiveRuns, limit);
+            if (vetoed is not null)
+            {
+                throw await VetoAsync(tenant, run, vetoed);
+            }
         }
 
         return admission.Outcome switch
@@ -208,6 +262,26 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             RunAdmissionOutcome.Created or RunAdmissionOutcome.Existing => (admission.Run!, StartOf(admission.Run!, request)),
             RunAdmissionOutcome.IdempotencyConflict => throw Conflict(),
             _ => throw ConcurrentRunQuota.Refusal(tenant, admission.ActiveRuns, limit),
+        };
+    }
+
+    // A run started inside a workflow of agents that has a tree (WP-7.4) is a child of the workflow's root: it records the workflow as its parent
+    // and reserves from the workflow's one budget (design 04, section 10.4; ORC-3, ORC-4). Any other run is a root of its own.
+    private async ValueTask<RunAdmission> CreateAsync(TenantId tenant, NewRun run, RunLimits limits, CancellationToken ct)
+    {
+        if (Framework.AgentWorkflowTree.Current is not { } tree || tree.Tenant != tenant)
+        {
+            return await runs.CreateAsync(tenant, run, ct);
+        }
+
+        var root = await runs.GetAsync(tenant, tree.Root, ct) ?? throw new InvalidOperationException($"The workflow's root run '{tree.Root}' is gone.");
+        var start = await new Orchestration.TreeBudget(runs, services.GetRequiredService<IStepJournal>())
+            .StartChildAsync(root, run with { ParentCallId = run.Id.Value }, limits, ct);
+        return start.Error switch
+        {
+            { Code: AgentErrorCodes.SessionBusy } => new RunAdmission(RunAdmissionOutcome.SessionBusy, null, 0),
+            { } refused => throw new RunRefusedException(refused),
+            _ => new RunAdmission(start.IsNew ? RunAdmissionOutcome.Created : RunAdmissionOutcome.Existing, start.Run, 0),
         };
     }
 
@@ -262,8 +336,43 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         return Refuse(AgentErrorCodes.TenantUnresolved, Message);
     }
 
-    private static bool NeedsImageInput(IEnumerable<ChatMessage> input) =>
-        input.SelectMany(m => m.Contents).Any(c => c is DataContent data && data.HasTopLevelMediaType("image") || c is UriContent uri && uri.HasTopLevelMediaType("image"));
+    // The before-run hooks of the agent and the deployment, on the request's input. A changed input is checked as the request's was (step 4).
+    private async ValueTask<(IReadOnlyList<ChatMessage> Input, string? Veto)> BeforeRunAsync(RunRequest request, AgentDefinition definition, string agent,
+        ResolvedRoute? route, TenantId tenant, RunId run, SessionId session, CancellationToken ct)
+    {
+        var hooks = Hooks.HookPipeline.For(definition, services);
+        if (!hooks.HasRunHooks)
+        {
+            return (request.Input, null);
+        }
+
+        var outcome = await hooks.BeforeRunAsync(new Hooks.RunHookContext
+        {
+            Tenant = tenant,
+            Run = run,
+            Session = session,
+            User = request.User?.Id,
+            Agent = definition,
+            Input = request.Input,
+            DryRun = request.DryRun,
+            Services = services,
+        }, ct);
+        if (outcome.Changed && !outcome.Vetoed && InputPartValidator.Check(outcome.Value, route?.Models, options.Value.Files, agent) is { } refused)
+        {
+            throw new RunRefusedException(refused);
+        }
+
+        return (outcome.Value, outcome.Veto);
+    }
+
+    // A vetoed run exists, with the input it was asked with, and ends failed with hook.vetoed at once; it is not started on the run host.
+    private async ValueTask<RunRefusedException> VetoAsync(TenantId tenant, RunId run, string reason)
+    {
+        var error = AgentErrorCatalogue.Create(AgentErrorCodes.HookVetoed, $"A hook vetoed the run: {reason}");
+        await new RunEnder(runs, services.GetRequiredService<IStepJournal>(), time)
+            .EndAsync(tenant, run, new Hosting.RunCompletion { Status = RunStatus.Failed, Reason = RunEndReason.HookVetoed, Error = error }, null, CancellationToken.None);
+        return new RunRefusedException(error);
+    }
 
     private async ValueTask<AgentDescriptor> FindAgentAsync(RunRequest request, TenantId tenant, CancellationToken ct)
     {

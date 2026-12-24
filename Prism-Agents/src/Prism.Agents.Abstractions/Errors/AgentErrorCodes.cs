@@ -89,6 +89,8 @@ public static class AgentErrorCodes
     public const string ApprovalRuleInvalid = "approval.rule_invalid";
     /// <summary><c>approval.expired</c>: The approval request expired.</summary>
     public const string ApprovalExpired = "approval.expired";
+    /// <summary><c>approval.decision_refused</c>: The approver rules do not admit this decision.</summary>
+    public const string ApprovalDecisionRefused = "approval.decision_refused";
 
     // Limits and quotas
     /// <summary><c>limits.invalid</c>: A limit is not positive and finite.</summary>
@@ -127,6 +129,10 @@ public static class AgentErrorCodes
     public const string RunLoopDetected = "run.loop_detected";
     /// <summary><c>run.cancelled</c>: The run was cancelled.</summary>
     public const string RunCancelled = "run.cancelled";
+    /// <summary><c>run.depth_limit</c>: A child run would be deeper in its tree than the root's MaxDepth allows.</summary>
+    public const string RunDepthLimit = "run.depth_limit";
+    /// <summary><c>run.agent_limit</c>: A child run would bring its tree above the root's MaxAgents.</summary>
+    public const string RunAgentLimit = "run.agent_limit";
 
     // Guardrails and hooks
     /// <summary><c>guardrail.blocked</c>: A guardrail blocked the content.</summary>
@@ -143,6 +149,20 @@ public static class AgentErrorCodes
     public const string ContextWindowExceeded = "context.window_exceeded";
     /// <summary><c>knowledge.unavailable</c>: The knowledge source could not be reached.</summary>
     public const string KnowledgeUnavailable = "knowledge.unavailable";
+    /// <summary><c>context.strategy_rejected</c>: A context strategy returned a history that separates a tool call from its result or drops the
+    /// latest user message; the built-in window strategy was applied in its place.</summary>
+    public const string ContextStrategyRejected = "context.strategy_rejected";
+    /// <summary><c>context.integrity_violated</c>: The history a request would carry separates a tool call from its result, or lacks the latest
+    /// user message, and no strategy could repair it.</summary>
+    public const string ContextIntegrityViolated = "context.integrity_violated";
+
+    // Sessions
+    /// <summary><c>session.busy</c>: Another run is advancing the session.</summary>
+    public const string SessionBusy = "session.busy";
+    /// <summary><c>session.expired</c>: The session has expired and cannot be continued.</summary>
+    public const string SessionExpired = "session.expired";
+    /// <summary><c>session.format_unsupported</c>: A message of the session was written in a format this release cannot read.</summary>
+    public const string SessionFormatUnsupported = "session.format_unsupported";
 
     // Sandbox and files
     /// <summary><c>sandbox.unavailable</c>: The sandbox could not be reached.</summary>

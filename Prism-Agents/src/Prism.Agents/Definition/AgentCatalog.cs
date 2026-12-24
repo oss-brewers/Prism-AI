@@ -70,6 +70,7 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
             }
 
             var errors = new List<ConfigurationError>(AgentDefinitionValidator.Check(definition, Ceiling));
+            errors.AddRange(Configuration.ApprovalsOptionsValidator.CheckAgent(definition, _options.Approvals));
             if (errors.Count == 0)
             {
                 errors.AddRange(await PolicyServices.Of(_services).Sandbox.CheckAgentAsync(definition, ct));
@@ -152,7 +153,10 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
         var byVersion = new Dictionary<(string, string), AgentDescriptor>();
         foreach (var registration in registrations)
         {
-            var (definition, problems) = registration.Create(_services, defaults, ceiling);
+            var (definition, created) = registration.Create(_services, defaults, ceiling);
+            IReadOnlyList<ConfigurationError> problems = definition is null
+                ? created
+                : [.. created, .. Configuration.ApprovalsOptionsValidator.CheckAgent(definition, _options.Approvals)];
             var agent = definition?.Name ?? registration.Name ?? "?";
             errors.AddRange(problems.Select(p => (agent, p)));
             if (definition is null || problems.Count > 0)

@@ -12,24 +12,32 @@ internal sealed class ToolScreeningSeams
 {
     private static readonly ConditionalWeakTable<object, ToolScreeningSeams> Sets = [];
 
-    /// <summary>The before-call hooks: each may change the arguments or veto the call (<c>hook.vetoed</c>).</summary>
+    /// <summary>Stages after the deployment's and the agent's before-call hooks (<see cref="global::Prism.Agents.Hooks.ToolCallHookStage"/>, WP-1.10): each may change
+    /// the arguments or veto the call (<c>hook.vetoed</c>).</summary>
     public List<IToolScreeningStage> Hooks { get; } = [];
 
-    /// <summary>The tool-call guardrails: each may allow, change, block or escalate; a failure is <c>guardrail.unavailable</c>.</summary>
+    /// <summary>Stages after the agent's and the deployment's tool-call guardrails (<see cref="global::Prism.Agents.Guardrails.ToolCallGuardrailStage"/>, WP-2.8): each
+    /// may allow, change, block or escalate; a failure is <c>guardrail.unavailable</c>.</summary>
     public List<IToolScreeningStage> Guardrails { get; } = [];
 
-    /// <summary>The approval policy beyond the agent's own rules: the deployment's rules and the tenant's overrides.</summary>
+    /// <summary>Stages after the approval policy (<see cref="global::Prism.Agents.Approvals.ApprovalPolicyEvaluator"/>, which applies the deployment's rules and the
+    /// agent's since WP-4.6): the tenant's overrides of WP-4.9.</summary>
     public List<IToolScreeningStage> Approvals { get; } = [];
+
+    /// <summary>Which origins may call which tools (WP-2.10): the model's calls alone by default.</summary>
+    public OriginPolicy Origins { get; set; } = OriginPolicy.ModelOnly;
 
     /// <summary>How long a stage may take before the call is denied (design 06, section 9: ten seconds).</summary>
     public TimeSpan StageTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>The stages of screening, in the order of design 06, section 3: the allow-list, the hooks, argument validation, the tool policy,
     /// the guardrails, and the approval rules. The allow-list comes first (plan 03, WP-2.1), so that no hook, which is the host's code, is shown
-    /// a call of a tool the step does not have.</summary>
+    /// a call of a tool the step does not have. The origin policy follows it (WP-2.10), so that no hook is shown a call from an origin that may
+    /// not make it either.</summary>
     /// <returns>The stages.</returns>
     public IReadOnlyList<IToolScreeningStage> Stages() =>
-        [ToolAllowList.Instance, .. Hooks, ToolArgumentValidation.Instance, ToolPolicyStage.Instance, .. Guardrails, AgentApprovalRules.Instance, .. Approvals];
+        [ToolAllowList.Instance, ToolOriginStage.Instance, global::Prism.Agents.Hooks.ToolCallHookStage.Instance, .. Hooks, ToolArgumentValidation.Instance, ToolPolicyStage.Instance, global::Prism.Agents.Guardrails.ToolCallGuardrailStage.Instance, .. Guardrails,
+            global::Prism.Agents.Approvals.ApprovalPolicyEvaluator.Instance, .. Approvals];
 
     /// <summary>The set of a container: every provider of one container, its root and its scopes, shares it.</summary>
     /// <param name="services">A provider of the container.</param>

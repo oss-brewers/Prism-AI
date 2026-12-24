@@ -113,3 +113,6 @@ Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbeIsolationAsync(System.Thre
 Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbedIsolation.get -> Prism.Agents.Sandbox.SandboxIsolation
 Prism.Agents.Testing.Sandbox.FakeSandboxProvider.ProbedIsolation.set -> void
 const Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Language = "fake-script" -> string!
+Prism.Agents.Testing.Sandbox.FakeSandboxProvider.EndSessionAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Agents.Testing.ScriptedApprover.DecideInlineAsync(Prism.Agents.Approvals.ApprovalRequestSpec! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Agents.Hosting.ApprovalOutcome?>
+Prism.Agents.Testing.ScriptedApprover.DecidingAs(string! decider) -> Prism.Agents.Testing.ScriptedApprover!

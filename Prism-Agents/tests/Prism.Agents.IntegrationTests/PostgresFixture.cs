@@ -50,6 +50,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         Stores = new PostgreSqlStoreFixture(AppConnectionString);
     }
 
+    // The container's removal can outlast the engine client's time limit on a busy engine; it is not a test's outcome, and Testcontainers' reaper
+    // removes the container when the run ends, so a failure to remove it is reported and does not fail every test of the assembly.
     public async ValueTask DisposeAsync()
     {
         if (Stores is not null)
@@ -57,7 +59,14 @@ public sealed class PostgresFixture : IAsyncLifetime
             await Stores.DisposeAsync();
         }
 
-        await _container.DisposeAsync();
+        try
+        {
+            await _container.DisposeAsync();
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or TimeoutException)
+        {
+            await Console.Error.WriteLineAsync($"The PostgreSQL container could not be removed now; the reaper removes it: {exception.Message}");
+        }
     }
 
     /// <summary>The runtime role's connection to a database of the server.</summary>
@@ -124,7 +133,7 @@ public sealed class PostgreSqlStoreFixture(string appConnectionString) : IStoreF
     public PostgreSqlStores PostgreSql => _stores;
 
     public ValueTask<StoreSet> CreateStoresAsync(CancellationToken ct) =>
-        ValueTask.FromResult(new StoreSet(_stores.Runs, _stores.Journal, _stores.Sessions, _stores.Tenants, _stores.Audit, _stores.Files));
+        ValueTask.FromResult(new StoreSet(_stores.Runs, _stores.Journal, _stores.Sessions, _stores.Tenants, _stores.Audit, _stores.Files) { ContextItems = _stores.ContextItems });
 
     public ValueTask DisposeAsync() => _stores.DisposeAsync();
 }
