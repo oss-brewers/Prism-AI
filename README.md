@@ -1,41 +1,42 @@
 # Prism AI Suite
 
-The **Prism AI Suite** is a family of .NET 10 products and shared components built on [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) (MAF) and `Microsoft.Extensions.AI`, designed for organizations that want to run accountable AI on their own infrastructure with **PostgreSQL** and a model endpoint as the only mandatory dependencies.
+The **Prism AI Suite** is a family of .NET products and shared components built on [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) (MAF) and `Microsoft.Extensions.AI`, designed for organizations that want to run accountable AI on their own infrastructure with **PostgreSQL** and a model endpoint as the only mandatory dependencies.
 
 ![Prism AI Suite Overview](design/architecture/images/prism-suite-overview.svg)
 
 ## Products & Components
 
-The suite is organized into three stacked product layers and a shared model-access component:
+The suite is organized into four stacked layers: three products and, beneath them, a shared model-access component:
 
-| Layer / Role | Name | Responsibility | Directory | Status (2026-12-22) |
+| Layer / Role | Name | Responsibility | Directory | Status (2026-12-24) |
 |---|---|---|---|---|
 | **Knowledge & Experience** | **Prism-RAG** | Connectors, ingestion, document intelligence, cited retrieval, memory, assistants, search apps, visual canvas, and React web client | [`Prism-RAG/`](Prism-RAG/README.md) | Built (131 work packages: 19 done, 112 in review); preparing 1.0 |
-| **Agents** | **Prism-Agents** | Governed agent runtime: loop controls, budgets, tool & MCP policy, code sandbox, guardrails, audit trail, and evaluation kit | [`Prism-Agents/`](design/Prism-Agents/architecture/prism-agents-architecture.md) | Architecture, design, and requirements (draft) |
-| **Runs** | **Prism AI Workflow** | Durable execution, leases, checkpoints, approval gates (quorum, deadlines, segregation of duties), event triggers, and operator console | [`Prism-Workflow/`](Prism-Workflow/README.md) | Published as Prism Flowline 1.1.1; preparing `PrismAI.Workflow` 1.0.0 |
-| **Model Access** | **Prism Gateway** | Unified `IChatClient` and `IEmbeddingGenerator` access, tenant credentials, capability checks, retry/fallback, rate limits, usage & cost ledger | [`Prism-Gateway/`](design/Prism-Gateway/product/requirements/system-requirements.md) | Requirements and design (draft) |
+| **Agents** | **Prism-Agents** | Governed agent runtime: loop controls, budgets, tool & MCP policy, code sandbox, guardrails, audit trail, and evaluation kit | [`Prism-Agents/`](design/Prism-Agents/architecture/prism-agents-architecture.md) | Built on .NET 11: 96 work packages, 11 done, 83 in review; not released |
+| **Runs** | **Prism AI Workflow** | Durable execution, leases, checkpoints, approval gates (quorum, deadlines, segregation of duties), event triggers, and operator console | [`Prism-Workflow/`](Prism-Workflow/README.md) | `PrismAI.Workflow` 1.0.0 built on .NET 11 with the suite's changes, not released; latest published: Prism Flowline 1.1.1 |
+| **Model Access** | **Prism Gateway** | Unified `IChatClient` and `IEmbeddingGenerator` access, tenant credentials, capability checks, retry/fallback, rate limits, usage & cost ledger | [`Prism-Gateway/`](Prism-Gateway/README.md) | Built on .NET 11 as 1.0.0-alpha.1: 62 work packages, 45 done, 13 in review; not released |
 
 Each product is designed to be useful on its own and to compose cleanly through named seams:
 - **Prism-RAG** uses **Prism-Agents** for governed agent execution and **Prism AI Workflow** for durable pipelines and approvals.
 - **Prism-Agents** uses **Prism AI Workflow** for durable runs and human-in-the-loop approvals, and **Prism-RAG** (via REST/MCP) for knowledge and memory.
-- **Prism Gateway** provides a single path to language models (Anthropic, OpenAI / OpenAI-compatible endpoints, and Ollama) across all Prism products.
+- **Prism AI Workflow** uses **Prism Gateway** for the model calls of its workflows.
+- **Prism Gateway** provides a single path to language models (Anthropic, OpenAI / OpenAI-compatible endpoints, and Ollama) across all Prism products, and depends on none of them.
 
 ## Repository Layout
 
 ```text
 Prism-Suite/
-├── docs/                Suite-level documentation: architecture, simplification plan, and diagrams
+├── design/              Suite-level architecture, change documents, and the design of Prism-Agents and Prism Gateway
 ├── Prism-RAG/           Prism-RAG specs, design, implementation plan, .NET solution & web client
-├── Prism-Agents/        Prism-Agents requirements, architecture, design docs, and framework probe
+├── Prism-Agents/        Prism-Agents .NET solution, samples, images, and framework probe
 ├── Prism-Workflow/      Prism AI Workflow .NET solution, service host, stores, and tests
-├── Prism-Gateway/       Prism Gateway requirements, architecture, and design docs
+├── Prism-Gateway/       Prism Gateway .NET solution, host, console, samples, and deployment
 ├── tools/               Scripts for generating suite figures and overview pages
 └── references/          Local upstream reference clones (git-ignored)
 ```
 
 ## Architecture & Documentation
 
-- **[Strategic Product Architecture](design/architecture/prism-suite-architecture.md)** — Layering, seams (`S1`–`S7`), suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), operating model, and deployment profiles (`Minimal`, `Standard`, `Scale`).
+- **[Strategic Product Architecture](design/architecture/prism-suite-architecture.md)** — Layering, seams (`S1`–`S10`), suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), operating model, and deployment profiles (`Minimal`, `Standard`, `Scale`).
 - **[Suite at a Glance](design/architecture/prism-suite-at-a-glance.html)** — Visual overview page of the suite.
 - **[Simplification Plan](design/design-changes/prism-suite-simplification-plan.md)** — Phased plan to eliminate overlap across the products so each concern has one owner.
 
@@ -43,7 +44,7 @@ Prism-Suite/
 
 ### Prism AI Workflow
 
-Requires the **.NET 10 SDK**:
+Requires the **.NET 11 SDK**:
 
 ```bash
 cd Prism-Workflow

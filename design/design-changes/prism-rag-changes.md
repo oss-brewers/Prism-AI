@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. Nothing in it has been started |
-| Date | 2026-12-23 |
+| Status | Draft 0.2. A proposal to the owner, adopted into the [simplification plan](prism-suite-simplification-plan.md), draft 0.4, section 5. Nothing in Prism-RAG has been started: its items wait for its release 1.0. Meanwhile Prism Gateway, Prism-Agents and Prism AI Workflow's changes are built against Prism-RAG's current code (sections 3 and 6) |
+| Date | 2026-12-24 |
 | Parent | [Simplification plan](prism-suite-simplification-plan.md), section 5; [suite architecture](../architecture/prism-suite-architecture.md) |
 | Companion | [Changes to Prism AI Workflow](prism-ai-workflow-changes.md) |
 | Affects | The component in the folder `Prism-RAG` |
@@ -20,7 +20,7 @@ It gathers three sources into one list:
 | The requirements and the design of [Prism Gateway](../Prism-Gateway/design/08-extraction-and-adoption.md) | The condition GW-ADP-2, and the decision of 2026-12-22 that model access is a component of its own. It revises RG-3 |
 | The requirements and the design of [Prism-Agents](../Prism-Agents/design/07-context-memory-and-knowledge.md) | What an agent needs of Prism-RAG's API (CTX-2 to CTX-13), and the conditions PLT-10 to PLT-13 on the extraction |
 
-The items RG-10 to RG-16 are new in this document. They are proposed as additions to the simplification plan.
+The items RG-10 to RG-16 are new in this document. The simplification plan took them in its draft 0.4, with the revisions of RG-3 and RG-9.
 
 **The first rule stands.** Prism-RAG 1.0 ships as built, and no simplification touches it before release. Only two kinds of change are placed before 1.0 here: the names that the owner already decided to adopt (RG-2), and confirming and freezing what the release already contains (RG-12, RG-14). Everything else follows the release.
 
@@ -47,7 +47,7 @@ Names in code, configuration and telemetry are `PrismRag.*`, `PrismRag:` and `pr
 
 ## 3. The changes
 
-*Needs* names what must exist first: `GW-1.0` is a released Prism Gateway, `AG-1.0` a released Prism-Agents, and `PW-PG` the PostgreSQL stores and messaging of Prism AI Workflow ([its changes](prism-ai-workflow-changes.md), FL-1, FL-2 and FL-9).
+*Needs* names what must exist first: `GW-1.0` is a released Prism Gateway, `AG-1.0` a released Prism-Agents, and `PW-PG` the PostgreSQL stores and messaging of Prism AI Workflow ([its changes](prism-ai-workflow-changes.md), FL-1, FL-2 and FL-9). *On 2026-12-24* none of the three is released: Prism Gateway is built as 1.0.0-alpha.1, Prism-Agents is built and in review, and Prism AI Workflow's FL-1, FL-2 and FL-9 are built for its release 1.0.0.
 
 | # | Change | Why | From | Needs | Size |
 |---|---|---|---|---|---|
@@ -67,6 +67,15 @@ Names in code, configuration and telemetry are `PrismRag.*`, `PrismRag:` and `pr
 | RG-14 | Release 1.0 is a fixed point for extraction: a tag, the conformance kits published as they stand at that commit, and a trial branch on which Prism-RAG's own suites run against Prism-Agents and Prism Gateway | Each extracted part must pass the kit it passed here. A moving source cannot be the acceptance test | PLT-10 to PLT-13; GW-PLT-10 | — | Small |
 | RG-15 | The PostgreSQL stores for Prism AI Workflow that Prism-RAG's host plugin holds are handed to that component, and the plugin then references its package | The stores have one home, and Prism-Agents gets the same ones | FL-1 | — | Small |
 | RG-16 | What is in flight is carried across each switch: runs that are suspended, approvals that are pending, usage history, and the audit chain | An upgrade must not lose a waiting run or break a chain that an auditor verifies | — | — | Medium |
+
+**Found since, by Prism-Agents' work** (*added 2026-12-24*). Prism-Agents connects to Prism-RAG's current code through `PrismAI.RAG.Client` 0.1.0, and its [implementation status](../Prism-Agents/implementation/STATUS.md), section 2, records four gaps, each with an interim measure in Prism-Agents. They belong to items here:
+
+| Gap | What is missing in Prism-RAG | Item |
+|---|---|---|
+| `RAG-META` | A REST route that finds documents by their metadata, and one that reads named chunks with their neighbours. The MCP tools have both; the REST API has neither | RG-12: the inventory of R0.2 marks them missing, and a 1.0.x release may add them |
+| `RAG-USER` | The REST API describes a browser session and an API key, and not an end user's access token from an identity provider | RG-13 |
+| `RAG-FORGET` | A route that deletes what the memories hold of one end user; today items are forgotten one at a time | RG-13 |
+| `RAG-TRIAL` | A branch on which Prism-RAG's runtime is replaced by Prism-Agents and Prism Gateway, and its own suites run. It needs Prism-RAG on .NET 11 and Agent Framework 1.29 | RG-14 |
 
 **Stays in Prism-RAG, because it is the product:** the provider instances of a workspace, default models, the playground, the tool catalogue and credential screens, the canvas compiler, citations, speech and document recognition.
 
@@ -465,13 +474,14 @@ R1, R2 and R3 are independent of one another and can ship in one release or in t
 | A behaviour of the built-in runtime has no equivalent | The parity run of R3.8 finds a failing suite with no fix in Prism-Agents | Record it. Either Prism-Agents gains it, or the owner accepts the difference. Nothing is deleted before one or the other |
 | Suspended runs keep the built-in host alive | The listing of R2.5 never empties | The removal release sets a date, announces it, and expires what remains |
 | The audit handover is disputed | A verifier rejects an export that spans it | The independent verifier is updated and tested before the handover ships |
-| Prism-RAG 1.0 slips | Phase R0 runs long | The other components start from a tagged pre-release, and repeat parity at the release |
+| Prism-RAG 1.0 slips | Phase R0 runs long | The other components do not wait: by the owner's decision of 2026-12-23 they are built against Prism-RAG's current code, and each extracted part is checked again at the release |
+| Prism-RAG drifts from what was extracted | A part changes in Prism-RAG before release 1.0, and its parity check fails at the re-check | The tag and the trial branch of RG-14; a change to an extracted part is announced to the component that took it |
 
 ## 7. Decisions for the owner
 
 | # | Decision | This document assumes |
 |---|---|---|
-| 1 | Does the model gateway move to Prism Gateway, and not to Prism-Agents as the simplification plan's RG-3 says? | Yes. It follows the owner's decision of 2026-12-22 that model access is a component of its own |
+| 1 | Does the model gateway move to Prism Gateway, and not to Prism-Agents as the simplification plan's RG-3 first said? | Decided: the owner decided on 2026-12-22 that model access is a component of its own (Prism Gateway's G1). The simplification plan records it as its decision 4, and its draft 0.4 revises RG-3 |
 | 2 | Where do a workspace's connections live when Prism-RAG is the host? It is open question 3 of Prism Gateway's requirements | In Prism-RAG's own tables, supplied through `IConnectionSource` |
 | 3 | Is the configuration root `Prism:Rag:`, and are the metric and source prefixes `prism.rag.*` and `Prism.Rag.*`? | Yes. The suite contract, when it is published, fixes them |
 | 4 | Do R1, R2 and R3 ship in one release after 1.0, or as each prerequisite arrives? | As each arrives. They do not depend on one another |

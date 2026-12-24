@@ -221,16 +221,16 @@ Steps 2 to 4 are the critical path for Prism-Agents, whose plan names a released
 
 ## 11. What the suite's documents must change
 
-The suite's documents were written for three products. They are the owner's, and this design does not change them.
+The suite's documents were written for three products. They are the owner's, and this design did not change them; it listed what had to change. *Revised 2026-12-24:* the suite architecture and the simplification plan have been revised for four components, and the third column says where each document stands.
 
-| Document | What it says now | What has to change |
+| Document | What it said | Where it stands on 2026-12-24 |
 |---|---|---|
-| The [suite architecture](../../architecture/prism-suite-architecture.md) | Three products, and no fourth. Model access belongs to Prism-RAG until Prism-Agents takes it | Prism Gateway is a fourth component, beneath the other three. It owns model access, usage and cost. The table of owners, the figures and the Minimal profile gain it |
-| The [simplification plan](../../design-changes/prism-suite-simplification-plan.md) | Its items give the model gateway to Prism-Agents | The items that move the gateway point at Prism Gateway. The order of the plan gains the steps of section 10 |
-| The suite contract | Names, attributes and error shapes for three products | Gains `prism_gateway`, `prism.gateway.*`, `Prism:Gateway:` and the `model.*`, `quota.*` and `gateway.*` codes |
-| Prism-Agents' requirements and design | Revised for decision D14 in its requirements. Several design documents still describe a gateway of its own in places | They are brought into line with [Prism-Agents 05](../../Prism-Agents/design/05-model-gateway.md) |
-| Prism-RAG's design and plan | Describe its own gateway | A decision record for adoption, and work packages for section 8, after its release 1.0 |
-| Prism AI Workflow's documents | Describe a model node with its own pricing | Section 9 |
+| The [suite architecture](../../architecture/prism-suite-architecture.md) | Three products, and no fourth. Model access belongs to Prism-RAG until Prism-Agents takes it | Done in draft 0.4. Prism Gateway is the fourth component, beneath the other three, and owns model access, usage and cost. The table of owners, the seams (S8 to S10), the figures and the Minimal profile have it, and the owner's decision is recorded as decision 7 |
+| The [simplification plan](../../design-changes/prism-suite-simplification-plan.md) | Its items give the model gateway to Prism-Agents | Done in draft 0.4. FL-6, RG-3 and AG-1 point at Prism Gateway; its section 7 holds the gateway's items MG-1 to MG-6, which summarise the steps of section 10; the order of the work has a phase of its own for the gateway |
+| The suite contract | Names, attributes and error shapes for three products | In part. Section 6 of the suite architecture has `prism-gateway`, `Prism:Gateway:`, `prism_gateway` and the `model.*`, `quota.*` and `gateway.*` codes. The contract as a document of its own, with its conformance kit, is the plan's SU-1, and is not written |
+| Prism-Agents' requirements and design | Revised for decision D14 in its requirements. Several design documents still describe a gateway of its own in places | In part. The requirements (draft 0.9), the architecture (draft 0.2) and [Prism-Agents 05](../../Prism-Agents/design/05-model-gateway.md) are in line, and the code obtains every model from the gateway. Design 01 still lists model provider packages under Prism-Agents' name, and design 03 a model provider port and `TCK-MODEL` of its own |
+| Prism-RAG's design and plan | Describe its own gateway | In part. The [Prism-RAG change document](../../design-changes/prism-rag-changes.md) holds the adoption as RG-10 and RG-11, with the work packages of its phase R1. A decision record and work packages in Prism-RAG's own plan follow its release 1.0, and nothing in Prism-RAG has changed |
+| Prism AI Workflow's documents | Describe a model node with its own pricing | Done. The model node obtains its client from the gateway (its FL-6, section 9), and its changelog and wiki describe it; the price table is obsolete and drift monitoring is frozen. Built, not released |
 
 ## 12. Risks
 

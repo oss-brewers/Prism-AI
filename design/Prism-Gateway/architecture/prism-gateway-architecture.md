@@ -1,6 +1,8 @@
 # Prism Gateway — System Architecture
 
 > **Revised 2026-12-23:** section 9 corrected to the versions the built component pins, then to .NET 11 and the 11.0 line of Microsoft.Extensions and ASP.NET Core (the owner's rule that every component of the suite targets .NET 11), and the test tools it does not use removed ([implementation/STATUS.md](../implementation/STATUS.md), section 4).
+>
+> **Revised 2026-12-24:** the state of the component, its operator console, and its consumers as the code shows them: Prism-Agents and Prism AI Workflow use it, and Prism-RAG adopts it after its release 1.0 (sections 1, 2 and 12).
 
 | | |
 |---|---|
@@ -10,7 +12,7 @@
 | Requirements | [System requirements](../product/requirements/system-requirements.md), draft 0.1 |
 | Design | [Low-level design](../design/README.md), draft 0.1 |
 
-This document is the system view of Prism Gateway: what it is, where it sits, what it is made of, how a call passes through it, where it keeps data, how it is deployed, and what it is built on. The [low-level design](../design/README.md) specifies each part. Nothing described here is built: version 1.0 is to be extracted from the model gateway of Prism-RAG ([design 08](../design/08-extraction-and-adoption.md)).
+This document is the system view of Prism Gateway: what it is, where it sits, what it is made of, how a call passes through it, where it keeps data, how it is deployed, and what it is built on. The [low-level design](../design/README.md) specifies each part. Version 1.0 is extracted from the model gateway of Prism-RAG ([design 08](../design/08-extraction-and-adoption.md)). On 2026-12-24 it is built as 1.0.0-alpha.1, with 45 of its 62 work packages done and 13 in review, and it is not released ([implementation status](../implementation/STATUS.md)).
 
 ## 1. What it is
 
@@ -31,7 +33,7 @@ Prism Gateway is the one path from a Prism product to a language model. A produc
 | The agent loop, tool calling and its policy, guardrails, approvals | Prism-Agents |
 | Retrieval, ingestion, prompt templates | Prism-RAG |
 | Durable workflows | Prism AI Workflow |
-| A user interface, invoicing, a cache of responses, training or hosting of models | Out of scope |
+| An end-user interface, invoicing, a cache of responses, training or hosting of models | Out of scope. An operator console for connections, usage and quotas ships with the optional host |
 
 It is a set of .NET libraries that a product embeds. A deployment gains no new service (decision G2). An HTTP form is an optional package.
 
@@ -43,9 +45,9 @@ It is a set of .NET libraries that a product embeds. A deployment gains no new s
 
 | Neighbour | Relation |
 |---|---|
-| Prism-Agents | Obtains a chat client for each step of a run, with the run, the session, the agent and the step as tags, the run's remaining time as the deadline and the agent's fallback models. It keeps what belongs to a run above the client |
-| Prism-RAG | Obtains chat, embedding and reranking models. Its ingestion uses the background lane. It supplies the provider instances of a workspace through `IConnectionSource` |
-| Prism AI Workflow | The model node obtains its client from the gateway |
+| Prism-Agents | Obtains a chat client for each step of a run, with the run, the session, the agent and the step as tags, the run's remaining time as the deadline and the agent's fallback models. It keeps what belongs to a run above the client. Built and in review: its abstractions reference `PrismAI.Gateway.Abstractions` (the suite's seam S8) |
+| Prism-RAG | Obtains chat, embedding and reranking models. Its ingestion uses the background lane. It supplies the provider instances of a workspace through `IConnectionSource`. This is the target, after Prism-RAG's release 1.0 (S10); until then Prism-RAG keeps its own gateway |
+| Prism AI Workflow | The model node obtains its client from the gateway, tagged with the instance, the node and the workflow, and reads the call's usage and cost from the response. Its core package references `PrismAI.Gateway.Abstractions` only, and the host adds the engine. Built, not released (its FL-6; the suite's seam S9) |
 | The host | Composes the gateway, and fills its host interfaces: a secret provider, an authoriser, an endpoint guard, a redactor, an audit sink |
 | Providers | Reached over TLS with the credential of the tenant that calls |
 | PostgreSQL | Holds the ledger, the quota counters and tenants' settings, in the schema `prism_gateway`, in the database the other products use |
@@ -219,13 +221,13 @@ The decision records are in [design 09](../design/09-architecture-decision-recor
 | Extraction meets more coupling than was read | Parts marked as moved are rewritten | A spike for each part, and an extraction record that is reviewed |
 | Rate limits are per process | A tenant can exceed its configured rate by the number of instances | Stated in the documentation; a shared limiter is a later option (open question 5) |
 | Up to two seconds of usage records can be lost in a crash | A quota can be exceeded by what was lost | The bound is configurable; the alternative, a write before each call returns, is open question 4 |
-| The suite's documents still describe three products | Readers find two owners for model access | [Design 08](../design/08-extraction-and-adoption.md), section 11 lists what has to change |
+| Prism-RAG keeps its own gateway until after its release 1.0 | Two copies of model access in the suite until it adopts Prism Gateway | The [suite architecture](../../architecture/prism-suite-architecture.md) and the [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both from draft 0.4, have Prism Gateway as the fourth component and order Prism-RAG's adoption (its RG-10 and RG-11) |
 
 The seven open questions are in section 13 of the [requirements](../product/requirements/system-requirements.md). The ones that shape the architecture most are whether the gateway has a release of its own (1), where a tenant's connections live when Prism-RAG is the host (3), and whether the HTTP form is in version 1.0 (6).
 
 ## 13. References
 
 - The [system requirements](../product/requirements/system-requirements.md) and the [low-level design](../design/README.md) of this component.
-- The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md) and [simplification plan](../../design-changes/prism-suite-simplification-plan.md).
+- The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md) and [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both draft 0.4.
 - Prism-Agents: [model access](../../Prism-Agents/design/05-model-gateway.md), the first consumer.
 - The figures are generated by `tools/prism-gateway-figures.py`. Edit the script, not the SVG files.
