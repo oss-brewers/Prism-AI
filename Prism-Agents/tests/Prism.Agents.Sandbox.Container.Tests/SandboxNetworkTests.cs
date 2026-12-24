@@ -22,7 +22,7 @@ public sealed class EgressFixture : ContainerFixture
 
     /// <summary>A provider with the given deployment endpoints, whose proxies may reach the web server.</summary>
     public ContainerSandboxProvider With(params string[] deploymentEndpoints) =>
-        new(new ContainerSandboxOptions { WarmPool = 0, DeploymentEndpoints = [.. deploymentEndpoints] }, null,
+        new(new ContainerSandboxOptions { WarmPool = 0, DeploymentEndpoints = [.. deploymentEndpoints], Runtime = MatrixRuntime, Endpoint = MatrixEngine }, null,
             address => PublicAddress.IsPublic(address) || address.Equals(WebAddress), ResolveAsync, Network);
 
     /// <summary>The names of the tests: the web server, and names that resolve to a loopback, a private and a metadata address.</summary>
@@ -35,7 +35,7 @@ public sealed class EgressFixture : ContainerFixture
         _ => [],
     });
 
-    protected override ContainerSandboxOptions Options() => new() { WarmPool = 0 };
+    protected override ContainerSandboxOptions Options() => new() { WarmPool = 0, Runtime = MatrixRuntime, Endpoint = MatrixEngine };
 
     public override async ValueTask InitializeAsync()
     {

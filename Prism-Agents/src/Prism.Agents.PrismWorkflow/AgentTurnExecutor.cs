@@ -48,6 +48,15 @@ internal sealed class AgentTurnExecutor() : HostExecutor<TurnSignal, TurnSignal>
             throw new WorkflowDeadStopException(refused.Error.Message, refused.Error.Code);
         }
 
+        // A cursor names its tenant and run, and the instance it travels in belongs to one run of one tenant: a cursor that names another is a
+        // tampered or misrouted checkpoint (T12; WP-9.4, the open half of finding R-8). It is refused as checkpoint.corrupt, and nothing is written
+        // to the run it names, which is not this instance's.
+        if (await ForeignRunAsync(services, instance, cursor, cancellationToken) is { } foreign)
+        {
+            graph.Logger.LogWarning("The instance {Instance} carries a cursor of the run {Run}, which is not its run: {Problem}.", instance, cursor.Run, foreign);
+            throw new WorkflowDeadStopException($"The checkpoint's cursor does not belong to the instance '{instance}': {foreign}.", AgentErrorCodes.CheckpointCorrupt);
+        }
+
         // An operator's suspension asked for while the previous step ran: the step is committed and checkpointed, and no other starts.
         if (graph.Suspensions.TryTake(instance, out var requested))
         {
@@ -126,6 +135,31 @@ internal sealed class AgentTurnExecutor() : HostExecutor<TurnSignal, TurnSignal>
         }
     }
 
+    // Why the cursor is not the instance's run, or null when it is: the instance's tenant, and the run it was started for, which the host gives as
+    // its idempotency key (PrismWorkflowRunHost.StartAsync), are compared with the cursor's.
+    private async ValueTask<string?> ForeignRunAsync(IServiceProvider services, string instance, RunCursor cursor, CancellationToken ct)
+    {
+        if (Runtime.TenantId is { Length: > 0 } tenant && !string.Equals(tenant, cursor.Tenant.Value, StringComparison.Ordinal))
+        {
+            return $"the instance is of the tenant '{tenant}', the cursor of '{cursor.Tenant}'";
+        }
+
+        var record = await services.GetRequiredService<IInstanceStore>().GetAsync(instance, ct);
+        if (record is null)
+        {
+            return null;
+        }
+
+        if (!string.Equals(record.TenantId, cursor.Tenant.Value, StringComparison.Ordinal))
+        {
+            return $"the instance is of the tenant '{record.TenantId}', the cursor of '{cursor.Tenant}'";
+        }
+
+        return record.IdempotencyKey is { } run && !string.Equals(run, cursor.Run.ToString(), StringComparison.Ordinal)
+            ? $"the instance runs the run '{run}', the cursor names '{cursor.Run}'"
+            : null;
+    }
+
     private WorkflowRunSegment Segment(RunGraphServices graph, INodeNotifier notifier, IReadOnlyList<RequestAnswer> answers)
     {
         var instance = Runtime.InstanceId;
@@ -144,6 +178,7 @@ internal sealed class AgentTurnExecutor() : HostExecutor<TurnSignal, TurnSignal>
         var calls = (await graph.Journal.ReadAsync(wait.Resume.Tenant, wait.Resume.Run, wait.Resume.Step, ct)).Step?.Calls ?? [];
         var store = Runtime.Services!.GetRequiredService<IApprovalStore>();
         var raised = new List<(PendingRequest Request, ApprovalRequest Approval)>();
+        var lineage = AgentNodeLineage.Parse(record?.IdempotencyKey);
         for (var i = 0; i < wait.Requests.Count; i++)
         {
             var request = wait.Requests[i];
@@ -166,6 +201,8 @@ internal sealed class AgentTurnExecutor() : HostExecutor<TurnSignal, TurnSignal>
                 ExpiresAt = request.Approval?.ExpiresAt,
                 ArgumentsSha256 = call?.ArgumentsSha256,
                 Ordinal = i,
+                WorkflowInstance = lineage?.Instance,
+                WorkflowNode = lineage?.Node,
             };
             var subject = view.Subject ?? "tool:" + (request.Tool ?? "unknown");
             if (await store.FindByIdempotencyKeyAsync(Runtime.InstanceId, request.RequestId, ct) is null)

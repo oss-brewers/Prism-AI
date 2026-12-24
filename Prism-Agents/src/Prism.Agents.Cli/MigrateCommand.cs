@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Prism.Agents.Hosting;
 
 namespace Prism.Agents.Cli;
 
@@ -7,11 +9,13 @@ namespace Prism.Agents.Cli;
 /// owner's connection; with <c>--dry-run</c> it prints the scripts that are pending and changes nothing.</summary>
 internal static class MigrateCommand
 {
-    public static CliCommand Command { get; } = new("migrate", "Creates or upgrades the schema prism_agents under the owner's connection, and keeps the audit partitions ahead.",
+    public static CliCommand Command { get; } = new("migrate",
+        "Creates or upgrades the schema prism_agents under the owner's connection, keeps the audit partitions ahead, and then migrates the schemas that the host's composition adds, such as prism_workflow.",
     [
         new("connection", "The owner's connection string: a superuser, or a login that is a member of prism_agents_owner."),
         new("dry-run", "Prints the pending scripts and changes nothing.", TakesValue: false),
         new("to", "The number of the last script to apply, such as 2; every pending script when not given."),
+        .. ComposedServices.Options.Where(o => o.Name is "host" or "host-type" or "config" or "environment" or "no-environment-variables"),
     ], RunAsync);
 
     private static async Task<CliResult> RunAsync(CliHost host, CliArguments arguments, CancellationToken ct)
@@ -36,26 +40,32 @@ internal static class MigrateCommand
         };
         text.AddRange(result.Applied.Select(a => "  " + a));
         text.Add(string.Create(CultureInfo.InvariantCulture, $"Schema version {result.Version}; {result.PartitionsCreated} audit partition(s) created."));
+
+        // The schemas of the host's composition, after Prism-Agents' own (design 02, section 8; WP-4.12): the run host's prism_workflow.
+        var components = new JsonArray();
+        if (upTo is null && HostNamed(host, arguments))
+        {
+            await using var composed = ComposedServices.Create(host, arguments);
+            foreach (var migration in composed.Services.GetServices<ISchemaMigration>())
+            {
+                var scripts = await migration.MigrateAsync(connection, ct);
+                components.Add(new JsonObject { ["component"] = migration.Component, ["applied"] = new JsonArray([.. scripts.Select(a => JsonValue.Create(a))]) });
+                text.Add(scripts.Count == 0
+                    ? $"The schema {migration.Component} was current: no script applied."
+                    : $"Applied {scripts.Count} script(s) of the schema {migration.Component}: {string.Join(", ", scripts)}");
+            }
+        }
+
         return new CliResult(PrismAgentsCli.Success, new JsonObject
         {
             ["dryRun"] = false,
             ["applied"] = applied,
             ["partitionsCreated"] = result.PartitionsCreated,
             ["version"] = result.Version,
+            ["components"] = components,
         }, text);
     }
-}
 
-/// <summary>The commands whose work package has not arrived: each says so, names what it waits for, and fails.</summary>
-internal static class NotYetCommands
-{
-    public static CliCommand Eval { get; } = new("eval", "Runs an agent over an evaluation set and compares it with a baseline. Not available yet: it runs WP-8.7's evaluation harness.",
-    [
-        new("set", "The evaluation set."),
-        new("fail-under", "The score under which the command fails."),
-    ], (_, _, _) => Task.FromResult(NotYet("eval",
-        "it runs the evaluation harness of PrismAI.Agents.Evaluation, which arrives with WP-8.7 (design 13, section 7). Until then an evaluation is a test of the testing package.")));
-
-    private static CliResult NotYet(string command, string why) =>
-        new(PrismAgentsCli.Failure, new JsonObject { ["available"] = false, ["reason"] = why }, [$"prism-agents {command} is not available yet: {why}"]);
+    private static bool HostNamed(CliHost host, CliArguments arguments) =>
+        arguments.Value("host") is not null || (host.Environment.TryGetValue(ComposedServices.HostVariable, out var path) && !string.IsNullOrWhiteSpace(path));
 }

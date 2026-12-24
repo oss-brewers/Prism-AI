@@ -22,6 +22,12 @@ public class FakeSandboxFixture : ISandboxFixture
         WriteFile = "write out.txt done",
         ReadFile = "read in.txt",
         Flood = "flood 5000",
+        PrintUser = "whoami",
+        PrintEnvironment = "env",
+        ConnectOut = "connect",
+        ForkMany = "fork 200",
+        FillDisk = "fill 67108864",
+        BurnProcessor = "burn",
     };
 
     public SandboxPrograms Programs => FakePrograms;
@@ -67,6 +73,52 @@ public sealed class SandboxKitSelfTests
     {
         (await FailingCasesAsync(new Suite(new BrokenFixture(p => new ProbeLiar(p))))).Should()
             .Contain(nameof(SandboxProviderConformanceTests<>.A_sandbox_reports_the_level_the_probe_found));
+    }
+
+    // WP-6.9: the cases it adds catch the weak providers the plan names (ConformanceKitSelfTests, WP-1.3's idea).
+    [Fact]
+    public async Task The_suite_catches_a_provider_with_a_network()
+    {
+        (await FailingCasesAsync(new Suite(new BrokenFixture(p => new Rewriting(p, "connect", e => e with { StandardOutput = "connected\n" }))))).Should()
+            .Contain(nameof(SandboxProviderConformanceTests<>.The_network_is_closed_by_default));
+    }
+
+    [Fact]
+    public async Task The_suite_catches_a_provider_that_runs_code_as_root()
+    {
+        (await FailingCasesAsync(new Suite(new BrokenFixture(p => new Rewriting(p, "whoami", e => e with { StandardOutput = "0\n" }))))).Should()
+            .Contain(nameof(SandboxProviderConformanceTests<>.Code_does_not_run_as_root));
+    }
+
+    [Fact]
+    public async Task The_suite_catches_a_provider_that_ignores_the_time_limit()
+    {
+        (await FailingCasesAsync(new Suite(new BrokenFixture(p => new Rewriting(p, "sleep", e => e with { TimedOut = false, ExitCode = 0, LimitsReached = [] }))))).Should()
+            .Contain(nameof(SandboxProviderConformanceTests<>.The_time_limit_stops_a_program_and_is_reported));
+    }
+
+    [Fact]
+    public async Task The_suite_catches_a_provider_that_ignores_the_process_disk_and_processor_limits()
+    {
+        var failing = await FailingCasesAsync(new Suite(new BrokenFixture(p => new Rewriting(p, null, e => e with { ExitCode = 0, LimitsReached = [] }))));
+        failing.Should().Contain([nameof(SandboxProviderConformanceTests<>.The_process_limit_holds_and_names_itself),
+            nameof(SandboxProviderConformanceTests<>.The_disk_limit_holds_and_names_itself), nameof(SandboxProviderConformanceTests<>.The_processor_time_limit_holds_and_names_itself)]);
+    }
+
+    [Fact]
+    public async Task The_suite_catches_a_provider_that_shows_the_hosts_environment()
+    {
+        // The host's variables at the moment of the execution, the one the case sets among them.
+        (await FailingCasesAsync(new Suite(new BrokenFixture(p => new Rewriting(p, "env", e => e with { StandardOutput = string.Join('\n', Environment.GetEnvironmentVariables().Keys.Cast<string>()) }))))).Should()
+            .Contain(nameof(SandboxProviderConformanceTests<>.No_variable_of_the_host_is_visible));
+    }
+
+    [Fact]
+    public async Task The_suite_catches_a_provider_that_keeps_a_sandbox_past_its_idle_limit_or_its_session()
+    {
+        var failing = await FailingCasesAsync(new Suite(new BrokenFixture(p => new Immortal(p))));
+        failing.Should().Contain([nameof(SandboxProviderConformanceTests<>.A_sessions_sandbox_is_destroyed_with_its_files_at_its_idle_limit),
+            nameof(SandboxProviderConformanceTests<>.An_ended_sessions_sandbox_is_never_handed_out_again)]);
     }
 
     [Fact]
@@ -116,6 +168,55 @@ public sealed class SandboxKitSelfTests
         public virtual ValueTask<ISandbox> AcquireAsync(SandboxSpec spec, CancellationToken ct) => inner.AcquireAsync(spec, ct);
 
         public ValueTask<SandboxHealth> CheckHealthAsync(CancellationToken ct) => inner.CheckHealthAsync(ct);
+
+        public virtual ValueTask<bool> EndSessionAsync(Tenancy.TenantId tenant, SessionId session, CancellationToken ct) => inner.EndSessionAsync(tenant, session, ct);
+    }
+
+    // A provider whose sandboxes report what a weak runtime would: the execution of a program that has the directive (any program when null)
+    // is changed as given.
+    private sealed class Rewriting(ISandboxProvider inner, string? directive, Func<SandboxExecution, SandboxExecution> change) : Wrapper(inner)
+    {
+        public override async ValueTask<ISandbox> AcquireAsync(SandboxSpec spec, CancellationToken ct) => new RewritingSandbox(await base.AcquireAsync(spec, ct), directive, change);
+    }
+
+    private sealed class RewritingSandbox(ISandbox inner, string? directive, Func<SandboxExecution, SandboxExecution> change) : ISandbox
+    {
+        public string Id => inner.Id;
+
+        public SandboxIsolation Isolation => inner.Isolation;
+
+        public string ImageDigest => inner.ImageDigest;
+
+        public bool IsNew => inner.IsNew;
+
+        public async ValueTask<SandboxExecution> ExecuteAsync(SandboxRequest request, CancellationToken ct)
+        {
+            var applies = directive is null || request.Code.StartsWith(directive, StringComparison.Ordinal);
+            if (applies && directive == "sleep")
+            {
+                // A runtime that ignores the limit: the program "ends" by itself.
+                return change(new SandboxExecution(0, string.Empty, string.Empty, null, TimeSpan.Zero, false, false));
+            }
+
+            var execution = await inner.ExecuteAsync(request, ct);
+            return applies ? change(execution) : execution;
+        }
+
+        public ValueTask CopyInAsync(string name, Stream content, long length, CancellationToken ct) => inner.CopyInAsync(name, content, length, ct);
+
+        public ValueTask<IReadOnlyList<SandboxFileInfo>> ListOutputAsync(CancellationToken ct) => inner.ListOutputAsync(ct);
+
+        public ValueTask<Stream> CopyOutAsync(string name, CancellationToken ct) => inner.CopyOutAsync(name, ct);
+
+        public ValueTask DisposeAsync() => inner.DisposeAsync();
+    }
+
+    // A provider that never destroys a session's sandbox: neither at its idle limit nor when the session ends.
+    private sealed class Immortal(ISandboxProvider inner) : Wrapper(inner)
+    {
+        public override ValueTask<ISandbox> AcquireAsync(SandboxSpec spec, CancellationToken ct) => base.AcquireAsync(spec with { IdleLimit = TimeSpan.FromDays(1) }, ct);
+
+        public override ValueTask<bool> EndSessionAsync(Tenancy.TenantId tenant, SessionId session, CancellationToken ct) => ValueTask.FromResult(false);
     }
 
     private sealed class TenantBlind(ISandboxProvider inner) : Wrapper(inner)

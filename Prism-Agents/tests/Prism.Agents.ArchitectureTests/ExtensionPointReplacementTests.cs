@@ -19,7 +19,7 @@ public sealed class ExtensionPointReplacementTests
     ];
 
     // Many-valued points accumulate, and options and hosting plumbing are the framework's: neither is replaced by a host's registration.
-    private static readonly Type[] Accumulating = [typeof(IHostedService), typeof(IValidateOptions<>), typeof(IConfigureOptions<>), typeof(IPostConfigureOptions<>),
+    private static readonly Type[] Accumulating = [typeof(IHostedService), typeof(Hosting.IRunLifecycleHandler), typeof(IValidateOptions<>), typeof(IConfigureOptions<>), typeof(IPostConfigureOptions<>),
         typeof(IOptionsChangeTokenSource<>), typeof(IOptions<>), typeof(IOptionsSnapshot<>), typeof(IOptionsMonitor<>), typeof(IOptionsFactory<>), typeof(IOptionsMonitorCache<>)];
 
     public static TheoryData<Type> SingleValued()

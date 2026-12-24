@@ -314,7 +314,10 @@ internal sealed class TenantAdministration(IServiceProvider services, ITenantSto
 
     public async ValueTask DeleteRunAsync(ClaimsPrincipal caller, TenantId tenant, RunId run, CancellationToken ct)
     {
-        // Not found before forbidden (design 09, section 6).
+        // The tenant is the caller's argument, not resolved from the caller, so the permission in the tenant is demanded before the run is
+        // looked up: a caller without it is refused the same way whether the run exists or not, and learns nothing of another tenant's runs
+        // (WP-9.4). Then not found before forbidden for the run itself (design 09, section 6).
+        await DemandAsync(caller, tenant, Permissions.DataDelete, ct);
         var record = await services.GetRequiredService<IRunStore>().GetAsync(tenant, run, ct) ?? throw CallerAccess.NotFound(run);
         await gate.DemandAsync(Caller(caller), tenant, Permissions.DataDelete, ResourceRef.Run(run), ct);
         var eraser = new DataEraser(services);
@@ -336,6 +339,7 @@ internal sealed class TenantAdministration(IServiceProvider services, ITenantSto
 
     public async ValueTask<OperationId> DeleteSessionAsync(ClaimsPrincipal caller, TenantId tenant, SessionId session, CancellationToken ct)
     {
+        Refuse(tenant);
         await gate.DemandAsync(Caller(caller), tenant, Permissions.DataDelete, ResourceRef.Session(session), ct);
         var eraser = new DataEraser(services);
         if ((await eraser.AllAsync(tenant, new RunQuery { Session = session }, ct)).FirstOrDefault(r => !r.IsTerminal) is { } live)
@@ -357,6 +361,7 @@ internal sealed class TenantAdministration(IServiceProvider services, ITenantSto
 
     public async ValueTask<OperationId> DeleteUserDataAsync(ClaimsPrincipal caller, TenantId tenant, UserId user, CancellationToken ct)
     {
+        Refuse(tenant);
         await gate.DemandAsync(Caller(caller), tenant, Permissions.DataDelete, new ResourceRef("user", user.Value), ct);
         await RefuseLiveRunsAsync(tenant, user, ct);
         var (sessions, runs, erasers) = await new DataEraser(services).EraseUserAsync(tenant, user, ct);
@@ -373,6 +378,7 @@ internal sealed class TenantAdministration(IServiceProvider services, ITenantSto
 
     public async ValueTask<OperationId> DeleteUserMemoryAsync(ClaimsPrincipal caller, TenantId tenant, UserId user, CancellationToken ct)
     {
+        Refuse(tenant);
         await gate.DemandAsync(Caller(caller), tenant, Permissions.DataDelete, new ResourceRef("user", user.Value), ct);
         var erasers = await new DataEraser(services).EraseMemoryAsync(tenant, user, ct);
         var id = await CompletedAsync(caller, tenant, OperationKind.UserMemoryDeletion, user.Value,

@@ -59,10 +59,19 @@ public static class SchemaInspector
     /// <param name="tables">The tables, from <see cref="InspectAsync"/>.</param>
     /// <param name="globalTables">Tables that no tenant owns, such as <c>schema_info</c>; they must have no <c>tenant_id</c>.</param>
     /// <returns>The problems.</returns>
-    public static IReadOnlyList<string> FindProblems(IEnumerable<TableShape> tables, IEnumerable<string> globalTables)
+    public static IReadOnlyList<string> FindProblems(IEnumerable<TableShape> tables, IEnumerable<string> globalTables) =>
+        FindProblems(tables, new TenancySchema(string.Empty, [.. globalTables ?? []]));
+
+    /// <summary>What is wrong with the tenant-owned tables of a schema, held to what the schema requires of them (<see cref="TenancySchema.TenantLeadsKey"/>,
+    /// <see cref="TenancySchema.TenantRequired"/>); each problem a sentence that names the table; empty when every table is guarded.</summary>
+    /// <param name="tables">The tables, from <see cref="InspectAsync"/>.</param>
+    /// <param name="schema">The schema, its global tables and its rules.</param>
+    /// <returns>The problems.</returns>
+    public static IReadOnlyList<string> FindProblems(IEnumerable<TableShape> tables, TenancySchema schema)
     {
         ArgumentNullException.ThrowIfNull(tables);
-        var global = new HashSet<string>(globalTables ?? [], StringComparer.Ordinal);
+        ArgumentNullException.ThrowIfNull(schema);
+        var global = new HashSet<string>(schema.GlobalTables ?? [], StringComparer.Ordinal);
         var problems = new List<string>();
         foreach (var table in tables)
         {
@@ -76,12 +85,12 @@ public static class SchemaInspector
                 continue;
             }
 
-            if (!table.HasTenantColumn || !table.TenantColumnNotNull)
+            if (!table.HasTenantColumn || (schema.TenantRequired && !table.TenantColumnNotNull))
             {
-                problems.Add($"{table.Name}: has no tenant_id that is not null");
+                problems.Add(schema.TenantRequired ? $"{table.Name}: has no tenant_id that is not null" : $"{table.Name}: has no tenant_id");
             }
 
-            if (!table.TenantFirstInKey)
+            if (schema.TenantLeadsKey && !table.TenantFirstInKey)
             {
                 problems.Add($"{table.Name}: tenant_id is not the first column of its primary key");
             }

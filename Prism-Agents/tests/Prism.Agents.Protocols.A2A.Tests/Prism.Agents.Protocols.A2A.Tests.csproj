@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The preview package's tests (WP-7.5; design 04, section 10.5): a governed agent served over the Agent-to-Agent protocol by Kestrel on
+       loopback in the test process, called by another agent as a tool through the outbound guard and the tool pipeline. No test reaches
+       another machine and none needs a container. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Protocols.A2A\Prism.Agents.Protocols.A2A.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

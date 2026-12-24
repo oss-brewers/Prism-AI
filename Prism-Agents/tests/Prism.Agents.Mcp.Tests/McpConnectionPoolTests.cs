@@ -12,6 +12,28 @@ namespace Prism.Agents.Mcp.Tests;
 public sealed class McpConnectionPoolTests
 {
     [Fact]
+    public async Task The_health_check_is_degraded_while_a_server_cannot_be_reached_and_healthy_once_it_can()
+    {
+        await using var rig = await StartAsync();
+        var check = rig.Services.GetServices<Prism.Agents.Diagnostics.IComponentHealthCheck>().OfType<McpHealthCheck>().Single();
+        var context = new Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext();
+        await rig.Pool.ToolsAsync(TenantId.Default, rig.Registration(), Ct);
+        var up = await check.CheckHealthAsync(context, Ct);
+        await rig.Server.DisposeAsync();
+        await rig.Pool.CloseExpiredAsync(Ct);
+
+        var gone = rig.Registration() with { Name = "gone" };
+        await FluentActions.Awaiting(async () => await rig.Pool.ToolsAsync(TenantId.Default, gone, Ct)).Should().ThrowAsync<ToolTransientException>();
+        var down = await check.CheckHealthAsync(context, Ct);
+
+        (check.Required, check.Name).Should().Be((false, "prism-agents-mcp"), "an MCP server is optional: degraded, never unready");
+        up.Status.Should().Be(Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Healthy);
+        down.Status.Should().Be(Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Degraded);
+        down.Description.Should().Contain("gone").And.NotContain("http", "the description names the server, never its address");
+        rig.Pool.UnreachableServers.Should().ContainKey("gone");
+    }
+
+    [Fact]
     public async Task A_connection_is_reused_and_one_idle_past_the_timeout_is_closed()
     {
         await using var rig = await StartAsync();

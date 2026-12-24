@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The server package (WP-8.9; design 11, section 9): the runtime's HTTP interface mapped into an ASP.NET Core application, behind the
+       application's own authentication. `dotnet run` listens on the launch profile's address; `- -self-test` hosts the application on ASP.NET
+       Core's in-process test server, calls it once and exits, opening no port. With no key it answers from a scripted model
+       (../Shared/Offline.cs). -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- One store of user secrets for every sample: dotnet user-secrets set "Prism:Gateway:Secrets:anthropic" "<key>". -->
+    <UserSecretsId>prism-agents-samples</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Server\Prism.Agents.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Offline.cs" Link="Offline.cs" />
+    <Compile Include="..\Shared\ClaimsAuthorizer.cs" Link="ClaimsAuthorizer.cs" />
+  </ItemGroup>
+</Project>

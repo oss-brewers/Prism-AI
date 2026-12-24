@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP-8.7: the evaluation harness (design 13, section 7; EVL-3, EVL-4), offline on the testing package's host: scripted models and cassettes. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Evaluation\Prism.Agents.Evaluation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Snapshots\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -99,6 +99,12 @@ public sealed class RetentionService
             _logger.LogError("The deletion {Operation} of the tenant {Tenant} is past its deadline of {Deadline} and not complete.", late.Id, late.Tenant, late.Deadline);
         }
 
+        // The readiness check reports degraded while a deletion is overdue (design 02, section 10; WP-8.4).
+        foreach (var check in _services.GetServices<Diagnostics.IComponentHealthCheck>().OfType<Diagnostics.TenantDeletionsHealthCheck>())
+        {
+            check.Record(overdue.Count, now);
+        }
+
         return result with
         {
             Failed = failed,

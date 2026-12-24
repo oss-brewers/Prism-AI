@@ -9,7 +9,25 @@ namespace Prism.Agents.Conformance.Isolation;
 /// other table of the schema is held to be tenant-owned, so that a table added without its guards fails the suite.</summary>
 /// <param name="Name">The schema, such as <c>prism_agents</c> or <c>prism_workflow</c>.</param>
 /// <param name="GlobalTables">The tables that hold no tenant's data.</param>
-public sealed record TenancySchema(string Name, IReadOnlyCollection<string> GlobalTables);
+public sealed record TenancySchema(string Name, IReadOnlyCollection<string> GlobalTables)
+{
+    /// <summary>Whether every tenant-owned table must have <c>tenant_id</c> first in its primary key (design 02, section 5, for <c>prism_agents</c>).
+    /// A schema whose keys are its records' own identifiers, as Prism AI Workflow's are, sets it false: the policies still isolate the rows.</summary>
+    public bool TenantLeadsKey { get; init; } = true;
+
+    /// <summary>Whether every tenant-owned table must have a <c>tenant_id</c> that is not null. A schema with tables whose rows may belong to no
+    /// tenant, as Prism AI Workflow's host-level listeners and cache entries do, sets it false; a row of no tenant is then out of every tenant's
+    /// reach for writing, which the cases still check.</summary>
+    public bool TenantRequired { get; init; } = true;
+
+    /// <summary>The scope across tenants that the schema's select policy admits (<c>management</c> for <c>prism_agents</c>); null for a schema
+    /// that has none.</summary>
+    public string? CrossTenantScope { get; init; } = "management";
+
+    /// <summary>Whether the scope across tenants may also write, as the system scope of Prism AI Workflow's schema does for the dispatcher's
+    /// claim, the sweepers and erasure (design 02, section 7). The case of the scope then checks that it reads both tenants and nothing else.</summary>
+    public bool CrossTenantScopeWrites { get; init; }
+}
 
 /// <summary>Two tenants whose rows the database half of <c>TCK-TENANCY</c> finds in every tenant-owned table.</summary>
 /// <param name="TenantA">The tenant whose setting the suite uses.</param>
@@ -127,17 +145,27 @@ public abstract class TenancyConformance
     {
         var seed = await SeededAsync();
         await using var connection = await OpenRuntimeConnectionAsync(Ct);
+        // xUnit v3 reports a test whose exception message starts with this token as skipped, with the rest as the reason.
+        var scope = Schema.CrossTenantScope ?? throw new InvalidOperationException($"$XunitDynamicSkip$the schema {Schema.Name} has no scope across tenants");
+
         foreach (var table in await TenantTablesAsync(connection))
         {
             var row = await ReadRowAsync(connection, table, seed.TenantA);
-            (await TryAsync(connection, Scope("management"), ($"SELECT count(DISTINCT tenant_id) FROM {Qualified(table)} WHERE tenant_id IN ($1, $2)", [seed.TenantA, seed.TenantB]), scalar: true)).Rows
-                .Should().Be(2, $"the management scope reads both tenants' rows of {table}");
-            ((await TryAsync(connection, Scope("management"), ($"UPDATE {Qualified(table)} SET tenant_id = tenant_id", []))).Rows ?? 0)
-                .Should().Be(0, $"the management scope updates no row of {table}");
-            ((await TryAsync(connection, Scope("management"), ($"DELETE FROM {Qualified(table)}", []))).Rows ?? 0)
-                .Should().Be(0, $"the management scope deletes no row of {table}");
-            (await TryAsync(connection, Scope("management"), InsertCopy(table, row!, seed.TenantB))).Refusal.Should().Be(InsufficientPrivilege,
-                $"the management scope inserts no row into {table}");
+            (await TryAsync(connection, Scope(scope), ($"SELECT count(DISTINCT tenant_id) FROM {Qualified(table)} WHERE tenant_id IN ($1, $2)", [seed.TenantA, seed.TenantB]), scalar: true)).Rows
+                .Should().Be(2, $"the {scope} scope reads both tenants' rows of {table}");
+            if (Schema.CrossTenantScopeWrites)
+            {
+                // The scope writes by design (the dispatcher's claim, the sweepers, erasure): it is entered by the run host's own background work, and
+                // never by a caller's request; what it reads is still only rows.
+                continue;
+            }
+
+            ((await TryAsync(connection, Scope(scope), ($"UPDATE {Qualified(table)} SET tenant_id = tenant_id", []))).Rows ?? 0)
+                .Should().Be(0, $"the {scope} scope updates no row of {table}");
+            ((await TryAsync(connection, Scope(scope), ($"DELETE FROM {Qualified(table)}", []))).Rows ?? 0)
+                .Should().Be(0, $"the {scope} scope deletes no row of {table}");
+            (await TryAsync(connection, Scope(scope), InsertCopy(table, row!, seed.TenantB))).Refusal.Should().Be(InsufficientPrivilege,
+                $"the {scope} scope inserts no row into {table}");
         }
     }
 
@@ -150,7 +178,7 @@ public abstract class TenancyConformance
         await using var connection = await OpenRuntimeConnectionAsync(Ct);
         var tables = await SchemaInspector.InspectAsync(connection, Schema.Name, default);
         tables.Should().NotBeEmpty($"the schema {Schema.Name} has tables");
-        SchemaInspector.FindProblems(tables, Schema.GlobalTables).Should().BeEmpty();
+        SchemaInspector.FindProblems(tables, Schema).Should().BeEmpty();
     }
 
     /// <summary>The runtime role cannot bypass row-level security, create a table, turn row-level security off, drop a policy, or change a table.</summary>
@@ -221,7 +249,7 @@ public abstract class TenancyConformance
         command.Transaction = transaction;
         command.CommandText = """
             SELECT a.attname, format_type(a.atttypid, a.atttypmod) FROM pg_attribute a
-            WHERE a.attrelid = ($1 || '.' || $2)::regclass AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = '' ORDER BY a.attnum
+            WHERE a.attrelid = ($1 || '.' || $2)::regclass AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = '' AND a.attidentity <> 'a' ORDER BY a.attnum
             """;
         SchemaInspector.AddParameter(command, $"\"{Schema.Name}\"");
         SchemaInspector.AddParameter(command, $"\"{table}\"");

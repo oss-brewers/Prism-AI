@@ -146,6 +146,36 @@ public sealed class TraceShapeTests
         all.Single(a => a.OperationName == Spans.Step && Step(a) == 0 && a.Status == ActivityStatusCode.Error).GetTagItem(Attributes.ErrorCode).Should().Be(AgentErrorCodes.Unexpected);
     }
 
+    [Fact]
+    public async Task A_listener_that_throws_as_the_steppers_spans_end_fails_neither_the_step_nor_the_run()
+    {
+        await using var rig = await RigAsync([Find("42"), ScriptedSteps.Answer("It shipped on Monday.")]);
+        var cursor = await rig.StartAsync();
+        var thrown = 0;
+
+        // The listener throws only for the spans of this run, so that tests running side by side see none of it.
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = s => s.Name == PrismAgentsTelemetry.Name,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = a =>
+            {
+                if (a.OperationName is Spans.Step or Spans.Run && Equals(a.GetTagItem(Attributes.RunId), cursor.Run.Value))
+                {
+                    Interlocked.Increment(ref thrown);
+                    throw new InvalidOperationException("The listener is broken.");
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        (await rig.Stepper().AdvanceAsync(cursor, new TestSegment(), Ct)).Should().BeOfType<StepOutcome.Continue>();
+        var last = await rig.Stepper().AdvanceAsync(cursor.Next(), new TestSegment(), Ct);
+
+        last.Should().BeOfType<StepOutcome.Finished>().Which.Completion.Status.Should().Be(RunStatus.Completed);
+        Volatile.Read(ref thrown).Should().BeGreaterThanOrEqualTo(3, "the listener threw as each step's span and the run's span ended");
+    }
+
     internal static int? Step(Activity activity) => activity.GetTagItem(Attributes.Step) as int?;
 
     internal static IEnumerable<Activity> Ancestors(IReadOnlyList<Activity> all, Activity span)

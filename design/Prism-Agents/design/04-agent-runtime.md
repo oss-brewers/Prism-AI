@@ -676,7 +676,7 @@ A developer composes agents and plain functions into a deterministic workflow wi
 
 ### 10.5 Agents in other processes (ORC-7)
 
-An agent can call, and be called by, agents in other processes through the Agent-to-Agent protocol. The framework's packages for it are previews at 1.28.0, so the adapter is a separate package marked as a preview, `PrismAI.Agents.Protocols.A2A` (PLT-4). It maps a `PrismAgent` with the framework's `MapA2AJsonRpc` or `MapA2AHttpJson`, and wraps a remote agent as an `AIAgent` that can be a delegate. A remote delegate's destination passes the outbound guard, and its call passes the tool pipeline. This is a Could; the adapter arrives with the move of Prism-RAG's protocol adapters, after 1.0.
+An agent can call, and be called by, agents in other processes through the Agent-to-Agent protocol. The framework's packages for it are previews at 1.28.0, so the adapter is a separate package marked as a preview, `PrismAI.Agents.Protocols.A2A` (PLT-4). It maps a `PrismAgent` with the framework's `MapA2AJsonRpc` or `MapA2AHttpJson`, and wraps a remote agent as an `AIAgent` that can be a delegate. A remote delegate's destination passes the outbound guard, and its call passes the tool pipeline. *Revised 2026-12-24 (WP-7.5; the owner's decision, implementation/STATUS.md, section 4):* the framework's hosting package for the protocol brings `Microsoft.ML.Tokenizers`, which decision D14 forbids, so the adapter serves the protocol from its own SDK, `A2A.AspNetCore`, with `MapA2AJsonRpc` and `MapA2AHttpJson` of its own, each message a governed run; and a remote agent is a tool (`A2AAgentToolProvider`), not a delegate, since the tree's budget cannot see its spend: its cost limit is declared. This is a Could; the adapter arrives with the move of Prism-RAG's protocol adapters, after 1.0.
 
 ## 11. Reading, listing and controlling runs
 
@@ -726,6 +726,8 @@ public interface IRunControl                                    // what a caller
 | Suspend | Allowed, from the next step (a waiting run suspends once its step ends); a second is a no-op. `CapabilityNotSupportedException` on a host without `OperatorSuspend` | `run.already_ended` |
 | Resume | Allowed when suspended or a suspension is requested; otherwise `run.not_suspended` | `run.already_ended` |
 | Decide, answer, propose | Allowed while the run waits for that request; a request of the other kind, or none, is `run.not_waiting`; a second answer to one request is a no-op | `run.already_ended` |
+
+*Revised 2026-12-24 (WP-8.4):* `IRunControl.OpenFileAsync(caller, run, file, ct)` is built and returns a `RunFile` (the file's record and its content, verified as it is read), or null when the run has no such file: a file of another run of the tenant is not the run's. It needs `runs.read_content` on the run. Deleting a run or a session is `ITenantAdministration`'s (WP-3.10), not `IRunControl`'s.
 
 The permission check is `IPermissionAuthorizer` (design 09, section 6), built with this work package with `Permissions`, `ResourceRef` and the internal `AuthorizationGate`; the authorizer Prism-Agents registers grants nothing.
 

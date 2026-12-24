@@ -21,6 +21,12 @@ internal sealed class FakeSandbox(string id, SandboxIsolation isolation, Sandbox
 
     public bool Destroyed { get; set; }
 
+    /// <summary>When the sandbox was last given back, on the provider's clock; null while it is in use.</summary>
+    public DateTimeOffset? ReleasedAt { get; set; }
+
+    /// <summary>How long the sandbox may go unused before it is destroyed with its files.</summary>
+    public TimeSpan IdleLimit => spec.IdleLimit;
+
     public async ValueTask CopyInAsync(string name, Stream content, long length, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -51,6 +57,7 @@ internal sealed class FakeSandbox(string id, SandboxIsolation isolation, Sandbox
         var exit = 0;
         JsonElement? result = null;
         var timedOut = false;
+        var limits = new List<string>();
         foreach (var line in request.Code.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var (verb, rest) = line.IndexOf(' ', StringComparison.Ordinal) is var space and > 0 ? (line[..space], line[(space + 1)..]) : (line, string.Empty);
@@ -84,6 +91,41 @@ internal sealed class FakeSandbox(string id, SandboxIsolation isolation, Sandbox
                 case "flood":
                     output.Append('x', int.Parse(rest, CultureInfo.InvariantCulture));
                     break;
+                case "whoami":
+                    // The user of a container sandbox's programs (design 10, section 7).
+                    output.Append("65534\n");
+                    break;
+                case "env":
+                    // The fixed, minimal environment of a sandbox (design 10, section 6): nothing of the host's.
+                    output.Append("PATH\nHOME\nLANG\n");
+                    break;
+                case "connect":
+                    // No network but loopback, whatever the spec lists: the fake reaches nothing.
+                    output.Append("refused\n");
+                    break;
+                case "fork":
+                    if (int.Parse(rest, CultureInfo.InvariantCulture) > spec.Limits.Processes)
+                    {
+                        limits.Add(nameof(SandboxLimits.Processes));
+                        error.Append("fork refused\n");
+                        exit = 1;
+                    }
+
+                    break;
+                case "fill":
+                    if (long.Parse(rest, CultureInfo.InvariantCulture) > spec.Limits.WorkDiskBytes)
+                    {
+                        limits.Add(nameof(SandboxLimits.WorkDiskBytes));
+                        error.Append("no space left\n");
+                        exit = 1;
+                    }
+
+                    break;
+                case "burn":
+                    // Stopped by the processor-time limit, which comes before any wall clock: SIGXCPU's exit code, as a container gives.
+                    limits.Add(nameof(SandboxLimits.CpuTime));
+                    exit = 152;
+                    break;
                 case "sleep":
                     try
                     {
@@ -108,7 +150,7 @@ internal sealed class FakeSandbox(string id, SandboxIsolation isolation, Sandbox
             }
         }
 
-        var reached = new List<string>();
+        var reached = limits;
         var truncated = false;
         string Bound(StringBuilder text)
         {

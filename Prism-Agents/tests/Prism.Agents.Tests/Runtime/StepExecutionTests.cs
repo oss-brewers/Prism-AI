@@ -187,7 +187,8 @@ public sealed class StepExecutionTests
         var noCursor = () => rig.Stepper().AdvanceAsync(null!, new TestSegment(), Ct).AsTask();
         var noSegment = () => rig.Stepper().AdvanceAsync(cursor, null!, Ct).AsTask();
 
-        await ahead.Should().ThrowAsync<InvalidOperationException>().WithMessage($"The run '{cursor.Run}' is at step 0; the cursor's step 3 is out of sequence.");
+        (await ahead.Should().ThrowAsync<AgentException>()).Which.Error.Should().Match<AgentError>(e =>
+            e.Code == AgentErrorCodes.CheckpointCorrupt && e.Message == $"The run '{cursor.Run}' is at step 0; the cursor's step 3 is out of sequence.");
         (await newer.Should().ThrowAsync<AgentException>()).Which.Error.Should().Match<AgentError>(e =>
             e.Code == AgentErrorCodes.CheckpointUnsupported && e.Message == "The cursor's format 2 is not one this release reads (1 to 1).");
         (await none.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.CheckpointUnsupported);

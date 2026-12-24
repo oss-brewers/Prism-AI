@@ -238,6 +238,8 @@ The graph is the same on every build of a version, because it is a function of t
 | Rejection | A cursor of an unknown format version, or one ahead of the journal, is refused with `checkpoint.unsupported` or `checkpoint.corrupt`. The run ends failed with that reason, an event and a log record say so, and the run is never resumed from that checkpoint (STA-9). A release writes only formats that the previous minor release can read ([11](11-observability-hosting-and-operations.md), section 12), so an unknown format version is not something a rolling upgrade produces |
 | Integrity in the store | The PostgreSQL checkpoint store keeps a SHA-256 of each payload and verifies it on read. That is a requirement on the store package of FLW-1 (section 5) |
 
+*Revised 2026-12-24 (WP-4.13; STATUS.md, section 4):* the integrity check is the host's, not the store's: `UsePrismWorkflowHost` decorates Prism AI Workflow's checkpoint store so that each checkpoint is written in an envelope with the SHA-256 of its payload and verified when read, whatever the store. A checkpoint that the store cannot decode, that is not a checkpoint, or that fails its hash is reported, and the previous checkpoint of the instance is read in its place: it is behind the journal, which replays the steps committed since as committed. When the previous one cannot be read either, the instance is dead-stopped with `checkpoint.corrupt`, and the run ends `HostFailed` with that error; it is never retried. A checkpoint without the envelope is read as it is.
+
 ### 3.5 Status
 
 Prism AI Workflow's record is the authority for the status of a run (AGT-12, STA-12).
@@ -376,6 +378,8 @@ Prism AI Workflow carries the tenant on instances, events, requests, approvals a
 | `IRunHost` | Every method reads the instance and refuses, as "not found", one whose `TenantId` is not the caller's tenant, before it calls `IInstanceControl` or any store |
 | Stores | The PostgreSQL stores apply row-level security under the tenant of the work in progress. The dispatcher's claim and the sweepers act in the system scope. This is FLW-7, and [02](02-domain-and-data-design.md), section 5 states what the tables must carry |
 | HTTP, when mapped | The server package's filter ([11](11-observability-hosting-and-operations.md), section 9) |
+
+*Revised 2026-12-24 (WP-4.12):* on PostgreSQL the host composes Prism AI Workflow's stores and messaging through `ConfigureServices`, as section 3.1 shows, and gives `prism-agents migrate` the migration of `prism_workflow` with `PrismWorkflowHostBuilder.MigrateSchemaWith`, which registers an `ISchemaMigration`. Prism AI Workflow's schema says its tenant in its own pair of settings, `prism_workflow.tenant_id` and `prism_workflow.scope`, and `TCK-TENANCY` runs on it with that pair (design 09, section 4).
 
 ## 4. Human in the loop
 
@@ -549,6 +553,8 @@ The answer becomes the tool result. A request port in Prism AI Workflow has no e
 
 *Revised 2026-12-24 (WP-4.10):* as built, a call of `ask_user` is journalled with the verdict `input` and makes the step wait with a `PendingRequest` of kind `Input` that carries the question and the schema; the answer is journalled at T4 as the call's result. `IRunControl.AnswerAsync` admits the run's own user, or a caller with `runs.answer`, checks the answer against the schema, and refuses a second answer with `run.already_answered`. On this host the question travels in the port's `TurnSignal`, so it reaches the input-requested event; the turn parks on one question at a time. `ask_user` has no time limit, so the sweep is not built.
 
+*Revised 2026-12-24 (WP-4.13; STATUS.md, sections 2 and 4):* a superstep replayed after its process stopped before its checkpoint raises the question again under a new request of Prism AI Workflow, and the earlier request stays pending. An answer goes to the newest pending request, which is the one the instance waits on, and closes the older ones; the run's pending requests list the question once. An answer given between the stop and the replay lands on the earlier request, and the question is asked again (`PW-REQ-REPLAY`).
+
 ### 4.7 Approvals with the in-process host
 
 The request is returned to the caller in the run's event stream, and the run waits in memory (HIL-11).
@@ -692,6 +698,8 @@ public ValueTask<Workflow> BuildAsync(WorkflowBuildContext context, Cancellation
 | Status | The instance is the business workflow's, so the run has none of its own. Its status is read from the run record and from the requests that are pending under the node's prefix (section 3.5) |
 
 An agent that is bound into a workflow with Agent Framework's own `BindAsExecutor` still works, as any framework agent does (PLT-1). It is then one node: one checkpoint after it, and a tool-call approval surfaces as a framework request with no approver rules. `AgentNode` is the binding to use where either matters.
+
+*Revised 2026-12-24 (WP-4.14):* as built, an activation of `AgentNode` starts the agent's run as an instance of its own, the run graph of section 3.3, rather than adding the sub-graph to the workflow: the run keeps its own status, host reference, events and erasure, and the run host, `IRunControl` and the projection serve it unchanged. `context.AgentNode<TContext, TOut>(name, agent, input, output, agentVersion)` returns the node, whose parts are the entry `<name>`, the port `<name>/run` and the exit `<name>/result`; `WorkflowBuilder.AddAgentNode(node)` wires the entry to the port and the port to the exit, and the author adds the edges to `Entry` and from `Exit`. The input is the run's user message, as text; the version is the agent's current one when null. The entry numbers the activation in the instance's state and starts the run through `IAgentRunner` in the instance's tenant (`RunRequest.Tenant`, new), for the instance's initiator, with the idempotency key `workflow:<instance>/<node>/<ordinal>` and the run id `wf-` and 32 hexadecimal digits of the key's SHA-256, so that a replayed superstep returns the run it started; the instance then waits on the port, holding no lease. An internal linker answers the port when the run ends: it is asked when the port's request is stored, when the run ends (a lifecycle handler) and by a sweep of the instances that wait, and it cancels the runs of an instance that is cancelled or stopped. The exit reads the run's result and makes the output; a run that did not complete dead-stops the instance with its end reason and code. The run's approvals are in Prism AI Workflow's one approval store beside the workflow's own gates, and their view names the workflow instance and the node (`ApprovalRequestView.WorkflowInstance`, `WorkflowNode`). `runs.host_ref` holds the run's own instance.
 
 ## 8. Conformance
 

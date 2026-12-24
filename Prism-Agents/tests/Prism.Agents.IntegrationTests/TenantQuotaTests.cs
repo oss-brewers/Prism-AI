@@ -156,9 +156,12 @@ public sealed class TenantQuotaTests(PostgresFixture db)
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         patience.CancelAfter(TimeSpan.FromSeconds(20));
         var runHost = host.Services.GetRequiredService<IRunHost>();
+        var runs = host.Services.GetRequiredService<IRunStore>();
         while (true)
         {
-            if (await runHost.GetStateAsync(handle.Tenant, handle.Id, patience.Token) is { } state && state.Status == status)
+            // The host's state moves first and the run's record follows it (the projection); the counter in quota_usage moves with the record.
+            if (await runHost.GetStateAsync(handle.Tenant, handle.Id, patience.Token) is { } state && state.Status == status
+                && (await runs.GetAsync(handle.Tenant, handle.Id, patience.Token))?.Status == status)
             {
                 return state;
             }

@@ -221,6 +221,7 @@ public sealed class AgentTestHost : IAsyncDisposable
         private readonly List<(string Name, Action<Definition.AgentBuilder> Configure)> _agents = [];
         private readonly List<RecordingToolSet> _recordingTools = [];
         private readonly List<ReplayToolSet> _replayTools = [];
+        private readonly List<Action<PrismAgentsBuilder>> _compositions = [];
         private string _tenant = TenantId.Default.Value;
         private DateTimeOffset? _start;
         private AgentCassette? _cassette;
@@ -284,6 +285,19 @@ public sealed class AgentTestHost : IAsyncDisposable
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             ArgumentNullException.ThrowIfNull(configure);
             _agents.Add((name, configure));
+            return this;
+        }
+
+        /// <summary>Adds a host's composition of Prism-Agents, such as its <see cref="IPrismAgentsComposition"/>: its agents, tools, stores and
+        /// policy, registered after the test's agents (WP-8.7, for an evaluation of a host's agents). The test host's model gateway, scripted or a
+        /// cassette, replaces any gateway the composition registers, so that the host's runs call no model of the composition's; its tools are
+        /// the composition's own.</summary>
+        /// <param name="compose">The composition, given the builder that <c>AddPrismAgents</c> returned.</param>
+        /// <returns>This builder.</returns>
+        public Builder WithComposition(Action<PrismAgentsBuilder> compose)
+        {
+            ArgumentNullException.ThrowIfNull(compose);
+            _compositions.Add(compose);
             return this;
         }
 
@@ -483,6 +497,11 @@ public sealed class AgentTestHost : IAsyncDisposable
                     o.ConnectionString = database.AppConnectionString;
                     o.AllowInsecureTransport = true;
                 });
+            }
+
+            foreach (var compose in _compositions)
+            {
+                compose(agents);
             }
 
             if (cassette is null)

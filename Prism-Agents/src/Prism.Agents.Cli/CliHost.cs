@@ -43,7 +43,7 @@ internal sealed partial class CliHost(TextWriter output, TextWriter error, IRead
         AgentsListCommand.List,
         AgentsListCommand.RunsVersions,
         .. TenantsCommands.All,
-        NotYetCommands.Eval,
+        EvalCommand.Command,
     ];
 
     /// <summary>The options every command takes.</summary>

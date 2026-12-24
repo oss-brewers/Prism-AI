@@ -18,6 +18,9 @@ namespace Prism.Agents.Management;
 internal sealed class RunReader(CallerAccess access, IRunStore runs, IStepJournal journal, ISessionStore sessions, IRunHost host, ILogger<RunReader>? logger = null)
     : IRunReader
 {
+    /// <summary>The source registries, from which a result's sources and citations are read (WP-5.7).</summary>
+    public Knowledge.ISourceRegistries? Sources { get; init; }
+
     private readonly ILogger _logger = logger ?? (ILogger)NullLogger.Instance;
 
     public async ValueTask<RunRecord?> GetAsync(ClaimsPrincipal caller, RunId run, CancellationToken ct)
@@ -66,7 +69,7 @@ internal sealed class RunReader(CallerAccess access, IRunStore runs, IStepJourna
         }
 
         await access.Gate.DemandAsync(caller, tenant, Permissions.RunsRead, ResourceRef.Run(run), ct);
-        var result = await new RunResultBuilder(runs, journal, sessions, host).BuildAsync(tenant, run, ct);
+        var result = await new RunResultBuilder(runs, journal, sessions, host) { Sources = Sources }.BuildAsync(tenant, run, ct);
         return await ContentAsync(caller, tenant, run, ct) ? result : RunContent.Strip(result);
     }
 

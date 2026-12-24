@@ -11,8 +11,11 @@ namespace Prism.Agents.Conformance.Sandbox;
 /// level a sandbox reports is the level probed, and a sandbox below the minimum is refused; a program's output, its exit code as a result, its
 /// result from its inputs, the time and output limits; files in and out; a session's sandbox is kept and given to no other session or tenant,
 /// and nothing is left where no session is declared; an unknown language is refused; cancellation stops a program. A case that needs a
-/// capability is skipped, with the reason, for a provider that does not declare it. The escape set and the limits that need a real runtime
-/// (memory, processes, disk, the network list) join with the container provider (WP-6.2, WP-6.3, WP-6.9).</summary>
+/// capability is skipped, with the reason, for a provider that does not declare it. WP-6.9 adds the cases design 10, section 16 lists beyond
+/// Prism-RAG's kit: code does not run as root, no variable of the host is visible, the network is closed by default, the process, disk and
+/// processor-time limits hold and name themselves, a session's sandbox is destroyed with its files at its idle limit, and an ended session's
+/// sandbox is never handed out again; a case whose program the fixture does not give is skipped, with the reason. The escape set is
+/// <see cref="SandboxEscapeTests{TFixture}"/>.</summary>
 /// <typeparam name="TFixture">The provider's fixture.</typeparam>
 /// <param name="fixture">The fixture.</param>
 public abstract class SandboxProviderConformanceTests<TFixture>(TFixture fixture)
@@ -211,6 +214,125 @@ public abstract class SandboxProviderConformanceTests<TFixture>(TFixture fixture
         await run.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    /// <summary>Code runs as an unprivileged user, never as root (SBX-8).</summary>
+    [Fact]
+    public async Task Code_does_not_run_as_root()
+    {
+        var execution = await RunAsync(Need(Programs.PrintUser, nameof(SandboxPrograms.PrintUser)));
+        execution.ExitCode.Should().Be(0, execution.StandardError);
+        long.TryParse(execution.StandardOutput.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var user)
+            .Should().BeTrue($"the program writes its user's id, not '{execution.StandardOutput.Trim()}'");
+        user.Should().NotBe(0, "code never runs as root");
+    }
+
+    /// <summary>No variable of the host's environment is visible to code (SBX-7; design 10, section 6): a variable set in the host's process
+    /// before the sandbox is made is not among those a program sees.</summary>
+    [Fact]
+    public async Task No_variable_of_the_host_is_visible()
+    {
+        var program = Need(Programs.PrintEnvironment, nameof(SandboxPrograms.PrintEnvironment));
+        var name = $"PRISM_AGENTS_TCK_HOST_{Guid.NewGuid():N}".ToUpperInvariant();
+        Environment.SetEnvironmentVariable(name, "host-only");
+        try
+        {
+            var execution = await RunAsync(program);
+            execution.ExitCode.Should().Be(0, execution.StandardError);
+            var seen = execution.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            seen.Should().NotBeEmpty("a program sees at least the sandbox's own path");
+            seen.Should().NotContain(name).And.NotContain(v => v.Contains("host-only", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, null);
+        }
+    }
+
+    /// <summary>With no network list, code reaches neither an address nor a name (SBX-5).</summary>
+    [Fact]
+    public async Task The_network_is_closed_by_default()
+    {
+        var execution = await RunAsync(Need(Programs.ConnectOut, nameof(SandboxPrograms.ConnectOut)), r => r with { TimeLimit = TimeSpan.FromSeconds(30) });
+        execution.StandardOutput.Should().Contain("refused").And.NotContain("connected");
+    }
+
+    /// <summary>The process limit stops a program that starts too many, and the result names it (SBX-6).</summary>
+    [Fact]
+    public async Task The_process_limit_holds_and_names_itself()
+    {
+        var execution = await RunAsync(Need(Programs.ForkMany, nameof(SandboxPrograms.ForkMany)), r => r with { TimeLimit = TimeSpan.FromSeconds(30) },
+            SandboxLimits.Default with { Processes = 16 });
+        execution.LimitsReached.Should().Contain(nameof(SandboxLimits.Processes));
+    }
+
+    /// <summary>The disk limit of the work folder stops a program that fills it, and the result names it (SBX-6).</summary>
+    [Fact]
+    public async Task The_disk_limit_holds_and_names_itself()
+    {
+        var execution = await RunAsync(Need(Programs.FillDisk, nameof(SandboxPrograms.FillDisk)), r => r with { TimeLimit = TimeSpan.FromSeconds(30) },
+            SandboxLimits.Default with { WorkDiskBytes = 4 * 1024 * 1024 });
+        execution.LimitsReached.Should().Contain(nameof(SandboxLimits.WorkDiskBytes));
+    }
+
+    /// <summary>The processor-time limit stops a program before its wall clock does, and the result names it (SBX-6).</summary>
+    [Fact]
+    public async Task The_processor_time_limit_holds_and_names_itself()
+    {
+        var execution = await RunAsync(Need(Programs.BurnProcessor, nameof(SandboxPrograms.BurnProcessor)), r => r with { TimeLimit = TimeSpan.FromSeconds(45) },
+            SandboxLimits.Default with { CpuTime = TimeSpan.FromSeconds(2), WallClock = TimeSpan.FromSeconds(45) });
+        execution.TimedOut.Should().BeFalse("the processor-time limit stops it first");
+        execution.LimitsReached.Should().Contain(nameof(SandboxLimits.CpuTime));
+    }
+
+    /// <summary>A session's sandbox that is idle past its limit is destroyed with its files: the next acquisition is a new sandbox (SBX-4).</summary>
+    [Fact]
+    public async Task A_sessions_sandbox_is_destroyed_with_its_files_at_its_idle_limit()
+    {
+        var provider = await Fixture.CreateProviderAsync(Ct);
+        Require(provider, SandboxCapabilities.Sessions | SandboxCapabilities.FileOutput);
+        var spec = Spec(Tenants.First) with { IdleLimit = TimeSpan.FromSeconds(1) };
+        try
+        {
+            await using (var first = await provider.AcquireAsync(spec, Ct))
+            {
+                await first.ExecuteAsync(new SandboxRequest(Programs.Language, Programs.WriteFile), Ct);
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2.5), Ct);
+            await using var later = await provider.AcquireAsync(spec, Ct);
+            later.IsNew.Should().BeTrue("the idle sandbox was destroyed");
+            (await later.ListOutputAsync(Ct)).Should().BeEmpty("its files went with it");
+        }
+        finally
+        {
+            await provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
+        }
+    }
+
+    /// <summary>A session that was ended is never handed out again: its sandbox and files are gone (SBX-4).</summary>
+    [Fact]
+    public async Task An_ended_sessions_sandbox_is_never_handed_out_again()
+    {
+        var provider = await Fixture.CreateProviderAsync(Ct);
+        Require(provider, SandboxCapabilities.Sessions | SandboxCapabilities.FileOutput);
+        var spec = Spec(Tenants.First);
+        try
+        {
+            await using (var first = await provider.AcquireAsync(spec, Ct))
+            {
+                await first.ExecuteAsync(new SandboxRequest(Programs.Language, Programs.WriteFile), Ct);
+            }
+
+            await provider.EndSessionAsync(spec.Tenant, spec.Session, Ct);
+            await using var again = await provider.AcquireAsync(spec, Ct);
+            again.IsNew.Should().BeTrue("an ended session's sandbox is not kept");
+            (await again.ListOutputAsync(Ct)).Should().BeEmpty();
+        }
+        finally
+        {
+            await provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
+        }
+    }
+
     /// <summary>Skips a case, with the reason.</summary>
     /// <param name="reason">Why.</param>
     protected static void Skip(string reason) => throw new InvalidOperationException(DynamicSkip + reason);
@@ -218,6 +340,8 @@ public abstract class SandboxProviderConformanceTests<TFixture>(TFixture fixture
     // xUnit v3 reports a test whose exception message starts with this token as skipped, with the rest as the reason; Assert.Skip throws
     // the same, from a package the conformance suites do not reference.
     private const string DynamicSkip = "$XunitDynamicSkip$";
+
+    private static string Need(string? program, string name) => program ?? throw new InvalidOperationException(DynamicSkip + $"the fixture gives no {name} program");
 
     private static void Require(ISandboxProvider provider, SandboxCapabilities needed)
     {
@@ -234,8 +358,17 @@ public abstract class SandboxProviderConformanceTests<TFixture>(TFixture fixture
     private async Task<SandboxExecution> RunAsync(string code, Func<SandboxRequest, SandboxRequest>? change = null, SandboxLimits? limits = null)
     {
         var provider = await Fixture.CreateProviderAsync(Ct);
-        await using var sandbox = await provider.AcquireAsync(Spec(Tenants.First, limits), Ct);
-        var request = new SandboxRequest(Programs.Language, code);
-        return await sandbox.ExecuteAsync(change is null ? request : change(request), Ct);
+        var spec = Spec(Tenants.First, limits);
+        try
+        {
+            await using var sandbox = await provider.AcquireAsync(spec, Ct);
+            var request = new SandboxRequest(Programs.Language, code);
+            return await sandbox.ExecuteAsync(change is null ? request : change(request), Ct);
+        }
+        finally
+        {
+            // A session's sandbox is kept by a provider with sessions: each case ends its own, so that nothing is left behind.
+            await provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
+        }
     }
 }

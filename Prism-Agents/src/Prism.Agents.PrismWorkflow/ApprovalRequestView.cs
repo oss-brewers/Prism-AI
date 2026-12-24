@@ -53,4 +53,11 @@ public sealed record ApprovalRequestView
 
     /// <summary>The request's place among the requests of its step, from 0.</summary>
     public int Ordinal { get; init; }
+
+    /// <summary>The business workflow's instance whose agent node started the run, for a run that one started (design 08, section 7): its
+    /// approval is in the same queue as the workflow's own gates, attributed to the run and to the node.</summary>
+    public string? WorkflowInstance { get; init; }
+
+    /// <summary>The agent node that started the run, for a run that one started.</summary>
+    public string? WorkflowNode { get; init; }
 }

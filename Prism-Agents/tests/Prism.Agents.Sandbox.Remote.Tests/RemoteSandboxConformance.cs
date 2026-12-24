@@ -22,6 +22,12 @@ public sealed class RemoteSandboxFixture : ISandboxFixture, IAsyncLifetime
         WriteFile = "write out.txt done",
         ReadFile = "read in.txt",
         Flood = "flood 5000",
+        PrintUser = "whoami",
+        PrintEnvironment = "env",
+        ConnectOut = "connect",
+        ForkMany = "fork 200",
+        FillDisk = "fill 67108864",
+        BurnProcessor = "burn",
     };
 
     public async ValueTask<ISandboxProvider> CreateProviderAsync(CancellationToken ct)

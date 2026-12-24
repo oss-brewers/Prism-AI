@@ -8,6 +8,7 @@
     ./build.ps1 verify
     ./build.ps1 test-unit -Project Prism.Agents.Tests
     ./build.ps1 workflow-feed; ./build.ps1 probe -Integration
+    ./build.ps1 rag-feed
     ./build.ps1 coverage-gate -ChangedSince origin/master
     ./build.ps1 pack-local
     ./build.ps1 release -Version 1.0.0-rc.1
@@ -17,7 +18,7 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet('restore', 'build', 'format', 'test-unit', 'test-component', 'test-conformance', 'test-integration', 'test-security', 'test-durability',
         'test-samples', 'bench', 'architecture', 'api-baseline', 'licences', 'coverage-gate', 'mutation', 'verify', 'probe', 'release-check', 'status',
-        'vulnerability', 'docs', 'gate-tests', 'gateway-feed', 'workflow-feed',
+        'vulnerability', 'docs', 'gate-tests', 'gateway-feed', 'workflow-feed', 'rag-feed',
         'pack', 'pack-local', 'package-check', 'bom', 'signatures', 'release-notes', 'api-ship', 'release', 'sandbox-image', 'sandbox-image-scan')]
     [string] $Target = 'verify',
     # pack, release, release-notes: the version of the release, from its tag agents-v<version> (WP-9.6). Without it, pack uses Directory.Build.props.
@@ -68,6 +69,13 @@ function Get-TestProjects([string] $Pattern = '*') {
 
 # The source projects that ship as packages, each with its public-API baseline.
 function Get-PackableProjects { Get-ChildItem src -Directory | Where-Object { Test-Path "src/$($_.Name)/PublicAPI.Shipped.txt" } | ForEach-Object Name }
+
+# The packages of a release of version 1.0: every packable project but the previews that build/dependency-rules.json names (WP-7.5; design 01,
+# section 3, rule 4). A preview is versioned apart and builds from a solution filter of its own; its API baseline and coverage are still checked.
+function Get-ReleaseProjects {
+    $previews = @((Get-Content build/dependency-rules.json -Raw | ConvertFrom-Json).previews.projects)
+    Get-PackableProjects | Where-Object { $_ -notin $previews }
+}
 
 # The test executable of a project: the apphost has no extension outside Windows.
 function Get-TestExecutable([string] $Name) { Join-Path "tests/$Name/bin/$Configuration/$framework" ($IsWindows ? "$Name.exe" : $Name) }
@@ -121,7 +129,7 @@ function Publish-ToLocalFeed([string] $Source, [string] $Prefix) {
 $releaseRoot = Join-Path $PSScriptRoot 'build/release'
 $releasePackages = Join-Path $releaseRoot 'packages'
 
-# Packs every packable project of src/ (Get-PackableProjects) in Release, as a continuous-integration build, into a folder: with a version,
+# Packs every project of a release of src/ (Get-ReleaseProjects) in Release, as a continuous-integration build, into a folder: with a version,
 # that version and the tag's name as the branch Source Link records. The build happens under an artifacts folder of its own, apart from
 # the bin/ and obj/ folders of the tree, and every entry of every package is stamped with the commit's time, so that two packs of one commit
 # are byte-identical.
@@ -130,7 +138,7 @@ function Invoke-ReleasePack([string] $Output, [string] $ArtifactsPath, [string] 
     Get-ChildItem $Output -File -Filter 'PrismAI.Agents*' -ErrorAction SilentlyContinue | Where-Object Extension -in '.nupkg', '.snupkg' | Remove-Item -Force
     $properties = @('-p:ContinuousIntegrationBuild=true')
     if ($PackVersion) { $properties += @("-p:Version=$PackVersion", "-p:RepositoryBranch=refs/tags/agents-v$PackVersion") }
-    foreach ($packable in Get-PackableProjects) {
+    foreach ($packable in Get-ReleaseProjects) {
         Invoke-Step "pack $packable" { dotnet pack "src/$packable/$packable.csproj" -c Release -o $Output --artifacts-path $ArtifactsPath --nologo -v q @properties }
     }
     $time = git log -1 --format=%cI 2>$null
@@ -142,7 +150,7 @@ function Invoke-ReleasePack([string] $Output, [string] $ArtifactsPath, [string] 
 
 function Assert-ReleaseVersion {
     if (-not $Version) { throw "$Target needs -Version, the version of the release tag agents-v<version>." }
-    $check = Get-ReleaseVersionProblems -Root $PSScriptRoot -Version $Version -Projects @(Get-PackableProjects)
+    $check = Get-ReleaseVersionProblems -Root $PSScriptRoot -Version $Version -Projects @(Get-ReleaseProjects)
     if ($check.Problems.Count -gt 0) { throw ("The version $Version cannot be released:`n  " + ($check.Problems -join "`n  ")) }
     Write-Host "Version $Version$(if ($check.Previous) { ", after $($check.Previous)" } else { ', the first release' }); $($check.Unshipped) public-API entries unshipped."
     $check
@@ -156,15 +164,16 @@ switch ($Target) {
     'test-component' { Invoke-Tier @('Component') (Select-Projects (Get-TestProjects)) }
     'test-conformance' {
         # In memory on every pull request; with -Integration, the suites on PostgreSQL, Prism AI Workflow and a container engine too.
-        $names = Select-Projects (Get-TestProjects | Where-Object { $_ -notin 'Prism.Agents.IntegrationTests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Sandbox.Container.Tests' -or $Integration })
+        $names = Select-Projects (Get-TestProjects | Where-Object { $_ -notin 'Prism.Agents.IntegrationTests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.DurabilityTests' -or $Integration })
         Invoke-Tier @('Conformance') $names
     }
     'test-integration' {
         # PostgreSQL in a container (PRISM_AGENTS_POSTGRES_IMAGE, postgres:17-alpine by default) and Prism AI Workflow embedded. The PostgreSQL
         # stores' own test project holds the one integration class that reads the stores' internal statements (RunReaderTests, WP-3.2).
         # The container provider's tests need a container engine with the images its settings pin (WP-6.2), and so does TCK-EXECUTOR on the
-        # executor service over the container provider (WP-6.6).
-        $names = Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.IntegrationTests', 'Prism.Agents.Stores.PostgreSql.Tests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Sandbox.Executor.Tests' })
+        # executor service over the container provider (WP-6.6), and TCK-SANDBOX on the remote provider against that executor (WP-6.9's remote cell).
+        # The cell of the sandbox matrix is chosen by PRISM_AGENTS_SANDBOX_RUNTIME (runsc for gVisor) and PRISM_AGENTS_SANDBOX_ENGINE (Podman's socket).
+        $names = Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.IntegrationTests', 'Prism.Agents.Stores.PostgreSql.Tests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Sandbox.Executor.Tests', 'Prism.Agents.Sandbox.Remote.Tests' })
         if ($names.Count -eq 0) { Stop-NotYetAvailable 'test-integration' 'WP-0.6 (the probe on Prism AI Workflow) and WP-3.1' }
         Invoke-Tier @('Integration') $names
     }
@@ -172,11 +181,28 @@ switch ($Target) {
         # TCK-TENANCY and the role and audit tests (WP-3.5, design 13 section 8): in memory, and on PostgreSQL in a container. The transport security
         # of the outbound guard (WP-2.6), the sandbox escape set on the container engine (WP-6.2), and the prompt-injection fixtures as tool
         # results (WP-2.4), which run on the core's component rig; the capture of an MCP server's credential and the fixtures in an MCP server's
-        # descriptions and results (WP-2.7), against the in-process MCP server.
-        Invoke-Tier @('Security') (Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.Conformance.Tests', 'Prism.Agents.IntegrationTests', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Tests', 'Prism.Agents.Mcp.Tests' }))
+        # descriptions and results (WP-2.7), against the in-process MCP server. The escape set on every cell of the sandbox matrix: the container
+        # provider, and the remote provider against the executor over it (WP-6.9); the security review's tests (WP-9.4).
+        Invoke-Tier @('Security') (Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.Conformance.Tests', 'Prism.Agents.IntegrationTests', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Sandbox.Remote.Tests', 'Prism.Agents.Tests', 'Prism.Agents.Mcp.Tests' }))
     }
-    'test-durability' { Stop-NotYetAvailable 'test-durability' 'WP-4.13' }
-    'test-samples' { Stop-NotYetAvailable 'test-samples' 'WP-8.9 (the samples)' }
+    'test-durability' {
+        # The durability tier (WP-4.13; design 13, section 10): two host processes of the Prism AI Workflow host over shared stores, a process
+        # killed at every write of the reference scenarios, the replay table, a restart at each state, optional components that fail. On the
+        # in-memory stores; with -Integration, the same on PostgreSQL in a container, with TCK-RUNHOST's durable cases and a damaged checkpoint.
+        # The list of enumerated writes is tests/Prism.Agents.DurabilityTests/enumerated-writes.txt (PRISM_AGENTS_UPDATE_WRITES=1 rewrites it).
+        Invoke-Tier (@('Durability') + @(if ($Integration) { 'Integration' })) (Select-Projects @('Prism.Agents.DurabilityTests'))
+    }
+    'test-samples' {
+        # The samples (WP-8.9; design 13, section 2): tests/Prism.Agents.SampleTests builds every sample under samples/ and runs each as its own
+        # process with the scripted model, with no key and no network, and compares the quick start's code in docs/getting-started/quick-start.md
+        # with the sample's; the tier Samples of the other projects too (ThirdPartyProviderSampleTests of WP-1.4). Built first, so that a changed
+        # sample is the one run. With -Integration, also the samples' real modes: the code interpreter's Python on a container engine and the
+        # durable approvals' two processes on PostgreSQL in a container.
+        $names = Select-Projects @('Prism.Agents.SampleTests', 'Prism.Agents.Tests')
+        foreach ($name in $names) { Build-TestProject $name }
+        Invoke-Tier @('Samples') $names
+        if ($Integration -and 'Prism.Agents.SampleTests' -in $names) { Invoke-Tier @('Integration') @('Prism.Agents.SampleTests') }
+    }
     'bench' {
         # The perf tier (WP-3.2's store time of a step). Its budget is judged on the reference deployment of design 13, section 9, where
         # PRISM_AGENTS_REFERENCE_DEPLOYMENT=1 is set (WP-9.1); elsewhere the tests report their numbers.
@@ -255,7 +281,7 @@ switch ($Target) {
     'coverage-gate' {
         # Lines and branches of every source project, merged over the unit, component and in-memory conformance tiers (document 00, section 8).
         # A line covered only by an integration test does not count towards the core thresholds; -Integration adds that tier for the adapters.
-        $excluded = @('Prism.Agents.Probe', 'Prism.Agents.ArchitectureTests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Benchmarks') + @(if (-not $Integration) { 'Prism.Agents.IntegrationTests', 'Prism.Agents.Sandbox.Container.Tests' })
+        $excluded = @('Prism.Agents.Probe', 'Prism.Agents.ArchitectureTests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Benchmarks', 'Prism.Agents.DurabilityTests') + @(if (-not $Integration) { 'Prism.Agents.IntegrationTests', 'Prism.Agents.Sandbox.Container.Tests' })
         $names = Select-Projects (Get-TestProjects | Where-Object { $_ -notin $excluded })
         $traitFilters = @('--filter-not-trait', 'Category=Perf', '--filter-not-trait', 'Category=Live') + @(if (-not $Integration) { '--filter-not-trait', 'Category=Integration' })
         $out = Join-Path $PSScriptRoot 'TestResults/coverage'
@@ -356,6 +382,17 @@ switch ($Target) {
         # Nor are the throw-away consumers and build folders of the release (build/release/package-check, artifacts), which hold other packages' files.
         $files = @(Get-ChildItem $planRoot, $PSScriptRoot -Recurse -Filter *.md | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|TestResults|node_modules|Prism\.Agents\.FrameworkProbe|release[\\/]package-check|release[\\/]artifacts)[\\/]' } | ForEach-Object FullName)
         $problems = @(Test-MarkdownDocuments -Files $files)
+        # A code block marked <!-- sample: path --> shows that file of Prism-Agents unchanged, so the quick start cannot drift from its sample (WP-8.9).
+        foreach ($file in $files) {
+            $text = ([System.IO.File]::ReadAllText($file)) -replace "`r`n", "`n"
+            foreach ($block in [regex]::Matches($text, '<!-- sample: (?<path>[^ ]+) -->\n```[a-z]*\n(?<code>.*?)\n```\n', 'Singleline')) {
+                $shown = Join-Path $PSScriptRoot $block.Groups['path'].Value
+                if (-not (Test-Path -LiteralPath $shown)) { $problems += "${file}: the sample block shows '$($block.Groups['path'].Value)', which does not exist"; continue }
+                if ((([System.IO.File]::ReadAllText($shown)) -replace "`r`n", "`n") -ne ($block.Groups['code'].Value + "`n")) {
+                    $problems += "${file}: the sample block differs from $($block.Groups['path'].Value)"
+                }
+            }
+        }
         if ($problems.Count -gt 0) { throw ("Documentation check failed:`n  " + ($problems -join "`n  ")) }
         Write-Host "$($files.Count) Markdown files: every relative link resolves and every code fence is closed." -ForegroundColor Green
     }
@@ -387,6 +424,18 @@ switch ($Target) {
         Publish-ToLocalFeed -Source $staging -Prefix 'PrismAI.Workflow'
         Remove-Item $staging -Recurse -Force
     }
+    'rag-feed' {
+        # Prism-RAG's .NET client, PrismAI.RAG.Client, packed from ../Prism-RAG into build/local-feed (WP-5.5; document 00, section 2). Only the
+        # client project is packed, with its build output under build/local-feed/.rag, so that nothing is written inside Prism-RAG's tree.
+        $rag = Join-Path $PSScriptRoot '../Prism-RAG/Prism-RAG'
+        $client = Join-Path $rag 'src/Clients/PrismRag.Client/PrismRag.Client.csproj'
+        if (-not (Test-Path $client)) { throw "Prism-RAG's client is not at $client." }
+        $staging = Join-Path $PSScriptRoot 'build/local-feed/.rag'
+        Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+        Invoke-Step 'pack Prism-RAG client' { dotnet pack $client -c Release -o (Join-Path $staging 'packages') --artifacts-path (Join-Path $staging 'artifacts') --nologo -v q }
+        Publish-ToLocalFeed -Source (Join-Path $staging 'packages') -Prefix 'PrismAI.RAG'
+        Remove-Item $staging -Recurse -Force
+    }
     'pack' {
         # Every package, with its symbols, README, notices and Source Link, into build/release/packages (WP-9.6). With -Version, the release's
         # version, checked first: semantic, above the previous release tag, a major version for a breaking change, the API shipped for a stable one.
@@ -403,7 +452,7 @@ switch ($Target) {
         # folder alone, build, and load every assembly; the licence allow-list, the notices and the vulnerability scan on the graph they bring.
         $policy = Get-Content build/licences.allow.json -Raw | ConvertFrom-Json
         $result = Invoke-PackageCheck -Root $PSScriptRoot -PackagesFolder $releasePackages -Work (Join-Path $releaseRoot 'package-check') -SuiteFeed (Join-Path $PSScriptRoot 'build/local-feed') `
-            -ExpectedProjects @(Get-PackableProjects) -Allowed @($policy.licences) -Exceptions @(Get-VulnerabilityExceptions -Path (Join-Path $releaseRoot 'vulnerability-exceptions.json'))
+            -ExpectedProjects @(Get-ReleaseProjects) -Allowed @($policy.licences) -Exceptions @(Get-VulnerabilityExceptions -Path (Join-Path $releaseRoot 'vulnerability-exceptions.json'))
         Write-Host "$($result.Packages) packages; the consumer loaded $($result.Loaded) assemblies; $($result.ThirdParty) third-party packages in their graph; $($result.Findings) known vulnerabilities. Report: build/release/package-check.md"
         if ($result.Problems.Count -gt 0) { throw ("Package check failed:`n  " + ($result.Problems -join "`n  ")) }
         Write-Host 'Package check passed.' -ForegroundColor Green
@@ -448,7 +497,7 @@ switch ($Target) {
         # The release step of the API baseline (WP-9.6): every entry of PublicAPI.Unshipped.txt moves to PublicAPI.Shipped.txt, and a *REMOVED*
         # entry takes its member out. Run it on the release commit, build, review and commit the result, then tag.
         $moved = 0
-        foreach ($name in Get-PackableProjects) {
+        foreach ($name in Get-ReleaseProjects) {
             $shippedPath = Join-Path $PSScriptRoot "src/$name/PublicAPI.Shipped.txt"; $unshippedPath = Join-Path $PSScriptRoot "src/$name/PublicAPI.Unshipped.txt"
             $unshipped = @(Get-Content $unshippedPath)
             $moved += @(Get-ApiEntries $unshipped).Count

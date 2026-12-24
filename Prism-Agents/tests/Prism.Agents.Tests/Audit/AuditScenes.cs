@@ -29,7 +29,9 @@ internal static partial class AuditScenes
     /// action to have a scene or to be listed here.</summary>
     public static IReadOnlyDictionary<string, string> Waiting { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        [AuditActions.KnowledgeRetrieve] = "WP-5.8 (the Prism-RAG connection)",
+        // Written by the Prism-RAG connection (WP-5.8), an adapter this project does not reference: PrismRagTelemetryTests in
+        // tests/Prism.Agents.PrismRag.Tests holds its scene.
+        [AuditActions.KnowledgeRetrieve] = "WP-5.8 (Prism.Agents.PrismRag; its scene is PrismRagTelemetryTests)",
     };
 
     /// <summary>The scenes, by action: each performs the action once in a new host and returns the records of the tenant it acted in.</summary>

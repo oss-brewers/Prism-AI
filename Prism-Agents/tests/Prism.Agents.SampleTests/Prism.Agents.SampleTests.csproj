@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The samples' tests (WP-8.9; design 13, section 2, the tier Samples): every sample is built with this project and run as its own process
+       with the scripted model; the quick start also runs in this process, where its host can be inspected. The Integration tier runs the
+       samples' container and PostgreSQL modes (build.ps1 test-samples -Integration). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\QuickStart\QuickStart.csproj" />
+    <ProjectReference Include="..\..\samples\Approvals\Approvals.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\DurableApprovals\DurableApprovals.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\KnowledgeAgent\KnowledgeAgent.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\CodeInterpreter\CodeInterpreter.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\MultiAgent\MultiAgent.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\ThirdPartyProvider\ThirdPartyProvider.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\Server\Server.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\Evaluation\Evaluation.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The Integration tier: PostgreSQL in a container for the durable sample's two processes. -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>

@@ -243,5 +243,27 @@ public sealed class TestDoublesTests
         ((Action)(() => builder.WithTools((ReplayToolSet)null!))).Should().Throw<ArgumentNullException>();
         ((Action)(() => builder.WithApprover(null!))).Should().Throw<ArgumentNullException>();
         ((Action)(() => builder.WithPostgreSql(image: " "))).Should().Throw<ArgumentException>();
+        ((Action)(() => builder.WithComposition(null!))).Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task A_host_s_composition_registers_its_agents_and_the_test_host_s_models_answer_them()
+    {
+        // WP-8.7: the evaluation of a host's agents composes them on the test host; a gateway the composition registers is replaced.
+        var foreign = Substitute.For<Prism.Gateway.IModelGateway>();
+        await using var host = await AgentTestHost.Create()
+            .WithModel("helper", ScriptedSteps.Answer("From the test host."))
+            .WithComposition(b =>
+            {
+                b.Services.AddSingleton(foreign);
+                b.AddAgent("composed", a => a.WithInstructions("Answer.").UseModel("scripted/helper"));
+            })
+            .BuildAsync(TestContext.Current.CancellationToken);
+
+        var run = await host.RunAsync("composed", "Hello.", TestContext.Current.CancellationToken);
+
+        run.Output.Should().Be("From the test host.");
+        host.Gateway.Should().NotBeSameAs(foreign);
+        foreign.ReceivedCalls().Should().BeEmpty();
     }
 }

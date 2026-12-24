@@ -142,3 +142,39 @@ static Prism.Agents.PrismWorkflow.TurnSignal.operator !=(Prism.Agents.PrismWorkf
 static Prism.Agents.PrismWorkflow.TurnSignal.operator ==(Prism.Agents.PrismWorkflow.TurnSignal? left, Prism.Agents.PrismWorkflow.TurnSignal? right) -> bool
 Prism.Agents.PrismWorkflow.TurnSignal.Question.get -> string?
 Prism.Agents.PrismWorkflow.TurnSignal.Question.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowInstance.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowInstance.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowNode.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowNode.init -> void
+Prism.Agents.PrismWorkflow.AgentNode
+Prism.Agents.PrismWorkflow.AgentNode.Agent.get -> string!
+Prism.Agents.PrismWorkflow.AgentNode.AgentVersion.get -> string?
+Prism.Agents.PrismWorkflow.AgentNode.Entry.get -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Agents.PrismWorkflow.AgentNode.Exit.get -> Microsoft.Agents.AI.Workflows.ExecutorBinding!
+Prism.Agents.PrismWorkflow.AgentNode.Name.get -> string!
+const Prism.Agents.PrismWorkflow.AgentNode.PortSuffix = "/run" -> string!
+const Prism.Agents.PrismWorkflow.AgentNode.ResultSuffix = "/result" -> string!
+Prism.Agents.PrismWorkflow.AgentNodeSignal
+Prism.Agents.PrismWorkflow.AgentNodeSignal.<Clone>$() -> Prism.Agents.PrismWorkflow.AgentNodeSignal!
+Prism.Agents.PrismWorkflow.AgentNodeSignal.AgentNodeSignal(string! Node, string! Run, int Ordinal, System.Text.Json.JsonElement Context) -> void
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Context.get -> System.Text.Json.JsonElement
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Context.init -> void
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Deconstruct(out string! Node, out string! Run, out int Ordinal, out System.Text.Json.JsonElement Context) -> void
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Ended.get -> bool
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Ended.init -> void
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Equals(Prism.Agents.PrismWorkflow.AgentNodeSignal? other) -> bool
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Node.get -> string!
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Node.init -> void
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Ordinal.get -> int
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Ordinal.init -> void
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Run.get -> string!
+Prism.Agents.PrismWorkflow.AgentNodeSignal.Run.init -> void
+Prism.Agents.PrismWorkflow.WorkflowBuildContextAgentNodeExtensions
+override Prism.Agents.PrismWorkflow.AgentNodeSignal.Equals(object? obj) -> bool
+override Prism.Agents.PrismWorkflow.AgentNodeSignal.GetHashCode() -> int
+override Prism.Agents.PrismWorkflow.AgentNodeSignal.ToString() -> string!
+static Prism.Agents.PrismWorkflow.AgentNodeSignal.operator !=(Prism.Agents.PrismWorkflow.AgentNodeSignal? left, Prism.Agents.PrismWorkflow.AgentNodeSignal? right) -> bool
+static Prism.Agents.PrismWorkflow.AgentNodeSignal.operator ==(Prism.Agents.PrismWorkflow.AgentNodeSignal? left, Prism.Agents.PrismWorkflow.AgentNodeSignal? right) -> bool
+static Prism.Agents.PrismWorkflow.WorkflowBuildContextAgentNodeExtensions.AddAgentNode(this Microsoft.Agents.AI.Workflows.WorkflowBuilder! builder, Prism.Agents.PrismWorkflow.AgentNode! node) -> Microsoft.Agents.AI.Workflows.WorkflowBuilder!
+static Prism.Agents.PrismWorkflow.WorkflowBuildContextAgentNodeExtensions.AgentNode<TContext, TOut>(this Prism.Workflows.Abstractions.WorkflowBuildContext! context, string! name, string! agent, System.Func<TContext, string!>! input, System.Func<TContext, Prism.Agents.Runs.RunResult!, TOut!>! output, string? agentVersion = null) -> Prism.Agents.PrismWorkflow.AgentNode!
+Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder.MigrateSchemaWith(System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!>! migrate) -> Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder!

@@ -4,21 +4,27 @@ using Prism.Agents.Tenancy;
 namespace Prism.Agents.Sandbox.Container.Tests;
 
 /// <summary>The container provider on the machine's engine, shared by the cases of one class and removed with every container it made when the
-/// class ends; the suite's programs in Python. A fixture that cannot reach the engine fails; it does not skip.</summary>
-public class ContainerFixture : ISandboxFixture, IAsyncLifetime
+/// class ends; the suite's programs in Python. A fixture that cannot reach the engine fails; it does not skip (design 13, section 6). The cell
+/// of WP-6.9's matrix is chosen by the environment: <c>PRISM_AGENTS_SANDBOX_RUNTIME</c> names the runtime (<c>runsc</c> for gVisor; the engine's
+/// default when unset) and <c>PRISM_AGENTS_SANDBOX_ENGINE</c> the engine's endpoint (Podman's socket, say; the machine's Docker when unset).</summary>
+public class ContainerFixture : ISandboxEscapeFixture, IAsyncLifetime
 {
+    /// <summary>The variables a sandbox of the provider's default images may hold: the stock Python image's own (its signing key's fingerprint
+    /// among them) and the provider's. When the release writes the project's image into the defaults (WP-6.7), its list (<c>MPLBACKEND</c>,
+    /// <c>MPLCONFIGDIR</c>) replaces the stock image's.</summary>
+    public static IReadOnlyCollection<string> DefaultImageVariables { get; } =
+        ["GPG_KEY", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION", "HOME", "NODE_OPTIONS", "PYTHONDONTWRITEBYTECODE", "PYTHONUNBUFFERED"];
+
+    /// <summary>The runtime of this cell of the matrix, from <c>PRISM_AGENTS_SANDBOX_RUNTIME</c>; null for the engine's default.</summary>
+    public static string? MatrixRuntime => Environment.GetEnvironmentVariable("PRISM_AGENTS_SANDBOX_RUNTIME") is { Length: > 0 } runtime ? runtime : null;
+
+    /// <summary>The engine of this cell of the matrix, from <c>PRISM_AGENTS_SANDBOX_ENGINE</c>; null for the machine's Docker.</summary>
+    public static Uri? MatrixEngine => Environment.GetEnvironmentVariable("PRISM_AGENTS_SANDBOX_ENGINE") is { Length: > 0 } engine ? new Uri(engine) : null;
+
+    public IReadOnlyCollection<string> SandboxVariables => DefaultImageVariables;
+
     /// <summary>The suite's programs, in Python.</summary>
-    public static SandboxPrograms Python { get; } = new()
-    {
-        Language = "python",
-        PrintHello = "print('hello')",
-        ExitThree = "import sys\nsys.stderr.write('boom\\n')\nsys.exit(3)",
-        RunForever = "while True:\n    pass",
-        ReturnInput = "def main(value):\n    return value",
-        WriteFile = "open('out.txt', 'w').write('done')",
-        ReadFile = "print(open('in.txt').read())",
-        Flood = "import sys\nsys.stdout.write('x' * 1000000)",
-    };
+    public static SandboxPrograms Python => SandboxPrograms.Python;
 
     private ContainerSandboxProvider? _provider;
 
@@ -28,7 +34,7 @@ public class ContainerFixture : ISandboxFixture, IAsyncLifetime
     public SandboxPrograms Programs => Python;
 
     /// <summary>The settings of the provider; a derived fixture changes them.</summary>
-    protected virtual ContainerSandboxOptions Options() => new() { WarmPool = 1 };
+    protected virtual ContainerSandboxOptions Options() => new() { WarmPool = 1, Runtime = MatrixRuntime, Endpoint = MatrixEngine };
 
     public ValueTask<ISandboxProvider> CreateProviderAsync(CancellationToken ct) => ValueTask.FromResult<ISandboxProvider>(Provider);
 

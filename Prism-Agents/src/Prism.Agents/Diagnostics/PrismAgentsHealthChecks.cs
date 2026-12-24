@@ -14,8 +14,9 @@ public static class PrismAgentsHealthCheckExtensions
     /// <summary>The time limit of each check unless one is given: the stores must answer within two seconds (design 11, section 7).</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(2);
 
-    /// <summary>Adds the checks, each with a time limit: <c>prism-agents-live</c> (tagged <c>live</c>), the stores <c>prism-agents-stores</c>
-    /// and the run host <c>prism-agents-run-host</c> (tagged <c>ready</c>), the sandbox providers <c>prism-agents-sandbox</c> (tagged
+    /// <summary>Adds the checks, each with a time limit: <c>prism-agents-live</c> (tagged <c>live</c>), the stores <c>prism-agents-stores</c>,
+    /// the run host <c>prism-agents-run-host</c> and the tenant deletions <c>prism-agents-tenant-deletions</c> (tagged <c>ready</c>; degraded, never
+    /// unhealthy, when the last retention pass of this process found a deletion past its deadline), the sandbox providers <c>prism-agents-sandbox</c> (tagged
     /// <c>optional</c>, degraded at worst), and every <see cref="IComponentHealthCheck"/> that a component registered, such as the PostgreSQL
     /// stores' check of the database and its schema. Prism Gateway's checks of its store and connections are the gateway's own
     /// (<c>AddPrismGatewayStore</c>, <c>AddPrismGatewayConnection</c>).</summary>
@@ -31,6 +32,7 @@ public static class PrismAgentsHealthCheckExtensions
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IComponentHealthCheck, StoresHealthCheck>());
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IComponentHealthCheck, RunHostHealthCheck>());
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IComponentHealthCheck, SandboxHealthCheck>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IComponentHealthCheck, TenantDeletionsHealthCheck>());
         builder.Services.AddSingleton<IConfigureOptions<HealthCheckServiceOptions>>(sp => new Registrar(sp, limit));
         return builder;
     }
@@ -147,4 +149,27 @@ internal sealed class SandboxHealthCheck(IEnumerable<ISandboxProvider> providers
             : down.Count == 0 ? HealthCheckResult.Healthy($"{count} sandbox provider(s) can acquire a sandbox.")
             : HealthCheckResult.Degraded($"The sandbox provider(s) {string.Join(", ", down)} cannot acquire a sandbox: code tools are unavailable.");
     }
+}
+
+/// <summary><c>prism-agents-tenant-deletions</c> (design 02, section 10; WP-3.10's hand-off): degraded while the last retention pass of this process
+/// found a tenant deletion past its deadline, which the pass also logs as an error. It reads what the pass recorded, never the stores, so it
+/// reads no tenant's data; a process that runs no retention pass reports healthy. It never reports unhealthy: an overdue deletion must not take
+/// an instance out of rotation.</summary>
+internal sealed class TenantDeletionsHealthCheck : IEngineHealthCheck
+{
+    private (int Overdue, DateTimeOffset At)? _last;
+
+    public string Name => "prism-agents-tenant-deletions";
+
+    public bool Required => true;
+
+    /// <summary>Records what a retention pass found.</summary>
+    public void Record(int overdue, DateTimeOffset at) => _last = (overdue, at);
+
+    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) => Task.FromResult(_last switch
+    {
+        null => HealthCheckResult.Healthy("No retention pass has run in this process."),
+        { Overdue: 0 } last => HealthCheckResult.Healthy($"No tenant deletion was past its deadline at the retention pass of {last.At:O}."),
+        { } last => HealthCheckResult.Degraded($"{last.Overdue} tenant deletion(s) were past their deadline at the retention pass of {last.At:O}."),
+    });
 }

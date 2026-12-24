@@ -133,9 +133,14 @@ internal sealed class PrismWorkflowRunHost : IRunHost
             return;
         }
 
+        // A superstep replayed after its process stopped before its checkpoint raises the question again, under a new request of Prism AI
+        // Workflow, and the request raised before stays pending (found by WP-4.13): the newest pending one is the one the instance waits on, and
+        // the older ones are closed with the same answer, so that none is left pending and none is answered in its place.
         var requests = _services.GetRequiredService<IExternalRequestStore>();
-        var question = (await requests.ListForInstanceAsync(instance.InstanceId, ct))
-            .FirstOrDefault(r => r.PortId == AgentRunWorkflow.InputId && QuestionOf(r) is { } signal && signal.InputRequestId == answer.RequestId);
+        var matching = (await requests.ListForInstanceAsync(instance.InstanceId, ct))
+            .Where(r => r.PortId == AgentRunWorkflow.InputId && QuestionOf(r) is { } asked && asked.InputRequestId == answer.RequestId)
+            .OrderByDescending(r => r.CreatedAt).ToList();
+        var question = matching.FirstOrDefault(r => r.State == ExternalRequestState.Pending) ?? matching.FirstOrDefault();
         if (question is null)
         {
             throw NotWaiting(run, answer.RequestId);
@@ -148,11 +153,16 @@ internal sealed class PrismWorkflowRunHost : IRunHost
 
         var signal = QuestionOf(question)! with { Kind = TurnSignalKind.Answered, Answer = answer.Input, AnsweredBy = answer.AnsweredBy, AnsweredAt = answer.AnsweredAt };
         // Bound to the port's answer type by Prism AI Workflow, with its own serializer options.
-        var responded = await Control.RespondAsync(instance.InstanceId, question.RequestId, JsonSerializer.SerializeToElement(signal, JsonOptions.Default),
-            Principal(answer.AnsweredBy, null), tenant.Value, ct);
+        var response = JsonSerializer.SerializeToElement(signal, JsonOptions.Default);
+        var responded = await Control.RespondAsync(instance.InstanceId, question.RequestId, response, Principal(answer.AnsweredBy, null), tenant.Value, ct);
         if (responded.Kind == ControlResultKind.NotFound)
         {
             throw NotFound(tenant, run);
+        }
+
+        foreach (var stale in matching.Where(r => r.State == ExternalRequestState.Pending && r.RequestId != question.RequestId))
+        {
+            await requests.TryAnswerAsync(instance.InstanceId, stale.RequestId, response.GetRawText(), answer.AnsweredBy, answer.AnsweredAt, ct);
         }
 
         await WakeAsync(instance.InstanceId, ct);
@@ -483,9 +493,11 @@ internal sealed class PrismWorkflowRunHost : IRunHost
             }));
         }
 
+        var questions = new HashSet<string>(StringComparer.Ordinal);
         foreach (var request in await _services.GetRequiredService<IExternalRequestStore>().ListForInstanceAsync(instance.InstanceId, ct))
         {
-            if (request is { PortId: AgentRunWorkflow.InputId, State: ExternalRequestState.Pending } && QuestionOf(request) is { InputRequestId: { } id } signal)
+            // A question raised again by a replayed superstep is one question (see AnswerAsync).
+            if (request is { PortId: AgentRunWorkflow.InputId, State: ExternalRequestState.Pending } && QuestionOf(request) is { InputRequestId: { } id } signal && questions.Add(id))
             {
                 pending.Add((int.MaxValue, new PendingRequest(id, PendingRequestKind.Input) { Step = signal.Cursor.Step, Question = signal.Question }));
             }

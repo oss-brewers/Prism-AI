@@ -406,3 +406,23 @@ static Prism.Agents.Sandbox.CodeExecution.CreateTool() -> Microsoft.Extensions.A
 static readonly Prism.Agents.Sandbox.CodeExecution.DefaultTimeout -> System.TimeSpan
 Prism.Agents.Lifecycle.RetentionService.PurgeAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Lifecycle.RetentionResult!>
 Prism.Agents.Storage.InMemory.InMemoryStepJournal.RecordProposedArgumentsAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, string! callId, System.Text.Json.JsonElement arguments, string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Agents.Definition.JsonSchemaCheck
+static Prism.Agents.Definition.JsonSchemaCheck.Faults(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Knowledge.CitationResult
+override Prism.Agents.Knowledge.CitationResult.ToString() -> string!
+Prism.Agents.Knowledge.CitationExtractor
+static Prism.Agents.Knowledge.CitationResult.operator !=(Prism.Agents.Knowledge.CitationResult? left, Prism.Agents.Knowledge.CitationResult? right) -> bool
+static Prism.Agents.Knowledge.CitationResult.operator ==(Prism.Agents.Knowledge.CitationResult? left, Prism.Agents.Knowledge.CitationResult? right) -> bool
+override Prism.Agents.Knowledge.CitationResult.GetHashCode() -> int
+override Prism.Agents.Knowledge.CitationResult.Equals(object? obj) -> bool
+Prism.Agents.Knowledge.CitationResult.Equals(Prism.Agents.Knowledge.CitationResult? other) -> bool
+Prism.Agents.Knowledge.CitationResult.<Clone>$() -> Prism.Agents.Knowledge.CitationResult!
+Prism.Agents.Knowledge.CitationResult.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.Citation!>! Citations, out System.Collections.Generic.IReadOnlyList<int>! Invalid) -> void
+Prism.Agents.Knowledge.CitationResult.Citations.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.Citation!>!
+Prism.Agents.Knowledge.CitationResult.Citations.init -> void
+Prism.Agents.Knowledge.CitationResult.Invalid.get -> System.Collections.Generic.IReadOnlyList<int>!
+Prism.Agents.Knowledge.CitationResult.Text.get -> string!
+Prism.Agents.Knowledge.CitationResult.Invalid.init -> void
+Prism.Agents.Knowledge.CitationResult.Text.init -> void
+Prism.Agents.Knowledge.CitationResult.CitationResult(string! Text, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.Citation!>! Citations, System.Collections.Generic.IReadOnlyList<int>! Invalid) -> void
+static Prism.Agents.Knowledge.CitationExtractor.Extract(string? answer, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>! sources) -> Prism.Agents.Knowledge.CitationResult!

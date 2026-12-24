@@ -88,6 +88,14 @@ internal sealed class InProcessApprovals : IDisposable
                 return null;
             }
 
+            // A decision that arrives when the request's time is up is refused, even before the timer has taken the action on expiry: an
+            // approval never counts after the expiry (HIL-5; WP-9.4, finding R-6).
+            if (_time.GetUtcNow() >= request.ExpiresAt)
+            {
+                throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ApprovalDecisionRefused,
+                    $"The decision on the request '{answer.RequestId}' is refused: the request has expired."));
+            }
+
             // A decision that a person names Expired or Cancelled is a rejection: only the host's clock expires a request.
             var approving = outcome.Decision == ApprovalDecision.Approved;
             if (ApproverCheck.Refusal(request.Terms.Approvers, request.Escalated, outcome.DecidedBy, answer.DeciderGroups, requester, approving && outcome.EditedArguments is not null)
@@ -101,7 +109,8 @@ internal sealed class InProcessApprovals : IDisposable
                 return Settle(request, answer with { Approval = outcome with { Decision = ApprovalDecision.Rejected, EditedArguments = null } });
             }
 
-            request.Approvals[outcome.DecidedBy] = outcome;
+            // One approval per person, whichever way the decider's name is written (WP-9.4, finding R-7).
+            request.Approvals[ApproverCheck.Person(outcome.DecidedBy)] = outcome;
             if (request.Approvals.Count < request.Terms.Approvers.RequiredApprovers)
             {
                 return null;
@@ -109,7 +118,7 @@ internal sealed class InProcessApprovals : IDisposable
 
             // The quorum is reached: the deciders are named together, and the last edit of the arguments, if any, is what runs.
             var edit = request.Approvals.Values.LastOrDefault(o => o.EditedArguments is not null)?.EditedArguments;
-            var deciders = string.Join(",", request.Approvals.Keys);
+            var deciders = string.Join(",", request.Approvals.Values.Select(o => o.DecidedBy));
             return Settle(request, answer with { Approval = new ApprovalOutcome(ApprovalDecision.Approved, deciders, outcome.Reason, edit), AnsweredBy = deciders });
         }
     }

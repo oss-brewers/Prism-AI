@@ -206,6 +206,27 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         await AuditAsync(caller, record, AuditActions.RunResume, ct);
     }
 
+    public async ValueTask<RunFile?> OpenFileAsync(ClaimsPrincipal caller, RunId run, FileId file, CancellationToken ct)
+    {
+        // The store isolates tenants, not users (WP-8.8's note): the content permission on the run first, and then only a file of that run.
+        var record = await access.DemandAsync(caller, run, Permissions.RunsReadContent, ct);
+        var files = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IFileStore>(access.Services);
+        if (await files.GetAsync(record.Tenant, file, ct) is not { } stored || stored.Run != run)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new RunFile(stored, await files.OpenReadAsync(record.Tenant, file, ct));
+        }
+        catch (FileNotFoundException)
+        {
+            // Deleted between the record and the content.
+            return null;
+        }
+    }
+
     // Run control is audited by the operation that a caller asked for, once the host has taken it (design 09, section 8.1). The reason is the
     // caller's own text, which the record does not keep (SEC-13).
     private async ValueTask AuditAsync(ClaimsPrincipal caller, RunRecord record, string action, CancellationToken ct)

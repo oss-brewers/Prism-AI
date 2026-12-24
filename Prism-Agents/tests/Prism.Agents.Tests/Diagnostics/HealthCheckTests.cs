@@ -23,8 +23,8 @@ public sealed class HealthCheckTests
         var report = await health.CheckHealthAsync(Ct);
 
         report.Status.Should().Be(HealthStatus.Healthy);
-        report.Entries.Keys.Should().BeEquivalentTo(["prism-agents-live", "prism-agents-stores", "prism-agents-run-host", "prism-agents-sandbox"]);
-        (await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Ready), Ct)).Entries.Keys.Should().BeEquivalentTo(["prism-agents-stores", "prism-agents-run-host"]);
+        report.Entries.Keys.Should().BeEquivalentTo(["prism-agents-live", "prism-agents-stores", "prism-agents-run-host", "prism-agents-tenant-deletions", "prism-agents-sandbox"]);
+        (await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Ready), Ct)).Entries.Keys.Should().BeEquivalentTo(["prism-agents-stores", "prism-agents-run-host", "prism-agents-tenant-deletions"]);
         (await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Live), Ct)).Entries.Keys.Should().Equal("prism-agents-live");
     }
 
@@ -89,6 +89,37 @@ public sealed class HealthCheckTests
         entry.Exception.Should().BeNull("an exception's message can hold a connection string");
         entry.Data.Should().BeEmpty();
         report.Entries.Values.Should().OnlyContain(e => e.Description != null && !e.Description.Contains("Password", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task A_tenant_deletion_past_its_deadline_makes_readiness_degraded_and_never_unready()
+    {
+        await using var host = await HostAsync();
+        var health = host.Services.GetRequiredService<HealthCheckService>();
+        var check = host.Services.GetServices<IComponentHealthCheck>().OfType<TenantDeletionsHealthCheck>().Single();
+
+        var before = await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Ready), Ct);
+        check.Record(overdue: 2, host.Time.GetUtcNow());
+        var overdue = await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Ready), Ct);
+        check.Record(overdue: 0, host.Time.GetUtcNow());
+        var after = await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Ready), Ct);
+
+        before.Entries["prism-agents-tenant-deletions"].Description.Should().Contain("No retention pass");
+        overdue.Status.Should().Be(HealthStatus.Degraded, "an overdue deletion degrades the instance and does not take it out of rotation");
+        overdue.Entries["prism-agents-tenant-deletions"].Description.Should().Contain("2 tenant deletion(s) were past their deadline");
+        after.Status.Should().Be(HealthStatus.Healthy);
+    }
+
+    [Fact]
+    public async Task A_retention_pass_records_the_overdue_deletions_it_found()
+    {
+        await using var host = await HostAsync();
+        var check = host.Services.GetServices<IComponentHealthCheck>().OfType<TenantDeletionsHealthCheck>().Single();
+
+        var result = await Prism.Agents.Lifecycle.RetentionService.Create(host.Services).RunOnceAsync(Ct);
+
+        result.Ran.Should().BeTrue();
+        (await check.CheckHealthAsync(new HealthCheckContext(), Ct)).Description.Should().Contain("No tenant deletion was past its deadline");
     }
 
     private static Task<AgentTestHost> HostAsync(Action<IServiceCollection>? services = null, TimeSpan? timeout = null) =>

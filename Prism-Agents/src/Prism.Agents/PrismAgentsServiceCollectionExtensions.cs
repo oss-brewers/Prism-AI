@@ -63,6 +63,14 @@ public static class PrismAgentsServiceCollectionExtensions
         // The outbound guard: the one way to a client for a destination a model, a tool or a tenant chose (design 06, section 8; SEC-11).
         services.TryAddSingleton<IGuardedHttpClientFactory>(sp => new GuardedHttpClientFactory(sp.GetRequiredService<IOptions<PrismAgentsOptions>>()));
 
+        // The source registries of runs, and the tokens their requests carried, held in memory until each run ends (design 07, sections 6.3 and
+        // 6.6; WP-5.5, WP-5.7).
+        services.TryAddSingleton<Knowledge.ISourceRegistries>(sp => new Knowledge.SourceRegistries(sp.GetRequiredService<IContextItemStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<Security.IRunTokens>(new Security.RunUserTokens());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IRunLifecycleHandler, Knowledge.SourceRegistries>(sp =>
+            sp.GetRequiredService<Knowledge.ISourceRegistries>() as Knowledge.SourceRegistries ?? new Knowledge.SourceRegistries(sp.GetRequiredService<IContextItemStore>(), sp.GetRequiredService<TimeProvider>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IRunLifecycleHandler, Security.RunUserTokens>(sp => sp.GetRequiredService<Security.IRunTokens>() as Security.RunUserTokens ?? new Security.RunUserTokens()));
+
         // The catalogue, the tenant resolver the settings imply, and the runner (design 04, sections 2.2 and 4; design 09, section 1).
         services.TryAddSingleton<IAgentCatalog, AgentCatalog>();
         services.TryAddSingleton<ITenantResolver, OptionsTenantResolver>();
@@ -71,8 +79,12 @@ public static class PrismAgentsServiceCollectionExtensions
         // The run reader and controls a caller reaches, each behind the authorisation gate; the authorizer grants nothing until the host
         // registers its own (design 04, section 11; design 09, section 6).
         services.TryAddSingleton<IPermissionAuthorizer, DenyAllAuthorizer>();
+        services.TryAddSingleton<IPermissionGate>(sp => new PermissionGate(CallerAccess.Of(sp).Gate));
         services.TryAddSingleton<IRunReader>(sp => new RunReader(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
-            sp.GetRequiredService<ISessionStore>(), sp.GetRequiredService<IRunHost>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<RunReader>>()));
+            sp.GetRequiredService<ISessionStore>(), sp.GetRequiredService<IRunHost>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<RunReader>>())
+        {
+            Sources = sp.GetService<Knowledge.ISourceRegistries>(),
+        });
         services.TryAddSingleton<IRunControl>(sp => new RunControl(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
             sp.GetRequiredService<IRunHost>(), sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IAuditWriter>()));
 

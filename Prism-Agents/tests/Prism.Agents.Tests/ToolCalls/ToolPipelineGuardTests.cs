@@ -105,6 +105,20 @@ public sealed class ToolPipelineGuardTests
     }
 
     [Fact]
+    [Trait("Category", "Security")]
+    public void A_failure_that_echoes_a_revealed_secret_is_logged_masked()
+    {
+        // WP-9.4, finding R-10: a tool's failure may echo the credential it was given; the log never holds it.
+        var logs = new CapturedLogs();
+        var secret = new Prism.Gateway.Hosting.SecretValue($"fixture-secret-{Guid.NewGuid():N}").Reveal();
+
+        ToolErrorMapper.Map(new InvalidOperationException($"the server refused the key {secret}"), "fetch", "r/0/c3#1", logs.CreateLogger("pipeline"));
+        ToolErrorMapper.Map(new ToolException("Refused.", "server.refused", new HttpRequestException($"401 for {secret}")), "fetch", "r/0/c4#1", logs.CreateLogger("pipeline"));
+
+        logs.Records.Should().HaveCount(2).And.OnlyContain(r => !r.Message.Contains(secret, StringComparison.Ordinal) && r.Exception == null);
+    }
+
+    [Fact]
     public async Task A_stored_results_file_is_named_after_its_tool_and_call()
     {
         var files = Substitute.For<IFileStore>();

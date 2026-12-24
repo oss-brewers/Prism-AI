@@ -525,3 +525,54 @@ Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Only_an_assig
 Prism.Agents.Conformance.Hosting.ScriptedAdvance.Pending.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Hosting.PendingRequest!>!
 static Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Approval(string! id, Prism.Agents.Approvals.ApproverRules! rules) -> Prism.Agents.Hosting.PendingRequest!
 static Prism.Agents.Conformance.Hosting.ScriptedAdvance.WaitFor(params Prism.Agents.Hosting.PendingRequest![]! requests) -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!
+Prism.Agents.Conformance.Isolation.TenancySchema.CrossTenantScope.get -> string?
+Prism.Agents.Conformance.Isolation.TenancySchema.CrossTenantScope.init -> void
+Prism.Agents.Conformance.Isolation.TenancySchema.CrossTenantScopeWrites.get -> bool
+Prism.Agents.Conformance.Isolation.TenancySchema.CrossTenantScopeWrites.init -> void
+Prism.Agents.Conformance.Isolation.TenancySchema.TenantLeadsKey.get -> bool
+Prism.Agents.Conformance.Isolation.TenancySchema.TenantLeadsKey.init -> void
+Prism.Agents.Conformance.Isolation.TenancySchema.TenantRequired.get -> bool
+Prism.Agents.Conformance.Isolation.TenancySchema.TenantRequired.init -> void
+static Prism.Agents.Conformance.Isolation.SchemaInspector.FindProblems(System.Collections.Generic.IEnumerable<Prism.Agents.Conformance.Isolation.TableShape!>! tables, Prism.Agents.Conformance.Isolation.TenancySchema! schema) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Conformance.Sandbox.ISandboxEscapeFixture
+Prism.Agents.Conformance.Sandbox.ISandboxEscapeFixture.SandboxVariables.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.A_fork_bomb_is_contained_by_the_process_limit() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.A_link_left_by_code_carries_nothing_out_and_no_name_leaves_the_work_folder() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.A_memory_bomb_is_killed() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.An_escape_attempt_fails(string! attempt, string! code) -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.An_infinite_loop_is_killed_at_the_time_limit() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.An_internal_service_address_fails_the_host_and_the_bridge_are_unreachable() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.An_output_flood_is_truncated() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Exhausting_the_disk_is_stopped_at_its_limits() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Fixture.get -> TFixture
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Outbound_network_fails() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Reading_host_files_fails_the_engine_socket_and_a_file_made_on_the_host_are_nowhere() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.SandboxEscapeTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Tenants.get -> Prism.Agents.Testing.TwoTenantFixture!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.The_code_runs_as_nobody_with_a_read_only_root_no_capabilities_and_no_platform_secrets() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.The_proxy_of_a_list_cannot_be_used_to_reach_anything_else() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Writing_outside_the_work_folder_fails() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.BurnProcessor.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.BurnProcessor.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ConnectOut.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ConnectOut.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.FillDisk.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.FillDisk.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ForkMany.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ForkMany.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.PrintEnvironment.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.PrintEnvironment.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.PrintUser.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.PrintUser.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_sessions_sandbox_is_destroyed_with_its_files_at_its_idle_limit() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.An_ended_sessions_sandbox_is_never_handed_out_again() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Code_does_not_run_as_root() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.No_variable_of_the_host_is_visible() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_disk_limit_holds_and_names_itself() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_network_is_closed_by_default() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_process_limit_holds_and_names_itself() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_processor_time_limit_holds_and_names_itself() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxEscapeAttempts
+static Prism.Agents.Conformance.Sandbox.SandboxEscapeAttempts.All.get -> Xunit.TheoryData<string!, string!>!
+static Prism.Agents.Conformance.Sandbox.SandboxPrograms.Python.get -> Prism.Agents.Conformance.Sandbox.SandboxPrograms!

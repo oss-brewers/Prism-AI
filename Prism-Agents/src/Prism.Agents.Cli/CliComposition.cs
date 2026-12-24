@@ -129,12 +129,42 @@ internal sealed class ComposedServices : IAsyncDisposable
     /// <exception cref="CliUsageException">The host is needed and not named, or a file is missing.</exception>
     public static ComposedServices Create(CliHost host, CliArguments arguments, string? requireHost = null, Action<PrismAgentsBuilder>? configure = null)
     {
+        var composition = Composition(host, arguments, requireHost);
+        var configuration = Configuration(host, arguments);
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton<IHostEnvironment>(Environment(arguments));
+        services.AddSingleton(host.Time);
+        var agents = services.AddPrismAgents(configuration);
+        composition?.Compose(agents, configuration);
+        if (configuration.GetSection(PostgreSqlStoreOptions.SectionName).Exists() && !services.Any(d => d.ServiceType == typeof(PostgreSqlStores)))
+        {
+            agents.AddPostgreSqlStores(configuration);
+        }
+
+        configure?.Invoke(agents);
+
+        return new ComposedServices(services.BuildServiceProvider(), composition?.GetType().Assembly.GetName().Name);
+    }
+
+    /// <summary>The host's composition, named by <c>--host</c> or <see cref="HostVariable"/>; null when neither names one and the command can go
+    /// without (WP-8.7 shares it with <c>eval</c>, which composes a test host).</summary>
+    /// <exception cref="CliUsageException">The host is needed and not named, or cannot be loaded.</exception>
+    public static IPrismAgentsComposition? Composition(CliHost host, CliArguments arguments, string? requireHost)
+    {
         var path = arguments.Value("host") ?? (host.Environment.TryGetValue(HostVariable, out var variable) && !string.IsNullOrWhiteSpace(variable) ? variable : null);
         if (path is null && requireHost is not null)
         {
             throw new CliUsageException($"'--host' is required: {requireHost}. It may also be given in the environment variable {HostVariable}.");
         }
 
+        return path is null ? null : host.Loader.Load(path, arguments.Value("host-type"));
+    }
+
+    /// <summary>The configuration a host's composition reads: the <c>--config</c> files, the environment, and <c>--connection</c>.</summary>
+    /// <exception cref="CliUsageException">A file is missing.</exception>
+    public static IConfiguration Configuration(CliHost host, CliArguments arguments)
+    {
         var values = new List<Dictionary<string, string?>>();
         values.AddRange(arguments.Values("config").Select(ConfigExplainCommand.ReadJson));
         if (!arguments.Has("no-environment-variables"))
@@ -161,29 +191,11 @@ internal sealed class ComposedServices : IAsyncDisposable
             builder.AddInMemoryCollection(set);
         }
 
-        var configuration = builder.Build();
-        var services = new ServiceCollection();
-        services.AddSingleton<IConfiguration>(configuration);
-        services.AddSingleton<IHostEnvironment>(new ToolEnvironment(arguments.Value("environment") ?? Environments.Production));
-        services.AddSingleton(host.Time);
-        var agents = services.AddPrismAgents(configuration);
-        string? hostName = null;
-        if (path is not null)
-        {
-            var composition = host.Loader.Load(path, arguments.Value("host-type"));
-            composition.Compose(agents, configuration);
-            hostName = composition.GetType().Assembly.GetName().Name;
-        }
-
-        if (configuration.GetSection(PostgreSqlStoreOptions.SectionName).Exists() && !services.Any(d => d.ServiceType == typeof(PostgreSqlStores)))
-        {
-            agents.AddPostgreSqlStores(configuration);
-        }
-
-        configure?.Invoke(agents);
-
-        return new ComposedServices(services.BuildServiceProvider(), hostName);
+        return builder.Build();
     }
+
+    /// <summary>The host's environment, named by <c>--environment</c>; Production when not given.</summary>
+    public static IHostEnvironment Environment(CliArguments arguments) => new ToolEnvironment(arguments.Value("environment") ?? Environments.Production);
 
     public ValueTask DisposeAsync() => _provider.DisposeAsync();
 

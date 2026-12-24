@@ -20,16 +20,31 @@
     <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="$(FrameworkVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI" Version="$(ExtensionsAiVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(ExtensionsAiVersion)" />
+    <!-- The evaluation harness (WP-8.7; design 13, section 7): the library's evaluators, results and reporting store, and its quality
+         evaluators for model-graded scores, released with Microsoft.Extensions.AI (MIT). -->
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="$(ExtensionsAiVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="$(ExtensionsAiVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="$(ExtensionsAiVersion)" />
     <!-- Test only: the adapter check of the framework probe (B10, WP-0.5). -->
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(ExtensionsAiVersion)" />
     <!-- Prism Gateway, from build/local-feed (decision D14; document 00, section 2) -->
     <PackageVersion Include="PrismAI.Gateway.Abstractions" Version="$(PrismGatewayVersion)" />
     <PackageVersion Include="PrismAI.Gateway" Version="$(PrismGatewayVersion)" />
     <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+    <!-- Samples only: the vendor provider a sample names when configuration holds a key (WP-8.9); with none, the scripted model answers. -->
+    <PackageVersion Include="PrismAI.Gateway.Providers.Anthropic" Version="$(PrismGatewayVersion)" />
     <!-- Test only: Prism Gateway's suite for ISecretProvider, the interface Prism-Agents shares with it (WP-3.7). -->
     <PackageVersion Include="PrismAI.Gateway.Conformance" Version="$(PrismGatewayVersion)" />
     <!-- Prism AI Workflow, from build/local-feed: the probe of WP-0.6 now, Prism.Agents.PrismWorkflow from WP-4.1 -->
     <PackageVersion Include="PrismAI.Workflow" Version="$(PrismWorkflowVersion)" />
+    <!-- Its PostgreSQL stores and messaging (PW-PG): the durable host on PostgreSQL (WP-4.12, WP-4.13). -->
+    <PackageVersion Include="PrismAI.Workflow.Stores.PostgreSql" Version="$(PrismWorkflowVersion)" />
+    <PackageVersion Include="PrismAI.Workflow.Messaging.PostgreSql" Version="$(PrismWorkflowVersion)" />
+    <!-- Test only: the store contract classes, run against PostgreSQL as an external check of the stores the host stands on (WP-4.12). -->
+    <PackageVersion Include="PrismAI.Workflow.Testing" Version="$(PrismWorkflowVersion)" />
+    <!-- Prism-RAG's .NET client, from build/local-feed (build.ps1 rag-feed): Prism.Agents.PrismRag alone (WP-5.5). 0.1.0 is Prism-RAG's current
+         code, not RAG-1.0; WP-9.5 re-checks it at the release (STATUS.md, section 2). -->
+    <PackageVersion Include="PrismAI.RAG.Client" Version="0.1.0" />
     <!-- Hosting -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MsExtVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MsExtVersion)" />
@@ -58,6 +73,14 @@
          (2.4.0, implementation/extraction-record.md, section 4). The ASP.NET Core package is test only: the in-process MCP server. -->
     <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <!-- The Agent-to-Agent protocol's SDK and its ASP.NET Core server (Apache-2.0), previews: the preview package Prism.Agents.Protocols.A2A
+         alone (WP-7.5). Used directly, not through Microsoft.Agents.AI.Hosting.A2A.AspNetCore, which brings Microsoft.ML.Tokenizers (D14). -->
+    <PackageVersion Include="A2A" Version="1.0.0-preview4" />
+    <PackageVersion Include="A2A.AspNetCore" Version="1.0.0-preview4" />
+    <!-- Test only: the server package's routes in process, and its OpenAPI document generated from them and compared with the committed one
+         (WP-8.4; design 11, section 9). ASP.NET Core itself is the framework reference of .NET 11. -->
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MsExtVersion)" />
     <!-- Test only: PostgreSQL in a container for the integration and conformance tiers (design 13, section 3). -->
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- Analyzers -->

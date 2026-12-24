@@ -183,6 +183,19 @@ public sealed class RedactionTests
     }
 
     [Fact]
+    public async Task A_host_that_allows_plain_http_names_it_in_the_start_up_log_and_one_that_requires_TLS_does_not()
+    {
+        // NFR-SEC-1, design 09, section 11: the start-up log names each plain-text connection (WP-9.4, finding R-16).
+        var plain = new Logs();
+        await StartAsync(s => s.AddPrismAgents(o => o.Http.Outbound.RequireTls = false).Services.AddSingleton<ILoggerProvider>(plain), durable: false);
+        var tls = new Logs();
+        await StartAsync(s => s.AddPrismAgents().Services.AddSingleton<ILoggerProvider>(tls), durable: false);
+
+        plain.Messages.Should().ContainSingle(m => m.StartsWith("Prism:Agents:Http:Outbound:RequireTls is false", StringComparison.Ordinal) && m.Contains("plain http", StringComparison.Ordinal));
+        tls.Messages.Should().NotContain(m => m.Contains("RequireTls", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task The_development_key_provider_derives_a_key_per_tenant_and_version_and_keeps_old_versions_readable()
     {
         var provider = new DevelopmentKeyProvider(new byte[32]);

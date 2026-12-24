@@ -147,6 +147,31 @@ public sealed class AuditTamperTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task A_deleted_last_record_is_found_against_the_head_before_another_is_appended()
+    {
+        // WP-9.4, finding R-2: the newest records cannot be removed unseen.
+        var tenant = await ChainAsync();
+        await OwnerAsync("DELETE FROM prism_agents.audit_records WHERE tenant_id = $1 AND sequence >= 4", tenant.Value);
+        await ExpectBrokenAsync(tenant, 4, "missing");
+        (await db.Stores.PostgreSql.Audit.VerifyAsync(tenant, new AuditRange { FromSequence = 1, ToSequence = 3 }, Ct)).Intact.Should().BeTrue("a range below the head ends where it asks");
+    }
+
+    [Fact]
+    public async Task The_runtime_role_cannot_move_the_anchor_of_a_chain()
+    {
+        // WP-9.4, finding R-2: the anchor, from which verification starts, is the owner's to write (purge_audit).
+        var tenant = await ChainAsync();
+        var move = async () => await PostgresFixture.ExecuteAsync(db.AppConnectionString,
+            "UPDATE prism_agents.audit_heads SET anchor_sequence = 4, anchor_hash = '\\x00'::bytea WHERE tenant_id = $1", tenant.Value);
+        var plant = async () => await PostgresFixture.ExecuteAsync(db.AppConnectionString,
+            "INSERT INTO prism_agents.audit_heads (tenant_id, anchor_sequence) VALUES ($1, 4)", AuditFixtures.NewTenant().Value);
+        (await move.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501");
+        (await plant.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501");
+        (await db.Stores.PostgreSql.Audit.AppendAsync(tenant, AuditFixtures.Draft("next", DateTimeOffset.UtcNow), Ct)).Sequence.Should().Be(6, "appends still move the head");
+        (await db.Stores.PostgreSql.Audit.VerifyAsync(tenant, AuditRange.All, Ct)).Intact.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task An_inserted_record_is_found_where_the_chain_no_longer_links()
     {
         var tenant = await ChainAsync();

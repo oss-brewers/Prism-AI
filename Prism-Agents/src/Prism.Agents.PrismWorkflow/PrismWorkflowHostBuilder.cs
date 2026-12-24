@@ -43,6 +43,19 @@ public sealed class PrismWorkflowHostBuilder
         return this;
     }
 
+    /// <summary>Gives <c>prism-agents migrate</c> the migration of Prism AI Workflow's schema <c>prism_workflow</c>, which it runs after the
+    /// schema <c>prism_agents</c> with the owner's connection (design 02, section 8; STO-6), such as
+    /// <c>(owner, ct) =&gt; new WorkflowMigrator(owner).MigrateAsync(ct)</c> of <c>PrismAI.Workflow.Stores.PostgreSql</c>, with the names of the
+    /// scripts it applied.</summary>
+    /// <param name="migrate">Migrates the schema over the owner's connection, and returns the names of the scripts applied.</param>
+    /// <returns>This builder.</returns>
+    public PrismWorkflowHostBuilder MigrateSchemaWith(Func<string, CancellationToken, Task<IReadOnlyList<string>>> migrate)
+    {
+        ArgumentNullException.ThrowIfNull(migrate);
+        _services.Add(services => services.AddSingleton<Hosting.ISchemaMigration>(new WorkflowSchemaMigration(migrate)));
+        return this;
+    }
+
     /// <summary>Sets what this process runs: <see cref="RunHostRole.Worker"/> executes runs (Prism AI Workflow's dispatcher, its drain and its
     /// approval expiry, and the projection), <see cref="RunHostRole.Starter"/> starts and controls them, and <see cref="RunHostRole.All"/> both.</summary>
     /// <param name="role">The roles.</param>
@@ -56,5 +69,19 @@ public sealed class PrismWorkflowHostBuilder
 
         Role = role;
         return this;
+    }
+}
+
+/// <summary>The migration of Prism AI Workflow's schema, as the host gave it (design 02, section 8).</summary>
+internal sealed class WorkflowSchemaMigration(Func<string, CancellationToken, Task<IReadOnlyList<string>>> migrate) : Hosting.ISchemaMigration
+{
+    public const string Name = "prism_workflow";
+
+    public string Component => Name;
+
+    public async ValueTask<IReadOnlyList<string>> MigrateAsync(string ownerConnectionString, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerConnectionString);
+        return await migrate(ownerConnectionString, ct);
     }
 }

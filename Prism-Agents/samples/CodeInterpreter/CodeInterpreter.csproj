@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Code execution in a sandbox (WP-8.9; design 10, section 11; SBX-12): the code tool on the container provider, with a file in and a chart
+       out. With - -container it runs Python in a container (Docker or Podman, and the provider's pinned image); without, an in-memory
+       stand-in of the testing package takes the provider's place and runs no code, so the default run needs no engine. With no key a
+       scripted model answers (../Shared/Offline.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- One store of user secrets for every sample: dotnet user-secrets set "Prism:Gateway:Secrets:anthropic" "<key>". -->
+    <UserSecretsId>prism-agents-samples</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Container\Prism.Agents.Sandbox.Container.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Offline.cs" Link="Offline.cs" />
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

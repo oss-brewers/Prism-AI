@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.Extensions.AI;
 using Prism.Agents.Hosting;
 using Prism.Agents.Internal;
+using Prism.Agents.Tenancy;
 
 namespace Prism.Agents;
 
@@ -33,6 +34,11 @@ public sealed record RunRequest
 
     /// <summary>The authenticated caller, as the host knows it: what the tenant resolver reads (TEN-2).</summary>
     public ClaimsPrincipal? Caller { get; init; }
+
+    /// <summary>The run's tenant, for the host's own code that knows it already, as <see cref="IAgentRunner.AttachAsync"/> takes it: an agent
+    /// node of a business workflow starts its run in the workflow instance's tenant (design 08, section 7). When set, the tenant resolver is
+    /// not asked and <see cref="Caller"/> is not read for the tenant; every other check of admission applies to it.</summary>
+    public TenantId? Tenant { get; init; }
 
     /// <summary>The headers of the request the call came with, for a resolver made with <c>TenantResolvers.FromHeader</c>, which the host
     /// accepts in the development environment only. Not part of the request's idempotency hash.</summary>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Durable approvals on Prism AI Workflow (WP-8.9; design 08, sections 3 and 4): a run that waits for a decision survives its process,
+       and a second process decides it from the approval queue. In memory and in one process by default; on PostgreSQL with two processes
+       (start, then decide) when given a connection. With no key it answers from a scripted model (../Shared/Offline.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- One store of user secrets for every sample: dotnet user-secrets set "Prism:Gateway:Secrets:anthropic" "<key>". -->
+    <UserSecretsId>prism-agents-samples</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Messaging.PostgreSql" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Offline.cs" Link="Offline.cs" />
+    <Compile Include="..\Shared\ClaimsAuthorizer.cs" Link="ClaimsAuthorizer.cs" />
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

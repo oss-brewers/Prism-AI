@@ -110,3 +110,14 @@ internal sealed class AllowAllForDevelopmentAuthorizer : IPermissionAuthorizer
     public ValueTask<bool> IsGrantedAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct) =>
         ValueTask.FromResult(true);
 }
+
+/// <summary>The gate as <see cref="IPermissionGate"/>, for an adapter that serves callers itself (the server package, WP-8.4): the same authorizer,
+/// time limit and audit of a refusal as the library's own services.</summary>
+internal sealed class PermissionGate(AuthorizationGate gate) : IPermissionGate
+{
+    public ValueTask<bool> IsGrantedAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct) =>
+        gate.IsGrantedAsync(caller, tenant, permission, resource, ct);
+
+    public ValueTask DemandAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct) =>
+        gate.DemandAsync(caller, tenant, permission, resource, ct);
+}

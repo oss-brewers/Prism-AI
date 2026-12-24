@@ -173,6 +173,8 @@ agent.UsePrismRag(rag => rag
 
 A developer can use either way of retrieving, or both (CTX-2).
 
+*Revised 2026-12-24 (WP-5.5):* as built, the package is `Prism.Agents.PrismRag`, added to a host with `AddPrismRag()` (`Prism:Agents:PrismRag`) and to an agent with `UsePrismRag(rag => rag.Retrieve(…).WithRetrievalTools().WithMemory("support-memory"))`; it references the core as well as the abstractions. The routes and shapes it depends on are the committed contract `Contract/prism-rag-v1.contract.json`, read from Prism-RAG's API 1.0.0 (`PrismRagContract`), supported range `>=1.0.0 <2.0.0`.
+
 ### 6.2 Tenant configuration (CTX-4)
 
 Each tenant has its own Prism-RAG endpoint, workspace and credential, in its settings:
@@ -187,6 +189,8 @@ Each tenant has its own Prism-RAG endpoint, workspace and credential, in its set
 | A run uses its own tenant's configuration | The client is made from the run's tenant settings and is cached under that tenant. There is no path from a run to another tenant's configuration (TEN-7) |
 | The endpoint | Comes from tenant settings, so it passes the outbound guard, over TLS (SEC-11) |
 | In the suite | A Prism-Agents tenant is a Prism-RAG workspace. The workspace id is the tenant id |
+
+*Revised 2026-12-24 (WP-5.5):* as built, the setting is `TenantSettings.PrismRag` (`Endpoint`, `Workspace`, `Credential`, `AllowServiceIdentity`, `Datasets`, `Timeout`), read for each call. A client is made for one call over the outbound guard's handler and disposed of, so none is shared between tenants or users. A request's `UserTokens["prism-rag"]` is held in memory by `IRunTokens` while the run is in the process that received it; the tenant's key serves only a run with no user, where the tenant's settings and the definition (`PrismRagRetrievalOptions.AllowServiceIdentity`) both allow it.
 
 ### 6.3 Whose identity retrieval runs under (CTX-5)
 
@@ -260,6 +264,8 @@ The model can also search when it chooses to. The tools are the five that Prism-
 
 Each passage that a tool returns joins the source registry, so the model cites a passage the same way wherever it came from.
 
+*Revised 2026-12-24 (WP-5.6):* as built, the REST binding alone; the MCP binding and the build-time refusal of an MCP-only agent that needs the user's identity wait for tenant-registered MCP servers. The definition's datasets are enumerated in the tools' schemas, so validation refuses another; the tenant's narrower list is checked by the tool before any request. Over REST, `search_metadata` compares the documents' metadata in Prism-Agents and `read_chunks` reads a range in reading order, until Prism-RAG has routes for them ([STATUS](../implementation/STATUS.md), section 2, `RAG-META`). A tenant with no connection is still offered the tools, which answer that knowledge is not connected.
+
 ### 6.6 Sources and citations (CTX-7, CTX-8)
 
 ```csharp
@@ -277,6 +283,8 @@ public sealed record SourceReference(int Number, string Dataset, string Document
 | Structured citations | `RunResult.Citations`: each remaining marker, its place in the answer and its source (CTX-8) |
 
 Prism-RAG's own citation attribution, which matches sentences to passages after the fact, stays in Prism-RAG. This design checks markers and does not infer them.
+
+*Revised 2026-12-24 (WP-5.7):* as built, `SourceReference` also carries the step that first supplied a passage and what supplied it (`Step`, `Origin`). The registry (`ISourceRegistry`, opened for a step by `ISourceRegistries`) keeps each registration as a context item of its step, keyed `$sources:<origin>:<key>`, so its numbers are the same after a restart; a provider reaches it as a service of the agent it is handed, and hands the sources of what it supplies to the journal by attaching them to its message (`KnowledgeSources.Attach`). `RunResult.InvalidCitations` reports each marker removed. Markers are checked only in a run that was given a passage. The instruction to cite is placed with the passages, never in the agent's instructions.
 
 ### 6.7 Memory (CTX-9)
 

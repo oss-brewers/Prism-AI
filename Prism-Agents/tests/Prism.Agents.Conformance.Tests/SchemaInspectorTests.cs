@@ -31,4 +31,21 @@ public sealed class SchemaInspectorTests
     [Fact]
     public void A_global_table_with_a_tenant_column_is_a_problem() =>
         SchemaInspector.FindProblems([Guarded], ["runs"]).Should().Equal("runs: is listed as global, and has a tenant_id column");
+
+    // WP-4.12: a schema whose keys are its records' own and whose rows may belong to no tenant, as Prism AI Workflow's, says so, and is held to the
+    // rest: a tenant column, forced row-level security and four policies.
+    [Fact]
+    public void A_schema_that_relaxes_the_key_and_the_tenants_presence_is_still_held_to_its_column_and_policies()
+    {
+        var workflow = new TenancySchema("prism_workflow", ["schema_info"]) { TenantLeadsKey = false, TenantRequired = false, CrossTenantScope = "system", CrossTenantScopeWrites = true };
+        var shared = Guarded with { Name = "cache", TenantColumnNotNull = false, TenantFirstInKey = false };
+
+        SchemaInspector.FindProblems([shared, new TableShape("schema_info", false, false, false, false, false, [])], workflow).Should().BeEmpty();
+        SchemaInspector.FindProblems([shared with { HasTenantColumn = false }], workflow).Should().Equal("cache: has no tenant_id");
+        SchemaInspector.FindProblems([shared with { RowSecurityForced = false }], workflow).Should().Equal("cache: row-level security is not forced");
+        SchemaInspector.FindProblems([shared], new TenancySchema("prism_agents", [])).Should().Equal(
+            "cache: has no tenant_id that is not null", "cache: tenant_id is not the first column of its primary key");
+        (new TenancySchema("prism_agents", []) is { TenantLeadsKey: true, TenantRequired: true, CrossTenantScope: "management", CrossTenantScopeWrites: false })
+            .Should().BeTrue("prism_agents keeps the rules of design 02, section 5");
+    }
 }

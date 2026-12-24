@@ -79,7 +79,10 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
 
         if (cursor.Step > run.NextStep)
         {
-            throw new InvalidOperationException($"The run '{run.Id}' is at step {run.NextStep}; the cursor's step {cursor.Step} is out of sequence.");
+            // A cursor ahead of the journal is a corrupt or tampered checkpoint (design 08, section 3.4; T12): refused once, as itself, not retried
+            // by a host as a failure of its own (WP-9.4, finding R-8).
+            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.CheckpointCorrupt,
+                $"The run '{run.Id}' is at step {run.NextStep}; the cursor's step {cursor.Step} is out of sequence."));
         }
 
         telemetry.Begin(run, resumed: cursor.Step > 0 || view.Step is not null, replayed: view.Step is not null);
@@ -285,6 +288,12 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         execution.SessionState = conversation.SessionState;
         var outcome = await new StepCommitter(journal, ender, time).CommitAsync(cursor, segment, execution, committed, clock, ct);
         await conversation.EndedAsync(outcome, committed, ct);
+        if (outcome is StepOutcome.Finished)
+        {
+            // The tokens the run's request carried are dropped once the providers have been told what the run said (design 07, section 6.3).
+            (services.GetService<Security.IRunTokens>() as Security.RunUserTokens)?.Release(run.Tenant, run.Id);
+        }
+
         return outcome;
     }
 

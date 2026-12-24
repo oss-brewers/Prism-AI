@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Evaluation</RootNamespace>
+    <Description>The evaluation harness of Prism-Agents (design 13, section 7; EVL-3, EVL-4): runs an agent over a set of cases, scripted, replayed from cassettes or live, scores each run with Microsoft.Extensions.AI.Evaluation's evaluators, built-in code-based ones and model-graded ones judged through Prism Gateway, reports per case, per evaluator and in total, and compares a report with a committed baseline.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Document 00, section 3.1: the abstractions, the core and the testing package, whose host runs a set offline. -->
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Design 13, section 7: built on the library; it defines no evaluator interface of its own. -->
+    <PackageReference Include="Microsoft.Extensions.AI.Evaluation" />
+    <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Quality" />
+    <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Reporting" />
+  </ItemGroup>
+</Project>

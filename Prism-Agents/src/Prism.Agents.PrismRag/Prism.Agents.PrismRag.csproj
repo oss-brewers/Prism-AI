@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.PrismRag</RootNamespace>
+    <Description>The Prism-RAG connection of Prism-Agents (design 07, section 6; CTX-2 to CTX-13): a tenant's Prism-RAG reached by a setting, retrieval as the user who asked, a context provider and retrieval tools confined to an agent's datasets, numbered sources and checked citations, long-term memory over Prism-RAG's memory routes, and the telemetry and audit of every retrieval.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <!-- The core, for UsePrismRag on AgentBuilder and the suite's telemetry names (STATUS.md, section 4, WP-5.5). -->
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Prism-RAG's .NET client, from build/local-feed (build.ps1 rag-feed): the only project that names it (build/dependency-rules.json, onlyIn). -->
+    <PackageReference Include="PrismAI.RAG.Client" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The recorded contract: the routes and shapes the package depends on, with the version of Prism-RAG's API they were read from. -->
+    <EmbeddedResource Include="Contract\prism-rag-v1.contract.json" LogicalName="Prism.Agents.PrismRag.prism-rag-v1.contract.json" />
+  </ItemGroup>
+</Project>

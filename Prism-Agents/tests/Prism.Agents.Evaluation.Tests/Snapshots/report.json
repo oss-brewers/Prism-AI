@@ -1,0 +1,306 @@
+{
+  "format": 1,
+  "set": "orders",
+  "agent": "support",
+  "execution": "snapshot",
+  "createdAt": "2026-12-01T09:00:00Z",
+  "score": 0.5333,
+  "cases": 5,
+  "passed": 2,
+  "failed": 3,
+  "usage": {
+    "steps": 9,
+    "inputTokens": 1490,
+    "outputTokens": 1065,
+    "cost": 0.0362,
+    "currency": "USD"
+  },
+  "metrics": [
+    {
+      "name": "End reason",
+      "cases": 5,
+      "passed": 4,
+      "score": 0.8
+    },
+    {
+      "name": "Tools called",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    },
+    {
+      "name": "Tool order",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    },
+    {
+      "name": "Output contains",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    },
+    {
+      "name": "Output matches",
+      "cases": 1,
+      "passed": 1,
+      "score": 1
+    },
+    {
+      "name": "Cost within bound",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    },
+    {
+      "name": "Steps within bound",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    },
+    {
+      "name": "Tokens within bound",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    },
+    {
+      "name": "Output equals",
+      "cases": 1,
+      "passed": 1,
+      "score": 1
+    },
+    {
+      "name": "Output schema",
+      "cases": 2,
+      "passed": 1,
+      "score": 0.5
+    }
+  ],
+  "results": [
+    {
+      "case": "refund",
+      "tags": [
+        "refunds"
+      ],
+      "run": "<run>",
+      "status": "Completed",
+      "endReason": "Completed",
+      "score": 1,
+      "passed": true,
+      "steps": 3,
+      "inputTokens": 300,
+      "outputTokens": 30,
+      "cost": 0.0036,
+      "currency": "USD",
+      "output": "Refunded order 42.",
+      "error": null,
+      "metrics": [
+        {
+          "name": "End reason",
+          "passed": true,
+          "value": "true",
+          "reason": "Ended Completed (Completed)."
+        },
+        {
+          "name": "Tools called",
+          "passed": true,
+          "value": "true",
+          "reason": "As expected; called: find_order, refund_order."
+        },
+        {
+          "name": "Tool order",
+          "passed": true,
+          "value": "true",
+          "reason": "First calls in the order find_order, refund_order."
+        },
+        {
+          "name": "Output contains",
+          "passed": true,
+          "value": "true",
+          "reason": "The answer contains \"refunded\"."
+        },
+        {
+          "name": "Output matches",
+          "passed": true,
+          "value": "true",
+          "reason": "The answer matches /order \\d+/."
+        },
+        {
+          "name": "Cost within bound",
+          "passed": true,
+          "value": "true",
+          "reason": "Cost 0.0036 USD; at most 1 allowed."
+        },
+        {
+          "name": "Steps within bound",
+          "passed": true,
+          "value": "true",
+          "reason": "3 step(s); at most 3 allowed."
+        },
+        {
+          "name": "Tokens within bound",
+          "passed": true,
+          "value": "true",
+          "reason": "330 token(s); at most 1000 allowed."
+        }
+      ]
+    },
+    {
+      "case": "wrong-order",
+      "tags": [
+        "refunds"
+      ],
+      "run": "<run>",
+      "status": "Completed",
+      "endReason": "Completed",
+      "score": 0.3333,
+      "passed": false,
+      "steps": 3,
+      "inputTokens": 150,
+      "outputTokens": 15,
+      "cost": 0.0018,
+      "currency": "USD",
+      "output": "Done.",
+      "error": null,
+      "metrics": [
+        {
+          "name": "End reason",
+          "passed": true,
+          "value": "true",
+          "reason": "Ended Completed (Completed)."
+        },
+        {
+          "name": "Tools called",
+          "passed": false,
+          "value": "false",
+          "reason": "Expected 'refund_order' not to be called; called: refund_order, find_order."
+        },
+        {
+          "name": "Tool order",
+          "passed": false,
+          "value": "false",
+          "reason": "Expected first calls in the order find_order, refund_order; called: refund_order, find_order."
+        },
+        {
+          "name": "Output equals",
+          "passed": true,
+          "value": "true",
+          "reason": "The answer is as expected."
+        },
+        {
+          "name": "Output contains",
+          "passed": false,
+          "value": "false",
+          "reason": "The answer does not contain \"refunded\"; it was \"Done.\"."
+        },
+        {
+          "name": "Steps within bound",
+          "passed": false,
+          "value": "false",
+          "reason": "3 step(s); at most 2 allowed."
+        }
+      ]
+    },
+    {
+      "case": "json",
+      "tags": [
+        "json"
+      ],
+      "run": "<run>",
+      "status": "Completed",
+      "endReason": "Completed",
+      "score": 1,
+      "passed": true,
+      "steps": 1,
+      "inputTokens": 20,
+      "outputTokens": 10,
+      "cost": 0.0004,
+      "currency": "USD",
+      "output": "```json\n{\"order\": \"42\", \"status\": \"shipped\"}\n```",
+      "error": null,
+      "metrics": [
+        {
+          "name": "End reason",
+          "passed": true,
+          "value": "true",
+          "reason": "Ended Completed (Completed)."
+        },
+        {
+          "name": "Output schema",
+          "passed": true,
+          "value": "true",
+          "reason": "The output matches the schema."
+        }
+      ]
+    },
+    {
+      "case": "bad-json",
+      "tags": [
+        "json"
+      ],
+      "run": "<run>",
+      "status": "Completed",
+      "endReason": "Completed",
+      "score": 0,
+      "passed": false,
+      "steps": 1,
+      "inputTokens": 20,
+      "outputTokens": 10,
+      "cost": 0.0004,
+      "currency": "USD",
+      "output": "{\"order\": 43}",
+      "error": null,
+      "metrics": [
+        {
+          "name": "End reason",
+          "passed": false,
+          "value": "false",
+          "reason": "Expected Failed; ended Completed (Completed)."
+        },
+        {
+          "name": "Output schema",
+          "passed": false,
+          "value": "false",
+          "reason": "The output does not match the schema: '/status' is required. '/order' must be string."
+        }
+      ]
+    },
+    {
+      "case": "costly",
+      "tags": [],
+      "run": "<run>",
+      "status": "Completed",
+      "endReason": "Completed",
+      "score": 0.3333,
+      "passed": false,
+      "steps": 1,
+      "inputTokens": 1000,
+      "outputTokens": 1000,
+      "cost": 0.03,
+      "currency": "USD",
+      "output": "Everything is fine.",
+      "error": null,
+      "metrics": [
+        {
+          "name": "End reason",
+          "passed": true,
+          "value": "true",
+          "reason": "Ended Completed (Completed)."
+        },
+        {
+          "name": "Cost within bound",
+          "passed": false,
+          "value": "false",
+          "reason": "Cost 0.03 USD; at most 0.00001 allowed."
+        },
+        {
+          "name": "Tokens within bound",
+          "passed": false,
+          "value": "false",
+          "reason": "2000 token(s); at most 100 allowed."
+        }
+      ]
+    }
+  ]
+}

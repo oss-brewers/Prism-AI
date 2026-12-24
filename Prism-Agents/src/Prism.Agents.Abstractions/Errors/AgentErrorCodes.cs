@@ -211,4 +211,16 @@ public static class AgentErrorCodes
     public const string CheckpointCorrupt = "checkpoint.corrupt";
     /// <summary><c>store.unavailable</c>: The store could not be reached.</summary>
     public const string StoreUnavailable = "store.unavailable";
+
+    // The server package (WP-8.4)
+    /// <summary><c>request.invalid</c>: An HTTP request to the server package is not well formed: its body, a route value or a query value.</summary>
+    public const string RequestInvalid = "request.invalid";
+    /// <summary><c>request.too_large</c>: An HTTP request's body is larger than the server package's limit.</summary>
+    public const string RequestTooLarge = "request.too_large";
+    /// <summary><c>request.stream_limit</c>: The caller holds as many open event streams as the server package allows.</summary>
+    public const string RequestStreamLimit = "request.stream_limit";
+    /// <summary><c>file.not_found</c>: The run has no such file, or the file is gone.</summary>
+    public const string FileNotFound = "file.not_found";
+    /// <summary><c>host.not_supported</c>: The run host does not support the operation, such as a suspension or a queue of approvals.</summary>
+    public const string HostNotSupported = "host.not_supported";
 }

@@ -38,5 +38,11 @@ internal static class ApproverCheck
             ? groups is null || groups.Contains(assignee["group:".Length..], StringComparer.Ordinal) || string.Equals(assignee, decider, StringComparison.Ordinal)
             : string.Equals(Principal(assignee), Principal(decider), StringComparison.Ordinal);
 
+    /// <summary>The person a decider's name names: the name without its <c>user:</c> prefix, so that <c>user:ana</c> and <c>ana</c> are one
+    /// person, as for an assignee.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The person.</returns>
+    public static string Person(string name) => Principal(name);
+
     private static string Principal(string name) => name.StartsWith("user:", StringComparison.Ordinal) ? name["user:".Length..] : name;
 }

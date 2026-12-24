@@ -26,6 +26,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
     public async ValueTask<RunHandle> StartAsync(RunRequest request, CancellationToken ct)
     {
         var (record, start) = await AdmitAsync(request, ct);
+        HoldTokens(record, request);
         if (start is not null)
         {
             await StartOnHostAsync(record, start, ct);
@@ -43,6 +44,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
     public async IAsyncEnumerable<RunEvent> RunStreamingAsync(RunRequest request, [EnumeratorCancellation] CancellationToken ct)
     {
         var (record, start) = await AdmitAsync(request, ct);
+        HoldTokens(record, request);
         var host = services.GetRequiredService<IRunHost>();
 
         // The in-process host is followed before the run starts, so that no delta of its first step is missed (design 04, section 7.2); another
@@ -87,10 +89,23 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         }
     }
 
+    // The tokens the request carried for other services, held in memory for the run while this process has it (design 07, section 6.3); never
+    // written anywhere. A run that has already ended holds none.
+    private void HoldTokens(RunRecord record, RunRequest request)
+    {
+        if (request.UserTokens.Count > 0 && !record.IsTerminal)
+        {
+            (services.GetService<Security.IRunTokens>() as Security.RunUserTokens)?.Hold(record.Tenant, record.Id, request.UserTokens);
+        }
+    }
+
     private RunHandle Handle(RunRecord record)
     {
         var host = services.GetRequiredService<IRunHost>();
-        var results = new RunResultBuilder(runs, services.GetRequiredService<IStepJournal>(), services.GetRequiredService<ISessionStore>(), host);
+        var results = new RunResultBuilder(runs, services.GetRequiredService<IStepJournal>(), services.GetRequiredService<ISessionStore>(), host)
+        {
+            Sources = services.GetService<Knowledge.ISourceRegistries>(),
+        };
         return new RunHandle(record.Id, record.Tenant, record.Session, host, ct => results.BuildAsync(record.Tenant, record.Id, ct), time);
     }
 
@@ -151,8 +166,9 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             throw new ArgumentException("A run request names an agent.", nameof(request));
         }
 
-        // 1. The tenant (TEN-2).
-        var tenant = await resolver.ResolveAsync(new TenantResolutionContext(request.Caller, services) { Headers = request.Headers }, ct)
+        // 1. The tenant (TEN-2); the one the host's own code names, where it names one (design 08, section 7).
+        var tenant = request.Tenant
+            ?? await resolver.ResolveAsync(new TenantResolutionContext(request.Caller, services) { Headers = request.Headers }, ct)
             ?? throw await UnresolvedAsync(request, ct);
         var requestHash = RunRequestHasher.Compute(request);
         if (request.IdempotencyKey is { } key && await runs.FindByIdempotencyKeyAsync(tenant, key, ct) is { } seen)

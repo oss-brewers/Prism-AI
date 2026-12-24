@@ -61,14 +61,17 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
     }
 
     // Verification walks from the anchor a purge left, when the range starts at or before it: the first record after the anchor links to the
-    // anchor's hash. Otherwise it reads from the record before the range, whose hash the range's first record must hold.
+    // anchor's hash. Otherwise it reads from the record before the range, whose hash the range's first record must hold. A range that reaches
+    // the head of the chain ends at the record the head names, so that the newest records cannot be removed unseen (WP-9.4, finding R-2): the
+    // head is read first, and every record up to it was committed with it.
     public async ValueTask<AuditVerification> VerifyAsync(TenantId tenant, AuditRange range, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(range);
-        var (anchorSequence, anchorHash) = await AnchorAsync(tenant, ct);
+        var (anchorSequence, anchorHash, lastSequence, lastHash) = await HeadAsync(tenant, ct);
         var from = Math.Max(Math.Max(1, range.FromSequence), anchorSequence + 1);
         var anchored = anchorSequence > 0 && from == anchorSequence + 1;
-        var records = await RangeAsync(tenant, anchored ? from : from - 1, range.ToSequence, null, null, "audit.verify", ct);
+        var toHead = range.ToSequence is not { } asked || asked >= lastSequence;
+        var records = await RangeAsync(tenant, anchored ? from : from - 1, toHead ? lastSequence : range.ToSequence, null, null, "audit.verify", ct);
         long checkedCount = 0;
         long previousSequence = from - 1;
         var previousHash = anchored ? anchorHash : string.Empty;
@@ -107,6 +110,20 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
             previousSequence = record.Sequence;
         }
 
+        if (toHead && from <= lastSequence)
+        {
+            if (previousSequence < lastSequence)
+            {
+                return new AuditVerification(false, checkedCount, previousSequence + 1,
+                    $"The records from {previousSequence + 1} to {lastSequence}, the last the head of the chain names, are missing.");
+            }
+
+            if (!string.Equals(previousHash, lastHash, StringComparison.Ordinal))
+            {
+                return new AuditVerification(false, checkedCount, lastSequence, $"The record {lastSequence} is not the one the head of the chain names: it is missing or was replaced.");
+            }
+        }
+
         return new AuditVerification(true, checkedCount);
     }
 
@@ -137,14 +154,22 @@ internal sealed class PostgreSqlAuditStore(PostgreSqlDatabase db) : IAuditStore
             return records;
         }, ct);
 
-    // The anchor of the tenant's chain: the sequence and hash of the last record a purge removed; (0, "") when nothing was purged.
-    private async Task<(long Sequence, string Hash)> AnchorAsync(TenantId tenant, CancellationToken ct) =>
+    // The head of the tenant's chain: the anchor, the sequence and hash of the last record a purge removed, (0, "") when nothing was purged;
+    // and the sequence and hash of the last record appended, (0, "") when none was.
+    private async Task<(long AnchorSequence, string AnchorHash, long LastSequence, string LastHash)> HeadAsync(TenantId tenant, CancellationToken ct) =>
         await db.RunAsync(tenant, "audit.anchor", async session =>
         {
             await using var batch = session.Command(
-                "SELECT anchor_sequence, anchor_hash FROM prism_agents.audit_heads WHERE tenant_id = $1 AND anchor_sequence IS NOT NULL", Wire.Tenant(tenant));
+                "SELECT anchor_sequence, anchor_hash, last_sequence, last_hash FROM prism_agents.audit_heads WHERE tenant_id = $1", Wire.Tenant(tenant));
             await using var reader = await session.ReadAsync(batch, ct);
-            return await reader.ReadAsync(ct) ? (reader.GetInt64(0), Wire.Hex(reader.GetFieldValue<byte[]>(1))) : (0L, string.Empty);
+            if (!await reader.ReadAsync(ct))
+            {
+                return (0L, string.Empty, 0L, string.Empty);
+            }
+
+            var anchored = !reader.IsDBNull(0);
+            return (anchored ? reader.GetInt64(0) : 0L, anchored ? Wire.Hex(reader.GetFieldValue<byte[]>(1)) : string.Empty, reader.GetInt64(2),
+                reader.GetInt64(2) == 0 ? string.Empty : Wire.Hex(reader.GetFieldValue<byte[]>(3)));
         }, ct);
 }
 

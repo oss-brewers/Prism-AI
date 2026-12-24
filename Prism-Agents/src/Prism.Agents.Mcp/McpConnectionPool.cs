@@ -26,6 +26,7 @@ public sealed class McpConnectionPool : IAsyncDisposable, IDisposable
     private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Entry, byte> _retiring = new();
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _unreachable = new(StringComparer.Ordinal);
     private readonly IMcpClientConnector _connector;
     private readonly IServiceProvider _services;
     private readonly IOptions<McpOptions> _options;
@@ -48,6 +49,10 @@ public sealed class McpConnectionPool : IAsyncDisposable, IDisposable
 
     /// <summary>The operator's settings of the client.</summary>
     internal IOptions<McpOptions> Options => _options;
+
+    /// <summary>The servers whose last connection, for any tenant, could not be made, by name, with when it failed; a server leaves the list when a
+    /// connection to it is made. Names only, the operator's: no address, no credential and no tenant (the health check reads it, WP-8.4).</summary>
+    internal IReadOnlyDictionary<string, DateTimeOffset> UnreachableServers => _unreachable;
 
     /// <summary>The outbound guard's settings, which a server's address is checked against when it is registered.</summary>
     internal OutboundHttpOptions Outbound => _services.GetRequiredService<IGuardedHttpClientFactory>().Options;
@@ -250,7 +255,9 @@ public sealed class McpConnectionPool : IAsyncDisposable, IDisposable
     {
         try
         {
-            return await _connector.ConnectAsync(tenant, server, ct);
+            var client = await _connector.ConnectAsync(tenant, server, ct);
+            _unreachable.TryRemove(server.Name, out _);
+            return client;
         }
         catch (Exception failure) when (Blocked(failure) is { } blocked)
         {
@@ -266,6 +273,7 @@ public sealed class McpConnectionPool : IAsyncDisposable, IDisposable
         catch (Exception failure) when (failure is not (OperationCanceledException or ToolException or AgentException) || (failure is OperationCanceledException && !ct.IsCancellationRequested))
         {
             _logger.LogWarning(failure, "The MCP server {Server} could not be reached for the tenant {Tenant}.", server.Name, tenant);
+            _unreachable[server.Name] = _time.GetUtcNow();
             throw Unreachable(server, failure);
         }
     }

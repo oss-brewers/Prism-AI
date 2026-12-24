@@ -180,6 +180,23 @@ public sealed class GovernedAgentTests
         runs.Select(r => r.Status).Should().BeEquivalentTo([RunStatus.Completed, RunStatus.Failed]);
     }
 
+    [Fact]
+    [Trait("Category", "Security")]
+    public async Task A_failure_that_echoes_a_revealed_secret_is_recorded_masked()
+    {
+        // WP-9.4, finding R-11: the run's error is stored and returned to callers, so a secret the exception echoes is masked first.
+        await using var rig = await RigAsync([ScriptedSteps.Answer("unused")]);
+        var secret = new Prism.Gateway.Hosting.SecretValue($"fixture-secret-{Guid.NewGuid():N}").Reveal();
+        var existing = new ChatClientAgent(new Script(_ => throw new InvalidOperationException($"the provider refused the key {secret}")), new ChatClientAgentOptions { Name = "legacy" });
+        var governed = existing.AsBuilder().UsePrismAgents(rig.Host.Services).Build(rig.Host.Services);
+
+        var run = async () => await governed.RunAsync("Hello.", cancellationToken: Ct);
+
+        (await run.Should().ThrowAsync<AgentRunFailedException>()).Which.Error.Message.Should().NotContain(secret).And.StartWith("The governed agent failed");
+        var stored = (await rig.Runs.ListAsync(rig.Host.Tenant, new RunQuery(), Ct)).Items.Single();
+        (stored.Error?.Message ?? string.Empty).Should().NotContain(secret);
+    }
+
     private static Func<IList<ChatMessage>, Task<ChatResponse>> Answer(string text) =>
         _ => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, text)) { Usage = new UsageDetails { InputTokenCount = 10, OutputTokenCount = 2 } });
 

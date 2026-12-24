@@ -25,6 +25,7 @@ Every operation that a caller outside the host's own code can reach is a member 
 | `IRunControl.CancelAsync` | `runs.cancel` | tenant | run |
 | `IRunControl.SuspendAsync` | `runs.suspend` | tenant | run |
 | `IRunControl.ResumeAsync` | `runs.suspend` | tenant | run |
+| `IRunControl.OpenFileAsync` | `runs.read_content` | tenant | run |
 | `ITenantAdministration.CreateAsync` | `tenants.manage` | tenant | — |
 | `ITenantAdministration.ReadSettingsAsync` | `settings.read` | tenant | — |
 | `ITenantAdministration.UpdateSettingsAsync` | `settings.write` | tenant | — |
@@ -47,3 +48,44 @@ Every operation that a caller outside the host's own code can reach is a member 
 | `IAuditReader.VerifyAsync` | `audit.verify` | tenant | — |
 
 A caller without `runs.read_content` reads a run's metadata with its content left out (`IRunReader`, `IRunControl.GetApprovalRequestAsync`); that permission is asked, never demanded, by those members. `policy.write` is demanded by `UpdateApprovalPolicyAsync`, and by `UpdateSettingsAsync` for a write that changes the approval policy (WP-4.9).
+
+## The routes of the server package
+
+*Added 2026-12-24 by WP-8.4 ([design 11, section 9](../../design/11-observability-hosting-and-operations.md)).* Every route of `Prism.Agents.Server` calls one operation of the table above, which demands its permission through the gate, or demands it itself through `IPermissionGate`, the same gate: `runs.start` on the agent for a start (and `runs.read` before a start that streams), and `approvals.decide` before the queue is asked. The server's `AuthorizationMatrixTests` (`Prism-Agents/tests/Prism.Agents.Server.Tests`) reads this table: a route the package maps with no row fails it, and so does a row with no route; each route is called with a caller granted its permission alone, which is not refused, and with a caller granted every other permission, which is refused with 403, `auth.forbidden` and an `authorization.refused` record. Scope and resource are as above; the tenant of a route under `/admin/tenants/{tenant}` is the one it names.
+
+| Route | Permission | Scope | Resource |
+|---|---|---|---|
+| `POST /agents/{agent}/runs` | `runs.start` | tenant | agent |
+| `GET /runs` | `runs.read` | tenant | — |
+| `GET /runs/{runId}` | `runs.read` | tenant | run |
+| `GET /runs/{runId}/result` | `runs.read` | tenant | run |
+| `GET /runs/{runId}/events` | `runs.read` | tenant | run |
+| `GET /runs/{runId}/files/{fileId}` | `runs.read_content` | tenant | run |
+| `GET /runs/{runId}/approvals/{requestId}` | `approvals.decide` | tenant | run |
+| `PUT /runs/{runId}/approvals/{requestId}` | `approvals.decide` | tenant | run |
+| `POST /runs/{runId}/approvals/{requestId}` | `approvals.decide` | tenant | run |
+| `GET /approvals` | `approvals.decide` | tenant | — |
+| `POST /runs/{runId}/inputs/{requestId}` | `runs.answer` | tenant | run |
+| `POST /runs/{runId}/cancel` | `runs.cancel` | tenant | run |
+| `POST /runs/{runId}/suspend` | `runs.suspend` | tenant | run |
+| `POST /runs/{runId}/resume` | `runs.suspend` | tenant | run |
+| `GET /tenant/settings` | `settings.read` | tenant | — |
+| `PUT /tenant/settings` | `settings.write` | tenant | — |
+| `PUT /tenant/approval-policy` | `policy.write` | tenant | — |
+| `GET /tenant/quotas` | `settings.read` | tenant | — |
+| `PUT /tenant/quotas` | `settings.write` | tenant | — |
+| `DELETE /runs/{runId}` | `data.delete` | tenant | run |
+| `DELETE /sessions/{sessionId}` | `data.delete` | tenant | session |
+| `DELETE /users/{userId}/data` | `data.delete` | tenant | user |
+| `DELETE /users/{userId}/memory` | `data.delete` | tenant | user |
+| `GET /admin/tenants` | `runs.read_all_tenants` | system | — |
+| `GET /admin/runs` | `runs.read_all_tenants` | system | — |
+| `POST /admin/tenants/{tenant}` | `tenants.manage` | tenant | — |
+| `POST /admin/tenants/{tenant}/suspend` | `tenants.manage` | tenant | — |
+| `POST /admin/tenants/{tenant}/resume` | `tenants.manage` | tenant | — |
+| `POST /admin/tenants/{tenant}/deletion` | `tenants.manage` | tenant | — |
+| `DELETE /admin/tenants/{tenant}/deletion` | `tenants.manage` | tenant | — |
+| `GET /admin/tenants/{tenant}/operations/{operationId}` | `tenants.manage` | tenant | — |
+| `GET /admin/tenants/{tenant}/export` | `tenants.export` | tenant | — |
+
+Prism AI Workflow's routes, mapped by `MapPrismAgentsWorkflowApi`, are held to the permission of the library's matching operation by the filter in front of them (`WorkflowApiFilterTests`): `GET /approvals` and `POST /approvals/{approvalId}/decision` need `approvals.decide`; `GET /instances/{id}` and `GET /instances/{id}/logs` need `runs.read`; `POST /instances/{id}/cancel` needs `runs.cancel`; `POST /instances/{id}/suspend` and `/resume` need `runs.suspend`; `GET /workflows/{name}/versions/{version}/nodes` needs `settings.read`; `PUT` and `DELETE /workflows/{name}/versions/{version}/nodes/{executorId}` need `policy.write`, for a `tool:` or `risk:` subject only. An instance of an agent's run is authorised as that run; every other route of that interface is not found.

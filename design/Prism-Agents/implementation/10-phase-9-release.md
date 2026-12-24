@@ -143,6 +143,8 @@
 
 **Done when:** exit criterion 5 holds; the review record and the external test's report are stored with the release; the security policy is published.
 
+*Revised 2026-12-24 (WP-9.4; STATUS.md, section 4):* the security tests are in the projects whose rigs they need, with the trait `Security`, which `build.ps1 test-security` reads; there is no `tests/Prism.Agents.SecurityTests`. The fail-closed inventory is `Prism-Agents/docs/security/fail-closed-inventory.md`, read by `FailClosedInventoryTests`; a cell may say `n/a:` with its reason. The policy is `Prism-Agents/SECURITY.md`; the review record is `records/wp-9.4-security-review.md`.
+
 ---
 
 ### WP-9.5 — Parity with Prism-RAG
@@ -169,6 +171,8 @@
 **Coverage:** n/a · **Verify:** `test-integration`; the trial's pipeline
 
 **Done when:** every extracted part passes its original kit; the extraction record is reviewed (PLT-11); the gap list has no item without a disposition; the re-check at `RAG-1.0` is recorded.
+
+*Revised 2026-12-24 (WP-9.5; STATUS.md, section 4):* `ExtractionParityTests` is one `…ExtractionParityTests` class per part in the test project that sees its internal types (`Prism.Agents.Tests/Parity`, `Prism.Agents.PrismRag.Tests`, `Prism.Agents.Mcp.Tests`, `Prism.Agents.Sandbox.Remote.Tests`), with the cases the work packages had already lifted left where they are; the parity record, with the final record's case-by-case table and the gap list, is `records/wp-9.5-prism-rag-parity.md`. The adoption trial is the prerequisite `RAG-TRIAL`.
 
 ---
 

@@ -234,3 +234,4 @@ static Prism.Agents.Testing.RecordedTool.operator !=(Prism.Agents.Testing.Record
 static Prism.Agents.Testing.RecordedTool.operator ==(Prism.Agents.Testing.RecordedTool? left, Prism.Agents.Testing.RecordedTool? right) -> bool
 static Prism.Agents.Testing.RecordedToolCall.operator !=(Prism.Agents.Testing.RecordedToolCall? left, Prism.Agents.Testing.RecordedToolCall? right) -> bool
 static Prism.Agents.Testing.RecordedToolCall.operator ==(Prism.Agents.Testing.RecordedToolCall? left, Prism.Agents.Testing.RecordedToolCall? right) -> bool
+Prism.Agents.Testing.AgentTestHost.Builder.WithComposition(System.Action<Prism.Agents.PrismAgentsBuilder!>! compose) -> Prism.Agents.Testing.AgentTestHost.Builder!

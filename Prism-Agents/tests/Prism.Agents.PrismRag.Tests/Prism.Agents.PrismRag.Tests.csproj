@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Prism-RAG connection's tests (WP-5.5 to WP-5.8; document 00, section 3.2), against an in-process fake of Prism-RAG's REST API that
+       honours the recorded contract (FakePrismRag): no test needs a running Prism-RAG, and no test reaches another machine. The component tier
+       runs agents on AgentTestHost; the security tier holds the prompt-injection fixtures in retrieved passages. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismRag\Prism.Agents.PrismRag.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

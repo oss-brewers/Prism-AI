@@ -14,8 +14,11 @@
     <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Remote\Prism.Agents.Sandbox.Remote.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Executor\Prism.Agents.Sandbox.Executor.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Mcp\Prism.Agents.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismRag\Prism.Agents.PrismRag.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Server\Prism.Agents.Server.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Protocols.A2A\Prism.Agents.Protocols.A2A.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The executor service is an ASP.NET Core application (WP-6.6). -->

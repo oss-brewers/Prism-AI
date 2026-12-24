@@ -5,12 +5,15 @@ using Prism.Agents.Security;
 namespace Prism.Agents.Net;
 
 /// <summary>The outer handler of a guarded client (design 06, section 8): it checks each request's address, follows redirects itself up to
-/// <see cref="OutboundHttpOptions.MaxRedirects"/>, each one checked as a new destination and never from <c>https</c> to <c>http</c>, drops the
-/// credentials of a request whose redirect changes its origin, and surfaces the guard's refusal at connection as the
+/// <see cref="OutboundHttpOptions.MaxRedirects"/>, each one checked as a new destination and never from <c>https</c> to <c>http</c>, carries to
+/// a redirect that changes the request's origin only the headers that carry nothing of the caller (an API key in a header of its own as much as
+/// a credential), and surfaces the guard's refusal at connection as the
 /// <see cref="OutboundBlockedException"/> itself rather than inside an <see cref="HttpRequestException"/>.</summary>
 internal sealed class OutboundRequestHandler(OutboundGuard guard) : DelegatingHandler
 {
-    private static readonly string[] OriginBound = ["Authorization", "Cookie", "Proxy-Authorization"];
+    // The headers a request keeps when a redirect changes its origin: none that could carry a credential, a session or a key of the caller,
+    // whatever its name (WP-9.4, finding R-9: an MCP server's key went in a header of its own, such as X-API-Key).
+    private static readonly string[] SafeAcrossOrigins = ["Accept", "Accept-Charset", "Accept-Encoding", "Accept-Language", "Cache-Control", "Pragma", "User-Agent"];
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -74,7 +77,7 @@ internal sealed class OutboundRequestHandler(OutboundGuard guard) : DelegatingHa
         var sameOrigin = Uri.Compare(previous.RequestUri, target, UriComponents.SchemeAndServer, UriFormat.SafeUnescaped, StringComparison.OrdinalIgnoreCase) == 0;
         foreach (var (name, values) in previous.Headers)
         {
-            if (sameOrigin || !OriginBound.Contains(name, StringComparer.OrdinalIgnoreCase))
+            if (sameOrigin || SafeAcrossOrigins.Contains(name, StringComparer.OrdinalIgnoreCase))
             {
                 next.Headers.TryAddWithoutValidation(name, values);
             }

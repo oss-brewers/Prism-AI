@@ -8,7 +8,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
-| PLT-1 | Must | WP-1.12, WP-4.14 | `FrameworkAgentCompatibilityTests` |
+| PLT-1 | Must | WP-1.12, WP-4.14 | `FrameworkAgentCompatibilityTests`, `AgentNodeTests` |
 | PLT-2 | Must | WP-0.4 | `FrameworkAbstractionRuleTests` |
 | PLT-3 | Must | WP-0.4 | `FrameworkInternalsRuleTests` |
 | PLT-4 | Must | WP-0.4 | `PreviewDependencyRuleTests` |
@@ -198,7 +198,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | SEC-6 | Must | WP-2.1, WP-3.6 | `RunPrincipalTests`, `ToolRunContextTests` |
 | SEC-7 | Must | WP-3.8 | `AuditCoverageTests` |
 | SEC-8 | Should | WP-3.9 | `RedactionTests` |
-| SEC-9 | Must | WP-1.10, WP-2.2, WP-2.8, WP-9.4 | `FailClosedTests` |
+| SEC-9 | Must | WP-1.10, WP-2.2, WP-2.8, WP-9.4 | `FailClosedTests`, `FailClosedInventoryTests`, `FailClosedReviewTests` |
 | SEC-10 | Must | WP-3.6 | `AuthorizationMatrixTests` |
 | SEC-11 | Must | WP-2.6 | `TCK-GUARD` |
 | SEC-12 | Should | WP-2.7, WP-3.7 | `SecretRotationTests` |
@@ -255,8 +255,8 @@ Every requirement of the [system requirements](../product/requirements/system-re
 |---|---|---|---|
 | EVL-1 | Must | WP-0.7 | `ScriptedChatClientTests` |
 | EVL-2 | Should | WP-8.6 | `CassetteTests`, `ReplayToolSetTests` |
-| EVL-3 | Should | WP-8.7 | `EvaluationHarnessTests` |
-| EVL-4 | Could | WP-8.7 | `EvaluationBaselineTests` |
+| EVL-3 | Should | WP-8.7 | `EvaluationHarnessTests`, `EvaluationSetTests`, `CliEvalTests` |
+| EVL-4 | Could | WP-8.7 | `EvaluationBaselineTests`, `CliEvalTests` |
 | EVL-5 | Should | WP-0.7, WP-8.6 | `TestDoublesTests` |
 
 ## 17. Extensibility and configuration
@@ -269,7 +269,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | EXT-4 | Should | WP-8.8 | `DeclarativeAgentTests` |
 | EXT-5 | Must | WP-0.2 | Gate: the public-API baseline |
 | EXT-6 | Must | WP-0.3 | `ErrorCatalogueTests`, `ErrorMappingTests` |
-| EXT-7 | Must | WP-1.3, WP-6.9, WP-9.2 | `ConformanceKitSelfTests` |
+| EXT-7 | Must | WP-1.3, WP-6.9, WP-9.2 | `ConformanceKitSelfTests`, `SandboxKitSelfTests`, `SandboxEscapeKitSelfTests` |
 
 ## 18. Hosting and developer experience
 
@@ -278,7 +278,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | DX-1 | Must | WP-1.3, WP-8.9 | `EmbeddedRuntimeTests`, `QuickStartSampleTests` |
 | DX-2 | Must | WP-8.10 | Review; Gate: the documentation build |
 | DX-3 | Should | WP-8.9 | `QuickStartSampleTests` |
-| DX-4 | Should | WP-8.4 | `ServerEndpointsTests`, `ServerTenantFilterTests` |
+| DX-4 | Should | WP-8.4 | `ServerEndpointsTests`, `ServerRequestValidationTests`, `ServerTenantFilterTests`, `WorkflowApiFilterTests`, `AuthorizationMatrixTests` (server) |
 | DX-5 | Could | WP-8.5 | `CliTests`, `CliOperationsTests`, `CliTenantsTests`, `CompositionLoaderTests`, `CliHostCompositionTests` |
 
 ## 19. What Prism AI Workflow must provide
@@ -343,7 +343,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | NFR-SEC-2 | Should | WP-3.10 | `RetentionTests` |
 | NFR-SEC-3 | Should | WP-0.2, WP-9.6 | Gate: signatures, the bill of materials and the vulnerability scan |
 | NFR-SEC-4 | Should | WP-3.9 | `ContentEncryptionTests`, `KeyRotationTests` |
-| NFR-SEC-5 | Should | WP-9.4 | Review: the published security policy |
+| NFR-SEC-5 | Should | WP-9.4 | Review: the published security policy (`Prism-Agents/SECURITY.md`) |
 
 ## 25. Maintainability and portability
 

@@ -5,6 +5,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Prism.Agents.Knowledge;
 using Prism.Agents.Memory;
 using Prism.Agents.Models;
 using Prism.Agents.Storage;
@@ -32,10 +33,13 @@ internal sealed class StepContextJournal
     private readonly Dictionary<(int Step, string Key), ContextItemRecord> _items;
     private readonly SortedDictionary<int, JsonElement> _notes = [];
     private readonly Lock _gate = new();
+    private readonly ISourceRegistry? _sources;
+    private readonly IServiceProvider _services;
 
-    private StepContextJournal(IContextItemStore store, RunRecord run, AgentDefinition agent, int step, IReadOnlyList<StoredMessage> history,
-        RunModelContext context, IReadOnlyList<ContextItemRecord> items, TimeProvider time, ILogger logger)
+    private StepContextJournal(IServiceProvider services, IContextItemStore store, RunRecord run, AgentDefinition agent, int step, IReadOnlyList<StoredMessage> history,
+        RunModelContext context, IReadOnlyList<ContextItemRecord> items, TimeProvider time, ILogger logger, SourceRegistries? sources)
     {
+        _services = services;
         _store = store;
         _run = run;
         _agent = agent;
@@ -48,6 +52,7 @@ internal sealed class StepContextJournal
         var keys = ContextProviderKeys.Of(agent.Context.Registrations);
         Providers = [.. agent.Context.Registrations.Select((r, i) => (AIContextProvider)new JournalledContextProvider(this, r, keys[i], i))];
         Scope = MemoryScope.For(MemoryScopeLevel.Session, run.Tenant, agent.Name, run.User, run.Session, run.Id);
+        _sources = sources?.Open(run.Tenant, run.Id, step, items);
     }
 
     /// <summary>The step.</summary>
@@ -83,13 +88,15 @@ internal sealed class StepContextJournal
             $"The agent '{agent.Name}' has context providers, and no IContextItemStore is registered to journal what they supply. Register the stores' context item store with the other stores."));
         var items = await store.ReadAsync(run.Tenant, run.Id, ct);
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger<StepContextJournal>() ?? (ILogger)NullLogger.Instance;
-        return new StepContextJournal(store, run, agent, step, history, context, items, services.GetService<TimeProvider>() ?? TimeProvider.System, logger);
+        return new StepContextJournal(services, store, run, agent, step, history, context, items, services.GetService<TimeProvider>() ?? TimeProvider.System, logger,
+            services.GetService<ISourceRegistries>() as SourceRegistries);
     }
 
-    /// <summary>The agent a provider is handed: the step's agent, which also answers <see cref="MemoryScope"/> with the run's scope.</summary>
+    /// <summary>The agent a provider is handed: the step's agent, which also answers <see cref="MemoryScope"/> with the run's scope and
+    /// <see cref="ISourceRegistry"/> with the run's source registry for the step, and <see cref="IServiceProvider"/> with the host's services.</summary>
     /// <param name="agent">The step's agent.</param>
     /// <returns>The agent.</returns>
-    public AIAgent Scoped(AIAgent agent) => agent is RunScopedAgent ? agent : new RunScopedAgent(agent, Scope);
+    public AIAgent Scoped(AIAgent agent) => agent is RunScopedAgent ? agent : new RunScopedAgent(agent, Scope, _sources, _services);
 
     /// <summary>What a provider supplies for the step: the recorded item where its cadence has one, else what it supplies now, recorded.</summary>
     /// <param name="key">The provider's key.</param>
@@ -114,6 +121,7 @@ internal sealed class StepContextJournal
         }
 
         ContextBlock block;
+        IReadOnlyList<SourceReference> sources = [];
         var asked = _time.GetTimestamp();
         try
         {
@@ -124,6 +132,9 @@ internal sealed class StepContextJournal
             var supplied = await registration.Provider.InvokingAsync(probe, linked.Token);
             var added = (supplied.Messages ?? []).Where(m => !input.Any(i => ReferenceEquals(i, m))).ToList();
             block = ContextBlock.Of(key, supplied.Instructions, added, supplied.Tools, options.MaxTokens);
+
+            // The sources of the passages the provider supplied, as it attached them, recorded with the item (design 07, section 6.6; CTX-7).
+            sources = [.. added.SelectMany(KnowledgeSources.Of)];
             if (block.DroppedTools.Count > 0)
             {
                 _logger.LogWarning("The context provider {Key} of the agent {Agent} supplied the tools {Tools}; a tool the agent was not given is dropped (SEC-2).",
@@ -136,13 +147,20 @@ internal sealed class StepContextJournal
         }
         catch (Exception exception) when (exception is not OperationCanceledException and not ContextProviderFailedException)
         {
-            block = Failed(key, options, $"failed: {exception.GetType().Name}", exception, span);
+            // A provider that names its failure with an error of the catalogue, such as a knowledge source's timeout, refusal or outage, is
+            // reported in its words (design 07, section 6.8); any other by the kind of its exception alone.
+            var reason = exception is AgentException named ? $"failed: {exception.GetType().Name}: {named.Error.Message}" : $"failed: {exception.GetType().Name}";
+            block = Failed(key, options, reason, exception, span);
         }
 
         (Diagnostics.StepTelemetry.Current?.Metrics ?? Diagnostics.AgentMetrics.Shared).ContextProvided(_run.Tenant, key, _time.GetElapsedTime(asked));
         var content = block.ToJson();
         await _store.RecordAsync(_run.Tenant, _run.Id,
-            [new NewContextItem { Step = Step, ProviderKey = key, Cadence = options.Cadence, Content = content, Tokens = block.Tokens, CreatedAt = _time.GetUtcNow() }], ct);
+            [new NewContextItem
+            {
+                Step = Step, ProviderKey = key, Cadence = options.Cadence, Content = content, Tokens = block.Tokens, CreatedAt = _time.GetUtcNow(),
+                Sources = sources.Count == 0 ? null : KnowledgeSources.ToJson(sources),
+            }], ct);
         var sha256 = Sha256(content);
         Note(key, Step, options.Cadence, sha256, block, replayed: false);
         Supplied(span, key, Step, sha256, block, fromJournal: false);
@@ -272,11 +290,16 @@ internal sealed class StepContextJournal
     private static string Sha256(JsonElement content) =>
         Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content.GetRawText())));
 
-    /// <summary>The step's agent as a provider is handed it: it answers <see cref="MemoryScope"/> with the run's scope, and is otherwise the
+    /// <summary>The step's agent as a provider is handed it: it answers <see cref="MemoryScope"/> with the run's scope, <see cref="ISourceRegistry"/>
+    /// with the step's source registry and <see cref="IServiceProvider"/> with the host's services, and is otherwise the
     /// step's agent.</summary>
-    private sealed class RunScopedAgent(AIAgent inner, MemoryScope scope) : DelegatingAIAgent(inner)
+    private sealed class RunScopedAgent(AIAgent inner, MemoryScope scope, ISourceRegistry? sources, IServiceProvider services) : DelegatingAIAgent(inner)
     {
         public override object? GetService(Type serviceType, object? serviceKey = null) =>
-            serviceType == typeof(MemoryScope) && serviceKey is null ? scope : base.GetService(serviceType, serviceKey);
+            serviceKey is not null ? base.GetService(serviceType, serviceKey)
+            : serviceType == typeof(MemoryScope) ? scope
+            : serviceType == typeof(ISourceRegistry) && sources is not null ? sources
+            : serviceType == typeof(IServiceProvider) ? services
+            : base.GetService(serviceType, serviceKey);
     }
 }

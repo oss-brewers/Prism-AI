@@ -46,7 +46,7 @@ Prism-Agents/
   tools/            prism-agents-figures.py
 ```
 
-The pipeline's definition lives where the suite's repository keeps its pipelines, `.github/workflows/prism-agents.yml`, and is filtered to changes under `Prism-Agents/` and `design/Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, with package source mapping for `PrismAI.Gateway*` and `PrismAI.Workflow*`. `build.ps1 gateway-feed` and `build.ps1 workflow-feed` fill it from the builds of those components in the same repository, and the pipeline runs `gateway-feed` first. The feed is not in git. No project references a project of another component.
+The pipeline's definition lives where the suite's repository keeps its pipelines, `.github/workflows/prism-agents.yml`, and is filtered to changes under `Prism-Agents/` and `design/Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, with package source mapping for `PrismAI.Gateway*`, `PrismAI.Workflow*` and `PrismAI.RAG.*`. `build.ps1 gateway-feed`, `build.ps1 workflow-feed` and `build.ps1 rag-feed` fill it from the builds of those components in the same repository, and the pipeline runs `gateway-feed` first. The feed is not in git. No project references a project of another component.
 
 ## 3. Projects and their references
 
@@ -61,7 +61,7 @@ A project may reference only what its row allows. The table is kept as data in `
 | `Prism.Agents.Stores.PostgreSql` | WP-3.1 | Abstractions; `Npgsql` |
 | `Prism.Agents.PrismWorkflow` | WP-4.1 | Abstractions, the core; `PrismAI.Workflow`. *Revised 2026-12-23 (WP-0.6):* Prism AI Workflow ships no `PrismAI.Workflow.Abstractions` package |
 | `Prism.Agents.Mcp` | WP-2.7 | Abstractions; `ModelContextProtocol` |
-| `Prism.Agents.PrismRag` | WP-5.5 | Abstractions; `PrismAI.RAG.Client`; optionally `Prism.Agents.Mcp` |
+| `Prism.Agents.PrismRag` | WP-5.5 | Abstractions, the core; `PrismAI.RAG.Client`; optionally `Prism.Agents.Mcp`. *Revised 2026-12-24 (WP-5.5; STATUS.md, section 4):* the core added, for the composition extension `UsePrismRag` on `AgentBuilder` and the suite's telemetry names; `PrismAI.RAG.Client` comes from `build/local-feed`, which `build.ps1 rag-feed` fills |
 | `Prism.Agents.Sandbox.Container` | WP-6.2 | Abstractions; `Docker.DotNet.Enhanced` |
 | `Prism.Agents.Sandbox.Remote` | WP-6.5 | Abstractions |
 | `Prism.Agents.Sandbox.Executor` | WP-6.6 | Abstractions, `Prism.Agents.Sandbox.Container`; ASP.NET Core |
@@ -72,7 +72,8 @@ A project may reference only what its row allows. The table is kept as data in `
 | `Prism.Agents.Cli` | WP-3.11 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql`, `Prism.Agents.Evaluation`; `Microsoft.Extensions.DependencyInjection`. *Revised 2026-12-24 (WP-3.11; STATUS.md, section 4):* the container, which `config explain` builds to run the engine's start-up check as a host does |
 | `Prism.Agents.Testing` | WP-0.7 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql` (WP-8.6, for `AgentTestHost.WithPostgreSql`); `PrismAI.Gateway.Testing`; `Microsoft.Extensions.TimeProvider.Testing`; `Testcontainers.PostgreSql` (WP-8.6) |
 | `Prism.Agents.Conformance` | WP-1.3 | Abstractions, `Prism.Agents.Testing`; `xunit.v3.extensibility.core`, `AwesomeAssertions` |
-| `Prism.Agents.Evaluation` | WP-8.7 | Abstractions, the core, `Prism.Agents.Testing` |
+| `Prism.Agents.Evaluation` | WP-8.7 | Abstractions, the core, `Prism.Agents.Testing`; `Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` (WP-8.7, design 13, section 7) |
+| `Prism.Agents.Protocols.A2A` | WP-7.5 | Abstractions; `A2A.AspNetCore` (and `A2A` through it); ASP.NET Core. *Added 2026-12-24 (WP-7.5; STATUS.md, section 4):* a preview, versioned `0.1.0-preview.1`, built from `Prism.Agents.Protocols.A2A.slnf`, left out of the version 1.0 packages; the protocol's own SDK is used directly, not Agent Framework's hosting package for it, which brings `Microsoft.ML.Tokenizers` (decision D14) |
 
 No source project references a model provider's SDK, a tokenizer or a price table: those are Prism Gateway's (decision D14). The package `PrismAI.Agents.Protocols.A2A` of work package 7.5 is a preview package, built from `src/Prism.Agents.Protocols.A2A` in a solution filter of its own, and is not part of version 1.0.
 
@@ -169,7 +170,7 @@ Every other project is created by the work package that section 3 names, with th
 | `vulnerability` | `dotnet list package --vulnerable --include-transitive`; High and Critical fail (NFR-SEC-3). *Revised 2026-12-23 (WP-9.6):* unless `build/release/vulnerability-exceptions.json` records an exception that has not expired |
 | `docs` | The documentation build: relative links resolve and code fences close, in `design/Prism-Agents` and `Prism-Agents` (NFR-MNT-2) |
 | `gate-tests` | The Pester tests of the gates, `build/tests` |
-| `gateway-feed`, `workflow-feed` | Pack Prism Gateway, or Prism AI Workflow, from the same repository into `build/local-feed` |
+| `gateway-feed`, `workflow-feed`, `rag-feed` | Pack Prism Gateway, Prism AI Workflow, or Prism-RAG's client, from the same repository into `build/local-feed` |
 | `probe` | Runs the framework probe and compares its summary with the recorded one |
 | `release-check` | The release criteria of work package 9.7 |
 | `pack`, `pack-local` | *Added 2026-12-23 (WP-9.6):* every packable project of `src/`, with symbols, README, notices and Source Link, as a continuous-integration build in an artifacts folder of its own, stamped with the commit's time: `pack [-Version]` into `build/release/packages` (with a version, checked against the previous release tag and the API baseline), `pack-local` at the version of `Directory.Build.props` into `build/local-feed`, for the suite's other components |

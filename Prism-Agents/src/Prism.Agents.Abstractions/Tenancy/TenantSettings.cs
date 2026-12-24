@@ -7,8 +7,8 @@ namespace Prism.Agents.Tenancy;
 /// widen it: a write that would widen one is refused with <c>settings.exceeds_deployment</c>, and a stored value that a lowered deployment
 /// value made wider is clamped when it is read. Model credentials and permitted models are Prism Gateway's tenant settings (GWY-5). Settings
 /// hold references to secrets, never secrets. Equal by value.</summary>
-/// <remarks>MCP server registrations, guardrails, hosted tools and the Prism-RAG connection join with the work
-/// packages that read them (WP-2.7, WP-2.8, WP-4.9, WP-3.10, WP-6.10, WP-5.5; STATUS.md, section 4).</remarks>
+/// <remarks>MCP server registrations, guardrails, and hosted tools join with the work packages that read them
+/// (WP-2.7, WP-2.8, WP-4.9, WP-3.10, WP-6.10; STATUS.md, section 4).</remarks>
 public sealed record TenantSettings
 {
     /// <summary>The tenant's ceiling for each limit of a run, at or below the deployment's; the deployment's alone when null.</summary>
@@ -29,4 +29,8 @@ public sealed record TenantSettings
     /// <summary>The tenant's approval policy (design 08, section 4.5; WP-4.9): which tools or risk classes need approval beyond the author's
     /// rules, under which approvers. Written through <c>ITenantAdministration.UpdateApprovalPolicyAsync</c>, which needs <c>policy.write</c>.</summary>
     public TenantApprovalPolicy Approvals { get; init; } = new();
+
+    /// <summary>The tenant's connection to its Prism-RAG (design 07, section 6.2; CTX-4; WP-5.5): none by default, and then the tenant's agents
+    /// have no knowledge tools and no retrieval. Read for each run, so that a change applies without a restart.</summary>
+    public PrismRagSettings PrismRag { get; init; } = new();
 }

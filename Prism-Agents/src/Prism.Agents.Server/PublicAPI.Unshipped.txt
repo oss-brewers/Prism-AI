@@ -1,0 +1,20 @@
+#nullable enable
+const Prism.Agents.Server.PrismAgentsEndpoints.LivePath = "/health/live" -> string!
+const Prism.Agents.Server.PrismAgentsEndpoints.ReadyPath = "/health/ready" -> string!
+const Prism.Agents.Server.PrismAgentsServerOptions.DefaultMaxRequestBodyBytes = 1048576 -> long
+Prism.Agents.Server.PrismAgentsEndpoints
+Prism.Agents.Server.PrismAgentsServerOptions
+Prism.Agents.Server.PrismAgentsServerOptions.KeepAliveInterval.get -> System.TimeSpan
+Prism.Agents.Server.PrismAgentsServerOptions.KeepAliveInterval.set -> void
+Prism.Agents.Server.PrismAgentsServerOptions.MapHealthChecks.get -> bool
+Prism.Agents.Server.PrismAgentsServerOptions.MapHealthChecks.set -> void
+Prism.Agents.Server.PrismAgentsServerOptions.MaxIdempotencyKeyLength.get -> int
+Prism.Agents.Server.PrismAgentsServerOptions.MaxIdempotencyKeyLength.set -> void
+Prism.Agents.Server.PrismAgentsServerOptions.MaxRequestBodyBytes.get -> long
+Prism.Agents.Server.PrismAgentsServerOptions.MaxRequestBodyBytes.set -> void
+Prism.Agents.Server.PrismAgentsServerOptions.MaxStreamsPerCaller.get -> int
+Prism.Agents.Server.PrismAgentsServerOptions.MaxStreamsPerCaller.set -> void
+Prism.Agents.Server.PrismAgentsServerOptions.PrismAgentsServerOptions() -> void
+static Prism.Agents.Server.PrismAgentsEndpoints.AddPrismAgentsServer(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.TimeSpan? healthCheckTimeout = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Agents.Server.PrismAgentsEndpoints.MapPrismAgents(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix = "", System.Action<Prism.Agents.Server.PrismAgentsServerOptions!>? configure = null) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Prism.Agents.Server.PrismAgentsEndpoints.MapPrismAgentsWorkflowApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!

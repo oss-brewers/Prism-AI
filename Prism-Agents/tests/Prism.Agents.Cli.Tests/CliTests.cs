@@ -202,14 +202,6 @@ public sealed class CliTests
         byDefault.Code.Should().Be(0);
     }
 
-    [Theory]
-    [InlineData("eval", "--set", "cases.json")]
-    public async Task A_command_whose_work_package_has_not_arrived_says_so_and_fails(params string[] args)
-    {
-        var result = await RunAsync(args);
-        (result.Code, result.Out).Should().Match<(int Code, string Out)>(r => r.Code == PrismAgentsCli.Failure && r.Out.Contains("not available yet"));
-    }
-
     [Fact]
     public async Task Retention_purge_runs_the_retention_service_with_the_periods_given_and_reports_what_it_deleted()
     {

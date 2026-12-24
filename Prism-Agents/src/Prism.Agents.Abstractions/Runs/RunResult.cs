@@ -2,17 +2,20 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Prism.Agents.Events;
 using Prism.Agents.Internal;
+using Prism.Agents.Knowledge;
 
 namespace Prism.Agents.Runs;
 
 /// <summary>What a run produced (design 04, section 7.3; AGT-10): its end and why, its output, the usage and cost of every model call, the
 /// messages it added, and its stored events, read from the run host on demand. Built from the journal, so a result read later equals the one
 /// returned when the run ended. A failed run keeps what it produced up to its end.</summary>
-/// <remarks>The sources supplied at each step and the citations (CTX-7, CTX-8) join with WP-5.7.</remarks>
 public sealed record RunResult
 {
     private readonly IReadOnlyList<RunModelCall> _modelCalls = [];
     private readonly IReadOnlyList<ChatMessage> _messages = [];
+    private readonly IReadOnlyList<SourceReference> _sources = [];
+    private readonly IReadOnlyList<Citation> _citations = [];
+    private readonly IReadOnlyList<int> _invalidCitations = [];
 
     /// <summary>The run.</summary>
     public required RunId Run { get; init; }
@@ -49,6 +52,18 @@ public sealed record RunResult
 
     /// <summary>The messages the run added to its session, in order.</summary>
     public IReadOnlyList<ChatMessage> Messages { get => _messages; init => _messages = Frozen.List(value); }
+
+    /// <summary>Every passage that reached the model in the run, in order of number, with the step that first supplied it (design 07, section
+    /// 6.6; CTX-7).</summary>
+    public IReadOnlyList<SourceReference> Sources { get => _sources; init => _sources = Frozen.List(value); }
+
+    /// <summary>The markers of <see cref="Output"/> that name a passage of <see cref="Sources"/>, each with the part of the answer it supports
+    /// (design 07, section 6.6; CTX-8). None for a run that was given no passage.</summary>
+    public IReadOnlyList<Citation> Citations { get => _citations; init => _citations = Frozen.List(value); }
+
+    /// <summary>The numbers of the markers the model wrote that name no passage it was given in the run: each is reported here, never as a
+    /// citation, and removed from <see cref="Output"/> (design 07, section 6.6).</summary>
+    public IReadOnlyList<int> InvalidCitations { get => _invalidCitations; init => _invalidCitations = Frozen.List(value); }
 
     /// <summary>The error of a run that did not complete.</summary>
     public AgentError? Error { get; init; }

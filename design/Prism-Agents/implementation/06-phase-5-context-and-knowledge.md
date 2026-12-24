@@ -176,6 +176,8 @@ Extraction: starts from Prism-RAG's `KnowledgeFormatter`, which formats passages
 
 **Done when:** a tenant can be connected to its Prism-RAG by a setting; every call carries the identity the design requires; the contract files are committed with their source version.
 
+*Revised 2026-12-24 (WP-5.5):* as built, against Prism-RAG's current code and its client `PrismAI.RAG.Client` 0.1.0 from `build/local-feed` (`build.ps1 rag-feed`), to be re-checked at `RAG-1.0` (WP-9.5); the package references the core for `UsePrismRag` on `AgentBuilder`; the contract tests run against an in-process fake that applies the committed contract, not WireMock; a client is made per call over the outbound guard and never shared; the tenant's key is used only for a run with no user, as design 07 §6.3 says; `PrismRagLiveTests` is not built ([STATUS](STATUS.md), sections 2 and 4).
+
 ---
 
 ### WP-5.6 — The retrieval provider and the retrieval tools
@@ -207,6 +209,8 @@ Extraction: starts from Prism-RAG's `KnowledgeFormatter`, which formats passages
 
 **Done when:** exit criteria 3 and 5 hold; a retrieved passage is never treated as an instruction.
 
+*Revised 2026-12-24 (WP-5.6):* as built, the tools are design 07 §6.5's (`retrieve` in place of `search_knowledge`), over the REST binding alone; the definition's datasets are enumerated in the tools' schemas, so the pipeline refuses another at validation, and the tenant's narrower list is checked before any request; the client retries, not the pipeline ([STATUS](STATUS.md), section 4).
+
 ---
 
 ### WP-5.7 — Sources and citations
@@ -233,6 +237,8 @@ Extraction: starts from Prism-RAG's `KnowledgeFormatter`, which formats passages
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** exit criterion 4 holds; a caller can show, for each cited sentence, the passage that supports it.
+
+*Revised 2026-12-24 (WP-5.7):* as built, `SourceReference` in `Prism.Agents.Knowledge` of the abstractions; the registry's registrations are context items of their step; a provider hands its sources to the journal with `KnowledgeSources.Attach`; `RunResult.InvalidCitations` reports an invalid marker, which is also removed from the output; the citation instruction is placed with the passages, under `PrismRagRetrievalOptions.Cite` and `.CitationInstruction` ([STATUS](STATUS.md), section 4).
 
 ---
 
@@ -263,3 +269,5 @@ Extraction: starts from Prism-RAG's `PrismRagMemoryProvider`.
 **Coverage:** adapter thresholds · **Verify:** `test-component`, `test-integration`
 
 **Done when:** an operator can see every retrieval in traces and in the audit trail without seeing its content; memory through Prism-RAG honours deletion.
+
+*Revised 2026-12-24 (WP-5.8):* as built, deletion is `PrismRagMemoryEraser`, registered by `AddPrismRag`, item by item until Prism-RAG has a route for it (`RAG-FORGET`); `PrismRagInProcessTests` and the integration-tier `LongTermMemoryTests` are not built ([STATUS](STATUS.md), sections 2 and 4).

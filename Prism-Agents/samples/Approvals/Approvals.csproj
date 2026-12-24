@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Approvals on the in-process host (WP-8.9; design 08, section 4; HIL-1 to HIL-3): a state-changing tool waits for a person's decision,
+       made through IRunControl by a reviewer who holds approvals.decide. With no key it answers from a scripted model (../Shared/Offline.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- One store of user secrets for every sample: dotnet user-secrets set "Prism:Gateway:Secrets:anthropic" "<key>". -->
+    <UserSecretsId>prism-agents-samples</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Offline.cs" Link="Offline.cs" />
+    <Compile Include="..\Shared\ClaimsAuthorizer.cs" Link="ClaimsAuthorizer.cs" />
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Evaluation (WP-8.9; design 13, section 7; EVL-3): a set of cases run against an agent, scored by the built-in evaluators, and compared
+       with a committed baseline, as a pipeline does with `prism-agents eval - -fail-under`. Offline: the testing package's host and a
+       scripted model. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Evaluation\Prism.Agents.Evaluation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="baseline.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

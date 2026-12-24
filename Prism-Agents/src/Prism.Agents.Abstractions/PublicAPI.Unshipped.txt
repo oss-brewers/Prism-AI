@@ -4525,3 +4525,167 @@ static Prism.Agents.Approvals.TenantApprovalRule.operator !=(Prism.Agents.Approv
 static Prism.Agents.Approvals.TenantApprovalRule.operator ==(Prism.Agents.Approvals.TenantApprovalRule? left, Prism.Agents.Approvals.TenantApprovalRule? right) -> bool
 Prism.Agents.ApprovalsOptions.AllowCallerDecisions.get -> bool
 Prism.Agents.ApprovalsOptions.AllowCallerDecisions.set -> void
+Prism.Agents.RunRequest.Tenant.get -> Prism.Agents.Tenancy.TenantId?
+Prism.Agents.RunRequest.Tenant.init -> void
+const Prism.Agents.AgentErrorCodes.RequestInvalid = "request.invalid" -> string!
+const Prism.Agents.AgentErrorCodes.RequestStreamLimit = "request.stream_limit" -> string!
+const Prism.Agents.AgentErrorCodes.RequestTooLarge = "request.too_large" -> string!
+Prism.Agents.IRunControl.OpenFileAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.RunId run, Prism.Agents.FileId file, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.RunFile?>
+Prism.Agents.Security.IPermissionGate
+Prism.Agents.Security.IPermissionGate.DemandAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Tenancy.TenantId tenant, string! permission, Prism.Agents.Security.ResourceRef? resource, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Security.IPermissionGate.IsGrantedAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Tenancy.TenantId tenant, string! permission, Prism.Agents.Security.ResourceRef? resource, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Agents.Storage.RunFile
+Prism.Agents.Storage.RunFile.Content.get -> System.IO.Stream!
+Prism.Agents.Storage.RunFile.Dispose() -> void
+Prism.Agents.Storage.RunFile.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Storage.RunFile.Record.get -> Prism.Agents.Storage.FileRecord!
+Prism.Agents.Storage.RunFile.RunFile(Prism.Agents.Storage.FileRecord! record, System.IO.Stream! content) -> void
+Prism.Agents.Knowledge.ISourceRegistry
+Prism.Agents.Knowledge.ISourceRegistries
+Prism.Agents.Knowledge.Citation
+Prism.Agents.Knowledge.Citation.Number.get -> int
+Prism.Agents.Knowledge.Citation.Start.get -> int
+Prism.Agents.Knowledge.Citation.SpanStart.get -> int
+Prism.Agents.Knowledge.Citation.Start.init -> void
+Prism.Agents.Knowledge.Citation.Number.init -> void
+Prism.Agents.Knowledge.Citation.SpanLength.get -> int
+Prism.Agents.Knowledge.Citation.Source.get -> Prism.Agents.Knowledge.SourceReference!
+Prism.Agents.Knowledge.Citation.Length.get -> int
+override Prism.Agents.Knowledge.Citation.ToString() -> string!
+Prism.Agents.Knowledge.Citation.SpanStart.init -> void
+Prism.Agents.Knowledge.Citation.SpanLength.init -> void
+Prism.Agents.Knowledge.Citation.Source.init -> void
+static Prism.Agents.Knowledge.Citation.operator !=(Prism.Agents.Knowledge.Citation? left, Prism.Agents.Knowledge.Citation? right) -> bool
+Prism.Agents.Knowledge.Citation.Length.init -> void
+static Prism.Agents.Knowledge.Citation.operator ==(Prism.Agents.Knowledge.Citation? left, Prism.Agents.Knowledge.Citation? right) -> bool
+override Prism.Agents.Knowledge.Citation.GetHashCode() -> int
+Prism.Agents.Knowledge.KnowledgeSources
+const Prism.Agents.Knowledge.KnowledgeSources.PropertyKey = "prism.sources" -> string!
+override Prism.Agents.Knowledge.Citation.Equals(object? obj) -> bool
+Prism.Agents.Knowledge.Citation.Equals(Prism.Agents.Knowledge.Citation? other) -> bool
+Prism.Agents.Knowledge.Citation.<Clone>$() -> Prism.Agents.Knowledge.Citation!
+Prism.Agents.Knowledge.Citation.Deconstruct(out int Number, out int Start, out int Length, out int SpanStart, out int SpanLength, out Prism.Agents.Knowledge.SourceReference! Source) -> void
+Prism.Agents.Knowledge.SourcePassage.Chunk.get -> string!
+Prism.Agents.Knowledge.SourcePassage
+Prism.Agents.Knowledge.SourcePassage.Chunk.init -> void
+Prism.Agents.Knowledge.SourceReference
+override Prism.Agents.Knowledge.SourcePassage.ToString() -> string!
+Prism.Agents.Knowledge.SourceReference.Document.get -> string!
+Prism.Agents.Knowledge.SourcePassage.Dataset.get -> string!
+Prism.Agents.Knowledge.SourceReference.Dataset.get -> string!
+Prism.Agents.Knowledge.SourceReference.Positions.get -> System.Text.Json.JsonElement?
+Prism.Agents.Knowledge.SourceReference.Score.get -> double
+Prism.Agents.Knowledge.SourceReference.Chunk.get -> string!
+Prism.Agents.Knowledge.SourceReference.Number.get -> int
+Prism.Agents.Knowledge.SourceReference.Url.get -> System.Uri?
+override Prism.Agents.Knowledge.SourceReference.ToString() -> string!
+static Prism.Agents.Knowledge.SourcePassage.operator !=(Prism.Agents.Knowledge.SourcePassage? left, Prism.Agents.Knowledge.SourcePassage? right) -> bool
+Prism.Agents.Knowledge.SourcePassage.Dataset.init -> void
+Prism.Agents.Knowledge.SourceReference.Document.init -> void
+Prism.Agents.Knowledge.SourceReference.DocumentName.get -> string?
+Prism.Agents.Knowledge.SourceReference.Score.init -> void
+Prism.Agents.Knowledge.SourceReference.Positions.init -> void
+Prism.Agents.Knowledge.SourceReference.Chunk.init -> void
+Prism.Agents.Knowledge.SourceReference.Url.init -> void
+Prism.Agents.Knowledge.SourceDocument
+static Prism.Agents.Knowledge.SourceReference.operator !=(Prism.Agents.Knowledge.SourceReference? left, Prism.Agents.Knowledge.SourceReference? right) -> bool
+Prism.Agents.Knowledge.SourceDocument.Dataset.get -> string!
+Prism.Agents.Knowledge.SourceReference.Dataset.init -> void
+static Prism.Agents.Knowledge.SourcePassage.operator ==(Prism.Agents.Knowledge.SourcePassage? left, Prism.Agents.Knowledge.SourcePassage? right) -> bool
+Prism.Agents.Knowledge.SourceDocument.Document.get -> string!
+Prism.Agents.Knowledge.SourceReference.DocumentName.init -> void
+override Prism.Agents.Knowledge.SourceDocument.ToString() -> string!
+Prism.Agents.Knowledge.SourceDocument.Dataset.init -> void
+override Prism.Agents.Knowledge.SourcePassage.Equals(object? obj) -> bool
+Prism.Agents.Knowledge.SourceReference.Number.init -> void
+Prism.Agents.Knowledge.SourceDocument.Document.init -> void
+static Prism.Agents.Knowledge.SourceReference.operator ==(Prism.Agents.Knowledge.SourceReference? left, Prism.Agents.Knowledge.SourceReference? right) -> bool
+Prism.Agents.Knowledge.SourcePassage.Document.get -> string!
+static Prism.Agents.Knowledge.SourceDocument.operator !=(Prism.Agents.Knowledge.SourceDocument? left, Prism.Agents.Knowledge.SourceDocument? right) -> bool
+Prism.Agents.Knowledge.SourcePassage.<Clone>$() -> Prism.Agents.Knowledge.SourcePassage!
+override Prism.Agents.Knowledge.SourceReference.Equals(object? obj) -> bool
+static Prism.Agents.Knowledge.SourceDocument.operator ==(Prism.Agents.Knowledge.SourceDocument? left, Prism.Agents.Knowledge.SourceDocument? right) -> bool
+Prism.Agents.Knowledge.SourcePassage.Deconstruct(out string! Dataset, out string! Document, out string! Chunk) -> void
+Prism.Agents.Knowledge.SourceReference.<Clone>$() -> Prism.Agents.Knowledge.SourceReference!
+override Prism.Agents.Knowledge.SourceDocument.GetHashCode() -> int
+Prism.Agents.Knowledge.SourcePassage.Document.init -> void
+Prism.Agents.Knowledge.SourceReference.Deconstruct(out int Number, out string! Dataset, out string! Document, out string? DocumentName, out string! Chunk, out System.Collections.Generic.IReadOnlyList<int>! Pages, out System.Text.Json.JsonElement? Positions, out double Score, out System.Uri? Url) -> void
+override Prism.Agents.Knowledge.SourceDocument.Equals(object? obj) -> bool
+Prism.Agents.Knowledge.SourceDocument.Equals(Prism.Agents.Knowledge.SourceDocument? other) -> bool
+Prism.Agents.Knowledge.SourceDocument.<Clone>$() -> Prism.Agents.Knowledge.SourceDocument!
+Prism.Agents.Knowledge.SourceDocument.Deconstruct(out string! Dataset, out string! Document) -> void
+Prism.Agents.Security.IUserTokenProvider
+Prism.Agents.Security.IRunTokens
+Prism.Agents.Tenancy.PrismRagSettings
+override Prism.Agents.Tenancy.PrismRagSettings.ToString() -> string!
+static Prism.Agents.Tenancy.PrismRagSettings.operator !=(Prism.Agents.Tenancy.PrismRagSettings? left, Prism.Agents.Tenancy.PrismRagSettings? right) -> bool
+static Prism.Agents.Tenancy.PrismRagSettings.operator ==(Prism.Agents.Tenancy.PrismRagSettings? left, Prism.Agents.Tenancy.PrismRagSettings? right) -> bool
+override Prism.Agents.Tenancy.PrismRagSettings.Equals(object? obj) -> bool
+Prism.Agents.Tenancy.PrismRagSettings.<Clone>$() -> Prism.Agents.Tenancy.PrismRagSettings!
+Prism.Agents.Tenancy.PrismRagSettings.PrismRagSettings() -> void
+Prism.Agents.Tenancy.TenantSettings.PrismRag.get -> Prism.Agents.Tenancy.PrismRagSettings!
+Prism.Agents.Tenancy.TenantSettings.PrismRag.init -> void
+Prism.Agents.Tenancy.PrismRagSettings.Workspace.get -> string?
+Prism.Agents.Tenancy.PrismRagSettings.Endpoint.init -> void
+Prism.Agents.Tenancy.PrismRagSettings.Endpoint.get -> System.Uri?
+Prism.Agents.Tenancy.PrismRagSettings.Workspace.init -> void
+Prism.Agents.Tenancy.PrismRagSettings.Credential.get -> string?
+Prism.Agents.Tenancy.PrismRagSettings.AllowServiceIdentity.get -> bool
+Prism.Agents.Tenancy.PrismRagSettings.Credential.init -> void
+Prism.Agents.Tenancy.PrismRagSettings.AllowServiceIdentity.init -> void
+Prism.Agents.Knowledge.SourceDocument.SourceDocument(string! Dataset, string! Document) -> void
+Prism.Agents.Tenancy.PrismRagSettings.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.Tenancy.PrismRagSettings.Timeout.get -> System.TimeSpan?
+Prism.Agents.Tenancy.PrismRagSettings.Datasets.init -> void
+Prism.Agents.Knowledge.SourcePassage.SourcePassage(string! Dataset, string! Document, string! Chunk) -> void
+Prism.Agents.Tenancy.PrismRagSettings.Timeout.init -> void
+Prism.Agents.Knowledge.SourcePassage.DocumentName.get -> string?
+Prism.Agents.Knowledge.SourcePassage.DocumentName.init -> void
+Prism.Agents.Knowledge.ISourceRegistry.StepIndex.get -> int
+Prism.Agents.Knowledge.SourcePassage.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+Prism.Agents.Knowledge.ISourceRegistry.Run.get -> Prism.Agents.RunId
+Prism.Agents.Knowledge.ISourceRegistry.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!
+Prism.Agents.Knowledge.ISourceRegistry.RegisterAsync(string! origin, string! key, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourcePassage!>! passages, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceDocument!>! documents, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!>
+Prism.Agents.Knowledge.ISourceRegistry.FindDocument(string! document) -> Prism.Agents.Knowledge.SourceDocument?
+Prism.Agents.Knowledge.ISourceRegistries.OpenAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Knowledge.ISourceRegistry!>
+Prism.Agents.Knowledge.ISourceRegistries.ReadAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!>
+Prism.Agents.Knowledge.Citation.Citation(int Number, int Start, int Length, int SpanStart, int SpanLength, Prism.Agents.Knowledge.SourceReference! Source) -> void
+Prism.Agents.Knowledge.SourcePassage.Pages.init -> void
+Prism.Agents.Knowledge.ISourceRegistry.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.Knowledge.SourcePassage.Positions.get -> System.Text.Json.JsonElement?
+Prism.Agents.Knowledge.SourcePassage.Score.get -> double
+Prism.Agents.Knowledge.SourcePassage.Positions.init -> void
+Prism.Agents.Knowledge.SourcePassage.Url.init -> void
+Prism.Agents.Knowledge.SourcePassage.Url.get -> System.Uri?
+Prism.Agents.Knowledge.SourcePassage.Score.init -> void
+Prism.Agents.Tenancy.PrismRagSettings.Equals(Prism.Agents.Tenancy.PrismRagSettings? other) -> bool
+Prism.Agents.Knowledge.SourcePassage.Equals(Prism.Agents.Knowledge.SourcePassage? other) -> bool
+override Prism.Agents.Tenancy.PrismRagSettings.GetHashCode() -> int
+override Prism.Agents.Knowledge.SourcePassage.GetHashCode() -> int
+Prism.Agents.Knowledge.SourceReference.SourceReference(int Number, string! Dataset, string! Document, string? DocumentName, string! Chunk, System.Collections.Generic.IReadOnlyList<int>! Pages, System.Text.Json.JsonElement? Positions, double Score, System.Uri? Url) -> void
+Prism.Agents.Knowledge.SourceReference.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+Prism.Agents.Knowledge.SourceReference.Pages.init -> void
+Prism.Agents.Knowledge.SourceReference.Step.get -> int
+Prism.Agents.Knowledge.SourceReference.Step.init -> void
+Prism.Agents.Knowledge.SourceReference.Origin.get -> string?
+Prism.Agents.Knowledge.SourceReference.Origin.init -> void
+static Prism.Agents.Knowledge.KnowledgeSources.Attach(Microsoft.Extensions.AI.ChatMessage! message, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>! sources) -> Microsoft.Extensions.AI.ChatMessage!
+Prism.Agents.Knowledge.SourceReference.Equals(Prism.Agents.Knowledge.SourceReference? other) -> bool
+override Prism.Agents.Knowledge.SourceReference.GetHashCode() -> int
+static Prism.Agents.Knowledge.KnowledgeSources.Of(Microsoft.Extensions.AI.ChatMessage! message) -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!
+Prism.Agents.Runs.RunResult.Sources.init -> void
+Prism.Agents.Runs.RunResult.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!
+Prism.Agents.Runs.RunResult.Citations.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.Citation!>!
+Prism.Agents.Runs.RunResult.Citations.init -> void
+Prism.Agents.Runs.RunResult.InvalidCitations.get -> System.Collections.Generic.IReadOnlyList<int>!
+Prism.Agents.Runs.RunResult.InvalidCitations.init -> void
+static Prism.Agents.Knowledge.KnowledgeSources.ToJson(System.Collections.Generic.IEnumerable<Prism.Agents.Knowledge.SourceReference!>! sources) -> System.Text.Json.JsonElement
+Prism.Agents.Security.IUserTokenProvider.GetTokenAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunPrincipal! user, string! audience, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<string?>
+Prism.Agents.Security.IRunTokens.Find(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, string! audience) -> string?
+static Prism.Agents.Knowledge.KnowledgeSources.FromJson(System.Text.Json.JsonElement json) -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!
+static Prism.Agents.Knowledge.KnowledgeSources.Marker(int number) -> string!
+const Prism.Agents.AgentErrorCodes.FileNotFound = "file.not_found" -> string!
+const Prism.Agents.AgentErrorCodes.HostNotSupported = "host.not_supported" -> string!
+Prism.Agents.Hosting.ISchemaMigration
+Prism.Agents.Hosting.ISchemaMigration.Component.get -> string!
+Prism.Agents.Hosting.ISchemaMigration.MigrateAsync(string! ownerConnectionString, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>

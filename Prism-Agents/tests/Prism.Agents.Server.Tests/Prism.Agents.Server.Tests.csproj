@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The server package's tests (WP-8.4; design 11, section 9): its routes on ASP.NET Core's test server, in process, over the engine with Prism
+       Gateway's scripted model and, for Prism AI Workflow's routes, the Prism AI Workflow run host on its in-memory stores. No test reaches another
+       machine. The OpenAPI document is generated from the mapped routes and compared with the committed one. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Server\Prism.Agents.Server.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+</Project>

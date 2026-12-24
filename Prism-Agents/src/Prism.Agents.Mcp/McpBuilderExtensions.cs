@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Prism.Agents.Diagnostics;
 using Prism.Agents.Mcp;
 
 namespace Prism.Agents;
@@ -42,6 +43,8 @@ public static class McpBuilderExtensions
                 sp.GetRequiredService<IOptions<PrismAgentsOptions>>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System,
                 sp.GetService<ILogger<McpConnectionPool>>()));
+            // An MCP server is an optional dependency (design 11, section 7; WP-8.4): its outage degrades the instance and never makes it unready.
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IComponentHealthCheck, McpHealthCheck>());
             services.AddSingleton<IHostedService>(sp => new McpConnectionReaper(sp.GetRequiredService<McpConnectionPool>(), sp.GetRequiredService<IOptions<McpOptions>>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System, sp.GetService<ILogger<McpConnectionReaper>>()));
         }

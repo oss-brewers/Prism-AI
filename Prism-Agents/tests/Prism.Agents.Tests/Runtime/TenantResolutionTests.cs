@@ -162,4 +162,22 @@ public sealed class TenantResolutionTests
         TenantId.TryParse("$system", out _).Should().BeFalse("no resolver can answer the reserved tenant");
         System.Text.Json.JsonSerializer.Deserialize<TenantId>("\"$system\"").Should().Be(TenantId.System);
     }
+
+    // WP-4.14 (design 08, section 7): the host's own code that knows the tenant, such as an agent node of a business workflow, names it.
+    [Fact]
+    public async Task A_request_that_names_its_tenant_is_admitted_in_it_without_asking_the_resolver()
+    {
+        var asked = 0;
+        await using var host = await MultiTenantAsync(b => b.WithServices(s => s.AddSingleton(TenantResolvers.From(_ =>
+        {
+            Interlocked.Increment(ref asked);
+            return null;
+        }))));
+
+        var handle = await host.Runner.StartAsync(Request("ignored", "From the workflow.") with { Tenant = new TenantId("acme") }, Ct);
+
+        handle.Tenant.Value.Should().Be("acme");
+        asked.Should().Be(0, "the resolver is not asked for a tenant the host's code names");
+        (await RunsAsync(host, "acme")).Should().ContainSingle();
+    }
 }

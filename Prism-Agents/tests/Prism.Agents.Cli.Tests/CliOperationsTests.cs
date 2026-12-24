@@ -192,7 +192,7 @@ public sealed class CliOperationsTests
     }
 
     [Fact]
-    public async Task A_composed_container_takes_the_configuration_and_the_connection_and_eval_says_it_is_not_available()
+    public async Task A_composed_container_takes_the_configuration_and_the_connection()
     {
         var path = Path.Combine(Path.GetTempPath(), $"prism-agents-cli-{Guid.NewGuid():N}.json");
         await File.WriteAllTextAsync(path, """{ "Prism": { "Agents": { "Sandbox": { "MinimumIsolation": "VirtualMachine" } } } }""", Ct);
@@ -213,10 +213,6 @@ public sealed class CliOperationsTests
         {
             File.Delete(path);
         }
-
-        var eval = await RunAsync(null, "eval", "--set", "cases.json", "--json");
-        eval.Code.Should().Be(PrismAgentsCli.Failure);
-        ((bool?)JsonNode.Parse(eval.Out)!["available"]).Should().BeFalse();
     }
 
     // Runs an agent with one tool call to its end, in a test host whose stores the tool's container then shares.

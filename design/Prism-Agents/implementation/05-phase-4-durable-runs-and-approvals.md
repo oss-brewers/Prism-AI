@@ -97,6 +97,8 @@
 
 *Revised 2026-12-24 (WP-4.2; STATUS.md, section 4):* the upgrader is `IRunCursorUpgrader`, registered once a format. `CorruptCheckpointHandler` and `CorruptCheckpointTests` are not built: a checkpoint that cannot be read is retried to `MaxAttempts` and ends the run with `host.retries_exhausted`.
 
+*Revised 2026-12-24 (WP-4.13; STATUS.md, section 4):* `CorruptCheckpointHandler` is built in WP-4.13: an envelope with the payload's SHA-256 on every checkpoint, the previous checkpoint read in place of one that cannot be read, and otherwise a dead stop with `checkpoint.corrupt` that ends the run `HostFailed`. `CorruptCheckpointTests` are in `tests/Prism.Agents.PrismWorkflow.Tests` (component) and, on PostgreSQL, in `tests/Prism.Agents.DurabilityTests` (`CorruptCheckpointOnPostgreSqlTests`).
+
 ---
 
 ### WP-4.3 — Events, the projection and lifecycle handlers
@@ -392,6 +394,8 @@
 
 **Done when:** the durable host is tenant-isolated in the database to the same standard as `prism_agents`; deletion is complete under both hosts. This work package cannot be closed before `PW-PG` and `PW-ERASE` arrive.
 
+*Revised 2026-12-24 (WP-4.12; STATUS.md, section 4):* the host already named the tenant on every call and erased through `IInstanceEraser` (WP-4.1); this work package adds the PostgreSQL side. Schema creation is the seam `ISchemaMigration` (abstractions), which a host registers with `PrismWorkflowHostBuilder.MigrateSchemaWith` (only the host references `PrismAI.Workflow.Stores.PostgreSql`), and which `prism-agents migrate` runs after `prism_agents` when `--host` names the composition. `TCK-TENANCY` is parameterised by the schema's rules (`TenancySchema.TenantLeadsKey`, `TenantRequired`, `CrossTenantScope`, `CrossTenantScopeWrites`), because `prism_workflow` has its own pair of settings, keys that are not led by the tenant, tables with rows of no tenant and a system scope that writes. The PostgreSQL cases (`PostgreSqlOnlyDeploymentTests`, `PrismWorkflowTenancyConformance`, `PrismWorkflowStoreContractTests`, `PrismWorkflowRowLevelSecurityTests`, `PostgreSqlTwoInstanceTests`, `PostgreSqlDeletionCompletenessTests`) are in `tests/Prism.Agents.IntegrationTests`; the deletion cases on Prism AI Workflow's in-memory stores are `DeletionCompletenessTests` in `tests/Prism.Agents.PrismWorkflow.Tests`. There is no `tests/Prism.Agents.SecurityTests`: the security cases carry the trait `Security`.
+
 ---
 
 ### WP-4.13 — Durability tests
@@ -421,6 +425,8 @@
 
 **Done when:** exit criteria 1 and 2 hold; the list of enumerated writes is committed, so that a new write that no case covers fails the suite.
 
+*Revised 2026-12-24 (WP-4.13; STATUS.md, section 4):* processes are generic hosts in one test process, each reaching the stores through a gate that kills it at a write (it dies there, writes nothing more and is torn down without a drain); on PostgreSQL each has its own connections to the case's database. The writes enumerated are T1 to T5 of every step of every run of the tree, a child's creation and each checkpoint of the instance, committed in `tests/Prism.Agents.DurabilityTests/enumerated-writes.txt`. The cases on the in-memory stores are category `Durability` (`CrashAtEveryWriteTests`, `InMemoryStepReplayTests`, `InMemoryRestartAtEachStateTests` for `TCK-RUNHOST`'s durable cases, `OptionalComponentFailureTests`, `TelemetryExportFailureTests`, `InMemoryDurableRunHostConformance`); on PostgreSQL, category `Integration` (`PostgreSqlCrashAtEveryWriteTests`, `StepReplayTests`, `PostgreSqlRestartAtEachStateTests`, `CorruptCheckpointOnPostgreSqlTests`, and `PostgreSqlRunHostConformance`, also `Conformance`). No context-compaction scenario; the harness fails a lifecycle handler, the event stream's consumer, the telemetry export and a store write, not the knowledge connection (phase 5) nor the audit trail (never optional).
+
 ---
 
 ### WP-4.14 — An agent as a node of a business workflow
@@ -446,3 +452,5 @@
 **Coverage:** adapter thresholds · **Verify:** `test-integration`
 
 **Done when:** a business workflow can use a governed agent as one of its steps with one line, and an operator sees one queue of approvals.
+
+*Revised 2026-12-24 (WP-4.14; STATUS.md, section 4):* an activation of `AgentNode` starts the agent's run as an instance of its own (the run graph of section 3.3 of design 08, not a sub-graph inlined in the workflow), through `IAgentRunner` with the new `RunRequest.Tenant`; the workflow waits for it on the node's port `<name>/run`, answered by an internal linker when the run ends, and its exit makes the output or dead-stops the instance with the run's end reason. The lineage is the run's idempotency key `workflow:<instance>/<node>/<ordinal>`, and its identifier `wf-` and the key's SHA-256; an approval's view names the workflow (`ApprovalRequestView.WorkflowInstance`, `WorkflowNode`). The node is made by `WorkflowBuildContext.AgentNode` and wired by `WorkflowBuilder.AddAgentNode`; its input is the user message as text. `BindAsExecutor` is Agent Framework's own, and `FrameworkAgentCompatibilityTests` proves a `PrismAgent` bound with it. `AgentNodeTests` is in `tests/Prism.Agents.PrismWorkflow.Tests`, on Prism AI Workflow's in-memory stores.

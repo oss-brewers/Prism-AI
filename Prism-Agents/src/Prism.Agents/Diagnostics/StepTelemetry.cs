@@ -197,7 +197,7 @@ internal sealed class StepTelemetry
     private void End(string? rest, StepOutcome? outcome)
     {
         var saved = Activity.Current;
-        _step?.Stop();
+        StopSafely(_step);
         if (rest is not null && _run is not null && _state is not null)
         {
             if (outcome is StepOutcome.Wait wait && _state.Span is { } span)
@@ -251,6 +251,26 @@ internal sealed class StepTelemetry
         var agent = run.ActiveAgent ?? run.AgentName;
         Metrics.SegmentStarted(run.Tenant, agent);
         return new SegmentState(span, run.Tenant, agent, Metrics);
+    }
+
+    // Ends a span of the stepper. A listener is called synchronously as a span ends, and one that throws must not fail the step or the run: the
+    // end of a span is telemetry, never the run's outcome (NFR-REL-2; the finding of WP-4.13). OpenTelemetry's SDK catches its exporters' failures
+    // itself; a raw listener's are dropped here.
+    private static void StopSafely(Activity? span)
+    {
+        if (span is null)
+        {
+            return;
+        }
+
+        try
+        {
+            span.Stop();
+        }
+        catch (Exception)
+        {
+            // Dropped: a listener's failure, whatever it is, is not the run's.
+        }
     }
 
     // A span with the parent given, or a root when none is given: never a child of whatever activity happens to be current, so that two runs, of
@@ -324,7 +344,7 @@ internal sealed class StepTelemetry
                 }
 
                 var saved = Activity.Current;
-                span.Stop();
+                StopSafely(span);
                 Activity.Current = saved;
             }
 

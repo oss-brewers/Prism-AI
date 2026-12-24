@@ -270,7 +270,10 @@ public sealed partial class PrismWorkflowProbeTests
             string run = $"run-p8-{variant}-{string.Concat(order)}";
             string id = await rig.StartRunAsync(a, run);
             await rig.Stores.WaitForStatusAsync(id, InstanceStatus.AwaitingApproval);
-            await Task.Delay(100);
+
+            // The step's three approvals, once all are listed: a fixed pause after the park found fewer under load (the integration pass of
+            // 2026-12-24, second). A park that never lists three fails the case below, at the missing approval.
+            await ProbeStores.WaitUntilAsync(async () => (await rig.Stores.ApprovalsAsync(id)).Count >= 3, TimeSpan.FromSeconds(5));
             IReadOnlyList<ApprovalRequest> approvals = [.. (await rig.Stores.ApprovalsAsync(id)).OrderBy(x => AgentTurnExecutor.RequestIdOf(x), StringComparer.Ordinal)];
             for (int k = 0; k < order.Length; k++)
             {

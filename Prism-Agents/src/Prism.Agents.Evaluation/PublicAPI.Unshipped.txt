@@ -1,0 +1,294 @@
+#nullable enable
+abstract Prism.Agents.Evaluation.AgentRunEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+abstract Prism.Agents.Evaluation.AgentRunEvaluator.Score(Prism.Agents.Evaluation.AgentRunContext! run) -> System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.Evaluation.EvaluationMetric!>!
+const Prism.Agents.Evaluation.AgentRunContext.ContextName = "Prism-Agents run" -> string!
+const Prism.Agents.Evaluation.BudgetEvaluator.CostMetricName = "Cost within bound" -> string!
+const Prism.Agents.Evaluation.BudgetEvaluator.StepsMetricName = "Steps within bound" -> string!
+const Prism.Agents.Evaluation.BudgetEvaluator.TokensMetricName = "Tokens within bound" -> string!
+const Prism.Agents.Evaluation.CitationsEvaluator.MetricName = "Citations resolve" -> string!
+const Prism.Agents.Evaluation.EndReasonEvaluator.MetricName = "End reason" -> string!
+const Prism.Agents.Evaluation.EvaluationBaseline.FormatVersion = 1 -> int
+const Prism.Agents.Evaluation.EvaluationReport.FormatVersion = 1 -> int
+const Prism.Agents.Evaluation.EvaluationRunner.JudgeFeature = "evaluation" -> string!
+const Prism.Agents.Evaluation.OutputSchemaEvaluator.MetricName = "Output schema" -> string!
+const Prism.Agents.Evaluation.OutputTextEvaluator.ContainsMetricName = "Output contains" -> string!
+const Prism.Agents.Evaluation.OutputTextEvaluator.EqualsMetricName = "Output equals" -> string!
+const Prism.Agents.Evaluation.OutputTextEvaluator.MatchesMetricName = "Output matches" -> string!
+const Prism.Agents.Evaluation.ToolCallsEvaluator.CalledMetricName = "Tools called" -> string!
+const Prism.Agents.Evaluation.ToolCallsEvaluator.OrderMetricName = "Tool order" -> string!
+override Prism.Agents.Evaluation.BaselineCase.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.BaselineCase.GetHashCode() -> int
+override Prism.Agents.Evaluation.BaselineCase.ToString() -> string!
+override Prism.Agents.Evaluation.BaselineCaseChange.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.BaselineCaseChange.GetHashCode() -> int
+override Prism.Agents.Evaluation.BaselineCaseChange.ToString() -> string!
+override Prism.Agents.Evaluation.BudgetEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+override Prism.Agents.Evaluation.CitationsEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+override Prism.Agents.Evaluation.EndReasonEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+override Prism.Agents.Evaluation.EvaluationCase.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.EvaluationCase.GetHashCode() -> int
+override Prism.Agents.Evaluation.EvaluationCase.ToString() -> string!
+override Prism.Agents.Evaluation.EvaluationCaseResult.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.EvaluationCaseResult.GetHashCode() -> int
+override Prism.Agents.Evaluation.EvaluationCaseResult.ToString() -> string!
+override Prism.Agents.Evaluation.EvaluationExpectations.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.EvaluationExpectations.GetHashCode() -> int
+override Prism.Agents.Evaluation.EvaluationExpectations.ToString() -> string!
+override Prism.Agents.Evaluation.EvaluationMetricResult.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.EvaluationMetricResult.GetHashCode() -> int
+override Prism.Agents.Evaluation.EvaluationMetricResult.ToString() -> string!
+override Prism.Agents.Evaluation.EvaluationMetricSummary.Equals(object? obj) -> bool
+override Prism.Agents.Evaluation.EvaluationMetricSummary.GetHashCode() -> int
+override Prism.Agents.Evaluation.EvaluationMetricSummary.ToString() -> string!
+override Prism.Agents.Evaluation.OutputSchemaEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+override Prism.Agents.Evaluation.OutputTextEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+override Prism.Agents.Evaluation.ToolCallsEvaluator.EvaluationMetricNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Agents.Evaluation.AgentRunContext
+Prism.Agents.Evaluation.AgentRunContext.AgentRunContext(Prism.Agents.Evaluation.EvaluationCase! evaluationCase, Prism.Agents.Runs.RunResult! result, System.Collections.Generic.IReadOnlyList<Prism.Agents.Events.RunEvent!>! events) -> void
+Prism.Agents.Evaluation.AgentRunContext.Case.get -> Prism.Agents.Evaluation.EvaluationCase!
+Prism.Agents.Evaluation.AgentRunContext.Events.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Events.RunEvent!>!
+Prism.Agents.Evaluation.AgentRunContext.Result.get -> Prism.Agents.Runs.RunResult!
+Prism.Agents.Evaluation.AgentRunContext.ToolCalls.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Testing.AgentTestToolCall!>!
+Prism.Agents.Evaluation.AgentRunEvaluator
+Prism.Agents.Evaluation.AgentRunEvaluator.AgentRunEvaluator() -> void
+Prism.Agents.Evaluation.AgentRunEvaluator.EvaluateAsync(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, Microsoft.Extensions.AI.ChatResponse! modelResponse, Microsoft.Extensions.AI.Evaluation.ChatConfiguration? chatConfiguration = null, System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.Evaluation.EvaluationContext!>? additionalContext = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.Evaluation.EvaluationResult!>
+Prism.Agents.Evaluation.BaselineCase
+Prism.Agents.Evaluation.BaselineCase.<Clone>$() -> Prism.Agents.Evaluation.BaselineCase!
+Prism.Agents.Evaluation.BaselineCase.BaselineCase(string! Case, double Score, System.Collections.Generic.IReadOnlyList<string!>! Passed, System.Collections.Generic.IReadOnlyList<string!>! Failed) -> void
+Prism.Agents.Evaluation.BaselineCase.Case.get -> string!
+Prism.Agents.Evaluation.BaselineCase.Case.init -> void
+Prism.Agents.Evaluation.BaselineCase.Deconstruct(out string! Case, out double Score, out System.Collections.Generic.IReadOnlyList<string!>! Passed, out System.Collections.Generic.IReadOnlyList<string!>! Failed) -> void
+Prism.Agents.Evaluation.BaselineCase.Equals(Prism.Agents.Evaluation.BaselineCase? other) -> bool
+Prism.Agents.Evaluation.BaselineCase.Failed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.BaselineCase.Failed.init -> void
+Prism.Agents.Evaluation.BaselineCase.Passed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.BaselineCase.Passed.init -> void
+Prism.Agents.Evaluation.BaselineCase.Score.get -> double
+Prism.Agents.Evaluation.BaselineCase.Score.init -> void
+Prism.Agents.Evaluation.BaselineCaseChange
+Prism.Agents.Evaluation.BaselineCaseChange.<Clone>$() -> Prism.Agents.Evaluation.BaselineCaseChange!
+Prism.Agents.Evaluation.BaselineCaseChange.After.get -> double
+Prism.Agents.Evaluation.BaselineCaseChange.After.init -> void
+Prism.Agents.Evaluation.BaselineCaseChange.BaselineCaseChange(string! Case, double Before, double After, System.Collections.Generic.IReadOnlyList<string!>! Metrics) -> void
+Prism.Agents.Evaluation.BaselineCaseChange.Before.get -> double
+Prism.Agents.Evaluation.BaselineCaseChange.Before.init -> void
+Prism.Agents.Evaluation.BaselineCaseChange.Case.get -> string!
+Prism.Agents.Evaluation.BaselineCaseChange.Case.init -> void
+Prism.Agents.Evaluation.BaselineCaseChange.Deconstruct(out string! Case, out double Before, out double After, out System.Collections.Generic.IReadOnlyList<string!>! Metrics) -> void
+Prism.Agents.Evaluation.BaselineCaseChange.Equals(Prism.Agents.Evaluation.BaselineCaseChange? other) -> bool
+Prism.Agents.Evaluation.BaselineCaseChange.Metrics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.BaselineCaseChange.Metrics.init -> void
+Prism.Agents.Evaluation.BaselineComparison
+Prism.Agents.Evaluation.BaselineComparison.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.BaselineComparison.Baseline.get -> Prism.Agents.Evaluation.EvaluationBaseline!
+Prism.Agents.Evaluation.BaselineComparison.Describe() -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.BaselineComparison.Improvements.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.BaselineCaseChange!>!
+Prism.Agents.Evaluation.BaselineComparison.Missing.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.BaselineComparison.Passed.get -> bool
+Prism.Agents.Evaluation.BaselineComparison.Regressed.get -> bool
+Prism.Agents.Evaluation.BaselineComparison.Regressions.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.BaselineCaseChange!>!
+Prism.Agents.Evaluation.BaselineComparison.Report.get -> Prism.Agents.Evaluation.EvaluationReport!
+Prism.Agents.Evaluation.BaselineComparison.Score.get -> double
+Prism.Agents.Evaluation.BaselineComparison.Tolerance.get -> double
+Prism.Agents.Evaluation.BaselineComparison.UpdatedBaseline() -> Prism.Agents.Evaluation.EvaluationBaseline!
+Prism.Agents.Evaluation.BudgetEvaluator
+Prism.Agents.Evaluation.BudgetEvaluator.BudgetEvaluator() -> void
+Prism.Agents.Evaluation.BuiltInEvaluators
+Prism.Agents.Evaluation.CitationsEvaluator
+Prism.Agents.Evaluation.CitationsEvaluator.CitationsEvaluator() -> void
+Prism.Agents.Evaluation.EndReasonEvaluator
+Prism.Agents.Evaluation.EndReasonEvaluator.EndReasonEvaluator() -> void
+Prism.Agents.Evaluation.EvaluationBaseline
+Prism.Agents.Evaluation.EvaluationBaseline.Agent.get -> string!
+Prism.Agents.Evaluation.EvaluationBaseline.Cases.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.BaselineCase!>!
+Prism.Agents.Evaluation.EvaluationBaseline.Compare(Prism.Agents.Evaluation.EvaluationReport! report, double tolerance = 0) -> Prism.Agents.Evaluation.BaselineComparison!
+Prism.Agents.Evaluation.EvaluationBaseline.EvaluationBaseline(string! set, string! agent, double score, System.Collections.Generic.IEnumerable<Prism.Agents.Evaluation.BaselineCase!>! cases) -> void
+Prism.Agents.Evaluation.EvaluationBaseline.SaveAsync(string! path, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Prism.Agents.Evaluation.EvaluationBaseline.Score.get -> double
+Prism.Agents.Evaluation.EvaluationBaseline.Set.get -> string!
+Prism.Agents.Evaluation.EvaluationBaseline.ToJson() -> string!
+Prism.Agents.Evaluation.EvaluationCase
+Prism.Agents.Evaluation.EvaluationCase.<Clone>$() -> Prism.Agents.Evaluation.EvaluationCase!
+Prism.Agents.Evaluation.EvaluationCase.Equals(Prism.Agents.Evaluation.EvaluationCase? other) -> bool
+Prism.Agents.Evaluation.EvaluationCase.EvaluationCase() -> void
+Prism.Agents.Evaluation.EvaluationCase.Expect.get -> Prism.Agents.Evaluation.EvaluationExpectations!
+Prism.Agents.Evaluation.EvaluationCase.Expect.init -> void
+Prism.Agents.Evaluation.EvaluationCase.History.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.ChatMessage!>!
+Prism.Agents.Evaluation.EvaluationCase.History.init -> void
+Prism.Agents.Evaluation.EvaluationCase.Id.get -> string!
+Prism.Agents.Evaluation.EvaluationCase.Id.init -> void
+Prism.Agents.Evaluation.EvaluationCase.Input.get -> string!
+Prism.Agents.Evaluation.EvaluationCase.Input.init -> void
+Prism.Agents.Evaluation.EvaluationCase.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationCase.Tags.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult
+Prism.Agents.Evaluation.EvaluationCaseResult.<Clone>$() -> Prism.Agents.Evaluation.EvaluationCaseResult!
+Prism.Agents.Evaluation.EvaluationCaseResult.Case.get -> string!
+Prism.Agents.Evaluation.EvaluationCaseResult.Case.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Cost.get -> decimal?
+Prism.Agents.Evaluation.EvaluationCaseResult.Cost.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Currency.get -> string?
+Prism.Agents.Evaluation.EvaluationCaseResult.Currency.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.EndReason.get -> Prism.Agents.Runs.RunEndReason?
+Prism.Agents.Evaluation.EvaluationCaseResult.EndReason.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Equals(Prism.Agents.Evaluation.EvaluationCaseResult? other) -> bool
+Prism.Agents.Evaluation.EvaluationCaseResult.Error.get -> string?
+Prism.Agents.Evaluation.EvaluationCaseResult.Error.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Evaluation.get -> Microsoft.Extensions.AI.Evaluation.EvaluationResult!
+Prism.Agents.Evaluation.EvaluationCaseResult.Evaluation.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.EvaluationCaseResult() -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.InputTokens.get -> long
+Prism.Agents.Evaluation.EvaluationCaseResult.InputTokens.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Messages.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.ChatMessage!>!
+Prism.Agents.Evaluation.EvaluationCaseResult.Messages.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Metrics.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.EvaluationMetricResult!>!
+Prism.Agents.Evaluation.EvaluationCaseResult.Metrics.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Output.get -> string?
+Prism.Agents.Evaluation.EvaluationCaseResult.Output.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.OutputTokens.get -> long
+Prism.Agents.Evaluation.EvaluationCaseResult.OutputTokens.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Passed.get -> bool
+Prism.Agents.Evaluation.EvaluationCaseResult.Response.get -> Microsoft.Extensions.AI.ChatResponse!
+Prism.Agents.Evaluation.EvaluationCaseResult.Response.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Run.get -> Prism.Agents.RunId?
+Prism.Agents.Evaluation.EvaluationCaseResult.Run.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Score.get -> double
+Prism.Agents.Evaluation.EvaluationCaseResult.Status.get -> Prism.Agents.Runs.RunStatus?
+Prism.Agents.Evaluation.EvaluationCaseResult.Status.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Steps.get -> int
+Prism.Agents.Evaluation.EvaluationCaseResult.Steps.init -> void
+Prism.Agents.Evaluation.EvaluationCaseResult.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationCaseResult.Tags.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations
+Prism.Agents.Evaluation.EvaluationExpectations.<Clone>$() -> Prism.Agents.Evaluation.EvaluationExpectations!
+Prism.Agents.Evaluation.EvaluationExpectations.CitationsRequired.get -> bool
+Prism.Agents.Evaluation.EvaluationExpectations.CitationsRequired.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.CitedSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationExpectations.CitedSources.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.EndReason.get -> Prism.Agents.Runs.RunEndReason?
+Prism.Agents.Evaluation.EvaluationExpectations.EndReason.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.Equals(Prism.Agents.Evaluation.EvaluationExpectations? other) -> bool
+Prism.Agents.Evaluation.EvaluationExpectations.EvaluationExpectations() -> void
+Prism.Agents.Evaluation.EvaluationExpectations.MaxCost.get -> decimal?
+Prism.Agents.Evaluation.EvaluationExpectations.MaxCost.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.MaxSteps.get -> int?
+Prism.Agents.Evaluation.EvaluationExpectations.MaxSteps.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.MaxTokens.get -> long?
+Prism.Agents.Evaluation.EvaluationExpectations.MaxTokens.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.OutputContains.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationExpectations.OutputContains.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.OutputEquals.get -> string?
+Prism.Agents.Evaluation.EvaluationExpectations.OutputEquals.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.OutputMatches.get -> string?
+Prism.Agents.Evaluation.EvaluationExpectations.OutputMatches.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.OutputSchema.get -> System.Text.Json.JsonElement?
+Prism.Agents.Evaluation.EvaluationExpectations.OutputSchema.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.Status.get -> Prism.Agents.Runs.RunStatus?
+Prism.Agents.Evaluation.EvaluationExpectations.Status.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.ToolOrder.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.Evaluation.EvaluationExpectations.ToolOrder.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.ToolsCalled.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationExpectations.ToolsCalled.init -> void
+Prism.Agents.Evaluation.EvaluationExpectations.ToolsNotCalled.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationExpectations.ToolsNotCalled.init -> void
+Prism.Agents.Evaluation.EvaluationMetricResult
+Prism.Agents.Evaluation.EvaluationMetricResult.<Clone>$() -> Prism.Agents.Evaluation.EvaluationMetricResult!
+Prism.Agents.Evaluation.EvaluationMetricResult.Deconstruct(out string! Name, out bool Passed, out string? Value, out string? Reason) -> void
+Prism.Agents.Evaluation.EvaluationMetricResult.Equals(Prism.Agents.Evaluation.EvaluationMetricResult? other) -> bool
+Prism.Agents.Evaluation.EvaluationMetricResult.EvaluationMetricResult(string! Name, bool Passed, string? Value, string? Reason) -> void
+Prism.Agents.Evaluation.EvaluationMetricResult.Name.get -> string!
+Prism.Agents.Evaluation.EvaluationMetricResult.Name.init -> void
+Prism.Agents.Evaluation.EvaluationMetricResult.Passed.get -> bool
+Prism.Agents.Evaluation.EvaluationMetricResult.Passed.init -> void
+Prism.Agents.Evaluation.EvaluationMetricResult.Reason.get -> string?
+Prism.Agents.Evaluation.EvaluationMetricResult.Reason.init -> void
+Prism.Agents.Evaluation.EvaluationMetricResult.Value.get -> string?
+Prism.Agents.Evaluation.EvaluationMetricResult.Value.init -> void
+Prism.Agents.Evaluation.EvaluationMetricSummary
+Prism.Agents.Evaluation.EvaluationMetricSummary.<Clone>$() -> Prism.Agents.Evaluation.EvaluationMetricSummary!
+Prism.Agents.Evaluation.EvaluationMetricSummary.Cases.get -> int
+Prism.Agents.Evaluation.EvaluationMetricSummary.Cases.init -> void
+Prism.Agents.Evaluation.EvaluationMetricSummary.Deconstruct(out string! Name, out int Cases, out int Passed) -> void
+Prism.Agents.Evaluation.EvaluationMetricSummary.Equals(Prism.Agents.Evaluation.EvaluationMetricSummary? other) -> bool
+Prism.Agents.Evaluation.EvaluationMetricSummary.EvaluationMetricSummary(string! Name, int Cases, int Passed) -> void
+Prism.Agents.Evaluation.EvaluationMetricSummary.Name.get -> string!
+Prism.Agents.Evaluation.EvaluationMetricSummary.Name.init -> void
+Prism.Agents.Evaluation.EvaluationMetricSummary.Passed.get -> int
+Prism.Agents.Evaluation.EvaluationMetricSummary.Passed.init -> void
+Prism.Agents.Evaluation.EvaluationMetricSummary.Score.get -> double
+Prism.Agents.Evaluation.EvaluationReport
+Prism.Agents.Evaluation.EvaluationReport.Agent.get -> string!
+Prism.Agents.Evaluation.EvaluationReport.Cases.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.EvaluationCaseResult!>!
+Prism.Agents.Evaluation.EvaluationReport.Cost.get -> decimal?
+Prism.Agents.Evaluation.EvaluationReport.CreatedAt.get -> System.DateTimeOffset
+Prism.Agents.Evaluation.EvaluationReport.Currency.get -> string?
+Prism.Agents.Evaluation.EvaluationReport.EvaluationReport(string! set, string! agent, string! execution, System.DateTimeOffset createdAt, System.Collections.Generic.IEnumerable<Prism.Agents.Evaluation.EvaluationCaseResult!>! cases) -> void
+Prism.Agents.Evaluation.EvaluationReport.Execution.get -> string!
+Prism.Agents.Evaluation.EvaluationReport.Failed.get -> int
+Prism.Agents.Evaluation.EvaluationReport.InputTokens.get -> long
+Prism.Agents.Evaluation.EvaluationReport.Metrics.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.EvaluationMetricSummary!>!
+Prism.Agents.Evaluation.EvaluationReport.OutputTokens.get -> long
+Prism.Agents.Evaluation.EvaluationReport.Passed.get -> int
+Prism.Agents.Evaluation.EvaluationReport.SaveAsync(string! folder, string? name = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(string! Json, string! Markdown)>!
+Prism.Agents.Evaluation.EvaluationReport.Score.get -> double
+Prism.Agents.Evaluation.EvaluationReport.Set.get -> string!
+Prism.Agents.Evaluation.EvaluationReport.Steps.get -> int
+Prism.Agents.Evaluation.EvaluationReport.ToJson() -> string!
+Prism.Agents.Evaluation.EvaluationReport.ToMarkdown() -> string!
+Prism.Agents.Evaluation.EvaluationReport.ToScenarioRunResults() -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.Evaluation.Reporting.ScenarioRunResult!>!
+Prism.Agents.Evaluation.EvaluationReport.WriteToAsync(Microsoft.Extensions.AI.Evaluation.Reporting.IEvaluationResultStore! store, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Evaluation.EvaluationRunner
+Prism.Agents.Evaluation.EvaluationRunner.RunAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Agents.Evaluation.EvaluationReport!>!
+Prism.Agents.Evaluation.EvaluationRunner.WithCaller(System.Security.Claims.ClaimsPrincipal! caller) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithCases(Prism.Agents.Evaluation.EvaluationSet! set) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithCases(System.Collections.Generic.IEnumerable<Prism.Agents.Evaluation.EvaluationCase!>! cases) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithCaseTimeout(System.TimeSpan timeout) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithConcurrency(int maxConcurrency) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithEvaluators(params Microsoft.Extensions.AI.Evaluation.IEvaluator![]! evaluators) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithExecutionName(string! execution) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithJudge(Microsoft.Extensions.AI.Evaluation.ChatConfiguration! judge) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithJudge(string! model) -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationRunner.WithoutBuiltInEvaluators() -> Prism.Agents.Evaluation.EvaluationRunner!
+Prism.Agents.Evaluation.EvaluationSet
+Prism.Agents.Evaluation.EvaluationSet.Agent.get -> string?
+Prism.Agents.Evaluation.EvaluationSet.Cases.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Evaluation.EvaluationCase!>!
+Prism.Agents.Evaluation.EvaluationSet.EvaluationSet(string! name, System.Collections.Generic.IEnumerable<Prism.Agents.Evaluation.EvaluationCase!>! cases, string? agent = null, System.Collections.Generic.IEnumerable<string!>? graders = null) -> void
+Prism.Agents.Evaluation.EvaluationSet.Graders.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Evaluation.EvaluationSet.Name.get -> string!
+Prism.Agents.Evaluation.EvaluationSet.WithTags(params string![]! tags) -> Prism.Agents.Evaluation.EvaluationSet!
+Prism.Agents.Evaluation.OutputSchemaEvaluator
+Prism.Agents.Evaluation.OutputSchemaEvaluator.OutputSchemaEvaluator() -> void
+Prism.Agents.Evaluation.OutputTextEvaluator
+Prism.Agents.Evaluation.OutputTextEvaluator.OutputTextEvaluator() -> void
+Prism.Agents.Evaluation.QualityGraders
+Prism.Agents.Evaluation.ToolCallsEvaluator
+Prism.Agents.Evaluation.ToolCallsEvaluator.ToolCallsEvaluator() -> void
+static Prism.Agents.Evaluation.AgentRunContext.Find(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.Evaluation.EvaluationContext!>? additionalContext) -> Prism.Agents.Evaluation.AgentRunContext?
+static Prism.Agents.Evaluation.AgentRunEvaluator.Outcome(string! name, bool passed, string! reason) -> Microsoft.Extensions.AI.Evaluation.BooleanMetric!
+static Prism.Agents.Evaluation.BaselineCase.operator !=(Prism.Agents.Evaluation.BaselineCase? left, Prism.Agents.Evaluation.BaselineCase? right) -> bool
+static Prism.Agents.Evaluation.BaselineCase.operator ==(Prism.Agents.Evaluation.BaselineCase? left, Prism.Agents.Evaluation.BaselineCase? right) -> bool
+static Prism.Agents.Evaluation.BaselineCaseChange.operator !=(Prism.Agents.Evaluation.BaselineCaseChange? left, Prism.Agents.Evaluation.BaselineCaseChange? right) -> bool
+static Prism.Agents.Evaluation.BaselineCaseChange.operator ==(Prism.Agents.Evaluation.BaselineCaseChange? left, Prism.Agents.Evaluation.BaselineCaseChange? right) -> bool
+static Prism.Agents.Evaluation.BuiltInEvaluators.Create() -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.Evaluation.IEvaluator!>!
+static Prism.Agents.Evaluation.EvaluationBaseline.FromJson(string! json) -> Prism.Agents.Evaluation.EvaluationBaseline!
+static Prism.Agents.Evaluation.EvaluationBaseline.FromReport(Prism.Agents.Evaluation.EvaluationReport! report) -> Prism.Agents.Evaluation.EvaluationBaseline!
+static Prism.Agents.Evaluation.EvaluationBaseline.LoadAsync(string! path, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Agents.Evaluation.EvaluationBaseline!>!
+static Prism.Agents.Evaluation.EvaluationCase.operator !=(Prism.Agents.Evaluation.EvaluationCase? left, Prism.Agents.Evaluation.EvaluationCase? right) -> bool
+static Prism.Agents.Evaluation.EvaluationCase.operator ==(Prism.Agents.Evaluation.EvaluationCase? left, Prism.Agents.Evaluation.EvaluationCase? right) -> bool
+static Prism.Agents.Evaluation.EvaluationCaseResult.operator !=(Prism.Agents.Evaluation.EvaluationCaseResult? left, Prism.Agents.Evaluation.EvaluationCaseResult? right) -> bool
+static Prism.Agents.Evaluation.EvaluationCaseResult.operator ==(Prism.Agents.Evaluation.EvaluationCaseResult? left, Prism.Agents.Evaluation.EvaluationCaseResult? right) -> bool
+static Prism.Agents.Evaluation.EvaluationExpectations.operator !=(Prism.Agents.Evaluation.EvaluationExpectations? left, Prism.Agents.Evaluation.EvaluationExpectations? right) -> bool
+static Prism.Agents.Evaluation.EvaluationExpectations.operator ==(Prism.Agents.Evaluation.EvaluationExpectations? left, Prism.Agents.Evaluation.EvaluationExpectations? right) -> bool
+static Prism.Agents.Evaluation.EvaluationMetricResult.From(Microsoft.Extensions.AI.Evaluation.EvaluationMetric! metric) -> Prism.Agents.Evaluation.EvaluationMetricResult!
+static Prism.Agents.Evaluation.EvaluationMetricResult.operator !=(Prism.Agents.Evaluation.EvaluationMetricResult? left, Prism.Agents.Evaluation.EvaluationMetricResult? right) -> bool
+static Prism.Agents.Evaluation.EvaluationMetricResult.operator ==(Prism.Agents.Evaluation.EvaluationMetricResult? left, Prism.Agents.Evaluation.EvaluationMetricResult? right) -> bool
+static Prism.Agents.Evaluation.EvaluationMetricSummary.operator !=(Prism.Agents.Evaluation.EvaluationMetricSummary? left, Prism.Agents.Evaluation.EvaluationMetricSummary? right) -> bool
+static Prism.Agents.Evaluation.EvaluationMetricSummary.operator ==(Prism.Agents.Evaluation.EvaluationMetricSummary? left, Prism.Agents.Evaluation.EvaluationMetricSummary? right) -> bool
+static Prism.Agents.Evaluation.EvaluationReport.Round(double score) -> double
+static Prism.Agents.Evaluation.EvaluationRunner.For(Prism.Agents.Testing.AgentTestHost! host, string? agent = null) -> Prism.Agents.Evaluation.EvaluationRunner!
+static Prism.Agents.Evaluation.EvaluationRunner.ForServices(System.IServiceProvider! services, string? agent = null, Prism.Agents.Tenancy.TenantId? tenant = null) -> Prism.Agents.Evaluation.EvaluationRunner!
+static Prism.Agents.Evaluation.EvaluationSet.LoadAsync(string! path, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Agents.Evaluation.EvaluationSet!>!
+static Prism.Agents.Evaluation.EvaluationSet.Parse(string! name, string! text) -> Prism.Agents.Evaluation.EvaluationSet!
+static Prism.Agents.Evaluation.QualityGraders.Create(string! name) -> Microsoft.Extensions.AI.Evaluation.IEvaluator!
+static Prism.Agents.Evaluation.QualityGraders.IsKnown(string! name) -> bool
+static Prism.Agents.Evaluation.QualityGraders.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!

@@ -1,0 +1,61 @@
+#nullable enable
+const Prism.Agents.Protocols.A2A.A2AAgentToolProvider.NamePrefix = "a2a:" -> string!
+const Prism.Agents.Protocols.A2A.A2AEndpoints.AgentCardPath = "/.well-known/agent-card.json" -> string!
+override Prism.Agents.Protocols.A2A.A2AAgentRegistration.Equals(object? obj) -> bool
+override Prism.Agents.Protocols.A2A.A2AAgentRegistration.GetHashCode() -> int
+override Prism.Agents.Protocols.A2A.A2AAgentRegistration.ToString() -> string!
+Prism.Agents.Protocols.A2A.A2AAgentRegistration
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.<Clone>$() -> Prism.Agents.Protocols.A2A.A2AAgentRegistration!
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.A2AAgentRegistration() -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Binding.get -> Prism.Agents.Protocols.A2A.A2ABinding
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Binding.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.CardUrl.get -> System.Uri?
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.CardUrl.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.CredentialScope.get -> Prism.Agents.Protocols.A2A.A2ACredentialScope
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.CredentialScope.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Equals(Prism.Agents.Protocols.A2A.A2AAgentRegistration? other) -> bool
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Headers.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.MaxCostPerCall.get -> decimal?
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.MaxCostPerCall.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.MaxResultBytes.get -> int
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.MaxResultBytes.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Name.get -> string!
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Name.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Risk.get -> Prism.Agents.Tools.ToolRisk
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Risk.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Timeout.get -> System.TimeSpan
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Timeout.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Url.get -> System.Uri!
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Url.init -> void
+Prism.Agents.Protocols.A2A.A2AAgentRegistration.Validate() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.ConfigurationError!>!
+Prism.Agents.Protocols.A2A.A2AAgentToolProvider
+Prism.Agents.Protocols.A2A.A2AAgentToolProvider.CreateToolsAsync(Prism.Agents.Tools.ToolActivationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!>
+Prism.Agents.Protocols.A2A.A2AAgentToolProvider.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tools.ToolDescriptor!>!
+Prism.Agents.Protocols.A2A.A2AAgentToolProvider.Name.get -> string!
+Prism.Agents.Protocols.A2A.A2AAgentToolProvider.Registration.get -> Prism.Agents.Protocols.A2A.A2AAgentRegistration!
+Prism.Agents.Protocols.A2A.A2AAgentToolProvider.RemoteName.get -> string?
+Prism.Agents.Protocols.A2A.A2ABinding
+Prism.Agents.Protocols.A2A.A2ABinding.HttpJson = 1 -> Prism.Agents.Protocols.A2A.A2ABinding
+Prism.Agents.Protocols.A2A.A2ABinding.JsonRpc = 0 -> Prism.Agents.Protocols.A2A.A2ABinding
+Prism.Agents.Protocols.A2A.A2ACredentialScope
+Prism.Agents.Protocols.A2A.A2ACredentialScope.Deployment = 1 -> Prism.Agents.Protocols.A2A.A2ACredentialScope
+Prism.Agents.Protocols.A2A.A2ACredentialScope.Tenant = 0 -> Prism.Agents.Protocols.A2A.A2ACredentialScope
+Prism.Agents.Protocols.A2A.A2AEndpoints
+Prism.Agents.Protocols.A2A.A2AServingOptions
+Prism.Agents.Protocols.A2A.A2AServingOptions.A2AServingOptions() -> void
+Prism.Agents.Protocols.A2A.A2AServingOptions.Description.get -> string!
+Prism.Agents.Protocols.A2A.A2AServingOptions.Description.set -> void
+Prism.Agents.Protocols.A2A.A2AServingOptions.MaxInputLength.get -> int
+Prism.Agents.Protocols.A2A.A2AServingOptions.MaxInputLength.set -> void
+Prism.Agents.Protocols.A2A.A2AServingOptions.MaxWait.get -> System.TimeSpan
+Prism.Agents.Protocols.A2A.A2AServingOptions.MaxWait.set -> void
+Prism.Agents.Protocols.A2A.A2AServingOptions.Name.get -> string?
+Prism.Agents.Protocols.A2A.A2AServingOptions.Name.set -> void
+Prism.Agents.Protocols.A2A.A2AServingOptions.Version.get -> string!
+Prism.Agents.Protocols.A2A.A2AServingOptions.Version.set -> void
+static Prism.Agents.Protocols.A2A.A2AAgentRegistration.operator !=(Prism.Agents.Protocols.A2A.A2AAgentRegistration? left, Prism.Agents.Protocols.A2A.A2AAgentRegistration? right) -> bool
+static Prism.Agents.Protocols.A2A.A2AAgentRegistration.operator ==(Prism.Agents.Protocols.A2A.A2AAgentRegistration? left, Prism.Agents.Protocols.A2A.A2AAgentRegistration? right) -> bool
+static Prism.Agents.Protocols.A2A.A2AAgentToolProvider.CreateAsync(Prism.Agents.Protocols.A2A.A2AAgentRegistration! registration, System.IServiceProvider! services, Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Protocols.A2A.A2AAgentToolProvider!>!
+static Prism.Agents.Protocols.A2A.A2AEndpoints.MapA2AHttpJson(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! agent, string! path, System.Action<Prism.Agents.Protocols.A2A.A2AServingOptions!>? configure = null) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Prism.Agents.Protocols.A2A.A2AEndpoints.MapA2AJsonRpc(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! agent, string! path, System.Action<Prism.Agents.Protocols.A2A.A2AServingOptions!>? configure = null) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!

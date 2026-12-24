@@ -58,6 +58,7 @@ public sealed class ErrorCatalogueTests
             "file.limit_exceeded", "file.media_type_not_allowed",
             "auth.forbidden", "outbound.blocked", "redaction.failed", "content.key_unavailable", "content.corrupt",
             "host.start_refused", "host.lost", "host.retries_exhausted", "checkpoint.unsupported", "checkpoint.corrupt", "store.unavailable",
+            "request.invalid", "request.too_large", "request.stream_limit", "file.not_found", "host.not_supported",
         ];
         Codes.Should().Contain(design);
         Codes.Except(design).Should().BeEquivalentTo(["unexpected", "configuration.invalid"], "the two codes the implementation added are logged in STATUS.md");

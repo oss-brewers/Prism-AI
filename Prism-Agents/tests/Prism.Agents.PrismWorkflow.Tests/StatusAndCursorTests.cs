@@ -121,6 +121,33 @@ public sealed class FormatVersionTests
         record!.Error!.Code.Should().Be(AgentErrorCodes.CheckpointUnsupported);
     }
 
+    [Fact]
+    public async Task A_cursor_that_names_another_run_than_its_instances_is_refused_and_that_run_is_left_alone()
+    {
+        await using var rig = new WorkflowHostRig();
+        var stepper = new ScriptedRunStepper();
+        var process = await rig.StartProcessAsync("a", stepper);
+        var runs = process.Services.GetRequiredService<Storage.IRunStore>();
+        var victim = new RunId(Guid.NewGuid().ToString("N"));
+        var carrier = new RunId(Guid.NewGuid().ToString("N"));
+        await Admission.CreateAsync(runs, Runs.Tenant, victim, "scripted", "1", Runs.Ct);
+        await Admission.CreateAsync(runs, Runs.Tenant, carrier, "scripted", "1", Runs.Ct);
+
+        // An instance started for one run whose checkpoint carries the cursor of another (T12; WP-9.4, finding R-8).
+        await process.Services.GetRequiredService<Prism.Workflows.Api.IInstanceLauncher>().StartAsync("agent.scripted", "1", new Prism.Workflows.Api.StartInstanceRequest
+        {
+            Context = JsonSerializer.SerializeToElement(new AgentRunContext(RunCursor.Start(Runs.Tenant, victim)), Prism.Workflows.Core.JsonOptions.Default),
+            CorrelationId = carrier.ToString(),
+            ClaimImmediately = true,
+        }, Runs.Tenant.Value, carrier.ToString(), Runs.Ct);
+
+        var instance = await Runs.UntilAsync(() => Runs.InstanceAsync(rig, carrier), i => i.Status.IsTerminal());
+        instance.Status.Should().Be(InstanceStatus.DeadStopped, "the instance is dead-stopped, never retried");
+        instance.TerminalReason.Should().Contain(AgentErrorCodes.CheckpointCorrupt);
+        stepper.Advances(victim).Should().BeEmpty("the run the cursor names is never advanced by another's instance");
+        (await runs.GetAsync(Runs.Tenant, victim, Runs.Ct))!.IsTerminal.Should().BeFalse("nothing is written to the run the cursor names");
+    }
+
     private sealed class ZeroToOne : IRunCursorUpgrader
     {
         public int FromVersion => 0;

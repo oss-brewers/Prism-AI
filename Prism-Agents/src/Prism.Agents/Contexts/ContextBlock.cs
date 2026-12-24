@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -11,7 +12,7 @@ namespace Prism.Agents.Contexts;
 /// user message after the history, delimited as data with its origin, <c>&lt;context source="key"&gt;</c>. A provider's instructions go in the
 /// block, never in the agent's instructions; its tools are dropped, since a tool the agent was not given is not one its tenant may use (SEC-2),
 /// and their names are recorded. A contribution beyond the provider's allowance is cut, with a marker that says so.</summary>
-internal sealed record ContextBlock
+internal sealed partial record ContextBlock
 {
     /// <summary>The format of a recorded block.</summary>
     public const int FormatVersion = 1;
@@ -175,9 +176,12 @@ internal sealed record ContextBlock
         };
     }
 
-    // The block's own closing tag cannot be forged by what it holds.
-    private static string Neutralise(string text) => text.Replace("</context", "&lt;/context", StringComparison.OrdinalIgnoreCase)
-        .Replace("<context", "&lt;context", StringComparison.OrdinalIgnoreCase);
+    // The block's own closing tag cannot be forged by what it holds: an opening or closing context tag, in any case and with any spaces (Prism-RAG's
+    // rule for its blocks, WP-9.5), loses its "<".
+    private static string Neutralise(string text) => ContextTag().Replace(text, match => "&lt;" + match.Value[1..]);
+
+    [GeneratedRegex(@"<\s*/?\s*context", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ContextTag();
 
     private static string Attribute(string value) => value.Replace("&", "&amp;", StringComparison.Ordinal).Replace("\"", "&quot;", StringComparison.Ordinal)
         .Replace("<", "&lt;", StringComparison.Ordinal);

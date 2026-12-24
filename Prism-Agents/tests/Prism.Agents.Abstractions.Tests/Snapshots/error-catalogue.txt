@@ -86,3 +86,8 @@ host.retries_exhausted | DependencyFailed | final
 checkpoint.unsupported | Unprocessable | final
 checkpoint.corrupt | Unprocessable | final
 store.unavailable | DependencyFailed | retryable
+request.invalid | Validation | final
+request.too_large | LimitExceeded | final
+request.stream_limit | RateLimited | retryable
+file.not_found | NotFound | final
+host.not_supported | Unprocessable | final

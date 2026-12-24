@@ -304,6 +304,8 @@ Extraction: starts from the sandbox kit and `SandboxEscapeTests` of Prism-RAG; t
 
 **Done when:** exit criteria 1 and 2 hold; the limits of each isolation level are documented from the escape set's results, not from expectation.
 
+*Revised 2026-12-24 (WP-6.9; STATUS.md, section 4):* the suite is `SandboxProviderConformanceTests<TFixture>` with the cases design 10 §16 adds (code not run as root, no host variable, no network by default, the process, disk and processor-time limits, the idle limit, an ended session), whose programs are optional members of `SandboxPrograms` (`SandboxPrograms.Python` gives them all); the escape set is `SandboxEscapeTests<TFixture>` over `ISandboxEscapeFixture` in `Prism.Agents.Conformance.Sandbox`, derived in each provider's test project, as there is no `tests/Prism.Agents.SecurityTests`; the self-tests are `SandboxKitSelfTests` and `SandboxEscapeKitSelfTests`. A cell of the matrix is chosen by `PRISM_AGENTS_SANDBOX_RUNTIME` and `PRISM_AGENTS_SANDBOX_ENGINE`; the remote cell is `RemoteContainerSandboxConformance` and `RemoteContainerSandboxEscapeTests` in `tests/Prism.Agents.Sandbox.Remote.Tests`. The levels' limits are in `Prism-Agents/docs/security/sandbox-isolation-levels.md`.
+
 ---
 
 ### WP-6.10 — A provider's hosted tools

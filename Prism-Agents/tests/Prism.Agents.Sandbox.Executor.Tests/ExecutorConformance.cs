@@ -21,6 +21,12 @@ public sealed class FakeExecutorFixture : IExecutorFixture, IAsyncLifetime
         WriteFile = "write out.txt done",
         ReadFile = "read in.txt",
         Flood = "flood 5000",
+        PrintUser = "whoami",
+        PrintEnvironment = "env",
+        ConnectOut = "connect",
+        ForkMany = "fork 200",
+        FillDisk = "fill 67108864",
+        BurnProcessor = "burn",
     };
 
     public Uri Address => _host!.Address;
@@ -51,17 +57,7 @@ public sealed class ContainerExecutorFixture : IExecutorFixture, IAsyncLifetime
     private Microsoft.AspNetCore.Builder.WebApplication? _app;
     private HttpClient? _client;
 
-    public static SandboxPrograms Python { get; } = new()
-    {
-        Language = "python",
-        PrintHello = "print('hello')",
-        ExitThree = "import sys\nsys.stderr.write('boom\\n')\nsys.exit(3)",
-        RunForever = "while True:\n    pass",
-        ReturnInput = "def main(value):\n    return value",
-        WriteFile = "open('out.txt', 'w').write('done')",
-        ReadFile = "print(open('in.txt').read())",
-        Flood = "import sys\nsys.stdout.write('x' * 1000000)",
-    };
+    public static SandboxPrograms Python => SandboxPrograms.Python;
 
     public Uri Address { get; private set; } = new("http://127.0.0.1/");
 

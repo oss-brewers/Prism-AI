@@ -48,14 +48,16 @@ internal static class RunStatusMapper
     }
 
     /// <summary>The end of an instance that Prism AI Workflow ended, where the engine wrote none: retries exhausted, a version that is gone,
-    /// an approval's dead stop, a cancellation. Null for a status that is not terminal, and for a completed instance, whose end the engine
-    /// wrote in the step's commit.</summary>
+    /// an approval's dead stop, a checkpoint that cannot be read (<see cref="CorruptCheckpointHandler"/>), a cancellation. Null for a status that
+    /// is not terminal, and for a completed instance, whose end the engine wrote in the step's commit.</summary>
     public static RunCompletion? End(InstanceStatus status, string? terminalReason) => status switch
     {
         InstanceStatus.DeadStopped when string.Equals(terminalReason, VersionUnavailable, StringComparison.Ordinal) => Failed(RunEndReason.AgentVersionUnavailable,
             AgentErrorCodes.AgentVersionUnavailable, "The version of the agent that the run started with is no longer available on any instance of the host."),
         InstanceStatus.DeadStopped when string.Equals(terminalReason, ApprovalExpiredReason, StringComparison.Ordinal) => Failed(RunEndReason.ApprovalExpired,
             AgentErrorCodes.ApprovalExpired, "Nobody decided an approval of the run in time, and its rule ends the run when that happens."),
+        InstanceStatus.DeadStopped when terminalReason?.Contains(AgentErrorCodes.CheckpointCorrupt, StringComparison.Ordinal) == true => Failed(RunEndReason.HostFailed,
+            AgentErrorCodes.CheckpointCorrupt, "The run's checkpoint cannot be read, nor the one before it: " + terminalReason),
         InstanceStatus.DeadStopped => Failed(RunEndReason.HostFailed, AgentErrorCodes.HostRetriesExhausted,
             "The host stopped the run: " + (terminalReason ?? "no reason was given.")),
         InstanceStatus.Failed => Failed(RunEndReason.HostFailed, AgentErrorCodes.HostRetriesExhausted,

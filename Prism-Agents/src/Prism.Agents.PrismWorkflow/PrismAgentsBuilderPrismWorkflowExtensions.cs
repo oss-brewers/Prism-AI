@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -70,6 +72,11 @@ public static class PrismAgentsBuilderPrismWorkflowExtensions
         // 3. The run graphs, resolved from the agent catalogue when Prism AI Workflow asks (design 08, section 3.9).
         workflow.AddWorkflowSource<AgentRunWorkflowSource>();
 
+        // The checkpoints, sealed with the SHA-256 of their payload and read with a fall-back to the previous one when they cannot be read
+        // (design 08, section 3.4; STA-9; WP-4.13): over whatever store Prism AI Workflow keeps them in.
+        Decorate<ICheckpointStore<JsonElement>>(services, (sp, inner) => new CorruptCheckpointHandler(inner ?? sp.GetRequiredService<OverflowCheckpointStore>(),
+            sp.GetService<ILogger<CorruptCheckpointHandler>>()));
+
         // 4. Prism AI Workflow's audit into the one audit trail (design 09, section 8).
         Decorate<IAuditStore>(services, (sp, inner) => new SuiteAuditStore(inner ?? new InMemoryAuditStore(), sp, sp.GetService<ILogger<SuiteAuditStore>>()));
 
@@ -104,6 +111,13 @@ public static class PrismAgentsBuilderPrismWorkflowExtensions
         // WP-4.9): the policy of a subject with no stored gate falls back to the tenant's settings.
         services.TryAddSingleton<IApprovalQueueSource>(sp => new ApprovalQueueSource(sp));
         Decorate<IApprovalPolicyOverrides>(services, (sp, inner) => new GatePolicyOverrides(sp, inner));
+
+        // 9. Agents as nodes of business workflows (design 08, section 7; WP-4.14): an instance that waits on an agent node's port is answered
+        // when the node's run ends, and an instance cancelled or stopped cancels the runs it started.
+        services.TryAddSingleton<AgentNodeLinker>();
+        services.AddHostedService<AgentNodeService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IRunLifecycleHandler, AgentNodeRunEnded>());
+        Decorate<INotificationSink>(services, (sp, inner) => new AgentNodeObserver(inner!, sp.GetRequiredService<AgentNodeLinker>()));
         return builder;
     }
 

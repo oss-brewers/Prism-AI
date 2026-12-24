@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Server</RootNamespace>
+    <Description>Runs, their events, approvals, questions and tenant administration over HTTP for a host that does not want to write those endpoints (design 11, section 9; DX-4): one call on the host's ASP.NET Core application, behind the host's own authentication, every route behind the library's authorisation gate.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+    <!-- Prism AI Workflow's own HTTP interface, mapped behind this package's filter for a host on the durable run host (ADR-025). -->
+    <ProjectReference Include="..\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+  </ItemGroup>
+</Project>

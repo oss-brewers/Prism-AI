@@ -1,0 +1,2979 @@
+{
+  "contract": "Prism-RAG API, the routes and shapes Prism.Agents.PrismRag depends on (WP-5.5; design 07, section 6.1)",
+  "source": {
+    "component": "Prism-RAG",
+    "document": "Prism-RAG/Prism-RAG/openapi/v1.json",
+    "apiVersion": "1.0.0",
+    "client": "PrismAI.RAG.Client 0.1.0",
+    "commit": "aa0e3ad7",
+    "read": "2026-12-24",
+    "note": "Prism-RAG's current code, not RAG-1.0: re-checked under WP-9.5 at its release"
+  },
+  "supportedApiVersions": ">=1.0.0 <2.0.0",
+  "paths": {
+    "/api/v1/retrieval": {
+      "post": {
+        "operationId": "Retrieve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetrievalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrievalResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets": {
+      "get": {
+        "operationId": "ListDatasets",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with `-` before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfDatasetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents": {
+      "get": {
+        "operationId": "ListDocuments",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with `-` before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfDocumentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
+      "get": {
+        "operationId": "ListChunks",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with `-` before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfChunkView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memories": {
+      "get": {
+        "operationId": "ListMemories",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemoryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memories/{memoryId}/messages": {
+      "post": {
+        "operationId": "WriteMemoryMessages",
+        "parameters": [
+          {
+            "name": "memoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteMemoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryWriteReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memories/{memoryId}/items": {
+      "get": {
+        "operationId": "ListMemoryItems",
+        "parameters": [
+          {
+            "name": "memoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "forgotten",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with `-` before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfMemoryItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memories/{memoryId}/items/search": {
+      "post": {
+        "operationId": "SearchMemoryItems",
+        "parameters": [
+          {
+            "name": "memoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemorySearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemoryItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memories/{memoryId}/items/{itemId}": {
+      "delete": {
+        "operationId": "DeleteMemoryItem",
+        "parameters": [
+          {
+            "name": "memoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "AutoTagSettings": {
+      "required": [
+        "tagSource"
+      ],
+      "type": "object",
+      "properties": {
+        "tagSource": {
+          "type": "string",
+          "description": "The tag-source dataset whose tagged chunks are the examples (FR-DS-010)."
+        },
+        "count": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The most tags a chunk is given, 1 to 10.",
+          "format": "int32",
+          "default": 3
+        }
+      },
+      "additionalProperties": false,
+      "description": "Auto-tags (FR-ENR-003): up to Count tags of the tag set of a tag-source dataset for each chunk."
+    },
+    "ChunkPosition": {
+      "required": [
+        "page",
+        "box"
+      ],
+      "type": "object",
+      "properties": {
+        "page": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The page, counted from zero.",
+          "format": "int32"
+        },
+        "box": {
+          "type": "array",
+          "items": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "description": "Its bounding box in page points from the top left corner: left, top, right and bottom."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Where a chunk is on a page (FR-CHK-002)."
+    },
+    "ChunkView": {
+      "required": [
+        "id",
+        "ordinal",
+        "kind",
+        "text",
+        "tokenCount",
+        "pages",
+        "headingPath",
+        "available"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The chunk's id."
+        },
+        "ordinal": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Its place in the document's reading order.",
+          "format": "int32"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Its kind, as the index names it."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its text."
+        },
+        "tokenCount": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Its tokens.",
+          "format": "int32"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "description": "The pages it comes from."
+        },
+        "headingPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The headings above it."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether retrieval uses it."
+        },
+        "imageId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The image of a figure chunk, served at `…/documents/{document}/images/{imageId}` (FR-PARSE-031); null for other chunks."
+        },
+        "keywords": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Its keywords, generated or given."
+        },
+        "questions": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Its questions, generated or given."
+        },
+        "tags": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Its tags."
+        },
+        "manual": {
+          "type": "boolean",
+          "description": "Whether it was added or changed by hand (FR-CHK-006).",
+          "default": false
+        },
+        "positions": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/components/schemas/ChunkPosition"
+          },
+          "description": "Where it is on its pages, which the chunk viewer highlights (FR-CHK-002); none for a format without positions."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A chunk of a document's active generation, as its index record holds it."
+    },
+    "ChunkerSettings": {
+      "required": [
+        "chunkSize",
+        "overlapPercent",
+        "delimiters"
+      ],
+      "type": "object",
+      "properties": {
+        "chunkSize": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The recommended chunk size in tokens, 64 to 8,192.",
+          "format": "int32"
+        },
+        "overlapPercent": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The share of a chunk that starts the next, 0 to 50.",
+          "format": "int32"
+        },
+        "delimiters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Where a text may be split, in order of preference."
+        },
+        "childDelimiters": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given."
+        },
+        "columnRoles": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The Table template's role of each column by name: `auto`, `indexing`, `metadata` or `both`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How the chunker of the dataset's template splits a document (FR-CHUNK-001…005, FR-CHUNK-010)."
+    },
+    "DatasetDto": {
+      "required": [
+        "id",
+        "name",
+        "description",
+        "language",
+        "sharingScope",
+        "ownerUserId",
+        "embeddingModel",
+        "embeddingDimensions",
+        "priority",
+        "parsingMode",
+        "stats",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Its id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Its name, unique among its owner's datasets."
+        },
+        "description": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "What it holds."
+        },
+        "language": {
+          "type": "string",
+          "description": "The primary language of its documents, such as `en`."
+        },
+        "sharingScope": {
+          "type": "string",
+          "description": "Who in the workspace sees it: `private` or `workspace`."
+        },
+        "ownerUserId": {
+          "type": "string",
+          "description": "The user who created it."
+        },
+        "embeddingModel": {
+          "type": "string",
+          "description": "Its embedding model, `model@instance@provider`."
+        },
+        "embeddingDimensions": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The dimensions of its vectors, captured when the model was chosen.",
+          "format": "int32"
+        },
+        "priority": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Its retrieval priority, 0 to 100 (FR-DS-005).",
+          "format": "int32"
+        },
+        "parsingMode": {
+          "description": "How its documents are parsed and chunked.",
+          "$ref": "#/components/schemas/ParsingMode"
+        },
+        "stats": {
+          "description": "Its counts.",
+          "$ref": "#/components/schemas/DatasetStats"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "When it was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "When it last changed.",
+          "format": "date-time"
+        },
+        "isTagSource": {
+          "type": "boolean",
+          "description": "Whether it is a tag source, whose tagged chunks other datasets are tagged from (FR-DS-010)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A dataset as the API shows it."
+    },
+    "DatasetStats": {
+      "required": [
+        "documents",
+        "chunks",
+        "tokens",
+        "bytes"
+      ],
+      "type": "object",
+      "properties": {
+        "documents": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The documents in it.",
+          "format": "int64"
+        },
+        "chunks": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The chunks of their active generations.",
+          "format": "int64"
+        },
+        "tokens": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The tokens of those chunks.",
+          "format": "int64"
+        },
+        "bytes": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The size of the documents' files.",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A dataset's counts (FR-DS-008)."
+    },
+    "DocumentAccessDto": {
+      "required": [
+        "source",
+        "principals",
+        "unmapped"
+      ],
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The source's principals, such as `user:ada@example.org` or `group:engineering`."
+        },
+        "principals": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many users and groups of the platform they map to.",
+          "format": "int32"
+        },
+        "unmapped": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many of them map to no one of the platform.",
+          "format": "int32"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The access list of a document from its source's permission metadata (FR-CON-011), as the API shows it."
+    },
+    "DocumentAggregate": {
+      "required": [
+        "document",
+        "name",
+        "dataset",
+        "hits",
+        "bestScore"
+      ],
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "The document."
+        },
+        "name": {
+          "type": "string",
+          "description": "Its name."
+        },
+        "dataset": {
+          "type": "string",
+          "description": "Its dataset."
+        },
+        "hits": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many of the ranked results are its chunks.",
+          "format": "int32"
+        },
+        "bestScore": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "The highest relevance among them.",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "description": "What the results of one document add up to."
+    },
+    "DocumentDto": {
+      "required": [
+        "id",
+        "datasetId",
+        "name",
+        "mediaType",
+        "sizeBytes",
+        "status",
+        "enabled",
+        "activeGeneration",
+        "stats",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Its id."
+        },
+        "datasetId": {
+          "type": "string",
+          "description": "Its dataset."
+        },
+        "name": {
+          "type": "string",
+          "description": "Its name."
+        },
+        "mediaType": {
+          "type": "string",
+          "description": "Its media type, as its content shows it."
+        },
+        "sizeBytes": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Its size.",
+          "format": "int64"
+        },
+        "status": {
+          "type": "string",
+          "description": "`pending`, `queued`, `running`, `succeeded`, `failed` or `cancelled`."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether retrieval uses it."
+        },
+        "activeGeneration": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The generation of its index records that retrieval reads; 0 before the first ingestion.",
+          "format": "int32"
+        },
+        "stats": {
+          "description": "Its counts.",
+          "$ref": "#/components/schemas/DocumentStats"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "The user who uploaded it."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "When it was uploaded.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "When it last changed.",
+          "format": "date-time"
+        },
+        "overrides": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "The parser settings it reads with in place of its dataset's, and its page ranges (FR-ING-008); none when it has none.",
+              "$ref": "#/components/schemas/ParserSettings"
+            }
+          ]
+        },
+        "metadata": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "description": "Its metadata by field (FR-DS-011), which every chunk of its active generation carries; none when it has none."
+        },
+        "access": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "Who may read it at its source (FR-CON-011); none when every reader of the dataset may.",
+              "$ref": "#/components/schemas/DocumentAccessDto"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "A document as the API shows it."
+    },
+    "DocumentStats": {
+      "required": [
+        "pages",
+        "chunks",
+        "tokens"
+      ],
+      "type": "object",
+      "properties": {
+        "pages": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Its pages, where it has pages.",
+          "format": "int32"
+        },
+        "chunks": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The chunks of its active generation.",
+          "format": "int32"
+        },
+        "tokens": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Their tokens.",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A document's counts."
+    },
+    "EnrichmentSettings": {
+      "type": "object",
+      "properties": {
+        "keywords": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The keywords of each chunk, 0 to 30; none when 0.",
+          "format": "int32",
+          "default": 0
+        },
+        "questions": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The questions each chunk answers, 0 to 10; none when 0.",
+          "format": "int32",
+          "default": 0
+        },
+        "summary": {
+          "type": "boolean",
+          "description": "Whether each chunk is given a contextual summary.",
+          "default": false
+        },
+        "metadataFields": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/components/schemas/MetadataFieldDefinition"
+          },
+          "description": "The document metadata the model fills in; none when not given."
+        },
+        "builtInMetadata": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The built-in metadata filled without a model: `file_name`, `update_time`."
+        },
+        "prompts": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The dataset's own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`, `tags`."
+        },
+        "model": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The chat model (`model@instance@provider`); the workspace's default chat model when not given."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Whether a failed enrichment fails the document's run, instead of a warning.",
+          "default": false
+        },
+        "autoTags": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "The tags each chunk is given from a tag set (FR-ENR-003); none when not given.",
+              "$ref": "#/components/schemas/AutoTagSettings"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design\ndocument 05, section 9). Every enrichment is off until it is set."
+    },
+    "IndexerSettings": {
+      "required": [
+        "filenameWeight",
+        "embeddedFields"
+      ],
+      "type": "object",
+      "properties": {
+        "filenameWeight": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "The weight of the document's name in the blended vector, 0 to 1.",
+          "format": "double"
+        },
+        "embeddedFields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What is embedded: `text` (the processed text), `questions`, `summary`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11)."
+    },
+    "MemoryDto": {
+      "required": [
+        "id",
+        "name",
+        "description",
+        "embeddingModel",
+        "chatModel",
+        "types",
+        "sizeLimitBytes",
+        "sizeBytes",
+        "forgettingPolicy",
+        "isolation",
+        "extraction",
+        "sharingScope",
+        "ownerUserId",
+        "locked",
+        "messages",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Its id.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Its name."
+        },
+        "description": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "What it is for."
+        },
+        "embeddingModel": {
+          "type": "string",
+          "description": "The embedding model."
+        },
+        "chatModel": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The chat model of the extraction; null for the workspace's default."
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The types it keeps, raw first."
+        },
+        "sizeLimitBytes": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many bytes it holds before the oldest are forgotten.",
+          "format": "int64"
+        },
+        "sizeBytes": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many it holds.",
+          "format": "int64"
+        },
+        "forgettingPolicy": {
+          "type": "string",
+          "description": "How it makes room: `fifo`, the oldest first."
+        },
+        "isolation": {
+          "type": "string",
+          "description": "`shared` or `per_user`."
+        },
+        "extraction": {
+          "description": "How items are extracted.",
+          "$ref": "#/components/schemas/MemoryExtractionDto"
+        },
+        "sharingScope": {
+          "type": "string",
+          "description": "`private` or `workspace`."
+        },
+        "ownerUserId": {
+          "type": "string",
+          "description": "Who created it."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Whether it holds messages, which fixes its embedding model and types."
+        },
+        "messages": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many raw messages it holds.",
+          "format": "int64"
+        },
+        "items": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many items it holds.",
+          "format": "int64"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "When it was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "When its settings last changed.",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A memory."
+    },
+    "MemoryExtractionDto": {
+      "required": [
+        "temperature",
+        "prompts"
+      ],
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "The sampling temperature.",
+          "format": "double"
+        },
+        "prompts": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/MemoryPromptDto"
+          },
+          "description": "The prompts of each extracted type, by type."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How a memory's items are extracted."
+    },
+    "MemoryItemDto": {
+      "required": [
+        "id",
+        "type",
+        "content",
+        "sourceMessageIds",
+        "endUser",
+        "agentId",
+        "sessionId",
+        "at",
+        "validFrom",
+        "validTo",
+        "forgotten",
+        "sizeBytes",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Its id.",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "description": "`semantic`, `episodic` or `procedural`."
+        },
+        "content": {
+          "type": "string",
+          "description": "What it says."
+        },
+        "sourceMessageIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "The messages it was extracted from."
+        },
+        "endUser": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The end user it is about."
+        },
+        "agentId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The agent whose run it came from."
+        },
+        "sessionId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The session it came from."
+        },
+        "at": {
+          "type": "string",
+          "description": "When what it says happened or was said.",
+          "format": "date-time"
+        },
+        "validFrom": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "From when it holds.",
+          "format": "date-time"
+        },
+        "validTo": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Until when it holds.",
+          "format": "date-time"
+        },
+        "forgotten": {
+          "type": "boolean",
+          "description": "Whether it was forgotten, which keeps it out of every search."
+        },
+        "sizeBytes": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many bytes it counts for.",
+          "format": "int32"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "When it was extracted.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "When it last changed.",
+          "format": "date-time"
+        },
+        "score": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "null",
+            "number",
+            "string"
+          ],
+          "description": "How well it matched a search; null in a list.",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "description": "An item of a memory (FR-MEM-008)."
+    },
+    "MemoryMessageInput": {
+      "required": [
+        "role",
+        "content"
+      ],
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "`user` or `assistant`."
+        },
+        "content": {
+          "type": "string",
+          "description": "What was said."
+        },
+        "agentId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The agent whose run said or heard it."
+        },
+        "sessionId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The session it was said in."
+        },
+        "endUser": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The end user it is about."
+        },
+        "at": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "When it was said; now when left out.",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A message to write to a memory (FR-MEM-006)."
+    },
+    "MemoryPromptDto": {
+      "required": [
+        "systemPrompt",
+        "userPrompt",
+        "custom"
+      ],
+      "type": "object",
+      "properties": {
+        "systemPrompt": {
+          "type": "string",
+          "description": "What the model is told it does."
+        },
+        "userPrompt": {
+          "type": "string",
+          "description": "The request with the messages."
+        },
+        "custom": {
+          "type": "boolean",
+          "description": "Whether they differ from the type's defaults."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The prompts the extraction of one type uses."
+    },
+    "MemorySearchRequest": {
+      "required": [
+        "query"
+      ],
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What to look for."
+        },
+        "types": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The types to search; every type the memory keeps when left out."
+        },
+        "agentId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Only what this agent's runs wrote."
+        },
+        "sessionId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Only what was written in this session."
+        },
+        "endUser": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Only what is about this end user."
+        },
+        "from": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Only what happened at or after this.",
+          "format": "date-time"
+        },
+        "to": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Only what happened at or before this.",
+          "format": "date-time"
+        },
+        "topN": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "null",
+            "integer",
+            "string"
+          ],
+          "description": "How many to return, 1 to 50; 5 when left out.",
+          "format": "int32"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A search of a memory's items from the API."
+    },
+    "MemoryWriteReceipt": {
+      "required": [
+        "memory",
+        "messages"
+      ],
+      "type": "object",
+      "properties": {
+        "memory": {
+          "type": "string",
+          "description": "The memory.",
+          "format": "uuid"
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "The ids of the messages, in order."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Messages written: they are kept at once, and their items are extracted in the background."
+    },
+    "MetadataCondition": {
+      "required": [
+        "key",
+        "operator"
+      ],
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The metadata field."
+        },
+        "operator": {
+          "type": "string",
+          "description": "One of IReadOnlyList&lt;string&gt; MetadataCondition.Operators."
+        },
+        "value": {
+          "description": "The value compared with, a list for `in` and `not in`; none for `is empty` and `is not empty`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A condition of a metadata filter."
+    },
+    "MetadataFieldDefinition": {
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The field's name, as filters name it: a letter or an underscore, then letters, digits or underscores."
+        },
+        "type": {
+          "type": "string",
+          "description": "`text`, `number`, `date`, `boolean` or `list`."
+        },
+        "description": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "What it means, which the model is told."
+        },
+        "values": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it may take; any when none."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A generated metadata field of a dataset (FR-DS-012)."
+    },
+    "MetadataFilterSettings": {
+      "required": [
+        "mode"
+      ],
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "`manual`, `auto` or `semi`."
+        },
+        "conditions": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/components/schemas/MetadataCondition"
+          },
+          "description": "The conditions of the manual mode."
+        },
+        "logic": {
+          "type": "string",
+          "description": "How the conditions combine: `and` or `or`.",
+          "default": "and"
+        },
+        "fields": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The fields the semi-automatic mode may filter on."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The metadata filter of a retrieval (FR-RET-013; design document 06, section 4): `manual` conditions as given,\nor conditions a model draws from the question over the datasets' metadata fields, `auto` over all of them and\n`semi` over IReadOnlyList&lt;string&gt;? MetadataFilterSettings.Fields alone."
+    },
+    "PageOfChunkView": {
+      "required": [
+        "items",
+        "nextCursor",
+        "total"
+      ],
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ChunkView"
+          },
+          "description": "The items."
+        },
+        "nextCursor": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The cursor of the next page; null on the last."
+        },
+        "total": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "null",
+            "integer",
+            "string"
+          ],
+          "description": "The number of items of the whole list, when it was asked for.",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A page of a list, with the cursor of the next page when there is one."
+    },
+    "PageOfDatasetDto": {
+      "required": [
+        "items",
+        "nextCursor",
+        "total"
+      ],
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DatasetDto"
+          },
+          "description": "The items."
+        },
+        "nextCursor": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The cursor of the next page; null on the last."
+        },
+        "total": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "null",
+            "integer",
+            "string"
+          ],
+          "description": "The number of items of the whole list, when it was asked for.",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A page of a list, with the cursor of the next page when there is one."
+    },
+    "PageOfDocumentDto": {
+      "required": [
+        "items",
+        "nextCursor",
+        "total"
+      ],
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DocumentDto"
+          },
+          "description": "The items."
+        },
+        "nextCursor": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The cursor of the next page; null on the last."
+        },
+        "total": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "null",
+            "integer",
+            "string"
+          ],
+          "description": "The number of items of the whole list, when it was asked for.",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A page of a list, with the cursor of the next page when there is one."
+    },
+    "PageOfMemoryItemDto": {
+      "required": [
+        "items",
+        "nextCursor",
+        "total"
+      ],
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MemoryItemDto"
+          },
+          "description": "The items."
+        },
+        "nextCursor": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The cursor of the next page; null on the last."
+        },
+        "total": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "null",
+            "integer",
+            "string"
+          ],
+          "description": "The number of items of the whole list, when it was asked for.",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A page of a list, with the cursor of the next page when there is one."
+    },
+    "ParserSettings": {
+      "type": "object",
+      "properties": {
+        "pageRanges": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The pages to read, such as `1-10,15`; every page when not given."
+        },
+        "ocr": {
+          "type": [
+            "null",
+            "boolean"
+          ],
+          "description": "Whether the text of images is recognised (FR-PARSE-026); on when not given."
+        },
+        "vision": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "Whether, and how, a vision model describes figures and tables (FR-PARSE-030); off when not given.",
+              "$ref": "#/components/schemas/VisionSettings"
+            }
+          ]
+        },
+        "speechModel": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The speech-to-text model of audio (`model@instance@provider`, FR-PARSE-027); the workspace's default when not given."
+        },
+        "parserId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "A parser of the catalogue to read every file with, such as `vision.pdf` (FR-PARSE-013); the one each format selects when not given, or when it cannot read the file."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How a parser reads the documents of a dataset."
+    },
+    "ParsingMode": {
+      "required": [
+        "template",
+        "pipelineVersionId",
+        "parser",
+        "chunker",
+        "indexer"
+      ],
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "The built-in template, such as `general` or `one`."
+        },
+        "pipelineVersionId": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The pinned version of a custom pipeline, instead of a template's built-in one.",
+          "format": "uuid"
+        },
+        "parser": {
+          "description": "The parser's settings.",
+          "$ref": "#/components/schemas/ParserSettings"
+        },
+        "chunker": {
+          "description": "The chunker's settings.",
+          "$ref": "#/components/schemas/ChunkerSettings"
+        },
+        "indexer": {
+          "description": "The indexer's settings.",
+          "$ref": "#/components/schemas/IndexerSettings"
+        },
+        "enrichment": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "The enrichment of the chunks; none when not given.",
+              "$ref": "#/components/schemas/EnrichmentSettings"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a published\nversion of a custom ingestion pipeline."
+    },
+    "Problem": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "description": "The stable code of the error; see x-error-codes."
+        },
+        "traceId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "The messages by field, for a validation error."
+        }
+      },
+      "description": "An RFC 9457 problem document."
+    },
+    "RankedChunk": {
+      "required": [
+        "id",
+        "kind",
+        "text",
+        "highlightedText",
+        "document",
+        "documentName",
+        "dataset",
+        "pages",
+        "positions",
+        "imageRef",
+        "headingPath",
+        "metadata",
+        "sourceUrl",
+        "relevance",
+        "keywordSimilarity",
+        "semanticSimilarity",
+        "featureBoost"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The chunk's id."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Its kind, as the index names it."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its text."
+        },
+        "highlightedText": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Its text with the matched terms between `&lt;em&gt;` and `&lt;/em&gt;` and every other markup character escaped; null when highlighting is off."
+        },
+        "document": {
+          "type": "string",
+          "description": "Its document."
+        },
+        "documentName": {
+          "type": "string",
+          "description": "The document's name."
+        },
+        "dataset": {
+          "type": "string",
+          "description": "Its dataset."
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "description": "The pages it comes from."
+        },
+        "positions": {
+          "description": "Where on those pages, as the parser gave them (JSON); null when the document has no layout."
+        },
+        "imageRef": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The blob key of its image, for a figure."
+        },
+        "headingPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The headings above it."
+        },
+        "metadata": {
+          "description": "The document's metadata (a JSON object); null when it has none."
+        },
+        "sourceUrl": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Where the document came from, for one a connector or a crawl brought in.",
+          "format": "uri"
+        },
+        "relevance": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Its final relevance.",
+          "format": "double"
+        },
+        "keywordSimilarity": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Its keyword similarity, from 0 to 1.",
+          "format": "double"
+        },
+        "semanticSimilarity": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Its vector similarity, from 0 to 1.",
+          "format": "double"
+        },
+        "featureBoost": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "What its rank features added.",
+          "format": "double"
+        },
+        "via": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section; null otherwise."
+        }
+      },
+      "additionalProperties": false,
+      "description": "One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016)."
+    },
+    "RetrievalRequest": {
+      "required": [
+        "question",
+        "datasets"
+      ],
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "description": "The question."
+        },
+        "datasets": {
+          "type": "array",
+          "description": "The datasets to search, at least one; all of one embedding model."
+        },
+        "documents": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "description": "The documents to restrict the search to; null for every document of the datasets (FR-RET-011)."
+        },
+        "settings": {
+          "description": "The settings.",
+          "$ref": "#/components/schemas/RetrievalSettings"
+        },
+        "offset": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many ranked results to skip, for the pages after the first (FR-RET-017).",
+          "format": "int32"
+        },
+        "includeTrace": {
+          "type": "boolean",
+          "description": "True to return what every step did (design document 06, section 1)."
+        },
+        "history": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/components/schemas/RetrievalTurn"
+          },
+          "description": "The conversation's turns before the question, oldest first, for the multi-turn rewrite."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A retrieval: a question over datasets of the current workspace."
+    },
+    "RetrievalResponse": {
+      "required": [
+        "chunks",
+        "documents",
+        "total",
+        "trace"
+      ],
+      "type": "object",
+      "properties": {
+        "chunks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RankedChunk"
+          },
+          "description": "The page of results asked for, best first."
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DocumentAggregate"
+          },
+          "description": "The documents of every ranked result, by best score."
+        },
+        "total": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many results passed the threshold within the candidate window, over every page.",
+          "format": "int32"
+        },
+        "trace": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "What every step did, when it was asked for.",
+              "$ref": "#/components/schemas/RetrievalTrace"
+            }
+          ]
+        },
+        "embeddingModel": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The embedding model of the datasets searched, `model@instance@provider`, which citations embed answers with; null when none was resolved."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What a retrieval found."
+    },
+    "RetrievalSettings": {
+      "type": "object",
+      "properties": {
+        "similarityThreshold": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "The relevance below which a result is dropped, from 0 to 1 (FR-RET-003).",
+          "format": "double"
+        },
+        "keywordWeight": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "The weight of keyword similarity in the relevance, from 0 to 1; the vector weight is the rest (FR-RET-002).",
+          "format": "double"
+        },
+        "rerankCandidates": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many candidates the ranking step scores, from 1 to 1,024 (FR-RET-004).",
+          "format": "int32"
+        },
+        "topN": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many results are returned, from 1 to int RetrievalSettings.RerankCandidates (FR-RET-004).",
+          "format": "int32"
+        },
+        "fusion": {
+          "type": "string",
+          "description": "The fusion strategy of a store that does not fuse: `weighted-sum`, `rrf` or a plugin's id (FR-RET-009)."
+        },
+        "kinds": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The kinds of chunk to search, as the index names them; null for every kind."
+        },
+        "highlight": {
+          "type": "boolean",
+          "description": "Whether results carry their text with the matched terms marked."
+        },
+        "rerankModel": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The rerank model (`model@instance@provider`) whose scores replace the vector similarity; none by default (FR-RET-005, FR-MOD-017)."
+        },
+        "multiTurn": {
+          "type": "boolean",
+          "description": "Whether a follow-up question is rewritten, with the conversation's last turns, into one that stands alone (FR-RET-010)."
+        },
+        "keywordAnalysis": {
+          "type": "boolean",
+          "description": "Whether a model picks up to eight key terms of the question, which the keyword search adds (FR-RET-012)."
+        },
+        "crossLanguages": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The languages the question is also translated into and searched in, as language tags (FR-RET-012); none by default."
+        },
+        "metadataFilter": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "description": "The metadata filter (FR-RET-013); none by default.",
+              "$ref": "#/components/schemas/MetadataFilterSettings"
+            }
+          ]
+        },
+        "expandParents": {
+          "type": "boolean",
+          "description": "Whether a child chunk found is replaced by its parent, once however many of its children were (FR-RET-014)."
+        },
+        "queryModel": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The chat model of the steps that call one (`model@instance@provider`); the workspace's default when not set."
+        },
+        "expandStructure": {
+          "type": "boolean",
+          "description": "Whether a result of a document with a compiled outline is widened to its enclosing section, within int RetrievalSettings.StructureBudget (FR-RET-015)."
+        },
+        "structureBudget": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The most tokens a result widened to its section holds, from 64 to 8,192.",
+          "format": "int32"
+        },
+        "expandGraph": {
+          "type": "boolean",
+          "description": "Whether the chunks of the graph's neighbours of what the question names are added, at most a quarter of int RetrievalSettings.TopN (design document 05, section 13.3)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. The steps\nthat call a chat model (the multi-turn rewrite, keyword analysis, cross-language expansion, an automatic metadata\nfilter) use string? RetrievalSettings.QueryModel, or the workspace's default chat model."
+    },
+    "RetrievalTrace": {
+      "required": [
+        "query",
+        "steps"
+      ],
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "The query as analysed."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RetrievalTraceStep"
+          },
+          "description": "The steps, in the order they ran."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What every step of one retrieval did, for retrieval testing and telemetry."
+    },
+    "RetrievalTraceStep": {
+      "required": [
+        "id",
+        "order",
+        "durationMs",
+        "candidates",
+        "notes"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The step's id."
+        },
+        "order": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Its slot.",
+          "format": "int32"
+        },
+        "durationMs": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "How long it took, without the steps after it.",
+          "format": "double"
+        },
+        "candidates": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "How many candidates there were when it handed on.",
+          "format": "int32"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What it reported, such as a fallback it took."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What one step of the pipeline did."
+    },
+    "RetrievalTurn": {
+      "required": [
+        "role",
+        "text"
+      ],
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "`user` or `assistant`."
+        },
+        "text": {
+          "type": "string",
+          "description": "What was said."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A turn of the conversation a question follows, for the multi-turn rewrite."
+    },
+    "VisionSettings": {
+      "required": [
+        "enabled"
+      ],
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether it runs."
+        },
+        "model": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "The vision model (`model@instance@provider`); the workspace's default vision model when not given."
+        },
+        "prompt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "What the model is asked; the platform's prompt when not given."
+        },
+        "tables": {
+          "type": "boolean",
+          "description": "Whether tables are described too.",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text."
+    },
+    "WriteMemoryRequest": {
+      "required": [
+        "messages"
+      ],
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MemoryMessageInput"
+          },
+          "description": "The messages, in the order they were said."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Messages to write to a memory."
+    }
+  }
+}

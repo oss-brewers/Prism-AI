@@ -395,7 +395,7 @@ internal sealed class GovernedRun : IDisposable
             {
                 Status = RunStatus.Failed,
                 Reason = RunEndReason.ModelFailed,
-                Error = AgentErrorCatalogue.Create(AgentErrorCodes.Unexpected, $"The governed agent failed: {exception.Message}"),
+                Error = AgentErrorCatalogue.Create(AgentErrorCodes.Unexpected, $"The governed agent failed: {Prism.Gateway.Hosting.SecretMasker.Mask(exception.Message)}"),
             },
         };
         await new RunEnder(_services.GetRequiredService<IRunStore>(), _services.GetRequiredService<IStepJournal>(), _time)

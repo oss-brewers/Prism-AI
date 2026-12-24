@@ -1,0 +1,90 @@
+# The enumerated writes of each reference scenario on the Prism AI Workflow host (plan 05, WP-4.13): the points at which
+# CrashAtEveryWriteTests kills a process, before and after each. A scenario whose writes are not exactly these fails the suite; after a
+# review, PRISM_AGENTS_UPDATE_WRITES=1 rewrites a section. A point names the kind of write (T1 to T5 of design 04, section 5.4, a run's
+# creation, a checkpoint of the instance), the run (the root, or the n-th child) and the step and call it belongs to.
+
+[a-handoff]
+checkpoint 1
+T1 root step 0
+T4 root step 0 h1
+T5 root step 0
+checkpoint 2
+T1 root step 1
+T4 root step 1 i1
+T5 root step 1
+checkpoint 3
+T1 root step 2
+T5 root step 2
+checkpoint 4
+checkpoint 5
+[text-only]
+checkpoint 1
+T1 root step 0
+T5 root step 0
+checkpoint 2
+checkpoint 3
+[an-approval]
+checkpoint 1
+T1 root step 0
+checkpoint 2
+T2 root step 0
+T3 root step 0 c1
+T4 root step 0 c1
+T5 root step 0
+checkpoint 3
+T1 root step 1
+T5 root step 1
+checkpoint 4
+checkpoint 5
+[a-delegation]
+checkpoint 1
+T1 root step 0
+T3 root step 0 d1
+create child1
+T1 child1 step 0
+T3 child1 step 0 r1
+T4 child1 step 0 r1
+T5 child1 step 0
+T1 child1 step 1
+T5 child1 step 1
+T4 root step 0 d1
+T5 root step 0
+checkpoint 2
+T1 root step 1
+T5 root step 1
+checkpoint 3
+checkpoint 4
+[two-parallel-tool-calls]
+checkpoint 1
+T1 root step 0
+T4 root step 0 c1
+T4 root step 0 c2
+T5 root step 0
+checkpoint 2
+T1 root step 1
+T5 root step 1
+checkpoint 3
+checkpoint 4
+[a-tool-call]
+checkpoint 1
+T1 root step 0
+T4 root step 0 c1
+T5 root step 0
+checkpoint 2
+T1 root step 1
+T5 root step 1
+checkpoint 3
+checkpoint 4
+[a-question]
+checkpoint 1
+T1 root step 0
+checkpoint 2
+checkpoint 3
+checkpoint 4
+T4 root step 0 q1
+T5 root step 0
+checkpoint 5
+T1 root step 1
+T5 root step 1
+checkpoint 6
+checkpoint 7

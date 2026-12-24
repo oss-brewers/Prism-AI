@@ -8,11 +8,18 @@
     <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
     <!-- WP-3.11: the command-line tool against PostgreSQL (CliDatabaseTests), through its entry point. -->
     <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
+    <!-- WP-4.12: the Prism AI Workflow host on PostgreSQL, Prism AI Workflow's schema under TCK-TENANCY, and its store contracts. A test project may
+         reference PrismAI.Workflow: the reference table governs the source projects. -->
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Messaging.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Testing" />
   </ItemGroup>
 </Project>

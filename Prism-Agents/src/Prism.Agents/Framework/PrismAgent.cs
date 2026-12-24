@@ -4,6 +4,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Prism.Agents.Approvals;
 using Prism.Agents.Events;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runs;
@@ -345,7 +346,10 @@ public sealed class PrismAgent : AIAgent
             {
                 if (callerDecides && responses.FirstOrDefault(r => string.Equals(r.RequestId, pending.RequestId, StringComparison.Ordinal)) is { } response)
                 {
-                    await handle.DecideAsync(pending.RequestId, response.Approved ? ApprovalOutcome.Approve(actor, response.Reason) : ApprovalOutcome.Reject(actor, response.Reason), ct);
+                    // The decider's groups are the caller's roles, and a caller that is not named holds none: a group assignee is never
+                    // taken on the word of an answer alone (design 08, section 4.3; WP-9.4, finding R-5).
+                    IReadOnlyList<string> groups = options.Caller is { } caller ? ApprovalQueue.Groups(caller) : [];
+                    await handle.DecideAsync(pending.RequestId, response.Approved ? ApprovalOutcome.Approve(actor, response.Reason) : ApprovalOutcome.Reject(actor, response.Reason), groups, ct);
                     answered = true;
                 }
             }

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Protocols.A2A</RootNamespace>
+    <Description>A preview: agents in other processes over the Agent-to-Agent protocol (design 04, section 10.5; ORC-7). A governed agent is served over JSON-RPC or HTTP+JSON behind the host's authentication, the tenant resolver and the permission gate, each message a run like any other; and a remote agent is a tool, reached at its registered address through the outbound guard with credentials from secret references, its card's description treated as data, its call made through the tool pipeline. Not part of version 1.0.</Description>
+    <!-- A preview package (design 01, section 3, rule 4; PLT-4): it references the A2A SDK's previews, so it is itself a preview, versioned apart
+         from version 1.0, and excluded by name from the release packages and from PreviewDependencyRuleTests (build/dependency-rules.json,
+         "previews"). It builds alone from Prism.Agents.Protocols.A2A.slnf. -->
+    <Version>0.1.0-preview.1</Version>
+    <PackageTags>$(PackageTags);a2a;preview</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The protocol's own SDK and its ASP.NET Core server (Apache-2.0), used directly: Microsoft Agent Framework's hosting package for A2A
+         brings Microsoft.ML.Tokenizers, which decision D14 forbids (the owner's decision of 2026-12-24, STATUS.md section 4). -->
+    <PackageReference Include="A2A.AspNetCore" />
+  </ItemGroup>
+</Project>

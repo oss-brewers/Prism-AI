@@ -44,7 +44,7 @@ Package identifiers start with `PrismAI`, as those of Prism AI Workflow (`PrismA
 | `PrismAI.Agents.Declarative` | Agents from declarative files | The framework's declarative package | Should |
 | `PrismAI.Agents.Tokenizers` | Exact token counters | `Microsoft.ML.Tokenizers` | Should |
 | `PrismAI.Agents.Tools` | HTTP fetch, file access | — | Could |
-| `PrismAI.Agents.Protocols.A2A` | The Agent-to-Agent adapter. A preview | The framework's preview hosting packages | after 1.0 |
+| `PrismAI.Agents.Protocols.A2A` | The Agent-to-Agent adapter. A preview | The protocol's own SDK, `A2A.AspNetCore` (a preview; not the framework's hosting package, which brings a tokenizer: WP-7.5) | after 1.0 |
 
 Two things ship that are not packages: the executor application, as a container image, and the default sandbox image ([10](10-sandbox-and-files.md), sections 9 and 10).
 
@@ -148,6 +148,8 @@ static string Weather([Description("The city.")] string city) => $"Sunny in {cit
 
 The model's credential is read from configuration by the default secret provider. The sample is a project in `samples/QuickStart`, compiled and run by a test with the scripted model in place of the provider, so it cannot rot.
 
+*Revised 2026-12-24 (WP-8.9):* the code above predates decision D14's split: the sample (`samples/QuickStart/Program.cs`, shown unchanged by `docs/getting-started/quick-start.md`) registers Prism Gateway with `AddPrismGateway(builder.Configuration).AddAnthropic()`, builds its `RunRequest` with an initializer, names the tool (`AIFunctionFactory.Create(Weather, "weather")`, since a local function's own name is compiler-generated), and starts and stops the host around the run; it is 15 lines of application code (STATUS.md, section 4).
+
 ## 7. Configuration and validation
 
 | Rule | Detail |
@@ -223,6 +225,7 @@ These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox c
 | Sandbox and files | `sandbox.unavailable`, `sandbox.isolation_too_low`, `sandbox.image_not_pinned`, `sandbox.control_unavailable`, `file.corrupt`, `file.limit_exceeded`, `file.media_type_not_allowed`. *Revised 2026-12-23: the last two added by WP-6.4, for a write that passes a limit of `Prism:Agents:Files` and a media type it does not allow* |
 | Security | `auth.forbidden`, `outbound.blocked`, `redaction.failed`, `content.key_unavailable`, `content.corrupt`. *Revised 2026-12-23: the last three added by WP-3.9: a redactor that failed, so that the content was not stored (SEC-9); a key the provider cannot give or no longer holds; a stored value that fails its authentication or that this release cannot read ([02](02-domain-and-data-design.md), section 9)* |
 | Host and store | `host.start_refused`, `host.lost`, `host.retries_exhausted`, `checkpoint.unsupported`, `checkpoint.corrupt`, `store.unavailable` |
+| The server package | `request.invalid`, `request.too_large`, `request.stream_limit` (retryable), `file.not_found`, `host.not_supported`. *Revised 2026-12-24: added by WP-8.4: a request over HTTP whose body, route value or query value is not well formed; a body above the server's limit; one event stream more than a caller may hold open; a file that the run does not have; and an operation the run host does not offer, such as a suspension or a queue of approvals (a `CapabilityNotSupportedException` answered over HTTP, 501). The server answers each as problem details ([11](11-observability-hosting-and-operations.md), section 9)* |
 
 *Revised 2026-12-23 (WP-1.8):* `run.not_found` added: the run host refuses a call on a run the tenant does not have with it, and a run of another tenant is not found either (TEN-3); `IRunControl` (WP-1.13) answers with it too.
 

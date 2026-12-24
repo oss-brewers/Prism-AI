@@ -10,7 +10,10 @@ namespace Prism.Agents.Testing.Sandbox;
 /// probe is below a minimum, or one whose descriptor claims more than its probe. It passes <c>TCK-SANDBOX</c>'s contract cases.</summary>
 /// <remarks>The directives: <c>print TEXT</c> and <c>error TEXT</c> write a line to the output or the error stream; <c>exit N</c> ends with
 /// the exit code; <c>input NAME</c> prints an input's JSON; <c>return JSON</c> sets the result, and <c>return-input NAME</c> sets it to an input; <c>write NAME TEXT</c> writes a file;
-/// <c>read NAME</c> prints a file; <c>flood N</c> writes N characters to the output; <c>sleep</c> waits until it is stopped.</remarks>
+/// <c>read NAME</c> prints a file; <c>flood N</c> writes N characters to the output; <c>sleep</c> waits until it is stopped; <c>whoami</c> prints
+/// the user id of a container's programs; <c>env</c> prints the names of a sandbox's fixed environment; <c>connect</c> prints <c>refused</c>;
+/// <c>fork N</c>, <c>fill N</c> and <c>burn</c> reach the process, disk and processor-time limits when N is above them (WP-6.9). A session's
+/// sandbox idle past its spec's idle limit is destroyed with its files at the next acquisition.</remarks>
 public sealed class FakeSandboxProvider : ISandboxProvider
 {
     /// <summary>The language of the fake's scripts.</summary>
@@ -91,8 +94,17 @@ public sealed class FakeSandboxProvider : ISandboxProvider
         var key = (spec.Tenant, spec.Session);
         if (Descriptor.Capabilities.HasFlag(SandboxCapabilities.Sessions) && _kept.TryGetValue(key, out var kept) && !kept.Destroyed)
         {
-            kept.IsNew = false;
-            return ValueTask.FromResult<ISandbox>(kept);
+            if (kept.ReleasedAt is { } released && _time.GetUtcNow() - released >= kept.IdleLimit)
+            {
+                kept.Destroyed = true;
+                _kept.TryRemove(key, out _);
+            }
+            else
+            {
+                kept.IsNew = false;
+                kept.ReleasedAt = null;
+                return ValueTask.FromResult<ISandbox>(kept);
+            }
         }
 
         var sandbox = new FakeSandbox($"{Descriptor.Id}-{Interlocked.Increment(ref _sequence)}", level, spec, _time, Release);
@@ -125,6 +137,10 @@ public sealed class FakeSandboxProvider : ISandboxProvider
         if (!Descriptor.Capabilities.HasFlag(SandboxCapabilities.Sessions))
         {
             sandbox.Destroyed = true;
+        }
+        else
+        {
+            sandbox.ReleasedAt = _time.GetUtcNow();
         }
     }
 }

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Knowledge from Prism-RAG (WP-8.9; design 07, section 6; CTX-2, CTX-3): retrieval as the user, the passages numbered, the answer's
+       citations resolved to their sources. With no Prism-RAG endpoint configured, an in-process stand-in answers Prism-RAG's retrieval
+       route (OfflinePrismRag.cs); with no key, a scripted model answers (../Shared/Offline.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- One store of user secrets for every sample: dotnet user-secrets set "Prism:Gateway:Secrets:anthropic" "<key>". -->
+    <UserSecretsId>prism-agents-samples</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismRag\Prism.Agents.PrismRag.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Offline.cs" Link="Offline.cs" />
+    <Compile Include="..\Shared\ClaimsAuthorizer.cs" Link="ClaimsAuthorizer.cs" />
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

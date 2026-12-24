@@ -137,6 +137,8 @@ EvaluationReport report = await AgentEvaluation
 
 An evaluation run is a set of ordinary runs: tenancy, limits, policy and audit apply to it.
 
+*Revised 2026-12-24 (WP-8.7):* as built, the entry point is the plan's `EvaluationRunner` (`EvaluationRunner.For(host, "support").WithCases(await EvaluationSet.LoadAsync("cases/refunds.jsonl")).WithEvaluators(new RelevanceEvaluator()).WithJudge("scripted/judge").RunAsync(ct)`; `ForServices` for a live host). The code-based graders are the library's `IEvaluator`s over an `AgentRunContext`, and each scores only what its case's `expect` names: the end, the tools called and their order, the output against a schema or by exact, contained and pattern text, citations (the run's markers and a provider's annotations), and cost, steps and tokens within bounds. A set file may name the quality evaluators `relevance`, `coherence` and `fluency`. Scores are shares of passed metrics; a baseline comparison fails when the set's score falls by more than a tolerance or a case is missing. `prism-agents eval` takes `--fail-under` (an absolute minimum) and `--baseline` with `--tolerance` (a regression); either sets the exit code.
+
 ## 8. Security testing
 
 | Suite | Content |

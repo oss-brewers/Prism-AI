@@ -31,6 +31,7 @@ internal sealed class PrismAgentsStartupCheck(
         }
 
         WarnOfSandboxMinimum(options);
+        WarnOfPlainText(options);
         ReportRedaction();
         if (options.Tenancy.Mode == TenancyMode.SingleTenant)
         {
@@ -139,6 +140,19 @@ internal sealed class PrismAgentsStartupCheck(
             logger.LogWarning(
                 "{Setting} is SharedKernel in a multi-tenant deployment: code of one tenant runs in sandboxes that share the host's kernel.",
                 $"{PrismAgentsOptions.SectionName}:Sandbox:MinimumIsolation");
+        }
+    }
+
+    // A plain-text connection needs an explicit setting, and the start-up log names it (design 09, section 11, NFR-SEC-1; WP-9.4, finding R-16).
+    // The outbound guard's switch turns plain http on for every connection made through the guarded client.
+    private void WarnOfPlainText(PrismAgentsOptions options)
+    {
+        if (!options.Http.Outbound.RequireTls)
+        {
+            var logger = (ILogger?)services.GetService<ILoggerFactory>()?.CreateLogger<PrismAgentsStartupCheck>() ?? NullLogger.Instance;
+            logger.LogWarning(
+                "{Setting} is false: connections through the outbound guard (http_fetch, MCP servers over HTTP, a remote sandbox executor) may use plain http, without TLS.",
+                $"{Security.OutboundHttpOptions.Section}:RequireTls");
         }
     }
 

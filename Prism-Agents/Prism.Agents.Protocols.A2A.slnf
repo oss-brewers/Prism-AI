@@ -1,0 +1,13 @@
+{
+  "solution": {
+    "path": "Prism.Agents.slnx",
+    "projects": [
+      "src\\Prism.Agents.Abstractions\\Prism.Agents.Abstractions.csproj",
+      "src\\Prism.Agents.Protocols.A2A\\Prism.Agents.Protocols.A2A.csproj",
+      "src\\Prism.Agents\\Prism.Agents.csproj",
+      "src\\Prism.Agents.Stores.PostgreSql\\Prism.Agents.Stores.PostgreSql.csproj",
+      "src\\Prism.Agents.Testing\\Prism.Agents.Testing.csproj",
+      "tests\\Prism.Agents.Protocols.A2A.Tests\\Prism.Agents.Protocols.A2A.Tests.csproj"
+    ]
+  }
+}

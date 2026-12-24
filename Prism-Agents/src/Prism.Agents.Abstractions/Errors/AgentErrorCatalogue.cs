@@ -97,6 +97,11 @@ public static class AgentErrorCatalogue
         new(AgentErrorCodes.CheckpointUnsupported, ErrorKind.Unprocessable, false, "The checkpoint was written by a format this release cannot read."),
         new(AgentErrorCodes.CheckpointCorrupt, ErrorKind.Unprocessable, false, "The checkpoint is corrupt."),
         new(AgentErrorCodes.StoreUnavailable, ErrorKind.DependencyFailed, true, "The store could not be reached."),
+        new(AgentErrorCodes.RequestInvalid, ErrorKind.Validation, false, "The request is not well formed."),
+        new(AgentErrorCodes.RequestTooLarge, ErrorKind.LimitExceeded, false, "The request's body is larger than the server allows."),
+        new(AgentErrorCodes.RequestStreamLimit, ErrorKind.RateLimited, true, "The caller holds as many open event streams as the server allows."),
+        new(AgentErrorCodes.FileNotFound, ErrorKind.NotFound, false, "The run has no such file."),
+        new(AgentErrorCodes.HostNotSupported, ErrorKind.Unprocessable, false, "The run host does not support the operation."),
     ];
 
     private static readonly FrozenDictionary<string, AgentErrorDescriptor> ByCode = Entries.ToFrozenDictionary(e => e.Code, StringComparer.Ordinal);

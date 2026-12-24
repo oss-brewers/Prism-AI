@@ -1,0 +1,151 @@
+#nullable enable
+Prism.Agents.PrismRag.KnowledgeFailure.FailRun = 0 -> Prism.Agents.PrismRag.KnowledgeFailure
+Prism.Agents.PrismRag.KnowledgeFailureCause
+Prism.Agents.PrismRag.KnowledgeFailure
+Prism.Agents.PrismRag.KnowledgeUnavailableException
+Prism.Agents.PrismRagBuilderExtensions
+Prism.Agents.PrismRag.KnowledgeFailure.Continue = 1 -> Prism.Agents.PrismRag.KnowledgeFailure
+Prism.Agents.PrismRagAgentBuilder
+Prism.Agents.PrismRag.PrismRagIdentityKind.User = 0 -> Prism.Agents.PrismRag.PrismRagIdentityKind
+Prism.Agents.PrismRag.PrismRagIdentityKind.TenantKey = 1 -> Prism.Agents.PrismRag.PrismRagIdentityKind
+Prism.Agents.PrismRag.PrismRagIdentityKind
+Prism.Agents.PrismRag.PrismRagClientFactory
+Prism.Agents.PrismRag.PrismRagContract
+Prism.Agents.PrismRag.PrismRagOptions
+Prism.Agents.PrismRag.PrismRagOptions.PrismRagOptions() -> void
+Prism.Agents.PrismRag.PrismRagMemoryEraser
+const Prism.Agents.PrismRag.PrismRagOptions.SectionName = "Prism:Agents:PrismRag" -> string!
+Prism.Agents.PrismRag.PrismRagConnection.Endpoint.get -> System.Uri!
+Prism.Agents.PrismRag.PrismRagConnection.Endpoint.init -> void
+Prism.Agents.PrismRag.PrismRagConnection.Workspace.get -> string!
+Prism.Agents.PrismRag.PrismRagConnection.Workspace.init -> void
+Prism.Agents.PrismRag.PrismRagConnection
+override Prism.Agents.PrismRag.PrismRagConnection.ToString() -> string!
+static Prism.Agents.PrismRag.PrismRagConnection.operator !=(Prism.Agents.PrismRag.PrismRagConnection? left, Prism.Agents.PrismRag.PrismRagConnection? right) -> bool
+static Prism.Agents.PrismRag.PrismRagConnection.operator ==(Prism.Agents.PrismRag.PrismRagConnection? left, Prism.Agents.PrismRag.PrismRagConnection? right) -> bool
+const Prism.Agents.PrismRag.PrismRagConnection.Audience = "prism-rag" -> string!
+override Prism.Agents.PrismRag.PrismRagConnection.GetHashCode() -> int
+override Prism.Agents.PrismRag.PrismRagConnection.Equals(object? obj) -> bool
+Prism.Agents.PrismRag.PrismRagConnection.Equals(Prism.Agents.PrismRag.PrismRagConnection? other) -> bool
+Prism.Agents.PrismRag.PrismRagConnection.<Clone>$() -> Prism.Agents.PrismRag.PrismRagConnection!
+Prism.Agents.PrismRag.PrismRagConnection.Deconstruct(out Prism.Agents.Tenancy.TenantId Tenant, out System.Uri! Endpoint, out string! Workspace) -> void
+Prism.Agents.PrismRag.PrismRagContextProvider
+const Prism.Agents.PrismRag.PrismRagContextProvider.Origin = "provider" -> string!
+Prism.Agents.PrismRag.PrismRagTelemetry
+const Prism.Agents.PrismRag.PrismRagTelemetry.Calls = "prism.agents.retrieval.calls" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.Passages = "prism.agents.retrieval.passages" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.Duration = "prism.agents.retrieval.duration" -> string!
+Prism.Agents.PrismRag.PrismRagMemoryProvider
+const Prism.Agents.PrismRag.PrismRagMemoryProvider.Origin = "memory" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.Origin = "prism.retrieval.origin" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.Datasets = "prism.retrieval.datasets" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.Identity = "prism.retrieval.identity" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.PassageCount = "prism.retrieval.passages" -> string!
+const Prism.Agents.PrismRag.PrismRagRetrievalOptions.DefaultCitationInstruction = "When a sentence of your answer relies on a passage, end the sentence with the passage's number in square brackets, such as [1]. Cite only the numbers given here." -> string!
+Prism.Agents.PrismRag.PrismRagRetrievalOptions
+override Prism.Agents.PrismRag.PrismRagRetrievalOptions.ToString() -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.Outcome = "prism.retrieval.outcome" -> string!
+static Prism.Agents.PrismRag.PrismRagRetrievalOptions.operator !=(Prism.Agents.PrismRag.PrismRagRetrievalOptions? left, Prism.Agents.PrismRag.PrismRagRetrievalOptions? right) -> bool
+static Prism.Agents.PrismRag.PrismRagRetrievalOptions.operator ==(Prism.Agents.PrismRag.PrismRagRetrievalOptions? left, Prism.Agents.PrismRag.PrismRagRetrievalOptions? right) -> bool
+override Prism.Agents.PrismRag.PrismRagRetrievalOptions.Equals(object? obj) -> bool
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.<Clone>$() -> Prism.Agents.PrismRag.PrismRagRetrievalOptions!
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.PrismRagRetrievalOptions() -> void
+const Prism.Agents.PrismRag.PrismRagTelemetry.QueryContent = "prism.content.query" -> string!
+const Prism.Agents.PrismRag.PrismRagTelemetry.PassageContent = "prism.content.passages" -> string!
+const Prism.Agents.PrismRag.PrismRagToolProvider.Retrieve = "retrieve" -> string!
+const Prism.Agents.PrismRag.PrismRagToolProvider.ReadChunks = "read_chunks" -> string!
+const Prism.Agents.PrismRag.PrismRagToolProvider.ListDatasets = "list_datasets" -> string!
+Prism.Agents.PrismRag.PrismRagToolProvider
+const Prism.Agents.PrismRag.PrismRagToolProvider.ListDocuments = "list_documents" -> string!
+const Prism.Agents.PrismRag.PrismRagToolProvider.SearchMetadata = "search_metadata" -> string!
+Prism.Agents.PrismRag.PrismRagToolProvider.PrismRagToolProvider(Prism.Agents.PrismRag.PrismRagRetrievalOptions! options) -> void
+Prism.Agents.PrismRagAgentBuilder.Retrieve(System.Func<Prism.Agents.PrismRag.PrismRagRetrievalOptions!, Prism.Agents.PrismRag.PrismRagRetrievalOptions!>! configure) -> Prism.Agents.PrismRagAgentBuilder!
+Prism.Agents.PrismRagAgentBuilder.WithRetrievalTools(System.Func<Prism.Agents.PrismRag.PrismRagRetrievalOptions!, Prism.Agents.PrismRag.PrismRagRetrievalOptions!>? configure = null) -> Prism.Agents.PrismRagAgentBuilder!
+Prism.Agents.PrismRagAgentBuilder.WithMemory(string! memory, Prism.Agents.Memory.MemoryScopeLevel level = Prism.Agents.Memory.MemoryScopeLevel.User) -> Prism.Agents.PrismRagAgentBuilder!
+Prism.Agents.PrismRagAgentBuilder.WithMemory(Prism.Agents.PrismRag.PrismRagMemoryProvider! provider) -> Prism.Agents.PrismRagAgentBuilder!
+Prism.Agents.PrismRag.PrismRagToolProvider.Options.get -> Prism.Agents.PrismRag.PrismRagRetrievalOptions!
+Prism.Agents.PrismRag.PrismRagToolProvider.Name.get -> string!
+Prism.Agents.PrismRag.PrismRagToolProvider.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tools.ToolDescriptor!>!
+Prism.Agents.PrismRag.PrismRagClientFactory.PrismRagClientFactory(Prism.Agents.Security.IGuardedHttpClientFactory! guard, System.IServiceProvider! services, Microsoft.Extensions.Options.IOptions<Prism.Agents.PrismRag.PrismRagOptions!>! options) -> void
+Prism.Agents.PrismRag.PrismRagConnection.PrismRagConnection(Prism.Agents.Tenancy.TenantId Tenant, System.Uri! Endpoint, string! Workspace) -> void
+Prism.Agents.PrismRag.KnowledgeUnavailableException.KnowledgeUnavailableException(Prism.Agents.PrismRag.KnowledgeFailureCause cause, string! message, System.Exception? inner = null) -> void
+Prism.Agents.PrismRag.KnowledgeUnavailableException.Cause.get -> Prism.Agents.PrismRag.KnowledgeFailureCause
+Prism.Agents.PrismRag.PrismRagConnection.Credential.get -> string?
+Prism.Agents.PrismRag.PrismRagClientFactory.CreateForUser(Prism.Agents.PrismRag.PrismRagConnection! connection, string! userToken) -> PrismRag.Client.PrismRagClient!
+Prism.Agents.PrismRag.PrismRagConnection.Credential.init -> void
+Prism.Agents.PrismRag.PrismRagConnection.AllowServiceIdentity.init -> void
+Prism.Agents.PrismRag.PrismRagConnection.AllowServiceIdentity.get -> bool
+Prism.Agents.PrismRag.PrismRagConnection.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.PrismRag.PrismRagConnection.Datasets.init -> void
+Prism.Agents.PrismRag.PrismRagConnection.Timeout.get -> System.TimeSpan?
+Prism.Agents.PrismRag.PrismRagConnection.SettingsVersion.get -> int
+Prism.Agents.PrismRag.PrismRagConnection.Timeout.init -> void
+static Prism.Agents.PrismRag.KnowledgeUnavailableException.CauseName(Prism.Agents.PrismRag.KnowledgeFailureCause cause) -> string!
+Prism.Agents.PrismRag.PrismRagConnection.SettingsVersion.init -> void
+Prism.Agents.PrismRag.PrismRagToolProvider.CreateToolsAsync(Prism.Agents.Tools.ToolActivationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!>
+Prism.Agents.PrismRag.PrismRagContextProvider.PrismRagContextProvider(Prism.Agents.PrismRag.PrismRagRetrievalOptions! options) -> void
+static Prism.Agents.PrismRag.PrismRagConnection.From(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Tenancy.PrismRagSettings? settings, int version = 0) -> Prism.Agents.PrismRag.PrismRagConnection?
+Prism.Agents.PrismRag.PrismRagContextProvider.Options.get -> Prism.Agents.PrismRag.PrismRagRetrievalOptions!
+static Prism.Agents.PrismRag.PrismRagContract.Document.get -> System.Text.Json.JsonElement
+static Prism.Agents.PrismRag.PrismRagContract.ApiVersion.get -> string!
+Prism.Agents.PrismRag.PrismRagClientFactory.CreateForTenantAsync(Prism.Agents.PrismRag.PrismRagConnection! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<PrismRag.Client.PrismRagClient!>
+static Prism.Agents.PrismRagBuilderExtensions.AddPrismRag(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.PrismRag.PrismRagOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismRag.PrismRagContract.SourceCommit.get -> string!
+static Prism.Agents.PrismRag.PrismRagContract.SupportedApiVersions.get -> string!
+Prism.Agents.PrismRag.PrismRagConnection.Scope(System.Collections.Generic.IReadOnlyList<string!>! agent) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Agents.PrismRagBuilderExtensions.UsePrismRag(this Prism.Agents.Definition.AgentBuilder! agent, System.Action<Prism.Agents.PrismRagAgentBuilder!>! configure) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.PrismRag.PrismRagConnection.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Agents.PrismRag.PrismRagMemoryEraser.EraseAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.UserId user, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.PrismRag.PrismRagConnection.Tenant.init -> void
+Prism.Agents.PrismRag.PrismRagMemoryEraser.EraseTenantAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+static Prism.Agents.PrismRag.PrismRagContract.Operations.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.PrismRag.PrismRagOptions.MaxRetries.get -> int
+Prism.Agents.PrismRag.PrismRagOptions.MaxRetries.set -> void
+Prism.Agents.PrismRag.PrismRagMemoryProvider.PrismRagMemoryProvider(string! memory, Prism.Agents.Memory.MemoryScopeLevel level = Prism.Agents.Memory.MemoryScopeLevel.User) -> void
+Prism.Agents.PrismRag.PrismRagOptions.Timeout.get -> System.TimeSpan
+Prism.Agents.PrismRag.PrismRagOptions.Timeout.set -> void
+Prism.Agents.PrismRag.PrismRagOptions.MaxPassageCharacters.get -> int
+Prism.Agents.PrismRag.PrismRagOptions.MaxPassageCharacters.set -> void
+Prism.Agents.PrismRag.PrismRagMemoryProvider.Memory.get -> string!
+Prism.Agents.PrismRag.PrismRagMemoryProvider.TopN.get -> int
+Prism.Agents.PrismRag.PrismRagMemoryProvider.TopN.init -> void
+Prism.Agents.PrismRag.PrismRagMemoryProvider.OnUnavailable.get -> Prism.Agents.PrismRag.KnowledgeFailure
+Prism.Agents.PrismRag.PrismRagMemoryProvider.OnUnavailable.init -> void
+Prism.Agents.PrismRag.PrismRagMemoryProvider.Timeout.get -> System.TimeSpan
+Prism.Agents.PrismRag.PrismRagMemoryProvider.Timeout.init -> void
+Prism.Agents.PrismRag.PrismRagMemoryProvider.AllowServiceIdentity.init -> void
+Prism.Agents.PrismRag.PrismRagMemoryProvider.AllowServiceIdentity.get -> bool
+override Prism.Agents.PrismRag.PrismRagMemoryProvider.EraseTenantAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+override Prism.Agents.PrismRag.PrismRagMemoryProvider.EraseAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.UserId user, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.PrismRag.KnowledgeFailureCause.Timeout = 0 -> Prism.Agents.PrismRag.KnowledgeFailureCause
+Prism.Agents.PrismRag.KnowledgeFailureCause.Refused = 1 -> Prism.Agents.PrismRag.KnowledgeFailureCause
+Prism.Agents.PrismRag.KnowledgeFailureCause.Unavailable = 2 -> Prism.Agents.PrismRag.KnowledgeFailureCause
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Datasets.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.TopN.get -> int?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.TopN.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.SimilarityThreshold.get -> double?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.SimilarityThreshold.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.KeywordWeight.get -> double?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.KeywordWeight.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.RerankModel.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.RerankModel.get -> string?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.MetadataCondition.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.CrossLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.MetadataCondition.get -> System.Text.Json.JsonElement?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.CrossLanguages.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.PassageTokenBudget.get -> int
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.PassageTokenBudget.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Cite.get -> bool
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Cite.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.CitationInstruction.get -> string?
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.CitationInstruction.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.OnUnavailable.get -> Prism.Agents.PrismRag.KnowledgeFailure
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.OnUnavailable.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Timeout.get -> System.TimeSpan
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Timeout.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.AllowServiceIdentity.get -> bool
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.AllowServiceIdentity.init -> void
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Problems(string! prefix = "PrismRag:Retrieve") -> System.Collections.Generic.IReadOnlyList<Prism.Agents.ConfigurationError!>!
+Prism.Agents.PrismRag.PrismRagRetrievalOptions.Equals(Prism.Agents.PrismRag.PrismRagRetrievalOptions? other) -> bool
+override Prism.Agents.PrismRag.PrismRagRetrievalOptions.GetHashCode() -> int

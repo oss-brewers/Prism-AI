@@ -275,6 +275,7 @@ internal sealed class MatrixRig : IAsyncDisposable
         var t when t == typeof(ManagementRunQuery) => new ManagementRunQuery(),
         var t when t == typeof(TenantQuery) => new TenantQuery(),
         var t when t == typeof(OperationId) => OperationId.New(Host.Time),
+        var t when t == typeof(FileId) => FileId.New(Host.Time),
         var t when t == typeof(CancellationToken) => Ct,
         var t => throw new InvalidOperationException($"The matrix has no argument of the type {t.Name} ({parameter.Name}); add one."),
     };

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The durability tier (WP-4.13; design 13, section 10; release criterion 5): the Prism AI Workflow host with two host processes over one set
+       of stores, a process killed at every write of the reference scenarios and the run resumed by the other, a damaged checkpoint, optional
+       components that fail, and TCK-RUNHOST's durable cases. The stores are Prism AI Workflow's and Prism-Agents' in-memory ones, shared by the
+       processes of one test process (category Durability), or PostgreSQL in a container (category Integration, and Conformance for the suite),
+       which needs a container engine. A test project may reference PrismAI.Workflow: the reference table governs the source projects. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);MEAI001;MAAI001;CA1716</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Messaging.PostgreSql" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="OpenTelemetry" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="enumerated-writes.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

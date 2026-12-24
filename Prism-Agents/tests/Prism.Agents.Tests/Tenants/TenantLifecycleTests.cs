@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Audit;
+using Prism.Agents.Diagnostics;
 using Prism.Agents.Lifecycle;
 using Prism.Agents.Memory;
 using Prism.Agents.Runs;
@@ -105,7 +106,7 @@ public sealed class TenantLifecycleTests
         var eraser = new FlakyEraser { Fails = true };
         await using var rig = await LifecycleRig.CreateAsync(b => b
             .WithOptions(o => { o.Tenancy.DeletionGrace = TimeSpan.FromHours(1); o.Tenancy.DeletionDeadline = TimeSpan.FromHours(2); })
-            .WithServices(s => s.AddSingleton<IUserDataEraser>(eraser)));
+            .WithServices(s => s.AddSingleton<IUserDataEraser>(eraser).AddLogging().AddHealthChecks().AddPrismAgentsHealthChecks()));
         var acme = await rig.TenantAsync("acme");
         var id = await rig.Admin.RequestDeletionAsync(LifecycleRig.Caller(acme), acme, Ct);
         rig.Host.Time.Advance(TimeSpan.FromHours(3));
@@ -113,6 +114,9 @@ public sealed class TenantLifecycleTests
         var failed = await rig.Retention.RunOnceAsync(Ct);
 
         failed.DeletionsOverdue.Should().Be(1, "the deletion failed and is past its deadline");
+        var health = rig.Host.Services.GetRequiredService<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService>();
+        var ready = await health.CheckHealthAsync(r => r.Tags.Contains(PrismAgentsHealthTags.Ready), Ct);
+        ready.Status.Should().Be(Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Degraded, "an overdue deletion makes readiness degraded, not unready (WP-8.4)");
         var operation = (await rig.Data.GetOperationAsync(acme, id, Ct))!;
         (operation.State, operation.IsOverdue(rig.Host.Time.GetUtcNow())).Should().Be((OperationState.Failed, true));
         operation.Progress.Keys.Should().Contain(["runs_cancelled", "run_host"]).And.NotContain("erasers");

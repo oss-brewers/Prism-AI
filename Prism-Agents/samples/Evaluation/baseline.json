@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "set": "support-orders",
+  "agent": "support",
+  "score": 1,
+  "cases": [
+    {
+      "case": "refund-broken-order",
+      "score": 1,
+      "passed": [
+        "End reason",
+        "Tools called",
+        "Tool order",
+        "Output contains",
+        "Steps within bound"
+      ],
+      "failed": []
+    },
+    {
+      "case": "where-is-my-order",
+      "score": 1,
+      "passed": [
+        "End reason",
+        "Tools called",
+        "Output contains",
+        "Output matches",
+        "Steps within bound"
+      ],
+      "failed": []
+    }
+  ]
+}

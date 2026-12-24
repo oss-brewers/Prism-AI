@@ -10,7 +10,8 @@ namespace Prism.Agents;
 /// <c>runs.answer</c>, <c>runs.cancel</c>, and <c>runs.suspend</c> for suspend and resume. An operation on a run that has ended is refused
 /// with <c>run.already_ended</c>; one that the run's status does not admit, with the host's conflict (<c>run.not_waiting</c>,
 /// <c>run.not_suspended</c>); one that was already taken (a second cancellation, suspension or answer) changes nothing.</summary>
-/// <remarks>Opening a run's file and deleting a run or a session (design 04, section 11) join with the work packages of files and erasure.</remarks>
+/// <remarks>Opening a run's file joined with the server package (WP-8.4); deleting a run or a session is <c>ITenantAdministration</c>'s
+/// (WP-3.10).</remarks>
 public interface IRunControl
 {
     /// <summary>What an approver is shown for a call that waits (design 08, section 4.1; HIL-6): built from the journal at this moment, so that it
@@ -91,4 +92,16 @@ public interface IRunControl
     /// <exception cref="PermissionDeniedException">The caller lacks <c>runs.suspend</c>.</exception>
     /// <exception cref="AgentException"><c>run.not_found</c>; <c>run.already_ended</c>; <c>run.not_suspended</c>.</exception>
     ValueTask ResumeAsync(ClaimsPrincipal caller, RunId run, string? reason, CancellationToken ct);
+
+    /// <summary>Opens a file that the run received or produced (design 04, section 11; ART-4), as a stream whose SHA-256 is verified as it is
+    /// read. The file store isolates tenants, not users: the caller needs <c>runs.read_content</c> on the run, and a file of another run of the
+    /// tenant is not the run's.</summary>
+    /// <param name="caller">The caller.</param>
+    /// <param name="run">The run.</param>
+    /// <param name="file">The file.</param>
+    /// <param name="ct">Cancels the open.</param>
+    /// <returns>The file's record and its content, or null when the run has no such file.</returns>
+    /// <exception cref="PermissionDeniedException">The caller lacks <c>runs.read_content</c>.</exception>
+    /// <exception cref="AgentException"><c>run.not_found</c>.</exception>
+    ValueTask<Storage.RunFile?> OpenFileAsync(ClaimsPrincipal caller, RunId run, FileId file, CancellationToken ct);
 }
