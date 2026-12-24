@@ -11,10 +11,10 @@ public sealed class ContainerSandboxOptions
     public const string SectionName = "Prism:Agents:Sandbox:Container";
 
     /// <summary>Python 3.13 (slim), pinned by the digest of its multi-platform index; Prism-RAG's stock image until the first release of the project's own (WP-6.7), whose digest replaces it.</summary>
-    public const string DefaultPythonImage = "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7";
+    public static readonly string DefaultPythonImage = "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7";
 
     /// <summary>Node.js 22 (slim), pinned by the digest of its multi-platform index; Prism-RAG's stock image until the first release of the project's own (WP-6.7), whose digest replaces it.</summary>
-    public const string DefaultJavaScriptImage = "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb";
+    public static readonly string DefaultJavaScriptImage = "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb";
 
     /// <summary>The address of the engine's API, such as <c>unix:///run/podman/podman.sock</c>; the platform's default socket or pipe when null.
     /// The engine is the operator's own endpoint, which the outbound guard does not cover.</summary>
@@ -54,6 +54,21 @@ public sealed class ContainerSandboxOptions
     /// connection string (<c>Prism:Agents:Stores:PostgreSql:ConnectionString</c>). Private, loopback and link-local addresses are refused anyway.</summary>
     public IList<string> DeploymentEndpoints { get; set; } = [];
 
+    /// <summary>How many sandboxes the provider holds at once, kept for their sessions or in use, from 1 to 1024 (design 10, section 3; WP-9.4,
+    /// R-13). An acquisition that would make one more first removes the sandbox of the session unused the longest; when every sandbox is in use it
+    /// is refused as busy, before anything is made. Default: 32.</summary>
+    public int MaxSandboxes { get; set; } = 32;
+
+    /// <summary>How many sandboxes the provider holds at once for one tenant (for the executor, one caller), from 1 to <see cref="MaxSandboxes"/>:
+    /// the tenant's own session unused the longest gives way first, so that no tenant takes the provider's whole room. Default: 8.</summary>
+    public int MaxSandboxesPerTenant { get; set; } = 8;
+
+    /// <summary>Whether each sandbox's volume is made with the size of its work folder (<see cref="SandboxLimits.WorkDiskBytes"/>), by the local
+    /// volume driver's <c>size</c> option, which the engine honours only on an XFS data root mounted with project quotas, and refuses elsewhere
+    /// (design 10, section 4; WP-9.4, R-12). Off by default: without it the work folder is held by the file-size limit of each process, the size
+    /// checked after each execution, and the disk watch, which ends a session whose work folder reaches its size between executions.</summary>
+    public bool SizedWorkVolume { get; set; }
+
     /// <summary>The image of a language.</summary>
     /// <param name="language">The language, such as <c>python</c>.</param>
     /// <returns>The image reference.</returns>
@@ -74,6 +89,9 @@ public sealed class ContainerSandboxOptions
         SweepInterval = Time(section[nameof(SweepInterval)]) ?? SweepInterval;
         SeccompProfile = section[nameof(SeccompProfile)] ?? SeccompProfile;
         EngineTimeout = Time(section[nameof(EngineTimeout)]) ?? EngineTimeout;
+        MaxSandboxes = section[nameof(MaxSandboxes)] is { Length: > 0 } most ? int.Parse(most, CultureInfo.InvariantCulture) : MaxSandboxes;
+        MaxSandboxesPerTenant = section[nameof(MaxSandboxesPerTenant)] is { Length: > 0 } tenant ? int.Parse(tenant, CultureInfo.InvariantCulture) : MaxSandboxesPerTenant;
+        SizedWorkVolume = section[nameof(SizedWorkVolume)] is { Length: > 0 } sized ? bool.Parse(sized) : SizedWorkVolume;
         foreach (var own in section.GetSection(nameof(DeploymentEndpoints)).GetChildren().Select(c => c.Value).OfType<string>())
         {
             if (!DeploymentEndpoints.Contains(own, StringComparer.OrdinalIgnoreCase))

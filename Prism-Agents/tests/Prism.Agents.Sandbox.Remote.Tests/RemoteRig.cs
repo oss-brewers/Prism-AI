@@ -45,7 +45,15 @@ internal static class RemoteRig
 
     public static RemoteSandboxProvider Provider(Uri url, Action<RemoteSandboxOptions>? configure = null, IGuardedHttpClientFactory? guard = null, string token = Token, TimeProvider? time = null)
     {
-        var options = new RemoteSandboxOptions { Url = url, TokenSecret = TokenSecret, TrustedIsolation = SandboxIsolation.UserSpaceKernel, Languages = [FakeSandboxProvider.Language] };
+        // The executors of the tests listen on the loopback interface over plain http, which the provider's own setting allows (R-16).
+        var options = new RemoteSandboxOptions
+        {
+            Url = url,
+            TokenSecret = TokenSecret,
+            TrustedIsolation = SandboxIsolation.UserSpaceKernel,
+            Languages = [FakeSandboxProvider.Language],
+            AllowPlainHttp = url.Scheme == Uri.UriSchemeHttp,
+        };
         configure?.Invoke(options);
         return new RemoteSandboxProvider(options, guard ?? Guard(), Secrets(token), time);
     }

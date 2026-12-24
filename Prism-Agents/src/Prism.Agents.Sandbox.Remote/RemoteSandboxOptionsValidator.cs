@@ -3,7 +3,8 @@ using Microsoft.Extensions.Options;
 namespace Prism.Agents.Sandbox.Remote;
 
 /// <summary>Validates <c>Prism:Agents:Sandbox:Remote</c> when the host starts, and reports every failure at once (design 01, section 7): an
-/// absolute <c>http</c> or <c>https</c> address, a level that is one, a margin and a lifetime that are positive, and a language.</summary>
+/// absolute <c>http</c> or <c>https</c> address, <c>http</c> only with
+/// <c>AllowPlainHttp</c>, a level that is one, a margin and a lifetime that are positive, and a language.</summary>
 internal sealed class RemoteSandboxOptionsValidator : IValidateOptions<RemoteSandboxOptions>
 {
     public ValidateOptionsResult Validate(string? name, RemoteSandboxOptions options)
@@ -21,6 +22,11 @@ internal sealed class RemoteSandboxOptionsValidator : IValidateOptions<RemoteSan
         {
             errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:Url", "The executor's address is not an absolute http or https address without credentials.",
                 "Set the executor's base address, such as https://executor.internal:8443/, and put its token in the secret named by TokenSecret."));
+        }
+        else if (url.Scheme == "http" && !options.AllowPlainHttp)
+        {
+            errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:Url", $"The executor's address {url.GetLeftPart(UriPartial.Authority)} is plain http, and nothing allows plain text to it.",
+                $"Serve the executor over https, or set {Section}:AllowPlainHttp to true on purpose; the start-up log then names the connection."));
         }
 
         if (!Enum.IsDefined(options.TrustedIsolation) || options.TrustedIsolation == SandboxIsolation.None)

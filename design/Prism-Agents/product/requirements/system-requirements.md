@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.9 |
-| Date | 2026-12-23 |
+| Status | Draft 0.10 |
+| Date | 2026-12-24 |
 | Scope | Version 1.0 of the framework |
 
 ## 1. Purpose
@@ -403,6 +403,7 @@ Code execution (section 7.12) passes files in and out through this store, so the
 | DX-3 | A working agent with one tool takes no more than 20 lines of application code. Verified by the quick-start sample. | Should |
 | DX-4 | An optional server package exposes runs over HTTP, with streaming, approval and cancellation endpoints. Every request is authenticated, and its tenant is resolved from the credential. Where Prism AI Workflow's HTTP API already offers an operation, such as listing instances or deciding an approval, the server package maps that API and adds no route of its own. | Should |
 | DX-5 | A command-line tool runs an agent locally and shows the trace of a run. | Could |
+| DX-6 | An optional operator console, a web application over the routes of DX-4, lets an operator and a tenant administrator decide tool calls that wait for approval (approve, reject with a reason, or edit the arguments), answer the questions agents ask (HIL-4), watch runs and their live events and cancel, suspend or resume them, manage the tenant's settings, approval policy and quotas, and manage the deployment's tenants. It is an operator's tool: it is not an end-user chat interface and not an agent builder (section 12), it starts no run, and it adds no authentication of its own: it uses the host's, and every action is authorised by the route it calls. Verified by the console's component tests and by a test that its client matches the server package's published interface. | Should |
 
 ### 7.18 What Prism AI Workflow must provide
 
@@ -558,7 +559,7 @@ Version 1.0 is ready when all of these hold:
 
 - Training, fine-tuning or hosting models.
 - A visual or no-code agent builder.
-- An end-user chat interface. The host supplies its own.
+- An end-user chat interface. The host supplies its own. The operator console of DX-6 is not one: it serves operators and tenant administrators, who decide, answer and administer, and it starts no run.
 - Document ingestion, indexing and vector search. Prism-RAG provides these, and Prism-Agents consumes them (section 7.5).
 - Authenticating users. The host authenticates, and the framework authorises (SEC-10).
 - Hosts written in languages other than .NET.
@@ -590,6 +591,7 @@ Version 1.0 is ready when all of these hold:
 | 0.7 | 2026-12-22 | Renamed: Prism Workflow is now Prism AI Workflow, and the Prism suite is now the Prism AI suite. No requirement changed. |
 | 0.8 | 2026-12-22 | Decision D14 added: model access is provided by Prism Gateway. Section 7.2 gained a column that names who delivers each requirement. Section 7.19 added: what Prism Gateway must provide (GWY-1 to GWY-10). Reworded: PLT-11, EXT-2, MDL-2, MDL-3, MDL-5, MDL-6, MDL-8 to MDL-10. No identifier was removed. |
 | 0.9 | 2026-12-23 | NFR-MNT-3: the suite's .NET version, .NET 11: the owner's decision. Release criterion 2 follows it. No other requirement changed. |
+| 0.10 | 2026-12-24 | Added: DX-6, an optional operator console over the server package's routes: the owner's request of 2026-12-24. Section 12 says why it is not the end-user chat interface it leaves out. No other requirement changed. |
 
 ## 15. References
 

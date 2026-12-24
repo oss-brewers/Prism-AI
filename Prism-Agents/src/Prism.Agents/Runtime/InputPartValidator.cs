@@ -7,9 +7,11 @@ namespace Prism.Agents.Runtime;
 /// <summary>Checks the parts of a run's input that go to a model, before the run starts (design 04, sections 4 and 9.2; AGT-11): an image or a
 /// file, as <see cref="DataContent"/> or <see cref="UriContent"/>, needs every model of the agent's route to declare that input; the bytes of a
 /// part are held in memory for the request that carries them, so a part may not exceed <c>Prism:Agents:Files:MaxModelPartBytes</c>; and its
-/// media type must be one the deployment allows (<c>Prism:Agents:Files:AllowedMediaTypes</c>). A refusal says which part and why.</summary>
-/// <remarks>Writing a part above 64 KiB to the file store, so that history keeps a reference and not the bytes, and the tenant's policy on
-/// <see cref="UriContent"/>, join with the file store's use in the runtime (STATUS.md, section 4).</remarks>
+/// media type must be one the deployment allows (<c>Prism:Agents:Files:AllowedMediaTypes</c>). A <see cref="UriContent"/> is fetched by the
+/// provider, not by Prism-Agents, so it is allowed only where the tenant's settings and the deployment both allow it
+/// (<c>TenantSettings.AllowUriInput</c>, <c>Prism:Agents:Files:AllowUriInput</c>); otherwise it is <c>policy.not_permitted</c>. A refusal says
+/// which part and why.</summary>
+/// <remarks>A part above 64 KiB is written to the file store once the checks have passed (<see cref="InputPartFiles"/>).</remarks>
 internal static class InputPartValidator
 {
     /// <summary>The first problem of an input, or null when every part may go to the models.</summary>
@@ -18,8 +20,9 @@ internal static class InputPartValidator
     /// checks the capability at the call.</param>
     /// <param name="files">The deployment's limits of files.</param>
     /// <param name="agent">The agent's name, for the message.</param>
+    /// <param name="allowUri">Whether a part by reference is allowed: the tenant's effective setting, on only when the deployment's is too; off when not given.</param>
     /// <returns>The refusal, or null.</returns>
-    public static AgentError? Check(IEnumerable<ChatMessage> input, IReadOnlyList<ModelDescriptor>? route, FilesOptions files, string agent)
+    public static AgentError? Check(IEnumerable<ChatMessage> input, IReadOnlyList<ModelDescriptor>? route, FilesOptions files, string agent, bool allowUri = false)
     {
         var index = 0;
         foreach (var part in input.SelectMany(m => m.Contents))
@@ -54,6 +57,12 @@ internal static class InputPartValidator
                 return AgentErrorCatalogue.Create(AgentErrorCodes.ModelCapabilityMissing, needs == ModelCapabilities.ImageInput
                     ? $"The input has an image, and the model {blind.Reference} of the agent '{agent}' does not accept images."
                     : $"The input has a file ({mediaType}), and the model {blind.Reference} of the agent '{agent}' does not accept files.");
+            }
+
+            if (part is UriContent && !allowUri)
+            {
+                return AgentErrorCatalogue.Create(AgentErrorCodes.PolicyNotPermitted,
+                    $"Part {index} of the input is a reference to {mediaType} content, which the provider would fetch; the tenant's settings do not allow input by reference (TenantSettings.AllowUriInput, and Prism:Agents:Files:AllowUriInput for the deployment). Send the content itself.");
             }
         }
 

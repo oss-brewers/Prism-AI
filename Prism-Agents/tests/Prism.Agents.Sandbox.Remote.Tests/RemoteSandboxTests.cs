@@ -113,12 +113,67 @@ public sealed class RemoteSandboxTests
     [Theory]
     [InlineData("https://169.254.169.254/")]
     [InlineData("https://127.0.0.1:9/")]
-    [InlineData("http://executor.example/")]
     public async Task An_address_the_outbound_guard_blocks_is_refused(string url)
     {
         using var provider = Provider(new Uri(url), guard: Guard(loopback: false));
         var probe = async () => await provider.ProbeIsolationAsync(Ct);
         (await probe.Should().ThrowAsync<OutboundBlockedException>()).Which.Error.Retryable.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_plain_http_address_without_the_providers_own_setting_is_refused_when_the_provider_is_made()
+    {
+        var make = () => Provider(new Uri("http://executor.example/"), o => o.AllowPlainHttp = false, guard: Guard(loopback: false));
+
+        make.Should().Throw<AgentConfigurationException>().Which.Errors.Should().ContainSingle(e => e.Setting == "Prism:Agents:Sandbox:Remote:Url")
+            .Which.Fix.Should().Contain("AllowPlainHttp");
+    }
+
+    [Fact]
+    public async Task The_providers_own_setting_allows_plain_http_to_the_executor_alone_while_the_guard_requires_TLS_of_every_other_client()
+    {
+        // R-16: the executor's plain http is the provider's setting, not the guard's switch for every connection; R-18: its private host is listed
+        // for the purpose sandbox, which http_fetch does not share.
+        await using var executor = await ExecutorServer.StartAsync();
+        var services = new ServiceCollection();
+        services.AddPrismAgents(o => o.Http.Outbound.AllowedHostsByPurpose["sandbox"] = ["127.0.0.1"]);
+        var guard = services.BuildServiceProvider().GetRequiredService<IGuardedHttpClientFactory>();
+        guard.Options.RequireTls.Should().BeTrue();
+        using var provider = Provider(executor.Address, o => o.AllowPlainHttp = true, guard: guard);
+
+        (await provider.ProbeIsolationAsync(Ct)).Should().Be(SandboxIsolation.UserSpaceKernel);
+        await using (var sandbox = await provider.AcquireAsync(Spec(), Ct))
+        {
+            (await sandbox.ExecuteAsync(new SandboxRequest(FakeSandboxProvider.Language, "print hello"), Ct)).ExitCode.Should().Be(0);
+        }
+
+        using var fetch = guard.CreateClient("http_fetch");
+        var plain = await FluentActions.Awaiting(() => fetch.GetAsync(new Uri(executor.Address, "health"), Ct)).Should().ThrowAsync<OutboundBlockedException>();
+        plain.Which.Reason.Should().Be(OutboundBlockReason.TlsRequired, "no other client of the guard gains plain http to the executor");
+        using var tls = guard.CreateClient("http_fetch");
+        var address = await FluentActions.Awaiting(() => tls.GetAsync(new UriBuilder(executor.Address) { Scheme = "https" }.Uri, Ct)).Should().ThrowAsync<OutboundBlockedException>();
+        address.Which.Reason.Should().Be(OutboundBlockReason.Address, "the executor's host is listed for the sandbox alone");
+    }
+
+    [Fact]
+    public async Task An_executor_on_plain_http_is_named_in_the_start_up_log_and_one_on_https_is_not()
+    {
+        static async Task<List<PlainTextConnection>> ReportedAsync(string url, bool allow)
+        {
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Prism:Agents:Sandbox:Remote:Url"] = url,
+                ["Prism:Agents:Sandbox:Remote:AllowPlainHttp"] = allow ? "true" : "false",
+            }).Build();
+            var services = new ServiceCollection();
+            services.AddPrismAgents(_ => { }).AddRemoteSandbox(configuration).AddRemoteSandbox(configuration);
+            await using var built = services.BuildServiceProvider();
+            return [.. built.GetServices<IPlainTextConnectionSource>().SelectMany(s => s.PlainTextConnections())];
+        }
+
+        (await ReportedAsync("http://executor.internal:8080/", allow: true)).Should().Equal(
+            new PlainTextConnection("The remote sandbox executor", "http://executor.internal:8080", "Prism:Agents:Sandbox:Remote:AllowPlainHttp"));
+        (await ReportedAsync("https://executor.internal:8443/", allow: true)).Should().BeEmpty("an https executor uses TLS whatever the setting");
     }
 
     [Fact]
@@ -174,7 +229,7 @@ public sealed class RemoteSandboxTests
         var network = async () => await provider.AcquireAsync(Spec(SandboxLimits.Default with { Processes = 16 }, network: new SandboxNetwork { Destinations = [new SandboxDestination("example.org", 443)] }), Ct);
         (await network.Should().ThrowAsync<AgentException>()).Which.Error.Metadata!["control"].Should().Be("network.allowList");
         var language = async () => await provider.AcquireAsync(Spec(SandboxLimits.Default with { Processes = 16 }) with { Language = "cobol" }, Ct);
-        (await language.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.SandboxUnavailable);
+        (await language.Should().ThrowAsync<PermanentPortException>()).Which.Message.Should().Contain("cobol", "a language the executor does not run is refused for good");
         stub.Requests.Should().OnlyContain(r => r.Path == "/capabilities", "nothing but the question of what the executor offers was sent");
     }
 

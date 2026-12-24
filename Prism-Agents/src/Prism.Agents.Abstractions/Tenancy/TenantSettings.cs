@@ -33,4 +33,13 @@ public sealed record TenantSettings
     /// <summary>The tenant's connection to its Prism-RAG (design 07, section 6.2; CTX-4; WP-5.5): none by default, and then the tenant's agents
     /// have no knowledge tools and no retrieval. Read for each run, so that a change applies without a restart.</summary>
     public PrismRagSettings PrismRag { get; init; } = new();
+
+    /// <summary>Whether a run's input may carry a part by reference (<c>UriContent</c>), which the model's provider fetches and Prism-Agents does
+    /// not (design 04, section 9.2; AGT-11): off by default, and on only when the deployment's <c>Prism:Agents:Files:AllowUriInput</c> is on too.
+    /// A part by reference that is not allowed refuses the start with <c>policy.not_permitted</c>.</summary>
+    public bool AllowUriInput { get; init; }
+
+    /// <summary>Where the tenant's runs' lifecycle events are delivered by the server package's optional handler (design 11, section 9): a URL and
+    /// the reference of the secret that signs each delivery. None by default.</summary>
+    public LifecycleDeliverySettings LifecycleDeliveries { get; init; } = new();
 }

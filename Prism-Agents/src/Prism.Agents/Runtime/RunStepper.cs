@@ -373,7 +373,15 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         return (await journal.ReadAsync(run.Tenant, run.Id, index, ct)).Step ?? step;
     }
 
-    private static StepOutcome.Wait Wait(RunCursor cursor, StepRecord step, IReadOnlyList<PendingRequest>? children = null) =>
+    // A question's time limit runs from the response that asked it, which the journal keeps, so every process computes the same expiry
+    // (Prism:Agents:Approvals:QuestionExpiry; design 08, section 4.6).
+    private StepOutcome.Wait Wait(RunCursor cursor, StepRecord step, IReadOnlyList<PendingRequest>? children = null)
+    {
+        var expiry = services.GetService<Microsoft.Extensions.Options.IOptions<PrismAgentsOptions>>()?.Value.Approvals?.QuestionExpiry;
+        return Wait(cursor, step, expiry is { } limit ? step.Response.RespondedAt + limit : null, children);
+    }
+
+    private static StepOutcome.Wait Wait(RunCursor cursor, StepRecord step, DateTimeOffset? questionExpiresAt, IReadOnlyList<PendingRequest>? children) =>
         new(cursor, [.. StepReplayPlanner.Waiting(step).Select(c => c.Verdict == ToolVerdict.Input
             ? new PendingRequest(StepCallScreener.RequestId(cursor.Run, cursor.Step, c.CallId), PendingRequestKind.Input)
             {
@@ -382,6 +390,7 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
                 Tool = c.Tool,
                 Question = Question(c),
                 AnswerSchema = AnswerSchema(c),
+                ExpiresAt = questionExpiresAt,
             }
             : new PendingRequest(StepCallScreener.RequestId(cursor.Run, cursor.Step, c.CallId), PendingRequestKind.Approval)
             {
@@ -401,9 +410,10 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             && schema.ValueKind == System.Text.Json.JsonValueKind.Object ? schema.Clone() : null;
 
     // The audit record of a question answered: the call's result came from the user who answered it, not from a tool (design 09, section 8.1).
+    // A question whose time limit passed is answered by the host, as "system:expiry" (design 08, section 4.6): the system is its actor.
     private static AuditRecordDraft Answered(RunRecord run, int index, ToolCallView call, RequestAnswer reply, System.Text.Json.JsonElement input) => new()
     {
-        ActorKind = Audit.AuditActorKinds.User,
+        ActorKind = string.Equals(reply.AnsweredBy, "system:expiry", StringComparison.Ordinal) ? Audit.AuditActorKinds.System : Audit.AuditActorKinds.User,
         ActorId = reply.AnsweredBy,
         Action = Audit.AuditActions.ToolCall,
         TargetKind = "tool",

@@ -1,3 +1,4 @@
+using Prism.Agents.Tools;
 using static Prism.Agents.Configuration.ConfigurationErrors;
 
 namespace Prism.Agents.Configuration;
@@ -39,6 +40,19 @@ internal static class SecurityOptionsValidator
         if (options.Allowed?.Any(string.IsNullOrWhiteSpace) == true)
         {
             yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.Allowed)), "The list has an empty name.", "Name each tool the deployment permits.");
+        }
+
+        if (options.HostedTools is null)
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.HostedTools)), "The list is null.", "Leave it empty to permit no hosted tool, or list the kinds.");
+        }
+        else
+        {
+            foreach (var unknown in options.HostedTools.Where(k => !Enum.IsDefined(k)).Distinct())
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.HostedTools)), $"The kind {Show(unknown)} is not a hosted tool.",
+                    $"Use {string.Join(", ", Enum.GetNames<HostedToolKind>())}.");
+            }
         }
 
         if (options.DefaultTimeout <= TimeSpan.Zero || options.DefaultTimeout > TimeSpan.FromHours(1))

@@ -73,6 +73,37 @@ public sealed class InProcessApprovalTests
     }
 
     [Fact]
+    public async Task The_model_reads_that_an_approver_changed_the_arguments_and_what_the_call_ran_with()
+    {
+        var (rig, handle, request) = await ParkedAsync(r => r.AssignTo("user:lead").AllowEdit());
+        await using var owned = rig;
+
+        await handle.DecideAsync(request.RequestId, ApprovalOutcome.ApproveWithEdit("user:lead", System.Text.Json.JsonElement.Parse("""{"number":"43"}""")), Ct);
+
+        (await handle.WaitAsync(Ct)).Status.Should().Be(RunStatus.Completed);
+        var call = (await rig.StepAsync(RunCursor.Start(handle.Tenant, handle.Id), 0))!.Calls.Single();
+        call.ArgumentsEditedByApprover.Should().BeTrue();
+        var result = call.Result!.Value;
+        result.GetProperty("approval").GetString().Should().Be(ApprovalTexts.EditedNote);
+        result.GetProperty("arguments").GetProperty("number").GetString().Should().Be("43", "the model learns what the call ran with");
+        result.TryGetProperty("result", out _).Should().BeTrue("the tool's own result follows the note");
+    }
+
+    [Fact]
+    public async Task An_approval_without_an_edit_gives_the_model_the_tools_result_alone()
+    {
+        var (rig, handle, request) = await ParkedAsync(r => r.AssignTo("user:lead").AllowEdit());
+        await using var owned = rig;
+
+        await handle.DecideAsync(request.RequestId, ApprovalOutcome.Approve("user:lead"), Ct);
+
+        (await handle.WaitAsync(Ct)).Status.Should().Be(RunStatus.Completed);
+        var call = (await rig.StepAsync(RunCursor.Start(handle.Tenant, handle.Id), 0))!.Calls.Single();
+        call.ArgumentsEditedByApprover.Should().BeFalse();
+        (await ResultTextAsync(rig, handle)).Should().NotContain(ApprovalTexts.EditedNote);
+    }
+
+    [Fact]
     public async Task Reject_returns_the_rejection_and_its_comment_to_the_model_and_the_run_goes_on()
     {
         var (rig, handle, request) = await ParkedAsync(r => r.AssignTo("user:lead"));

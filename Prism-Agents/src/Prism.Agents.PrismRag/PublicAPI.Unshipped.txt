@@ -149,3 +149,5 @@ Prism.Agents.PrismRag.PrismRagRetrievalOptions.Datasets.get -> System.Collection
 Prism.Agents.PrismRag.PrismRagRetrievalOptions.Problems(string! prefix = "PrismRag:Retrieve") -> System.Collections.Generic.IReadOnlyList<Prism.Agents.ConfigurationError!>!
 Prism.Agents.PrismRag.PrismRagRetrievalOptions.Equals(Prism.Agents.PrismRag.PrismRagRetrievalOptions? other) -> bool
 override Prism.Agents.PrismRag.PrismRagRetrievalOptions.GetHashCode() -> int
+Prism.Agents.PrismRag.PrismRagMemoryProvider.Store.get -> bool
+Prism.Agents.PrismRag.PrismRagMemoryProvider.Store.init -> void

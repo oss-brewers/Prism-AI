@@ -28,12 +28,17 @@
     <Project Path="src/Prism.Agents.Evaluation/Prism.Agents.Evaluation.csproj" />
     <Project Path="src/Prism.Agents.Protocols.A2A/Prism.Agents.Protocols.A2A.csproj" />
   </Folder>
+  <Folder Name="/hosts/">
+    <Project Path="hosts/Prism.Agents.Host/Prism.Agents.Host.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Prism.Agents.ArchitectureTests/Prism.Agents.ArchitectureTests.csproj" />
+    <Project Path="tests/Prism.Agents.Benchmarks/Prism.Agents.Benchmarks.csproj" />
     <Project Path="tests/Prism.Agents.Abstractions.Tests/Prism.Agents.Abstractions.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Cli.Tests/Prism.Agents.Cli.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Conformance.Tests/Prism.Agents.Conformance.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Declarative.Tests/Prism.Agents.Declarative.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.DocumentationTests/Prism.Agents.DocumentationTests.csproj" />
     <Project Path="tests/Prism.Agents.DurabilityTests/Prism.Agents.DurabilityTests.csproj" />
     <Project Path="tests/Prism.Agents.Evaluation.Tests/Prism.Agents.Evaluation.Tests.csproj" />
     <Project Path="tests/Prism.Agents.IntegrationTests/Prism.Agents.IntegrationTests.csproj" />

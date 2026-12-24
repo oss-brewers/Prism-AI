@@ -110,6 +110,24 @@ public sealed record ApprovalDecidedEvent : RunEvent
     public required string DecidedBy { get; init; }
 }
 
+/// <summary><c>approval.escalated</c>: nobody decided a request in time, and its rule names escalation approvers, who join its assignees for one
+/// more window (design 08, section 4.4; HIL-8). The request stays pending; it is audited as <c>approval.escalated</c> too.</summary>
+public sealed record ApprovalEscalatedEvent : RunEvent
+{
+    /// <inheritdoc />
+    public override string Type => "approval.escalated";
+
+    /// <summary>The request that escalated.</summary>
+    public required string RequestId { get; init; }
+
+    /// <summary>Who may now decide: the first approvers and the escalation approvers, who joined them (principals and <c>group:&lt;name&gt;</c>
+    /// assignees).</summary>
+    public IReadOnlyList<string> EscalatedTo { get; init; } = [];
+
+    /// <summary>When the request now expires; null where the host does not say.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
+}
+
 /// <summary><c>input.requested</c>: the run asks the user a question and is parked until the answer comes.</summary>
 /// <remarks>Questions to the user are raised with WP-4.10.</remarks>
 public sealed record InputRequestedEvent : RunEvent
@@ -122,6 +140,9 @@ public sealed record InputRequestedEvent : RunEvent
 
     /// <summary>The question: model output, which an interface that shows it delimits as the agent's words (design 08, section 4.6).</summary>
     public string? Question { get; init; }
+
+    /// <summary>When the question stops waiting and is answered with "no answer was given in time"; null when it has no time limit.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
 }
 
 /// <summary><c>input.received</c>: the user's answer came in.</summary>

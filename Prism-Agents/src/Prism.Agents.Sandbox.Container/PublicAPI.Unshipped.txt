@@ -1,9 +1,9 @@
 #nullable enable
 Prism.Agents.ContainerSandboxBuilderExtensions
-const Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DefaultPythonImage = "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7" -> string!
+static readonly Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DefaultPythonImage -> string!
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.ContainerSandboxOptions() -> void
-const Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DefaultJavaScriptImage = "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb" -> string!
+static readonly Prism.Agents.Sandbox.Container.ContainerSandboxOptions.DefaultJavaScriptImage -> string!
 const Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SectionName = "Prism:Agents:Sandbox:Container" -> string!
 Prism.Agents.Sandbox.Container.ContainerSandboxProvider
 const Prism.Agents.Sandbox.Container.ContainerSandboxProvider.ProviderId = "container" -> string!
@@ -14,6 +14,12 @@ Prism.Agents.Sandbox.Container.ContainerSandboxOptions.PythonImage.get -> string
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.PythonImage.set -> void
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.JavaScriptImage.get -> string!
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.JavaScriptImage.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxSandboxes.get -> int
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxSandboxes.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxSandboxesPerTenant.get -> int
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxSandboxesPerTenant.set -> void
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SizedWorkVolume.get -> bool
+Prism.Agents.Sandbox.Container.ContainerSandboxOptions.SizedWorkVolume.set -> void
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.WarmPool.get -> int
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.WarmPool.set -> void
 Prism.Agents.Sandbox.Container.ContainerSandboxOptions.MaxAge.get -> System.TimeSpan

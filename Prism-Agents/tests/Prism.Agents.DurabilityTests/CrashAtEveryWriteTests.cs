@@ -1,6 +1,9 @@
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.DurabilityTests.Rig;
 using Prism.Agents.DurabilityTests.Scenarios;
 using Prism.Agents.Runs;
+using Prism.Gateway;
 
 namespace Prism.Agents.DurabilityTests;
 
@@ -42,5 +45,63 @@ public sealed class CrashAtEveryWriteTests
         var failures = await WriteEnumerator.CrashAtEveryWriteAsync(Backend, scenario, clean, parallel: 6, ct);
 
         failures.Should().BeEmpty();
+    }
+}
+
+/// <summary>The rig itself: each process reaches the shared model under its own gate. Before, one gate for every process, the last composed,
+/// refused a living process the model once that process died, which ended a run <c>ModelFailed</c> / <c>model.bad_response</c> in
+/// <c>PostgreSqlCrashAtEveryWriteTests</c> whenever the second process was the one killed (the integration pass of 2026-12-24, third).</summary>
+[Trait("Category", "Durability")]
+public sealed class ProcessGatewayTests
+{
+    [Fact]
+    public async Task A_living_process_reaches_the_model_after_another_dies_and_a_dead_one_reaches_nothing()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var model = new ScenarioModel();
+        var gateways = new List<IAsyncDisposable>();
+        var providers = new List<ServiceProvider>();
+        try
+        {
+            var compose = await ReferenceScenarios.ProcessAsync(model, new SideEffectLedger(), gateways);
+            (IModelGateway Gateway, ProcessGate Gate) Compose(string name)
+            {
+                var gate = new ProcessGate(name);
+                var options = new DurableProcessOptions();
+                compose(options);
+                var services = new ServiceCollection();
+                options.Services!(services, gate);
+                var provider = services.BuildServiceProvider();
+                providers.Add(provider);
+                return (provider.GetRequiredService<IModelGateway>(), gate);
+            }
+
+            var a = Compose("a");
+            var b = Compose("b");
+            var request = new ModelRequest { Tenant = ReferenceScenarios.Tenant.Value, Target = ModelRef.Parse("scripted/conversation"), Use = new ModelUse("durability") };
+            var bClient = await b.Gateway.GetChatClientAsync(request, ct);
+            b.Gate.Die();
+
+            var answer = await (await a.Gateway.GetChatClientAsync(request, ct)).GetResponseAsync([new ChatMessage(ChatRole.User, ReferenceScenarios.TextOnly)], cancellationToken: ct);
+            var dead = async () => await bClient.GetResponseAsync([new ChatMessage(ChatRole.User, ReferenceScenarios.TextOnly)], cancellationToken: ct);
+            var resolved = async () => await b.Gateway.GetChatClientAsync(request, ct);
+
+            answer.Text.Should().Be("Hello, how can I help?", "the process that lives is not held to the gate of the one that died");
+            await dead.Should().ThrowAsync<Exception>();
+            await resolved.Should().ThrowAsync<ProcessKilledException>();
+            model.Calls.Should().Be(1, "the dead process's call never reached the model");
+        }
+        finally
+        {
+            foreach (var provider in providers)
+            {
+                await provider.DisposeAsync();
+            }
+
+            foreach (var gateway in gateways)
+            {
+                await gateway.DisposeAsync();
+            }
+        }
     }
 }

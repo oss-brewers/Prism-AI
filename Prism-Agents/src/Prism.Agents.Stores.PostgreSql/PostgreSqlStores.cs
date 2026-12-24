@@ -109,12 +109,21 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
     /// <param name="content">The redaction and encryption of content; none when null.</param>
     /// <param name="files">The limits of a file's write; the defaults when null.</param>
     /// <returns>The stores.</returns>
+    /// <exception cref="AgentConfigurationException">The settings are not valid: among them, a connection string that asks for no TLS with
+    /// verification of the server while <see cref="PostgreSqlStoreOptions.AllowInsecureTransport"/> is off (design 09, section 11).</exception>
     public static PostgreSqlStores Create(string connectionString, TimeProvider? time = null, Action<PostgreSqlStoreOptions>? configure = null, ContentProtector? content = null,
         FileLimits? files = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         var options = new PostgreSqlStoreOptions { ConnectionString = connectionString };
         configure?.Invoke(options);
+
+        // The settings are checked as a host's are at start-up, the TLS rule among them, since no host validates them here (WP-9.4, R-15).
+        if (new PostgreSqlStoreOptionsValidator().Collect(options).ToList() is { Count: > 0 } errors)
+        {
+            throw new AgentConfigurationException(errors);
+        }
+
         var resolver = new DefaultTenantConnectionResolver(options);
         return new PostgreSqlStores(resolver, options, time ?? TimeProvider.System, content, files, resolver);
     }

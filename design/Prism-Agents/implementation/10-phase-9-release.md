@@ -55,6 +55,8 @@
 
 **Done when:** exit criterion 4 holds; the weekly pipeline runs the benchmarks and compares with the previous report, so that a regression is seen before a release.
 
+*Revised 2026-12-24 (WP-9.1; STATUS.md, section 4):* `tests/Prism.Agents.Benchmarks` is a console program: its budget run judges NFR-PERF-1 (the runtime's `prism.agents.step.overhead`) and NFR-PERF-2 at their percentiles and writes the report, `--compare` checks a report against the previous one, and `StepOverheadBenchmark` and `StreamingLatencyBenchmark` are BenchmarkDotNet classes, run in process. `ReferenceDeploymentStepBenchmark` and `TenantFairnessLoadTests` are in `tests/Prism.Agents.IntegrationTests`; `ConcurrentRunsTests` and `TwoInstanceThroughputTests` (NFR-SCL-1) in `tests/Prism.Agents.DurabilityTests`. Until the reference deployment exists, the results are local and recorded in `records/wp-9.1-local-performance.md`.
+
 ---
 
 ### WP-9.2 — The conformance and platform matrix
@@ -84,6 +86,8 @@
 
 **Done when:** the matrix is green on a release candidate, and its result table is generated into the documentation.
 
+*Revised 2026-12-24 (WP-9.2; STATUS.md, section 4):* the result table is `Prism-Agents/docs/conformance/matrix.md`, one row per cell with its pipeline job and its last result and date, written from the runs until the pipeline's results can generate it; `SandboxPlatformMatrixTests` reads its sandbox cells against the descriptor. The Linux sandbox cells (default runtime, gVisor, Podman) are the job `sandbox-runtimes`; the Windows and macOS engines are `sandbox-desktop`, on self-hosted runners behind the variable `PRISM_AGENTS_DESKTOP_RUNNERS`; Kata needs a runner with KVM and is not in the pipeline; `TCK-MODEL` stays in Prism Gateway's pipeline.
+
 ---
 
 ### WP-9.3 — Upgrade, rolling upgrade and restore
@@ -111,6 +115,8 @@
 **Coverage:** n/a · **Verify:** `test-durability`, `test-integration`
 
 **Done when:** an operator can upgrade a running deployment instance by instance, and can restore from a backup, by following the written procedure.
+
+*Revised 2026-12-24 (WP-9.3; STATUS.md, section 4):* before the first release the old build of `RollingUpgradeTests` is this build composed as the previous release (one agent version, cursors written in format 0); the procedures are `Prism-Agents/docs/operations/upgrade.md` (with rollback) and `backup-and-restore.md`; `RestoreTests` uses `pg_dump` and `pg_restore` in the PostgreSQL container; `MigrationTests` upgrades a database from every earlier level and checks on the schema that each script only adds.
 
 ---
 
@@ -202,6 +208,8 @@
 | `PackageContentTests` | Release | each package contains its assembly, documentation file, README and notices, and nothing else · two builds of the tag are byte-identical |
 
 *Revised 2026-12-23 (WP-9.6; STATUS.md, section 4):* the gates are scripts of `build.ps1` (`package-check`, `signatures`, `vulnerability`, `licences`) over `build/scripts/Release.psm1`, whose cases are Pester tests in `build/tests`: `PackageContent.Tests.ps1` (the cases of `PackageContentTests`, the signature gate and the bill of materials) and `Release.Tests.ps1` (versions, the API baseline, vulnerability exceptions, the notes and the provenance record). The byte-identity of two builds is checked by `build.ps1 release` on the real packages.
+
+*Revised 2026-12-24 (WP-9.6; STATUS.md, section 4):* the images. Both are built by `build/scripts/Images.psm1`: `sandbox-image` and `executor-image` (bases pinned by digest, reproducible, `-Verify` builds again without the cache; the executor is started hardened until its liveness probe answers), `sandbox-image-scan` and `executor-image-scan` (Trivy pinned by digest, exceptions with an expiry), and `release-images`, which builds each image for linux/amd64 and linux/arm64, exports one multi-platform OCI archive whose platforms must be the digests just built, scans it and writes its CycloneDX bill of materials (Trivy's), into `build/release/images` with `images.json`. The released sandbox image is named in the provider's defaults on the release commit, before the tag, by `sandbox-image-defaults` (the index is reproducible, so the tag builds the same one); `publish-images`, in the publish job, pushes each archive with its digests kept and fails, before any package is pushed, when the registry received another index or the defaults do not name the sandbox image. `release -Images` runs the images with the packages. The command-line tool is a .NET tool package: its content is its program and what it runs with under `tools/`, its consumer references what its `deps.json` names, and it is installed from the folder and run. Every package is packed with `EnablePackageValidation`, the previous release as the baseline of each package it shipped. The release notes are `build/release/release-notes-template.md` filled, with the release's own words from `build/release/notes/<version>.md`. The procedure is `Prism-Agents/docs/operations/release.md`; the images' cases are Pester tests in `build/tests/Images.Tests.ps1`.
 
 **Coverage:** n/a · **Verify:** the release pipeline on a release candidate tag
 

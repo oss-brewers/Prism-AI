@@ -147,6 +147,15 @@ function Get-ReleaseVersionProblems {
     [pscustomobject]@{ Previous = $previous; Problems = @(Test-ReleaseVersion -Version $Version -PreviousVersion $previous -RemovedApi $removed -UnshippedApi $unshipped); Unshipped = $unshipped.Count }
 }
 
+# The projects a release of version 1.0 packs (WP-9.6, WP-7.5): every packable project but the previews that build/dependency-rules.json
+# names (design 01, section 3, rule 4). A preview is versioned apart and builds from a solution filter of its own.
+function Select-ReleaseProjects {
+    param([Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $Packable, [Parameter(Mandatory)] [string] $Rules)
+    $doc = $Rules | ConvertFrom-Json
+    $previews = @(if ($doc.PSObject.Properties['previews'] -and $doc.previews.PSObject.Properties['projects']) { $doc.previews.projects })
+    @($Packable | Where-Object { $_ -notin $previews })
+}
+
 # ---------------------------------------------------------------- packages
 
 # Rewrites a zip archive (a .nupkg or .snupkg) with every entry stamped with one time, in the same order and with the same content, so that
@@ -218,6 +227,30 @@ function Get-PackageIdentity {
     [pscustomobject]@{ Id = $m.id; Version = $m.version; Nuspec = $nuspec }
 }
 
+# Whether a package is a .NET tool (its nuspec's package type DotnetTool): installed with dotnet tool install, never referenced by a project.
+function Test-ToolPackage {
+    param([Parameter(Mandatory)] [string] $Path)
+    $types = (Get-PackageIdentity -Path $Path).Nuspec.package.metadata.SelectNodes("*[local-name()='packageTypes']/*[local-name()='packageType']")
+    return [bool]@($types | Where-Object { $_.GetAttribute('name') -eq 'DotnetTool' }).Count
+}
+
+# The packages a .NET tool runs with, from the deps.json it carries: the third-party ones at their versions, and those of Prism-Agents (its
+# project references, under their package ids) at the tool's own version. What a consumer referencing them restores is the tool's graph.
+function Get-ToolDependencies {
+    param([Parameter(Mandatory)] [string] $Path, [string] $Framework = 'net11.0')
+    $identity = Get-PackageIdentity -Path $Path
+    $deps = Get-PackageEntries -Path $Path | Where-Object { $_ -like "tools/$Framework/any/*.deps.json" } | Select-Object -First 1
+    if (-not $deps) { throw "$(Split-Path $Path -Leaf) is a tool without a deps.json." }
+    $json = (Get-PackageEntryText -Path $Path -Entry $deps).TrimStart([char]0xFEFF) | ConvertFrom-Json -AsHashtable
+    $own = [System.IO.Path]::GetFileName($deps) -replace '\.deps\.json$', ''
+    @(foreach ($key in $json.libraries.Keys) {
+            $id, $version = $key.Split('/', 2)
+            $type = $json.libraries[$key].type
+            if ($type -eq 'package') { [pscustomobject]@{ Id = $id; Version = $version } }
+            elseif ($type -eq 'project' -and $id -ne $own -and $id -like 'PrismAI.*') { [pscustomobject]@{ Id = $id; Version = $identity.Version } }
+        }) | Sort-Object Id
+}
+
 # What a package holds that it should not, and what it lacks (WP-9.6, PackageContentTests): a .nupkg has its assembly, its documentation
 # file, its README and the notices (LICENSE, NOTICE, THIRD-PARTY-NOTICES.txt) and nothing else but NuGet's own parts; it declares Apache-2.0,
 # its README and the commit it was built from. A .snupkg has the assembly's symbols and nothing else. Returns the problems.
@@ -235,15 +268,23 @@ function Test-PackageContent {
     $entries = @(Get-PackageEntries -Path $Path)
     $nuget = @('[Content_Types].xml', '_rels/.rels')
     $isNuGetPart = { param($e) $e -in $nuget -or $e -match '^package/services/metadata/core-properties/[^/]+\.psmdcp$' -or ($e -notmatch '/' -and $e -like '*.nuspec') -or $e -eq '.signature.p7s' }
+    # A .NET tool (the command-line tool, PackAsTool) carries its program and every assembly it runs with under tools/<framework>/any/, and
+    # its symbol package the symbols of the assemblies of Prism-Agents among them.
+    $tool = "tools/$Framework/any/"
+    $isTool = if ($name -like '*.snupkg') { [bool]@($entries | Where-Object { $_.StartsWith($tool, [StringComparison]::Ordinal) }).Count } else { Test-ToolPackage -Path $Path }
+    $inTool = { param($e) $isTool -and $e.StartsWith($tool, [StringComparison]::Ordinal) -and ($name -notlike '*.snupkg' -or $e -like '*.pdb') }
     if ($name -like '*.snupkg') {
-        $expected = @("lib/$Framework/$AssemblyName.pdb")
+        $expected = @(if ($isTool) { "$tool$AssemblyName.pdb" } else { "lib/$Framework/$AssemblyName.pdb" })
+    }
+    elseif ($isTool) {
+        $expected = @("$tool$AssemblyName.dll", "$tool$AssemblyName.deps.json", "${tool}DotnetToolSettings.xml", 'README.md', 'NOTICE', 'THIRD-PARTY-NOTICES.txt') + @(if ($RequireLicenceFile) { 'LICENSE' })
     }
     else {
         $expected = @("lib/$Framework/$AssemblyName.dll", "lib/$Framework/$AssemblyName.xml", 'README.md', 'NOTICE', 'THIRD-PARTY-NOTICES.txt') + @(if ($RequireLicenceFile) { 'LICENSE' })
     }
     $allowed = $expected + @(if ($name -notlike '*.snupkg') { 'LICENSE' })
     foreach ($e in $expected) { if ($e -notin $entries) { $problems += "${name}: lacks $e" } }
-    foreach ($e in $entries) { if (-not (& $isNuGetPart $e) -and $e -notin $allowed) { $problems += "${name}: holds $e, which a package of Prism-Agents should not" } }
+    foreach ($e in $entries) { if (-not (& $isNuGetPart $e) -and $e -notin $allowed -and -not (& $inTool $e)) { $problems += "${name}: holds $e, which a package of Prism-Agents should not" } }
     if ($name -like '*.snupkg') { return $problems }
     $identity = Get-PackageIdentity -Path $Path
     $m = $identity.Nuspec.package.metadata
@@ -377,7 +418,7 @@ function Initialize-ConsumerFolder {
     Set-Content (Join-Path $Path 'Directory.Build.targets') "<Project>`n  $comment`n</Project>" -Encoding utf8
     Set-Content (Join-Path $Path 'Directory.Packages.props') "<Project>`n  $comment`n  <PropertyGroup>`n    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>`n  </PropertyGroup>`n</Project>" -Encoding utf8
     $agents = '<package pattern="PrismAI.Agents" /><package pattern="PrismAI.Agents.*" />'
-    $suite = '<package pattern="PrismAI.Gateway" /><package pattern="PrismAI.Gateway.*" /><package pattern="PrismAI.Workflow" /><package pattern="PrismAI.Workflow.*" />'
+    $suite = '<package pattern="PrismAI.Gateway" /><package pattern="PrismAI.Gateway.*" /><package pattern="PrismAI.Workflow" /><package pattern="PrismAI.Workflow.*" /><package pattern="PrismAI.RAG.*" />'
     # NuGet takes one source per folder: when the packages under test are in the suite's feed (pack-local), one source serves both.
     $same = [System.IO.Path]::GetFullPath($PackagesFeed).TrimEnd('\', '/') -eq [System.IO.Path]::GetFullPath($SuiteFeed).TrimEnd('\', '/')
     $sources = "    <add key=`"prism-agents`" value=`"$([System.Security.SecurityElement]::Escape($PackagesFeed))`" />" +
@@ -405,9 +446,15 @@ $mapping
 
 # A consumer project that references packages at one version; with -Program, a program that loads each named assembly and prints its version.
 function New-ConsumerProject {
-    param([Parameter(Mandatory)] [string] $Path, [Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string[]] $PackageIds, [Parameter(Mandatory)] [string] $Version, [string] $Framework = 'net11.0', [switch] $Program)
+    param(
+        [Parameter(Mandatory)] [string] $Path, [Parameter(Mandatory)] [string] $Name, [AllowEmptyCollection()] [string[]] $PackageIds = @(), [string] $Version,
+        # Packages each at its own version ({ Id, Version }), such as what a tool runs with.
+        [AllowEmptyCollection()] [object[]] $References = @(),
+        [string] $Framework = 'net11.0', [switch] $Program)
     New-Item -ItemType Directory -Force -Path $Path | Out-Null
-    $references = ($PackageIds | ForEach-Object { "    <PackageReference Include=`"$_`" Version=`"$Version`" />" }) -join "`n"
+    $all = @($PackageIds | ForEach-Object { [pscustomobject]@{ Id = $_; Version = $Version } }) + @($References)
+    if ($all.Count -eq 0) { throw "The consumer $Name references no package." }
+    $references = ($all | ForEach-Object { "    <PackageReference Include=`"$($_.Id)`" Version=`"$($_.Version)`" />" }) -join "`n"
     Set-Content (Join-Path $Path "$Name.csproj") @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -474,7 +521,7 @@ function Get-ReleasePackages {
     param([Parameter(Mandatory)] [string] $Folder)
     $files = @(Get-ChildItem $Folder -Filter 'PrismAI.Agents*.nupkg' -File -ErrorAction SilentlyContinue)
     if ($files.Count -eq 0) { throw "There is no package of Prism-Agents in ${Folder}: run build.ps1 pack first." }
-    $packages = @($files | ForEach-Object { $i = Get-PackageIdentity -Path $_.FullName; [pscustomobject]@{ Id = $i.Id; Version = $i.Version; Path = $_.FullName; Symbols = [System.IO.Path]::ChangeExtension($_.FullName, '.snupkg') } })
+    $packages = @($files | ForEach-Object { $i = Get-PackageIdentity -Path $_.FullName; [pscustomobject]@{ Id = $i.Id; Version = $i.Version; Path = $_.FullName; Symbols = [System.IO.Path]::ChangeExtension($_.FullName, '.snupkg'); Tool = (Test-ToolPackage -Path $_.FullName) } })
     $versions = @($packages | ForEach-Object Version | Sort-Object -Unique)
     if ($versions.Count -ne 1) { throw "The packages in $Folder are of more than one version: $($versions -join ', ')." }
     $packages
@@ -491,8 +538,14 @@ function Initialize-PackageConsumers {
     Initialize-ConsumerFolder -Path $Work -PackagesFeed $PackagesFeed -SuiteFeed $SuiteFeed
     $cache = Join-Path $Work 'packages'
     Get-ChildItem $cache -Directory -Filter 'prismai.agents*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
-    $all = New-ConsumerProject -Path (Join-Path $consumers 'All') -Name 'PackageCheck.All' -PackageIds @($Packages.Id) -Version $version -Program
-    $each = @($Packages | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Project = (New-ConsumerProject -Path (Join-Path $consumers $_.Id) -Name "PackageCheck.$($_.Id)" -PackageIds @($_.Id) -Version $version) } })
+    # A tool cannot be referenced by a project: its consumer references what the tool runs with instead, and the tool is installed apart.
+    $libraries = @($Packages | Where-Object { -not $_.Tool })
+    $all = New-ConsumerProject -Path (Join-Path $consumers 'All') -Name 'PackageCheck.All' -PackageIds @($libraries.Id) -Version $version -Program
+    $each = @($Packages | ForEach-Object {
+            $project = if ($_.Tool) { New-ConsumerProject -Path (Join-Path $consumers $_.Id) -Name "PackageCheck.$($_.Id)" -References @(Get-ToolDependencies -Path $_.Path) }
+            else { New-ConsumerProject -Path (Join-Path $consumers $_.Id) -Name "PackageCheck.$($_.Id)" -PackageIds @($_.Id) -Version $version }
+            [pscustomobject]@{ Id = $_.Id; Project = $project; Tool = $_.Tool }
+        })
     foreach ($project in @($all) + @($each.Project)) {
         $output = dotnet restore $project --configfile (Join-Path $Work 'nuget.config') --packages $cache --nologo 2>&1
         if ($LASTEXITCODE -ne 0) { throw "The consumer $(Split-Path $project -Leaf) does not restore from the packages:`n$($output -join "`n")" }
@@ -538,18 +591,28 @@ function Invoke-PackageCheck {
 
     # 2. The throw-away consumers.
     $consumers = Initialize-PackageConsumers -Packages $packages -Work $Work -PackagesFeed $PackagesFolder -SuiteFeed $SuiteFeed
-    $assemblies = @($packages | ForEach-Object { $_.Id.Replace('PrismAI.Agents', 'Prism.Agents') })
+    $assemblies = @($packages | Where-Object { -not $_.Tool } | ForEach-Object { $_.Id.Replace('PrismAI.Agents', 'Prism.Agents') })
     $run = @(dotnet run --project $consumers.All --no-restore -v q -- @assemblies 2>&1)
+    $runExit = $LASTEXITCODE
     $loaded = @($run | Where-Object { $_ -match '^(Prism\.Agents\S*) (\S+)$' -and $Matches[2] -like "$version*" } | ForEach-Object { ($_ -split ' ')[0] })
-    if ($LASTEXITCODE -ne 0) { $problems.Add("The consumer of every package did not build or run:`n$($run -join "`n")") }
+    if ($runExit -ne 0) { $problems.Add("The consumer of every package did not build or run:`n$($run -join "`n")") }
     foreach ($a in $assemblies) { if ($a -notin $loaded) { $problems.Add("The consumer did not load $a at $version") } }
+    # Each tool installed from the folder, as a user installs it, and its command run.
+    $tools = @($packages | Where-Object Tool)
+    $ran = @()
+    foreach ($t in $tools) {
+        $result = Test-ToolInstall -Package $t -Work $Work -Cache $consumers.Cache
+        if ($result.Problem) { $problems.Add($result.Problem) } else { $ran += "$($t.Id) ($($result.Command))" }
+    }
     [void]$report.AppendLine().AppendLine('## 2. A throw-away consumer').AppendLine()
     [void]$report.AppendLine("$($packages.Count) packages restored from their folder (and the suite's other components from build/local-feed) into a packages folder of their own, one consumer for each package and one for all; that one built and loaded $($loaded.Count) of $($assemblies.Count) assemblies at $version.").AppendLine()
+    if ($tools.Count -gt 0) { [void]$report.AppendLine("$($ran.Count) of $($tools.Count) tools installed from the folder with dotnet tool install and their command run with --help: $(if ($ran) { $ran -join ', ' } else { 'none' }). A tool's consumer references what its deps.json says it runs with, for its licences, vulnerabilities and bill of materials.").AppendLine() }
 
-    # 3. The licences and the notices on the graph a consumer gets.
+    # 3. The licences and the notices on the graph a consumer gets. Listed without a restore: dotnet list would restore into the global
+    # packages folder, where an earlier pack of this version may be.
     $graph = @{}
     foreach ($c in $consumers.Each) {
-        $listing = dotnet list $c.Project package --include-transitive --format json
+        $listing = dotnet list $c.Project package --include-transitive --format json --no-restore
         if ($LASTEXITCODE -ne 0) { throw "dotnet list package failed for the consumer of $($c.Id)" }
         foreach ($pkg in ConvertFrom-PackageListing -Json ($listing -join "`n") -Root $Work) {
             $key = "$($pkg.Id)/$($pkg.Version)"
@@ -571,7 +634,7 @@ function Invoke-PackageCheck {
     # 4. The vulnerabilities of that graph.
     $findings = @()
     foreach ($c in $consumers.Each) {
-        $listing = dotnet list $c.Project package --vulnerable --include-transitive --format json
+        $listing = dotnet list $c.Project package --vulnerable --include-transitive --format json --no-restore
         if ($LASTEXITCODE -ne 0) { throw "dotnet list package --vulnerable failed for the consumer of $($c.Id)" }
         $findings += @(ConvertFrom-VulnerabilityListing -Json ($listing -join "`n"))
     }
@@ -587,7 +650,29 @@ function Invoke-PackageCheck {
     if ($problems.Count -eq 0) { [void]$report.AppendLine('Every check passed.') } else { [void]$report.AppendLine("$($problems.Count) problem(s):").AppendLine(); $problems | ForEach-Object { [void]$report.AppendLine("- $_") } }
     New-Item -ItemType Directory -Force -Path (Split-Path $ReportPath) | Out-Null
     Set-Content -LiteralPath $ReportPath -Value $report.ToString().TrimEnd() -Encoding utf8
-    [pscustomobject]@{ Problems = $problems.ToArray(); Packages = $packages.Count; ThirdParty = $thirdParty.Count; Findings = $findings.Count; Loaded = $loaded.Count }
+    [pscustomobject]@{ Problems = $problems.ToArray(); Packages = $packages.Count; ThirdParty = $thirdParty.Count; Findings = $findings.Count; Loaded = $loaded.Count; Tools = $ran.Count }
+}
+
+# Installs a tool package from the folder of packages under test into a tool folder of the work folder, as dotnet tool install does for a user
+# (with the consumers' NuGet settings and packages folder, so that no earlier pack at the same version is taken), and runs its command with
+# --help. Returns the command and the problem, if any.
+function Test-ToolInstall {
+    param([Parameter(Mandatory)] [object] $Package, [Parameter(Mandatory)] [string] $Work, [Parameter(Mandatory)] [string] $Cache)
+    [xml] $settings = Get-PackageEntryText -Path $Package.Path -Entry ((Get-PackageEntries -Path $Package.Path | Where-Object { $_ -like 'tools/*/any/DotnetToolSettings.xml' } | Select-Object -First 1))
+    $command = $settings.DotNetCliTool.Commands.Command.Name
+    $toolPath = Join-Path $Work "tools/$($Package.Id)"
+    Remove-Item $toolPath -Recurse -Force -ErrorAction SilentlyContinue
+    $saved = $env:NUGET_PACKAGES
+    try {
+        $env:NUGET_PACKAGES = $Cache
+        $output = dotnet tool install $Package.Id --version $Package.Version --tool-path $toolPath --configfile (Join-Path $Work 'nuget.config') 2>&1
+        if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ Command = $command; Problem = "The tool $($Package.Id) does not install from the packages:`n$($output -join "`n")" } }
+    }
+    finally { $env:NUGET_PACKAGES = $saved }
+    $exe = Join-Path $toolPath ($IsWindows ? "$command.exe" : $command)
+    $help = @(& $exe --help 2>&1)
+    if ($LASTEXITCODE -ne 0 -or $help.Count -eq 0) { return [pscustomobject]@{ Command = $command; Problem = "The tool $($Package.Id) installed, but '$command --help' failed (exit code $LASTEXITCODE):`n$($help -join "`n")" } }
+    [pscustomobject]@{ Command = $command; Problem = $null }
 }
 
 # A CycloneDX bill of materials for each package (NFR-SEC-3; WP-9.6), made by the pinned tool of .config/dotnet-tools.json from a consumer
@@ -617,7 +702,9 @@ function New-PackageBoms {
 
 # ---------------------------------------------------------------- notes and provenance
 
-# The release notes (WP-9.6, provenance): generated from the work packages of STATUS.md, by status, and its deviations, optionally since a date.
+# The release notes (WP-9.6, provenance): build/release/release-notes-template.md filled from the release: the work packages of STATUS.md by
+# status and its deviations (optionally since a date), the packages and images with their digests, the state of their signatures, and the
+# release's own words (build/release/notes/<version>.md, committed on the release commit) as its highlights.
 function New-ReleaseNotes {
     param(
         [Parameter(Mandatory)] [string] $StatusPath,
@@ -625,10 +712,17 @@ function New-ReleaseNotes {
         [string] $Commit = '',
         [string] $PreviousVersion,
         [string] $Since,
-        [string] $Date = ([DateTime]::UtcNow.ToString('yyyy-MM-dd'))
+        [string] $Date = ([DateTime]::UtcNow.ToString('yyyy-MM-dd')),
+        [string] $Template = (Join-Path $PSScriptRoot '../release/release-notes-template.md'),
+        # The release's own words, or none.
+        [string] $Highlights,
+        # The packages: { Id, Version, Sha256, Signed }.
+        [AllowEmptyCollection()] [object[]] $Packages = @(),
+        # The images: { name, repository, index, platforms, signed } as build/release/images.json records them.
+        [AllowEmptyCollection()] [object[]] $Images = @()
     )
     $lines = @(Get-Content -LiteralPath $StatusPath)
-    $packages = @(); $phase = ''
+    $workPackages = @(); $phase = ''
     $deviations = @(); $inDeviations = $false
     foreach ($line in $lines) {
         if ($line -match '^## 4\. Deviations') { $inDeviations = $true; continue }
@@ -637,34 +731,54 @@ function New-ReleaseNotes {
         if (-not $inDeviations -and $line -match '^\| (\d+\.\d+) \| ([^|]+) \| (XS|S|M|L|XL) \| [^|]* \| (.*) \|\s*$') {
             $id = $Matches[1]; $title = $Matches[2].Trim(); $status = $Matches[4].Trim()
             $state = if ($status -match '^(Done|In review|In progress|Not started)') { $Matches[1] } else { 'Unknown' }
-            $packages += [pscustomobject]@{ Id = $id; Title = $title; Phase = $phase; State = $state }
+            $workPackages += [pscustomobject]@{ Id = $id; Title = $title; Phase = $phase; State = $state }
         }
         if ($inDeviations -and $line -match '^\| (\d{4}-\d{2}-\d{2}) \| ([^|]+) \| ([^|]*) \| ([^|]*) \|') {
             if ($Since -and $Matches[1] -lt $Since) { continue }
             $deviations += [pscustomobject]@{ Date = $Matches[1]; WorkPackage = $Matches[2].Trim(); Planned = $Matches[3].Trim(); Done = $Matches[4].Trim() }
         }
     }
-    $sb = [System.Text.StringBuilder]::new()
-    [void]$sb.AppendLine("# Prism-Agents $Version").AppendLine()
-    $from = if ($PreviousVersion) { "since $PreviousVersion" } else { 'the first release' }
-    [void]$sb.AppendLine("Release notes generated by ``build.ps1 release-notes`` on $Date$(if ($Commit) { " from commit $Commit" }), $from, from design/Prism-Agents/implementation/STATUS.md.").AppendLine()
-    $done = @($packages | Where-Object State -eq 'Done')
-    $review = @($packages | Where-Object State -eq 'In review')
-    $open = @($packages | Where-Object { $_.State -notin 'Done', 'In review' })
-    [void]$sb.AppendLine('## Work packages').AppendLine()
-    [void]$sb.AppendLine("$($done.Count) done, $($review.Count) in review, $($open.Count) not done, of $($packages.Count).").AppendLine()
+    $done = @($workPackages | Where-Object State -eq 'Done')
+    $review = @($workPackages | Where-Object State -eq 'In review')
+    $open = @($workPackages | Where-Object { $_.State -notin 'Done', 'In review' })
+
+    $wp = [System.Text.StringBuilder]::new()
+    [void]$wp.AppendLine("$($done.Count) done, $($review.Count) in review, $($open.Count) not done, of $($workPackages.Count).").AppendLine()
     foreach ($group in @(@{ Title = 'Done'; Items = $done }, @{ Title = 'In review (not part of a final release)'; Items = $review })) {
         if ($group.Items.Count -eq 0) { continue }
-        [void]$sb.AppendLine("### $($group.Title)").AppendLine()
-        foreach ($p in $group.Items) { [void]$sb.AppendLine("- WP-$($p.Id) $($p.Title)") }
-        [void]$sb.AppendLine()
+        [void]$wp.AppendLine("### $($group.Title)").AppendLine()
+        foreach ($p in $group.Items) { [void]$wp.AppendLine("- WP-$($p.Id) $($p.Title)") }
+        [void]$wp.AppendLine()
     }
-    [void]$sb.AppendLine('## Deviations from the plan and the design').AppendLine()
-    if ($deviations.Count -eq 0) { [void]$sb.AppendLine('None recorded.').AppendLine() }
-    foreach ($d in $deviations) { [void]$sb.AppendLine("- $($d.Date), WP-$($d.WorkPackage): $($d.Done)") }
-    if ($deviations.Count -gt 0) { [void]$sb.AppendLine() }
-    if ($open.Count -gt 0 -and $Version -notmatch '-') { [void]$sb.AppendLine("**Warning:** $($open.Count + $review.Count) work package(s) are not done in a stable release.").AppendLine() }
-    $sb.ToString().TrimEnd() + "`n"
+    if ($open.Count -gt 0 -and $Version -notmatch '-') { [void]$wp.AppendLine("**Warning:** $($open.Count + $review.Count) work package(s) are not done in a stable release.") }
+
+    # A relative link of STATUS.md points into the design folder, which the published notes are not beside: its text is kept, the link dropped.
+    $unlink = { param($text) [regex]::Replace($text, '\[([^\]]+)\]\((?![a-z]+:)[^)]*\)', '$1') }
+    $dv = if ($deviations.Count -eq 0) { 'None recorded.' } else { ($deviations | ForEach-Object { "- $($_.Date), WP-$($_.WorkPackage): $(& $unlink $_.Done)" }) -join "`n" }
+    $pk = if ($Packages.Count -eq 0) { 'None in this record.' } else {
+        (@('| Package | Version | SHA-256 | Signed |', '|---|---|---|---|') + @($Packages | Sort-Object Id | ForEach-Object { "| $($_.Id) | $($_.Version) | ``$($_.Sha256)`` | $(if ($_.Signed) { 'yes' } else { 'no' }) |" })) -join "`n"
+    }
+    $im = if ($Images.Count -eq 0) { 'None in this record.' } else {
+        (@('| Image | Index digest | Platforms | Signed |', '|---|---|---|---|') + @($Images | ForEach-Object {
+                    $platforms = ($_.platforms.PSObject.Properties | ForEach-Object { "$($_.Name) ``$($_.Value)``" }) -join '<br>'
+                    "| $($_.repository) | ``$($_.index)`` | $platforms | $(if ($_.PSObject.Properties['signed'] -and $_.signed) { 'yes' } else { 'no' }) |"
+                })) -join "`n"
+    }
+    $unsigned = @($Packages | Where-Object { -not $_.Signed }).Count + @($Images | Where-Object { -not ($_.PSObject.Properties['signed'] -and $_.signed) }).Count
+    $signing = if ($unsigned -gt 0) { "**Not signed.** Signing is deferred by the owner's decision of 2026-12-23: $unsigned artefact(s) of this record carry no signature, and the publish job refuses to publish an unsigned one (``build.ps1 signatures -RequireSignatures``)." } else { 'Every package and image is signed; the publish job verified the signatures before publishing.' }
+    $from = if ($PreviousVersion) { "since $PreviousVersion" } else { 'the first release' }
+    $values = [ordered]@{
+        Version = $Version; Date = $Date; Commit = ($Commit ? $Commit : 'unknown'); From = $from
+        Highlights = ($Highlights ? $Highlights.Trim() : 'None written for this release (build/release/notes/<version>.md).')
+        Packages = $pk; Images = $im; Signing = $signing; WorkPackages = $wp.ToString().TrimEnd(); Deviations = $dv
+    }
+    $text = ([System.IO.File]::ReadAllText($Template) -replace "`r`n", "`n")
+    # The template's own comment, which tells the maker how it is filled, is not part of the notes.
+    $text = [regex]::Replace($text, '(?s)<!--.*?-->\n*', '')
+    foreach ($key in $values.Keys) { $text = $text.Replace("{{$key}}", [string]$values[$key]) }
+    $left = [regex]::Matches($text, '\{\{(\w+)\}\}') | ForEach-Object { $_.Groups[1].Value }
+    if ($left) { throw "The release notes template names values that are not known: $(($left | Sort-Object -Unique) -join ', ')." }
+    $text.TrimEnd() + "`n"
 }
 
 # A record of how each artefact was built, in the shape of an in-toto statement with a SLSA provenance predicate. Unsigned: in the pipeline,
@@ -701,7 +815,7 @@ function New-ProvenanceStatement {
 }
 
 Export-ModuleMember -Function Test-SemVer, Get-ReleaseVersionFromTag, Compare-SemVer, Get-PreviousRelease, Get-ApiEntries, Get-RemovedApi, Test-ReleaseVersion,
-    Get-ShippedApi, Get-ReleaseVersionProblems, Set-ZipTimestamp, Get-PackageEntries, Get-PackageEntryText, Get-PackageIdentity, Test-PackageContent, Test-NoticesCover,
-    Test-PackageSigned, Test-PackageSignatures, Compare-PackageFolders, ConvertFrom-PackageListing, ConvertFrom-VulnerabilityListing, Test-VulnerabilityFindings,
+    Get-ShippedApi, Get-ReleaseVersionProblems, Select-ReleaseProjects, Set-ZipTimestamp, Get-PackageEntries, Get-PackageEntryText, Get-PackageIdentity, Test-PackageContent, Test-NoticesCover,
+    Test-PackageSigned, Test-PackageSignatures, Test-ToolPackage, Get-ToolDependencies, Test-ToolInstall, Compare-PackageFolders, ConvertFrom-PackageListing, ConvertFrom-VulnerabilityListing, Test-VulnerabilityFindings,
     Get-VulnerabilityExceptions, Initialize-ConsumerFolder, New-ConsumerProject, ConvertTo-PackageBom, Get-ReleasePackages, Initialize-PackageConsumers, Invoke-PackageCheck,
     New-PackageBoms, New-ReleaseNotes, New-ProvenanceStatement

@@ -15,6 +15,7 @@ internal static class MigrateCommand
         new("connection", "The owner's connection string: a superuser, or a login that is a member of prism_agents_owner."),
         new("dry-run", "Prints the pending scripts and changes nothing.", TakesValue: false),
         new("to", "The number of the last script to apply, such as 2; every pending script when not given."),
+        new("allow-insecure-transport", "Connects without TLS, for a database on the same host only.", TakesValue: false),
         .. ComposedServices.Options.Where(o => o.Name is "host" or "host-type" or "config" or "environment" or "no-environment-variables"),
     ], RunAsync);
 
@@ -24,7 +25,7 @@ internal static class MigrateCommand
         var upTo = (int?)arguments.Number("to");
         if (arguments.Has("dry-run"))
         {
-            var pending = (await host.Database.PendingAsync(connection, ct)).Where(s => upTo is not { } last || s.Number <= last).ToList();
+            var pending = (await host.Database.PendingAsync(connection, arguments.Has("allow-insecure-transport"), ct)).Where(s => upTo is not { } last || s.Number <= last).ToList();
             var names = new JsonArray([.. pending.Select(s => JsonValue.Create(s.Name))]);
             return new CliResult(PrismAgentsCli.Success, new JsonObject { ["dryRun"] = true, ["pending"] = names },
                 pending.Count == 0
@@ -32,7 +33,7 @@ internal static class MigrateCommand
                     : [$"{pending.Count} script(s) pending; nothing was applied:", .. pending.Select(s => $"  {s.Name}  (checksum {s.Checksum[..12]})")]);
         }
 
-        var result = await host.Database.MigrateAsync(connection, host.Time.GetUtcNow(), upTo, ct);
+        var result = await host.Database.MigrateAsync(connection, host.Time.GetUtcNow(), upTo, arguments.Has("allow-insecure-transport"), ct);
         var applied = new JsonArray([.. result.Applied.Select(a => JsonValue.Create(a))]);
         var text = new List<string>
         {

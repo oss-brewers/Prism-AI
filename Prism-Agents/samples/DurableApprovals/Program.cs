@@ -45,7 +45,8 @@ switch (command)
     case "migrate":
         {
             var owner = Option(args, "--owner");
-            var agents = await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, ct);
+            // A local database without TLS is allowed as the host's setting allows it (design 09, section 11).
+            var agents = await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: args.Contains("--allow-insecure-transport"), ct);
             Console.WriteLine($"prism_agents: {agents.Applied.Count} script(s) applied, schema {agents.Version}");
             // Prism AI Workflow's schema, through the run host's migration seam, as `prism-agents migrate` runs it for a host's composition.
             var services = new ServiceCollection();

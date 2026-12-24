@@ -27,6 +27,7 @@ public sealed class FakeExecutorFixture : IExecutorFixture, IAsyncLifetime
         ForkMany = "fork 200",
         FillDisk = "fill 67108864",
         BurnProcessor = "burn",
+        ExhaustMemory = "alloc 1073741824",
     };
 
     public Uri Address => _host!.Address;

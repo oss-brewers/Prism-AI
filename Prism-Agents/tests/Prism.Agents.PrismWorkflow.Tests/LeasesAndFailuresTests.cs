@@ -309,8 +309,9 @@ public sealed class AgentVersionTests
         var newer = await rig.StartProcessAsync("new", stepper, Agent("Help with orders, politely."));
 
         await newer.Host.AnswerAsync(Runs.Tenant, run, Runs.Approve("r1"), Runs.Ct);
-        await Runs.UntilAsync(() => Runs.InstanceAsync(rig, run), i => i.AttemptCount >= 1);
-        (await Runs.InstanceAsync(rig, run)).Status.Should().NotBe(InstanceStatus.DeadStopped, "the version is held by a process that reported it within the grace");
+        var rescheduled = await Runs.UntilAsync(() => Runs.InstanceAsync(rig, run), i => i.TerminalReason?.Contains("AgentVersionElsewhereException", StringComparison.Ordinal) == true);
+        rescheduled.Status.Should().NotBe(InstanceStatus.DeadStopped, "the version is held by a process that reported it within the grace");
+        rescheduled.AttemptCount.Should().Be(0, "a claim given back for a version held elsewhere uses up no attempt (WP-9.3)");
         var restarted = await rig.StartProcessAsync("old-2", stepper, Agent("Help with orders."));
 
         (await Runs.EndedAsync(newer.Host, run)).Status.Should().Be(RunStatus.Completed);

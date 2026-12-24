@@ -66,6 +66,52 @@ public sealed class PrismRagMemoryTests
         run.Status.Should().Be(RunStatus.Completed);
     }
 
+    // WP-9.5, G-7: Prism-RAG's MemoryContextTests, "with storing off nothing is kept".
+    [Fact]
+    public async Task With_storing_off_the_memory_is_searched_and_nothing_is_kept()
+    {
+        var fake = FakePrismRag.Standard();
+        await using var host = await HostAsync(fake, a => a.UsePrismRag(r => r.WithMemory(new PrismRagMemoryProvider("support-memory") { Store = false })), Connected(),
+            ScriptedSteps.Answer("Noted: you prefer email."));
+
+        var run = await host.RunAsync(AsAnn("Please contact me by email about refunds."), Ct);
+
+        run.Status.Should().Be(RunStatus.Completed);
+        fake.RequestsTo("POST /api/v1/memories/{memoryId}/items/search").Should().ContainSingle("the memory is still read");
+        fake.RequestsTo("POST /api/v1/memories/{memoryId}/messages").Should().BeEmpty("storing is off");
+        fake.WrittenMessages.Should().BeEmpty();
+    }
+
+    // WP-9.5, G-7: Prism-RAG's MemoryContextTests, "a message without words is neither searched for nor kept".
+    [Fact]
+    public async Task A_message_without_words_is_neither_searched_for_nor_kept_and_the_answer_is()
+    {
+        var fake = FakePrismRag.Standard();
+        var memory = fake.Memories["support-memory"];
+        await using var host = await HostAsync(fake, a => a.UsePrismRag(r => r.WithMemory("support-memory")), Connected(), ScriptedSteps.Answer("Only an answer."));
+
+        var run = await host.RunAsync(AsAnn(" "), Ct);
+
+        run.Status.Should().Be(RunStatus.Completed);
+        fake.RequestsTo("POST /api/v1/memories/{memoryId}/items/search").Should().BeEmpty("a message without words is not searched for");
+        fake.WrittenMessages.Select(m => (m.Memory, m.Message["role"]!.GetValue<string>(), m.Message["content"]!.GetValue<string>()))
+            .Should().Equal([(memory, "assistant", "Only an answer.")], "the message without words is not kept; the answer is");
+    }
+
+    // WP-9.5, G-7: Prism-RAG's MemoryContextTests, "a failed invocation is not kept".
+    [Fact]
+    public async Task A_run_whose_model_call_failed_keeps_nothing()
+    {
+        var fake = FakePrismRag.Standard();
+        await using var host = await HostAsync(fake, a => a.UsePrismRag(r => r.WithMemory("support-memory")), Connected(),
+            Gateway.Testing.ScriptedResponse.Failing(new Gateway.ModelRequestException("400", null, null)));
+
+        var run = await host.RunAsync(AsAnn("Please contact me by email about refunds."), Ct);
+
+        run.Status.Should().Be(RunStatus.Failed);
+        fake.WrittenMessages.Should().BeEmpty("an exchange that failed is not kept");
+    }
+
     [Fact]
     public async Task Deleting_a_user_calls_the_deletion_route_for_that_users_items_alone()
     {

@@ -70,6 +70,54 @@ public sealed class ContextStrategyTests
         (await rig.HistoryAsync(cursor)).Should().HaveCount(3_002, "the stored history is never rewritten");
     }
 
+    // WP-9.5, G-8: Prism-RAG's 200-turn session checks every request against the window, not only the last. Here a session grows run by run,
+    // half of its turns with a tool call, and every request the model receives is counted with the gateway's own counter for the model.
+    [Fact]
+    public async Task Every_request_of_a_session_that_grows_turn_by_turn_stays_within_the_window()
+    {
+        const int Turns = 80;
+        await using var rig = await RigAsync([], a => a.UseModel("scripted/tiny"), h => h.WithModels(p =>
+        {
+            var tiny = p.AddChatModel("tiny", contextWindow: Window);
+            for (var i = 0; i < Turns; i++)
+            {
+                if (i % 2 == 0)
+                {
+                    tiny.Enqueue(ScriptedSteps.ToolCall("find_order", new Dictionary<string, object?> { ["number"] = i }, $"t{i}"));
+                }
+
+                tiny.Enqueue(ScriptedSteps.Answer($"Answer {i} {Filler}"));
+            }
+        }));
+        var sessions = rig.Host.Services.GetRequiredService<ISessionStore>();
+        var tenant = (await rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Ask("probe")] }, Ct)).Tenant;
+        var session = SessionId.New(rig.Host.Time);
+        await sessions.GetOrCreateAsync(tenant, session, new NewSession { EntryAgent = "support", CreatedAt = rig.Host.Time.GetUtcNow() }, Ct);
+
+        for (var i = 0; i < Turns; i++)
+        {
+            var handle = await rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Session = session, Input = [Ask($"Question {i} about order {i} {Filler}")] }, Ct);
+            var outcome = (await rig.RunAsync(RunCursor.Start(handle.Tenant, handle.Id)))[^1].Should().BeOfType<StepOutcome.Finished>().Subject;
+            outcome.Completion.Status.Should().Be(RunStatus.Completed, $"turn {i} was kept within the window ({outcome.Completion.Error?.Message})");
+        }
+
+        var catalogue = rig.Host.Services.GetRequiredService<IModelCatalogue>();
+        var model = (await catalogue.ResolveAsync(tenant.Value, ModelRef.Parse("scripted/tiny"), [], Ct)).Models.Single();
+        var counter = catalogue.GetTokenCounter(model);
+        var usable = Window - (model.MaxOutputTokens ?? 0);
+        var requests = rig.Host.Model("tiny").Requests;
+        requests.Should().HaveCount(Turns + (Turns / 2), "every turn answered, and every other turn called a tool first");
+        for (var r = 0; r < requests.Count; r++)
+        {
+            var sent = requests[r].Messages;
+            counter.Count([.. sent], requests[r].Options).Should().BeLessThanOrEqualTo(usable, $"request {r} fits the usable window");
+            var calls = sent.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Select(c => c.CallId).ToList();
+            sent.SelectMany(m => m.Contents).OfType<FunctionResultContent>().Select(c => c.CallId).Should().BeEquivalentTo(calls, $"request {r} sends no call without its result");
+        }
+
+        requests[^1].Messages.Should().HaveCountLessThan(Turns * 2, "the strategy dropped earlier turns once the session outgrew the window");
+    }
+
     [Fact]
     public async Task None_leaves_a_long_history_to_the_guard()
     {

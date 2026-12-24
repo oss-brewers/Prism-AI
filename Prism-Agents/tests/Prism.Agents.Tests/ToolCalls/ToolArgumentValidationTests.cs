@@ -23,7 +23,8 @@ public sealed class ToolArgumentValidationTests
           "count":{"type":"integer"},
           "reason":{"enum":["damaged","late"]},
           "tags":{"type":"array","items":{"type":"string"},"maxItems":2},
-          "address":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}
+          "address":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false},
+          "order_code":{"type":"string","pattern":"^ORD-[0-9]+$"}
         },"required":["number","amount"]}
         """);
 
@@ -83,6 +84,57 @@ public sealed class ToolArgumentValidationTests
     public void A_value_that_meets_the_schema_has_no_fault(string schema, string value)
     {
         JsonSchemaChecker.Check(JsonElement.Parse(schema), JsonElement.Parse(value)).Should().BeEmpty();
+    }
+
+    // The integration pass of 2026-12-24 (third): pattern was ignored, so a string the schema's regular expression refuses passed. It is
+    // ECMA-262's pattern, matched anywhere in the string unless anchored, with \d ASCII as ECMA-262 has it.
+    [Theory]
+    [InlineData("^ORD-\\d+$", "\"ORD-12\"", null)]
+    [InlineData("^ORD-\\d+$", "\"ORD-12a\"", "The arguments must match the pattern /^ORD-\\d+$/.")]
+    [InlineData("\\d", "\"abc4\"", null)]
+    [InlineData("^\\d+$", "\"\u0663\u0664\"", "The arguments must match the pattern /^\\d+$/.")]
+    [InlineData("^\\p{L}+$", "\"Zo\u00EB\"", null)]
+    [InlineData("^[a-z]+$", "\"Zoe\"", "The arguments must match the pattern /^[a-z]+$/.")]
+    [InlineData("(unclosed", "\"x\"", "The arguments cannot be checked: the schema's pattern /(unclosed/ is not a regular expression.")]
+    public void A_string_is_checked_against_the_schemas_pattern(string pattern, string value, string? fault)
+    {
+        var schema = JsonElement.Parse($$"""{"type":"string","pattern":{{JsonSerializer.Serialize(pattern)}}}""");
+
+        var faults = JsonSchemaChecker.Check(schema, JsonElement.Parse(value));
+
+        if (fault is null)
+        {
+            faults.Should().BeEmpty();
+        }
+        else
+        {
+            faults.Should().Equal(fault);
+        }
+    }
+
+    [Fact]
+    public void A_pattern_that_backtracks_without_end_fails_the_value_within_its_time_limit()
+    {
+        var schema = JsonElement.Parse("""{"type":"string","pattern":"^(a+)+$"}""");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var faults = JsonSchemaChecker.Check(schema, JsonElement.Parse($"\"{new string('a', 40)}!\""));
+
+        faults.Should().Equal("The arguments could not be checked against the pattern /^(a+)+$/ in time.");
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(30), "the match stops at its time limit, far below the test's patience");
+        JsonSchemaChecker.Check(JsonElement.Parse("""{"pattern":"^x"}"""), JsonElement.Parse("12")).Should().BeEmpty("pattern applies to strings alone");
+    }
+
+    [Fact]
+    public async Task A_call_whose_argument_breaks_its_pattern_is_invalid_and_the_tool_is_not_invoked()
+    {
+        var arguments = Args("""{"number":"ORD-1","amount":5,"order_code":"1-ORD"}""");
+
+        var (verdict, _) = await Screener().ScreenAsync(Call(arguments), TestContext.Current.CancellationToken);
+
+        verdict.Should().BeOfType<ToolVerdict.Invalid>().Which.Errors.Should().Equal("'/order_code' must match the pattern /^ORD-[0-9]+$/.");
+        (await Screener().ScreenAsync(Call(Args("""{"number":"ORD-1","amount":5,"order_code":"ORD-77"}""")), TestContext.Current.CancellationToken)).Verdict
+            .Should().Be(ToolVerdict.Allow.Unchanged);
     }
 
     [Fact]

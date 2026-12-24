@@ -72,8 +72,8 @@ public sealed class RemoteSandboxProvider : ISandboxProvider, IDisposable
         _secrets = secrets;
         _time = timeProvider ?? TimeProvider.System;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
-        _client = clients.CreateClient(ClientPurpose);
         _root = options.Url!.AbsoluteUri.EndsWith('/') ? options.Url : new Uri(options.Url.AbsoluteUri + "/");
+        _client = CreateClient();
         _configured = new SandboxProviderDescriptor
         {
             Id = ProviderId,
@@ -93,6 +93,11 @@ public sealed class RemoteSandboxProvider : ISandboxProvider, IDisposable
     public RemoteSandboxOptions Options => _options;
 
     internal Uri Root => _root;
+
+    // A client of the purpose sandbox:remote, allowed plain http to the executor's own host when the operator set AllowPlainHttp (WP-9.4, R-16).
+    private HttpClient CreateClient() => _options.AllowPlainHttp && _root.Scheme == Uri.UriSchemeHttp
+        ? _clients.CreateClient(ClientPurpose, new OutboundClientOptions { PlainHttpHosts = [_root.IdnHost] })
+        : _clients.CreateClient(ClientPurpose);
 
     internal TimeProvider Time => _time;
 
@@ -238,7 +243,7 @@ public sealed class RemoteSandboxProvider : ISandboxProvider, IDisposable
     /// <summary>A guarded client for one execution, whose timeout is the execution's limit and the margin (design 10, section 8.3).</summary>
     internal HttpClient ExecutionClient(TimeSpan wallClock)
     {
-        var client = _clients.CreateClient(ClientPurpose);
+        var client = CreateClient();
         client.Timeout = wallClock + _options.ExecutionMargin;
         return client;
     }
@@ -335,8 +340,8 @@ public sealed class RemoteSandboxProvider : ISandboxProvider, IDisposable
     {
         if (!executor.Descriptor.Runs(spec.Language))
         {
-            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.SandboxUnavailable,
-                $"The remote executor runs {string.Join(" and ", executor.Descriptor.Languages)}, not '{spec.Language}'."));
+            // A language the executor does not run is refused for good, as by every provider (TCK-SANDBOX; WP-9.5, G-5): a retry cannot succeed.
+            throw new PermanentPortException($"The remote executor runs {string.Join(" and ", executor.Descriptor.Languages)}, not '{spec.Language}'.");
         }
 
         if (!executor.Level.Satisfies(spec.MinimumIsolation))

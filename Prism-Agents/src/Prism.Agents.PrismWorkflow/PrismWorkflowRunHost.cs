@@ -313,8 +313,7 @@ internal sealed class PrismWorkflowRunHost : IRunHost
 
         if (result.Kind is not (ErasureResultKind.Erased or ErasureResultKind.NotFound))
         {
-            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.HostStartRefused,
-                $"Prism AI Workflow did not erase the run '{run}': {result.Kind}. {result.Detail}"));
+            throw EraseFailed($"Prism AI Workflow did not erase the run '{run}': {result.Kind}. {result.Detail}", result.Kind);
         }
     }
 
@@ -323,10 +322,13 @@ internal sealed class PrismWorkflowRunHost : IRunHost
         var result = await _services.GetRequiredService<IInstanceEraser>().EraseTenantAsync(tenant.Value, Actor, ct);
         if (result.Kind is not (ErasureResultKind.Erased or ErasureResultKind.NotFound))
         {
-            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.HostStartRefused,
-                $"Prism AI Workflow did not erase the tenant '{tenant}': {result.Kind}. {result.Detail}"));
+            throw EraseFailed($"Prism AI Workflow did not erase the tenant '{tenant}': {result.Kind}. {result.Detail}", result.Kind);
         }
     }
+
+    // host.erase_failed: an instance still running may be erased by a later attempt; a store that cannot erase will not (WP-4.12).
+    private static AgentException EraseFailed(string message, ErasureResultKind kind) =>
+        new(AgentErrorCatalogue.Create(AgentErrorCodes.HostEraseFailed, message) with { Retryable = kind == ErasureResultKind.Running });
 
     /// <summary>The instance of a run, or null for a run the tenant does not have, or that the host does not hold.</summary>
     internal async ValueTask<WorkflowInstance?> FindOrNullAsync(TenantId tenant, RunId run, CancellationToken ct)
@@ -499,7 +501,7 @@ internal sealed class PrismWorkflowRunHost : IRunHost
             // A question raised again by a replayed superstep is one question (see AnswerAsync).
             if (request is { PortId: AgentRunWorkflow.InputId, State: ExternalRequestState.Pending } && QuestionOf(request) is { InputRequestId: { } id } signal && questions.Add(id))
             {
-                pending.Add((int.MaxValue, new PendingRequest(id, PendingRequestKind.Input) { Step = signal.Cursor.Step, Question = signal.Question }));
+                pending.Add((int.MaxValue, new PendingRequest(id, PendingRequestKind.Input) { Step = signal.Cursor.Step, Question = signal.Question, ExpiresAt = signal.ExpiresAt }));
             }
         }
 
@@ -523,7 +525,7 @@ internal sealed class PrismWorkflowRunHost : IRunHost
         }
     }
 
-    private static TurnSignal? QuestionOf(ExternalRequestRecord request)
+    internal static TurnSignal? QuestionOf(ExternalRequestRecord request)
     {
         if (request.RequestJson is not { } json)
         {

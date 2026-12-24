@@ -12,9 +12,15 @@ public sealed class RemoteSandboxOptions
     public const string SectionName = "Prism:Agents:Sandbox:Remote";
 
     /// <summary>The executor's base address, such as <c>https://executor.internal:8443/</c>. Its connections pass the outbound guard
-    /// (<c>Prism:Agents:Http:Outbound</c>), so an executor on a private address is listed in the guard's <c>AllowedHosts</c>, and <c>https</c> is
-    /// required unless the guard allows otherwise.</summary>
+    /// (<c>Prism:Agents:Http:Outbound</c>), under the purpose <c>sandbox:remote</c>: an executor on a private address is listed in the guard's
+    /// <c>AllowedHostsByPurpose:sandbox</c>, not in its <c>AllowedHosts</c>, which every purpose shares (WP-9.4, finding R-18). An <c>http</c>
+    /// address needs <see cref="AllowPlainHttp"/>.</summary>
     public Uri? Url { get; set; }
+
+    /// <summary>Lets the provider reach the executor over plain <c>http</c>, to the host of <see cref="Url"/> alone, while every other client of the
+    /// outbound guard still needs TLS (design 09, section 11; NFR-SEC-1: a plain-text connection needs a setting on that connection). The host's
+    /// start-up log names the connection. Required for an <c>http</c> address. Default: false.</summary>
+    public bool AllowPlainHttp { get; set; }
 
     /// <summary>The name of the deployment's secret that holds the executor's bearer token, read through the host's secret provider; no token is
     /// sent when null, which only an executor in development accepts.</summary>
@@ -49,6 +55,7 @@ public sealed class RemoteSandboxOptions
         var section = configuration.GetSection(SectionName);
         Url = section[nameof(Url)] is { Length: > 0 } url ? new Uri(url, UriKind.Absolute) : Url;
         TokenSecret = section[nameof(TokenSecret)] ?? TokenSecret;
+        AllowPlainHttp = section[nameof(AllowPlainHttp)] is { Length: > 0 } plain ? bool.Parse(plain) : AllowPlainHttp;
         AllowProtocol10 = section[nameof(AllowProtocol10)] is { Length: > 0 } allow ? bool.Parse(allow) : AllowProtocol10;
         TrustedIsolation = section[nameof(TrustedIsolation)] is { Length: > 0 } trusted ? Enum.Parse<SandboxIsolation>(trusted, ignoreCase: true) : TrustedIsolation;
         ExecutionMargin = Time(section[nameof(ExecutionMargin)]) ?? ExecutionMargin;

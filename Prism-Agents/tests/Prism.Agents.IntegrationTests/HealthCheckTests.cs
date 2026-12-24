@@ -44,6 +44,7 @@ public sealed class HealthCheckTests(PostgresFixture db)
         {
             o.ConnectionString = connectionString;
             o.AllowInsecureTransport = true;
+            o.ManagementConnectionString = PostgresFixture.ManagementOf(connectionString);
         });
         services.AddLogging().AddHealthChecks().AddPrismAgentsHealthChecks();
         return services.BuildServiceProvider();

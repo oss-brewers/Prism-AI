@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The documentation build's tests (WP-8.10; design 11, section 15; NFR-MNT-2), which build.ps1 docs runs. Snippets/ holds the code
+       the guides show: it is compiled with this project, and a code block a page of docs/ marks as a sample of a region must equal
+       that region of its file, so a guide's code cannot drift from the API. The reference pages of docs/ (configuration, telemetry, the
+       command-line tool, the HTTP interface, permissions, audit actions) are generated from the code by these tests and compared; error
+       codes are checked against the catalogue. PRISM_UPDATE_SNAPSHOTS=1 rewrites the generated blocks. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Declarative\Prism.Agents.Declarative.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.OpenTelemetry\Prism.Agents.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Tools\Prism.Agents.Tools.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Container\Prism.Agents.Sandbox.Container.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Remote\Prism.Agents.Sandbox.Remote.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Executor\Prism.Agents.Sandbox.Executor.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Mcp\Prism.Agents.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismRag\Prism.Agents.PrismRag.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Server\Prism.Agents.Server.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Evaluation\Prism.Agents.Evaluation.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Protocols.A2A\Prism.Agents.Protocols.A2A.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+  </ItemGroup>
+</Project>

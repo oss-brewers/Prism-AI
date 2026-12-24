@@ -99,7 +99,8 @@ internal sealed class PrismAgentsStartupCheck(
     }
 
     // Redaction and encryption of content (design 02, section 9; ADR-017): the development key provider is not for production, and a redactor
-    // with no key provider under a durable run host would redact what a resumed step needs exactly, unless the operator accepts that.
+    // with no key provider under a durable run host, or over a durable journal, would redact what a resumed step needs exactly or keep it in clear
+    // at rest, unless the operator accepts that.
     private IEnumerable<ConfigurationError> CheckContentProtection(PrismAgentsOptions options)
     {
         var keys = services.GetService<Security.IKeyProvider>();
@@ -110,12 +111,16 @@ internal sealed class PrismAgentsStartupCheck(
                 "Register a key provider over the deployment's key service with UseKeyProvider, or start in the development environment.");
         }
 
+        // The refusal holds wherever the journal persists, whatever the run host (WP-9.4, R-21): an in-process host over durable stores would keep
+        // the exact arguments of a waiting call in clear at rest, which only encryption may do.
+        // The run host and the journal are resolved only when the rest holds, so that a host without a redactor makes neither here.
         if (services.GetService<Security.IRedactor>() is not null && keys is null && !options.Redaction.AllowLossyResume
-            && services.GetService<IRunHost>()?.Descriptor.Durable == true)
+            && (services.GetService<IRunHost>()?.Descriptor.Durable == true || services.GetService<Storage.IStepJournal>()?.Descriptor?.Durable == true))
         {
+            var durableHost = services.GetService<IRunHost>()?.Descriptor.Durable == true;
             yield return new(AgentErrorCodes.ConfigurationInvalid, $"{PrismAgentsOptions.SectionName}:Redaction:AllowLossyResume",
-                "A redactor is registered and no key provider, and the run host is durable: the arguments of a call that has not run must survive a restart exactly, "
-                + "which needs them encrypted until the call has run (design 02, section 9; ADR-017).",
+                $"A redactor is registered and no key provider, and the {(durableHost ? "run host" : "step journal")} is durable: the arguments of a call that has not run "
+                + "must survive a restart exactly, which needs them encrypted at rest until the call has run (design 02, section 9; ADR-017).",
                 "Register a key provider with UseKeyProvider, or set Prism:Agents:Redaction:AllowLossyResume to true to accept that a call the redactor changed is not "
                 + "executed after a restart.");
         }
@@ -144,15 +149,21 @@ internal sealed class PrismAgentsStartupCheck(
     }
 
     // A plain-text connection needs an explicit setting, and the start-up log names it (design 09, section 11, NFR-SEC-1; WP-9.4, finding R-16).
-    // The outbound guard's switch turns plain http on for every connection made through the guarded client.
+    // The outbound guard's switch turns plain http on for every connection made through the guarded client; a connection's own setting, which a
+    // package reports through IPlainTextConnectionSource, turns it on for that connection alone, and each is named.
     private void WarnOfPlainText(PrismAgentsOptions options)
     {
+        var logger = (ILogger?)services.GetService<ILoggerFactory>()?.CreateLogger<PrismAgentsStartupCheck>() ?? NullLogger.Instance;
         if (!options.Http.Outbound.RequireTls)
         {
-            var logger = (ILogger?)services.GetService<ILoggerFactory>()?.CreateLogger<PrismAgentsStartupCheck>() ?? NullLogger.Instance;
             logger.LogWarning(
                 "{Setting} is false: connections through the outbound guard (http_fetch, MCP servers over HTTP, a remote sandbox executor) may use plain http, without TLS.",
                 $"{Security.OutboundHttpOptions.Section}:RequireTls");
+        }
+
+        foreach (var connection in services.GetServices<Security.IPlainTextConnectionSource>().SelectMany(s => s.PlainTextConnections()))
+        {
+            logger.LogWarning("{Connection} at {Address} uses plain text, without TLS, as {Setting} allows.", connection.Connection, connection.Address, connection.Setting);
         }
     }
 

@@ -17,6 +17,11 @@ public sealed class ApprovalsOptions
     /// <summary>How long a request waits for a decision when its rule sets no expiry. Default: 24 hours.</summary>
     public TimeSpan DefaultExpiry { get; set; } = TimeSpan.FromHours(24);
 
+    /// <summary>How long a question to the user (<c>ask_user</c>) waits for its answer, from the response that asked it (design 08, section 4.6;
+    /// HIL-4). When it passes, the run host's own sweep answers the question with "no answer was given in time", which the model reads as the
+    /// call's result, and the run goes on. Default: null, and a question waits until it is answered or the run ends.</summary>
+    public TimeSpan? QuestionExpiry { get; set; }
+
     /// <summary>Whether the caller of a framework run (<c>PrismAgent</c>, <c>PrismRunOptions.Caller</c>) may answer the framework's approval
     /// content itself where the run host keeps a queue of approvals (design 04, section 3.1; WP-4.8). The decision then goes through the approver
     /// rules as the caller's, as any other does. Default: false; with a host that keeps no queue, the caller always decides.</summary>

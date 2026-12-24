@@ -119,7 +119,7 @@ public sealed class TenantQuotaTests(PostgresFixture db)
     {
         var (_, app) = await db.NewMigratedDatabaseAsync();
         await using var stores = PostgresFixture.StoresOver(app, TimeProvider.System);
-        await using var host = await HostAsync(stores, [ScriptedSteps.Answer("unused")], idle: true, defaultLimit: 1);
+        await using var host = await HostAsync(stores, [ScriptedSteps.Answer("unused")], idle: true, defaultLimit: 1, ceiling: 2);
 
         await host.Runner.StartAsync(Request(), Ct);
         var second = async () => await host.Runner.StartAsync(Request(), Ct);
@@ -127,6 +127,46 @@ public sealed class TenantQuotaTests(PostgresFixture db)
         (await second.Should().ThrowAsync<RunRefusedException>()).Which.Error.Metadata!["limit"].Should().Be(1L);
         await stores.Tenants.WriteQuotaAsync(host.Tenant, new QuotaLimit(QuotaKind.ConcurrentRuns, 2), Ct);
         await host.Runner.StartAsync(Request(), Ct);
+    }
+
+    [Fact]
+    public async Task A_tenant_administrator_cannot_raise_the_limit_above_the_deployments_ceiling_and_the_attempt_is_audited()
+    {
+        // WP-9.4, R-3 (the owner's decision of 2026-12-24), on PostgreSQL: the administration refuses a limit above the ceiling, writes nothing
+        // to tenant_quotas, and appends the denial to the tenant's chain; a limit within it is written and applied.
+        var (owner, app) = await db.NewMigratedDatabaseAsync();
+        await using var stores = PostgresFixture.StoresOver(app, TimeProvider.System);
+        await using var host = await HostAsync(stores, [ScriptedSteps.Answer("unused")], idle: true, defaultLimit: 1, ceiling: 2);
+        var admin = host.Services.GetRequiredService<Tenancy.ITenantAdministration>();
+        var caller = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim("sub", "admin-ana")], "test"));
+
+        await admin.UpdateQuotasAsync(caller, host.Tenant, [new QuotaLimit(QuotaKind.ConcurrentRuns, 2)], Ct);
+        var above = async () => await admin.UpdateQuotasAsync(caller, host.Tenant, [new QuotaLimit(QuotaKind.ConcurrentRuns, 500)], Ct);
+
+        (await above.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.SettingsExceedsDeployment);
+        (await PostgresFixture.ScalarAsync(owner, "SELECT limit_value FROM prism_agents.tenant_quotas WHERE tenant_id = $1", host.Tenant.Value)).Should().Be(2L);
+        var denied = await stores.Audit.ReadAsync(host.Tenant, AuditRange.All, Ct).Where(r => r.Action == Audit.AuditActions.QuotaChange).ToListAsync(Ct);
+        denied.Select(r => r.Outcome).Should().Equal(Audit.AuditOutcomes.Succeeded, Audit.AuditOutcomes.Denied);
+        (await stores.Audit.VerifyAsync(host.Tenant, AuditRange.All, Ct)).Intact.Should().BeTrue("the denial is a record of the chain");
+        await host.Runner.StartAsync(Request(), Ct);
+        await host.Runner.StartAsync(Request(), Ct);
+        var third = async () => await host.Runner.StartAsync(Request(), Ct);
+        (await third.Should().ThrowAsync<RunRefusedException>()).Which.Error.Metadata!["limit"].Should().Be(2L);
+    }
+
+    [Fact]
+    public async Task A_limit_stored_above_the_ceiling_is_applied_as_the_ceiling()
+    {
+        var (_, app) = await db.NewMigratedDatabaseAsync();
+        await using var stores = PostgresFixture.StoresOver(app, TimeProvider.System);
+        await using var host = await HostAsync(stores, [ScriptedSteps.Answer("unused")], idle: true, ceiling: 1);
+        await stores.Tenants.WriteQuotaAsync(host.Tenant, new QuotaLimit(QuotaKind.ConcurrentRuns, 40), Ct);
+
+        await host.Runner.StartAsync(Request(), Ct);
+        var second = async () => await host.Runner.StartAsync(Request(), Ct);
+
+        (await second.Should().ThrowAsync<RunRefusedException>()).Which.Error.Metadata!["limit"].Should().Be(1L);
+        (await stores.Runs.ListAsync(host.Tenant, new RunQuery(), Ct)).Items.Should().ContainSingle();
     }
 
     [Fact]
@@ -171,7 +211,7 @@ public sealed class TenantQuotaTests(PostgresFixture db)
     }
 
     private static Task<AgentTestHost> HostAsync(PostgreSqlStores stores, ScriptedResponse[] script, bool idle = false, FakeTool? tool = null, int? defaultLimit = null,
-        Action<GatewayTestHost.Builder>? gateway = null)
+        Action<GatewayTestHost.Builder>? gateway = null, int? ceiling = null)
     {
         tool ??= new FakeTool("find_order", "Finds an order.").Returns("order 42: shipped");
         var builder = AgentTestHost.Create()
@@ -186,7 +226,7 @@ public sealed class TenantQuotaTests(PostgresFixture db)
                     a.RequireApproval(r => r.ForTool(tool.Name).AssignTo("group:support-leads"));
                 }
             })
-            .WithOptions(o => o.Quotas.DefaultConcurrentRuns = defaultLimit)
+            .WithOptions(o => (o.Quotas.DefaultConcurrentRuns, o.Quotas.MaxConcurrentRuns) = (defaultLimit, ceiling))
             .WithServices(s =>
             {
                 s.AddSingleton(stores.Runs);
@@ -196,6 +236,7 @@ public sealed class TenantQuotaTests(PostgresFixture db)
                 s.AddSingleton(stores.Audit);
                 s.AddSingleton(stores.Files);
                 s.AddSingleton(stores.AgentVersions);
+                s.AddSingleton<Security.IPermissionAuthorizer>(new SettingsAuthorizer());
                 if (idle)
                 {
                     s.AddSingleton<IRunHost>(new IdleHost());
@@ -207,6 +248,13 @@ public sealed class TenantQuotaTests(PostgresFixture db)
         }
 
         return builder.BuildAsync(Ct);
+    }
+
+    // A tenant administrator's grants: the tenant's settings and quotas, and nothing of the operator's.
+    private sealed class SettingsAuthorizer : Security.IPermissionAuthorizer
+    {
+        public ValueTask<bool> IsGrantedAsync(System.Security.Claims.ClaimsPrincipal caller, Tenancy.TenantId tenant, string permission, Security.ResourceRef? resource, CancellationToken ct) =>
+            ValueTask.FromResult(permission is Security.Permissions.SettingsRead or Security.Permissions.SettingsWrite);
     }
 
     // A run host that takes every start and runs nothing, so that admitted runs stay pending and hold their slots.

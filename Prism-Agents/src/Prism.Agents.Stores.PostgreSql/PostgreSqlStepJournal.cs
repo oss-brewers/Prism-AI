@@ -45,6 +45,15 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
             AND c.decided_by IS NOT DISTINCT FROM p.decided_by AND c.decided_at = p.decided_at
         """;
 
+    // An approval that carried an approver's edit (V0011; design 08, section 4.2), marked in the transaction of T2 beside the decision it belongs
+    // to: a call that kept an earlier decision keeps that decision's mark.
+    private const string ApproverEdits = """
+        UPDATE prism_agents.run_tool_calls c SET arguments_edited_by_approver = true
+        FROM unnest($4::text[], $5::text[], $6::timestamptz[]) AS p (call_id, decided_by, decided_at)
+        WHERE c.tenant_id = $1 AND c.run_id = $2 AND c.step_index = $3 AND c.call_id = p.call_id AND c.decision = 'approved'
+            AND c.decided_by IS NOT DISTINCT FROM p.decided_by AND c.decided_at = p.decided_at
+        """;
+
     // The arguments an approver proposes for a call that waits (WP-4.7): kept only while the call has no decision.
     private const string ProposedArguments = """
         UPDATE prism_agents.run_tool_calls c SET proposed_arguments = $5, proposed_arguments_sha256 = $6
@@ -191,6 +200,13 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
             };
 
             statements.Add((ClearProposals, [t, run.Value, stepIndex, Array(NpgsqlDbType.Text, decisions.Select(d => d.CallId).ToArray())]));
+            var approverEdits = decisions.Where(d => d.Decision == ToolDecisionKind.Approved && d.EffectiveArguments is not null).ToList();
+            if (approverEdits.Count > 0)
+            {
+                statements.Add((ApproverEdits, [t, run.Value, stepIndex, Array(NpgsqlDbType.Text, approverEdits.Select(d => d.CallId).ToArray()),
+                    Array(NpgsqlDbType.Text, approverEdits.Select(d => d.DecidedBy).ToArray()), Array(NpgsqlDbType.TimestampTz, approverEdits.Select(d => Wire.Utc(d.At)).ToArray())]));
+            }
+
             var commented = decisions.Where(d => d.Reason is not null).ToList();
             if (commented.Count > 0)
             {

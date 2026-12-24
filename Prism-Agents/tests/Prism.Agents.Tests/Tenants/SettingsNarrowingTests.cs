@@ -23,11 +23,12 @@ public sealed class SettingsNarrowingTests
         options.Telemetry.CaptureContent = true;
         options.Sandbox.MinimumIsolation = SandboxIsolation.UserSpaceKernel;
         options.Sandbox.AllowedDestinations = ["pypi.org:443", "FILES.example:443"];
+        options.Tools.HostedTools = [HostedToolKind.WebSearch, HostedToolKind.CodeInterpreter];
         change?.Invoke(options);
         return DeploymentPolicy.From(options);
     }
 
-    public static TheoryData<string> Fields() => ["LimitCeiling:MaxSteps", "Tools:MaxRisk", "Tools:Allowed", "CaptureContent", "Sandbox:MinimumIsolation", "Sandbox:Limits", "Sandbox:NetworkDestinations"];
+    public static TheoryData<string> Fields() => ["LimitCeiling:MaxSteps", "Tools:MaxRisk", "Tools:Allowed", "CaptureContent", "Sandbox:MinimumIsolation", "Sandbox:Limits", "Sandbox:NetworkDestinations", "Tools:HostedTools"];
 
     // For each field: a narrower value, the deployment's own value, and a wider one.
     private static (TenantSettings Narrower, TenantSettings Equal, TenantSettings Wider, string WiderField) Values(string field) => field switch
@@ -42,6 +43,8 @@ public sealed class SettingsNarrowingTests
         "Sandbox:MinimumIsolation" => (Minimum(SandboxIsolation.VirtualMachine), Minimum(SandboxIsolation.UserSpaceKernel), Minimum(SandboxIsolation.SharedKernel), "Sandbox:MinimumIsolation"),
         "Sandbox:Limits" => (Limits(SandboxLimits.Default with { MemoryBytes = 64L * 1024 * 1024 }), Limits(SandboxLimits.Default),
             Limits(SandboxLimits.Default with { WallClock = TimeSpan.FromMinutes(5) }), "Sandbox:Limits:WallClock"),
+        "Tools:HostedTools" => (Hosted(HostedToolKind.WebSearch), Hosted(HostedToolKind.WebSearch, HostedToolKind.CodeInterpreter),
+            Hosted(HostedToolKind.WebSearch, HostedToolKind.McpServer), "Tools:HostedTools:McpServer"),
         _ => (Destinations(Pypi), Destinations(Pypi, Files), Destinations(Pypi, Elsewhere), "Sandbox:NetworkDestinations:elsewhere.example:443"),
     };
 
@@ -90,6 +93,7 @@ public sealed class SettingsNarrowingTests
             o.Sandbox.Limits.WallClock = TimeSpan.FromSeconds(10);
             o.Sandbox.Limits.MemoryBytes = 32L * 1024 * 1024;
             o.Sandbox.AllowedDestinations = ["pypi.org:443"];
+            o.Tools.HostedTools = [HostedToolKind.WebSearch];
         });
         var (settings, clamped) = SettingsNarrowing.Narrow(stored, lowered);
         clamped.Should().Contain(c => c.StartsWith(field, StringComparison.Ordinal), $"the stored {field} is wider than the lowered deployment value");
@@ -110,6 +114,9 @@ public sealed class SettingsNarrowingTests
                 break;
             case "Sandbox:MinimumIsolation":
                 settings.Sandbox.MinimumIsolation.Should().Be(SandboxIsolation.VirtualMachine);
+                break;
+            case "Tools:HostedTools":
+                settings.Tools.HostedTools.Should().Equal(HostedToolKind.WebSearch);
                 break;
             case "Sandbox:Limits":
                 (settings.Sandbox.Limits!.WallClock, settings.Sandbox.Limits.MemoryBytes).Should().Be((TimeSpan.FromSeconds(10), 32L * 1024 * 1024));
@@ -173,6 +180,8 @@ public sealed class SettingsNarrowingTests
     }
 
     private static TenantSettings Allowed(params string[] tools) => new() { Tools = new ToolPolicy { Allowed = tools } };
+
+    private static TenantSettings Hosted(params HostedToolKind[] kinds) => new() { Tools = new ToolPolicy { HostedTools = kinds } };
 
     private static TenantSettings Minimum(SandboxIsolation level) => new() { Sandbox = new SandboxPolicy { MinimumIsolation = level } };
 

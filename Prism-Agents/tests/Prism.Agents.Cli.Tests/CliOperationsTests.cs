@@ -113,7 +113,7 @@ public sealed class CliOperationsTests
     public async Task Agents_list_shows_versions_with_their_hashes_and_runs_in_flight()
     {
         var seen = new DateTimeOffset(2026, 12, 20, 9, 30, 0, TimeSpan.Zero);
-        _database.AgentVersionsAsync(Owner, Arg.Any<CancellationToken>()).Returns(
+        _database.AgentVersionsAsync(Owner, false, Arg.Any<CancellationToken>()).Returns(
         [
             new AgentVersionInFlight("support", "v1", "aaaaaaaaaaaaaaaaaaaa", seen.AddDays(-9), seen.AddDays(-2), 3),
             new AgentVersionInFlight("support", "v2", "bbbbbbbbbbbbbbbbbbbb", seen.AddDays(-2), seen, 0),
@@ -131,7 +131,7 @@ public sealed class CliOperationsTests
         all.Select(v => ((string?)v!["version"], (long?)v["runsInFlight"])).Should().Equal(("v1", 3L), ("v2", 0L));
         JsonNode.Parse(inFlight.Out)!["versions"]!.AsArray().Select(v => (string?)v!["version"]).Should().Equal("v1");
         versions.Out.Should().Contain("support@v1").And.NotContain("support@v2");
-        _database.AgentVersionsAsync(Owner, Arg.Any<CancellationToken>()).Returns([]);
+        _database.AgentVersionsAsync(Owner, false, Arg.Any<CancellationToken>()).Returns([]);
         (await RunAsync(null, "agents", "list", "--connection", Owner)).Out.Should().Contain("seen no agent version");
         (await RunAsync(null, "runs", "versions", "--connection", Owner)).Out.Should().Contain("No agent version has a run in flight");
         (await RunAsync(null, "agents", "list")).Code.Should().Be(PrismAgentsCli.InvalidUsage);

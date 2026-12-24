@@ -4,7 +4,7 @@
 
 **Milestone.** M8 — Operable.
 
-**Effort.** 13.5 engineer-weeks in 10 work packages.
+**Effort.** 15.5 engineer-weeks in 12 work packages (WP-8.11 and WP-8.12 added on 2026-12-24 at the owner's request).
 
 **Entry criteria.** Phases 1 to 3 are complete. Work packages 8.4 and 8.9 need phase 4, and work package 8.9 needs phases 5 and 6. The others can start as soon as their own dependencies are done, and several are best done alongside earlier phases.
 
@@ -29,6 +29,8 @@
 | 8.8 | Declarative agents | M | 1.1 |
 | 8.9 | Samples and the quick start | M | 4.7, 5.6, 6.8 |
 | 8.10 | Documentation | L | all of the above |
+| 8.11 | The operator console | M | 8.4 |
+| 8.12 | The reference host and its deployment | M | 8.4, 8.5, 8.8, 8.11, 4.12 |
 
 ---
 
@@ -323,3 +325,64 @@ Every public type and member has XML documentation: the build treats a missing c
 **Coverage:** n/a · **Verify:** `verify`, the documentation build
 
 **Done when:** the review record exists with no open finding of the highest severity; the documentation build is a required gate of the pipeline.
+
+---
+
+### WP-8.11 — The operator console
+
+*Added 2026-12-24 at the owner's request (STATUS.md, section 4).*
+
+**Requirements:** DX-6; design 11 §9.1, §9; design 08 §4.2 · **Depends on:** WP-8.4 · **Size:** M
+
+**Code** — `src/Prism.Agents.WebUI.Operator` (React and TypeScript, Vite; no .NET project), and in `src/Prism.Agents.Server`
+
+| Item | Responsibility |
+|---|---|
+| The console | Built as Prism Gateway's console is (`Prism-Gateway/src/Prism.Gateway.WebUI`): the same stack and pinned versions, `react` and `react-dom` its only runtime dependencies, the scripts `dev`, `build`, `typecheck`, `test`, `typegen`, `typegen:check`, `licences`, `licences:check`, and its `THIRD-PARTY-NOTICES.txt` |
+| Approvals | The queue, or the waiting runs on a host with none; a request in full with its terms, quorum, expiry and arguments where the caller may read content; approve, reject with a reason, edit (checked) and approve |
+| Questions | The waiting questions, shown as the agent's words; the answer checked against the question's schema before it is sent |
+| Runs | Lists (the caller's tenant; every tenant for an operator); the record; the live event stream with `Last-Event-ID` resume; the result; the files; cancel, suspend, resume |
+| Tenants | The caller's tenant's settings (with the version conflict), approval policy and quotas (the R-3 ceiling); the operator's tenants: list, create, suspend, resume, request and withdraw deletion, operations, export |
+| Server routes | `GET /runs/{runId}/pending` and `GET /runs/{runId}/files`, with their rows of the authorisation matrix; the OpenAPI document regenerated |
+| Serving | `MapPrismAgentsOperatorConsole(root, apiPrefix, path)`: the built files under the path, the routes' prefix written into the index, a deep-link fallback, the content security policy; `samples/Server` serves it with a development cookie sign-in |
+| Build | `build.ps1 webui`, `webui-test`, `webui-typegen-check`, `webui-licences`; the pipeline job `operator-console` |
+
+**Tests**
+
+| Test | Tier | Cases |
+|---|---|---|
+| `OperatorConsoleTests` | Component | the index with the prefix written, the files, a deep link, the security headers · a missing asset is a 404 · the path without its slash redirects, another path may be given · a folder with no console, or an index that is not the console's, is refused · the prefix is written HTML-encoded |
+| `OperatorConsoleRoutesTests` | Component | an approval's terms without its arguments · a question with its schema, and nothing once the run has ended · the files of one run only · no run of another tenant is found |
+| `AuthorizationMatrixTests` (server) | Component | the two new rows (adds to WP-8.4) |
+| The console's suite (`npm test`) | Pipeline | each page and flow against a fake host typed from the server's records and the OpenAPI document's bodies: signing in with a token or the host's sign-in, a 401, refusals; the queue and its fallback; an approval, an edit, a rejection; answering a question with and without a schema; watching a stream that resumes; cancel, suspend, resume; runs across tenants; tenant create, suspend, delete and withdraw, export; settings conflict, the R-3 ceiling, the approval policy · the typed client matches the committed OpenAPI document · the schema checker, the stream reader, the router |
+
+**Coverage:** the server package's thresholds · **Verify:** `build.ps1 webui`, `test-component`, `api-baseline`
+
+**Done when:** an operator decides an approval, answers a question, watches a run and manages a tenant from the console, served by a host with one call, under the host's own authentication; the console's suite and its typed client's check against the committed OpenAPI document pass in the pipeline.
+
+### WP-8.12 — The reference host and its deployment
+
+*Added 2026-12-24 at the owner's request: "create the Docker Compose and deploy scripts in Prism-Agents/deploy" (STATUS.md, section 4).*
+
+**Requirements:** STO-3, STO-6, DX-6, NFR-SEC-1; design 11 §11.1, §9, §10 · **Depends on:** WP-8.4, WP-8.5, WP-8.8, WP-8.11, WP-4.12 · **Size:** M
+
+**Code** — `hosts/Prism.Agents.Host` (not a package), `images/host`, `deploy/`, and in `build.ps1` and `build/scripts/Images.psm1`
+
+| Item | Responsibility |
+|---|---|
+| The host | `PrismAgentsHostComposition` (`IPrismAgentsComposition`): Prism Gateway in process with providers from configuration; the PostgreSQL stores (runtime and management roles); the Prism AI Workflow run host on PostgreSQL, its schema migrated by `prism-agents migrate`; the example tools by name and the declarative agents; the remote sandbox provider when configured; the tenant from `prism_tenant`, the permissions from `prism_permission` (`ClaimsPermissionAuthorizer`). The program: JWT bearer authentication, `MapPrismAgents`, `MapPrismAgentsOperatorConsole`, the health routes, OpenTelemetry with no exporter unless configured, the `probe` verb; the offline model, refused outside `Development` |
+| The image | `images/host/Dockerfile`: the host, the tool and the console, every base pinned by digest, the chiseled runtime base; `build.ps1 host-image` (reproducible, started hardened, `/health/live` and `/console/` answered, `image.lock.json`) and `host-image-scan`; left out of `release-images` |
+| The deployment | `deploy/`: `compose.yaml` (PostgreSQL 17 over verified TLS, the one-shot `migrate`, the host, the executor and a collector in profiles), `auth-local.yaml`, `auth-oidc.yaml`, `.env.example`, `secrets.env.example`, `config/appsettings.Production.json` with one example agent, `postgres/` (TLS start, `pg_hba.conf`, the roles), `deploy.ps1`, `publish-image.ps1`, `smoke-test.ps1`, the README |
+| The pipeline | The job `deployment`: builds the image, brings the stack up with the offline model, runs `smoke-test.ps1`, takes it down; pushes nothing |
+
+**Tests**
+
+| Test | Tier | Cases |
+|---|---|---|
+| `smoke-test.ps1` | Deployment | a call without a token is refused · a run of the example agent waits for approval, its pending request and the queue name the rule's approvers · another tenant's token finds no run · an operator approves over the API and the run completes with the tool's result · the console answers with its content security policy · both health routes answer |
+| `Images.Tests.ps1` | Gate | the host's image is built like the executor's and left out of a release's images |
+| `AgentBuildValidationTests` | Unit | a multi-tenant host checks its agents against Prism Gateway's catalogue for the default tenant, never the reserved `$system` (found by this work package) |
+
+**Verify:** `build.ps1 host-image`, `deploy/smoke-test.ps1` on a stack brought up by `deploy.ps1`
+
+**Done when:** `deploy.ps1 init` and `up` bring the stack up on one machine with both schemas migrated by a login that is not a superuser; a token from `deploy.ps1 token` starts a run of the example agent over the HTTP API, an operator approves its tool call through the API or the console, and the run completes; `down -Volumes -Force` removes everything the stack created.

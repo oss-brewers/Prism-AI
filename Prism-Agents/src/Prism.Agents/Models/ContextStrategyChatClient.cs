@@ -117,7 +117,7 @@ internal sealed class ContextStrategyChatClient(IChatClient inner, RunModelConte
         var summary = new RunModelContext(context.Tenant, context.Run, context.Session, context.User, context.Agent with { Model = model, FallbackModels = [] },
             context.Budget, context.Time, context.Parameters, RunModelContext.SummaryFeature);
         summary.BeginStep(Math.Max(0, context.Step), context.Deadline is { } deadline ? deadline - context.Now() : TimeSpan.FromMinutes(5));
-        return new BudgetChatClient(summary, models);
+        return new BudgetChatClient(summary, models, (InnerClient as BudgetChatClient)?.Files, (InnerClient as BudgetChatClient)?.Logger);
     }
 
     // What the strategy did, for the step's request manifest: the sequences it kept, how many messages it removed, and the text of anything it

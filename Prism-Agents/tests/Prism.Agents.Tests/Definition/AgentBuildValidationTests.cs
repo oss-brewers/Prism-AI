@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Prism.Agents.Definition;
 using Prism.Agents.Sandbox;
+using Prism.Agents.Tenancy;
 using Prism.Agents.Testing.Sandbox;
 using Prism.Agents.Tools;
 using Prism.Gateway;
@@ -129,6 +130,28 @@ public sealed class AgentBuildValidationTests
         var errors = (await start.Should().ThrowAsync<AgentConfigurationException>()).Which.Errors;
         errors.Select(e => (e.Code, e.Setting)).Should().Equal((AgentErrorCodes.ModelCapabilityMissing, "Model"), (AgentErrorCodes.ModelCapabilityMissing, "FallbackModels[0]"));
         await catalogue.Received().ResolveAsync("default", Arg.Any<ModelTarget>(), Arg.Any<IReadOnlyList<ModelRef>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_multi_tenant_host_asks_the_catalogue_for_the_default_tenant_never_for_the_reserved_system_tenant()
+    {
+        // Prism Gateway refuses its reserved tenant $system (GW-TEN-1): a multi-tenant host checks its agents at start-up for the default tenant,
+        // whose connections are the deployment's (found by WP-8.12's reference host, which stopped at start-up).
+        var catalogue = Catalogue(ModelCapabilities.Streaming | ModelCapabilities.Tools);
+        using var host = Host(services =>
+        {
+            services.AddSingleton(catalogue);
+            services.AddPrismAgents().UseTenantResolver(TenantResolvers.FromClaim("tenant_id"))
+                .AddAgent("support", a => a.WithInstructions("Help.").UseModel("scripted/helper").AddTool(Agents.FindOrder, ToolRisk.ReadOnly));
+        });
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        await catalogue.Received().ResolveAsync("default", Arg.Any<ModelTarget>(), Arg.Any<IReadOnlyList<ModelRef>>(), Arg.Any<CancellationToken>());
+        await catalogue.DidNotReceive().ResolveAsync(Arg.Is<string>(t => t.StartsWith('$')), Arg.Any<ModelTarget>(), Arg.Any<IReadOnlyList<ModelRef>>(), Arg.Any<CancellationToken>());
+
+        // A definition found through the system scope, as the declarative agents' start-up check finds each, is checked for the default tenant too.
+        (await host.Services.GetRequiredService<IAgentCatalog>().FindAsync("support", null, TenantId.System, TestContext.Current.CancellationToken)).Should().NotBeNull();
+        await catalogue.DidNotReceive().ResolveAsync(Arg.Is<string>(t => t.StartsWith('$')), Arg.Any<ModelTarget>(), Arg.Any<IReadOnlyList<ModelRef>>(), Arg.Any<CancellationToken>());
+        await host.StopAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

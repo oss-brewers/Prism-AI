@@ -57,17 +57,21 @@ libraries. The build is reproducible: the bases are pinned by digest, the wheels
 byte code is compiled with `unchecked-hash`, and BuildKit rewrites every file's time (`rewrite-timestamp`). Two builds from the same inputs
 give the same digest; `./build.ps1 sandbox-image -Verify` builds twice without the cache and fails when they differ.
 
-The image is built and kept on the machine; it is pushed nowhere by the build. A release publishes it and writes its digest into the container
-provider's defaults (`ContainerSandboxOptions.DefaultPythonImage` and `DefaultJavaScriptImage`), so that a deployment pulls it by digest.
-Until then the defaults are Prism-RAG's stock images, and a deployment that wants this one names it (`Prism:Agents:Sandbox:Container:PythonImage`
-and `JavaScriptImage`, both to the same reference).
+The image is built and kept on the machine; it is pushed nowhere by the build. A release publishes it as one index of both platforms, and
+names that index in the container provider's defaults (`ContainerSandboxOptions.DefaultPythonImage` and `DefaultJavaScriptImage`), so that a
+deployment pulls it by digest: `build.ps1 release-images` exports the index as an OCI archive whose platforms must be the digests of this
+lock and records its digest here as `index`; `build.ps1 sandbox-image-defaults -Registry <registry>` writes
+`<registry>/prism-agents-sandbox@<index>` into the defaults on the release commit; and the publish job pushes the archive with its digests
+kept and checks that the registry received that index ([the release procedure](../../docs/operations/release.md)). Until a release does,
+the defaults are Prism-RAG's stock images, and a deployment that wants this one names it (`Prism:Agents:Sandbox:Container:PythonImage` and
+`JavaScriptImage`, both to the same reference).
 
 ## Scan and signature
 
 `./build.ps1 sandbox-image-scan` scans the image for known vulnerabilities with Trivy, pinned by digest, and fails on a finding of high or
 critical severity that [`vulnerability-exceptions.txt`](vulnerability-exceptions.txt) does not accept, each acceptance with its reason and an
-expiry. Signing is deferred by the owner's decision of 2026-12-23, as it is for the packages: the release job has a marked placeholder, and
-nothing unsigned is published.
+expiry. A release also writes its CycloneDX bill of materials with the same scanner. Signing is deferred by the owner's decision of
+2026-12-23, as it is for the packages: the release job has a marked placeholder, and nothing unsigned is published.
 
 ## Another image
 

@@ -28,6 +28,7 @@ public class FakeSandboxFixture : ISandboxFixture
         ForkMany = "fork 200",
         FillDisk = "fill 67108864",
         BurnProcessor = "burn",
+        ExhaustMemory = "alloc 1073741824",
     };
 
     public SandboxPrograms Programs => FakePrograms;

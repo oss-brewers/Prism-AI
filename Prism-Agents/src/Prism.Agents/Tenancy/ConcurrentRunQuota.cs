@@ -11,7 +11,8 @@ using GatewayQuota = Prism.Gateway.QuotaKind;
 namespace Prism.Agents.Tenancy;
 
 /// <summary>The one quota Prism-Agents owns, on a tenant's runs in flight (design 09, section 3; TEN-6, NFR-SCL-3), as admission applies it. The
-/// limit is the tenant's own (<see cref="ITenantStore.ReadQuotasAsync"/>), else the deployment's <c>Prism:Agents:Quotas:DefaultConcurrentRuns</c>.
+/// limit is the tenant's own (<see cref="ITenantStore.ReadQuotasAsync"/>), held to the deployment's ceiling (<see cref="Ceiling"/>), else the
+/// deployment's <c>Prism:Agents:Quotas:DefaultConcurrentRuns</c>.
 /// The run store takes the slot in the transaction that creates the run, with one conditional statement, so that two starts cannot both take
 /// the last slot, and releases it when the run parks, is suspended or ends; the slot is the tenant's alone, so one tenant at its limit never
 /// delays another's admission. Quotas on tokens and cost are Prism Gateway's (GWY-6): admission refuses a tenant that is already over one, before
@@ -33,8 +34,16 @@ internal sealed class ConcurrentRunQuota(ITenantStore tenants, IOptions<PrismAge
     public async ValueTask<int?> LimitAsync(TenantId tenant, CancellationToken ct)
     {
         var own = (await tenants.ReadQuotasAsync(tenant, ct)).FirstOrDefault(q => q.Kind == QuotaKind.ConcurrentRuns);
-        return own is not null ? (int)Math.Min(own.Limit, int.MaxValue) : options.Value.Quotas.DefaultConcurrentRuns;
+        return own is not null ? (int)Math.Min(Clamp(own.Limit, options.Value.Quotas), int.MaxValue) : options.Value.Quotas.DefaultConcurrentRuns;
     }
+
+    /// <summary>The deployment's ceiling of a tenant's own limit on concurrent runs (WP-9.4, R-3): <c>Prism:Agents:Quotas:MaxConcurrentRuns</c>,
+    /// else the default, so that a tenant can narrow the deployment's limit and never widen it (design 09, section 2); none when neither is set.</summary>
+    public static int? Ceiling(QuotasOptions? quotas) => quotas?.MaxConcurrentRuns ?? quotas?.DefaultConcurrentRuns;
+
+    /// <summary>A tenant's own limit as applied: the lower of it and the ceiling, so that a limit stored before the ceiling was lowered still
+    /// cannot exceed it (narrowing on read).</summary>
+    public static long Clamp(long own, QuotasOptions? quotas) => Ceiling(quotas) is { } ceiling ? Math.Min(own, ceiling) : own;
 
     /// <summary>The refusal of a start at the limit: <c>quota.exceeded</c>, with the quota, the limit and the use, to be retried at once when a
     /// run has ended.</summary>

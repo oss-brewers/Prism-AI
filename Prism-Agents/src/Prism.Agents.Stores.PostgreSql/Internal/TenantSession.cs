@@ -39,7 +39,8 @@ internal sealed class TenantSession : IAsyncDisposable
     public static ValueTask<TenantSession> ForTenantAsync(NpgsqlDataSource source, TenantId tenant, int timeout, StoreMetrics metrics, string operation, CancellationToken ct) =>
         OpenAsync(source, Wire.Tenant(tenant), string.Empty, timeout, metrics, operation, ct);
 
-    /// <summary>Opens a session that reads across tenants (scope <c>management</c>): only the management reader opens one (TEN-14).</summary>
+    /// <summary>Opens a session that reads across tenants (scope <c>management</c>): only the management reader and the quota reconciler open one
+    /// (TEN-14), on a data source of the management role, since the database honours the scope for that role alone (WP-9.4, R-25).</summary>
     public static ValueTask<TenantSession> ForManagementAsync(NpgsqlDataSource source, int timeout, StoreMetrics metrics, string operation, CancellationToken ct) =>
         OpenAsync(source, string.Empty, "management", timeout, metrics, operation, ct);
 
@@ -173,6 +174,16 @@ internal sealed class PostgreSqlDatabase(ITenantConnectionResolver connections, 
             return result;
         });
     }
+
+    /// <summary>Every database as the management role reaches it (WP-9.4, R-25): the only data sources a session of the management scope opens,
+    /// since the database ignores the application role's setting of the scope.</summary>
+    /// <exception cref="AgentException"><c>configuration.invalid</c>: the deployment gives no management connection.</exception>
+    public async ValueTask<IReadOnlyList<DbDataSource>> ManagementDatabasesAsync(CancellationToken ct) =>
+        await Connections.ListManagementDatabasesAsync(ct) is { Count: > 0 } databases
+            ? databases
+            : throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ConfigurationInvalid,
+                $"Reads across tenants need a login of the role prism_agents_management, and none is configured: set {PostgreSqlStoreOptions.SectionName}:ManagementConnectionString " +
+                "(or have the host's ITenantConnectionResolver list the management databases). The application role's setting of the scope is ignored by the database (WP-9.4, R-25)."));
 
     public async ValueTask<T> RunManagementAsync<T>(DbDataSource database, string operation, Func<TenantSession, ValueTask<T>> work, CancellationToken ct) =>
         await MeasureAsync(operation, async () =>

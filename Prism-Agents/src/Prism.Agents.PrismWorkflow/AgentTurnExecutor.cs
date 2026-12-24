@@ -106,7 +106,7 @@ internal sealed class AgentTurnExecutor() : HostExecutor<TurnSignal, TurnSignal>
 
                 case StepOutcome.Wait wait when wait.Requests.FirstOrDefault(r => r.Kind == PendingRequestKind.Input) is { } ask:
                     // A question to the user (WP-4.10): the port input parks the run on it; a step's other requests wait for the next park.
-                    return new TurnSignal(TurnSignalKind.Input, wait.Resume, [], ask.RequestId) { Question = ask.Question };
+                    return new TurnSignal(TurnSignalKind.Input, wait.Resume, [], ask.RequestId) { Question = ask.Question, ExpiresAt = ask.ExpiresAt };
 
                 case StepOutcome.Wait wait:
                     {

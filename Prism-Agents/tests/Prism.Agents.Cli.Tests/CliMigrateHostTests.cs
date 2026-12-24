@@ -23,7 +23,7 @@ public sealed class CliMigrateHostTests
     [Fact]
     public async Task Migrate_with_the_host_migrates_the_schemas_its_composition_adds_after_its_own_with_the_owners_connection()
     {
-        _database.MigrateAsync(Owner, _time.GetUtcNow(), null, Arg.Any<CancellationToken>()).Returns(_ =>
+        _database.MigrateAsync(Owner, _time.GetUtcNow(), null, false, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _workflow.Calls.Should().BeEmpty("prism_agents is migrated first");
             return new MigrationResult(["V0001__baseline.sql"], 24, "1.0");
@@ -40,7 +40,7 @@ public sealed class CliMigrateHostTests
     [Fact]
     public async Task Migrate_names_the_host_from_the_environment_and_says_what_each_schema_applied()
     {
-        _database.MigrateAsync(default!, default, default, default).ReturnsForAnyArgs(new MigrationResult([], 0, "1.0"));
+        _database.MigrateAsync(default!, default, default, default, default).ReturnsForAnyArgs(new MigrationResult([], 0, "1.0"));
 
         var (code, output, _) = await RunAsync(new() { [ComposedServices.HostVariable] = "host.dll" }, "migrate", "--connection", Owner);
 
@@ -52,7 +52,7 @@ public sealed class CliMigrateHostTests
     [Fact]
     public async Task Migrate_without_a_host_or_up_to_a_script_migrates_prism_agents_alone()
     {
-        _database.MigrateAsync(default!, default, default, default).ReturnsForAnyArgs(new MigrationResult([], 0, "1.0"));
+        _database.MigrateAsync(default!, default, default, default, default).ReturnsForAnyArgs(new MigrationResult([], 0, "1.0"));
 
         (await RunAsync([], "migrate", "--connection", Owner)).Code.Should().Be(PrismAgentsCli.Success);
         (await RunAsync([], "migrate", "--connection", Owner, "--to", "2", "--host", "host.dll")).Code.Should().Be(PrismAgentsCli.Success);

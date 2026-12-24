@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The reference host of Prism-Agents (WP-8.12; design 11, section 11.1): a runnable ASP.NET Core application that composes the packages as a
+       deployment does, and that deploy/ runs as a container image (images/host). It is not a package: hosts/ is outside src/, so no package
+       rule, API baseline or package content check applies to it, and no host is required to look like it. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Host</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <UserSecretsId>prism-agents-host</UserSecretsId>
+    <Description>The reference host of Prism-Agents: the server package's routes and the operator console over the runtime, Prism Gateway in process, the PostgreSQL stores and the Prism AI Workflow run host on PostgreSQL, behind bearer authentication.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Server\Prism.Agents.Server.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Declarative\Prism.Agents.Declarative.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.OpenTelemetry\Prism.Agents.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Remote\Prism.Agents.Sandbox.Remote.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Prism Gateway in process, as the model access layer (decision D14): the engine and the providers a deployment names in configuration. -->
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Providers.OpenAI" />
+    <!-- The development-only offline model (OfflineModel.cs): a scripted provider of Prism Gateway's testing package, refused outside Development. -->
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+    <!-- Prism AI Workflow's PostgreSQL stores and messaging, for the durable run host. -->
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Messaging.PostgreSql" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+</Project>

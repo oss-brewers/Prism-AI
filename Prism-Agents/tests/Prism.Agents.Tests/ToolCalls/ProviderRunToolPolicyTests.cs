@@ -76,6 +76,29 @@ public sealed class ProviderRunToolPolicyTests
         HostedIn(host).Should().ContainSingle().Which.Should().BeOfType<HostedCodeInterpreterTool>();
     }
 
+    // WP-9.4, R-4: the deployment's switch (Prism:Agents:Tools:HostedTools), intersected with the tenant's (design 09, section 2).
+    [Fact]
+    public async Task A_kind_the_deployment_does_not_permit_is_not_offered_whatever_the_tenant_permits()
+    {
+        await using var host = await HostAsync(a => a.EnableHostedTool(new HostedWebSearchTool()).EnableHostedTool(new HostedCodeInterpreterTool()),
+            Permitting(HostedToolKind.WebSearch, HostedToolKind.CodeInterpreter), options: o => o.Tools.HostedTools = [HostedToolKind.CodeInterpreter]);
+
+        await RunAsync(host);
+
+        HostedIn(host).Should().ContainSingle().Which.Should().BeOfType<HostedCodeInterpreterTool>("the deployment permits the code interpreter alone");
+    }
+
+    [Fact]
+    public async Task The_deployment_permits_no_hosted_tool_by_default()
+    {
+        new ToolsOptions().HostedTools.Should().BeEmpty();
+        await using var host = await HostAsync(a => a.EnableHostedTool(new HostedWebSearchTool()), Permitting(HostedToolKind.WebSearch), options: o => o.Tools.HostedTools = []);
+
+        await RunAsync(host);
+
+        HostedIn(host).Should().BeEmpty("a hosted tool is on only when the deployment and the tenant both permit its kind");
+    }
+
     [Theory]
     [InlineData("risk")]
     [InlineData("deployment-list")]
@@ -219,7 +242,12 @@ public sealed class ProviderRunToolPolicyTests
         var host = await AgentTestHost.Create()
             .WithModel("helper", ScriptedSteps.Answer("It is sunny."))
             .WithModel("backup")
-            .WithOptions(o => options?.Invoke(o))
+            .WithOptions(o =>
+            {
+                // The deployment permits every kind unless the case says otherwise: the tenant's permission is what most cases test.
+                o.Tools.HostedTools = [.. Enum.GetValues<HostedToolKind>()];
+                options?.Invoke(o);
+            })
             .WithServices(s =>
             {
                 if (registerSupport)

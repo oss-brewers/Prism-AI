@@ -280,6 +280,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | DX-3 | Should | WP-8.9 | `QuickStartSampleTests` |
 | DX-4 | Should | WP-8.4 | `ServerEndpointsTests`, `ServerRequestValidationTests`, `ServerTenantFilterTests`, `WorkflowApiFilterTests`, `AuthorizationMatrixTests` (server) |
 | DX-5 | Could | WP-8.5 | `CliTests`, `CliOperationsTests`, `CliTenantsTests`, `CompositionLoaderTests`, `CliHostCompositionTests` |
+| DX-6 | Should | WP-8.11 | `OperatorConsoleTests`, `OperatorConsoleRoutesTests`, `AuthorizationMatrixTests` (server); Pipeline: the operator console's Vitest suite, its typed client against `server-openapi.json`, licences and build (`build.ps1 webui`) |
 
 ## 19. What Prism AI Workflow must provide
 
@@ -455,6 +456,8 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | WP-8.8 | Declarative agents | EXT-4 |
 | WP-8.9 | Samples and the quick start | DX-1, DX-3 |
 | WP-8.10 | Documentation | DX-2, NFR-MNT-2 |
+| WP-8.11 | The operator console | DX-6 |
+| WP-8.12 | The reference host and its deployment | STO-3, STO-6, DX-6, NFR-SEC-1 |
 | WP-9.1 | Performance on the reference deployment | NFR-PERF-1, NFR-PERF-2, NFR-PERF-3, NFR-PERF-4, NFR-SCL-3 |
 | WP-9.2 | The conformance and platform matrix | EXT-7, MDL-10, NFR-PRT-1, PLT-5 |
 | WP-9.3 | Upgrade, rolling upgrade and restore | NFR-REL-4, STA-5, STO-7 |

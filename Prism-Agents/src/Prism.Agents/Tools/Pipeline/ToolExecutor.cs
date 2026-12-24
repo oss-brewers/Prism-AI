@@ -84,6 +84,13 @@ internal sealed class ToolExecutor(IServiceProvider services, TimeProvider time,
             {
                 result = await Hooks.ToolResultHooks.ApplyAsync(hooks, execution, call, result, ct);
             }
+
+            // The call ran with arguments an approver changed: the model reads that, and what it ran with, beside the result (design 08,
+            // section 4.2). Recorded so, a replayed step reads the same.
+            if (call.ArgumentsEditedByApprover && call.EffectiveArguments is { } approved)
+            {
+                result = result with { Content = Approvals.ApprovalTexts.Edited(approved, result.Content) };
+            }
         }
 
         var completed = time.GetUtcNow();

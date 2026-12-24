@@ -44,9 +44,24 @@ public static partial class PostgreSqlAuditMaintenance
     /// <param name="tenant">The one tenant to purge; every tenant when null.</param>
     /// <param name="ct">Cancels the purge; a tenant whose purge committed stays purged.</param>
     /// <returns>What was removed.</returns>
-    public static async Task<AuditPurgeSummary> PurgeAsync(string ownerConnectionString, DateTimeOffset before, TenantId? tenant, CancellationToken ct)
+    /// <exception cref="AgentConfigurationException">The connection string asks for no TLS with verification of the server.</exception>
+    public static Task<AuditPurgeSummary> PurgeAsync(string ownerConnectionString, DateTimeOffset before, TenantId? tenant, CancellationToken ct) =>
+        PurgeAsync(ownerConnectionString, before, tenant, allowInsecureTransport: false, ct);
+
+    /// <summary>Removes the audit records older than the month of <paramref name="before"/>, over a connection that may be plain text when allowed
+    /// (<c>prism-agents audit purge --allow-insecure-transport</c>; WP-9.4, R-15).</summary>
+    /// <param name="ownerConnectionString">An owner's connection string: a superuser, or a login that is a member of <c>prism_agents_owner</c>.</param>
+    /// <param name="before">Records older than the first day of this time's month are removed.</param>
+    /// <param name="tenant">The one tenant to purge; every tenant when null.</param>
+    /// <param name="allowInsecureTransport">Permits a connection that does not ask for TLS with verification of the server, for a database on the
+    /// same host only.</param>
+    /// <param name="ct">Cancels the purge; a tenant whose purge committed stays purged.</param>
+    /// <returns>What was removed.</returns>
+    /// <exception cref="AgentConfigurationException">The connection string asks for no TLS with verification of the server, and plain text is not allowed.</exception>
+    public static async Task<AuditPurgeSummary> PurgeAsync(string ownerConnectionString, DateTimeOffset before, TenantId? tenant, bool allowInsecureTransport, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerConnectionString);
+        PostgreSqlStoreOptionsValidator.RequireTls(MigrationRunner.OwnerConnection, ownerConnectionString, allowInsecureTransport, MigrationRunner.OwnerOptIn);
         var cutoff = MonthOf(before);
         await using var connection = new NpgsqlConnection(ownerConnectionString);
         await connection.OpenAsync(ct);

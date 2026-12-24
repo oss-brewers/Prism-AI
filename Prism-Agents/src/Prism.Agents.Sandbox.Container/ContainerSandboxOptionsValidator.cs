@@ -48,6 +48,18 @@ internal sealed partial class ContainerSandboxOptionsValidator : IValidateOption
             errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:WarmPool", $"The pool is {options.WarmPool}, which is not from 0 to 16.", "Set it from 0 to 16, such as 1."));
         }
 
+        if (options.MaxSandboxes is < 1 or > 1024)
+        {
+            errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:MaxSandboxes", $"The most sandboxes is {options.MaxSandboxes}, which is not from 1 to 1024.",
+                "Set it from 1 to 1024, such as 32."));
+        }
+
+        if (options.MaxSandboxesPerTenant < 1 || options.MaxSandboxesPerTenant > Math.Max(1, options.MaxSandboxes))
+        {
+            errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:MaxSandboxesPerTenant",
+                $"The most sandboxes of a tenant is {options.MaxSandboxesPerTenant}, which is not from 1 to MaxSandboxes ({options.MaxSandboxes}).", "Set it from 1 to MaxSandboxes, such as 8."));
+        }
+
         if (options.MaxAge <= TimeSpan.Zero || options.MaxAge > TimeSpan.FromDays(1))
         {
             errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"{Section}:MaxAge", "The maximum age is not above zero and at most a day.", "Set it above zero and at most 1.00:00:00, such as 01:00:00."));

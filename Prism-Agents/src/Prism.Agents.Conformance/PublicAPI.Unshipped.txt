@@ -212,6 +212,7 @@ Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_san
 Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.A_sessions_sandbox_is_kept_and_given_to_no_other_session_or_tenant() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.An_unknown_language_is_refused() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Cancellation_stops_a_program() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_memory_limit_holds_and_names_itself() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Files_go_in_and_out() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Fixture.get -> TFixture
 Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Nothing_is_left_from_one_sandbox_to_the_next_where_no_session_is_declared() -> System.Threading.Tasks.Task!
@@ -428,6 +429,7 @@ static Prism.Agents.Conformance.Net.OutboundGuardVectors.RedirectTarget.get -> s
 static Prism.Agents.Conformance.Net.OutboundGuardVectors.Refused.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Prism.Agents.Conformance.Sandbox.SandboxPrograms.operator !=(Prism.Agents.Conformance.Sandbox.SandboxPrograms? left, Prism.Agents.Conformance.Sandbox.SandboxPrograms? right) -> bool
 static Prism.Agents.Conformance.Sandbox.SandboxPrograms.operator ==(Prism.Agents.Conformance.Sandbox.SandboxPrograms? left, Prism.Agents.Conformance.Sandbox.SandboxPrograms? right) -> bool
+static Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.CancellationBound.get -> System.TimeSpan
 static Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.Skip(string! reason) -> void
 static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Call(string! id, int ordinal = 0, Prism.Agents.Storage.ToolVerdict verdict = Prism.Agents.Storage.ToolVerdict.Allow) -> Prism.Agents.Storage.ToolCallRecord!
 static Prism.Agents.Conformance.Stores.StoreConformanceTests<TFixture>.Ct.get -> System.Threading.CancellationToken
@@ -555,6 +557,8 @@ Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.The_proxy_of_a_lis
 Prism.Agents.Conformance.Sandbox.SandboxEscapeTests<TFixture>.Writing_outside_the_work_folder_fails() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Sandbox.SandboxPrograms.BurnProcessor.get -> string?
 Prism.Agents.Conformance.Sandbox.SandboxPrograms.BurnProcessor.init -> void
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ExhaustMemory.get -> string?
+Prism.Agents.Conformance.Sandbox.SandboxPrograms.ExhaustMemory.init -> void
 Prism.Agents.Conformance.Sandbox.SandboxPrograms.ConnectOut.get -> string?
 Prism.Agents.Conformance.Sandbox.SandboxPrograms.ConnectOut.init -> void
 Prism.Agents.Conformance.Sandbox.SandboxPrograms.FillDisk.get -> string?
@@ -576,3 +580,7 @@ Prism.Agents.Conformance.Sandbox.SandboxProviderConformanceTests<TFixture>.The_p
 Prism.Agents.Conformance.Sandbox.SandboxEscapeAttempts
 static Prism.Agents.Conformance.Sandbox.SandboxEscapeAttempts.All.get -> Xunit.TheoryData<string!, string!>!
 static Prism.Agents.Conformance.Sandbox.SandboxPrograms.Python.get -> Prism.Agents.Conformance.Sandbox.SandboxPrograms!
+Prism.Agents.Conformance.Isolation.TenancyConformance.The_runtime_role_that_sets_the_scope_itself_reads_no_other_tenants_rows() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Isolation.TenancySchema.CrossTenantScopeRole.get -> string?
+Prism.Agents.Conformance.Isolation.TenancySchema.CrossTenantScopeRole.init -> void
+virtual Prism.Agents.Conformance.Isolation.TenancyConformance.OpenCrossTenantConnectionAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Data.Common.DbConnection!>

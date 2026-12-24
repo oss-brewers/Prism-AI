@@ -169,5 +169,11 @@ public sealed class QuorumAndEscalationTests
         (await rig.ResultAsync(handle)).Status.Should().Be(RunStatus.Completed);
         rig.Refund.Calls.Should().ContainSingle();
         rig.Audit.Drafts.Should().ContainSingle(d => d.Action == AuditActions.ApprovalEscalated).Which.ActorKind.Should().Be(AuditActorKinds.System);
+
+        // The escalation is a run event too, from the approval.escalated that Prism AI Workflow stores (design 08, section 4.4).
+        var escalated = (await Runs.EventsAsync(rig.Host, handle.Id)).Select(e => e.Event).OfType<Events.ApprovalEscalatedEvent>().Should().ContainSingle().Subject;
+        (escalated.RequestId, escalated.Step).Should().Be((request.RequestId, 0));
+        escalated.EscalatedTo.Should().BeEquivalentTo(["lead", "boss"]);
+        escalated.ExpiresAt.Should().NotBeNull();
     }
 }

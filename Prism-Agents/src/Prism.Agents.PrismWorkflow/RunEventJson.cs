@@ -25,6 +25,7 @@ internal static class RunEventJson
         ["tool.completed"] = typeof(ToolCompletedEvent),
         ["approval.requested"] = typeof(ApprovalRequestedEvent),
         ["approval.decided"] = typeof(ApprovalDecidedEvent),
+        ["approval.escalated"] = typeof(ApprovalEscalatedEvent),
         ["input.requested"] = typeof(InputRequestedEvent),
         ["input.received"] = typeof(InputReceivedEvent),
         ["guardrail.verdict"] = typeof(GuardrailVerdictEvent),

@@ -11,16 +11,18 @@ internal static class AgentsListCommand
 {
     private static readonly CliOption ConnectionOption = new("connection", "The owner's connection string, which reads across tenants: a superuser, or a login that is a member of prism_agents_owner.");
 
+    private static readonly CliOption InsecureOption = new("allow-insecure-transport", "Connects without TLS, for a database on the same host only.", TakesValue: false);
+
     public static CliCommand List { get; } = new("agents list", "Lists the agent versions the stores have seen, with their hashes and the runs in flight on each.",
-        [ConnectionOption, new("in-flight", "Lists only the versions that have runs in flight.", TakesValue: false)], (h, a, ct) => RunAsync(h, a, a.Has("in-flight"), ct));
+        [ConnectionOption, new("in-flight", "Lists only the versions that have runs in flight.", TakesValue: false), InsecureOption], (h, a, ct) => RunAsync(h, a, a.Has("in-flight"), ct));
 
     public static CliCommand RunsVersions { get; } = new("runs versions", "Lists the agent versions that still have runs to resume.",
-        [ConnectionOption], (h, a, ct) => RunAsync(h, a, inFlightOnly: true, ct));
+        [ConnectionOption, InsecureOption], (h, a, ct) => RunAsync(h, a, inFlightOnly: true, ct));
 
     private static async Task<CliResult> RunAsync(CliHost host, CliArguments arguments, bool inFlightOnly, CancellationToken ct)
     {
         var connection = host.Connection(arguments, "the owner's connection, which reads the runs of every tenant");
-        var versions = (await host.Database.AgentVersionsAsync(connection, ct)).Where(v => !inFlightOnly || v.RunsInFlight > 0).ToList();
+        var versions = (await host.Database.AgentVersionsAsync(connection, arguments.Has("allow-insecure-transport"), ct)).Where(v => !inFlightOnly || v.RunsInFlight > 0).ToList();
         var json = new JsonObject
         {
             ["inFlightOnly"] = inFlightOnly,

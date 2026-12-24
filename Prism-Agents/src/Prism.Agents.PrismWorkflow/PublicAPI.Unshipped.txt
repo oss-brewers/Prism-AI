@@ -142,6 +142,8 @@ static Prism.Agents.PrismWorkflow.TurnSignal.operator !=(Prism.Agents.PrismWorkf
 static Prism.Agents.PrismWorkflow.TurnSignal.operator ==(Prism.Agents.PrismWorkflow.TurnSignal? left, Prism.Agents.PrismWorkflow.TurnSignal? right) -> bool
 Prism.Agents.PrismWorkflow.TurnSignal.Question.get -> string?
 Prism.Agents.PrismWorkflow.TurnSignal.Question.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Agents.PrismWorkflow.TurnSignal.ExpiresAt.init -> void
 Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowInstance.get -> string?
 Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowInstance.init -> void
 Prism.Agents.PrismWorkflow.ApprovalRequestView.WorkflowNode.get -> string?

@@ -33,6 +33,7 @@ internal static class AuditCommands
         new("before", "Removes the records older than the first day of this date's month, such as 2025-01-01."),
         new("retention-months", $"Removes the records older than this many months; {DefaultRetentionMonths} when neither this nor --before is given."),
         new("tenant", "Purges this tenant's chain alone, for a tenant's shorter retention; every tenant when not given."),
+        InsecureOption,
     ], PurgeAsync);
 
     private static async Task<CliResult> VerifyAsync(CliHost host, CliArguments arguments, CancellationToken ct)
@@ -110,7 +111,8 @@ internal static class AuditCommands
         }
 
         TenantId? tenant = arguments.Has("tenant") ? Tenant(arguments) : null;
-        var summary = await host.Database.PurgeAsync(host.Connection(arguments, "the owner's connection, which alone may delete an audit record"), before, tenant, ct);
+        var summary = await host.Database.PurgeAsync(host.Connection(arguments, "the owner's connection, which alone may delete an audit record"), before, tenant,
+            arguments.Has("allow-insecure-transport"), ct);
         var tenants = new JsonArray([.. summary.Tenants.Select(t => new JsonObject
         {
             ["tenant"] = t.Tenant.Value,

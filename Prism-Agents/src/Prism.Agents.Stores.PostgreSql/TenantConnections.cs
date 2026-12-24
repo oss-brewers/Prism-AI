@@ -23,6 +23,14 @@ public interface ITenantConnectionResolver
     /// <param name="ct">Cancels the call.</param>
     /// <returns>The data sources.</returns>
     ValueTask<IReadOnlyList<DbDataSource>> ListDatabasesAsync(CancellationToken ct);
+
+    /// <summary>Every database the resolver names, the shared one first, as a login of the role <c>prism_agents_management</c> reaches it: the
+    /// management reader and the background services that find their work across tenants read through these and never through the application
+    /// role's, whose setting of the scope the database ignores (design 02, section 7; WP-9.4, R-25). Empty by default, and then every read across
+    /// tenants is refused with <c>configuration.invalid</c>.</summary>
+    /// <param name="ct">Cancels the call.</param>
+    /// <returns>The data sources; empty when the deployment gives no management connection.</returns>
+    ValueTask<IReadOnlyList<DbDataSource>> ListManagementDatabasesAsync(CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<DbDataSource>>([]);
 }
 
 /// <summary>The resolver of <see cref="PostgreSqlStoreOptions"/>: the shared database of <c>ConnectionString</c>, and a database for each tenant of
@@ -35,6 +43,7 @@ public sealed class DefaultTenantConnectionResolver : ITenantConnectionResolver,
     private readonly Dictionary<string, string> _tenants;
     private readonly bool _requireTenantDatabase;
     private readonly NpgsqlDataSource _shared;
+    private readonly List<string> _management = [];
 
     /// <summary>Creates the resolver.</summary>
     /// <param name="options">The settings; <see cref="PostgreSqlStoreOptions.ConnectionString"/> is required.</param>
@@ -49,6 +58,19 @@ public sealed class DefaultTenantConnectionResolver : ITenantConnectionResolver,
         _tenants = new Dictionary<string, string>(options.TenantConnectionStrings ?? [], StringComparer.Ordinal);
         _requireTenantDatabase = options.RequireTenantDatabase;
         _shared = Source(options.ConnectionString);
+        if (!string.IsNullOrWhiteSpace(options.ManagementConnectionString))
+        {
+            _management.Add(options.ManagementConnectionString);
+            foreach (var database in _tenants.GroupBy(t => t.Value, StringComparer.Ordinal).Where(g => !string.Equals(g.Key, options.ConnectionString, StringComparison.Ordinal)))
+            {
+                var named = database.Select(t => options.TenantManagementConnectionStrings?.GetValueOrDefault(t.Key)).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
+                var management = named ?? ManagementOf(database.Key, options.ManagementConnectionString);
+                if (!_management.Contains(management, StringComparer.Ordinal))
+                {
+                    _management.Add(management);
+                }
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -70,6 +92,27 @@ public sealed class DefaultTenantConnectionResolver : ITenantConnectionResolver,
     /// <inheritdoc />
     public ValueTask<IReadOnlyList<DbDataSource>> ListDatabasesAsync(CancellationToken ct) =>
         ValueTask.FromResult<IReadOnlyList<DbDataSource>>([_shared, .. _tenants.Values.Distinct(StringComparer.Ordinal).Select(Source).Where(s => !ReferenceEquals(s, _shared))]);
+
+    /// <inheritdoc />
+    /// <remarks>The shared database through <see cref="PostgreSqlStoreOptions.ManagementConnectionString"/>; a tenant's own database through its
+    /// entry of <see cref="PostgreSqlStoreOptions.TenantManagementConnectionStrings"/>, else through the tenant's connection string with the user
+    /// name and password of the management connection.</remarks>
+    public ValueTask<IReadOnlyList<DbDataSource>> ListManagementDatabasesAsync(CancellationToken ct) =>
+        ValueTask.FromResult<IReadOnlyList<DbDataSource>>([.. _management.Select(Source)]);
+
+    /// <summary>The management login's connection to a database the application role reaches by a connection string: that string with the user
+    /// name, password and password file of the management connection.</summary>
+    internal static string ManagementOf(string applicationConnectionString, string managementConnectionString)
+    {
+        var management = new NpgsqlConnectionStringBuilder(managementConnectionString);
+        var builder = new NpgsqlConnectionStringBuilder(applicationConnectionString) { Username = management.Username, Password = management.Password };
+        if (management.Passfile is { Length: > 0 } passfile)
+        {
+            builder.Passfile = passfile;
+        }
+
+        return builder.ConnectionString;
+    }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

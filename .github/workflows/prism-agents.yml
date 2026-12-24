@@ -6,25 +6,48 @@
 # (build.ps1 gateway-feed), and Prism AI Workflow likewise (build.ps1 workflow-feed), which the probe of WP-0.6 references, so that the
 # solution restores. No project references a project of another component.
 #
-#   Pull request / push to master   the pull-request job
+#   Pull request / push to master   the pull-request job (the samples of WP-8.9 and the in-memory durability subset of WP-4.13 among
+#                                   its steps), and the A2A preview built and tested
+#                                   from its own solution filter (WP-7.5), and the operator console
+#                                   (WP-8.11: build.ps1 webui, as Prism Gateway's console)
 #   Nightly (02:30 UTC)             the pull-request job, the framework version matrix (lowest and newest Agent Framework),
 #                                   the platform matrix, the vulnerability scan, mutation, the default sandbox image (WP-6.7:
 #                                   built twice for linux/amd64 and linux/arm64, the second time without the cache, the digests
-#                                   compared, then scanned; pushed nowhere), then the integration tier (the probe on Prism AI
+#                                   compared, then scanned; pushed nowhere), the executor image likewise (WP-6.6, WP-9.6; started
+#                                   hardened and its liveness probe answered), then the integration tier (the probe on Prism AI
 #                                   Workflow, WP-0.6; the PostgreSQL stores, TCK-STORE and TCK-TENANCY on PostgreSQL 15, 16, 17
-#                                   and 18, WP-3.1 to WP-3.5)
+#                                   and 18, WP-3.1 to WP-3.5), the sandbox runtimes and the durability tier (WP-4.13)
 #   Weekly (Sunday 04:30 UTC)       the bench placeholder
+#
+# The conformance and platform matrix (WP-9.2; design 13, section 6; its cells and their last results are in
+# Prism-Agents/docs/conformance/matrix.md, which a change to a cell here updates):
+#   platforms         unit, component and the in-memory conformance kits (TCK-STORE, TCK-TENANCY, TCK-RUNHOST on both hosts, TCK-TOOL,
+#                     TCK-GUARD, TCK-SANDBOX and TCK-EXECUTOR on their fakes) on Windows, Linux x64, Linux arm64 and macOS (NFR-PRT-1)
+#   framework         the lowest and the newest Agent Framework with the probe (PLT-5)
+#   integration       PostgreSQL 15 to 18: TCK-STORE, TCK-TENANCY on prism_agents and prism_workflow, TCK-RUNHOST on the Prism AI
+#                     Workflow host over PostgreSQL, the security tier, the samples' real modes; TCK-SANDBOX's default-runtime cell on the
+#                     runner's Docker rides along
+#   sandbox-runtimes  TCK-SANDBOX, the escape set and TCK-EXECUTOR on each Linux cell: the engine's default runtime, gVisor (runsc,
+#                     PRISM_AGENTS_SANDBOX_RUNTIME) and Podman (PRISM_AGENTS_SANDBOX_ENGINE), the variables of WP-6.9
+#   sandbox-desktop   the default runtime on the Windows and macOS engines (Docker Desktop), which hosted runners do not have: off until
+#                     the repository variable PRISM_AGENTS_DESKTOP_RUNNERS is 'true' and self-hosted runners with those labels exist
+#   Not in this pipeline: Kata Containers (a runner with nested virtualisation), TCK-MODEL (Prism Gateway's pipeline; its recorded results
+#   are the evidence, MDL-10), and the result table generated from the runs (matrix.md is written from them by hand for now)
 #   Tag agents-v<version>           everything nightly runs, then the release job (WP-9.6): build.ps1 release packs every package at the
-#                                   tag's version, packs again and compares the bytes, checks the packages in a throw-away consumer
-#                                   (content, licences, notices, vulnerabilities of their graph), writes a CycloneDX bill of materials
-#                                   for each, scans the solution, writes the release notes and a provenance record; then release-check
-#                                   (WP-9.7), a signed provenance attestation, and the publish job behind the owner's approval
+#                                   tag's version (the A2A preview left out), packs again and compares the bytes, checks the packages in
+#                                   a throw-away consumer (content, licences, notices, vulnerabilities of their graph; the command-line
+#                                   tool installed and run), writes a CycloneDX bill of materials for each, scans the solution; with
+#                                   -Images it builds both images for linux/amd64 and linux/arm64 from the tag (the executor twice),
+#                                   exports each as one multi-platform OCI archive, scans it and writes its bill of materials, and checks
+#                                   that the provider's defaults name the sandbox image's index (required for a stable version); then the
+#                                   release notes and a provenance record, release-check (WP-9.7), a signed provenance attestation, and
+#                                   the publish job behind the owner's approval: signatures required, the images pushed with their digests
+#                                   kept and compared, then the packages
 #
 # Not yet available, so no job runs them (design/Prism-Agents/implementation/STATUS.md):
-#   test-durability  WP-4.13;  test-samples  WP-8.9;  bench on the reference deployment  WP-9.1
-#   signing          deferred by the owner's decision of 2026-12-23: the release job has a placeholder step, and publishing requires
-#                    signed packages (build.ps1 signatures -RequireSignatures), so nothing unsigned can be published
-#   images           the executor image (WP-6.6); the sandbox image's publication, bill of materials and signature (WP-9.6)
+#   bench            on the reference deployment, WP-9.1
+#   signing          deferred by the owner's decision of 2026-12-23: the release and publish jobs have placeholder steps, and publishing
+#                    requires signed packages and images (build.ps1 signatures -RequireSignatures), so nothing unsigned can be published
 
 name: Prism-Agents
 
@@ -117,6 +140,10 @@ jobs:
         run: ./build.ps1 test-component
       - name: conformance (in memory)
         run: ./build.ps1 test-conformance
+      - name: samples (every sample built and run as its own process with the scripted model; the quick start's code; WP-8.9)
+        run: ./build.ps1 test-samples
+      - name: durability subset (in memory; on PostgreSQL nightly, design 13, section 2)
+        run: ./build.ps1 test-durability
       - name: coverage gate
         run: |
           if ('${{ github.event_name }}' -eq 'pull_request') {
@@ -139,6 +166,57 @@ jobs:
             Prism-Agents/TestResults/
             Prism-Agents/THIRD-PARTY-NOTICES.txt
           if-no-files-found: ignore
+
+  a2a-preview:
+    # The preview package PrismAI.Agents.Protocols.A2A (WP-7.5) is versioned apart and left out of version 1.0's packs; its solution filter
+    # must build alone, from a clean checkout, with warnings as errors, and its tests pass there.
+    name: A2A preview (its own solution filter)
+    if: >-
+      (github.event_name != 'schedule' && !(github.event_name == 'workflow_dispatch' && inputs.tier == 'weekly')) ||
+      github.event.schedule == '30 2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build Prism.Agents.Protocols.A2A.slnf alone (warnings as errors)
+        run: dotnet build Prism.Agents.Protocols.A2A.slnf -c Debug --nologo -warnaserror
+      - name: unit
+        run: ./build.ps1 test-unit -Project Prism.Agents.Protocols.A2A.Tests
+      - name: component
+        run: ./build.ps1 test-component -Project Prism.Agents.Protocols.A2A.Tests
+
+  operator-console:
+    # The operator console (src/Prism.Agents.WebUI.Operator, React; WP-8.11), as Prism Gateway's pipeline checks its console: a clean install
+    # from the lock file, the API types against the committed docs/reference/server-openapi.json, types, the component tests, the bundled
+    # packages' licences and notices, and the build. It needs Node.js only.
+    name: Operator console (types, tests, licences, build)
+    if: >-
+      (github.event_name != 'schedule' && !(github.event_name == 'workflow_dispatch' && inputs.tier == 'weekly')) ||
+      github.event.schedule == '30 2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Prism-Agents/src/Prism.Agents.WebUI.Operator/package-lock.json
+      - name: the operator console (WP-8.11)
+        run: ./build.ps1 webui
+      - name: upload the built console
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-operator-console
+          path: Prism-Agents/src/Prism.Agents.WebUI.Operator/dist/
+          if-no-files-found: error
 
   # ---------------------------------------------------------------- nightly
   framework:
@@ -186,7 +264,7 @@ jobs:
         run: ./build.ps1 test-component
 
   platforms:
-    name: Unit and component on ${{ matrix.os }}
+    name: Unit, component and conformance on ${{ matrix.os }}
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
       (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
@@ -196,7 +274,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]   # NFR-PRT-1
+        # NFR-PRT-1 and WP-9.2: Windows, Linux x64, Linux arm64 and macOS (arm64). SandboxPlatformDescriptorTests, in the unit tier, checks
+        # on each what the descriptor says the platform's engine gives.
+        os: [windows-latest, ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -272,6 +352,97 @@ jobs:
           path: Prism-Agents/images/sandbox/image.lock.json
           if-no-files-found: ignore
 
+  executor-image:
+    name: Executor image (reproducible build, hardened start and scan)
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      # The build stage runs on the runner's platform and publishes portable IL; the arm64 image's own stage only copies, so no emulator is
+      # needed. The containerd image store keeps the image of the other platform (type=image,unpack=false).
+      - uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: |
+            { "features": { "containerd-snapshotter": true } }
+      - name: Prism Gateway packages to the local feed (the abstractions the executor is built with)
+        run: ./build.ps1 gateway-feed
+      - name: executor image (both platforms, each built twice and compared; started hardened, its liveness probe answered)
+        run: ./build.ps1 executor-image -Verify -Platforms linux/amd64,linux/arm64
+      - name: executor image scan (High and Critical fail, unless an unexpired exception accepts them)
+        run: ./build.ps1 executor-image-scan
+      - name: the image's record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-executor-image-lock
+          path: Prism-Agents/images/executor/image.lock.json
+          if-no-files-found: ignore
+
+  deployment:
+    # The reference host's image and its Docker Compose deployment (WP-8.12; deploy/README.md): the image built reproducibly, started hardened
+    # and scanned; then deploy.ps1 init and up in a copy of deploy/, with the offline model (Development only; no key, no network to a model),
+    # deploy/smoke-test.ps1 (a run of the example agent through an approval over the HTTP API, the console, the health routes), and down with
+    # the volume. Nothing is pushed.
+    name: Deployment (host image, Compose stack and smoke test)
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: |
+            { "features": { "containerd-snapshotter": true } }
+      - name: Prism Gateway and Prism AI Workflow packages to the local feed (the host is built with them)
+        run: |
+          ./build.ps1 gateway-feed
+          ./build.ps1 workflow-feed
+      - name: host image (reproducible; started hardened, its liveness probe and console answered)
+        run: ./build.ps1 host-image
+      - name: host image scan (High and Critical fail, unless an unexpired exception accepts them)
+        run: ./build.ps1 host-image-scan
+      - name: the stack, in a copy of deploy/, with the offline model
+        run: |
+          $lock = Get-Content images/host/image.lock.json -Raw | ConvertFrom-Json
+          $image = $lock.platforms.'linux/amd64'.reference
+          Copy-Item deploy "$env:RUNNER_TEMP/deploy" -Recurse
+          Set-Location "$env:RUNNER_TEMP/deploy"
+          ./deploy.ps1 init
+          $text = (Get-Content .env -Raw) -replace '(?m)^PRISM_AGENTS_IMAGE=.*$', "PRISM_AGENTS_IMAGE=$image" -replace '(?m)^PRISM_ENVIRONMENT=.*$', 'PRISM_ENVIRONMENT=Development' -replace '(?m)^PRISM_OFFLINE_MODEL=.*$', 'PRISM_OFFLINE_MODEL=true'
+          Set-Content .env $text -NoNewline
+          ./deploy.ps1 up
+      - name: the deployment's smoke test
+        run: ./smoke-test.ps1
+        working-directory: ${{ runner.temp }}/deploy
+      - name: the stack's logs
+        if: failure()
+        run: ./deploy.ps1 logs
+        working-directory: ${{ runner.temp }}/deploy
+      - name: take the stack down with its volume
+        if: always()
+        run: ./deploy.ps1 down -Volumes -Force
+        working-directory: ${{ runner.temp }}/deploy
+      - name: the image's record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-host-image-lock
+          path: Prism-Agents/images/host/image.lock.json
+          if-no-files-found: ignore
+
   integration:
     name: Integration on PostgreSQL ${{ matrix.postgres }}
     if: >-
@@ -280,7 +451,7 @@ jobs:
       startsWith(github.ref, 'refs/tags/agents-v')
     needs: [sandbox-image]   # the image is reproducible and passes its scan before the integration tier runs in it
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -300,10 +471,12 @@ jobs:
         run: ./build.ps1 build
       - name: integration (P1 to P16 of design 08, section 6; the PostgreSQL schema, roles and stores)
         run: ./build.ps1 test-integration
-      - name: conformance on PostgreSQL (TCK-STORE, TCK-TENANCY)
+      - name: conformance on PostgreSQL (TCK-STORE; TCK-TENANCY on prism_agents and prism_workflow; TCK-RUNHOST on the Prism AI Workflow host)
         run: ./build.ps1 test-conformance -Integration
       - name: security (TCK-TENANCY, roles, the audit trail's append-only rule)
         run: ./build.ps1 test-security
+      - name: samples' real modes (the code interpreter on the container provider; durable approvals in two processes on PostgreSQL)
+        run: ./build.ps1 test-samples -Integration
       - name: coverage of the adapters measured against their dependency
         run: ./build.ps1 coverage-gate -Integration
       - name: upload test results
@@ -311,6 +484,161 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-integration-results-pg${{ matrix.postgres }}
+          path: Prism-Agents/TestResults/
+          if-no-files-found: ignore
+
+  sandbox-runtimes:
+    # The Linux cells of the sandbox matrix (WP-6.9, WP-9.2; design 13, section 6): one set of classes, the cell chosen by the environment.
+    # PRISM_AGENTS_SANDBOX_RUNTIME and PRISM_AGENTS_SANDBOX_ENGINE reach the provider's own fixture; the executor's fixtures build their
+    # provider from configuration, which reads the same settings from Prism__Agents__Sandbox__Container__Runtime and __Endpoint.
+    name: Sandbox on Linux, ${{ matrix.cell }}
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [default, gvisor, podman]   # the engine's default runtime (runc); runsc, the user-space kernel; Podman's Docker-compatible API
+    env:
+      # gVisor pinned to a dated release (WP-9.6): the archive of each architecture is checked against the SHA-512 recorded here, not against
+      # a checksum fetched beside it. To move the pin: the release's gvisor.tar.bz2.sha512 of both architectures, checked against a download.
+      GVISOR_RELEASE: '20261214.0'
+      GVISOR_SHA512_X86_64: d35b77097cb495e00b506532a66fd0459563cf20aee32df660eed4c51da48f4f39af2551b30cdca0d4e68c51c421ea78a92da22d6e6d4655d756887df9298181
+      GVISOR_SHA512_AARCH64: 0afc778f8fb97022db7de6f8cabff82c2d9e588b3630126634f2b2e0c3f3e97dc76994ee015fad0a3d611386ea445e9fdb4d84dafca63528c29abbd1fcb6f09d
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: gVisor (runsc) registered with the runner's Docker
+        if: matrix.cell == 'gvisor'
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          case "$arch" in
+            x86_64) expected="$GVISOR_SHA512_X86_64" ;;
+            aarch64) expected="$GVISOR_SHA512_AARCH64" ;;
+            *) echo "No pinned gVisor checksum for $arch" >&2; exit 1 ;;
+          esac
+          cd "$RUNNER_TEMP"
+          # A release is one archive per architecture: runsc, its containerd shim and the helpers runsc finds in gvisor-bin/ beside it.
+          curl -fsSL -o gvisor.tar.bz2 "https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/${arch}/gvisor.tar.bz2"
+          echo "${expected}  gvisor.tar.bz2" | sha512sum -c -
+          sudo tar -xjf gvisor.tar.bz2 -C /usr/local/bin --no-same-owner
+          sudo chmod 0755 /usr/local/bin/runsc /usr/local/bin/containerd-shim-runsc-v1
+          /usr/local/bin/runsc --version
+          sudo /usr/local/bin/runsc install
+          sudo systemctl reload docker
+          docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
+          {
+            echo "PRISM_AGENTS_SANDBOX_RUNTIME=runsc"
+            echo "Prism__Agents__Sandbox__Container__Runtime=runsc"
+          } >> "$GITHUB_ENV"
+      - name: Podman's Docker-compatible API on a socket of the job
+        if: matrix.cell == 'podman'
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          podman --version
+          socket="$RUNNER_TEMP/podman.sock"
+          nohup podman system service --time=0 "unix://${socket}" > "$RUNNER_TEMP/podman.log" 2>&1 &
+          for _ in $(seq 1 30); do [ -S "$socket" ] && break; sleep 1; done
+          test -S "$socket"
+          {
+            echo "PRISM_AGENTS_SANDBOX_ENGINE=unix://${socket}"
+            echo "Prism__Agents__Sandbox__Container__Endpoint=unix://${socket}"
+            echo "DOCKER_HOST=unix://${socket}"
+            echo "TESTCONTAINERS_RYUK_DISABLED=true"
+          } >> "$GITHUB_ENV"
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build
+        run: ./build.ps1 build
+      - name: TCK-SANDBOX on the container provider
+        run: ./build.ps1 test-conformance -Integration -Projects Prism.Agents.Sandbox.Container.Tests
+      - name: TCK-EXECUTOR over the container provider; TCK-SANDBOX on the remote provider against that executor
+        run: ./build.ps1 test-integration -Projects Prism.Agents.Sandbox.Container.Tests,Prism.Agents.Sandbox.Executor.Tests,Prism.Agents.Sandbox.Remote.Tests
+      - name: the escape set on both providers
+        run: ./build.ps1 test-security -Projects Prism.Agents.Sandbox.Container.Tests,Prism.Agents.Sandbox.Remote.Tests
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-sandbox-results-${{ matrix.cell }}
+          path: Prism-Agents/TestResults/
+          if-no-files-found: ignore
+
+  sandbox-desktop:
+    # The default runtime on the Windows and macOS engines (design 13, section 6), whose Linux virtual machine hosted runners do not provide.
+    # Off until self-hosted runners with Docker Desktop are in the runner group and the repository variable PRISM_AGENTS_DESKTOP_RUNNERS is 'true'.
+    name: Sandbox on ${{ matrix.os }} (Docker Desktop, default runtime)
+    if: >-
+      vars.PRISM_AGENTS_DESKTOP_RUNNERS == 'true' && (
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v'))
+    runs-on:
+      group: prism-agents-docker-desktop
+      labels: [self-hosted, '${{ matrix.os }}']
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows, macos]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build
+        run: ./build.ps1 build
+      - name: TCK-SANDBOX on the container provider
+        run: ./build.ps1 test-conformance -Integration -Projects Prism.Agents.Sandbox.Container.Tests
+      - name: TCK-EXECUTOR over the container provider; TCK-SANDBOX on the remote provider against that executor
+        run: ./build.ps1 test-integration -Projects Prism.Agents.Sandbox.Container.Tests,Prism.Agents.Sandbox.Executor.Tests,Prism.Agents.Sandbox.Remote.Tests
+      - name: the escape set on both providers
+        run: ./build.ps1 test-security -Projects Prism.Agents.Sandbox.Container.Tests,Prism.Agents.Sandbox.Remote.Tests
+
+  durability:
+    # The durability tier (WP-4.13; design 13, section 10): two host processes of the Prism AI Workflow host over shared stores, a process
+    # killed at every write, the replay table, a restart at each state; in memory, then on PostgreSQL in a container.
+    name: Durability (in memory and on PostgreSQL)
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier == 'nightly') ||
+      startsWith(github.ref, 'refs/tags/agents-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Prism-Agents/global.json
+      - name: Prism Gateway packages to the local feed
+        run: ./build.ps1 gateway-feed
+      - name: Prism AI Workflow packages to the local feed
+        run: ./build.ps1 workflow-feed
+      - name: build
+        run: ./build.ps1 build
+      - name: durability
+        run: ./build.ps1 test-durability -Integration
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-durability-results
           path: Prism-Agents/TestResults/
           if-no-files-found: ignore
 
@@ -331,13 +659,16 @@ jobs:
   release:
     name: Release ${{ github.ref_name }}
     if: startsWith(github.ref, 'refs/tags/agents-v')
-    needs: [pull-request, framework, platforms, scan-and-mutate, sandbox-image, integration]
+    needs: [pull-request, framework, platforms, scan-and-mutate, sandbox-image, executor-image, integration, sandbox-runtimes, durability]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     permissions:
       contents: read
       id-token: write       # the signed provenance attestation
       attestations: write
+    env:
+      # The registry and namespace the images are published under; the provider's defaults must name the sandbox image there (WP-9.6).
+      PRISM_AGENTS_IMAGE_REGISTRY: ${{ vars.PRISM_AGENTS_IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -345,6 +676,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: Prism-Agents/global.json
+      - uses: docker/setup-qemu-action@v3   # the sandbox image's linux/arm64 build runs under emulation
+      - uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: |
+            { "features": { "containerd-snapshotter": true } }
       - name: version from the tag
         id: version
         run: |
@@ -359,19 +695,20 @@ jobs:
         run: ./build.ps1 restore
       - name: build (warnings as errors)
         run: ./build.ps1 build -Configuration Release
-      - name: release (version, notices, pack twice and compare, package check, bills of materials, vulnerability scan, notes, provenance)
-        run: ./build.ps1 release -Version ${{ steps.version.outputs.value }}
+      - name: release (version, notices, pack twice and compare, package check, bills of materials, vulnerability scan, images, notes, provenance)
+        run: ./build.ps1 release -Version ${{ steps.version.outputs.value }} -Images -Registry $env:PRISM_AGENTS_IMAGE_REGISTRY
       - name: release check
         run: ./build.ps1 release-check -Configuration Release
       - name: signing (placeholder)
         run: |
-          Write-Host '::notice title=Signing placeholder::Packages are not signed yet: signing is deferred by the owner''s decision of 2026-12-23 until a code-signing certificate is in the repository secrets (WP-9.6). The publish job requires signatures.'
+          Write-Host '::notice title=Signing placeholder::Packages and images are not signed yet: signing is deferred by the owner''s decision of 2026-12-23 until a code-signing certificate (packages) and a signing identity (images) are in the repository secrets (WP-9.6). The publish job requires signatures.'
       - name: provenance attestation
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             Prism-Agents/build/release/packages/*.nupkg
             Prism-Agents/build/release/packages/*.snupkg
+            Prism-Agents/build/release/images/*.oci.tar
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -379,6 +716,8 @@ jobs:
           path: |
             Prism-Agents/build/release/packages/
             Prism-Agents/build/release/bom/
+            Prism-Agents/build/release/images/
+            Prism-Agents/build/release/images.json
             Prism-Agents/build/release/release-notes.md
             Prism-Agents/build/release/package-check.md
             Prism-Agents/build/release/provenance.intoto.json
@@ -392,8 +731,15 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/agents-v') && vars.PRISM_AGENTS_PUBLISH == 'true'
     needs: [release]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: prism-agents-release
+    permissions:
+      contents: read
+      packages: write       # the images, to the GitHub container registry
+      id-token: write       # the images' provenance attestations
+      attestations: write
+    env:
+      PRISM_AGENTS_IMAGE_REGISTRY: ${{ vars.PRISM_AGENTS_IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -408,12 +754,41 @@ jobs:
         with:
           name: agents-release-${{ steps.version.outputs.value }}
           path: Prism-Agents/build/release-download
-      - name: the released packages
+      - name: the released packages and images
         run: |
           New-Item -ItemType Directory -Force build/release | Out-Null
           Move-Item build/release-download/build/release/packages build/release/packages
-      - name: signatures (required before publishing)
+          Move-Item build/release-download/build/release/images build/release/images
+          Move-Item build/release-download/build/release/images.json build/release/images.json
+      - name: signatures of the packages and the images (required before publishing)
         run: ./build.ps1 signatures -RequireSignatures
+      - name: log in to the image registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.PRISM_AGENTS_REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ vars.PRISM_AGENTS_REGISTRY_USER || github.actor }}
+        run: |
+          $registryHost = $env:PRISM_AGENTS_IMAGE_REGISTRY.Split('/')[0]
+          $env:REGISTRY_TOKEN | skopeo login $registryHost --username $env:REGISTRY_USER --password-stdin
+          if ($LASTEXITCODE -ne 0) { throw "skopeo login to $registryHost failed" }
+      - name: push the images (digests kept and compared; the provider's defaults checked first)
+        run: ./build.ps1 publish-images -Registry $env:PRISM_AGENTS_IMAGE_REGISTRY -Version ${{ steps.version.outputs.value }}
+      - name: the images' digests
+        id: images
+        run: |
+          $images = (Get-Content build/release/images.json -Raw | ConvertFrom-Json).images
+          foreach ($i in $images) { "$($i.name)=$($i.index)" >> $env:GITHUB_OUTPUT }
+      - name: provenance attestation of the sandbox image
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.PRISM_AGENTS_IMAGE_REGISTRY }}/prism-agents-sandbox
+          subject-digest: ${{ steps.images.outputs.sandbox }}
+          push-to-registry: true
+      - name: provenance attestation of the executor image
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.PRISM_AGENTS_IMAGE_REGISTRY }}/prism-agents-executor
+          subject-digest: ${{ steps.images.outputs.executor }}
+          push-to-registry: true
       - name: push to nuget.org
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}

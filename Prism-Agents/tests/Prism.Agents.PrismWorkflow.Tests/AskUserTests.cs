@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Events;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runs;
@@ -59,6 +60,37 @@ public sealed class AskUserTests
         (await again.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().BeOneOf(AgentErrorCodes.RunAlreadyAnswered, AgentErrorCodes.RunAlreadyEnded);
         (await rig.ResultAsync(handle)).Status.Should().Be(RunStatus.Completed);
         (await rig.CallAsync(handle.Id, "q1")).Result!.Value.GetString().Should().Be("42", "the first answer stands");
+    }
+
+    [Fact]
+    public async Task A_question_nobody_answers_in_time_is_answered_by_the_hosts_sweep_and_the_run_goes_on()
+    {
+        await using var rig = await AgentRig.StartAsync(
+            [ScriptedSteps.ToolCall(RuntimeTools.AskUserName, new { question = "Which order do you mean?" }, "q1"), ScriptedSteps.Answer("I could not tell which order.")],
+            configure: o =>
+            {
+                var agents = o.Agents;
+                o.Agents = a =>
+                {
+                    agents?.Invoke(a);
+                    a.Approvals.QuestionExpiry = TimeSpan.FromSeconds(1);
+                };
+            });
+        var handle = await rig.StartRunAsync("Refund my order.");
+        var request = (await rig.ParkedAsync(handle.Id, RunStatus.WaitingForInput)).Pending.Single();
+        request.ExpiresAt.Should().NotBeNull("the question has a time limit");
+        var sweep = rig.Process.Services.GetRequiredService<QuestionExpirySweep>();
+
+        // The limit is on the system clock, as Prism AI Workflow runs: the sweep answers once it has passed.
+        await Runs.UntilAsync(async () => await sweep.SweepOnceAsync(Runs.Ct) > 0 || (await rig.CallAsync(handle.Id, "q1")).IsSettled, answered => answered);
+
+        var result = await rig.ResultAsync(handle);
+        result.Status.Should().Be(RunStatus.Completed);
+        (await rig.CallAsync(handle.Id, "q1")).Result!.Value.GetString().Should().Be("No answer was given in time.");
+        var events = (await Runs.EventsAsync(rig.Host, handle.Id)).Select(e => e.Event).ToList();
+        events.OfType<InputRequestedEvent>().Should().ContainSingle().Which.ExpiresAt.Should().Be(request.ExpiresAt);
+        events.OfType<InputReceivedEvent>().Should().ContainSingle().Which.AnsweredBy.Should().Be(AgentTurnExecutor.ExpiryDecider);
+        (await sweep.SweepOnceAsync(Runs.Ct)).Should().Be(0, "nothing is left to answer");
     }
 
     [Fact]

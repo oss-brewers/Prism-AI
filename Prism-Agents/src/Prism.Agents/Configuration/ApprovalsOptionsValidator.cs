@@ -26,6 +26,12 @@ internal static class ApprovalsOptionsValidator
                 "Set it above zero, such as 1.00:00:00.");
         }
 
+        if (options.QuestionExpiry is { } question && question <= TimeSpan.Zero)
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.QuestionExpiry)), $"The time limit is {Show(question)}, which is not positive.",
+                "Set it above zero, such as 1.00:00:00, or remove it so that a question waits until it is answered.");
+        }
+
         if (options.Rules is null)
         {
             yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, nameof(options.Rules)), "The list is empty.", "Remove the null value, or list the rules.");

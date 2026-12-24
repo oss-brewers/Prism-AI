@@ -33,6 +33,7 @@ internal sealed class ContainerSandbox : ISandbox
     private bool _ending;
     private DateTimeOffset _lastUsed;
     private int _disposed;
+    private int _diskFull;
     private Usage _baseline = new(0, 0, 0, -1);
     private bool _state;
     private bool _resetPending;
@@ -84,6 +85,24 @@ internal sealed class ContainerSandbox : ISandbox
     /// <summary>Whether the sandbox has been removed.</summary>
     public bool Disposed => Volatile.Read(ref _disposed) == 1;
 
+    /// <summary>The language the sandbox runs, which names its image.</summary>
+    public string Language => _language.Name;
+
+    /// <summary>Whether the disk watch found the work folder at its size (<see cref="WatchDiskAsync"/>): the sandbox runs nothing more.</summary>
+    public bool DiskFull => Volatile.Read(ref _diskFull) == 1;
+
+    /// <summary>When a lease of the sandbox was last taken or given back.</summary>
+    public DateTimeOffset LastUsed
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _lastUsed;
+            }
+        }
+    }
+
     private DockerClient Client => _provider.Client;
 
     /// <summary>Takes a lease of the sandbox for a spec: refused when the sandbox is ending or removed, idle past its limit, too near its
@@ -97,7 +116,7 @@ internal sealed class ContainerSandbox : ISandbox
         lock (_lock)
         {
             isNew = !_leased;
-            if (_ending || Disposed || !Equals(spec.Limits, Spec.Limits) || !Equals(spec.Network, Spec.Network) || !Isolation.Satisfies(spec.MinimumIsolation)
+            if (_ending || Disposed || DiskFull || !Equals(spec.Limits, Spec.Limits) || !Equals(spec.Network, Spec.Network) || !Isolation.Satisfies(spec.MinimumIsolation)
                 || (_leases == 0 && _leased && now - _lastUsed >= _idleLimit) || now + spec.Limits.WallClock + ContainerSandboxProvider.ExpiryMargin >= Expires)
             {
                 return false;
@@ -147,6 +166,58 @@ internal sealed class ContainerSandbox : ISandbox
         }
     }
 
+    /// <summary>Marks a kept sandbox that no lease holds as ending, so that it can give way to another (WP-9.4, R-13): false when a lease holds it
+    /// or it is already ending.</summary>
+    /// <returns>Whether it was marked, and is to be removed now.</returns>
+    public bool TryEvict()
+    {
+        lock (_lock)
+        {
+            if (_ending || _leases > 0)
+            {
+                return false;
+            }
+
+            _ending = true;
+            return true;
+        }
+    }
+
+    /// <summary>The disk watch (design 10, section 4; WP-9.4, R-12): measures the work folder, also between executions and while one runs, and
+    /// when it holds <see cref="SandboxLimits.WorkDiskBytes"/> or more, as a process that outlived its execution, or the session's interpreter, can
+    /// make it, restarts the container, which stops every process in it and keeps the files, so that nothing writes more. The provider then ends
+    /// the session, and its sandbox is removed with its files at once or when its lease is given back; an execution under way ends with
+    /// <c>WorkDiskBytes</c> among its limits reached, and none runs after it.</summary>
+    /// <param name="ct">Cancels the measure.</param>
+    /// <returns>Whether the work folder was found at its size, and the session is to end.</returns>
+    public async Task<bool> WatchDiskAsync(CancellationToken ct)
+    {
+        lock (_lock)
+        {
+            if (_ending || Disposed || DiskFull)
+            {
+                return false;
+            }
+        }
+
+        var usage = await UsageAsync(ct).ConfigureAwait(false);
+        if (usage is null || usage.Work < Spec.Limits.WorkDiskBytes || Interlocked.Exchange(ref _diskFull, 1) == 1)
+        {
+            return false;
+        }
+
+        try
+        {
+            await Client.Containers.RestartContainerAsync(Id, new ContainerRestartParameters { WaitBeforeKillSeconds = 0 }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (ContainerSandboxProvider.IsEngineFailure(failure))
+        {
+            // The container is removed with the session all the same, at once or when its lease is given back.
+        }
+
+        return true;
+    }
+
     /// <summary>Whether the reaper is to remove the sandbox: unused, and idle past its limit or near its expiry.</summary>
     /// <param name="now">The time.</param>
     /// <returns>Whether to remove it.</returns>
@@ -172,6 +243,11 @@ internal sealed class ContainerSandbox : ISandbox
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            if (DiskFull)
+            {
+                throw DiskFullRefusal();
+            }
+
             (_outBytes, _outFiles) = (0, 0);
             var execution = await RunAsync(request, limit, ct).ConfigureAwait(false);
             (_inBytes, _inFiles) = (0, 0);
@@ -487,8 +563,22 @@ internal sealed class ContainerSandbox : ISandbox
         }
 
         _resetPending = false;
+        if (DiskFull)
+        {
+            // The disk watch stopped the program, and the session ends: what it defined is gone with the sandbox.
+            reset = true;
+            if (!reached.Contains(nameof(SandboxLimits.WorkDiskBytes)))
+            {
+                reached.Add(nameof(SandboxLimits.WorkDiskBytes));
+            }
+        }
+
         return new SandboxExecution(exitCode, streams.Output, streams.Error, result, duration, false, streams.Truncated) { LimitsReached = reached, SessionReset = reset };
     }
+
+    private PermanentPortException DiskFullRefusal() =>
+        new($"The work folder of the sandbox reached its size of {Spec.Limits.WorkDiskBytes} bytes ({nameof(SandboxLimits.WorkDiskBytes)}) and its session was ended with "
+            + "its files; nothing ran. Acquire the session again for a new sandbox.");
 
     // The limits an execution reached, from the container's counters since the last execution and the program's exit code: an out-of-memory
     // kill, a refused fork, a processor-time signal (152) or a file-size signal (153), a work folder at its size, a temporary folder full.

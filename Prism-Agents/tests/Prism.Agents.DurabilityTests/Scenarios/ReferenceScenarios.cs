@@ -59,7 +59,14 @@ public static class ReferenceScenarios
 
     /// <summary>Composes a process of a scenario rig: the agents, a model gateway of the process's own over the shared model, and an authorizer
     /// by claims. <paramref name="gateways"/> collects the gateways, which the caller disposes.</summary>
-    public static async Task<Action<DurableProcessOptions>> ProcessAsync(ScenarioModel model, SideEffectLedger ledger, List<IAsyncDisposable> gateways)
+    public static Task<Action<DurableProcessOptions>> ProcessAsync(ScenarioModel model, SideEffectLedger ledger, List<IAsyncDisposable> gateways) =>
+        ProcessAsync(model, ledger, gateways, supportVersions: []);
+
+    /// <summary>Composes a process of a scenario rig whose build holds the named versions of <c>support</c>, the last the current one, each version
+    /// after the first with instructions of its own (WP-9.3, <c>RollingUpgradeTests</c>: an old build and a new one); with none, the agent as
+    /// <see cref="ProcessAsync(ScenarioModel, SideEffectLedger, List{IAsyncDisposable})"/> registers it.</summary>
+    public static async Task<Action<DurableProcessOptions>> ProcessAsync(ScenarioModel model, SideEffectLedger ledger, List<IAsyncDisposable> gateways,
+        IReadOnlyList<string> supportVersions)
     {
         var client = model.Client();
         var models = await GatewayTestHost.Create().WithTenant(Tenant.Value).StartingAt(DateTimeOffset.UtcNow).WithModels(p =>
@@ -77,13 +84,27 @@ public static class ReferenceScenarios
             };
             o.AgentsBuilder = (agents, processGate) =>
             {
-                agents.AddAgent("support", a => a.WithInstructions(SupportInstructions).UseModel("scripted/conversation")
-                    .AddTool(ledger.Tool("find_order", "Finds an order.", "shipped", processGate), ToolRisk.ReadOnly)
-                    .AddTool(ledger.Tool("refund_order", "Refunds an order.", "refunded", processGate), ToolRisk.StateChanging)
-                    .AddTool(RuntimeTools.AskUser())
-                    .RequireApproval(r => r.ForTool("refund_order").AssignTo("user:" + Approver))
-                    .DelegateTo("researcher", "Finds sources and issues refunds.")
-                    .HandOffTo("billing"));
+                IReadOnlyList<string?> versions = supportVersions.Count == 0 ? new string?[] { null } : [.. supportVersions];
+                foreach (var version in versions)
+                {
+                    agents.AddAgent("support", a =>
+                    {
+                        if (version is not null)
+                        {
+                            a.WithVersion(version);
+                        }
+
+                        a.WithInstructions(version is null || version == supportVersions[0] ? SupportInstructions : $"{SupportInstructions} (version {version})")
+                            .UseModel("scripted/conversation")
+                            .AddTool(ledger.Tool("find_order", "Finds an order.", "shipped", processGate), ToolRisk.ReadOnly)
+                            .AddTool(ledger.Tool("refund_order", "Refunds an order.", "refunded", processGate), ToolRisk.StateChanging)
+                            .AddTool(RuntimeTools.AskUser())
+                            .RequireApproval(r => r.ForTool("refund_order").AssignTo("user:" + Approver))
+                            .DelegateTo("researcher", "Finds sources and issues refunds.")
+                            .HandOffTo("billing");
+                    });
+                }
+
                 agents.AddAgent("researcher", a => a.WithDescription("finds sources and issues refunds.").WithInstructions(ResearcherInstructions)
                     .UseModel("scripted/conversation").AddTool(ledger.Tool("issue_refund", "Issues a refund.", "refund issued", processGate), ToolRisk.StateChanging));
                 agents.AddAgent("billing", a => a.WithDescription("handles invoices.").WithInstructions(BillingInstructions)
@@ -91,10 +112,9 @@ public static class ReferenceScenarios
             };
             o.Services = (s, processGate) =>
             {
-                s.AddSingleton(models.Gateway);
+                s.AddSingleton<IModelGateway>(new ProcessGateway(models.Gateway, processGate));
                 s.AddSingleton(models.Catalogue);
                 s.Replace(ServiceDescriptor.Singleton<IPermissionAuthorizer>(new ClaimsAuthorizer()));
-                client.Gate = processGate;
             };
         };
     }

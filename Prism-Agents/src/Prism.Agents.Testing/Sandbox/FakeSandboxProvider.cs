@@ -12,7 +12,8 @@ namespace Prism.Agents.Testing.Sandbox;
 /// the exit code; <c>input NAME</c> prints an input's JSON; <c>return JSON</c> sets the result, and <c>return-input NAME</c> sets it to an input; <c>write NAME TEXT</c> writes a file;
 /// <c>read NAME</c> prints a file; <c>flood N</c> writes N characters to the output; <c>sleep</c> waits until it is stopped; <c>whoami</c> prints
 /// the user id of a container's programs; <c>env</c> prints the names of a sandbox's fixed environment; <c>connect</c> prints <c>refused</c>;
-/// <c>fork N</c>, <c>fill N</c> and <c>burn</c> reach the process, disk and processor-time limits when N is above them (WP-6.9). A session's
+/// <c>fork N</c>, <c>fill N</c> and <c>burn</c> reach the process, disk and processor-time limits when N is above them (WP-6.9), and <c>alloc N</c>
+/// the memory limit when N bytes are above it (WP-9.5, G-6). A session's
 /// sandbox idle past its spec's idle limit is destroyed with its files at the next acquisition.</remarks>
 public sealed class FakeSandboxProvider : ISandboxProvider
 {

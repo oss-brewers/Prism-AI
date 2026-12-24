@@ -45,6 +45,10 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <!-- Package validation (WP-9.6): every pack checks the package's own compatibility rules; build.ps1 pack and release pass the previous
+         release as PackageValidationBaselineVersion for a package it shipped, so that a breaking change fails the pack as the API
+         baseline's version check does. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsPrismAgentsProject)' == 'true' and '$(IsPrismAgentsTest)' == 'true'">

@@ -24,7 +24,7 @@ public sealed class QuotaAdmissionTests
     [Fact]
     public async Task The_tenants_own_limit_replaces_the_deployments_default()
     {
-        await using var rig = await RigAsync([ScriptedSteps.Answer("unused")], host: h => h.WithOptions(o => o.Quotas.DefaultConcurrentRuns = 1));
+        await using var rig = await RigAsync([ScriptedSteps.Answer("unused")], host: h => h.WithOptions(o => (o.Quotas.DefaultConcurrentRuns, o.Quotas.MaxConcurrentRuns) = (1, 3)));
         await rig.Host.Runner.StartAsync(Request(), Ct);
         var second = async () => await rig.Host.Runner.StartAsync(Request(), Ct);
         (await second.Should().ThrowAsync<RunRefusedException>()).Which.Error.Code.Should().Be(AgentErrorCodes.QuotaExceeded);
@@ -120,6 +120,11 @@ public sealed class QuotaAdmissionTests
         errors.Select(e => e.Setting).Should().Equal("Prism:Agents:Quotas:DefaultConcurrentRuns", "Prism:Agents:Quotas:WarningFraction");
         QuotasOptionsValidator.Collect(new QuotasOptions { DefaultConcurrentRuns = 0, WarningFraction = 1 }, QuotasOptionsValidator.Section).Should().BeEmpty();
         QuotasOptionsValidator.Collect(null, QuotasOptionsValidator.Section).Should().ContainSingle();
+        QuotasOptionsValidator.Collect(new QuotasOptions { MaxConcurrentRuns = -1 }, QuotasOptionsValidator.Section).Select(e => e.Setting)
+            .Should().Equal("Prism:Agents:Quotas:MaxConcurrentRuns");
+        QuotasOptionsValidator.Collect(new QuotasOptions { DefaultConcurrentRuns = 5, MaxConcurrentRuns = 4 }, QuotasOptionsValidator.Section).Should().ContainSingle()
+            .Which.Message.Should().Contain("above the ceiling");
+        QuotasOptionsValidator.Collect(new QuotasOptions { DefaultConcurrentRuns = 4, MaxConcurrentRuns = 4 }, QuotasOptionsValidator.Section).Should().BeEmpty();
         PrismAgentsOptionsValidator.Collect(new PrismAgentsOptions { Quotas = new QuotasOptions { WarningFraction = 1.5 } })
             .Should().Contain(e => e.Setting == "Prism:Agents:Quotas:WarningFraction");
     }

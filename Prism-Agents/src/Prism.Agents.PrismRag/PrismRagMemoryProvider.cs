@@ -44,6 +44,9 @@ public sealed class PrismRagMemoryProvider : MemoryContextProvider
     /// <summary>Whether a run with no user may use the memory under the tenant's API key, where the tenant allows it too. Default: false.</summary>
     public bool AllowServiceIdentity { get; init; }
 
+    /// <summary>Whether the exchange is sent to Prism-RAG after the run. Off, the memory is read and never written. Default: true.</summary>
+    public bool Store { get; init; } = true;
+
     /// <inheritdoc />
     /// <remarks>Erasure is the connection's <see cref="PrismRagMemoryEraser"/>, registered by <c>AddPrismRag</c>; the provider erases nothing itself.</remarks>
     public override ValueTask EraseAsync(TenantId tenant, UserId user, CancellationToken ct) => ValueTask.CompletedTask;
@@ -115,7 +118,9 @@ public sealed class PrismRagMemoryProvider : MemoryContextProvider
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(context);
-        if (scope.Run is not { } run)
+
+        // Storing off, or an invocation that failed, keeps nothing (Prism-RAG's MemoryContextProvider; WP-9.5, G-7).
+        if (!Store || context.InvokeException is not null || scope.Run is not { } run)
         {
             return;
         }

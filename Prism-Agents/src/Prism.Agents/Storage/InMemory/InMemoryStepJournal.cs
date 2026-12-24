@@ -129,6 +129,7 @@ public sealed class InMemoryStepJournal : IStepJournal
                     DecisionReason = decision.Reason,
                     // An approver's edit replaces what screening wrote; an approval without one keeps it (design 02, section 4.5).
                     EffectiveArguments = edit?.Clone() ?? call.EffectiveArguments,
+                    ArgumentsEditedByApprover = decision.Decision == ToolDecisionKind.Approved && decision.EffectiveArguments is not null,
                     State = decision.Decision == ToolDecisionKind.Approved ? call.State : ToolCallState.Rejected,
 
                     // A proposal served its decision (WP-4.7): the edit that runs is the effective arguments.

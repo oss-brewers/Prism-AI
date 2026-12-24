@@ -47,7 +47,7 @@ public sealed class StoredChatHistoryProvider : ChatHistoryProvider
 | Where history is not kept | In a provider's own conversation storage. `ChatOptions.ConversationId` is never set, so an agent behaves the same on every provider and a session can move between models |
 | The session | `PrismAgentSession : AgentSession` carries the session id and the tenant. A session that the host starts for a user belongs to that user: another user of the same tenant needs the permission `sessions.continue_any` to continue it |
 | Authorship | A message records the agent that wrote it. After a handoff the history shows who said what |
-| Large parts | An image or a file over 64 KiB is a reference into the file store. The bytes are loaded when a model is called |
+| Large parts | An image or a file over 64 KiB is a reference into the file store. The bytes are loaded when a model is called. *Revised 2026-12-24 (STATUS.md, section 4):* as built, the reference is a `HostedFileContent` marked `prism.input_part`, loaded by the budget client, the last of Prism-Agents' decorators; a file that is gone reaches the model as a text that says so (design 04, section 9.2) |
 
 Prism-RAG's `ConversationHistoryProvider` reads from its Conversations tables and stores nothing through the provider. `StoredChatHistoryProvider` replaces it, because Prism-Agents owns its session store.
 

@@ -20,6 +20,11 @@ public sealed class FilesOptions
     /// <summary>The media types a file may have, such as <c>text/csv</c> or <c>image/*</c>; every type when empty. Default: empty.</summary>
     public IList<string> AllowedMediaTypes { get; set; } = [];
 
+    /// <summary>Whether a run's input may carry a part by reference (<c>UriContent</c>), which the model's provider fetches, not Prism-Agents:
+    /// a switch that widens, so a tenant's <c>TenantSettings.AllowUriInput</c> takes effect only when this is on too (design 04, section 9.2;
+    /// design 09, section 2). Default: false.</summary>
+    public bool AllowUriInput { get; set; }
+
     /// <summary>Whether a media type is allowed: listed exactly, or under a listed <c>type/*</c>, compared without case and without parameters.</summary>
     /// <param name="mediaType">The media type, such as <c>text/csv; charset=utf-8</c>.</param>
     /// <returns>True when it is allowed.</returns>

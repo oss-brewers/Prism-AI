@@ -145,7 +145,7 @@ internal static class Rows
 
     public const string CallColumns = "tenant_id, run_id, step_index, call_id, ordinal, tool, risk, origin, arguments, arguments_sha256, effective_arguments, " +
         "verdict, verdict_reason, approval_ref, decision, decided_by, state, attempts, result, result_sha256, result_file_id, truncated, error_code, " +
-        "started_at, completed_at, approval_terms, decision_reason, proposed_arguments, proposed_arguments_sha256";
+        "started_at, completed_at, approval_terms, decision_reason, proposed_arguments, proposed_arguments_sha256, arguments_edited_by_approver";
 
     public static async ValueTask<ToolCallView> CallAsync(NpgsqlDataReader r, ContentProtector content, CancellationToken ct) => new()
     {
@@ -181,6 +181,7 @@ internal static class Rows
         ProposedArguments = r.IsDBNull(27) ? null
             : await content.OpenJsonAsync(Bind.Proposed(new TenantId(r.GetString(0)), r.GetString(1), r.GetInt32(2), r.GetString(3)), r.GetFieldValue<byte[]>(27), ct),
         ProposedArgumentsSha256 = r.IsDBNull(28) ? null : Wire.Hex(r.GetFieldValue<byte[]>(28)),
+        ArgumentsEditedByApprover = r.GetBoolean(29),
     };
 
     public const string TenantColumns = "tenant_id, status, display_name, settings_version, created_at, suspended_at";

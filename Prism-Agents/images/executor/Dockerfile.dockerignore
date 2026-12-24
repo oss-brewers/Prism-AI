@@ -1,0 +1,19 @@
+# What the executor image's build reads of Prism-Agents (BuildKit takes <Dockerfile>.dockerignore beside the Dockerfile): the build settings,
+# Prism Gateway's abstractions from the local feed and the three projects, without their build output, so that a developer's bin/ and obj/
+# (with the paths of another machine) never reach the image and the context is the same on every machine.
+*
+!global.json
+!nuget.config
+!.editorconfig
+!Directory.Build.props
+!Directory.Build.targets
+!Directory.Packages.props
+!BannedSymbols.txt
+!NOTICE
+!THIRD-PARTY-NOTICES.txt
+!build/local-feed/PrismAI.Gateway.Abstractions.*.nupkg
+!src/Prism.Agents.Abstractions
+!src/Prism.Agents.Sandbox.Container
+!src/Prism.Agents.Sandbox.Executor
+**/bin
+**/obj

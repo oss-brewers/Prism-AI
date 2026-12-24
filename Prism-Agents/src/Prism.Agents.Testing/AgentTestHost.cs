@@ -495,6 +495,7 @@ public sealed class AgentTestHost : IAsyncDisposable
                 agents.AddPostgreSqlStores(configure: o =>
                 {
                     o.ConnectionString = database.AppConnectionString;
+                    o.ManagementConnectionString = database.ManagementConnectionString;
                     o.AllowInsecureTransport = true;
                 });
             }

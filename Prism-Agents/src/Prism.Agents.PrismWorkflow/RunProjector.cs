@@ -21,10 +21,14 @@ internal sealed class RunProjector(IServiceProvider services, IRunStore runs, IR
     ILogger<RunProjector>? logger = null)
 {
     private const int HandlerAttempts = 3;
+
+    // The runs whose mapper is kept at most; a run beyond it is read from its first event on each projection, as before.
+    private const int MaxCursors = 10_000;
     private readonly IReadOnlyList<IRunLifecycleHandler> _handlers = [.. handlers];
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _delivered = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, long> _deliveredUpTo = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Cursor> _cursors = new(StringComparer.Ordinal);
     private readonly ILogger _logger = logger ?? (ILogger)NullLogger.Instance;
 
     /// <summary>Projects the run of an instance.</summary>
@@ -86,9 +90,21 @@ internal sealed class RunProjector(IServiceProvider services, IRunStore runs, IR
         // delivered again.
         var key = $"{tenant}/{run}";
         var from = Math.Max(record.ProjectedSequence, _deliveredUpTo.GetValueOrDefault(key));
-        var mapper = new PrismWorkflowEventMapper(record);
+
+        // The mapper of the run's last projection is kept, with what it learnt of the events before (approval and question requests), and
+        // reads on from the last event it mapped, so that a run's projections read each of its events once (finding P-3 of WP-9.1). It is
+        // taken out while in use and put back only when the projection succeeds: one that fails or is cancelled after the mapper read further
+        // than it delivered leaves the next projection to read the instance again from its first event.
+        _cursors.TryRemove(key, out var cursor);
+        if (cursor is null || !string.Equals(cursor.InstanceId, instance.InstanceId, StringComparison.Ordinal))
+        {
+            cursor = new Cursor(instance.InstanceId, new PrismWorkflowEventMapper(record));
+        }
+
+        var mapper = cursor.Mapper;
+        mapper.Refresh(record);
         var events = new List<RunHostEvent>();
-        await foreach (var e in services.GetRequiredService<IEventStore>().ReadAsync(instance.InstanceId, 0, ct))
+        await foreach (var e in services.GetRequiredService<IEventStore>().ReadAsync(instance.InstanceId, mapper.InstanceSequence, ct))
         {
             if (mapper.Map(e) is { } mapped && e.Sequence > from)
             {
@@ -102,6 +118,12 @@ internal sealed class RunProjector(IServiceProvider services, IRunStore runs, IR
         }
 
         _deliveredUpTo[key] = Math.Max(from, mapper.InstanceSequence);
+        if (!record.IsTerminal && !instance.Status.IsTerminal() && _cursors.Count < MaxCursors)
+        {
+            // A run that has ended keeps no mapper: a projection after its end, which is rare, reads its events again.
+            _cursors[key] = cursor;
+        }
+
         if (record.IsTerminal)
         {
             return false;
@@ -168,4 +190,7 @@ internal sealed class RunProjector(IServiceProvider services, IRunStore runs, IR
             }
         }
     }
+
+    // A run's mapper between two projections, with the instance it read.
+    private sealed record Cursor(string InstanceId, PrismWorkflowEventMapper Mapper);
 }

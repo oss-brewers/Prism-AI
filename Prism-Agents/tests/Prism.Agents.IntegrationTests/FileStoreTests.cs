@@ -266,6 +266,7 @@ public sealed class DeletionCompletenessTests(PostgresFixture db)
         {
             o.ConnectionString = app;
             o.AllowInsecureTransport = true;
+            o.ManagementConnectionString = PostgresFixture.ManagementOf(app);
         });
         await using var provider = services.BuildServiceProvider();
         var admin = provider.GetRequiredService<ITenantAdministration>();

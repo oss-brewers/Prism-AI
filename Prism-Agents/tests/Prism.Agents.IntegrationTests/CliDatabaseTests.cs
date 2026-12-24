@@ -15,11 +15,15 @@ public sealed class CliDatabaseTests(PostgresFixture db)
     {
         var owner = await db.NewDatabaseAsync();
 
-        var dry = await RunAsync("migrate", "--connection", owner, "--dry-run", "--json");
+        var plain = await RunAsync("migrate", "--connection", owner);
+        var dry = await RunAsync("migrate", "--connection", owner, "--dry-run", "--json", "--allow-insecure-transport");
         (await PostgresFixture.ScalarAsync(owner, "SELECT to_regclass('prism_agents.schema_info') IS NULL")).Should().Be(true, "a dry run changes nothing");
-        var applied = await RunAsync("migrate", "--connection", owner, "--json");
-        var again = await RunAsync("migrate", "--connection", owner);
+        var applied = await RunAsync("migrate", "--connection", owner, "--json", "--allow-insecure-transport");
+        var again = await RunAsync("migrate", "--connection", owner, "--allow-insecure-transport");
 
+        // WP-9.4, R-15: the owner's connection is held to the TLS rule; the container has no TLS, so plain text needs the tool's own opt-in.
+        plain.Code.Should().NotBe(0);
+        (plain.Out + plain.Err).Should().Contain("TLS").And.Contain("--allow-insecure-transport");
         dry.Code.Should().Be(0);
         JsonNode.Parse(dry.Out)!["pending"]!.AsArray().Select(n => (string?)n).Should().Equal(MigrationScriptNames());
         applied.Code.Should().Be(0);
@@ -79,14 +83,16 @@ public sealed class CliDatabaseTests(PostgresFixture db)
         await AuditFixtures.AppendAsync(stores.Audit, tenant, 3, new DateTimeOffset(2023, 6, 1, 0, 0, 0, TimeSpan.Zero));
         await AuditFixtures.AppendAsync(stores.Audit, tenant, 2, new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
 
-        var purge = await RunAsync("audit", "purge", "--connection", owner, "--before", "2024-01-20", "--json");
+        var unsafeTransport = await RunAsync("audit", "purge", "--connection", owner, "--before", "2024-01-20");
+        var purge = await RunAsync("audit", "purge", "--connection", owner, "--before", "2024-01-20", "--json", "--allow-insecure-transport");
         var verify = await RunAsync("audit", "verify", "--connection", app, "--tenant", tenant.Value, "--allow-insecure-transport");
 
+        unsafeTransport.Code.Should().NotBe(0, "a plain-text owner's connection is refused without the opt-in (WP-9.4, R-15)");
         purge.Code.Should().Be(0);
         var purged = JsonNode.Parse(purge.Out)!["tenants"]!.AsArray().Single()!;
         ((string?)purged["tenant"], (long?)purged["anchorSequence"], (long?)purged["removed"]).Should().Be((tenant.Value, 3L, 3L));
         (verify.Code, verify.Out.Trim()).Should().Be((0, "The chain is intact: 2 record(s) verified."));
-        var refused = await RunAsync("audit", "purge", "--connection", app, "--before", "2024-01-20");
+        var refused = await RunAsync("audit", "purge", "--connection", app, "--before", "2024-01-20", "--allow-insecure-transport");
         refused.Code.Should().Be(PrismAgentsCli.Failure, "the runtime role cannot purge");
     }
 
@@ -109,7 +115,7 @@ public sealed class CliDatabaseTests(PostgresFixture db)
         var recent = (await stores.Runs.CreateAsync(tenant, Make.Run(at: past.GetUtcNow()), default)).Run!;
         await stores.Runs.ProjectAsync(tenant, recent.Id, Ended(past.GetUtcNow()), default);
 
-        var purge = await RunAsync("retention", "purge", "--connection", app, "--allow-insecure-transport", "--runs-days", "5", "--json");
+        var purge = await RunAsync("retention", "purge", "--connection", app, "--management-connection", PostgresFixture.ManagementOf(app), "--allow-insecure-transport", "--runs-days", "5", "--json");
 
         purge.Code.Should().Be(0, purge.Out + purge.Err);
         ((long?)JsonNode.Parse(purge.Out)!["runs"]).Should().Be(1);

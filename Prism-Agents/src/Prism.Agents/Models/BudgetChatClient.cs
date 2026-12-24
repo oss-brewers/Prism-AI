@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+using Prism.Agents.Storage;
 using Prism.Gateway;
 
 namespace Prism.Agents.Models;
@@ -10,12 +12,20 @@ namespace Prism.Agents.Models;
 /// where the run has a cost budget; then asks Prism Gateway for the step's client, calls it, and settles the reservation with the
 /// <see cref="ModelCallUsage"/> that comes back. A failed call releases its reservation. The gateway's client is not kept: it is asked for when
 /// a request has passed the budget, once for each call. What that client, or a decorator of the gateway, throws that is not the gateway's is
-/// wrapped as <see cref="ModelCallFaultException"/>: a failed model call that ends the run, never a failure of the host that repeats it.</summary>
-internal sealed class BudgetChatClient(RunModelContext context, StepModelClientFactory models) : IChatClient
+/// wrapped as <see cref="ModelCallFaultException"/>: a failed model call that ends the run, never a failure of the host that repeats it. A part of
+/// the run's input that history keeps in the file store is loaded first, so that the estimate, the gateway's check of the route's capabilities and
+/// the provider see the bytes the caller gave (design 04, section 9.2; <see cref="Runtime.InputPartFiles"/>).</summary>
+internal sealed class BudgetChatClient(RunModelContext context, StepModelClientFactory models, IFileStore? files = null, ILogger? logger = null) : IChatClient
 {
+    /// <summary>The file store that parts of the input are loaded from.</summary>
+    public IFileStore? Files => files;
+
+    /// <summary>Where a part that is gone is reported.</summary>
+    public ILogger? Logger => logger;
+
     public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
-        var list = messages as IList<ChatMessage> ?? [.. messages];
+        var list = await Runtime.InputPartFiles.LoadAsync(files, context.Tenant, messages as IList<ChatMessage> ?? [.. messages], logger, cancellationToken);
         var reservation = await ReserveAsync(list, options, cancellationToken);
         try
         {
@@ -44,7 +54,7 @@ internal sealed class BudgetChatClient(RunModelContext context, StepModelClientF
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var list = messages as IList<ChatMessage> ?? [.. messages];
+        var list = await Runtime.InputPartFiles.LoadAsync(files, context.Tenant, messages as IList<ChatMessage> ?? [.. messages], logger, cancellationToken);
         var reservation = await ReserveAsync(list, options, cancellationToken);
         try
         {

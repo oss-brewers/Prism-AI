@@ -17,6 +17,7 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
 {
     private readonly Dictionary<string, ApprovalRequestView> _approvals = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string RequestId, int Step)> _questions = new(StringComparer.Ordinal);
+    private RunRecord _run = run;
     private bool _started;
 
     /// <summary>The sequence of the last run event mapped.</summary>
@@ -28,7 +29,21 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
     /// <summary>Whether the run's last event has been mapped.</summary>
     public bool Ended { get; private set; }
 
-    private string Agent => run.ActiveAgent ?? run.AgentName;
+    private string Agent => _run.ActiveAgent ?? _run.AgentName;
+
+    /// <summary>Maps the events that follow with the run's record as it is now (its active agent may have changed), keeping what was learnt
+    /// of the events already mapped: a mapper kept between reads goes on from <see cref="InstanceSequence"/>.</summary>
+    /// <param name="record">The run's record, read again.</param>
+    public void Refresh(RunRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (record.Id != _run.Id)
+        {
+            throw new ArgumentException("The record is of another run.", nameof(record));
+        }
+
+        _run = record;
+    }
 
     /// <summary>Maps a stored event of the instance, in order; null for one that is not an event of the run.</summary>
     public RunHostEvent? Map(EventEnvelope envelope)
@@ -53,7 +68,7 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
 
         Ended |= mapped is RunEndedEvent;
         Sequence++;
-        return new RunHostEvent(run.Id, Sequence, mapped.At, mapped with { Sequence = Sequence });
+        return new RunHostEvent(_run.Id, Sequence, mapped.At, mapped with { Sequence = Sequence });
     }
 
     /// <summary>Maps a live event that Prism AI Workflow delivers and never stores: a text delta.</summary>
@@ -65,7 +80,7 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
             return null;
         }
 
-        return new RunHostEvent(run.Id, 0, delta.At, delta with { Sequence = 0 });
+        return new RunHostEvent(_run.Id, 0, delta.At, delta with { Sequence = 0 });
     }
 
     private RunEvent? MapStored(EventEnvelope e)
@@ -82,27 +97,28 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
             WorkflowEventTypes.ApprovalRequested => ApprovalRequested(e),
             WorkflowEventTypes.ApprovalDecided => ApprovalDecided(e),
             WorkflowEventTypes.ApprovalExpired => ApprovalExpired(e),
+            WorkflowEventTypes.ApprovalEscalated => ApprovalEscalated(e),
             WorkflowEventTypes.RequestPending => InputRequested(e),
             WorkflowEventTypes.RequestAnswered => InputReceived(e),
             WorkflowEventTypes.InstanceSuspended => new RunSuspendedEvent
             {
-                Run = run.Id,
-                RootRun = run.RootRun,
-                ParentRun = run.ParentRun,
+                Run = _run.Id,
+                RootRun = _run.RootRun,
+                ParentRun = _run.ParentRun,
                 Agent = Agent,
                 At = e.OccurredAt,
-                DryRun = run.DryRun,
+                DryRun = _run.DryRun,
                 Status = RunStatus.Suspended,
                 Reason = Text(e, "reason"),
             },
             WorkflowEventTypes.InstanceResumed => new RunResumedEvent
             {
-                Run = run.Id,
-                RootRun = run.RootRun,
-                ParentRun = run.ParentRun,
+                Run = _run.Id,
+                RootRun = _run.RootRun,
+                ParentRun = _run.ParentRun,
                 Agent = Agent,
                 At = e.OccurredAt,
-                DryRun = run.DryRun,
+                DryRun = _run.DryRun,
                 Reason = Text(e, "reason"),
             },
             WorkflowEventTypes.InstanceCancelled => EndOf(e, RunStatusMapper.Cancelled(Text(e, "reason"))),
@@ -116,14 +132,14 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
         _started = true;
         return new RunStartedEvent
         {
-            Run = run.Id,
-            RootRun = run.RootRun,
-            ParentRun = run.ParentRun,
+            Run = _run.Id,
+            RootRun = _run.RootRun,
+            ParentRun = _run.ParentRun,
             Agent = Agent,
             At = e.OccurredAt,
-            DryRun = run.DryRun,
-            AgentVersion = run.AgentVersion,
-            Session = run.Session,
+            DryRun = _run.DryRun,
+            AgentVersion = _run.AgentVersion,
+            Session = _run.Session,
         };
     }
 
@@ -146,7 +162,7 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
             return null;
         }
 
-        if (view is null || !string.Equals(view.Run, run.Id.ToString(), StringComparison.Ordinal))
+        if (view is null || !string.Equals(view.Run, _run.Id.ToString(), StringComparison.Ordinal))
         {
             return null;
         }
@@ -157,13 +173,13 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
             : Array.Empty<string>();
         return new ApprovalRequestedEvent
         {
-            Run = run.Id,
-            RootRun = run.RootRun,
-            ParentRun = run.ParentRun,
+            Run = _run.Id,
+            RootRun = _run.RootRun,
+            ParentRun = _run.ParentRun,
             Agent = Agent,
             Step = view.Step,
             At = e.OccurredAt,
-            DryRun = run.DryRun,
+            DryRun = _run.DryRun,
             RequestId = view.RequestId,
             CallId = view.CallId,
             Tool = view.Tool,
@@ -203,15 +219,43 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
         }, null);
     }
 
+    // The first expiry of an approval whose rule names escalation approvers (design 08, section 4.4): Prism AI Workflow adds them to the
+    // assignees, extends the window once and stores approval.escalated, which the run's readers receive as the run event of that name.
+    private ApprovalEscalatedEvent? ApprovalEscalated(EventEnvelope e)
+    {
+        using var payload = JsonDocument.Parse(e.PayloadJson);
+        var root = payload.RootElement;
+        if (Text(root, "approvalId") is not { } id || !_approvals.TryGetValue(id, out var view))
+        {
+            return null;
+        }
+
+        return new ApprovalEscalatedEvent
+        {
+            Run = _run.Id,
+            RootRun = _run.RootRun,
+            ParentRun = _run.ParentRun,
+            Agent = Agent,
+            Step = view.Step,
+            At = e.OccurredAt,
+            DryRun = _run.DryRun,
+            RequestId = view.RequestId,
+            EscalatedTo = Property(root, "assignees") is { ValueKind: JsonValueKind.Array } list
+                ? [.. list.EnumerateArray().Where(a => a.ValueKind == JsonValueKind.String).Select(a => a.GetString()!)]
+                : [],
+            ExpiresAt = Property(root, "expiresAt") is { ValueKind: JsonValueKind.String } expires && expires.TryGetDateTimeOffset(out var at) ? at : null,
+        };
+    }
+
     private ApprovalDecidedEvent Decided(EventEnvelope e, ApprovalRequestView view, ApprovalState state, string? decider) => new()
     {
-        Run = run.Id,
-        RootRun = run.RootRun,
-        ParentRun = run.ParentRun,
+        Run = _run.Id,
+        RootRun = _run.RootRun,
+        ParentRun = _run.ParentRun,
         Agent = Agent,
         Step = view.Step,
         At = e.OccurredAt,
-        DryRun = run.DryRun,
+        DryRun = _run.DryRun,
         RequestId = view.RequestId,
         Decision = state switch
         {
@@ -250,15 +294,16 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
         _questions[portRequest] = (request, signal.Cursor.Step);
         return new InputRequestedEvent
         {
-            Run = run.Id,
-            RootRun = run.RootRun,
-            ParentRun = run.ParentRun,
+            Run = _run.Id,
+            RootRun = _run.RootRun,
+            ParentRun = _run.ParentRun,
             Agent = Agent,
             Step = signal.Cursor.Step,
             At = e.OccurredAt,
-            DryRun = run.DryRun,
+            DryRun = _run.DryRun,
             RequestId = request,
             Question = signal.Question,
+            ExpiresAt = signal.ExpiresAt,
         };
     }
 
@@ -273,13 +318,13 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
 
         return new InputReceivedEvent
         {
-            Run = run.Id,
-            RootRun = run.RootRun,
-            ParentRun = run.ParentRun,
+            Run = _run.Id,
+            RootRun = _run.RootRun,
+            ParentRun = _run.ParentRun,
             Agent = Agent,
             Step = question.Step,
             At = e.OccurredAt,
-            DryRun = run.DryRun,
+            DryRun = _run.DryRun,
             RequestId = question.RequestId,
             AnsweredBy = Text(root, "actor") ?? "user",
         };
@@ -300,12 +345,12 @@ internal sealed class PrismWorkflowEventMapper(RunRecord run)
 
     private RunEndedEvent EndOf(EventEnvelope e, RunCompletion completion) => new()
     {
-        Run = run.Id,
-        RootRun = run.RootRun,
-        ParentRun = run.ParentRun,
+        Run = _run.Id,
+        RootRun = _run.RootRun,
+        ParentRun = _run.ParentRun,
         Agent = Agent,
         At = e.OccurredAt,
-        DryRun = run.DryRun,
+        DryRun = _run.DryRun,
         Status = completion.Status,
         Reason = completion.Reason,
         Error = completion.Error,

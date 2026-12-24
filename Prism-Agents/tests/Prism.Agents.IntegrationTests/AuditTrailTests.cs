@@ -60,7 +60,7 @@ public sealed class AuditChainTests(PostgresFixture db)
         var recent = await AuditFixtures.AppendAsync(stores.Audit, acme, 2, new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
         await AuditFixtures.AppendAsync(stores.Audit, globex, 2, old);
 
-        var summary = await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2024, 3, 17, 0, 0, 0, TimeSpan.Zero), acme, Ct);
+        var summary = await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2024, 3, 17, 0, 0, 0, TimeSpan.Zero), acme, allowInsecureTransport: true, Ct);
 
         summary.Cutoff.Should().Be(new DateTimeOffset(2024, 3, 1, 0, 0, 0, TimeSpan.Zero), "a purge removes whole months");
         summary.Tenants.Should().Equal(new AuditPurgeResult(acme, 3, olds[2].Hash, 3));
@@ -73,7 +73,7 @@ public sealed class AuditChainTests(PostgresFixture db)
         var next = await stores.Audit.AppendAsync(acme, AuditFixtures.Draft("after", DateTimeOffset.UtcNow), Ct);
         (next.Sequence, next.PrevHash).Should().Be((6L, recent[1].Hash));
         (await stores.Audit.VerifyAsync(acme, AuditRange.All, Ct)).Should().Be(new AuditVerification(true, 3));
-        (await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2024, 3, 17, 0, 0, 0, TimeSpan.Zero), acme, Ct)).Tenants.Should().BeEmpty("a second purge finds nothing older");
+        (await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2024, 3, 17, 0, 0, 0, TimeSpan.Zero), acme, allowInsecureTransport: true, Ct)).Tenants.Should().BeEmpty("a second purge finds nothing older");
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class AuditChainTests(PostgresFixture db)
         await AuditFixtures.AppendAsync(stores.Audit, globex, 2, new DateTimeOffset(2024, 2, 5, 0, 0, 0, TimeSpan.Zero));
         await AuditFixtures.AppendAsync(stores.Audit, globex, 1, new DateTimeOffset(2024, 3, 5, 0, 0, 0, TimeSpan.Zero));
 
-        var summary = await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2024, 3, 2, 0, 0, 0, TimeSpan.Zero), null, Ct);
+        var summary = await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2024, 3, 2, 0, 0, 0, TimeSpan.Zero), null, allowInsecureTransport: true, Ct);
 
         summary.Tenants.Select(t => (t.Tenant, t.AnchorSequence, t.Removed)).Should().BeEquivalentTo([(acme, 2L, 2L), (globex, 2L, 2L)]);
         summary.PartitionsDropped.Should().Equal("audit_records_y2024m01", "audit_records_y2024m02");
@@ -100,7 +100,7 @@ public sealed class AuditChainTests(PostgresFixture db)
     [Fact]
     public async Task The_runtime_role_cannot_purge()
     {
-        var purge = async () => await PostgreSqlAuditMaintenance.PurgeAsync(db.AppConnectionString, DateTimeOffset.UtcNow, AuditFixtures.NewTenant(), Ct);
+        var purge = async () => await PostgreSqlAuditMaintenance.PurgeAsync(db.AppConnectionString, DateTimeOffset.UtcNow, AuditFixtures.NewTenant(), allowInsecureTransport: true, Ct);
         (await purge.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501");
     }
 }
@@ -285,7 +285,7 @@ public sealed class AuditExportTests(PostgresFixture db)
         var tenant = AuditFixtures.NewTenant();
         await AuditFixtures.AppendAsync(stores.Audit, tenant, 2, new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero));
         await AuditFixtures.AppendAsync(stores.Audit, tenant, 2, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        var purged = await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero), tenant, Ct);
+        var purged = await PostgreSqlAuditMaintenance.PurgeAsync(owner, new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero), tenant, allowInsecureTransport: true, Ct);
         using var export = new MemoryStream();
 
         var summary = await AuditExport.WriteAsync(stores.Audit, tenant, AuditRange.All, export, TimeProvider.System, Ct);
@@ -346,6 +346,7 @@ internal static class AuditFixtures
         {
             o.ConnectionString = appConnectionString;
             o.AllowInsecureTransport = true;
+            o.ManagementConnectionString = PostgresFixture.ManagementOf(appConnectionString);
         });
         return services.BuildServiceProvider();
     }

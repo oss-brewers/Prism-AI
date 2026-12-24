@@ -127,9 +127,9 @@ Sizes in engineer-weeks, for engineers who know .NET, taking S as half a week, M
 | 5 Context, memory and knowledge | 8 | 9.5 |
 | 6 Sandbox and files | 10 | 13.5 |
 | 7 Orchestration | 5 | 5.5 |
-| 8 Observability, hosting and tooling | 10 | 13.5 |
+| 8 Observability, hosting and tooling | 11 | 14.5 |
 | 9 Release | 7 | 8.5 |
-| **Total** | **96** | **≈ 124** |
+| **Total** | **97** | **≈ 125** |
 
 With a team of five, and phases 4 to 7 side by side, that is about eight months of calendar time, allowing for integration and review. About half of the work is new code and half is extraction: the design's reading of Prism-RAG's runtime found that the step journal, the run-host contract, guardrails, tenancy and the stores do not exist there ([design 01](../design/01-solution-structure-and-conventions.md), section 11).
 

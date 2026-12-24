@@ -75,6 +75,23 @@ public sealed class StructuredOutputTests
         run.Error!.Message.Should().Contain("refunded").And.Contain("order");
     }
 
+    // The integration pass of 2026-12-24 (third): the schema's pattern is checked, so an answer whose field breaks it is repaired.
+    [Theory]
+    [MemberData(nameof(Paths))]
+    public async Task An_answer_whose_field_breaks_the_schemas_pattern_is_repaired(bool streaming)
+    {
+        var schema = JsonElement.Parse("""{"type":"object","properties":{"order":{"type":"string","pattern":"^ORD-[0-9]+$"}},"required":["order"]}""");
+        await using var rig = await RigAsync([ScriptedSteps.Answer("""{"order":"42"}"""), ScriptedSteps.Answer("""{"order":"ORD-42"}""")],
+            a => a.WithOutput("resolution", schema, OutputMode.Validated));
+        var cursor = await rig.StartAsync();
+
+        var completion = RunEndReasonTests.Completion((await rig.RunAsync(cursor, streaming: streaming)).Last());
+
+        completion.Reason.Should().Be(RunEndReason.Completed);
+        completion.StructuredOutput!.Value.GetProperty("order").GetString().Should().Be("ORD-42");
+        rig.Model.Requests[1].LastUserText.Should().Contain("'/order' must match the pattern /^ORD-[0-9]+$/");
+    }
+
     [Fact]
     public async Task A_run_that_resumes_counts_the_repairs_it_asked_for()
     {

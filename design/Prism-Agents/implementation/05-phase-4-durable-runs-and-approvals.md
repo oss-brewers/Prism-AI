@@ -162,6 +162,8 @@
 
 *Revised 2026-12-24 (WP-4.4; STATUS.md, section 4):* the tests of this work package run in `tests/Prism.Agents.PrismWorkflow.Tests`, on shared in-memory stores, in the component tier; `LongParkTests` does not simulate the week, and throughput with a second instance is not measured. The operator's suspension of a run in a step is held by the process that holds it.
 
+*Revised 2026-12-24 (the feature-gap pass; STATUS.md, section 4):* `LongParkTests` now simulates the week, in `tests/Prism.Agents.PrismWorkflow.Tests`: the wall clock of the whole host (Prism-Agents and Prism AI Workflow, which share the host's `TimeProvider`) jumps seven days while timers keep real time, so the dispatcher and the expiry sweeper keep running; the parked run holds no lease and no runner before and after, resumes on its decision without counting the week as active time, and an approval that ran out during the week is expired by the sweeper. Throughput with a second instance is still not measured.
+
 ---
 
 ### WP-4.5 — Agent versions on the host

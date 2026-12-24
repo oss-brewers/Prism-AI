@@ -28,6 +28,7 @@ public sealed class RemoteSandboxFixture : ISandboxFixture, IAsyncLifetime
         ForkMany = "fork 200",
         FillDisk = "fill 67108864",
         BurnProcessor = "burn",
+        ExhaustMemory = "alloc 1073741824",
     };
 
     public async ValueTask<ISandboxProvider> CreateProviderAsync(CancellationToken ct)

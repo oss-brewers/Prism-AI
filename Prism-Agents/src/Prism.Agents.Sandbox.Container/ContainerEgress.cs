@@ -48,7 +48,11 @@ internal static class ContainerEgress
     /// so that a name is resolved only by the proxy's routes, whatever the engine does with the queries of an internal network.</summary>
     public const string NoResolver = "192.0.2.1";
 
-    // The proxy, in the sandbox image's Python with its standard library: a table of routes, no resolver, no rule of its own.
+    // The proxy, in the sandbox image's Python with its standard library: a table of routes, no resolver, no rule of its own. A request may name
+    // only the site it was routed for (WP-9.4, R-14): the Host header of an absolute request, and of the first request of a plain tunnel, must
+    // name the listed host (one is added when none is given, and the connection is closed after the request, so that a second request on it
+    // cannot name another site); the ClientHello of a TLS tunnel must name it as its server name, and one with no name, or another, is closed
+    // before a byte reaches the destination. A destination listed by address takes any server name.
     private const string ProxyScript = """
         import asyncio, ipaddress, json, sys
         routes = {}
@@ -56,6 +60,104 @@ internal static class ContainerEgress
             routes[(route['host'], route['port'])] = route['addresses']
         subnet = ipaddress.ip_network(sys.argv[2])
         active = 0
+        methods = (b'GET ', b'HEAD ', b'POST ', b'PUT ', b'DELETE ', b'OPTIONS ', b'PATCH ', b'TRACE ', b'CONNECT ', b'PROPFIND ')
+        hop = (b'connection', b'proxy-connection', b'keep-alive', b'proxy-authorization')
+        class Refused(Exception):
+            pass
+        def literal(host):
+            try:
+                ipaddress.ip_address(host)
+                return True
+            except ValueError:
+                return False
+        def authority(value):
+            value = value.strip().lower()
+            if value.startswith('['):
+                host, _, rest = value[1:].partition(']')
+                port = rest[1:] if rest.startswith(':') else ''
+            else:
+                host, colon, port = value.rpartition(':')
+                if not colon or not port.isdigit():
+                    host, port = value, ''
+            return host.rstrip('.'), port
+        def checked_head(head, host, port):
+            lines = head.split(b'\r\n')
+            kept = [lines[0]]
+            named = []
+            for line in lines[1:]:
+                if not line:
+                    continue
+                name, colon, value = line.partition(b':')
+                if not colon:
+                    raise Refused(400, 'A header line has no colon.')
+                name = name.strip().lower()
+                if name == b'host':
+                    named.append(value.decode('latin-1'))
+                if name in hop:
+                    continue
+                kept.append(line)
+            if len(named) > 1:
+                raise Refused(400, 'The request names more than one Host.')
+            if named:
+                asked, asked_port = authority(named[0])
+                if asked != host or (asked_port and asked_port != str(port)):
+                    raise Refused(403, 'The Host header names another site than the listed destination.')
+            else:
+                kept.append(('Host: %s:%d' % ('[' + host + ']' if ':' in host else host, port)).encode('latin-1'))
+            kept.append(b'Connection: close')
+            return b'\r\n'.join(kept) + b'\r\n\r\n'
+        def server_name(hello):
+            if len(hello) < 4 or hello[0] != 1:
+                return None
+            p = 4 + 2 + 32
+            p += 1 + hello[p]
+            p += 2 + int.from_bytes(hello[p:p + 2], 'big')
+            p += 1 + hello[p]
+            end = min(len(hello), p + 2 + int.from_bytes(hello[p:p + 2], 'big'))
+            p += 2
+            while p + 4 <= end:
+                kind = int.from_bytes(hello[p:p + 2], 'big')
+                size = int.from_bytes(hello[p + 2:p + 4], 'big')
+                p += 4
+                if kind == 0:
+                    if size < 5 or hello[p + 2] != 0:
+                        return None
+                    length = int.from_bytes(hello[p + 3:p + 5], 'big')
+                    return hello[p + 5:p + 5 + length].decode('ascii').lower().rstrip('.')
+                p += size
+            return ''
+        async def client_hello(reader, data):
+            while len(data) < 5:
+                data += await reader.readexactly(5 - len(data))
+            handshake = b''
+            offset = 0
+            while True:
+                while len(data) < offset + 5:
+                    data += await reader.readexactly(offset + 5 - len(data))
+                if data[offset] != 22:
+                    raise Refused(0, 'not a handshake')
+                length = int.from_bytes(data[offset + 3:offset + 5], 'big')
+                if length > 16640:
+                    raise Refused(0, 'record too long')
+                while len(data) < offset + 5 + length:
+                    data += await reader.readexactly(offset + 5 + length - len(data))
+                handshake += data[offset + 5:offset + 5 + length]
+                offset += 5 + length
+                if len(handshake) >= 4:
+                    need = 4 + int.from_bytes(handshake[1:4], 'big')
+                    if need > 65536:
+                        raise Refused(0, 'hello too long')
+                    if len(handshake) >= need:
+                        return data, handshake[:need]
+        async def first_request(reader, data):
+            while b'\r\n\r\n' not in data:
+                more = await reader.read(16384)
+                if not more:
+                    raise Refused(0, 'closed')
+                data += more
+                if len(data) > 65536:
+                    raise Refused(400, 'The request head is too long.')
+            return data
         async def pipe(reader, writer):
             try:
                 while True:
@@ -77,6 +179,30 @@ internal static class ContainerEgress
                 await writer.drain()
             finally:
                 writer.close()
+        async def tunnel(reader, writer, target_reader, target_writer, host, port):
+            back = asyncio.ensure_future(pipe(target_reader, writer))
+            try:
+                data = await asyncio.wait_for(reader.read(65536), 300)
+                if data[:1] == b'\x16':
+                    data, hello = await asyncio.wait_for(client_hello(reader, data), 15)
+                    name = server_name(hello)
+                    if name is None or (not literal(host) and name != host):
+                        raise Refused(0, 'server name')
+                elif data.startswith(methods):
+                    data = await asyncio.wait_for(first_request(reader, data), 15)
+                    head, _, body = data.partition(b'\r\n\r\n')
+                    data = checked_head(head, host, port) + body
+                if data:
+                    target_writer.write(data)
+                    await target_writer.drain()
+                    await pipe(reader, target_writer)
+                else:
+                    target_writer.close()
+            except (Refused, OSError, ValueError, IndexError, UnicodeDecodeError, asyncio.IncompleteReadError, asyncio.TimeoutError):
+                back.cancel()
+                target_writer.close()
+                writer.close()
+            await asyncio.gather(back, return_exceptions=True)
         async def handle(reader, writer):
             global active
             peer = writer.get_extra_info('peername')
@@ -90,12 +216,12 @@ internal static class ContainerEgress
                 method, target, version = line.decode('latin-1').split(' ', 2)
                 if method == 'CONNECT':
                     host, _, port = target.rpartition(':')
-                    forward = b''
+                    forward = None
                 elif target.startswith('http://'):
-                    authority, slash, path = target[7:].partition('/')
-                    host, colon, port = authority.rpartition(':')
+                    where, slash, path = target[7:].partition('/')
+                    host, colon, port = where.rpartition(':')
                     if not colon or not port.isdigit() or (':' in host and not host.endswith(']')):
-                        host, port = authority, '80'
+                        host, port = where, '80'
                     forward = ('%s /%s %s\r\n' % (method, path, version)).encode('latin-1') + rest
                 else:
                     await answer(writer, 400, 'The proxy takes CONNECT and absolute http requests.')
@@ -105,6 +231,12 @@ internal static class ContainerEgress
                 if not addresses:
                     await answer(writer, 403, 'The destination is not on the sandbox network list, or its address is refused.')
                     return
+                if forward is not None:
+                    try:
+                        forward = checked_head(forward[:-4], host, int(port))
+                    except Refused as refused:
+                        await answer(writer, refused.args[0], refused.args[1])
+                        return
                 upstream = None
                 for address in addresses:
                     try:
@@ -116,11 +248,13 @@ internal static class ContainerEgress
                     await answer(writer, 502, 'The destination did not answer.')
                     return
                 target_reader, target_writer = upstream
-                if forward:
+                if forward is not None:
                     target_writer.write(forward)
+                    await asyncio.gather(pipe(reader, target_writer), pipe(target_reader, writer))
                 else:
                     writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n')
-                await asyncio.gather(pipe(reader, target_writer), pipe(target_reader, writer))
+                    await writer.drain()
+                    await tunnel(reader, writer, target_reader, target_writer, host, int(port))
             except (OSError, ValueError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError):
                 writer.close()
             finally:

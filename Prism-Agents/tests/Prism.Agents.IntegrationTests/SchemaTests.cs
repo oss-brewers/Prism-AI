@@ -13,9 +13,9 @@ public sealed class MigrationTests(PostgresFixture db)
     public async Task An_empty_database_reaches_the_current_version_with_one_command()
     {
         var owner = await db.NewDatabaseAsync();
-        (await MigrationRunner.PendingAsync(owner, default)).Select(s => s.Name).Should().Equal(MigrationRunner.Scripts().Select(s => s.Name));
+        (await MigrationRunner.PendingAsync(owner, allowInsecureTransport: true, default)).Select(s => s.Name).Should().Equal(MigrationRunner.Scripts().Select(s => s.Name));
 
-        var result = await MigrationRunner.MigrateAsync(owner, new DateTimeOffset(2026, 12, 23, 0, 0, 0, TimeSpan.Zero), default);
+        var result = await MigrationRunner.MigrateAsync(owner, new DateTimeOffset(2026, 12, 23, 0, 0, 0, TimeSpan.Zero), upTo: null, allowInsecureTransport: true, default);
 
         result.Applied.Should().Equal(MigrationRunner.Scripts().Select(s => s.Name));
         (result.Version, result.PartitionsCreated).Should().Be((MigrationRunner.SchemaVersion, MigrationRunner.PartitionMonths));
@@ -24,7 +24,7 @@ public sealed class MigrationTests(PostgresFixture db)
         (await PostgresFixture.ScalarAsync(owner, "SELECT count(*) FROM pg_tables WHERE schemaname = 'prism_agents' AND tableowner <> 'prism_agents_owner'"))
             .Should().Be(0L, "the owner role owns every table, so that the runtime role owns none");
         (await PostgresFixture.ScalarAsync(owner, "SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'prism_agents'")).Should().Be("prism_agents_owner");
-        (await MigrationRunner.PendingAsync(owner, default)).Should().BeEmpty();
+        (await MigrationRunner.PendingAsync(owner, allowInsecureTransport: true, default)).Should().BeEmpty();
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class MigrationTests(PostgresFixture db)
         var (owner, _) = await db.NewMigratedDatabaseAsync();
         var before = await PostgresFixture.ScalarAsync(owner, "SELECT string_agg(relname, ',' ORDER BY relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'prism_agents'");
 
-        var again = await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, default);
+        var again = await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
 
         again.Applied.Should().BeEmpty();
         again.PartitionsCreated.Should().Be(0);
@@ -47,7 +47,7 @@ public sealed class MigrationTests(PostgresFixture db)
     {
         var owner = await db.NewDatabaseAsync();
 
-        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, default))));
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default))));
 
         results.SelectMany(r => r.Applied).Should().Equal(MigrationRunner.Scripts().Select(s => s.Name), "one runner applies each script and the others find it applied");
         results.Sum(r => r.PartitionsCreated).Should().Be(MigrationRunner.PartitionMonths);
@@ -60,7 +60,7 @@ public sealed class MigrationTests(PostgresFixture db)
         var (owner, _) = await db.NewMigratedDatabaseAsync();
         await PostgresFixture.ExecuteAsync(owner, "UPDATE prism_agents.schema_history SET checksum = repeat('0', 64) WHERE script = 1");
 
-        var run = () => MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, default);
+        var run = () => MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
 
         (await run.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("V0001__baseline.sql").And.Contain("immutable");
     }
@@ -69,10 +69,113 @@ public sealed class MigrationTests(PostgresFixture db)
     public async Task A_login_that_is_not_the_owner_may_not_migrate()
     {
         var owner = await db.NewDatabaseAsync();
-        await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, default);
-        var run = () => MigrationRunner.MigrateAsync(PostgresFixture.AppOf(owner), DateTimeOffset.UtcNow, default);
+        await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
+        var run = () => MigrationRunner.MigrateAsync(PostgresFixture.AppOf(owner), DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
 
         (await run.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("neither a superuser nor a member of prism_agents_owner");
+    }
+
+    /// <summary>The levels a database can be at before the latest: after each script but the last (WP-9.3).</summary>
+    public static TheoryData<int> EarlierLevels => [.. MigrationRunner.Scripts().Select(s => s.Number).SkipLast(1)];
+
+    [Theory]
+    [MemberData(nameof(EarlierLevels))]
+    public async Task A_database_at_an_earlier_migration_level_upgrades_to_the_latest_with_its_data(int level)
+    {
+        var upgraded = await db.NewDatabaseAsync();
+        await MigrationRunner.MigrateAsync(upgraded, DateTimeOffset.UtcNow, level, allowInsecureTransport: true, default);
+        await PostgresFixture.ExecuteAsync(upgraded, "INSERT INTO prism_agents.tenants (tenant_id, status, created_at) VALUES ('kept', 'active', now())");
+        var fresh = await db.NewDatabaseAsync();
+        await MigrationRunner.MigrateAsync(fresh, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
+
+        var result = await MigrationRunner.MigrateAsync(upgraded, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
+
+        result.Applied.Should().Equal(MigrationRunner.Scripts().Where(s => s.Number > level).Select(s => s.Name));
+        (await CatalogAsync(upgraded)).Should().Equal(await CatalogAsync(fresh), "an upgraded database is the database a fresh migration makes");
+        (await PostgresFixture.ScalarAsync(upgraded, "SELECT status FROM prism_agents.tenants WHERE tenant_id = 'kept'")).Should().Be("active", "the data survives the upgrade");
+        (await PostgresFixture.ScalarAsync(upgraded, "SELECT max(script) FROM prism_agents.schema_history")).Should().Be(MigrationRunner.Scripts()[^1].Number);
+    }
+
+    [Fact]
+    public async Task Each_migration_only_adds_to_what_the_level_before_it_reads()
+    {
+        // Expand and contract (design 11, section 12; WP-9.3): every table and column of a level is still there, of the same type, at the next, so
+        // that the release before can run against the database while the next one rolls out. Checked on the schema the scripts make, not their text.
+        var database = await db.NewDatabaseAsync();
+        var removed = new List<string>();
+        var before = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var script in MigrationRunner.Scripts())
+        {
+            await MigrationRunner.MigrateAsync(database, DateTimeOffset.UtcNow, script.Number, allowInsecureTransport: true, default);
+            var now = (await ColumnsAsync(database)).ToHashSet(StringComparer.Ordinal);
+            removed.AddRange(before.Except(now, StringComparer.Ordinal).Select(c => $"{script.Name} removes or changes {c}"));
+            before = now;
+        }
+
+        removed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_expand_and_contract_check_rejects_a_destructive_script()
+    {
+        var (owner, _) = await db.NewMigratedDatabaseAsync();
+        var destructive = new MigrationScript(MigrationRunner.Scripts()[^1].Number + 1, "V9999__contract.sql",
+            "ALTER TABLE prism_agents.runs RENAME COLUMN output TO answer;\nALTER TABLE prism_agents.sessions DROP COLUMN expires_at;", "x");
+        var before = (await ColumnsAsync(owner)).ToHashSet(StringComparer.Ordinal);
+
+        await PostgresFixture.ExecuteAsync(owner, "SET ROLE prism_agents_owner; " + destructive.Sql);
+
+        MigrationRunner.FindDestructive(destructive).Should().HaveCount(2, "the pipeline's check of the scripts' text names both statements");
+        before.Except(await ColumnsAsync(owner), StringComparer.Ordinal).Should().BeEquivalentTo(["runs.output bytea", "sessions.expires_at timestamp with time zone"],
+            "the check of the schema the scripts make finds what the release before still reads");
+    }
+
+    // Every column of the schema's tables (partitions aside), with its type.
+    private static async Task<List<string>> ColumnsAsync(string owner) => await ListAsync(owner, """
+        SELECT c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+          FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'prism_agents' AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND a.attnum > 0 AND NOT a.attisdropped
+         ORDER BY 1
+        """);
+
+    // What makes up the schema: columns, constraints, indexes, policies, grants, functions and their bodies, partitions aside.
+    private static async Task<List<string>> CatalogAsync(string owner) => [.. (await ColumnsAsync(owner)).Concat(await ListAsync(owner, """
+        SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_get_constraintdef(k.oid)
+          FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'prism_agents' AND NOT c.relispartition
+        UNION ALL
+        SELECT 'index ' || i.indexdef FROM pg_indexes i JOIN pg_class c ON c.relname = i.tablename AND c.relnamespace = 'prism_agents'::regnamespace
+         WHERE i.schemaname = 'prism_agents' AND NOT c.relispartition
+        UNION ALL
+        SELECT 'policy ' || p.tablename || '.' || p.policyname || ' ' || p.cmd || ' ' || array_to_string(p.roles, ',') || ' ' || coalesce(p.qual, '') || ' ' || coalesce(p.with_check, '')
+          FROM pg_policies p JOIN pg_class c ON c.relname = p.tablename AND c.relnamespace = 'prism_agents'::regnamespace
+         WHERE p.schemaname = 'prism_agents' AND NOT c.relispartition
+        UNION ALL
+        SELECT 'grant ' || g.grantee || ' ' || g.privilege_type || ' ' || g.table_name FROM information_schema.role_table_grants g
+          JOIN pg_class c ON c.relname = g.table_name AND c.relnamespace = 'prism_agents'::regnamespace
+         WHERE g.table_schema = 'prism_agents' AND NOT c.relispartition
+        UNION ALL
+        SELECT 'function ' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') ' || md5(p.prosrc) || ' ' || coalesce(array_to_string(p.proacl, ','), '')
+          FROM pg_proc p WHERE p.pronamespace = 'prism_agents'::regnamespace
+        UNION ALL
+        SELECT 'rls ' || c.relname || ' ' || c.relrowsecurity || ' ' || c.relforcerowsecurity
+          FROM pg_class c WHERE c.relnamespace = 'prism_agents'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+        ORDER BY 1
+        """)).Order(StringComparer.Ordinal)];
+
+    private static async Task<List<string>> ListAsync(string connectionString, string sql)
+    {
+        var rows = new List<string>();
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            rows.Add(reader.GetString(0));
+        }
+
+        return rows;
     }
 
     [Fact]

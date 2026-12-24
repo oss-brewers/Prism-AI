@@ -165,14 +165,40 @@ internal sealed class PostgreSqlRunStore(PostgreSqlDatabase db) : IRunStore
                 )
                 SELECT (SELECT count(*) FROM projected)::integer, EXISTS (SELECT 1 FROM prism_agents.runs WHERE tenant_id = $1 AND id = $2)
                 """;
-            await using var batch = session.Command(sql, Wire.Tenant(tenant), run.Value, Wire.Name(projection.Status), Wire.Utc(projection.At), projection.Sequence, terminal,
+            object?[] parameters = [Wire.Tenant(tenant), run.Value, Wire.Name(projection.Status), Wire.Utc(projection.At), projection.Sequence, terminal,
                 Typed(NpgsqlDbType.Text, Wire.Name(end?.Reason)), Typed(NpgsqlDbType.Bytea, output), Typed(NpgsqlDbType.Bytea, outputSha),
-                Typed(NpgsqlDbType.Text, StoreJson.WriteError(end?.Error)));
+                Typed(NpgsqlDbType.Text, StoreJson.WriteError(end?.Error))];
+
+            // A run that ends while a step waits (an expiry, a cancellation, a limit) keeps no exact content: in the transaction that ends it, what a
+            // resumed step would have needed exactly is replaced by its redacted form, as a step's commit does for its step (WP-9.4, R-20).
+            var swap = terminal && db.Content.Redacts && !db.Content.AllowLossyResume;
+            await using var batch = swap
+                ? session.Batch((sql, parameters), (SwapEndedResponses, [Wire.Tenant(tenant), run.Value]), (SwapEndedArguments, [Wire.Tenant(tenant), run.Value]))
+                : session.Command(sql, parameters);
             await using var reader = await session.ReadAsync(batch, ct);
             await reader.ReadAsync(ct);
-            return reader.GetInt32(0) > 0 || (reader.GetBoolean(1) ? false : throw new InvalidOperationException($"The tenant '{tenant}' has no run '{run}'."));
+            var written = reader.GetInt32(0) > 0 || (reader.GetBoolean(1) ? false : throw new InvalidOperationException($"The tenant '{tenant}' has no run '{run}'."));
+            while (await reader.NextResultAsync(ct))
+            {
+            }
+
+            return written;
         }, ct);
     }
+
+    // The swaps of a run that has ended, whatever the state of its steps: no step of it resumes.
+    private const string SwapEndedResponses = """
+        UPDATE prism_agents.run_steps s SET response = s.response_redacted, response_redacted = NULL
+        WHERE s.tenant_id = $1 AND s.run_id = $2 AND s.response_redacted IS NOT NULL
+            AND EXISTS (SELECT 1 FROM prism_agents.runs r WHERE r.tenant_id = $1 AND r.id = $2 AND r.status IN ('completed', 'failed', 'cancelled'))
+        """;
+
+    private const string SwapEndedArguments = """
+        UPDATE prism_agents.run_tool_calls c SET arguments = coalesce(c.arguments_redacted, c.arguments),
+            effective_arguments = coalesce(c.effective_arguments_redacted, c.effective_arguments), arguments_redacted = NULL, effective_arguments_redacted = NULL
+        WHERE c.tenant_id = $1 AND c.run_id = $2 AND (c.arguments_redacted IS NOT NULL OR c.effective_arguments_redacted IS NOT NULL)
+            AND EXISTS (SELECT 1 FROM prism_agents.runs r WHERE r.tenant_id = $1 AND r.id = $2 AND r.status IN ('completed', 'failed', 'cancelled'))
+        """;
 
     public async ValueTask DeleteAsync(TenantId tenant, RunId run, CancellationToken ct) =>
         await db.RunAsync(tenant, "run.delete", async session =>

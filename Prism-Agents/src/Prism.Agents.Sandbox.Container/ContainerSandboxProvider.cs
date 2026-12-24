@@ -32,6 +32,9 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
     /// <summary>How often the reaper looks for sandboxes past their idle limit or near their expiry.</summary>
     internal static readonly TimeSpan ReapInterval = TimeSpan.FromSeconds(15);
 
+    /// <summary>What a refusal for want of room tells the caller to wait.</summary>
+    internal static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(5);
+
     private const int PoolKeys = 4;
     private readonly ContainerSandboxOptions _options;
     private readonly TimeProvider _time;
@@ -47,6 +50,9 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
     private readonly string _egressName;
     private readonly ITimer _reaper;
     private readonly object _infoLock = new();
+    private readonly Lock _capacity = new();
+    private readonly Dictionary<TenantId, int> _reserved = [];
+    private int _reservedTotal;
     private Task<SystemInfoResponse>? _info;
     private Task? _egressNetwork;
     private int _disposed;
@@ -94,7 +100,7 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
             Platforms = ["linux", "windows", "osx"],
             ConfiguredIsolation = ContainerRuntimeSelector.LevelOf(options.Runtime),
         };
-        _reaper = _time.CreateTimer(_ => _ = ReapAsync(), null, ReapInterval, ReapInterval);
+        _reaper = _time.CreateTimer(_ => _ = ReapAsync(watch: true), null, ReapInterval, ReapInterval);
     }
 
     /// <inheritdoc />
@@ -159,7 +165,12 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
             await EndAsync(key, kept).ConfigureAwait(false);
         }
 
-        var sandbox = await CreateAsync(spec, language, fromPool: _options.WarmPool > 0 && spec.Network.IsClosed, ct).ConfigureAwait(false);
+        ContainerSandbox sandbox;
+        using (await AdmitAsync(spec).ConfigureAwait(false))
+        {
+            sandbox = await CreateAsync(spec, language, fromPool: _options.WarmPool > 0 && spec.Network.IsClosed, ct).ConfigureAwait(false);
+        }
+
         if (!sandbox.Isolation.Satisfies(spec.MinimumIsolation))
         {
             await sandbox.DisposeAsync().ConfigureAwait(false);
@@ -193,11 +204,13 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
         return found;
     }
 
-    /// <summary>Removes the sandboxes whose sessions have gone unused for their idle limit, or are near their expiry (design 10, section 3).
-    /// The provider's timer calls it, and so does every acquisition, neither waiting for a reap under way.</summary>
+    /// <summary>Removes the sandboxes whose sessions have gone unused for their idle limit, or are near their expiry (design 10, section 3), and,
+    /// when it watches, ends the session of every sandbox whose work folder reached its size (<see cref="ContainerSandbox.WatchDiskAsync"/>;
+    /// WP-9.4, R-12). The provider's timer calls it with the watch, and every acquisition without it, neither waiting for a reap under way.</summary>
     /// <param name="wait">Whether to wait for a reap under way, then reap again; otherwise a reap under way is left to finish alone.</param>
-    /// <returns>How many sandboxes this call removed.</returns>
-    internal async Task<int> ReapAsync(bool wait = false)
+    /// <param name="watch">Whether to measure the work folder of every sandbox the provider holds.</param>
+    /// <returns>How many sandboxes this call removed or ended.</returns>
+    internal async Task<int> ReapAsync(bool wait = false, bool watch = false)
     {
         try
         {
@@ -221,6 +234,18 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
                 {
                     await sandbox.DisposeAsync().ConfigureAwait(false);
                     removed++;
+                }
+            }
+
+            if (watch)
+            {
+                foreach (var sandbox in _live.Values.ToList())
+                {
+                    if (await sandbox.WatchDiskAsync(CancellationToken.None).ConfigureAwait(false))
+                    {
+                        await EndAsync(new SessionKey(sandbox.Spec.Tenant, sandbox.Spec.Session, sandbox.Language), sandbox).ConfigureAwait(false);
+                        removed++;
+                    }
                 }
             }
 
@@ -253,11 +278,17 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
         }
     }
 
-    // Ends one kept sandbox: no new lease, and removed now or when its last lease is given back.
+    // Ends one kept sandbox: no new lease, and removed now or when its last lease is given back. One that is not kept for its session (one that
+    // served a lease alone) is ended all the same.
     private async Task<bool> EndAsync(SessionKey key, ContainerSandbox sandbox)
     {
         if (!_sessions.TryRemove(new KeyValuePair<SessionKey, ContainerSandbox>(key, sandbox)))
         {
+            if (sandbox.End())
+            {
+                await sandbox.DisposeAsync().ConfigureAwait(false);
+            }
+
             return false;
         }
 
@@ -267,6 +298,66 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
         }
 
         return true;
+    }
+
+    /// <summary>The room for one more sandbox (design 10, section 3; WP-9.4, R-13), within <see cref="ContainerSandboxOptions.MaxSandboxesPerTenant"/>
+    /// for the spec's tenant and <see cref="ContainerSandboxOptions.MaxSandboxes"/> for the provider: when either is full, the session unused the
+    /// longest gives way, the tenant's own for the tenant's room, anyone's for the provider's, each tenant being held to its own room already;
+    /// when every sandbox of that room is in use, the acquisition is refused as busy before anything is made. The room is held until the
+    /// sandbox is made, or its making fails.</summary>
+    private async Task<IDisposable> AdmitAsync(SandboxSpec spec)
+    {
+        while (true)
+        {
+            ContainerSandbox? victim;
+            lock (_capacity)
+            {
+                var held = _live.Values.ToList();
+                var tenant = held.Count(s => s.Spec.Tenant == spec.Tenant) + _reserved.GetValueOrDefault(spec.Tenant);
+                var total = held.Count + _reservedTotal;
+                var tenantFull = tenant >= _options.MaxSandboxesPerTenant;
+                if (!tenantFull && total < _options.MaxSandboxes)
+                {
+                    _reserved[spec.Tenant] = _reserved.GetValueOrDefault(spec.Tenant) + 1;
+                    _reservedTotal++;
+                    return new Room(this, spec.Tenant);
+                }
+
+                victim = _sessions.Values.Where(s => !tenantFull || s.Spec.Tenant == spec.Tenant).OrderBy(s => s.LastUsed).FirstOrDefault(s => s.TryEvict());
+                if (victim is null)
+                {
+                    var (setting, most, whose) = tenantFull
+                        ? (nameof(ContainerSandboxOptions.MaxSandboxesPerTenant), _options.MaxSandboxesPerTenant, $"for the tenant '{spec.Tenant}'")
+                        : (nameof(ContainerSandboxOptions.MaxSandboxes), _options.MaxSandboxes, "in all");
+                    throw new ThrottledPortException($"The container provider holds its most sandboxes {whose} ({ContainerSandboxOptions.SectionName}:{setting} = {most}), "
+                        + "every one in use; nothing was made and nothing ran. Try again when one is given back.", RetryAfter);
+                }
+
+                foreach (var kept in _sessions.Where(s => ReferenceEquals(s.Value, victim)).ToList())
+                {
+                    _sessions.TryRemove(kept);
+                }
+            }
+
+            // The session unused the longest is removed with its files, as at its idle limit; its next acquisition gets a new sandbox.
+            await victim.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private void Free(TenantId tenant)
+    {
+        lock (_capacity)
+        {
+            _reservedTotal--;
+            if (_reserved.TryGetValue(tenant, out var count) && count > 1)
+            {
+                _reserved[tenant] = count - 1;
+            }
+            else
+            {
+                _reserved.Remove(tenant);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -735,7 +826,7 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
         var expires = now.Add(_options.MaxAge).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         var volume = $"prism-agents-sandbox-{Guid.CreateVersion7(now):N}";
         var labels = new Dictionary<string, string> { [ContainerHardening.Label] = "1", [ContainerHardening.ExpiresLabel] = expires };
-        await Client.Volumes.CreateAsync(new VolumesCreateParameters { Name = volume, Labels = new Dictionary<string, string>(labels) }, ct).ConfigureAwait(false);
+        await Client.Volumes.CreateAsync(VolumeParameters(volume, labels, key.Limits, _options.SizedWorkVolume), ct).ConfigureAwait(false);
         labels[ContainerHardening.VolumeLabel] = volume;
         if (owner is not null)
         {
@@ -782,6 +873,19 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
         }
 
         return new Prepared(created.ID, volume, now);
+    }
+
+    /// <summary>The parameters of a sandbox's volume: labelled with its expiry, and, with <see cref="ContainerSandboxOptions.SizedWorkVolume"/>, made
+    /// with the size of the work folder by the local driver's <c>size</c> option (design 10, section 4; WP-9.4, R-12).</summary>
+    internal static VolumesCreateParameters VolumeParameters(string name, IDictionary<string, string> labels, SandboxLimits limits, bool sized)
+    {
+        var parameters = new VolumesCreateParameters { Name = name, Labels = new Dictionary<string, string>(labels) };
+        if (sized)
+        {
+            parameters.DriverOpts = new Dictionary<string, string> { ["size"] = limits.WorkDiskBytes.ToString(CultureInfo.InvariantCulture) };
+        }
+
+        return parameters;
     }
 
     // The folders of a sandbox's volume: the runner's, read-only to the program; the result's and the work folder, the program's own.
@@ -886,4 +990,18 @@ public sealed class ContainerSandboxProvider : ISandboxProvider, IAsyncDisposabl
     private sealed record SessionKey(TenantId Tenant, SessionId Session, string Language);
 
     private sealed record Prepared(string Id, string Volume, DateTimeOffset Made);
+
+    // The room an acquisition holds until its sandbox is made, or its making fails.
+    private sealed class Room(ContainerSandboxProvider provider, TenantId tenant) : IDisposable
+    {
+        private int _freed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _freed, 1) == 0)
+            {
+                provider.Free(tenant);
+            }
+        }
+    }
 }

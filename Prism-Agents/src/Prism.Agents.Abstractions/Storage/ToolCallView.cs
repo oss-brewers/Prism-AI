@@ -69,6 +69,10 @@ public sealed record ToolCallView
     /// <summary>The SHA-256 of <see cref="ProposedArguments"/> in canonical form (<see cref="Approvals.ApprovalArguments.Sha256"/>).</summary>
     public string? ProposedArgumentsSha256 { get; init; }
 
+    /// <summary>Whether the decision that approved the call carried an approver's edit of its arguments (design 08, section 4.2): the call runs with
+    /// <see cref="EffectiveArguments"/>, and the result the model reads says that an approver changed them. Written with the decision (T2).</summary>
+    public bool ArgumentsEditedByApprover { get; init; }
+
     /// <summary>Where the call is.</summary>
     public ToolCallState State { get; init; }
 

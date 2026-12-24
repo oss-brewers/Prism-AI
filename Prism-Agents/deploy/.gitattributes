@@ -1,0 +1,4 @@
+# Scripts and files read inside Linux containers: keep them LF on every checkout.
+*.sh text eol=lf
+pg_hba.conf text eol=lf
+*.yaml text eol=lf

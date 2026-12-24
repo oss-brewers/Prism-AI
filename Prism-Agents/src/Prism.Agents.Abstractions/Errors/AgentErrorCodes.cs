@@ -205,6 +205,8 @@ public static class AgentErrorCodes
     public const string HostLost = "host.lost";
     /// <summary><c>host.retries_exhausted</c>: The run host gave up after its retries.</summary>
     public const string HostRetriesExhausted = "host.retries_exhausted";
+    /// <summary><c>host.erase_failed</c>: The run host did not erase what it holds of a run or a tenant.</summary>
+    public const string HostEraseFailed = "host.erase_failed";
     /// <summary><c>checkpoint.unsupported</c>: The checkpoint was written by a format this release cannot read.</summary>
     public const string CheckpointUnsupported = "checkpoint.unsupported";
     /// <summary><c>checkpoint.corrupt</c>: The checkpoint is corrupt.</summary>

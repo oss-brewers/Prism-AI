@@ -23,6 +23,19 @@ public sealed class PostgreSqlStoreOptions
     /// database, which has the same schema and policies.</summary>
     public Dictionary<string, string> TenantConnectionStrings { get; set; } = new(StringComparer.Ordinal);
 
+    /// <summary>The connection string of a login of the role <c>prism_agents_management</c> to the shared database (WP-9.4, R-25): the management
+    /// reader and the background services that find their work across tenants (the start-up sweep, retention, the deletion of tenants, the
+    /// reconciliation of quotas) read through it, and the application role cannot (the database ignores its setting of the scope). Optional: without
+    /// it every read across tenants is refused with <c>configuration.invalid</c>. Give it only to the processes that need such reads. The login is a
+    /// member of <c>prism_agents_management</c> and of neither <c>prism_agents_app</c> nor <c>prism_agents_owner</c>, which the start-up check
+    /// verifies.</summary>
+    public string? ManagementConnectionString { get; set; }
+
+    /// <summary>The management login's connection string to the database of a tenant of <see cref="TenantConnectionStrings"/>, by the tenant's
+    /// identifier. A tenant's database without one is reached with its application connection string and the user name and password of
+    /// <see cref="ManagementConnectionString"/>.</summary>
+    public Dictionary<string, string> TenantManagementConnectionStrings { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Refuse a tenant that has no database of its own, rather than place it in the shared database. Off by default.</summary>
     public bool RequireTenantDatabase { get; set; }
 
@@ -50,6 +63,15 @@ public sealed class PostgreSqlStoreOptions
             if (tenant.Value is { } value)
             {
                 TenantConnectionStrings[tenant.Key] = value;
+            }
+        }
+
+        ManagementConnectionString = section[nameof(ManagementConnectionString)] ?? ManagementConnectionString;
+        foreach (var tenant in section.GetSection(nameof(TenantManagementConnectionStrings)).GetChildren())
+        {
+            if (tenant.Value is { } value)
+            {
+                TenantManagementConnectionStrings[tenant.Key] = value;
             }
         }
 
@@ -121,6 +143,47 @@ internal sealed class PostgreSqlStoreOptionsValidator(bool hostResolver = false)
             }
         }
 
+        if (options.ManagementConnectionString is { } management)
+        {
+            const string setting = $"{key}:ManagementConnectionString";
+            if (string.IsNullOrWhiteSpace(management))
+            {
+                yield return Error(setting, "It is empty.", "Set the connection string of a login of prism_agents_management, or remove the setting.");
+            }
+            else if (string.Equals(management, options.ConnectionString, StringComparison.Ordinal) || SameLogin(management, options.ConnectionString))
+            {
+                yield return Error(setting, "It connects with the same login as ConnectionString, the application role's.",
+                    "Use a login of its own that is a member of prism_agents_management, and of neither prism_agents_app nor prism_agents_owner (WP-9.4, R-25).");
+            }
+            else
+            {
+                foreach (var error in CheckConnection(setting, management, options.AllowInsecureTransport))
+                {
+                    yield return error;
+                }
+            }
+        }
+
+        foreach (var (tenant, connection) in options.TenantManagementConnectionStrings ?? [])
+        {
+            var setting = $"{key}:TenantManagementConnectionStrings:{tenant}";
+            if (options.TenantConnectionStrings?.ContainsKey(tenant) != true)
+            {
+                yield return Error(setting, $"'{tenant}' has no entry in TenantConnectionStrings.", "Remove the entry, or give the tenant a database of its own in TenantConnectionStrings.");
+            }
+            else if (string.IsNullOrWhiteSpace(options.ManagementConnectionString))
+            {
+                yield return Error(setting, "ManagementConnectionString is not set.", "Set ManagementConnectionString, the management login's connection to the shared database.");
+            }
+
+            foreach (var error in string.IsNullOrWhiteSpace(connection)
+                ? [Error(setting, "It is empty.", "Set the management login's connection string to the tenant's database, or remove the entry.")]
+                : CheckConnection(setting, connection, options.AllowInsecureTransport))
+            {
+                yield return error;
+            }
+        }
+
         if (options.CommandTimeout <= TimeSpan.Zero)
         {
             yield return Error($"{key}:CommandTimeout", $"It is {options.CommandTimeout}.", "Use a duration greater than zero, such as 00:00:15.");
@@ -138,7 +201,18 @@ internal sealed class PostgreSqlStoreOptionsValidator(bool hostResolver = false)
         }
     }
 
-    private static IEnumerable<ConfigurationError> CheckConnection(string setting, string connectionString, bool allowInsecure)
+    /// <summary>Refuses a connection string that does not ask for TLS with verification of the server, unless plain text is allowed (design 09,
+    /// section 11; NFR-SEC-1): the owner's entry points and <see cref="PostgreSqlStores.Create"/> call it before they connect (WP-9.4, R-15).</summary>
+    /// <exception cref="AgentConfigurationException">The connection string cannot be read, or asks for no verified TLS.</exception>
+    internal static void RequireTls(string setting, string connectionString, bool allowInsecure, string? optIn = null)
+    {
+        if (CheckConnection(setting, connectionString, allowInsecure, optIn).ToList() is { Count: > 0 } errors)
+        {
+            throw new AgentConfigurationException(errors);
+        }
+    }
+
+    internal static IEnumerable<ConfigurationError> CheckConnection(string setting, string connectionString, bool allowInsecure, string? optIn = null)
     {
         NpgsqlConnectionStringBuilder builder;
         try
@@ -151,8 +225,28 @@ internal sealed class PostgreSqlStoreOptionsValidator(bool hostResolver = false)
         }
 
         return !allowInsecure && builder.SslMode is not (SslMode.VerifyFull or SslMode.VerifyCA)
-            ? [Error(setting, $"It does not ask for TLS with verification of the server (SSL Mode is {builder.SslMode}).", $"Set 'SSL Mode=VerifyFull', or set {PostgreSqlStoreOptions.SectionName}:AllowInsecureTransport to true.")]
+            ? [Error(setting, $"It does not ask for TLS with verification of the server (SSL Mode is {builder.SslMode}).", $"Set 'SSL Mode=VerifyFull', or {optIn ?? $"set {PostgreSqlStoreOptions.SectionName}:AllowInsecureTransport to true"}.")]
             : [];
+    }
+
+    // Whether two connection strings name the same login; false when either cannot be read (its own check reports that).
+    private static bool SameLogin(string first, string? second)
+    {
+        if (second is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var (a, b) = (new NpgsqlConnectionStringBuilder(first), new NpgsqlConnectionStringBuilder(second));
+            return a.Username is { Length: > 0 } user && string.Equals(user, b.Username, StringComparison.Ordinal)
+                && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && string.Equals(a.Database, b.Database, StringComparison.Ordinal);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static ConfigurationError Error(string setting, string message, string fix) => new(AgentErrorCodes.ConfigurationInvalid, setting, message, fix);

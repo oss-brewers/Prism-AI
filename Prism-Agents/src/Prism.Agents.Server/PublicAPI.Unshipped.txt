@@ -18,3 +18,15 @@ Prism.Agents.Server.PrismAgentsServerOptions.PrismAgentsServerOptions() -> void
 static Prism.Agents.Server.PrismAgentsEndpoints.AddPrismAgentsServer(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.TimeSpan? healthCheckTimeout = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Prism.Agents.Server.PrismAgentsEndpoints.MapPrismAgents(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix = "", System.Action<Prism.Agents.Server.PrismAgentsServerOptions!>? configure = null) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 static Prism.Agents.Server.PrismAgentsEndpoints.MapPrismAgentsWorkflowApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+Prism.Agents.Server.LifecycleDeliveries
+const Prism.Agents.Server.LifecycleDeliveries.ClientPurpose = "lifecycle-delivery" -> string!
+const Prism.Agents.Server.LifecycleDeliveries.DeliveryIdHeader = "Prism-Delivery-Id" -> string!
+const Prism.Agents.Server.LifecycleDeliveries.SignatureHeader = "Prism-Signature" -> string!
+const Prism.Agents.Server.LifecycleDeliveries.TimestampHeader = "Prism-Timestamp" -> string!
+static Prism.Agents.Server.LifecycleDeliveries.AddPrismAgentsLifecycleDeliveries(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.TimeSpan? timeout = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Agents.Server.LifecycleDeliveries.Sign(string! secret, string! timestamp, System.ReadOnlySpan<byte> body) -> string!
+Prism.Agents.Server.PrismAgentsOperatorConsole
+const Prism.Agents.Server.PrismAgentsOperatorConsole.ApiPrefixMetaName = "prism-agents-api" -> string!
+const Prism.Agents.Server.PrismAgentsOperatorConsole.DefaultPath = "/console" -> string!
+static Prism.Agents.Server.PrismAgentsOperatorConsole.MapPrismAgentsOperatorConsole(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! root, string! apiPrefix, string! path = "/console") -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static Prism.Agents.Server.PrismAgentsOperatorConsole.SecurityHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!

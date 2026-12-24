@@ -30,3 +30,5 @@ Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.Options.get -> Prism.Agents.Sa
 Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.ProbeIsolationAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxIsolation>
 Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.RemoteSandboxProvider(Prism.Agents.Sandbox.Remote.RemoteSandboxOptions! options, Prism.Agents.Security.IGuardedHttpClientFactory! clients, Prism.Gateway.Hosting.ISecretProvider? secrets = null, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<Prism.Agents.Sandbox.Remote.RemoteSandboxProvider!>? logger = null) -> void
 static Prism.Agents.RemoteSandboxBuilderExtensions.AddRemoteSandbox(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Sandbox.Remote.RemoteSandboxOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.AllowPlainHttp.get -> bool
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.AllowPlainHttp.set -> void

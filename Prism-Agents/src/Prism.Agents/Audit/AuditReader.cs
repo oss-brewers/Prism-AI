@@ -14,9 +14,57 @@ internal sealed class AuditReader(AuthorizationGate gate, IAuditStore store, IAu
     /// <summary>The kind of target of an export's or a verification's record.</summary>
     public const string RangeTarget = "audit_range";
 
-    public async IAsyncEnumerable<AuditRecord> ReadAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, [EnumeratorCancellation] CancellationToken ct)
+    public IAsyncEnumerable<AuditRecord> ReadAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, CancellationToken ct)
+    {
+        Refuse(tenant);
+        ArgumentNullException.ThrowIfNull(range);
+        return ReadChainAsync(caller, tenant, range, ct);
+    }
+
+    public ValueTask ExportAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, Stream destination, CancellationToken ct)
+    {
+        Refuse(tenant);
+        return ExportChainAsync(caller, tenant, range, destination, ct);
+    }
+
+    public ValueTask<AuditVerification> VerifyAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, CancellationToken ct)
+    {
+        Refuse(tenant);
+        return VerifyChainAsync(caller, tenant, range, ct);
+    }
+
+    public IAsyncEnumerable<AuditRecord> ReadSystemAsync(ClaimsPrincipal caller, AuditRange range, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(range);
+        return ReadChainAsync(caller, TenantId.System, range, ct);
+    }
+
+    public ValueTask ExportSystemAsync(ClaimsPrincipal caller, AuditRange range, Stream destination, CancellationToken ct) =>
+        ExportChainAsync(caller, TenantId.System, range, destination, ct);
+
+    public ValueTask<AuditVerification> VerifySystemAsync(ClaimsPrincipal caller, AuditRange range, CancellationToken ct) =>
+        VerifyChainAsync(caller, TenantId.System, range, ct);
+
+    /// <summary>The target of a range: <c>&lt;from&gt;..&lt;to&gt;</c>, with <c>end</c> for an open range.</summary>
+    /// <param name="range">The range.</param>
+    /// <returns>The target's identifier.</returns>
+    public static string Target(AuditRange range) =>
+        string.Create(CultureInfo.InvariantCulture, $"{range.FromSequence}..{(range.ToSequence is { } to ? Text(to) : "end")}");
+
+    // The reserved tenant's chain is an operator's, reached through the members of the system scope (WP-9.4, R-22): refused here before any
+    // permission is asked, so that an authorizer that ignores the tenant cannot hand it to a tenant's administrator.
+    private static void Refuse(TenantId tenant)
+    {
+        if (tenant == TenantId.System)
+        {
+            throw new ArgumentException(
+                $"The tenant '{TenantId.System}' is reserved: its chain is read, exported and verified through ReadSystemAsync, ExportSystemAsync and VerifySystemAsync, which ask in the system scope.",
+                nameof(tenant));
+        }
+    }
+
+    private async IAsyncEnumerable<AuditRecord> ReadChainAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, [EnumeratorCancellation] CancellationToken ct)
+    {
         await gate.DemandAsync(caller, tenant, Permissions.AuditRead, null, ct);
         await foreach (var record in store.ReadAsync(tenant, range, ct))
         {
@@ -24,7 +72,7 @@ internal sealed class AuditReader(AuthorizationGate gate, IAuditStore store, IAu
         }
     }
 
-    public async ValueTask ExportAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, Stream destination, CancellationToken ct)
+    private async ValueTask ExportChainAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, Stream destination, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(range);
         ArgumentNullException.ThrowIfNull(destination);
@@ -39,7 +87,7 @@ internal sealed class AuditReader(AuthorizationGate gate, IAuditStore store, IAu
         }), ct);
     }
 
-    public async ValueTask<AuditVerification> VerifyAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, CancellationToken ct)
+    private async ValueTask<AuditVerification> VerifyChainAsync(ClaimsPrincipal caller, TenantId tenant, AuditRange range, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(range);
         await gate.DemandAsync(caller, tenant, Permissions.AuditVerify, null, ct);
@@ -53,12 +101,6 @@ internal sealed class AuditReader(AuthorizationGate gate, IAuditStore store, IAu
         await writer.WriteAsync(tenant, Record(caller, AuditActions.AuditVerify, range, result.Intact ? AuditOutcomes.Succeeded : AuditOutcomes.Failed, details), ct);
         return result;
     }
-
-    /// <summary>The target of a range: <c>&lt;from&gt;..&lt;to&gt;</c>, with <c>end</c> for an open range.</summary>
-    /// <param name="range">The range.</param>
-    /// <returns>The target's identifier.</returns>
-    public static string Target(AuditRange range) =>
-        string.Create(CultureInfo.InvariantCulture, $"{range.FromSequence}..{(range.ToSequence is { } to ? Text(to) : "end")}");
 
     private AuditRecordDraft Record(ClaimsPrincipal caller, string action, AuditRange range, string outcome, Dictionary<string, string> details) => new()
     {

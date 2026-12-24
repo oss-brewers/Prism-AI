@@ -6,7 +6,7 @@ using Prism.Agents.Tools;
 namespace Prism.Agents.Mcp;
 
 /// <summary>An MCP server whose tools an agent may be given (design 06, section 7; TOOL-5): its name, how it is reached, the secret references of
-/// the headers its requests carry, the risk class of a tool its settings do not classify, the settings of its tools, and the hash of the tool
+/// the headers its requests carry and of a process's environment, the risk class of a tool its settings do not classify, the settings of its tools, and the hash of the tool
 /// list an operator reviewed. Settings hold references to secrets, never secrets (SEC-4).</summary>
 public sealed record McpServerRegistration
 {
@@ -30,6 +30,16 @@ public sealed record McpServerRegistration
     /// <summary>The headers each request carries, by header name, each the name of a secret that is fetched through the host's secret provider
     /// when a connection is made (SEC-4, SEC-12). Never a value.</summary>
     public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The variables of a <see cref="McpTransportKind.Stdio"/> server's environment beyond the minimum it starts with (<c>PATH</c> and
+    /// <c>HOME</c>, and on Windows what a process needs to start), by variable name, each the name of a secret that is fetched through the host's
+    /// secret provider when the process is started. Never a value: the server inherits nothing else of the host's environment (WP-9.4, R-17).</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Lets this server, alone, be reached over plain <c>http</c> where <c>Prism:Agents:Http:Outbound:RequireTls</c> requires TLS
+    /// (NFR-SEC-1: a plain-text connection needs a setting on that connection). Plain http is then allowed to the host of <see cref="Url"/> only,
+    /// never on a redirect from https, and the host's log names the server when its provider is made. Off by default.</summary>
+    public bool AllowPlainHttp { get; init; }
 
     /// <summary>Where the header secrets are resolved: in the tenant's scope (the default) or the deployment's.</summary>
     public McpCredentialScope CredentialScope { get; init; }
@@ -70,6 +80,14 @@ public sealed record McpServerRegistration
                 Add(secret);
             }
 
+            Add("environment");
+            foreach (var (variable, secret) in Environment.OrderBy(e => e.Key, StringComparer.Ordinal))
+            {
+                Add(variable);
+                Add(secret);
+            }
+
+            Add(AllowPlainHttp ? "plain" : "tls");
             Add(CredentialScope.ToString());
             Add(DefaultRisk.ToString());
             Add("tools");

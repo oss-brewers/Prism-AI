@@ -11,13 +11,13 @@ process of the deployment can decide it: a lead reads the tenant's queue (`IAppr
 connection, give the runtime's login each application role, then start and decide in two processes:
 
 ```
-dotnet run --project samples/DurableApprovals -- migrate --owner "Host=...;Username=postgres;Password=..."
+dotnet run --project samples/DurableApprovals -- migrate --owner "Host=...;Username=postgres;Password=...;SSL Mode=VerifyFull"
 psql ... -c "CREATE ROLE agents_login LOGIN PASSWORD '...' NOBYPASSRLS; GRANT prism_agents_app TO agents_login; GRANT prism_workflow_app TO agents_login;"
 dotnet run --project samples/DurableApprovals -- start --connection "Host=...;Username=agents_login;Password=...;SSL Mode=VerifyFull"
 dotnet run --project samples/DurableApprovals -- decide --connection "Host=...;Username=agents_login;Password=...;SSL Mode=VerifyFull"
 ```
 
 The first process prints the run and stops while it waits; the second finds the request in the queue, approves it, and the run finishes
-there. The stores refuse a connection that does not verify the server's certificate; for a local database with no TLS, add
-`--Prism:Agents:Stores:PostgreSql:AllowInsecureTransport true` on purpose. With no key, each process's scripted model answers its own part
+there. The stores and the migration refuse a connection that does not verify the server's certificate; for a local database with no TLS, add
+`--allow-insecure-transport` to `migrate` and `--Prism:Agents:Stores:PostgreSql:AllowInsecureTransport true` to `start` and `decide`, on purpose. With no key, each process's scripted model answers its own part
 of the conversation. `prism-agents migrate` does what `migrate` does here for a host that registers its composition.

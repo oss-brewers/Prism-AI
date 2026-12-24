@@ -198,7 +198,8 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         var route = await ResolveModelsAsync(definition, tenant, ct);
 
         // 4. The input (AGT-11): each part that goes to a model suits every model of the route, its size and its media type (WP-1.11).
-        if (InputPartValidator.Check(request.Input, route?.Models, options.Value.Files, agent.Name) is { } refused)
+        var allowUri = settings.Settings.AllowUriInput;
+        if (InputPartValidator.Check(request.Input, route?.Models, options.Value.Files, agent.Name, allowUri) is { } refused)
         {
             throw new RunRefusedException(refused);
         }
@@ -249,7 +250,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         // The before-run hooks (design 04, section 8; WP-1.10), once admission's checks have passed and before the run and its input are
         // written: a change is the input that is stored and that every step reads, and a retried start, which returns the first run above,
         // never asks them again. A veto ends the run that is created with hook.vetoed, and the start is refused.
-        var (input, vetoed) = await BeforeRunAsync(request, definition, agent.Name, route, tenant, run, session, ct);
+        var (input, vetoed) = await BeforeRunAsync(request, definition, agent.Name, route, tenant, run, session, allowUri, ct);
 
         // The input guardrails (design 06, section 9; WP-2.8), after the before-run hooks and before anything of the run is written, so before any
         // model call: a change is the input that is stored; a block refuses the start with guardrail.blocked and keeps nothing.
@@ -258,53 +259,83 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             input = await Guardrails.InputGuardrailCheck.ApplyAsync(services, tenant, run, definition, input, request.User, ct);
         }
 
+        // A part of the input above 64 KiB goes to the file store, and the stored input keeps a reference (design 04, section 9.2): history never
+        // carries a document body. The files are the run's and its session's; a start that keeps no run of its own removes them.
+        IReadOnlyList<FileId> inputFiles = [];
+        var fileStore = services.GetService<IFileStore>();
+        if (fileStore is not null)
+        {
+            try
+            {
+                (input, inputFiles) = await InputPartFiles.StoreAsync(fileStore, tenant, run, session, input, now, ct);
+            }
+            catch (AgentException storeRefused) when (storeRefused.Error.Code is AgentErrorCodes.FileLimitExceeded or AgentErrorCodes.FileMediaTypeNotAllowed)
+            {
+                throw new RunRefusedException(storeRefused.Error, storeRefused);
+            }
+        }
+
         // The session is the run's alone (ExclusiveSession): the store checks, in the transaction that creates the run, that no other run of the
         // session has not ended, which closes the window between the check above and the creation. A start that lost that race is refused with
         // session.busy, or, when it queues, waits for the run that holds the session and tries again.
         RunAdmission admission;
-        while (true)
+        try
         {
-            admission = await CreateAsync(tenant, new NewRun
+            while (true)
             {
-                Id = run,
-                Session = session,
-                SessionDefaults = new NewSession { User = request.User?.Id, EntryAgent = agent.Name, CreatedAt = now, ExpiresAt = SessionAdmission.ExpiryOf(options.Value, now, settings.Settings.Retention?.Sessions) },
-                User = request.User?.Id,
-                AgentName = agent.Name,
-                AgentVersion = agent.Version,
-                ConfigHash = agent.ConfigHash,
-                IdempotencyKey = request.IdempotencyKey,
-                RequestHash = requestHash,
-                SettingsVersion = settings.Version == 0 ? null : settings.Version,
-                Limits = limits,
-                DryRun = request.DryRun,
-                Mode = request.Mode,
-                Input = [.. input.Select((message, i) => NewMessage.From(message, now, run, step: null, ordinal: i))],
-                ConcurrentRunLimit = limit,
-                CreatedAt = now,
-                ExclusiveSession = true,
+                admission = await CreateAsync(tenant, new NewRun
+                {
+                    Id = run,
+                    Session = session,
+                    SessionDefaults = new NewSession { User = request.User?.Id, EntryAgent = agent.Name, CreatedAt = now, ExpiresAt = SessionAdmission.ExpiryOf(options.Value, now, settings.Settings.Retention?.Sessions) },
+                    User = request.User?.Id,
+                    AgentName = agent.Name,
+                    AgentVersion = agent.Version,
+                    ConfigHash = agent.ConfigHash,
+                    IdempotencyKey = request.IdempotencyKey,
+                    RequestHash = requestHash,
+                    SettingsVersion = settings.Version == 0 ? null : settings.Version,
+                    Limits = limits,
+                    DryRun = request.DryRun,
+                    Mode = request.Mode,
+                    Input = [.. input.Select((message, i) => NewMessage.From(message, now, run, step: null, ordinal: i))],
+                    ConcurrentRunLimit = limit,
+                    CreatedAt = now,
+                    ExclusiveSession = true,
 
-                // The caller's trace, which every segment of the run joins (design 11, section 2; SUITE-OBS-1; WP-8.1).
-                TraceParent = Diagnostics.AgentSpans.CurrentTraceParent(),
-            }, limits, ct);
-            if (admission.Outcome != RunAdmissionOutcome.SessionBusy)
-            {
-                break;
+                    // The caller's trace, which every segment of the run joins (design 11, section 2; SUITE-OBS-1; WP-8.1).
+                    TraceParent = Diagnostics.AgentSpans.CurrentTraceParent(),
+                }, limits, ct);
+                if (admission.Outcome != RunAdmissionOutcome.SessionBusy)
+                {
+                    break;
+                }
+
+                if (request.WhenSessionBusy != SessionBusyBehavior.Queue)
+                {
+                    throw SessionAdmission.Busy(admission.Run?.Id, session);
+                }
+
+                if (admission.Run is { } holder)
+                {
+                    await WaitForHolderAsync(holder, ct);
+                }
+
+                await new SessionAdmission(services, services.GetRequiredService<ISessionStore>(), runs, time)
+                    .CheckAsync(tenant, request with { Session = session }, (other, c) => WaitForHolderAsync(other, c), ct);
+                now = time.GetUtcNow();
             }
+        }
+        catch when (inputFiles.Count > 0)
+        {
+            await InputPartFiles.DeleteAsync(fileStore!, tenant, inputFiles, CancellationToken.None);
+            throw;
+        }
 
-            if (request.WhenSessionBusy != SessionBusyBehavior.Queue)
-            {
-                throw SessionAdmission.Busy(admission.Run?.Id, session);
-            }
-
-            if (admission.Run is { } holder)
-            {
-                await WaitForHolderAsync(holder, ct);
-            }
-
-            await new SessionAdmission(services, services.GetRequiredService<ISessionStore>(), runs, time)
-                .CheckAsync(tenant, request with { Session = session }, (other, c) => WaitForHolderAsync(other, c), ct);
-            now = time.GetUtcNow();
+        // The input of a run that another start created, or of a start the quota refused, is not kept: its files go.
+        if (admission.Outcome != RunAdmissionOutcome.Created && inputFiles.Count > 0)
+        {
+            await InputPartFiles.DeleteAsync(fileStore!, tenant, inputFiles, CancellationToken.None);
         }
 
         if (admission.Outcome == RunAdmissionOutcome.Created)
@@ -405,7 +436,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
 
     // The before-run hooks of the agent and the deployment, on the request's input. A changed input is checked as the request's was (step 4).
     private async ValueTask<(IReadOnlyList<ChatMessage> Input, string? Veto)> BeforeRunAsync(RunRequest request, AgentDefinition definition, string agent,
-        ResolvedRoute? route, TenantId tenant, RunId run, SessionId session, CancellationToken ct)
+        ResolvedRoute? route, TenantId tenant, RunId run, SessionId session, bool allowUri, CancellationToken ct)
     {
         var hooks = Hooks.HookPipeline.For(definition, services);
         if (!hooks.HasRunHooks)
@@ -424,7 +455,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             DryRun = request.DryRun,
             Services = services,
         }, ct);
-        if (outcome.Changed && !outcome.Vetoed && InputPartValidator.Check(outcome.Value, route?.Models, options.Value.Files, agent) is { } refused)
+        if (outcome.Changed && !outcome.Vetoed && InputPartValidator.Check(outcome.Value, route?.Models, options.Value.Files, agent, allowUri) is { } refused)
         {
             throw new RunRefusedException(refused);
         }

@@ -1,0 +1,161 @@
+# Prism-Agents on one machine: PostgreSQL, the schema migration, the reference host with the operator console, and, optionally, the sandbox
+# executor and an OpenTelemetry collector.
+#
+#   ./deploy.ps1 init     writes .env (passwords, the signing key, the executor's token) and the PostgreSQL certificates, once
+#   ./deploy.ps1 up       migrates, starts the stack and waits until the host is ready
+#
+# Every secret comes from .env or secrets.env at run time; none is in the image. See README.md.
+
+name: prism-agents
+
+x-agents-image: &agents-image ${PRISM_AGENTS_IMAGE:-ghcr.io/oss-brewers/prism-agents-host:latest}
+# The prism-agents tool in the image, run with the host's runtime configuration so that the host's composition (--host) finds ASP.NET Core.
+x-agents-tool: &agents-tool ["dotnet", "exec", "--runtimeconfig", "/app/Prism.Agents.Host.runtimeconfig.json", "/app/cli/Prism.Agents.Cli.dll"]
+
+services:
+  # ---------------------------------------------------------------- the store
+  postgres:
+    image: ${PRISM_POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: prism
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./deploy.ps1 init first}
+      # Read once, by postgres/initdb/10-prism-roles.sh, when the volume is first initialised.
+      PRISM_OWNER_PASSWORD: ${PRISM_OWNER_PASSWORD:?run ./deploy.ps1 init first}
+      PRISM_APP_PASSWORD: ${PRISM_APP_PASSWORD:?run ./deploy.ps1 init first}
+      PRISM_MANAGEMENT_PASSWORD: ${PRISM_MANAGEMENT_PASSWORD:?run ./deploy.ps1 init first}
+    # TLS with a certificate of the deployment's own CA, so that every client connects with SSL Mode=VerifyFull (postgres/start.sh).
+    entrypoint: ["/bin/sh", "/prism/start.sh"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/start.sh:/prism/start.sh:ro
+      - ./postgres/pg_hba.conf:/prism/pg_hba.conf:ro
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./certs/server.crt:/prism/certs/server.crt:ro
+      - ./certs/server.key:/prism/certs/server.key:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d prism -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    networks: [backend]
+
+  # ---------------------------------------------------------------- the schemas, applied before the host starts
+  # prism-agents migrate with the owner's connection: the schema prism_agents and its audit partitions, then the schema of the host's composition
+  # (PRISM_AGENTS_HOST, set in the image), Prism AI Workflow's prism_workflow.
+  migrate:
+    image: *agents-image
+    entrypoint: *agents-tool
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      PRISM_AGENTS_CONNECTION: >-
+        Host=postgres;Database=prism;Username=agents_owner;Password=${PRISM_OWNER_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+    volumes:
+      - ./certs/ca.crt:/prism/certs/ca.crt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+
+  # ---------------------------------------------------------------- the host and its console
+  agents:
+    image: *agents-image
+    restart: unless-stopped
+    environment:
+      # Development only for the offline model of a smoke test (PRISM_OFFLINE_MODEL); Production otherwise.
+      ASPNETCORE_ENVIRONMENT: ${PRISM_ENVIRONMENT:-Production}
+      # The runtime role: row-level security applies to it, and it cannot change the schema. It holds prism_agents_app and prism_workflow_app.
+      Prism__Agents__Stores__PostgreSql__ConnectionString: >-
+        Host=postgres;Database=prism;Username=agents_app;Password=${PRISM_APP_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+      # The management role (R-25): the reads across tenants of the background services and of an operator. It holds prism_agents_management alone.
+      Prism__Agents__Stores__PostgreSql__ManagementConnectionString: >-
+        Host=postgres;Database=prism;Username=agents_management;Password=${PRISM_MANAGEMENT_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+      Prism__Agents__Host__Console: "${PRISM_CONSOLE:-true}"
+      Prism__Agents__Host__ToolOperators__0: "${PRISM_TOOL_OPERATOR:-operator}"
+      Prism__Agents__Host__OfflineModel__Enabled: "${PRISM_OFFLINE_MODEL:-false}"
+      # Bearer tokens: the audience here; who issues them comes from one of two overlays, which deploy.ps1 picks:
+      #   auth-local.yaml  a key of this machine's own signs them (./deploy.ps1 token); for one machine
+      #   auth-oidc.yaml   an identity provider (PRISM_JWT_AUTHORITY); for production
+      Authentication__Schemes__Bearer__ValidAudiences__0: "${PRISM_JWT_AUDIENCE:-prism-agents}"
+      # The executor of the sandbox profile, when PRISM_SANDBOX_URL names it; its token is the deployment's secret sandbox-executor.
+      Prism__Agents__Sandbox__Remote__Url: "${PRISM_SANDBOX_URL:-}"
+      Prism__Agents__Sandbox__Remote__AllowPlainHttp: "true"
+      Prism__Agents__Sandbox__Remote__TokenSecret: sandbox-executor
+      Prism__Agents__Http__Outbound__AllowedHostsByPurpose__sandbox__0: executor
+      Prism__Gateway__Secrets__sandbox-executor: "${PRISM_EXECUTOR_TOKEN:?run ./deploy.ps1 init first}"
+      # Telemetry: nothing is exported unless this names a collector (the telemetry profile's is http://otel-collector:4317).
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${PRISM_OTLP_ENDPOINT:-}"
+    # Provider keys and other secrets, as Prism__Gateway__Secrets__<name>=<value> lines (secrets.env.example). Optional.
+    env_file:
+      - path: ./secrets.env
+        required: false
+    volumes:
+      - ./certs/ca.crt:/prism/certs/ca.crt:ro
+      # Connections, agents, limits and policy: the deployment's configuration, without secrets. It is read as the file of the host's environment
+      # (appsettings.Production.json; appsettings.Development.json for the offline model of a smoke test), after the image's appsettings.json.
+      - ./config/appsettings.Production.json:/app/appsettings.${PRISM_ENVIRONMENT:-Production}.json:ro
+    ports:
+      # Plain HTTP on the loopback by default: put a reverse proxy with TLS in front of it, or set PRISM_AGENTS_BIND (README.md).
+      - "${PRISM_AGENTS_BIND:-127.0.0.1}:${PRISM_AGENTS_PORT:-8090}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no shell or curl: the host's own probe asks /health/ready, which checks the stores and the run host.
+      test: ["CMD", "dotnet", "/app/Prism.Agents.Host.dll", "probe"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    # backend: PostgreSQL; frontend: the published port and the model providers; sandbox: the executor.
+    networks: [backend, frontend, sandbox]
+
+  # ---------------------------------------------------------------- optional: code execution (PRISM_PROFILES=sandbox, and PRISM_SANDBOX_URL)
+  # The executor service (images/executor): the remote sandbox protocol over the container provider, against this machine's container engine.
+  # Its one privileged dependency is the engine's socket; for untrusted code in production it runs on a machine of its own, behind TLS
+  # (images/executor/README.md).
+  executor:
+    image: ${PRISM_EXECUTOR_IMAGE:-ghcr.io/oss-brewers/prism-agents-executor:latest}
+    profiles: [sandbox]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    # The group that owns the engine's socket (deploy.ps1 init finds it on Linux; Docker Desktop's is 0).
+    group_add: ["${PRISM_DOCKER_SOCKET_GID:-0}"]
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      Prism__Agents__Sandbox__Executor__Callers__0__Name: prism-agents
+      Prism__Agents__Sandbox__Executor__Callers__0__Token: "${PRISM_EXECUTOR_TOKEN:?run ./deploy.ps1 init first}"
+    volumes:
+      - ${PRISM_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    # Reachable from the host alone; no route to PostgreSQL.
+    networks: [sandbox]
+
+  # ---------------------------------------------------------------- optional: telemetry (PRISM_PROFILES=telemetry, and PRISM_OTLP_ENDPOINT)
+  otel-collector:
+    image: ${PRISM_OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:0.166.0}
+    profiles: [telemetry]
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel/collector.yaml:/etc/otelcol/config.yaml:ro
+    networks: [backend]
+
+volumes:
+  postgres-data:
+
+networks:
+  # PostgreSQL and the collector are reachable from the host and the migration only.
+  backend:
+    internal: true
+  # The executor is reachable from the host only.
+  sandbox:
+    internal: true
+  frontend:

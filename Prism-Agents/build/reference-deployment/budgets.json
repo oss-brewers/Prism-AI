@@ -1,0 +1,11 @@
+{
+  "comment": "The performance budgets of Prism-Agents (design 11, section 14; design 13, section 9; WP-9.1). The budget run of tests/Prism.Agents.Benchmarks judges the in-process measures; the perf tests of tests/Prism.Agents.DurabilityTests and tests/Prism.Agents.IntegrationTests judge the PostgreSQL measures where PRISM_AGENTS_REFERENCE_DEPLOYMENT=1. A local run reports and does not enforce. 'regression' is the share by which a measure may exceed the previous report before --compare fails.",
+  "regression": 0.15,
+  "measures": {
+    "StepOverhead": { "requirement": "NFR-PERF-1", "percentile": 95, "budgetMs": 10 },
+    "StreamingLatency": { "requirement": "NFR-PERF-2", "percentile": 95, "budgetMs": 5 },
+    "StepOverheadPostgreSql": { "requirement": "NFR-PERF-4", "percentile": 95, "budgetMs": 30 },
+    "StepStoreTime": { "requirement": "NFR-PERF-4 (design 02, section 12)", "percentile": 95, "budgetMs": 21 },
+    "TenantFairness": { "requirement": "NFR-SCL-3", "percentile": 95, "maxIncrease": 0.10 }
+  }
+}

@@ -21,9 +21,20 @@ public static class PostgreSqlAgentVersionReport
     /// <param name="ownerConnectionString">An owner's connection string: a superuser, or a login that is a member of <c>prism_agents_owner</c>.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The versions.</returns>
-    public static async Task<IReadOnlyList<AgentVersionInFlight>> ListAsync(string ownerConnectionString, CancellationToken ct)
+    /// <exception cref="AgentConfigurationException">The connection string asks for no TLS with verification of the server.</exception>
+    public static Task<IReadOnlyList<AgentVersionInFlight>> ListAsync(string ownerConnectionString, CancellationToken ct) => ListAsync(ownerConnectionString, false, ct);
+
+    /// <summary>Lists the versions over a connection that may be plain text when allowed (WP-9.4, R-15).</summary>
+    /// <param name="ownerConnectionString">An owner's connection string: a superuser, or a login that is a member of <c>prism_agents_owner</c>.</param>
+    /// <param name="allowInsecureTransport">Permits a connection that does not ask for TLS with verification of the server, for a database on the
+    /// same host only.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>The versions.</returns>
+    /// <exception cref="AgentConfigurationException">The connection string asks for no TLS with verification of the server, and plain text is not allowed.</exception>
+    public static async Task<IReadOnlyList<AgentVersionInFlight>> ListAsync(string ownerConnectionString, bool allowInsecureTransport, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerConnectionString);
+        PostgreSqlStoreOptionsValidator.RequireTls(MigrationRunner.OwnerConnection, ownerConnectionString, allowInsecureTransport, MigrationRunner.OwnerOptIn);
         await using var connection = new NpgsqlConnection(ownerConnectionString);
         await connection.OpenAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);

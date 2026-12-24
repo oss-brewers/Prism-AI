@@ -59,6 +59,21 @@ public sealed class TenancyConformanceSelfTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task The_scope_case_fails_a_select_policy_that_honours_the_runtime_roles_scope()
+    {
+        var suite = new Suite(db);
+        // The rule before V0012 (WP-9.4, R-25): the scope admitted every role that set it.
+        await PostgresFixture.ExecuteAsync(await suite.OwnerAsync(), """
+            ALTER POLICY tenant_select ON prism_agents.runs USING (tenant_id = current_setting('prism.tenant_id', true) OR current_setting('prism.scope', true) IN ('management', 'system'));
+            """);
+
+        var failure = await Record.ExceptionAsync(suite.The_runtime_role_that_sets_the_scope_itself_reads_no_other_tenants_rows);
+
+        failure.Should().NotBeNull("the runtime role reads every tenant's runs by setting the scope");
+        failure!.Message.Should().Contain("runs");
+    }
+
+    [Fact]
     public async Task The_row_and_role_cases_fail_a_role_that_can_bypass_row_level_security()
     {
         await PostgresFixture.ExecuteAsync(db.OwnerConnectionString, $"""
@@ -87,7 +102,7 @@ public abstract class PrismAgentsTenancySuite(PostgresFixture db, (string User, 
 {
     private Task<(string Owner, string App)>? _database;
 
-    protected override TenancySchema Schema { get; } = new("prism_agents", ["agent_versions", "schema_info", "schema_history"]);
+    protected override TenancySchema Schema { get; } = new("prism_agents", ["agent_versions", "schema_info", "schema_history"]) { CrossTenantScopeRole = "prism_agents_management" };
 
     public async Task<string> OwnerAsync() => (await DatabaseAsync()).Owner;
 
@@ -129,6 +144,14 @@ public abstract class PrismAgentsTenancySuite(PostgresFixture db, (string User, 
     {
         var app = (await DatabaseAsync()).App;
         var connection = new NpgsqlConnection(connectAs is { } login ? new NpgsqlConnectionStringBuilder(app) { Username = login.User, Password = login.Password }.ConnectionString : app);
+        await connection.OpenAsync(ct);
+        return connection;
+    }
+
+    // Reads across tenants as a login of prism_agents_management (WP-9.4, R-25).
+    protected override async ValueTask<DbConnection> OpenCrossTenantConnectionAsync(CancellationToken ct)
+    {
+        var connection = new NpgsqlConnection(PostgresFixture.ManagementOf((await DatabaseAsync()).App));
         await connection.OpenAsync(ct);
         return connection;
     }

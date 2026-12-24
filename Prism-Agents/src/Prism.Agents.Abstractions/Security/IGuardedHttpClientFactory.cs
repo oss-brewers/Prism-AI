@@ -11,6 +11,21 @@ public interface IGuardedHttpClientFactory
     /// <returns>The client.</returns>
     HttpClient CreateClient(string purpose);
 
+    /// <summary>A client for one purpose with what a connection of the operator's configuration allows beyond the guard's settings: plain
+    /// <c>http</c> to its own host (NFR-SEC-1: a plain-text connection needs a setting on that connection). A redirect from https to http is
+    /// still refused, and every other rule of the guard holds. A factory that cannot honour the options refuses them, rather than ignore them.</summary>
+    /// <param name="purpose">What the client is for.</param>
+    /// <param name="client">What the connection allows.</param>
+    /// <returns>The client.</returns>
+    /// <exception cref="NotSupportedException">The factory cannot honour the options.</exception>
+    HttpClient CreateClient(string purpose, OutboundClientOptions client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        return client.PlainHttpHosts.Count == 0
+            ? CreateClient(purpose)
+            : throw new NotSupportedException($"{GetType().Name} cannot allow plain http to a connection's own host; use the guarded client factory of AddPrismAgents.");
+    }
+
     /// <summary>The limits the clients apply.</summary>
     OutboundHttpOptions Options { get; }
 }

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using Prism.Agents.Hosting;
+using Prism.Agents.Runs;
 using Prism.Agents.Security;
 using Prism.Agents.Storage;
 using Prism.Agents.Storage.InMemory;
@@ -155,6 +156,44 @@ public sealed class RedactionTests
     }
 
     [Fact]
+    public async Task A_redactor_with_no_key_provider_over_a_durable_journal_is_refused_whatever_the_run_host()
+    {
+        // WP-9.4, R-21: an in-process host over durable stores would keep a waiting call's exact arguments in clear at rest.
+        var journal = Substitute.For<IStepJournal>();
+        journal.Descriptor.Returns(new StoreDescriptor("postgresql", Durable: true));
+        var refused = async () => await StartAsync(s => s.AddPrismAgents().UseRedactor(new Recording()).Services.AddSingleton(journal), durable: false);
+
+        var error = (await refused.Should().ThrowAsync<AgentConfigurationException>()).Which.Errors.Should().ContainSingle().Which;
+        error.Setting.Should().Be("Prism:Agents:Redaction:AllowLossyResume");
+        error.Message.Should().Contain("step journal is durable");
+        await StartAsync(s => s.AddPrismAgents(o => o.Redaction.AllowLossyResume = true).UseRedactor(new Recording()).Services.AddSingleton(journal), durable: false);
+        await StartAsync(s => s.AddPrismAgents().UseRedactor(new Recording()).UseDevelopmentKeyProvider().Services.AddSingleton(journal), durable: false);
+    }
+
+    [Fact]
+    public async Task A_run_that_ends_while_a_step_waits_for_approval_keeps_nothing_exact()
+    {
+        // WP-9.4, R-20: an expiry, a cancellation or a limit ends the run with no commit of the waiting step; the end itself redacts what a resumed
+        // step would have needed exactly.
+        var (stores, run) = await StoresWithRunAsync(new ContentProtector(new Recording(), null));
+        await stores.Journal.RecordResponseAsync(Acme, run, 0, Response("calling SECRET"), [Call("c1", """{"number":"SECRET-42"}""", ToolVerdict.Approval)], Ct);
+        (await stores.Journal.ReadAsync(Acme, run, 0, Ct)).Step!.Calls.Single().Arguments.GetRawText().Should().Contain("SECRET-42", "the call waits");
+
+        var ended = await stores.Runs.ProjectAsync(Acme, run, new RunProjection
+        {
+            Status = RunStatus.Cancelled,
+            Sequence = 1,
+            At = Next(),
+            End = new RunEnd { Reason = RunEndReason.ApprovalExpired, Status = RunStatus.Cancelled },
+        }, Ct);
+
+        ended.Should().BeTrue();
+        var step = (await stores.Journal.ReadAsync(Acme, run, 0, Ct)).Step!;
+        (step.Response.Response.GetRawText(), step.Calls.Single().Arguments.GetRawText()).Should().Be(("""{"text":"calling [redacted]"}""", """{"number":"[redacted]-42"}"""));
+        step.Calls.Single().ArgumentsSha256.Should().Be(Convert.ToHexStringLower(SHA256.HashData("""{"number":"SECRET-42"}"""u8)), "the hash stays that of the exact arguments");
+    }
+
+    [Fact]
     public async Task A_redactor_that_throws_refuses_the_write_and_stores_nothing()
     {
         var (stores, run) = await StoresWithRunAsync(new ContentProtector(new Throwing(), null));
@@ -193,6 +232,19 @@ public sealed class RedactionTests
 
         plain.Messages.Should().ContainSingle(m => m.StartsWith("Prism:Agents:Http:Outbound:RequireTls is false", StringComparison.Ordinal) && m.Contains("plain http", StringComparison.Ordinal));
         tls.Messages.Should().NotContain(m => m.Contains("RequireTls", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Each_connection_that_a_setting_of_its_own_lets_use_plain_text_is_named_in_the_start_up_log()
+    {
+        // NFR-SEC-1, design 09, section 11: a package reports the connections its settings let use plain text, and the check names each (R-16).
+        var logs = new Logs();
+        var source = Substitute.For<IPlainTextConnectionSource>();
+        source.PlainTextConnections().Returns([new PlainTextConnection("The remote sandbox executor", "http://executor.internal:8080", "Prism:Agents:Sandbox:Remote:AllowPlainHttp")]);
+        await StartAsync(s => s.AddPrismAgents().Services.AddSingleton<ILoggerProvider>(logs).AddSingleton(source), durable: false);
+
+        logs.Messages.Should().ContainSingle(m => m == "The remote sandbox executor at http://executor.internal:8080 uses plain text, without TLS, as Prism:Agents:Sandbox:Remote:AllowPlainHttp allows.");
+        logs.Messages.Should().NotContain(m => m.Contains("RequireTls", StringComparison.Ordinal), "the guard's switch for every connection is still on");
     }
 
     [Fact]

@@ -171,7 +171,7 @@ Describe 'New-ReleaseNotes' {
 | Date | WP | The plan or the design said | What was done, and why | Corrected in |
 |---|---|---|---|---|
 | 2026-11-30 | 0.1 | Old thing | An earlier change | Plan 00 |
-| 2026-12-23 | 0.2 | ReportGenerator | Gates.psm1 merges coverage | Plan 00 §4 |
+| 2026-12-23 | 0.2 | ReportGenerator | Gates.psm1 merges coverage ([its record](records/wp-0.2.md), [the tool](https://example.invalid/tool)) | Plan 00 §4 |
 '@
     Set-Content "$TestDrive/STATUS.md" $status
 
@@ -189,6 +189,44 @@ Describe 'New-ReleaseNotes' {
         $notes | Should Not Match 'An earlier change'
         $notes | Should Match 'since 1\.0\.0-rc\.1'
         $notes | Should Match 'Warning:\*\* 2 work package'
+    }
+
+    It 'fills the template with the release''s own words, its packages and images with their digests, and says they are not signed' {
+        $packages = @([pscustomobject]@{ Id = 'PrismAI.Agents'; Version = '1.0.0-rc.1'; Sha256 = 'ab12'; Signed = $false })
+        $images = @([pscustomobject]@{ name = 'sandbox'; repository = 'ghcr.io/example/prism-agents-sandbox'; index = 'sha256:00ff'; platforms = [pscustomobject]@{ 'linux/amd64' = 'sha256:0a'; 'linux/arm64' = 'sha256:0b' }; signed = $false })
+        $notes = New-ReleaseNotes -StatusPath "$TestDrive/STATUS.md" -Version '1.0.0-rc.1' -Commit 'abc1234' -Date '2026-12-24' -Highlights 'The first candidate.' -Packages $packages -Images $images
+        $notes | Should Match '## Highlights\n\nThe first candidate\.'
+        $notes | Should Match '\| PrismAI\.Agents \| 1\.0\.0-rc\.1 \| `ab12` \| no \|'
+        $notes | Should Match '\| ghcr\.io/example/prism-agents-sandbox \| `sha256:00ff` \| linux/amd64 `sha256:0a`<br>linux/arm64 `sha256:0b` \| no \|'
+        $notes | Should Match '\*\*Not signed\.\*\* .* 2 artefact\(s\)'
+        $notes | Should Not Match '\{\{|<!--'
+        $notes | Should Match 'merges coverage \(its record, \[the tool\]\(https://example\.invalid/tool\)\)'
+        $plain = New-ReleaseNotes -StatusPath "$TestDrive/STATUS.md" -Version '1.0.0-rc.1'
+        $plain | Should Match 'None written for this release'
+    }
+
+    It 'refuses a template that names a value it does not know' {
+        Set-Content "$TestDrive/template.md" "# {{Version}} {{Nonsense}}"
+        $threw = $false
+        try { New-ReleaseNotes -StatusPath "$TestDrive/STATUS.md" -Version '1.0.0' -Template "$TestDrive/template.md" | Out-Null } catch { $threw = $_.Exception.Message -match 'Nonsense' }
+        $threw | Should Be $true
+    }
+}
+
+Describe 'Select-ReleaseProjects' {
+    It 'leaves the previews that the dependency rules name out of a release' {
+        $rules = '{ "previews": { "projects": ["Prism.Agents.Protocols.A2A"] } }'
+        (Select-ReleaseProjects -Packable @('Prism.Agents', 'Prism.Agents.Protocols.A2A', 'Prism.Agents.Mcp') -Rules $rules) -join ',' | Should Be 'Prism.Agents,Prism.Agents.Mcp'
+        (Select-ReleaseProjects -Packable @('Prism.Agents') -Rules '{}') -join ',' | Should Be 'Prism.Agents'
+    }
+
+    It 'leaves the A2A preview out of the packages of version 1.0 by the repository''s own rules' {
+        $rules = Get-Content (Join-Path $PSScriptRoot '../dependency-rules.json') -Raw
+        $packable = @(Get-ChildItem (Join-Path $PSScriptRoot '../../src') -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'PublicAPI.Shipped.txt') } | ForEach-Object Name)
+        $release = @(Select-ReleaseProjects -Packable $packable -Rules $rules)
+        $release -contains 'Prism.Agents.Protocols.A2A' | Should Be $false
+        $release -contains 'Prism.Agents' | Should Be $true
+        $release.Count | Should Be ($packable.Count - 1)
     }
 }
 

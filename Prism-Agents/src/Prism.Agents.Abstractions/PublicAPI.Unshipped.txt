@@ -200,6 +200,25 @@ Prism.Agents.Events.InputRequestedEvent.Equals(Prism.Agents.Events.InputRequeste
 Prism.Agents.Events.InputRequestedEvent.InputRequestedEvent() -> void
 Prism.Agents.Events.InputRequestedEvent.Question.get -> string?
 Prism.Agents.Events.InputRequestedEvent.Question.init -> void
+Prism.Agents.Events.InputRequestedEvent.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Agents.Events.InputRequestedEvent.ExpiresAt.init -> void
+Prism.Agents.Events.ApprovalEscalatedEvent
+Prism.Agents.Events.ApprovalEscalatedEvent.ApprovalEscalatedEvent() -> void
+Prism.Agents.Events.ApprovalEscalatedEvent.EscalatedTo.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Events.ApprovalEscalatedEvent.EscalatedTo.init -> void
+Prism.Agents.Events.ApprovalEscalatedEvent.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Agents.Events.ApprovalEscalatedEvent.ExpiresAt.init -> void
+Prism.Agents.Events.ApprovalEscalatedEvent.RequestId.get -> string!
+Prism.Agents.Events.ApprovalEscalatedEvent.RequestId.init -> void
+override Prism.Agents.Events.ApprovalEscalatedEvent.Type.get -> string!
+Prism.Agents.Events.ApprovalEscalatedEvent.Equals(Prism.Agents.Events.ApprovalEscalatedEvent? other) -> bool
+override Prism.Agents.Events.ApprovalEscalatedEvent.<Clone>$() -> Prism.Agents.Events.ApprovalEscalatedEvent!
+override Prism.Agents.Events.ApprovalEscalatedEvent.Equals(object? obj) -> bool
+override Prism.Agents.Events.ApprovalEscalatedEvent.GetHashCode() -> int
+override Prism.Agents.Events.ApprovalEscalatedEvent.ToString() -> string!
+override sealed Prism.Agents.Events.ApprovalEscalatedEvent.Equals(Prism.Agents.Events.RunEvent? other) -> bool
+static Prism.Agents.Events.ApprovalEscalatedEvent.operator !=(Prism.Agents.Events.ApprovalEscalatedEvent? left, Prism.Agents.Events.ApprovalEscalatedEvent? right) -> bool
+static Prism.Agents.Events.ApprovalEscalatedEvent.operator ==(Prism.Agents.Events.ApprovalEscalatedEvent? left, Prism.Agents.Events.ApprovalEscalatedEvent? right) -> bool
 Prism.Agents.Events.InputRequestedEvent.RequestId.get -> string!
 Prism.Agents.Events.InputRequestedEvent.RequestId.init -> void
 Prism.Agents.Events.ModelCompletedEvent
@@ -2232,6 +2251,7 @@ const Prism.Agents.AgentErrorCodes.GuardrailUnavailable = "guardrail.unavailable
 const Prism.Agents.AgentErrorCodes.HookVetoed = "hook.vetoed" -> string!
 const Prism.Agents.AgentErrorCodes.HostLost = "host.lost" -> string!
 const Prism.Agents.AgentErrorCodes.HostRetriesExhausted = "host.retries_exhausted" -> string!
+const Prism.Agents.AgentErrorCodes.HostEraseFailed = "host.erase_failed" -> string!
 const Prism.Agents.AgentErrorCodes.HostStartRefused = "host.start_refused" -> string!
 const Prism.Agents.AgentErrorCodes.KnowledgeUnavailable = "knowledge.unavailable" -> string!
 const Prism.Agents.AgentErrorCodes.LimitsAboveCeiling = "limits.above_ceiling" -> string!
@@ -3117,6 +3137,8 @@ Prism.Agents.PrismAgentsOptions.Quotas.set -> void
 Prism.Agents.QuotasOptions
 Prism.Agents.QuotasOptions.DefaultConcurrentRuns.get -> int?
 Prism.Agents.QuotasOptions.DefaultConcurrentRuns.set -> void
+Prism.Agents.QuotasOptions.MaxConcurrentRuns.get -> int?
+Prism.Agents.QuotasOptions.MaxConcurrentRuns.set -> void
 Prism.Agents.QuotasOptions.QuotasOptions() -> void
 Prism.Agents.QuotasOptions.WarningFraction.get -> double
 Prism.Agents.QuotasOptions.WarningFraction.set -> void
@@ -3249,6 +3271,8 @@ Prism.Agents.ApprovalsOptions.AllowApproveOnExpiry.set -> void
 Prism.Agents.ApprovalsOptions.ApprovalsOptions() -> void
 Prism.Agents.ApprovalsOptions.DefaultExpiry.get -> System.TimeSpan
 Prism.Agents.ApprovalsOptions.DefaultExpiry.set -> void
+Prism.Agents.ApprovalsOptions.QuestionExpiry.get -> System.TimeSpan?
+Prism.Agents.ApprovalsOptions.QuestionExpiry.set -> void
 Prism.Agents.ApprovalsOptions.LockAuthorRules.get -> bool
 Prism.Agents.ApprovalsOptions.LockAuthorRules.set -> void
 Prism.Agents.ApprovalsOptions.Rules.get -> System.Collections.Generic.IList<Prism.Agents.DeploymentApprovalRule!>!
@@ -4493,6 +4517,8 @@ Prism.Agents.Approvals.TenantApprovalRule.Subject.init -> void
 Prism.Agents.Approvals.TenantApprovalRule.TenantApprovalRule() -> void
 Prism.Agents.Hosting.PendingRequest.AnswerSchema.get -> System.Text.Json.JsonElement?
 Prism.Agents.Hosting.PendingRequest.AnswerSchema.init -> void
+Prism.Agents.Hosting.PendingRequest.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Agents.Hosting.PendingRequest.ExpiresAt.init -> void
 Prism.Agents.Hosting.PendingRequest.Question.get -> string?
 Prism.Agents.Hosting.PendingRequest.Question.init -> void
 Prism.Agents.Storage.IStepJournal.RecordProposedArgumentsAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, string! callId, System.Text.Json.JsonElement arguments, string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
@@ -4500,6 +4526,8 @@ Prism.Agents.Storage.ToolCallView.ProposedArguments.get -> System.Text.Json.Json
 Prism.Agents.Storage.ToolCallView.ProposedArguments.init -> void
 Prism.Agents.Storage.ToolCallView.ProposedArgumentsSha256.get -> string?
 Prism.Agents.Storage.ToolCallView.ProposedArgumentsSha256.init -> void
+Prism.Agents.Storage.ToolCallView.ArgumentsEditedByApprover.get -> bool
+Prism.Agents.Storage.ToolCallView.ArgumentsEditedByApprover.init -> void
 Prism.Agents.Storage.ToolVerdict.Input = 3 -> Prism.Agents.Storage.ToolVerdict
 Prism.Agents.Tenancy.ITenantAdministration.UpdateApprovalPolicyAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Approvals.TenantApprovalPolicy! policy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.TenantSettingsVersion!>
 Prism.Agents.Tenancy.TenantSettings.Approvals.get -> Prism.Agents.Approvals.TenantApprovalPolicy!
@@ -4689,3 +4717,80 @@ const Prism.Agents.AgentErrorCodes.HostNotSupported = "host.not_supported" -> st
 Prism.Agents.Hosting.ISchemaMigration
 Prism.Agents.Hosting.ISchemaMigration.Component.get -> string!
 Prism.Agents.Hosting.ISchemaMigration.MigrateAsync(string! ownerConnectionString, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+Prism.Agents.FilesOptions.AllowUriInput.get -> bool
+Prism.Agents.FilesOptions.AllowUriInput.set -> void
+Prism.Agents.Tenancy.TenantSettings.AllowUriInput.get -> bool
+Prism.Agents.Tenancy.TenantSettings.AllowUriInput.init -> void
+Prism.Agents.Security.IGuardedHttpClientFactory.CreateClient(string! purpose, Prism.Agents.Security.OutboundClientOptions! client) -> System.Net.Http.HttpClient!
+Prism.Agents.Security.IPlainTextConnectionSource
+Prism.Agents.Security.IPlainTextConnectionSource.PlainTextConnections() -> System.Collections.Generic.IEnumerable<Prism.Agents.Security.PlainTextConnection!>!
+Prism.Agents.Security.OutboundClientOptions
+Prism.Agents.Security.OutboundClientOptions.OutboundClientOptions() -> void
+Prism.Agents.Security.OutboundClientOptions.PlainHttpHosts.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Agents.Security.OutboundClientOptions.PlainHttpHosts.init -> void
+Prism.Agents.Security.OutboundHttpOptions.AllowedHostsByPurpose.get -> System.Collections.Generic.IDictionary<string!, System.Collections.Generic.IList<string!>!>!
+Prism.Agents.Security.OutboundHttpOptions.AllowedHostsByPurpose.set -> void
+Prism.Agents.Security.OutboundHttpOptions.AllowedHostsFor(string! purpose) -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Agents.Security.PlainTextConnection
+Prism.Agents.Security.PlainTextConnection.<Clone>$() -> Prism.Agents.Security.PlainTextConnection!
+Prism.Agents.Security.PlainTextConnection.Address.get -> string!
+Prism.Agents.Security.PlainTextConnection.Address.init -> void
+Prism.Agents.Security.PlainTextConnection.Connection.get -> string!
+Prism.Agents.Security.PlainTextConnection.Connection.init -> void
+Prism.Agents.Security.PlainTextConnection.Deconstruct(out string! Connection, out string! Address, out string! Setting) -> void
+Prism.Agents.Security.PlainTextConnection.Equals(Prism.Agents.Security.PlainTextConnection? other) -> bool
+Prism.Agents.Security.PlainTextConnection.PlainTextConnection(string! Connection, string! Address, string! Setting) -> void
+Prism.Agents.Security.PlainTextConnection.Setting.get -> string!
+Prism.Agents.Security.PlainTextConnection.Setting.init -> void
+override Prism.Agents.Security.PlainTextConnection.Equals(object? obj) -> bool
+override Prism.Agents.Security.PlainTextConnection.GetHashCode() -> int
+override Prism.Agents.Security.PlainTextConnection.ToString() -> string!
+static Prism.Agents.Security.PlainTextConnection.operator !=(Prism.Agents.Security.PlainTextConnection? left, Prism.Agents.Security.PlainTextConnection? right) -> bool
+static Prism.Agents.Security.PlainTextConnection.operator ==(Prism.Agents.Security.PlainTextConnection? left, Prism.Agents.Security.PlainTextConnection? right) -> bool
+Prism.Agents.ToolsOptions.HostedTools.get -> System.Collections.Generic.IList<Prism.Agents.Tools.HostedToolKind>!
+Prism.Agents.ToolsOptions.HostedTools.set -> void
+Prism.Agents.Audit.IAuditReader.ReadSystemAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Storage.AuditRange! range, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Agents.Storage.AuditRecord!>!
+Prism.Agents.Audit.IAuditReader.ExportSystemAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Storage.AuditRange! range, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Audit.IAuditReader.VerifySystemAsync(System.Security.Claims.ClaimsPrincipal! caller, Prism.Agents.Storage.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.AuditVerification!>
+Prism.Agents.Tenancy.LifecycleDeliverySettings
+Prism.Agents.Tenancy.LifecycleDeliverySettings.LifecycleDeliverySettings() -> void
+Prism.Agents.Tenancy.LifecycleDeliverySettings.<Clone>$() -> Prism.Agents.Tenancy.LifecycleDeliverySettings!
+Prism.Agents.Tenancy.LifecycleDeliverySettings.Url.get -> System.Uri?
+Prism.Agents.Tenancy.LifecycleDeliverySettings.Url.init -> void
+Prism.Agents.Tenancy.LifecycleDeliverySettings.SigningSecret.get -> string?
+Prism.Agents.Tenancy.LifecycleDeliverySettings.SigningSecret.init -> void
+Prism.Agents.Tenancy.LifecycleDeliverySettings.Equals(Prism.Agents.Tenancy.LifecycleDeliverySettings? other) -> bool
+override Prism.Agents.Tenancy.LifecycleDeliverySettings.Equals(object? obj) -> bool
+override Prism.Agents.Tenancy.LifecycleDeliverySettings.GetHashCode() -> int
+override Prism.Agents.Tenancy.LifecycleDeliverySettings.ToString() -> string!
+static Prism.Agents.Tenancy.LifecycleDeliverySettings.operator !=(Prism.Agents.Tenancy.LifecycleDeliverySettings? left, Prism.Agents.Tenancy.LifecycleDeliverySettings? right) -> bool
+static Prism.Agents.Tenancy.LifecycleDeliverySettings.operator ==(Prism.Agents.Tenancy.LifecycleDeliverySettings? left, Prism.Agents.Tenancy.LifecycleDeliverySettings? right) -> bool
+Prism.Agents.Tenancy.TenantSettings.LifecycleDeliveries.get -> Prism.Agents.Tenancy.LifecycleDeliverySettings!
+Prism.Agents.Tenancy.TenantSettings.LifecycleDeliveries.init -> void
+Prism.Agents.Tenancy.ToolPolicy.McpServers.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tenancy.TenantMcpServer!>!
+Prism.Agents.Tenancy.ToolPolicy.McpServers.init -> void
+Prism.Agents.Tenancy.ToolPolicy.HttpFetchHosts.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.Tenancy.ToolPolicy.HttpFetchHosts.init -> void
+Prism.Agents.ToolsOptions.McpServerHosts.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.ToolsOptions.McpServerHosts.set -> void
+Prism.Agents.Tenancy.TenantMcpServer
+Prism.Agents.Tenancy.TenantMcpServer.<Clone>$() -> Prism.Agents.Tenancy.TenantMcpServer!
+Prism.Agents.Tenancy.TenantMcpServer.TenantMcpServer() -> void
+Prism.Agents.Tenancy.TenantMcpServer.Name.get -> string!
+Prism.Agents.Tenancy.TenantMcpServer.Name.init -> void
+Prism.Agents.Tenancy.TenantMcpServer.Url.get -> System.Uri!
+Prism.Agents.Tenancy.TenantMcpServer.Url.init -> void
+Prism.Agents.Tenancy.TenantMcpServer.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Agents.Tenancy.TenantMcpServer.Headers.init -> void
+Prism.Agents.Tenancy.TenantMcpServer.DefaultRisk.get -> Prism.Agents.Tools.ToolRisk
+Prism.Agents.Tenancy.TenantMcpServer.DefaultRisk.init -> void
+Prism.Agents.Tenancy.TenantMcpServer.AllowedTools.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.Tenancy.TenantMcpServer.AllowedTools.init -> void
+Prism.Agents.Tenancy.TenantMcpServer.PinnedToolsHash.get -> string?
+Prism.Agents.Tenancy.TenantMcpServer.PinnedToolsHash.init -> void
+Prism.Agents.Tenancy.TenantMcpServer.Equals(Prism.Agents.Tenancy.TenantMcpServer? other) -> bool
+override Prism.Agents.Tenancy.TenantMcpServer.Equals(object? obj) -> bool
+override Prism.Agents.Tenancy.TenantMcpServer.GetHashCode() -> int
+override Prism.Agents.Tenancy.TenantMcpServer.ToString() -> string!
+static Prism.Agents.Tenancy.TenantMcpServer.operator !=(Prism.Agents.Tenancy.TenantMcpServer? left, Prism.Agents.Tenancy.TenantMcpServer? right) -> bool
+static Prism.Agents.Tenancy.TenantMcpServer.operator ==(Prism.Agents.Tenancy.TenantMcpServer? left, Prism.Agents.Tenancy.TenantMcpServer? right) -> bool

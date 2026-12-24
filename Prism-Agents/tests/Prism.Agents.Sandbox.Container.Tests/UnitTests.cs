@@ -285,3 +285,52 @@ public sealed class ContainerEgressTests
         proxy.Cmd.Skip(proxy.Cmd.Count - 2).Should().Equal("[]", "10.9.0.0/24");
     }
 }
+
+/// <summary>WP-9.4, R-12 and R-13: the room of the container provider and the size of a sandbox's volume are read from the section and validated
+/// with their fixes; a sized volume names the work folder's size to the local driver, and an unsized one names nothing.</summary>
+[Trait("Category", "Unit")]
+public sealed class ContainerRoomAndVolumeTests
+{
+    [Fact]
+    public void The_room_and_the_sized_volume_are_read_from_the_section_and_default_to_a_bounded_room_and_an_unsized_volume()
+    {
+        var defaults = new ContainerSandboxOptions();
+        (defaults.MaxSandboxes, defaults.MaxSandboxesPerTenant, defaults.SizedWorkVolume).Should().Be((32, 8, false));
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Prism:Agents:Sandbox:Container:MaxSandboxes"] = "100",
+            ["Prism:Agents:Sandbox:Container:MaxSandboxesPerTenant"] = "10",
+            ["Prism:Agents:Sandbox:Container:SizedWorkVolume"] = "true",
+        }).Build();
+        var options = new ContainerSandboxOptions();
+        options.Bind(configuration);
+        (options.MaxSandboxes, options.MaxSandboxesPerTenant, options.SizedWorkVolume).Should().Be((100, 10, true));
+        ContainerSandboxOptionsValidator.Collect(options).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0, 1, "MaxSandboxes")]
+    [InlineData(1025, 8, "MaxSandboxes")]
+    [InlineData(4, 0, "MaxSandboxesPerTenant")]
+    [InlineData(4, 5, "MaxSandboxesPerTenant")]
+    public void A_room_out_of_bounds_is_refused_with_its_setting_and_its_fix(int most, int perTenant, string setting)
+    {
+        var errors = ContainerSandboxOptionsValidator.Collect(new ContainerSandboxOptions { MaxSandboxes = most, MaxSandboxesPerTenant = perTenant });
+        var error = errors.Should().ContainSingle(e => e.Setting == "Prism:Agents:Sandbox:Container:" + setting).Which;
+        error.Code.Should().Be(AgentErrorCodes.ConfigurationInvalid);
+        error.Fix.Should().StartWith("Set it from 1 to");
+    }
+
+    [Fact]
+    public void A_sized_volume_names_the_work_folders_size_to_the_local_driver_and_an_unsized_one_names_nothing()
+    {
+        var labels = new Dictionary<string, string> { [ContainerHardening.Label] = "1" };
+        var limits = SandboxLimits.Default with { WorkDiskBytes = 8L * 1024 * 1024 };
+        var sized = ContainerSandboxProvider.VolumeParameters("v1", labels, limits, sized: true);
+        sized.Name.Should().Be("v1");
+        sized.Driver.Should().BeNullOrEmpty("the local driver, the engine's default, is the one whose size option a quota holds");
+        sized.DriverOpts.Should().Equal(new Dictionary<string, string> { ["size"] = "8388608" });
+        sized.Labels.Should().Contain(ContainerHardening.Label, "1");
+        ContainerSandboxProvider.VolumeParameters("v2", labels, limits, sized: false).DriverOpts.Should().BeNullOrEmpty();
+    }
+}

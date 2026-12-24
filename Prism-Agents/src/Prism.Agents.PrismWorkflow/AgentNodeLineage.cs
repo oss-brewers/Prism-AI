@@ -15,11 +15,14 @@ internal sealed record AgentNodeLineage(string Instance, string Node, int Ordina
 {
     public const string KeyPrefix = "workflow:";
 
+    /// <summary>The prefix of the identifier of every run an agent node starts.</summary>
+    public const string RunPrefix = "wf-";
+
     /// <summary>The run's idempotency key.</summary>
     public string Key => string.Create(CultureInfo.InvariantCulture, $"{KeyPrefix}{Instance}/{Node}/{Ordinal}");
 
     /// <summary>The run's identifier: <c>wf-</c> and 32 hexadecimal digits of the SHA-256 of the key.</summary>
-    public RunId RunId => new("wf-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Key)))[..32]);
+    public RunId RunId => new(RunPrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Key)))[..32]);
 
     /// <summary>The lineage a run's idempotency key names, or null for a run that no agent node started.</summary>
     public static AgentNodeLineage? Parse(string? key)

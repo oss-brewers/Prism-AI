@@ -1,0 +1,4 @@
+# Written by ./deploy.ps1 init: passwords, the signing key, the executor's token, provider keys and the PostgreSQL CA's private key.
+.env
+secrets.env
+certs/

@@ -1,0 +1,34 @@
+# SOC 2 mapping
+
+SOC 2 is an examination of a service organisation, so a library cannot hold a SOC 2 report. What Prism-Agents offers an operator whose
+service is examined is a set of technical controls that the operator does not have to build, and this page maps them to the 2017 Trust
+Services Criteria. The Security category (the common criteria) is the target; Availability, Confidentiality and Processing Integrity are
+supported where the table shows; Privacy is not a target.
+
+This is a guide for you and your auditor, not an audit opinion. Your auditor decides which criteria apply. Every control below works only
+as configured: the last column is what you must do for it to hold in your deployment.
+
+| Criteria | What Prism-Agents provides | Where it is explained | What the operator must do |
+|---|---|---|---|
+| CC6.1 to CC6.3, logical access | Tenant isolation in every store and, in PostgreSQL, forced row-level security; a separate database role for reads across tenants; one permission per operation, asked of your authorizer, refusals audited; tools limited per agent, tenant and deployment by risk class; approvals by named approvers, with separation from the requester | [The security model](../security/README.md), [tenancy](../security/tenancy.md), [permissions](../reference/permissions.md), [approvals](../guides/approvals-and-questions.md), [the database](database.md#roles-and-logins) | Bind the tenant to the credential; map your roles to permissions in an authorizer; give the management login only to the processes that need it; review who holds `tenants.manage`, `audit.*` and `approvals.decide` |
+| CC6.6 and CC6.7, boundaries and transmission | TLS required on every connection, with per-connection opt-ins that the start-up log names; the outbound guard against private and metadata addresses and redirects; secrets referenced, never stored, and kept out of content, logs and exports | [Outbound connections and TLS](../security/README.md#outbound-connections-and-tls), [secrets](../security/secrets-and-content-protection.md#secrets), [the database](database.md#tls) | Use verified TLS (`SSL Mode=VerifyFull`); leave every plain-text opt-in off in production and check the start-up log; put secrets in a vault behind your secret provider |
+| CC6.8, unauthorised software | Code written by a model runs only in a sandbox, at a minimum isolation level, with no network unless listed; sandbox images pinned by digest; releases with bills of materials, vulnerability scans and provenance | [Sandbox setup](sandbox-setup.md), [isolation levels](../security/sandbox-isolation-levels.md), [releasing](release.md) | Run the user-space kernel or a virtual machine for tenants you do not trust; pin images; scan your own images; keep to supported releases ([the security policy](../../SECURITY.md)) |
+| CC7.1 and CC7.2, detection and monitoring | Traces, metrics and health checks under stable names; an audit record of every security event, in a hash chain per tenant | [Telemetry](telemetry.md), [health](health.md), [the audit trail](../security/audit-trail.md), [audit actions](../reference/audit-actions.md) | Export telemetry to your monitoring; set up the alerts of [the runbook](runbook.md); run `prism-agents audit verify` on a schedule and alert on failure |
+| CC7.3 to CC7.5, incidents and recovery | Audit export that verifies by itself; reconstruction of a run's steps (`prism-agents trace`); runs that resume after a failure; restore from backup with parked runs intact | [The audit trail](../security/audit-trail.md#reading-and-verifying), [the CLI](cli.md), [backup and restore](backup-and-restore.md), [run hosts](../guides/run-hosts.md) | Keep backups of the database, the roles and your keys; rehearse a restore; keep audit exports for your retention period before purging |
+| CC8.1, change management | Versioned agent definitions (a run keeps the version it started with); schema migrations that only add within a major version; audited changes of tenant settings, policy and quotas; versioned releases with checked API baselines | [Upgrade](upgrade.md), [the database](database.md#migrations), [tenancy](../security/tenancy.md#settings-a-tenant-narrows-the-deployment) | Deploy through your change process; run `migrate` with a dry run first; review the release notes for actions ([releasing](release.md)) |
+| A1, availability | Concurrent-run quotas per tenant under a deployment ceiling; per-tenant counters so one tenant cannot slow another much; graceful shutdown that loses no committed step; any instance resumes any run | [Tenancy](../security/tenancy.md#quotas), [deployment](deployment.md#roles-of-a-process) | Set `Prism:Agents:Quotas:DefaultConcurrentRuns` and `MaxConcurrentRuns`; run at least two instances; give the orchestrator a grace period above `DrainGrace` |
+| C1, confidentiality | Encryption of content at rest per tenant; redaction before storage and telemetry; retention and deletion of runs, sessions, users and tenants; no content in telemetry unless both the deployment and the tenant turn it on | [Secrets and content protection](../security/secrets-and-content-protection.md), [retention and deletion](../security/retention-and-deletion.md) | Register a key provider over your key service and rotate keys with `content rekey`; register a redactor for your data classes; run retention; honour deletion requests |
+| PI1, processing integrity | Tool arguments validated against their schemas; structured output validated and repaired; atomic step commits; a tool call that completed is never run again on a resume | [Tools](../guides/tools.md), [defining agents](../guides/defining-agents.md), [run hosts](../guides/run-hosts.md) | Give each tool a precise schema and the right risk class; mark tools that change things as such, so they are not retried blindly |
+
+## Evidence you can give an auditor
+
+| Evidence | How to get it |
+|---|---|
+| The audit trail of a tenant, for a period | `prism-agents audit export`, verified with `prism-agents audit verify --file` ([the audit trail](../security/audit-trail.md)) |
+| That the chain was not changed | A scheduled `audit verify` and its results |
+| The effective configuration of a host, with secrets shown as references | `prism-agents config explain` ([the CLI](cli.md)) |
+| Who may do what | Your authorizer's mapping and [the permissions reference](../reference/permissions.md) |
+| What each check does when it fails | [The fail-closed inventory](../security/fail-closed-inventory.md) |
+| What a sandbox stops at your isolation level | [The isolation levels](../security/sandbox-isolation-levels.md) and `prism-agents sandbox probe` on your machines |
+| What a release contains | The release's bills of materials, package check and provenance ([releasing](release.md)) |
+| How a vulnerability is handled | [The security policy](../../SECURITY.md) |

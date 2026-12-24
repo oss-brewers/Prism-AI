@@ -90,7 +90,7 @@ public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : 
     }
 
     /// <summary>The arguments that screening changed are kept beside the model's (WP-2.2; design 02, section 4.5); an approval without an edit
-    /// keeps them, and an approver's edit replaces them.</summary>
+    /// keeps them, and an approver's edit replaces them and is marked as an approver's (design 08, section 4.2).</summary>
     /// <returns>A task.</returns>
     [Fact]
     public async Task The_arguments_screening_changed_are_kept_beside_the_models()
@@ -107,6 +107,11 @@ public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : 
         var calls = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls;
         calls.Select(c => c.EffectiveArguments!.Value.GetProperty("amount").GetInt32()).Should().Equal(100, 100, 50);
         calls.Should().OnlyContain(c => c.Arguments.GetProperty("number").GetString() == "ORD-1042", "the model's arguments are kept");
+        calls.Select(c => c.ArgumentsEditedByApprover).Should().Equal([false, false, true], "only an approver's edit is marked as one (design 08, section 4.2)");
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0,
+            [new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Approved, DecidedBy = "user:bo", EffectiveArguments = edited, At = Next() }], Ct);
+        (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls.Single(c => c.CallId == "b").ArgumentsEditedByApprover.Should()
+            .BeFalse("a call keeps its first decision, and that decision's mark");
     }
 
     /// <summary>The terms of an approval are kept with the call that waits, and the comment of a decision with the decision (WP-4.6, WP-4.11):

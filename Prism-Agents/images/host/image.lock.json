@@ -1,0 +1,23 @@
+{
+  "comment": "Written by build.ps1 host-image (WP-8.12; images/host/README.md): the digest of the reference host's image for each platform it was built for at the commit and version named here, the pinned bases, and the .NET runtimes it holds. deploy/ runs it; release-images leaves it out.",
+  "repository": "prism-agents/host",
+  "sourceDateEpoch": 1798113350,
+  "version": "",
+  "revision": "52ad23ebee81cc849da057bb1a74bc90808af9ba",
+  "bases": {
+    "sdk": "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831",
+    "runtime": "mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute-chiseled@sha256:a6fc620aae47a926d932f1e076c5f0e97028e39ae3619ddffb8bdc7570b163d4",
+    "node": "node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+  },
+  "platforms": {
+    "linux/amd64": {
+      "digest": "sha256:fc6cba3594f54bae479854d471afeb18f83477f711e48810c8703d7f0279bd4e",
+      "reference": "prism-agents/host@sha256:fc6cba3594f54bae479854d471afeb18f83477f711e48810c8703d7f0279bd4e"
+    }
+  },
+  "runtimes": {
+    "Microsoft.AspNetCore.App": "11.0.1",
+    "Microsoft.NETCore.App": "11.0.1"
+  },
+  "user": "app"
+}

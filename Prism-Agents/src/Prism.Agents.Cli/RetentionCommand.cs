@@ -15,6 +15,7 @@ internal static class RetentionCommand
     public static CliCommand Command { get; } = new("retention purge", "Deletes content past its retention, once: finished runs, expired sessions and unfinished files.",
     [
         new("connection", "The application role's connection string."),
+        new("management-connection", "A connection string of a login of prism_agents_management, which finds every tenant's work; needed unless --tenant is given."),
         new("tenant", "Purges this tenant alone, without the deployment's lock; every tenant when not given."),
         new("runs-days", "Keeps a finished run this many days after it ended; 90 when not given, or a tenant's own period."),
         new("unfinished-files-hours", "Keeps a file whose writing never finished this many hours; 24 when not given."),
@@ -38,7 +39,8 @@ internal static class RetentionCommand
             retention.UnfinishedFiles = TimeSpan.FromHours(hours);
         }
 
-        var result = await host.Database.PurgeRetentionAsync(connection, arguments.Has("allow-insecure-transport"), retention, tenant, host.Time, ct);
+        var result = await host.Database.PurgeRetentionAsync(connection, arguments.Value("management-connection"), arguments.Has("allow-insecure-transport"), retention, tenant,
+            host.Time, ct);
         var json = new JsonObject
         {
             ["ran"] = result.Ran,

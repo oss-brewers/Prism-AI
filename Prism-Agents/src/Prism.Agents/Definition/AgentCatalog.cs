@@ -40,6 +40,11 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
     // The tenant the catalogue of Prism Gateway is asked for when an agent registered in code is built (design 05, section 3).
     private string StartupTenant => _options.Tenancy.Mode == TenancyMode.SingleTenant ? _options.Tenancy.DefaultTenant : GatewayTenants.System;
 
+    // The tenant Prism Gateway's catalogue is asked for: the tenant's own or, for the system scope of a check at start-up in a multi-tenant host,
+    // the default tenant, whose connections are the deployment's. Prism Gateway refuses its reserved tenant $system (GW-TEN-1), which would stop
+    // every multi-tenant host with an agent at start-up (found by WP-8.12's reference host).
+    private static string GatewayTenant(string tenant) => GatewayTenants.Check(tenant) is null ? tenant : GatewayTenants.Default;
+
     public async ValueTask<AgentDescriptor?> FindAsync(string name, string? version, TenantId tenant, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -79,7 +84,7 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
 
             if (errors.Count == 0 && _services.GetService<IModelCatalogue>() is { } models)
             {
-                errors.AddRange(await AgentDefinitionValidator.CheckModelsAsync(definition, models, tenant.Value, ct, _services.GetService<Tools.IHostedToolSupport>()));
+                errors.AddRange(await AgentDefinitionValidator.CheckModelsAsync(definition, models, GatewayTenant(tenant.Value), ct, _services.GetService<Tools.IHostedToolSupport>()));
             }
 
             if (errors.Count == 0 && await _registrar.RegisterAsync(descriptor, ct) is { } conflict)
@@ -126,7 +131,7 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
                 errors.AddRange((await sandbox.CheckAgentAsync(agent.Definition, ct)).Select(e => (agent.Name, e)));
                 if (models is not null)
                 {
-                    errors.AddRange((await AgentDefinitionValidator.CheckModelsAsync(agent.Definition, models, StartupTenant, ct, _services.GetService<Tools.IHostedToolSupport>()))
+                    errors.AddRange((await AgentDefinitionValidator.CheckModelsAsync(agent.Definition, models, GatewayTenant(StartupTenant), ct, _services.GetService<Tools.IHostedToolSupport>()))
                         .Select(e => (agent.Name, e)));
                 }
 

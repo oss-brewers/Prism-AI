@@ -103,12 +103,15 @@ internal sealed class AgentNodeLinker(IServiceProvider services, IRunStore runs,
     }
 
     // The workflow ended, was cancelled or was stopped: the run it started goes no further (design 08, section 7).
-    private async ValueTask<bool> CancelRunAsync(WorkflowInstance instance, RunId run, CancellationToken ct)
+    private ValueTask<bool> CancelRunAsync(WorkflowInstance instance, RunId run, CancellationToken ct) =>
+        CancelRunAsync(new TenantId(instance.TenantId), run, $"The workflow instance '{instance.InstanceId}' that started the run is {instance.Status}.", ct);
+
+    /// <summary>Cancels a run that an agent node started, whose workflow has ended or is gone; false when the run has ended or is not found.</summary>
+    public async ValueTask<bool> CancelRunAsync(TenantId tenant, RunId run, string reason, CancellationToken ct)
     {
         try
         {
-            await services.GetRequiredService<IRunHost>().CancelAsync(new TenantId(instance.TenantId), run,
-                $"The workflow instance '{instance.InstanceId}' that started the run is {instance.Status}.", ct);
+            await services.GetRequiredService<IRunHost>().CancelAsync(tenant, run, reason, ct);
             return true;
         }
         catch (AgentException e) when (e.Error.Code is AgentErrorCodes.RunAlreadyEnded or AgentErrorCodes.RunNotFound)
@@ -154,11 +157,16 @@ internal sealed class AgentNodeLinker(IServiceProvider services, IRunStore runs,
 }
 
 /// <summary>Runs the linker (design 08, section 7): links each instance it is asked for, and in a process that executes runs sweeps every
-/// <see cref="PrismWorkflowRunHostOptions.ProjectionSweepInterval"/> for the business workflows' instances that wait on a port.</summary>
+/// <see cref="PrismWorkflowRunHostOptions.ProjectionSweepInterval"/> for the business workflows' instances that wait on a port, and for the runs
+/// of agent nodes whose workflow instance has ended (WP-4.12).</summary>
 internal sealed class AgentNodeService(IServiceProvider services, AgentNodeLinker linker, PrismWorkflowHostRole role, IOptions<PrismWorkflowRunHostOptions> options,
     TimeProvider time, ILogger<AgentNodeService>? logger = null) : BackgroundService
 {
     private readonly ILogger _logger = logger ?? (ILogger)NullLogger.Instance;
+
+    // The workflow instance that started each node's run not yet ended, by the run's instance (WP-4.12): read once from the run's record and
+    // kept while the run's instance is live.
+    private readonly Dictionary<string, (string Tenant, RunId Run, string? Parent)> _parents = new(StringComparer.Ordinal);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -186,18 +194,87 @@ internal sealed class AgentNodeService(IServiceProvider services, AgentNodeLinke
         await sweep.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    /// <summary>Asks for every business workflow's instance that waits on a port to be linked.</summary>
+    /// <summary>Asks for every business workflow's instance that waits on a port to be linked, and cancels every run of an agent node whose
+    /// workflow instance has ended or is gone: the process that cancelled or stopped the instance may have been lost before its linker
+    /// cancelled the run (WP-4.12).</summary>
     public async Task SweepOnceAsync(CancellationToken ct)
     {
         IReadOnlyList<WorkflowInstance> waiting;
+        IReadOnlyList<WorkflowInstance> live;
+        var store = services.GetRequiredService<IInstanceStore>();
         using (TenantScope.BeginSystem("prism-agents: agent nodes sweep"))
         {
-            waiting = (await services.GetRequiredService<IInstanceStore>().QueryAsync(new InstanceQuery { Statuses = [InstanceStatus.AwaitingInput], Limit = 1000 }, ct)).Items;
+            waiting = (await store.QueryAsync(new InstanceQuery { Statuses = [InstanceStatus.AwaitingInput], Limit = 1000 }, ct)).Items;
+            live = (await store.QueryAsync(new InstanceQuery
+            {
+                Statuses = [InstanceStatus.Pending, InstanceStatus.Running, InstanceStatus.AwaitingApproval, InstanceStatus.AwaitingInput, InstanceStatus.Suspended,
+                    InstanceStatus.RetryScheduled, InstanceStatus.Dispatchable],
+                Limit = 1000,
+            }, ct)).Items;
         }
 
         foreach (var instance in waiting.Where(i => AgentRunWorkflow.AgentOf(i.WorkflowName) is null))
         {
             linker.Request(instance.InstanceId, instance.TenantId);
+        }
+
+        await SweepOrphansAsync(store, live, ct);
+    }
+
+    // A run graph's instance whose run an agent node started (its idempotency key is the run's identifier, wf-…) names, through the run's record,
+    // the business workflow's instance. Where that instance has ended, or is gone, the run is cancelled here, directly: the node may have been
+    // stopped before its port's request was stored, and then the linker, which reads the requests, would find nothing to cancel.
+    private async Task SweepOrphansAsync(IInstanceStore store, IReadOnlyList<WorkflowInstance> live, CancellationToken ct)
+    {
+        var runs = services.GetRequiredService<IRunStore>();
+        var nodeRuns = live.Where(i => AgentRunWorkflow.AgentOf(i.WorkflowName) is not null
+            && i.IdempotencyKey is { } key && key.StartsWith(AgentNodeLineage.RunPrefix, StringComparison.Ordinal)).ToList();
+        foreach (var gone in _parents.Keys.Except(nodeRuns.Select(i => i.InstanceId), StringComparer.Ordinal).ToList())
+        {
+            _parents.Remove(gone);
+        }
+
+        foreach (var instance in nodeRuns)
+        {
+            if (!_parents.TryGetValue(instance.InstanceId, out var known))
+            {
+                if (!RunId.TryParse(instance.IdempotencyKey, out var id))
+                {
+                    continue;
+                }
+
+                if (await runs.GetAsync(new TenantId(instance.TenantId), id, ct) is not { } record)
+                {
+                    continue;
+                }
+
+                known = (instance.TenantId, id, AgentNodeLineage.Parse(record.IdempotencyKey)?.Instance);
+                _parents[instance.InstanceId] = known;
+            }
+
+            if (known.Parent is not { } parent)
+            {
+                continue;
+            }
+
+            WorkflowInstance? workflow;
+            using (TenantScope.Begin(known.Tenant))
+            {
+                workflow = await store.GetAsync(parent, ct);
+            }
+
+            if (workflow is not null && !workflow.Status.IsTerminal())
+            {
+                continue;
+            }
+
+            var reason = workflow is null
+                ? $"The workflow instance '{parent}' that started the run is gone."
+                : $"The workflow instance '{parent}' that started the run is {workflow.Status}.";
+            if (await linker.CancelRunAsync(new TenantId(known.Tenant), known.Run, reason, ct))
+            {
+                _logger.LogInformation("The run {Run} of an agent node was cancelled by the sweep: {Reason}", known.Run, reason);
+            }
         }
     }
 

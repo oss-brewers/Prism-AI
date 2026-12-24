@@ -46,9 +46,52 @@ internal static class SettingsNarrowing
                 $"The deployment does not permit the tool '{t}' (Prism:Agents:Tools:Allowed).", "Remove it from the tenant's list.")));
         }
 
+        errors.AddRange(tools.HostedTools.Where(k => !deployment.HostedTools.Contains(k)).Distinct().Select(k => Wider($"Tools:HostedTools:{k}",
+            $"The deployment does not permit the hosted tool {k} (Prism:Agents:Tools:HostedTools).", "Remove it from the tenant's list, or permit it for the deployment first.")));
+
+        // A tenant's own MCP servers (design 09, section 2; design 06, section 7): each named once, over http or https, at a host the deployment
+        // lists; the intersection of the tenant's list and the deployment's.
+        foreach (var server in tools.McpServers.Select((s, i) => (Server: s, Key: $"Tools:McpServers:{i}")))
+        {
+            if (server.Server is null || string.IsNullOrWhiteSpace(server.Server.Name) || server.Server.Url is not { IsAbsoluteUri: true } url
+                || (url.Scheme != Uri.UriSchemeHttps && url.Scheme != Uri.UriSchemeHttp))
+            {
+                errors.Add(new(AgentErrorCodes.ConfigurationInvalid, server.Key, "The server has no name, or no absolute http or https address.",
+                    "Give it a name and its Streamable HTTP address; a stdio server is the operator's alone (Prism:Agents:Mcp)."));
+            }
+            else if (!HostListed(deployment.McpServerHosts, url.IdnHost))
+            {
+                errors.Add(Wider($"{server.Key}:Url", $"The deployment does not list the host '{url.IdnHost}' for a tenant's MCP server (Prism:Agents:Tools:McpServerHosts).",
+                    "Remove the server, or have the operator list its host first."));
+            }
+        }
+
+        errors.AddRange(tools.McpServers.Where(s => s is not null).GroupBy(s => s.Name, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => new ConfigurationError(
+            AgentErrorCodes.ConfigurationInvalid, $"Tools:McpServers:{g.Key}", $"The server '{g.Key}' is registered more than once.", "Give each server a name of its own.")));
+
+        // Where the tenant's lifecycle events are delivered (design 11, section 9): an absolute address with the reference of its signing secret.
+        if (settings.LifecycleDeliveries is { Url: { } delivery } deliveries)
+        {
+            if (!delivery.IsAbsoluteUri || (delivery.Scheme != Uri.UriSchemeHttps && delivery.Scheme != Uri.UriSchemeHttp))
+            {
+                errors.Add(new(AgentErrorCodes.ConfigurationInvalid, "LifecycleDeliveries:Url", "The address is not an absolute http or https URL.", "Give the receiver's https address."));
+            }
+
+            if (string.IsNullOrWhiteSpace(deliveries.SigningSecret))
+            {
+                errors.Add(new(AgentErrorCodes.ConfigurationInvalid, "LifecycleDeliveries:SigningSecret", "A delivery URL needs the reference of the secret that signs each delivery.",
+                    "Name the secret, as a reference the host's secret provider resolves in the tenant's scope; never the secret itself."));
+            }
+        }
+
         if (settings.CaptureContent && !deployment.CaptureContent)
         {
             errors.Add(Wider("CaptureContent", "The deployment captures no content (Prism:Agents:Telemetry:CaptureContent).", "Turn it off for the tenant."));
+        }
+
+        if (settings.AllowUriInput && !deployment.AllowUriInput)
+        {
+            errors.Add(Wider("AllowUriInput", "The deployment allows no input by reference (Prism:Agents:Files:AllowUriInput).", "Turn it off for the tenant."));
         }
 
         var sandbox = settings.Sandbox ?? new SandboxPolicy();
@@ -144,11 +187,27 @@ internal static class SettingsNarrowing
             }
         }
 
+        // A hosted tool is a switch that widens (design 09, section 2): on only where the deployment and the tenant both permit its kind (WP-9.4, R-4).
+        clamped.AddRange(tools.HostedTools.Where(k => !deployment.HostedTools.Contains(k)).Distinct().Select(k => $"Tools:HostedTools:{k}"));
+        IReadOnlyList<Tools.HostedToolKind> hosted = [.. tools.HostedTools.Where(deployment.HostedTools.Contains).Distinct()];
+
+        // A tenant's MCP server at a host the deployment no longer lists is left out (design 09, section 2: the intersection).
+        var unlisted = tools.McpServers.Where(s => s?.Url is not { IsAbsoluteUri: true } url || !HostListed(deployment.McpServerHosts, url.IdnHost)).ToList();
+        clamped.AddRange(unlisted.Select(s => $"Tools:McpServers:{s?.Name}"));
+        IReadOnlyList<TenantMcpServer> mcpServers = unlisted.Count == 0 ? tools.McpServers : [.. tools.McpServers.Except(unlisted)];
+
         var capture = settings.CaptureContent;
         if (capture && !deployment.CaptureContent)
         {
             clamped.Add("CaptureContent");
             capture = false;
+        }
+
+        var byReference = settings.AllowUriInput;
+        if (byReference && !deployment.AllowUriInput)
+        {
+            clamped.Add("AllowUriInput");
+            byReference = false;
         }
 
         var sandbox = settings.Sandbox ?? new SandboxPolicy();
@@ -202,8 +261,9 @@ internal static class SettingsNarrowing
         {
             Retention = new RetentionSettings { Runs = Bound(retention.Runs, nameof(RetentionSettings.Runs)), Sessions = Bound(retention.Sessions, nameof(RetentionSettings.Sessions)) },
             LimitCeiling = ceiling,
-            Tools = tools with { Allowed = allowed, MaxRisk = risk },
+            Tools = tools with { Allowed = allowed, MaxRisk = risk, HostedTools = hosted, McpServers = mcpServers },
             CaptureContent = capture,
+            AllowUriInput = byReference,
             Sandbox = new SandboxPolicy { MinimumIsolation = minimum, Limits = limits, NetworkDestinations = destinations },
         }, clamped);
     }
@@ -244,6 +304,16 @@ internal static class SettingsNarrowing
             changed.Add(nameof(TenantSettings.Approvals));
         }
 
+        if (before.AllowUriInput != after.AllowUriInput)
+        {
+            changed.Add(nameof(TenantSettings.AllowUriInput));
+        }
+
+        if (!Equals(before.LifecycleDeliveries ?? new LifecycleDeliverySettings(), after.LifecycleDeliveries ?? new LifecycleDeliverySettings()))
+        {
+            changed.Add(nameof(TenantSettings.LifecycleDeliveries));
+        }
+
         return changed;
     }
 
@@ -252,6 +322,11 @@ internal static class SettingsNarrowing
         RunLimitsRules.Check(own, deployment, string.Empty)
             .Where(e => e.Code == AgentErrorCodes.LimitsAboveCeiling && !(e.Setting == nameof(RunLimits.MaxCost) && own.MaxCost is null))
             .Select(e => e.Setting);
+
+    // A host on a list of the deployment's: the host itself ignoring case, or *. and a domain it is under.
+    private static bool HostListed(IReadOnlyList<string> list, string host) => list.Any(allowed =>
+        string.Equals(allowed, host, StringComparison.OrdinalIgnoreCase)
+        || (allowed.StartsWith("*.", StringComparison.Ordinal) && host.Length > allowed.Length - 1 && host.EndsWith(allowed[1..], StringComparison.OrdinalIgnoreCase)));
 
     private static ConfigurationError Wider(string field, string message, string fix) => new(AgentErrorCodes.SettingsExceedsDeployment, field, message, fix);
 }

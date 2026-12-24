@@ -22,6 +22,7 @@ namespace Prism.Agents.Tenancy;
 internal sealed class TenantAdministration(IServiceProvider services, ITenantStore tenants, IAuditWriter audit, TenantSettingsProvider effective, AuthorizationGate gate,
     TimeProvider time) : ITenantAdministration
 {
+    private static readonly string[] QuotaFields = ["Quotas:ConcurrentRuns"];
     private readonly ILogger _logger = services.GetService<ILoggerFactory>()?.CreateLogger<TenantAdministration>() ?? (ILogger)NullLogger.Instance;
 
     /// <summary>The administration of a container's services.</summary>
@@ -167,6 +168,28 @@ internal sealed class TenantAdministration(IServiceProvider services, ITenantSto
         }
 
         await RequireAsync(tenant, ct);
+
+        // A tenant's limit can never exceed the deployment's ceiling (WP-9.4, R-3): a tenant administrator holds settings.write for changes within
+        // it, and a request above it is refused whole and audited as denied, so that an attempt to widen the deployment leaves a trace.
+        if (effective.Deployment.ConcurrentRunsCeiling is { } ceiling && limits.FirstOrDefault(l => l.Kind == QuotaKind.ConcurrentRuns && l.Limit > ceiling) is { } above)
+        {
+            await audit.WriteAsync(tenant, Draft(caller, AuditActions.QuotaChange, tenant) with
+            {
+                Outcome = AuditOutcomes.Denied,
+                Details = new Dictionary<string, string>
+                {
+                    ["quotas"] = nameof(QuotaKind.ConcurrentRuns),
+                    ["requested"] = Text(above.Limit),
+                    ["ceiling"] = Text(ceiling),
+                    ["code"] = AgentErrorCodes.SettingsExceedsDeployment,
+                },
+            }, ct);
+            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.SettingsExceedsDeployment,
+                $"The quotas of the tenant '{tenant}' were not written: a limit of {Text(above.Limit)} concurrent runs is above the deployment's ceiling of {Text(ceiling)} " +
+                $"({PrismAgentsOptions.SectionName}:Quotas:MaxConcurrentRuns, else DefaultConcurrentRuns). Ask for {Text(ceiling)} or fewer, or have the operator raise the ceiling.",
+                metadata: new Dictionary<string, object?> { ["fields"] = QuotaFields, ["limit"] = above.Limit, ["ceiling"] = (long)ceiling }));
+        }
+
         var before = (await tenants.ReadQuotasAsync(tenant, ct)).ToDictionary(l => l.Kind, l => l.Limit);
         var changed = new List<string>();
         foreach (var limit in limits)

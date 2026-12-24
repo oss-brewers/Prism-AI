@@ -25,4 +25,8 @@ public sealed record TurnSignal(TurnSignalKind Kind, RunCursor Cursor, IReadOnly
     /// <summary>The question, for <see cref="TurnSignalKind.Input"/> (WP-4.10): model output, which the input-requested event carries for an
     /// interface to show as the agent's words.</summary>
     public string? Question { get; init; }
+
+    /// <summary>When the question stops waiting, for <see cref="TurnSignalKind.Input"/>: the host's sweep then answers it with "no answer was
+    /// given in time" (design 08, section 4.6). Null for a question without a time limit.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
 }

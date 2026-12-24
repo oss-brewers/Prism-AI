@@ -72,6 +72,10 @@ public static class PrismAgentsBuilderPrismWorkflowExtensions
         // 3. The run graphs, resolved from the agent catalogue when Prism AI Workflow asks (design 08, section 3.9).
         workflow.AddWorkflowSource<AgentRunWorkflowSource>();
 
+        // A claim given back because this process does not hold the run's version uses up no attempt of the instance, so that two builds can
+        // share the instances during a rolling upgrade (STO-7; WP-9.3).
+        Decorate<IInstanceStore>(services, (sp, inner) => new VersionElsewhereInstanceStore(inner ?? throw new InvalidOperationException("Prism AI Workflow registered no instance store.")));
+
         // The checkpoints, sealed with the SHA-256 of their payload and read with a fall-back to the previous one when they cannot be read
         // (design 08, section 3.4; STA-9; WP-4.13): over whatever store Prism AI Workflow keeps them in.
         Decorate<ICheckpointStore<JsonElement>>(services, (sp, inner) => new CorruptCheckpointHandler(inner ?? sp.GetRequiredService<OverflowCheckpointStore>(),
@@ -104,6 +108,8 @@ public static class PrismAgentsBuilderPrismWorkflowExtensions
         services.TryAddSingleton<RunProjectionQueue>();
         services.TryAddSingleton<RunProjector>();
         services.AddHostedService<RunProjectionService>();
+        services.TryAddSingleton<QuestionExpirySweep>();
+        services.AddHostedService(sp => sp.GetRequiredService<QuestionExpirySweep>());
         services.AddHostedService<AgentVersionReporter>();
         services.Replace(ServiceDescriptor.Singleton<IRunHost, PrismWorkflowRunHost>());
 

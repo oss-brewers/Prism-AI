@@ -41,6 +41,9 @@ public static class PostgreSqlStoresBuilderExtensions
             new PostgreSqlStoreOptionsValidator(hostResolver: HostResolver(services))));
         services.TryAddSingleton<ITenantConnectionResolver>(DefaultResolver);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Diagnostics.IComponentHealthCheck, PostgreSqlHealthCheck>());
+
+        // Each connection the settings let go without TLS is named in the start-up log (design 09, section 11; WP-9.4, R-16).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPlainTextConnectionSource, PostgreSqlPlainText>());
         services.TryAddSingleton(sp =>
         {
             // Content is redacted with the host's redactor and encrypted with its key provider, where it registered them (design 02, section 9),

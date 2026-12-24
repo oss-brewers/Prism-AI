@@ -31,4 +31,9 @@ public sealed record PendingRequest(string RequestId, PendingRequestKind Kind)
 
     /// <summary>The JSON schema the answer must match, for a question that gave one; free text when null.</summary>
     public System.Text.Json.JsonElement? AnswerSchema { get; init; }
+
+    /// <summary>When a question to the user stops waiting (<c>Prism:Agents:Approvals:QuestionExpiry</c>, from the response that asked it): the
+    /// run host then answers it with "no answer was given in time" (design 08, section 4.6). Null for a question without a time limit, and for
+    /// an approval, whose expiry is in its terms.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
 }

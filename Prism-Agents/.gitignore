@@ -1,2 +1,4 @@
 # Stryker.NET writes here when it runs without build.ps1, which sends its output to TestResults/mutation (ignored at the root, with TestResults/).
 StrykerOutput/
+# The reports of build.ps1 bench (WP-9.1); the release attaches them.
+build/reference-deployment/results/

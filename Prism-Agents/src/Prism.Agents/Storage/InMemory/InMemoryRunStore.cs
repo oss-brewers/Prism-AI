@@ -192,7 +192,31 @@ public sealed class InMemoryRunStore : IRunStore
             }
 
             entry.Record = record;
+            if (record.IsTerminal)
+            {
+                RedactWaitingSteps(tenant, entry);
+            }
+
             return ValueTask.FromResult(true);
+        }
+    }
+
+    // A run that ends while a step waits (an expiry, a cancellation, a limit) keeps no exact content: what a resumed step would have needed
+    // exactly is replaced by its redacted form in the end's own write, as a step's commit does for its step (WP-9.4, R-20; design 02, section 9).
+    private void RedactWaitingSteps(TenantId tenant, RunEntry entry)
+    {
+        var content = _state.Content;
+        if (!content.Redacts || content.AllowLossyResume)
+        {
+            return;
+        }
+
+        foreach (var step in entry.Steps.Values.Where(s => s.Record.State != StepState.Committed))
+        {
+            step.Record = step.Record with { Response = step.Record.Response with { Response = content.Redact(tenant, step.Record.Response.Response) } };
+            var calls = step.Calls.Select(c => c with { Arguments = content.Redact(tenant, c.Arguments), EffectiveArguments = content.Redact(tenant, c.EffectiveArguments) }).ToList();
+            step.Calls.Clear();
+            step.Calls.AddRange(calls);
         }
     }
 

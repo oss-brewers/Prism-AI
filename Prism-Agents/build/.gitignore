@@ -2,8 +2,10 @@
 # Prism-Agents; the release targets write their packages, bills of materials, notes and report under release/ (WP-9.6, WP-9.7).
 local-feed/
 release/*
-# Inputs of the release, kept in the repository: the packages' README template, the recorded vulnerability exceptions, and the review
-# records that release-check reads (WP-9.7).
+# Inputs of the release, kept in the repository: the packages' README template, the release notes' template and each release's own
+# words (notes/<version>.md), the recorded vulnerability exceptions, and the review records that release-check reads (WP-9.7).
 !release/package-readme.md
+!release/release-notes-template.md
+!release/notes/
 !release/vulnerability-exceptions.json
 !release/records/

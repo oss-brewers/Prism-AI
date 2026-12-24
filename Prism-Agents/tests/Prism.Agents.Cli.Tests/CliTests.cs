@@ -16,6 +16,7 @@ public sealed class CliTests
 {
     private const string Owner = "Host=db;Username=owner;Password=owner-secret-1";
     private const string App = "Host=db;Username=app;Password=app-secret-2";
+    private const string Management = "Host=db;Username=mgmt;Password=mgmt-secret-3";
 
     private readonly ICliDatabase _database = Substitute.For<ICliDatabase>();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
@@ -80,33 +81,33 @@ public sealed class CliTests
     [Fact]
     public async Task Migrate_parses_its_options_and_prints_what_it_applied()
     {
-        _database.MigrateAsync(Owner, _time.GetUtcNow(), 2, Arg.Any<CancellationToken>()).Returns(new MigrationResult(["V0001__baseline.sql", "V0002__x.sql"], 24, "1.0"));
+        _database.MigrateAsync(Owner, _time.GetUtcNow(), 2, false, Arg.Any<CancellationToken>()).Returns(new MigrationResult(["V0001__baseline.sql", "V0002__x.sql"], 24, "1.0"));
 
         var result = await RunAsync("migrate", "--connection", Owner, "--to", "2");
 
         result.Code.Should().Be(0);
         result.Out.Should().Contain("Applied 2 script(s)").And.Contain("V0002__x.sql").And.Contain("24 audit partition(s)");
-        await _database.Received(1).MigrateAsync(Owner, _time.GetUtcNow(), 2, Arg.Any<CancellationToken>());
+        await _database.Received(1).MigrateAsync(Owner, _time.GetUtcNow(), 2, false, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Migrate_on_a_current_database_says_so_and_dry_run_changes_nothing()
     {
-        _database.MigrateAsync(default!, default, default, default).ReturnsForAnyArgs(new MigrationResult([], 0, "1.0"));
-        _database.PendingAsync(Owner, Arg.Any<CancellationToken>()).Returns([new MigrationScript(3, "V0003__a.sql", "", new string('a', 64)), new MigrationScript(4, "V0004__b.sql", "", new string('b', 64))]);
+        _database.MigrateAsync(default!, default, default, default, default).ReturnsForAnyArgs(new MigrationResult([], 0, "1.0"));
+        _database.PendingAsync(Owner, false, Arg.Any<CancellationToken>()).Returns([new MigrationScript(3, "V0003__a.sql", "", new string('a', 64)), new MigrationScript(4, "V0004__b.sql", "", new string('b', 64))]);
 
         (await RunAsync("migrate", "--connection", Owner)).Out.Should().Contain("no script applied");
         var dry = await RunAsync("migrate", "--connection=" + Owner, "--dry-run", "--to", "3");
         dry.Out.Should().Contain("1 script(s) pending").And.Contain("V0003__a.sql").And.NotContain("V0004");
-        await _database.ReceivedWithAnyArgs(1).MigrateAsync(default!, default, default, default);
-        _database.PendingAsync(Owner, Arg.Any<CancellationToken>()).Returns([]);
+        await _database.ReceivedWithAnyArgs(1).MigrateAsync(default!, default, default, default, default);
+        _database.PendingAsync(Owner, false, Arg.Any<CancellationToken>()).Returns([]);
         (await RunAsync("migrate", "--connection", Owner, "--dry-run")).Out.Should().Contain("no script is pending");
     }
 
     [Fact]
     public async Task The_connection_may_come_from_the_environment()
     {
-        _database.PendingAsync(App, Arg.Any<CancellationToken>()).Returns([]);
+        _database.PendingAsync(App, false, Arg.Any<CancellationToken>()).Returns([]);
         var result = await RunAsync(new Dictionary<string, string?> { [CliHost.ConnectionVariable] = App }, "migrate", "--dry-run");
         result.Code.Should().Be(0);
         (await RunAsync("migrate", "--dry-run")).Err.Should().Contain(CliHost.ConnectionVariable);
@@ -188,16 +189,16 @@ public sealed class CliTests
     {
         var summary = new AuditPurgeSummary(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero), [new AuditPurgeResult(new TenantId("acme"), 41, new string('e', 64), 41)],
             ["audit_records_y2024m12"]);
-        _database.PurgeAsync(default!, default, default, default).ReturnsForAnyArgs(summary);
+        _database.PurgeAsync(default!, default, default, default, default).ReturnsForAnyArgs(summary);
 
         var byDate = await RunAsync("audit", "purge", "--connection", Owner, "--before", "2025-01-15");
-        var byRetention = await RunAsync("audit", "purge", "--connection", Owner, "--retention-months", "6", "--tenant", "acme", "--json");
+        var byRetention = await RunAsync("audit", "purge", "--connection", Owner, "--retention-months", "6", "--tenant", "acme", "--json", "--allow-insecure-transport");
         var byDefault = await RunAsync("audit", "purge", "--connection", Owner);
 
         byDate.Out.Should().Contain("acme: 41 record(s)").And.Contain("sequence 41").And.Contain("audit_records_y2024m12");
-        await _database.Received(1).PurgeAsync(Owner, new DateTimeOffset(2025, 1, 15, 0, 0, 0, TimeSpan.Zero), null, Arg.Any<CancellationToken>());
-        await _database.Received(1).PurgeAsync(Owner, _time.GetUtcNow().AddMonths(-6), new TenantId("acme"), Arg.Any<CancellationToken>());
-        await _database.Received(1).PurgeAsync(Owner, _time.GetUtcNow().AddMonths(-AuditCommands.DefaultRetentionMonths), null, Arg.Any<CancellationToken>());
+        await _database.Received(1).PurgeAsync(Owner, new DateTimeOffset(2025, 1, 15, 0, 0, 0, TimeSpan.Zero), null, false, Arg.Any<CancellationToken>());
+        await _database.Received(1).PurgeAsync(Owner, _time.GetUtcNow().AddMonths(-6), new TenantId("acme"), true, Arg.Any<CancellationToken>());
+        await _database.Received(1).PurgeAsync(Owner, _time.GetUtcNow().AddMonths(-AuditCommands.DefaultRetentionMonths), null, false, Arg.Any<CancellationToken>());
         ((string?)JsonNode.Parse(byRetention.Out)!["tenants"]![0]!["anchorHash"]).Should().Be(new string('e', 64));
         byDefault.Code.Should().Be(0);
     }
@@ -206,16 +207,16 @@ public sealed class CliTests
     public async Task Retention_purge_runs_the_retention_service_with_the_periods_given_and_reports_what_it_deleted()
     {
         // WP-3.10: the command runs RetentionService once over the stores' own connection, every tenant or one.
-        _database.PurgeRetentionAsync(default!, default, default!, default, default!, default)
+        _database.PurgeRetentionAsync(default!, default, default, default!, default, default!, default)
             .ReturnsForAnyArgs(new Lifecycle.RetentionResult { Ran = true, Tenants = 2, Runs = 5, Sessions = 1, Files = 3 });
 
-        var all = await RunAsync("retention", "purge", "--connection", App, "--runs-days", "30", "--unfinished-files-hours", "6");
+        var all = await RunAsync("retention", "purge", "--connection", App, "--management-connection", Management, "--runs-days", "30", "--unfinished-files-hours", "6");
         var one = await RunAsync("retention", "purge", "--connection", App, "--tenant", "acme", "--json");
 
         (all.Code, all.Out.Trim()).Should().Be((PrismAgentsCli.Success, "Purged 2 tenant(s): 5 run(s), 1 session(s) and 3 file(s) deleted."));
-        await _database.Received(1).PurgeRetentionAsync(App, false, Arg.Is<RetentionOptions>(o => o.Runs == TimeSpan.FromDays(30) && o.UnfinishedFiles == TimeSpan.FromHours(6)),
+        await _database.Received(1).PurgeRetentionAsync(App, Management, false, Arg.Is<RetentionOptions>(o => o.Runs == TimeSpan.FromDays(30) && o.UnfinishedFiles == TimeSpan.FromHours(6)),
             null, _time, Arg.Any<CancellationToken>());
-        await _database.Received(1).PurgeRetentionAsync(App, false, Arg.Is<RetentionOptions>(o => o.Runs == TimeSpan.FromDays(90)), new TenantId("acme"), _time,
+        await _database.Received(1).PurgeRetentionAsync(App, null, false, Arg.Is<RetentionOptions>(o => o.Runs == TimeSpan.FromDays(90)), new TenantId("acme"), _time,
             Arg.Any<CancellationToken>());
         ((long?)JsonNode.Parse(one.Out)!["runs"], (string?)JsonNode.Parse(one.Out)!["tenant"]).Should().Be((5L, "acme"));
     }
@@ -223,7 +224,7 @@ public sealed class CliTests
     [Fact]
     public async Task Retention_purge_fails_when_another_process_holds_the_lock_or_a_tenant_failed_and_refuses_a_bad_option()
     {
-        _database.PurgeRetentionAsync(default!, default, default!, default, default!, default).ReturnsForAnyArgs(
+        _database.PurgeRetentionAsync(default!, default, default, default!, default, default!, default).ReturnsForAnyArgs(
             new Lifecycle.RetentionResult { Ran = false },
             new Lifecycle.RetentionResult { Ran = true, Tenants = 1, Failed = [new TenantId("acme")] });
 
@@ -240,7 +241,7 @@ public sealed class CliTests
     [Fact]
     public async Task A_failure_exits_with_1_and_masks_a_password_in_its_message()
     {
-        _database.PendingAsync(default!, default).ReturnsForAnyArgs<Task<IReadOnlyList<MigrationScript>>>(_ =>
+        _database.PendingAsync(default!, default, default).ReturnsForAnyArgs<Task<IReadOnlyList<MigrationScript>>>(_ =>
             throw new InvalidOperationException("could not connect with Host=db;Username=owner;Password=owner-secret-1"));
 
         var text = await RunAsync("migrate", "--connection", Owner, "--dry-run");
@@ -255,10 +256,10 @@ public sealed class CliTests
     [Fact]
     public async Task Every_commands_json_output_is_one_valid_document()
     {
-        _database.PendingAsync(default!, default).ReturnsForAnyArgs([]);
+        _database.PendingAsync(default!, default, default).ReturnsForAnyArgs([]);
         _database.VerifyAsync(default!, default, default, default!, default!, default).ReturnsForAnyArgs(new AuditVerification(true, 0));
-        _database.PurgeAsync(default!, default, default, default).ReturnsForAnyArgs(new AuditPurgeSummary(DateTimeOffset.UnixEpoch, [], []));
-        _database.PurgeRetentionAsync(default!, default, default!, default, default!, default).ReturnsForAnyArgs(new Lifecycle.RetentionResult { Ran = true });
+        _database.PurgeAsync(default!, default, default, default, default).ReturnsForAnyArgs(new AuditPurgeSummary(DateTimeOffset.UnixEpoch, [], []));
+        _database.PurgeRetentionAsync(default!, default, default, default!, default, default!, default).ReturnsForAnyArgs(new Lifecycle.RetentionResult { Ran = true });
         string[][] lines =
         [
             ["migrate", "--connection", Owner, "--dry-run", "--json"],

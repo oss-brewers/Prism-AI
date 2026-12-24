@@ -58,6 +58,9 @@ public sealed class ApprovalDecisionTests
         var call = await rig.CallAsync(handle.Id, "c1");
         call.EffectiveArguments!.Value.GetProperty("number").GetString().Should().Be("43");
         (call.ProposedArguments, call.ProposedArgumentsSha256).Should().Be((null, null), "the proposal served its decision");
+        call.ArgumentsEditedByApprover.Should().BeTrue();
+        call.Result!.Value.GetProperty("approval").GetString().Should().Contain("An approver changed the arguments", "the model reads that an approver changed them");
+        call.Result!.Value.GetProperty("arguments").GetProperty("number").GetString().Should().Be("43");
         var approval = (await rig.Stores.Approvals.ListForInstanceAsync((await Runs.InstanceAsync(rig.Stores, handle.Id)).InstanceId, Runs.Ct)).Single();
         var decisions = await rig.Stores.Approvals.GetDecisionsAsync(approval.ApprovalId, Runs.Ct);
         var stored = decisions.Single().ModifiedInputJson!;

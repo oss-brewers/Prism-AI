@@ -40,6 +40,8 @@ public sealed class OptionsValidationTests
         { "Prism:Agents:Tools:DefaultTimeout", o => o.Tools.DefaultTimeout = TimeSpan.Zero, "configuration.invalid", "Set it above zero and at most 01:00:00" },
         { "Prism:Agents:Tools:DefaultTimeout", o => o.Tools.DefaultTimeout = TimeSpan.FromHours(2), "configuration.invalid", "Set it above zero and at most 01:00:00" },
         { "Prism:Agents:Tools:Allowed", o => o.Tools.Allowed = ["find_order", " "], "configuration.invalid", "Name each tool" },
+        { "Prism:Agents:Tools:HostedTools", o => o.Tools.HostedTools = [(Prism.Agents.Tools.HostedToolKind)9], "configuration.invalid", "Use CodeInterpreter, WebSearch, McpServer" },
+        { "Prism:Agents:Tools:HostedTools", o => o.Tools.HostedTools = null!, "configuration.invalid", "Leave it empty" },
         { "Prism:Agents:Sandbox", o => o.Sandbox = null!, "configuration.invalid", "give the section its settings" },
         { "Prism:Agents:Sandbox:Limits", o => o.Sandbox.Limits = null!, "configuration.invalid", "give the section its settings" },
         { "Prism:Agents:Sandbox:MinimumIsolation", o => o.Sandbox.MinimumIsolation = Sandbox.SandboxIsolation.None, "configuration.invalid", "or leave it unset" },

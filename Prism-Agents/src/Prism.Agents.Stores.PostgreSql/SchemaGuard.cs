@@ -10,7 +10,8 @@ namespace Prism.Agents.Stores.PostgreSql;
 
 /// <summary>Refuses to start against a database the stores cannot trust (design 02, section 8; STO-6; WP-3.1): a schema with no version, an older
 /// version, or another major version (a newer minor version of the same major is accepted); a server outside the supported versions; and a role
-/// that could weaken isolation: a superuser, a role with <c>BYPASSRLS</c>, or a member of the owner role. It checks every database the connection
+/// that could weaken isolation: a superuser, a role with <c>BYPASSRLS</c>, a member of the owner role, or a runtime login that is a member of
+/// <c>prism_agents_management</c> (WP-9.4, R-25). It checks the management login's databases too, when the deployment gives them. It checks every database the connection
 /// resolver names, before the engine's own start-up check writes to the stores (both run in the host's first phase of start, in the order of
 /// registration, and <c>AddPostgreSqlStores</c> registers this one first).</summary>
 /// <param name="connections">The databases.</param>
@@ -27,6 +28,11 @@ public sealed class SchemaGuard(ITenantConnectionResolver connections, IOptions<
         foreach (var database in await connections.ListDatabasesAsync(cancellationToken))
         {
             await CheckAsync(database, options.Value, cancellationToken);
+        }
+
+        foreach (var database in await connections.ListManagementDatabasesAsync(cancellationToken) ?? [])
+        {
+            await CheckManagementAsync(database, options.Value, cancellationToken);
         }
     }
 
@@ -52,26 +58,44 @@ public sealed class SchemaGuard(ITenantConnectionResolver connections, IOptions<
     /// <returns>A task that completes when the database is acceptable.</returns>
     /// <exception cref="AgentConfigurationException">The database is not acceptable; each error names its fix.</exception>
     /// <exception cref="TransientPortException">The database could not be reached.</exception>
-    public static async Task CheckAsync(DbDataSource database, PostgreSqlStoreOptions options, CancellationToken ct)
+    public static Task CheckAsync(DbDataSource database, PostgreSqlStoreOptions options, CancellationToken ct) => CheckAsync(database, options, management: false, ct);
+
+    /// <summary>Checks one database as a login of the management role reaches it (WP-9.4, R-25): the schema and the server as for the application
+    /// role, and a login that is a member of <c>prism_agents_management</c>, of neither <c>prism_agents_app</c> nor <c>prism_agents_owner</c>, and
+    /// neither a superuser nor a role with <c>BYPASSRLS</c>.</summary>
+    /// <param name="database">The database, as the management login reaches it.</param>
+    /// <param name="options">The settings: the supported server versions.</param>
+    /// <param name="ct">Cancels the check.</param>
+    /// <returns>A task that completes when the database and the login are acceptable.</returns>
+    /// <exception cref="AgentConfigurationException">The database or the login is not acceptable; each error names its fix.</exception>
+    /// <exception cref="TransientPortException">The database could not be reached.</exception>
+    public static Task CheckManagementAsync(DbDataSource database, PostgreSqlStoreOptions options, CancellationToken ct) => CheckAsync(database, options, management: true, ct);
+
+    private static async Task CheckAsync(DbDataSource database, PostgreSqlStoreOptions options, bool management, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(options);
+        var key = management ? "ManagementConnectionString" : "ConnectionString";
         var errors = new List<ConfigurationError>();
         try
         {
             await using var connection = await PostgreSqlDatabase.AsNpgsql(database).OpenConnectionAsync(ct);
+            // A role that does not exist (a database migrated before the management role) is a membership of none.
             await using var command = new NpgsqlCommand("""
                 SELECT r.rolsuper, r.rolbypassrls, pg_has_role(current_user, 'prism_agents_owner', 'MEMBER'), current_user,
-                    current_setting('server_version_num')::integer / 10000, to_regclass('prism_agents.schema_info') IS NOT NULL
+                    current_setting('server_version_num')::integer / 10000, to_regclass('prism_agents.schema_info') IS NOT NULL,
+                    CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'prism_agents_management') THEN pg_has_role(current_user, 'prism_agents_management', 'MEMBER') ELSE false END,
+                    CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'prism_agents_app') THEN pg_has_role(current_user, 'prism_agents_app', 'MEMBER') ELSE false END
                 FROM pg_roles r WHERE r.rolname = current_user
                 """, connection);
-            bool super, bypass, owner, schema;
+            bool super, bypass, owner, schema, crossTenant, app;
             string role;
             int server;
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
                 await reader.ReadAsync(ct);
                 (super, bypass, owner, role, server, schema) = (reader.GetBoolean(0), reader.GetBoolean(1), reader.GetBoolean(2), reader.GetString(3), reader.GetInt32(4), reader.GetBoolean(5));
+                (crossTenant, app) = (reader.GetBoolean(6), reader.GetBoolean(7));
             }
 
             string? version = null;
@@ -83,9 +107,24 @@ public sealed class SchemaGuard(ITenantConnectionResolver connections, IOptions<
 
             if (super || bypass || owner)
             {
-                errors.Add(Error("ConnectionString",
+                errors.Add(Error(key,
                     $"The role '{role}' can weaken tenant isolation: it is {(super ? "a superuser" : bypass ? "a role with BYPASSRLS" : "a member of prism_agents_owner")}.",
-                    "Connect with a login that is a member of prism_agents_app and has neither SUPERUSER nor BYPASSRLS, and is not a member of prism_agents_owner."));
+                    management
+                        ? "Connect with a login that is a member of prism_agents_management and has neither SUPERUSER nor BYPASSRLS, and is not a member of prism_agents_owner."
+                        : "Connect with a login that is a member of prism_agents_app and has neither SUPERUSER nor BYPASSRLS, and is not a member of prism_agents_owner."));
+            }
+            else if (!management && crossTenant)
+            {
+                // The database honours the scope across tenants for the management role: a runtime login that holds it could read every tenant.
+                errors.Add(Error(key, $"The role '{role}' is a member of prism_agents_management, so it can read every tenant's rows by setting the scope (WP-9.4, R-25).",
+                    "Connect the runtime with a login that is a member of prism_agents_app alone; give prism_agents_management to the login of ManagementConnectionString."));
+            }
+            else if (management && (!crossTenant || app))
+            {
+                errors.Add(Error(key, crossTenant
+                        ? $"The role '{role}' is a member of prism_agents_app as well as prism_agents_management, so the management connection could write."
+                        : $"The role '{role}' is not a member of prism_agents_management, so the database ignores its scope across tenants.",
+                    "Connect with a login that is a member of prism_agents_management alone: GRANT prism_agents_management TO <login>, and revoke prism_agents_app from it."));
             }
 
             if (server < options.MinServerVersion || server > options.MaxServerVersion)
@@ -96,13 +135,13 @@ public sealed class SchemaGuard(ITenantConnectionResolver connections, IOptions<
 
             if (Problem(version) is { } problem)
             {
-                errors.Add(Error("ConnectionString", problem, "Run `prism-agents migrate` with the owner's connection, then start the host."));
+                errors.Add(Error(key, problem, "Run `prism-agents migrate` with the owner's connection, then start the host."));
             }
         }
         catch (PostgresException refused)
         {
-            errors.Add(Error("ConnectionString", $"The role cannot read the schema prism_agents ({refused.SqlState}: {refused.MessageText}).",
-                "Connect with a login that is a member of prism_agents_app, after `prism-agents migrate` has created the schema."));
+            errors.Add(Error(key, $"The role cannot read the schema prism_agents ({refused.SqlState}: {refused.MessageText}).",
+                $"Connect with a login that is a member of {(management ? "prism_agents_management" : "prism_agents_app")}, after `prism-agents migrate` has created the schema."));
         }
         catch (Exception exception) when (exception is NpgsqlException or TimeoutException or SocketException)
         {

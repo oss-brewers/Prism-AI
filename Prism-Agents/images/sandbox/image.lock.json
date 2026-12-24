@@ -17,6 +17,7 @@
       "reference": "prism-agents/sandbox@sha256:7cb495078f3f603580ba910d2efd885bd482e73b06d22c2aeff3a6c349224834"
     }
   },
+  "index": "sha256:d6abb5c7bbeecd5093017ddd7be315620e9b1445a4d269f0bffbe1b8bface5ab",
   "python": "3.13.18",
   "node": "22.23.5",
   "libraries": [

@@ -61,6 +61,24 @@ internal static class McpServerPolicy
             }
         }
 
+        foreach (var (variable, reference) in server.Environment)
+        {
+            if (server.Transport != McpTransportKind.Stdio)
+            {
+                Add($"Environment:{variable}", "Only a server started as a process has an environment.", "Remove the variable, or start the server over stdio.");
+            }
+            else if (!IsVariableName(variable) || string.IsNullOrWhiteSpace(reference))
+            {
+                Add($"Environment:{variable}", "A variable has a name of letters, digits and underscores, and names the secret that holds its value.",
+                    "Give each variable the name of a secret of the host's secret provider; never a value.");
+            }
+        }
+
+        if (server.AllowPlainHttp && server.Transport != McpTransportKind.StreamableHttp)
+        {
+            Add("AllowPlainHttp", "Only a server over Streamable HTTP has a connection that could be plain text.", "Remove the setting.");
+        }
+
         foreach (var (tool, settings) in server.Tools)
         {
             if (settings.Timeout is { } timeout && timeout <= TimeSpan.Zero)
@@ -77,6 +95,10 @@ internal static class McpServerPolicy
         return problems;
     }
 
+    // A portable environment variable's name.
+    private static bool IsVariableName(string name) =>
+        name.Length is > 0 and <= 128 && (char.IsAsciiLetter(name[0]) || name[0] == '_') && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+
     /// <summary>Checks an HTTP server's address as the outbound guard would when the server is registered: the host is allowed by name, or
     /// every address it resolves to is public, or the deployment allows private networks. The guard checks it again at every connection.</summary>
     /// <exception cref="OutboundBlockedException">The guard would refuse the address.</exception>
@@ -87,12 +109,13 @@ internal static class McpServerPolicy
             return;
         }
 
-        if (outbound.RequireTls && url.Scheme != "https")
+        if (outbound.RequireTls && !server.AllowPlainHttp && url.Scheme != "https")
         {
-            throw new OutboundBlockedException(OutboundBlockReason.TlsRequired, url.Host, $"The MCP server '{server.Name}' is reached over http where TLS is required.");
+            throw new OutboundBlockedException(OutboundBlockReason.TlsRequired, url.Host,
+                $"The MCP server '{server.Name}' is reached over http where TLS is required; the operator may set the registration's AllowPlainHttp.");
         }
 
-        if (outbound.AllowPrivateNetworks || outbound.AllowedHosts.Any(h => string.Equals(h, url.Host, StringComparison.OrdinalIgnoreCase)))
+        if (outbound.AllowPrivateNetworks || outbound.AllowedHostsFor(McpClientConnector.Purpose(server)).Any(h => string.Equals(h.TrimEnd('.'), url.Host.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
@@ -111,7 +134,7 @@ internal static class McpServerPolicy
         if (addresses.Length > 0 && !addresses.All(PublicAddress.IsPublic))
         {
             throw new OutboundBlockedException(OutboundBlockReason.Address, url.Host,
-                $"The MCP server '{server.Name}' is at an address that is not public; the operator may add its host to {OutboundHttpOptions.Section}:AllowedHosts.");
+                $"The MCP server '{server.Name}' is at an address that is not public; the operator may add its host to {OutboundHttpOptions.Section}:AllowedHostsByPurpose:mcp.");
         }
     }
 }

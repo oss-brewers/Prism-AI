@@ -560,7 +560,7 @@ public sealed class CompositionTests
     [Fact]
     public async Task Stores_made_from_a_connection_string_own_their_resolver()
     {
-        var stores = PostgreSqlStores.Create("Host=db;Database=agents", configure: o => o.CommandTimeout = TimeSpan.FromSeconds(3));
+        var stores = PostgreSqlStores.Create("Host=db;Database=agents;SSL Mode=VerifyFull", configure: o => o.CommandTimeout = TimeSpan.FromSeconds(3));
         stores.Connections.Should().BeOfType<DefaultTenantConnectionResolver>();
         (stores.Runs.Descriptor, stores.Journal.Descriptor, stores.Sessions.Descriptor, stores.Tenants.Descriptor, stores.Audit.Descriptor, stores.Files.Descriptor)
             .Should().Be((PostgreSqlStores.Descriptor, PostgreSqlStores.Descriptor, PostgreSqlStores.Descriptor, PostgreSqlStores.Descriptor, PostgreSqlStores.Descriptor, PostgreSqlStores.Descriptor));

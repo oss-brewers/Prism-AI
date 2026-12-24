@@ -500,6 +500,9 @@ internal sealed class ExecutorService(ISandboxProvider provider, IOptions<Execut
         ExecutorRefusal refusal => refusal,
         AgentException { Error.Code: AgentErrorCodes.SandboxIsolationTooLow } => new(HttpStatusCode.UnprocessableEntity, "control_unavailable", exception.Message, "isolation"),
         CapabilityNotSupportedException capability => new(HttpStatusCode.UnprocessableEntity, "control_unavailable", exception.Message, capability.Capability),
+
+        // The provider holds its most sandboxes for the caller or in all, every one in use (WP-9.4, R-13): busy, as at the gate, before anything ran.
+        ThrottledPortException throttled when !ran => new(HttpStatusCode.TooManyRequests, "busy", throttled.Message, retryAfter: throttled.RetryAfter ?? TimeSpan.FromSeconds(2)),
         _ when ran => new(HttpStatusCode.InternalServerError, "failed", "The executor failed during the execution; the program may have run."),
         PortException { Retryable: true } => new(HttpStatusCode.ServiceUnavailable, "unavailable", "The executor cannot reach its container engine; nothing ran."),
         _ => new(HttpStatusCode.BadRequest, "invalid_request", exception.Message),

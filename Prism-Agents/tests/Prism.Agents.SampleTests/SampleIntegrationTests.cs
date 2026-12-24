@@ -36,7 +36,7 @@ public sealed class DurableApprovalsPostgreSqlSampleTests
         await using var database = new PostgreSqlBuilder(Environment.GetEnvironmentVariable("PRISM_AGENTS_POSTGRES_IMAGE") is { Length: > 0 } image ? image : "postgres:17-alpine").Build();
         await database.StartAsync(TestContext.Current.CancellationToken);
         var owner = database.GetConnectionString();
-        (await Samples.RunAsync("DurableApprovals", ["migrate", "--owner", owner])).Succeeded().Should().Contain("prism_agents:").And.Contain("prism_workflow:");
+        (await Samples.RunAsync("DurableApprovals", ["migrate", "--owner", owner, "--allow-insecure-transport"])).Succeeded().Should().Contain("prism_agents:").And.Contain("prism_workflow:");
         await using (var connection = new NpgsqlConnection(owner))
         {
             await connection.OpenAsync(TestContext.Current.CancellationToken);

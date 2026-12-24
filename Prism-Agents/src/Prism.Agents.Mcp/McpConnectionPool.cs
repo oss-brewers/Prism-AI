@@ -27,6 +27,7 @@ public sealed class McpConnectionPool : IAsyncDisposable, IDisposable
     private readonly ConcurrentDictionary<Entry, byte> _retiring = new();
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DateTimeOffset> _unreachable = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte> _plainText = new(StringComparer.Ordinal);
     private readonly IMcpClientConnector _connector;
     private readonly IServiceProvider _services;
     private readonly IOptions<McpOptions> _options;
@@ -56,6 +57,18 @@ public sealed class McpConnectionPool : IAsyncDisposable, IDisposable
 
     /// <summary>The outbound guard's settings, which a server's address is checked against when it is registered.</summary>
     internal OutboundHttpOptions Outbound => _services.GetRequiredService<IGuardedHttpClientFactory>().Options;
+
+    /// <summary>Names, once for each server and address, a registration whose own setting lets it use plain http (design 09, section 11;
+    /// NFR-SEC-1; WP-9.4, R-16): when its provider is made, which is when the host composes its agents.</summary>
+    internal void WarnOfPlainText(McpServerRegistration server)
+    {
+        if (server is { AllowPlainHttp: true, Transport: McpTransportKind.StreamableHttp, Url: { Scheme: "http" } url }
+            && _plainText.TryAdd(server.Name + " " + url.GetLeftPart(UriPartial.Authority), 0))
+        {
+            _logger.LogWarning("The MCP server '{Server}' at {Address} uses plain text, without TLS, as its registration's AllowPlainHttp allows.", server.Name,
+                url.GetLeftPart(UriPartial.Authority));
+        }
+    }
 
     /// <summary>How many connections are open.</summary>
     public int Count => _entries.Count;

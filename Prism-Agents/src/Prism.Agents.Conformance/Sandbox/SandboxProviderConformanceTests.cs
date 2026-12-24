@@ -199,19 +199,40 @@ public abstract class SandboxProviderConformanceTests<TFixture>(TFixture fixture
     {
         var provider = await Fixture.CreateProviderAsync(Ct);
         var acquire = async () => await provider.AcquireAsync(Spec(Tenants.First) with { Language = "no-such-language" }, Ct);
-        await acquire.Should().ThrowAsync<Exception>();
+        await acquire.Should().ThrowAsync<PermanentPortException>("a language the provider does not run is refused for good, which no retry changes (WP-9.5, G-5)");
     }
 
-    /// <summary>Cancelling an execution stops the program.</summary>
+    /// <summary>Cancelling an execution stops the program within <see cref="CancellationBound"/>, before its wall clock (WP-9.5, G-5).</summary>
     [Fact]
     public async Task Cancellation_stops_a_program()
     {
         var provider = await Fixture.CreateProviderAsync(Ct);
-        await using var sandbox = await provider.AcquireAsync(Spec(Tenants.First), Ct);
-        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        cancel.CancelAfter(TimeSpan.FromMilliseconds(200));
-        var run = async () => await sandbox.ExecuteAsync(new SandboxRequest(Programs.Language, Programs.RunForever), cancel.Token);
-        await run.Should().ThrowAsync<OperationCanceledException>();
+        // The default wall clock (60 seconds) is above the bound, so that only the cancellation can end the program within it.
+        var spec = Spec(Tenants.First);
+        try
+        {
+            await using var sandbox = await provider.AcquireAsync(spec, Ct);
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            cancel.CancelAfter(TimeSpan.FromMilliseconds(200));
+            var run = async () => await sandbox.ExecuteAsync(new SandboxRequest(Programs.Language, Programs.RunForever), cancel.Token);
+            await run.Should().ThrowAsync<OperationCanceledException>();
+            System.Diagnostics.Stopwatch.GetElapsedTime(started).Should().BeLessThan(CancellationBound, "a cancelled program is stopped, not left to its wall clock");
+        }
+        finally
+        {
+            await provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
+        }
+    }
+
+    /// <summary>The memory limit stops a program that takes more, before its wall clock, and the result names it (SBX-6; WP-9.5, G-6).</summary>
+    [Fact]
+    public async Task The_memory_limit_holds_and_names_itself()
+    {
+        var execution = await RunAsync(Need(Programs.ExhaustMemory, nameof(SandboxPrograms.ExhaustMemory)), r => r with { TimeLimit = TimeSpan.FromSeconds(45) },
+            SandboxLimits.Default with { MemoryBytes = 128L * 1024 * 1024, WallClock = TimeSpan.FromSeconds(45) });
+        execution.TimedOut.Should().BeFalse("the memory limit stops it first");
+        execution.LimitsReached.Should().Contain(nameof(SandboxLimits.MemoryBytes));
     }
 
     /// <summary>Code runs as an unprivileged user, never as root (SBX-8).</summary>
@@ -332,6 +353,9 @@ public abstract class SandboxProviderConformanceTests<TFixture>(TFixture fixture
             await provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
         }
     }
+
+    /// <summary>How long a cancelled execution may take to end: Prism-RAG's bound of 45 seconds (WP-9.5, G-5).</summary>
+    protected static TimeSpan CancellationBound { get; } = TimeSpan.FromSeconds(45);
 
     /// <summary>Skips a case, with the reason.</summary>
     /// <param name="reason">Why.</param>

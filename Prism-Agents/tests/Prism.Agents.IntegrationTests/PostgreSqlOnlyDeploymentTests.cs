@@ -37,7 +37,10 @@ public sealed class PostgreSqlOnlyDeploymentTests(PostgresFixture db)
 
         (result.Status, result.Output).Should().Be((RunStatus.Completed, "Refunded."));
         refund.Calls.Should().ContainSingle();
-        process.Services.GetRequiredService<IInstanceStore>().Should().BeOfType<PostgreSqlInstanceStore>("Prism AI Workflow keeps its instances in PostgreSQL");
+        var instances = process.Services.GetRequiredService<IInstanceStore>();
+        instances.GetType().Name.Should().Be("VersionElsewhereInstanceStore", "the host decorates the instance store for rolling upgrades (WP-9.3), and nothing else does");
+        Undecorated(instances).Should().BeOfType<PostgreSqlInstanceStore>("Prism AI Workflow keeps its instances in PostgreSQL, behind the decorator");
+        process.Services.GetRequiredService<IEventStore>().Should().BeOfType<PostgreSqlEventStore>("and its events");
         process.Services.GetRequiredService<Prism.Workflows.Abstractions.IMessagingAdapter>().GetType().Name.Should().Be("PostgreSqlMessagingAdapter", "and signals through PostgreSQL");
         var instance = (string)(await PostgresFixture.ScalarAsync(owner, "SELECT host_ref FROM prism_agents.runs WHERE tenant_id = $1 AND id = $2", Tenant.Value, handle.Id.Value))!;
         (await InstanceStatusAsync(owner, instance, nameof(Prism.Workflows.Abstractions.InstanceStatus.Completed)))
@@ -47,6 +50,18 @@ public sealed class PostgreSqlOnlyDeploymentTests(PostgresFixture db)
             ((long)(await PostgresFixture.ScalarAsync(owner, $"SELECT count(*) FROM prism_workflow.{table} WHERE tenant_id = $1", Tenant.Value))!)
                 .Should().BePositive($"the run's {table} are in prism_workflow under its tenant");
         }
+    }
+
+    // The store a decorator of the host wraps (its non-public Inner), down to the one that keeps the instances.
+    private static IInstanceStore Undecorated(IInstanceStore store)
+    {
+        while (store.GetType().GetProperty("Inner", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)
+            ?.GetValue(store) is IInstanceStore inner)
+        {
+            store = inner;
+        }
+
+        return store;
     }
 
     // The run ends when its last step commits; Prism AI Workflow marks the instance completed once the workflow's last executor has returned, a

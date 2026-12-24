@@ -27,6 +27,12 @@ public sealed record TenancySchema(string Name, IReadOnlyCollection<string> Glob
     /// <summary>Whether the scope across tenants may also write, as the system scope of Prism AI Workflow's schema does for the dispatcher's
     /// claim, the sweepers and erasure (design 02, section 7). The case of the scope then checks that it reads both tenants and nothing else.</summary>
     public bool CrossTenantScopeWrites { get; init; }
+
+    /// <summary>The role for which alone the database honours the scope across tenants (<c>prism_agents_management</c> for <c>prism_agents</c>;
+    /// WP-9.4, R-25): the suite then reads across tenants through <see cref="TenancyConformance.OpenCrossTenantConnectionAsync"/>, and checks that
+    /// the runtime role, even when it sets the scope itself, reads no other tenant's rows. Null for a schema that honours the scope for the runtime
+    /// role, as Prism AI Workflow's does for its dispatcher.</summary>
+    public string? CrossTenantScopeRole { get; init; }
 }
 
 /// <summary>Two tenants whose rows the database half of <c>TCK-TENANCY</c> finds in every tenant-owned table.</summary>
@@ -37,8 +43,9 @@ public sealed record SeededTenants(string TenantA, string TenantB);
 /// <summary><c>TCK-TENANCY</c>, the database half (design 09, section 4; TEN-4, TEN-11; WP-3.5): against every table of a schema, under the runtime
 /// role, a statement with tenant A's setting reaches only A's rows, with or without a correct <c>WHERE</c> clause; one with no setting reaches
 /// nothing; an insert for another tenant fails, and an update or a delete of another tenant's rows changes nothing; a scope across tenants reads and
-/// does not write; every tenant-owned table has the tenant first in its key, row-level security forced and four policies; and the role can neither
-/// bypass row-level security nor change the schema. Parameterised by the schema, so that WP-4.12 runs it on <c>prism_workflow</c>. Derive one class,
+/// does not write, and where the schema reads across tenants as a role of its own, the runtime role that sets the scope itself reads no other
+/// tenant's rows (WP-9.4, R-25); every tenant-owned table has the tenant first in its key, row-level security forced and four policies; and the role
+/// can neither bypass row-level security nor change the schema. Parameterised by the schema, so that WP-4.12 runs it on <c>prism_workflow</c>. Derive one class,
 /// seed two tenants with a row in every table, and supply a connection of the runtime role.</summary>
 [Trait("Category", "Conformance")]
 [Trait("Category", "Security")]
@@ -60,6 +67,14 @@ public abstract class TenancyConformance
     /// <param name="ct">Cancels the opening.</param>
     /// <returns>The open connection.</returns>
     protected abstract ValueTask<DbConnection> OpenRuntimeConnectionAsync(CancellationToken ct);
+
+    /// <summary>Opens a connection of the role that reads across tenants (<see cref="TenancySchema.CrossTenantScopeRole"/>) to the seeded database;
+    /// the runtime role's when the schema names no such role. A suite whose schema names one overrides it.</summary>
+    /// <param name="ct">Cancels the opening.</param>
+    /// <returns>The open connection.</returns>
+    protected virtual ValueTask<DbConnection> OpenCrossTenantConnectionAsync(CancellationToken ct) => Schema.CrossTenantScopeRole is { } role
+        ? throw new NotSupportedException($"The schema {Schema.Name} reads across tenants as {role}: override OpenCrossTenantConnectionAsync to open a login of it.")
+        : OpenRuntimeConnectionAsync(ct);
 
     /// <summary>Sets the tenant of the transaction, as the adapter's sessions do.</summary>
     /// <param name="connection">The connection.</param>
@@ -138,21 +153,39 @@ public abstract class TenancyConformance
     }
 
     /// <summary>A scope across tenants reads both tenants' rows and writes nothing: an update or a delete under the scope alone changes no row, and an
-    /// insert fails (design 02, section 7).</summary>
+    /// insert fails (design 02, section 7). Where the schema reads across tenants as a role of its own, the case connects as that role, reads the
+    /// tables it is granted (at least one), and passes a table it is refused, since least privilege is the point.</summary>
     /// <returns>A task.</returns>
     [Fact]
     public async Task A_scope_across_tenants_reads_and_does_not_write()
     {
         var seed = await SeededAsync();
-        await using var connection = await OpenRuntimeConnectionAsync(Ct);
+        await using var connection = await OpenCrossTenantConnectionAsync(Ct);
         // xUnit v3 reports a test whose exception message starts with this token as skipped, with the rest as the reason.
         var scope = Schema.CrossTenantScope ?? throw new InvalidOperationException($"$XunitDynamicSkip$the schema {Schema.Name} has no scope across tenants");
 
+        var read = 0;
         foreach (var table in await TenantTablesAsync(connection))
         {
+            var seen = await TryAsync(connection, Scope(scope), ($"SELECT count(DISTINCT tenant_id) FROM {Qualified(table)} WHERE tenant_id IN ($1, $2)", [seed.TenantA, seed.TenantB]), scalar: true);
+            if (Schema.CrossTenantScopeRole is not null && seen.Refusal == InsufficientPrivilege)
+            {
+                // A role of its own is granted only the tables its reads need (WP-9.4, R-25); it writes none, so a table it cannot read is done.
+                continue;
+            }
+
+            seen.Rows.Should().Be(2, $"the {scope} scope reads both tenants' rows of {table}");
+            read++;
+            if (Schema.CrossTenantScopeRole is not null)
+            {
+                // The role writes nothing, whatever its scope or tenant setting; its seed row is read through the runtime role's own setting.
+                ((await TryAsync(connection, Scope(scope), ($"UPDATE {Qualified(table)} SET tenant_id = tenant_id", []))).Rows ?? 0).Should().Be(0, $"the {scope} scope updates no row of {table}");
+                ((await TryAsync(connection, Scope(scope), ($"DELETE FROM {Qualified(table)}", []))).Rows ?? 0).Should().Be(0, $"the {scope} scope deletes no row of {table}");
+                ((await TryAsync(connection, Tenant(seed.TenantA), ($"DELETE FROM {Qualified(table)}", []))).Rows ?? 0).Should().Be(0, $"the role deletes no row of {table} under a tenant's setting");
+                continue;
+            }
+
             var row = await ReadRowAsync(connection, table, seed.TenantA);
-            (await TryAsync(connection, Scope(scope), ($"SELECT count(DISTINCT tenant_id) FROM {Qualified(table)} WHERE tenant_id IN ($1, $2)", [seed.TenantA, seed.TenantB]), scalar: true)).Rows
-                .Should().Be(2, $"the {scope} scope reads both tenants' rows of {table}");
             if (Schema.CrossTenantScopeWrites)
             {
                 // The scope writes by design (the dispatcher's claim, the sweepers, erasure): it is entered by the run host's own background work, and
@@ -167,6 +200,41 @@ public abstract class TenancyConformance
             (await TryAsync(connection, Scope(scope), InsertCopy(table, row!, seed.TenantB))).Refusal.Should().Be(InsufficientPrivilege,
                 $"the {scope} scope inserts no row into {table}");
         }
+
+        read.Should().BePositive($"the {scope} scope reads at least one table of {Schema.Name}");
+    }
+
+    /// <summary>Where the database honours the scope across tenants for a role of its own (<see cref="TenancySchema.CrossTenantScopeRole"/>), the
+    /// runtime role that sets the scope itself reads nothing with the scope alone and only its own tenant's rows with its tenant's setting, on every
+    /// table; and it cannot take the role with <c>SET ROLE</c> (WP-9.4, R-25).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task The_runtime_role_that_sets_the_scope_itself_reads_no_other_tenants_rows()
+    {
+        var seed = await SeededAsync();
+        var scope = Schema.CrossTenantScope ?? throw new InvalidOperationException($"$XunitDynamicSkip$the schema {Schema.Name} has no scope across tenants");
+        var role = Schema.CrossTenantScopeRole ?? throw new InvalidOperationException($"$XunitDynamicSkip$the schema {Schema.Name} honours its scope for the runtime role");
+        await using var connection = await OpenRuntimeConnectionAsync(Ct);
+        foreach (var table in await TenantTablesAsync(connection))
+        {
+            (await TryAsync(connection, Scope(scope), ($"SELECT count(*) FROM {Qualified(table)}", []), scalar: true)).Rows
+                .Should().Be(0, $"the database ignores the runtime role's {scope} scope on {table}");
+            (await TryAsync(connection, async (c, t) =>
+            {
+                await SetTenantAsync(c, t, seed.TenantA, Ct);
+                await SetScopeAsync(c, t, scope, Ct);
+            }, ($"SELECT count(*) FROM {Qualified(table)} WHERE tenant_id <> $1", [seed.TenantA]), scalar: true)).Rows
+                .Should().Be(0, $"with A's setting and the {scope} scope, the runtime role reads none of B's rows of {table}");
+        }
+
+        foreach (var scopeSetting in new[] { "management", "system" })
+        {
+            var table = (await TenantTablesAsync(connection))[0];
+            (await TryAsync(connection, Scope(scopeSetting), ($"SELECT count(*) FROM {Qualified(table)}", []), scalar: true)).Rows
+                .Should().Be(0, $"the scope {scopeSetting} is ignored for the runtime role too");
+        }
+
+        (await TryAsync(connection, null, ($"SET LOCAL ROLE {role}", []))).Refusal.Should().NotBeNull($"the runtime role cannot take {role}");
     }
 
     /// <summary>Every tenant-owned table has a <c>tenant_id</c> that is not null and leads its primary key, row-level security enabled and forced,

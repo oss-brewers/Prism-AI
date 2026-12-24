@@ -132,6 +132,7 @@ internal sealed class PostgreSqlWorkflowProcess : IAsyncDisposable
         {
             o.ConnectionString = app;
             o.AllowInsecureTransport = true;
+            o.ManagementConnectionString = PostgresFixture.ManagementOf(app);
         });
         agents(prism);
         prism.UsePrismWorkflowHost(host => host

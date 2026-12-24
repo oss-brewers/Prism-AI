@@ -46,12 +46,17 @@ Every operation that a caller outside the host's own code can reach is a member 
 | `IAuditReader.ReadAsync` | `audit.read` | tenant | — |
 | `IAuditReader.ExportAsync` | `audit.export` | tenant | — |
 | `IAuditReader.VerifyAsync` | `audit.verify` | tenant | — |
+| `IAuditReader.ReadSystemAsync` | `audit.read` | system | — |
+| `IAuditReader.ExportSystemAsync` | `audit.export` | system | — |
+| `IAuditReader.VerifySystemAsync` | `audit.verify` | system | — |
+
+*Added 2026-12-24 (WP-9.4, R-22):* the members of `IAuditReader` that take a tenant refuse the reserved tenant `$system` before any permission is asked; its chain is read, exported and verified through the three members of the system scope, which a host maps to an operator's interface alone.
 
 A caller without `runs.read_content` reads a run's metadata with its content left out (`IRunReader`, `IRunControl.GetApprovalRequestAsync`); that permission is asked, never demanded, by those members. `policy.write` is demanded by `UpdateApprovalPolicyAsync`, and by `UpdateSettingsAsync` for a write that changes the approval policy (WP-4.9).
 
 ## The routes of the server package
 
-*Added 2026-12-24 by WP-8.4 ([design 11, section 9](../../design/11-observability-hosting-and-operations.md)).* Every route of `Prism.Agents.Server` calls one operation of the table above, which demands its permission through the gate, or demands it itself through `IPermissionGate`, the same gate: `runs.start` on the agent for a start (and `runs.read` before a start that streams), and `approvals.decide` before the queue is asked. The server's `AuthorizationMatrixTests` (`Prism-Agents/tests/Prism.Agents.Server.Tests`) reads this table: a route the package maps with no row fails it, and so does a row with no route; each route is called with a caller granted its permission alone, which is not refused, and with a caller granted every other permission, which is refused with 403, `auth.forbidden` and an `authorization.refused` record. Scope and resource are as above; the tenant of a route under `/admin/tenants/{tenant}` is the one it names.
+*Added 2026-12-24 by WP-8.4 ([design 11, section 9](../../design/11-observability-hosting-and-operations.md)).* Every route of `Prism.Agents.Server` calls one operation of the table above, which demands its permission through the gate, or demands it itself through `IPermissionGate`, the same gate: `runs.start` on the agent for a start (and `runs.read` before a start that streams), and `approvals.decide` before the queue is asked. The server's `AuthorizationMatrixTests` (`Prism-Agents/tests/Prism.Agents.Server.Tests`) reads this table: a route the package maps with no row fails it, and so does a row with no route; each route is called with a caller granted its permission alone, which is not refused, and with a caller granted every other permission, which is refused with 403, `auth.forbidden` and an `authorization.refused` record. Scope and resource are as above; the tenant of a route under `/admin/tenants/{tenant}` is the one it names. *Added 2026-12-24 by WP-8.11 ([design 11, section 9.1](../../design/11-observability-hosting-and-operations.md)):* `GET /runs/{runId}/pending` and `GET /runs/{runId}/files`, the routes the operator console needs; each finds the run in the caller's tenant alone and then demands its permission through `IPermissionGate` (`OperatorConsoleRoutesTests`).
 
 | Route | Permission | Scope | Resource |
 |---|---|---|---|
@@ -61,6 +66,8 @@ A caller without `runs.read_content` reads a run's metadata with its content lef
 | `GET /runs/{runId}/result` | `runs.read` | tenant | run |
 | `GET /runs/{runId}/events` | `runs.read` | tenant | run |
 | `GET /runs/{runId}/files/{fileId}` | `runs.read_content` | tenant | run |
+| `GET /runs/{runId}/pending` | `runs.read` | tenant | run |
+| `GET /runs/{runId}/files` | `runs.read_content` | tenant | run |
 | `GET /runs/{runId}/approvals/{requestId}` | `approvals.decide` | tenant | run |
 | `PUT /runs/{runId}/approvals/{requestId}` | `approvals.decide` | tenant | run |
 | `POST /runs/{runId}/approvals/{requestId}` | `approvals.decide` | tenant | run |

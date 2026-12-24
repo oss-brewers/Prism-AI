@@ -336,6 +336,38 @@ public sealed class PostgreSqlRedactionTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task A_run_that_ends_while_a_step_waits_for_approval_keeps_nothing_exact_in_the_transaction_that_ends_it()
+    {
+        // WP-9.4, R-20: an expiry, a cancellation or a limit ends the run with no commit of the waiting step; the projection of the end swaps in the
+        // redacted forms, whichever host wrote it.
+        var (owner, app) = await db.NewMigratedDatabaseAsync();
+        await using var stores = Protected.Stores(app, new DevelopmentKeyProvider(new byte[32]), new Masking());
+        var tenant = Make.Tenant("ended");
+        var run = (await stores.Runs.CreateAsync(tenant, Make.Run(), default)).Run!;
+        await stores.Journal.RecordResponseAsync(tenant, run.Id, 0, Make.Response() with { Response = Protected.Json("call SECRET") },
+            [Make.Call("c1") with { Arguments = Protected.Json("SECRET-1"), Verdict = ToolVerdict.Approval, EffectiveArguments = Protected.Json("SECRET-2") }], default);
+        const string exactLeft = """
+            SELECT (SELECT count(*) FROM prism_agents.run_tool_calls WHERE tenant_id = $1 AND (arguments_redacted IS NOT NULL OR effective_arguments_redacted IS NOT NULL))
+                 + (SELECT count(*) FROM prism_agents.run_steps WHERE tenant_id = $1 AND response_redacted IS NOT NULL)
+            """;
+        (await PostgresFixture.ScalarAsync(owner, exactLeft, tenant.Value)).Should().Be(2L, "the waiting call's exact forms are kept for its resumption");
+
+        var ended = await stores.Runs.ProjectAsync(tenant, run.Id, new RunProjection
+        {
+            Status = RunStatus.Cancelled,
+            Sequence = run.ProjectedSequence + 1,
+            At = Make.Next(),
+            End = new RunEnd { Reason = RunEndReason.ApprovalExpired, Status = RunStatus.Cancelled },
+        }, default);
+
+        ended.Should().BeTrue();
+        var step = (await stores.Journal.ReadAsync(tenant, run.Id, 0, default)).Step!;
+        (step.Response.Response.GetProperty("text").GetString(), step.Calls[0].Arguments.GetProperty("text").GetString(), step.Calls[0].EffectiveArguments!.Value.GetProperty("text").GetString())
+            .Should().Be(("call [redacted]", "[redacted]-1", "[redacted]-2"));
+        (await PostgresFixture.ScalarAsync(owner, exactLeft, tenant.Value)).Should().Be(0L, "nothing exact is left once the run has ended");
+    }
+
+    [Fact]
     public async Task A_response_recorded_first_by_another_segment_keeps_its_own_redacted_form()
     {
         var (_, app) = await db.NewMigratedDatabaseAsync();

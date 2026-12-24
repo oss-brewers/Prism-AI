@@ -4,7 +4,7 @@ using static Prism.Agents.Configuration.ConfigurationErrors;
 namespace Prism.Agents.Configuration;
 
 /// <summary>Validates <c>Prism:Agents:Http:Outbound</c> (design 06, section 8): finite timeouts (NFR-REL-3), a redirect limit, a positive response
-/// limit, and host names in the allow-list.</summary>
+/// limit, and host names in the allow-lists, that of every purpose and those of each.</summary>
 internal static class OutboundHttpOptionsValidator
 {
     public const string Section = OutboundHttpOptions.Section;
@@ -50,6 +50,26 @@ internal static class OutboundHttpOptionsValidator
             {
                 yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, $"AllowedHosts:{i}"), $"The host is {Show(hosts[i])}, which is not a host name or an address.",
                     "Name the host alone, such as 'ollama.internal', without a scheme, a port or a path.");
+            }
+        }
+
+        foreach (var (purpose, listed) in outbound.AllowedHostsByPurpose ?? new Dictionary<string, IList<string>>())
+        {
+            if (string.IsNullOrWhiteSpace(purpose) || purpose.Any(char.IsWhiteSpace))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, $"AllowedHostsByPurpose:{purpose}"), $"The purpose is {Show(purpose)}, which is not a purpose's name.",
+                    "Name a purpose or its family, such as 'sandbox', 'mcp' or 'http_fetch'.");
+                continue;
+            }
+
+            var names = listed ?? [];
+            for (var i = 0; i < names.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(names[i]) || Uri.CheckHostName(names[i].Trim()) == UriHostNameType.Unknown)
+                {
+                    yield return new(AgentErrorCodes.ConfigurationInvalid, Key(prefix, $"AllowedHostsByPurpose:{purpose}:{i}"), $"The host is {Show(names[i])}, which is not a host name or an address.",
+                        "Name the host alone, such as 'executor.internal', without a scheme, a port or a path.");
+                }
             }
         }
     }

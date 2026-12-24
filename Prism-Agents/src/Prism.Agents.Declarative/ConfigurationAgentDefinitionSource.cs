@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -26,6 +27,7 @@ public sealed partial class ConfigurationAgentDefinitionSource : IAgentDefinitio
     private static readonly string[] Members =
     [
         "Version", "Description", "Instructions", "Model", "Route", "FallbackModels", "Parameters", "Tools", "ContextProviders", "Limits", "Approvals",
+        "HostedTools",
     ];
 
     private static readonly string[] ParameterMembers = ["Temperature", "TopP", "MaxOutputTokens", "StopSequences", "Seed", "ReasoningEffort"];
@@ -101,6 +103,7 @@ public sealed partial class ConfigurationAgentDefinitionSource : IAgentDefinitio
         ReadParameters(section.GetSection("Parameters"), $"{prefix}:Parameters", agent, errors);
         ReadTools(section.GetSection("Tools"), $"{prefix}:Tools", agent, errors);
         ReadContextProviders(section.GetSection("ContextProviders"), $"{prefix}:ContextProviders", agent, errors);
+        ReadHostedTools(section.GetSection("HostedTools"), $"{prefix}:HostedTools", agent, errors);
         ReadLimits(section.GetSection("Limits"), $"{prefix}:Limits", RunLimits.FromOptions(options.Limits), agent, errors);
         ReadApprovals(section.GetSection("Approvals"), $"{prefix}:Approvals", agent, errors);
         try
@@ -187,6 +190,33 @@ public sealed partial class ConfigurationAgentDefinitionSource : IAgentDefinitio
             {
                 errors.Add(new ConfigurationError(AgentErrorCodes.ConfigurationInvalid, $"{prefix}:{entry.Key}",
                     $"No context provider '{entry.Value}' is registered in code.", "Register it with AddNamedContextProvider, or remove the entry."));
+            }
+        }
+    }
+
+    // The tools a model's provider runs itself that the agent enables (design 05, section 10; WP-6.10), by kind: CodeInterpreter or WebSearch. A
+    // hosted MCP server needs its address and its tools, for which configuration has no form: it is enabled in code (EnableHostedTool). The
+    // tenant's and the deployment's permission, and the model's offer, are checked as for an agent built in code.
+    private static void ReadHostedTools(IConfigurationSection section, string prefix, AgentBuilder agent, List<ConfigurationError> errors)
+    {
+        foreach (var entry in section.GetChildren())
+        {
+            if (string.Equals(entry.Value, nameof(HostedToolKind.CodeInterpreter), StringComparison.OrdinalIgnoreCase))
+            {
+                agent.EnableHostedTool(new HostedCodeInterpreterTool());
+            }
+            else if (string.Equals(entry.Value, nameof(HostedToolKind.WebSearch), StringComparison.OrdinalIgnoreCase))
+            {
+                agent.EnableHostedTool(new HostedWebSearchTool());
+            }
+            else if (string.Equals(entry.Value, nameof(HostedToolKind.McpServer), StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add(Error($"{prefix}:{entry.Key}", "A hosted MCP server needs its address and its tools, which configuration does not declare.",
+                    "Enable it in code with EnableHostedTool(new HostedMcpServerTool(...)), or remove the entry."));
+            }
+            else
+            {
+                errors.Add(Error($"{prefix}:{entry.Key}", $"'{entry.Value}' is not a kind of hosted tool.", "Use CodeInterpreter or WebSearch."));
             }
         }
     }

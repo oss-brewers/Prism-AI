@@ -426,3 +426,4 @@ Prism.Agents.Knowledge.CitationResult.Invalid.init -> void
 Prism.Agents.Knowledge.CitationResult.Text.init -> void
 Prism.Agents.Knowledge.CitationResult.CitationResult(string! Text, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.Citation!>! Citations, System.Collections.Generic.IReadOnlyList<int>! Invalid) -> void
 static Prism.Agents.Knowledge.CitationExtractor.Extract(string? answer, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>! sources) -> Prism.Agents.Knowledge.CitationResult!
+const Prism.Agents.Net.OutboundEndpointGuard.Purpose = "model" -> string!

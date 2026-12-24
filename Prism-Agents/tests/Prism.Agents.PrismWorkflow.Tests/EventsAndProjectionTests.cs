@@ -157,6 +157,76 @@ public sealed class RunProjectionTests
         handler.Received[0].DeliveryId.Should().Be($"{run}:{parked.LastSequence + 1}");
         (await later.Services.GetRequiredService<IRunStore>().GetAsync(Runs.Tenant, run, Runs.Ct))!.EndReason.Should().Be(RunEndReason.Cancelled);
     }
+
+    [Fact]
+    public async Task A_projector_reads_each_event_of_a_run_once_over_its_projections_and_delivers_what_a_fresh_one_does()
+    {
+        await using var rig = new WorkflowHostRig();
+        var stepper = new ScriptedRunStepper();
+        var process = await rig.StartProcessAsync("a", stepper);
+        var run = await Runs.StartAsync(process, stepper, ScriptedAdvance.Continue(), ScriptedAdvance.Continue(), ScriptedAdvance.Wait("r1"), ScriptedAdvance.Continue(),
+            ScriptedAdvance.Finish());
+        var runs = process.Services.GetRequiredService<IRunStore>();
+        await Runs.StateAsync(process.Host, run, s => s.Status == RunStatus.WaitingForApproval);
+        await Runs.UntilAsync(() => runs.GetAsync(Runs.Tenant, run, Runs.Ct).AsTask(), r => r!.Status == RunStatus.WaitingForApproval);
+
+        // The record held at projected_sequence 0, so that this projector delivers every event whatever the process's own projector did.
+        var counting = new CountingEventStore(rig.Events);
+        var handler = new RecordingLifecycleHandler();
+        var projector = new RunProjector(new EventStoreOverride(process.Services, counting), new LifecycleHandlerTests.FrozenRunStore(runs, projected: 0),
+            process.Services.GetRequiredService<IRunEndWriter>(), [handler], TimeProvider.System);
+        await projector.ProjectAsync(Runs.Tenant, run, Runs.Ct);
+        var afterPark = counting.Read.Count;
+        await projector.ProjectAsync(Runs.Tenant, run, Runs.Ct);
+        var again = counting.Read.Count - afterPark;
+        await process.Host.AnswerAsync(Runs.Tenant, run, Runs.Approve("r1"), Runs.Ct);
+        await Runs.EndedAsync(process.Host, run);
+        await projector.ProjectAsync(Runs.Tenant, run, Runs.Ct);
+        var instance = await Runs.InstanceAsync(rig, run);
+
+        afterPark.Should().BeGreaterThan(0);
+        again.Should().Be(0, "a projection with no new event reads none");
+        counting.Read.Should().OnlyHaveUniqueItems("each projection reads only the events after the last one read, not the run's whole history again");
+        counting.Read.Max().Should().BeLessThanOrEqualTo(await rig.Events.MaxSequenceAsync(instance.InstanceId, Runs.Ct));
+
+        var fresh = new RecordingLifecycleHandler();
+        await Projectors.Create(process.Services, fresh, new LifecycleHandlerTests.FrozenRunStore(runs, projected: 0)).ProjectAsync(Runs.Tenant, run, Runs.Ct);
+        handler.Received.Select(e => (e.DeliveryId, e.Kind)).Should().Equal(fresh.Received.Select(e => (e.DeliveryId, e.Kind)),
+            "a mapper kept between projections maps the later events, an approval's decision among them, as one that reads from the first event");
+        handler.Received.Select(e => e.Kind).Should().Equal(RunLifecycleKind.Started, RunLifecycleKind.ApprovalRequested, RunLifecycleKind.ApprovalDecided,
+            RunLifecycleKind.Completed);
+    }
+
+    // The instance's event store, counting the events it hands out by their sequence.
+    private sealed class CountingEventStore(Prism.Workflows.Core.IEventStore inner) : Prism.Workflows.Core.IEventStore
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<long> _read = new();
+
+        public IReadOnlyList<long> Read => [.. _read];
+
+        public ValueTask AppendBatchAsync(IReadOnlyList<Prism.Workflows.Abstractions.EventEnvelope> events, CancellationToken cancellationToken) =>
+            inner.AppendBatchAsync(events, cancellationToken);
+
+        public ValueTask<Prism.Workflows.Abstractions.Page<Prism.Workflows.Abstractions.EventEnvelope>> QueryAsync(Prism.Workflows.Core.EventQuery query,
+            CancellationToken cancellationToken) => inner.QueryAsync(query, cancellationToken);
+
+        public async IAsyncEnumerable<Prism.Workflows.Abstractions.EventEnvelope> ReadAsync(string instanceId, long fromExclusive,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (var e in inner.ReadAsync(instanceId, fromExclusive, cancellationToken))
+            {
+                _read.Enqueue(e.Sequence);
+                yield return e;
+            }
+        }
+
+        public ValueTask<long> MaxSequenceAsync(string instanceId, CancellationToken cancellationToken) => inner.MaxSequenceAsync(instanceId, cancellationToken);
+    }
+
+    private sealed class EventStoreOverride(IServiceProvider inner, Prism.Workflows.Core.IEventStore events) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(Prism.Workflows.Core.IEventStore) ? events : inner.GetService(serviceType);
+    }
 }
 
 /// <summary>WP-4.3: lifecycle handlers (STA-8).</summary>
@@ -225,7 +295,7 @@ public sealed class LifecycleHandlerTests
     }
 
     // The record as a projector saw it before a crash: its projected_sequence held back, and nothing written.
-    private sealed class FrozenRunStore(IRunStore inner, long projected) : IRunStore
+    internal sealed class FrozenRunStore(IRunStore inner, long projected) : IRunStore
     {
         public StoreDescriptor Descriptor => inner.Descriptor;
 

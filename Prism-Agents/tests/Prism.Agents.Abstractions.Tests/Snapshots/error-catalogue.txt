@@ -83,6 +83,7 @@ content.corrupt | Unprocessable | final
 host.start_refused | Unprocessable | final
 host.lost | DependencyFailed | retryable
 host.retries_exhausted | DependencyFailed | final
+host.erase_failed | DependencyFailed | retryable
 checkpoint.unsupported | Unprocessable | final
 checkpoint.corrupt | Unprocessable | final
 store.unavailable | DependencyFailed | retryable

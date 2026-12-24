@@ -168,6 +168,26 @@ public sealed class RunControlTests
         scene.Release();
     }
 
+    // The integration pass of 2026-12-24 (third): an answer that broke the pattern of the question's schema was accepted (the checker ignored
+    // pattern); it is refused now, and one that meets it is taken.
+    [Fact]
+    public async Task An_answer_that_breaks_the_pattern_of_the_questions_schema_is_refused_and_one_that_meets_it_is_taken()
+    {
+        await using var rig = await RigAsync([ScriptedSteps.ToolCall(Tools.RuntimeTools.AskUserName,
+                new { question = "Which order?", answer_schema = new { type = "string", pattern = "^ORD-[0-9]+$" } }, "c1"), ScriptedSteps.Answer("Order ORD-42, then.")],
+            a => a.AddTool(Tools.RuntimeTools.AskUser()), h => h.Authorizing(), runHost: true);
+        var handle = await rig.Host.Runner.StartAsync(Request(), Ct);
+        var requestId = (await rig.StatusAsync(handle, RunStatus.WaitingForInput)).Pending[0].RequestId;
+        var control = rig.Host.Control();
+
+        var refused = async () => await control.AnswerAsync(Operator, handle.Id, requestId, JsonElement.Parse("\"42\""), Ct);
+
+        var error = (await refused.Should().ThrowAsync<AgentException>()).Which.Error;
+        (error.Code, error.Message).Should().Match<(string Code, string Message)>(e => e.Code == AgentErrorCodes.ToolArgumentsInvalid && e.Message.Contains("must match the pattern /^ORD-[0-9]+$/"));
+        await control.AnswerAsync(Operator, handle.Id, requestId, JsonElement.Parse("\"ORD-42\""), Ct);
+        (await handle.WaitAsync(Ct)).Status.Should().Be(RunStatus.Completed);
+    }
+
     [Fact]
     public async Task Suspending_needs_a_host_that_can()
     {

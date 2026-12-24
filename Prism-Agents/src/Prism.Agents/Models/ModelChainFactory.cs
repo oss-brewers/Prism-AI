@@ -37,7 +37,7 @@ internal sealed class ModelChainFactory(IServiceProvider services)
         ArgumentNullException.ThrowIfNull(journal);
         var gateway = services.GetService<IModelGateway>() ?? throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ConfigurationInvalid, MissingGateway));
         var models = new StepModelClientFactory(gateway, services.GetService<IModelCatalogue>());
-        var budget = new BudgetChatClient(context, models);
+        var budget = new BudgetChatClient(context, models, services.GetService<Storage.IFileStore>(), services.GetService<ILoggerFactory>()?.CreateLogger<BudgetChatClient>());
         var window = new ContextStrategyChatClient(budget, context, models, services.GetService<ILoggerFactory>()?.CreateLogger<ContextStrategyChatClient>());
         var recorder = new StepJournalChatClient(beneathJournal?.Invoke(window) ?? window, context, journal);
         var invoking = new FunctionInvokingChatClient(recorder, services.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance, services)

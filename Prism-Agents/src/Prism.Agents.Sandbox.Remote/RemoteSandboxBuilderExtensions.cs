@@ -39,6 +39,7 @@ public static class RemoteSandboxBuilderExtensions
             services.AddSingleton(sp => new RemoteSandboxProvider(sp.GetRequiredService<IOptions<RemoteSandboxOptions>>().Value, sp.GetRequiredService<IGuardedHttpClientFactory>(),
                 sp.GetService<ISecretProvider>(), sp.GetService<TimeProvider>(), sp.GetService<ILogger<RemoteSandboxProvider>>()));
             services.AddSingleton<ISandboxProvider>(sp => sp.GetRequiredService<RemoteSandboxProvider>());
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IPlainTextConnectionSource, RemoteSandboxPlainText>());
         }
 
         if (configure is not null)
@@ -48,4 +49,13 @@ public static class RemoteSandboxBuilderExtensions
 
         return builder;
     }
+}
+
+/// <summary>Names the executor's connection in the host's start-up log when it is plain http (design 09, section 11; NFR-SEC-1).</summary>
+internal sealed class RemoteSandboxPlainText(IOptions<RemoteSandboxOptions> options) : IPlainTextConnectionSource
+{
+    public IEnumerable<PlainTextConnection> PlainTextConnections() =>
+        options.Value is { AllowPlainHttp: true, Url: { Scheme: "http" } url }
+            ? [new PlainTextConnection("The remote sandbox executor", url.GetLeftPart(UriPartial.Authority), $"{RemoteSandboxOptions.SectionName}:AllowPlainHttp")]
+            : [];
 }

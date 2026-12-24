@@ -1,6 +1,6 @@
 # 14 — Requirements Traceability
 
-Every requirement of the [system requirements](../product/requirements/system-requirements.md), draft 0.7, is traced here to the design section that satisfies it and to the tests that prove it. Draft 0.7 holds 218 requirements: 163 Must, 47 Should and 8 Could. Each has one row.
+Every requirement of the [system requirements](../product/requirements/system-requirements.md), draft 0.7, is traced here to the design section that satisfies it and to the tests that prove it. Draft 0.7 holds 218 requirements: 163 Must, 47 Should and 8 Could. Each has one row. *Draft 0.10 added DX-6, a Should (section 3.17).*
 
 The release check reads this file ([13](13-test-strategy-and-quality-gates.md), section 13). It fails when a requirement has no row, when a Must names no verification, and when a named test is not found in the compiled test assemblies.
 
@@ -294,6 +294,7 @@ The design documents: [01](01-solution-structure-and-conventions.md) solution st
 | DX-3 | Should | 01 §6; 11 §15; 13 §2 | `QuickStartSampleTests` |
 | DX-4 | Should | 11 §9 | `ServerEndpointsTests`, `ServerTenantFilterTests` |
 | DX-5 | Could | 11 §10 | `CliTests` |
+| DX-6 | Should | 11 §9.1; 11 §9; 08 §4.2 | `OperatorConsoleTests`, `OperatorConsoleRoutesTests`; Pipeline: the operator console's component tests and its client checked against the published OpenAPI document (`build.ps1 webui`) |
 
 ### 3.18 What Prism AI Workflow must provide
 

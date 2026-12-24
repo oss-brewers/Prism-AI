@@ -121,6 +121,16 @@ internal sealed class FakeSandbox(string id, SandboxIsolation isolation, Sandbox
                     }
 
                     break;
+                case "alloc":
+                    // Killed by the memory limit, as a container's out-of-memory killer does: SIGKILL's exit code (WP-9.5, G-6).
+                    if (long.Parse(rest, CultureInfo.InvariantCulture) > spec.Limits.MemoryBytes)
+                    {
+                        limits.Add(nameof(SandboxLimits.MemoryBytes));
+                        error.Append("killed: out of memory\n");
+                        exit = 137;
+                    }
+
+                    break;
                 case "burn":
                     // Stopped by the processor-time limit, which comes before any wall clock: SIGXCPU's exit code, as a container gives.
                     limits.Add(nameof(SandboxLimits.CpuTime));

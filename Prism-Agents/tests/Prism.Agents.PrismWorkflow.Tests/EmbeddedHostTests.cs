@@ -49,7 +49,8 @@ public sealed class EmbeddedHostTests
         builder.Services.AddPrismAgents().UsePrismWorkflowHost(host => host.ConfigureServices(s => s.AddSingleton<IInstanceStore>(mine)));
         using var built = builder.Build();
 
-        built.Services.GetRequiredService<IInstanceStore>().Should().BeSameAs(mine);
+        // Under the decorator that keeps a claim given back for a version held elsewhere from using up an attempt (WP-9.3).
+        built.Services.GetRequiredService<IInstanceStore>().Should().BeOfType<VersionElsewhereInstanceStore>().Which.Inner.Should().BeSameAs(mine);
         built.Services.GetRequiredService<IRunHost>().Should().BeOfType<PrismWorkflowRunHost>();
         built.Services.GetRequiredService<Prism.Workflows.Core.IAuditStore>().Should().BeOfType<SuiteAuditStore>("Prism AI Workflow's audit goes to the one trail");
     }

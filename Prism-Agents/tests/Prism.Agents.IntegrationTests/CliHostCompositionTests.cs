@@ -59,10 +59,10 @@ public sealed class CliHostCompositionTests(PostgresFixture db)
                 await Task.Delay(25, Ct);
             }
 
-            var (Code, Out, Err) = await RunAsync("agents", "list", "--connection", owner, "--json");
+            var (Code, Out, Err) = await RunAsync("agents", "list", "--connection", owner, "--json", "--allow-insecure-transport");
             find.Release();
             await handle!.WaitAsync(Ct);
-            var after = await RunAsync("runs", "versions", "--connection", owner);
+            var after = await RunAsync("runs", "versions", "--connection", owner, "--allow-insecure-transport");
             var trace = await RunAsync("trace", handle.Id.Value, "--tenant", "default", "--connection", app, "--allow-insecure-transport", "--no-environment-variables");
 
             Code.Should().Be(PrismAgentsCli.Success, Err);

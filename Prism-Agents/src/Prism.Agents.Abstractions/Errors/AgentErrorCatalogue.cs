@@ -94,6 +94,7 @@ public static class AgentErrorCatalogue
         new(AgentErrorCodes.HostStartRefused, ErrorKind.Unprocessable, false, "The run host refused to start the run."),
         new(AgentErrorCodes.HostLost, ErrorKind.DependencyFailed, true, "The run host lost the run."),
         new(AgentErrorCodes.HostRetriesExhausted, ErrorKind.DependencyFailed, false, "The run host gave up after its retries."),
+        new(AgentErrorCodes.HostEraseFailed, ErrorKind.DependencyFailed, true, "The run host did not erase what it holds of the run or the tenant."),
         new(AgentErrorCodes.CheckpointUnsupported, ErrorKind.Unprocessable, false, "The checkpoint was written by a format this release cannot read."),
         new(AgentErrorCodes.CheckpointCorrupt, ErrorKind.Unprocessable, false, "The checkpoint is corrupt."),
         new(AgentErrorCodes.StoreUnavailable, ErrorKind.DependencyFailed, true, "The store could not be reached."),

@@ -1,18 +1,29 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Prism.Agents.Tools.Pipeline;
 
 /// <summary>Checks a tool call's arguments against the tool's schema (design 06, section 4.1; TOOL-2): the subset of JSON Schema that tool
 /// schemas use, <c>type</c> (one or a list), <c>properties</c>, <c>required</c>, <c>additionalProperties</c> (a boolean or a schema),
 /// <c>enum</c>, <c>const</c>, <c>minimum</c>, <c>maximum</c>, <c>exclusiveMinimum</c>, <c>exclusiveMaximum</c>, <c>minLength</c>,
-/// <c>maxLength</c>, <c>items</c>, <c>minItems</c> and <c>maxItems</c>. A keyword outside the subset is ignored. Each fault names the JSON
-/// pointer of the value it is about, in words the model can act on.</summary>
+/// <c>maxLength</c>, <c>pattern</c>, <c>items</c>, <c>minItems</c> and <c>maxItems</c>. A keyword outside the subset is ignored. Each fault
+/// names the JSON pointer of the value it is about, in words the model can act on.</summary>
 /// <remarks>Extracted from Prism-RAG's <c>JsonSchemaChecker</c> (design 06, section 12). One rule is added for tool arguments: an object whose
 /// schema lists its properties takes no other, unless <c>additionalProperties</c> allows it, so that a model that invents an argument is told
 /// (plan 03, WP-2.2). Prism-RAG's checker took any property its schema did not list.</remarks>
 internal static class JsonSchemaChecker
 {
+    /// <summary>The longest a pattern may take to match one string: a pattern that backtracks without end fails the value rather than hang the
+    /// run.</summary>
+    internal static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(250);
+
+    private const int MaxCachedPatterns = 512;
+
+    // The patterns of the schemas in use, compiled once; null for one that no regular-expression syntax of .NET accepts.
+    private static readonly ConcurrentDictionary<string, Regex?> Patterns = new(StringComparer.Ordinal);
+
     /// <summary>The faults of a call's arguments; none when they meet the schema.</summary>
     /// <param name="schema">The tool's schema.</param>
     /// <param name="value">The arguments.</param>
@@ -75,6 +86,11 @@ internal static class JsonSchemaChecker
                     faults.Add($"{Where(path)} must have at most {longest} characters.");
                 }
 
+                if (schema.TryGetProperty("pattern", out var pattern) && pattern.ValueKind == JsonValueKind.String)
+                {
+                    CheckPattern(pattern.GetString()!, value.GetString()!, path, faults);
+                }
+
                 break;
             case JsonValueKind.Number:
                 var number = value.GetDouble();
@@ -116,6 +132,60 @@ internal static class JsonSchemaChecker
             {
                 faults.Add($"{Where(child)} is not an argument of the tool.");
             }
+        }
+    }
+
+    // JSON Schema's pattern: an ECMA-262 regular expression that may match anywhere in the string (it is not anchored). .NET's ECMAScript option
+    // gives ECMA-262's behaviour where they differ (\d and \w are ASCII, octal and back references read as ECMA-262 reads them); a pattern it
+    // refuses, such as one with a Unicode property \p{L}, which ECMA-262 has with its u flag, is read with .NET's own syntax. Fails closed: a
+    // pattern neither accepts, and a match that runs out of time, are faults of the value.
+    private static void CheckPattern(string pattern, string text, string path, List<string> faults)
+    {
+        if (Compiled(pattern) is not { } regex)
+        {
+            faults.Add($"{Where(path)} cannot be checked: the schema's pattern /{pattern}/ is not a regular expression.");
+            return;
+        }
+
+        try
+        {
+            if (!regex.IsMatch(text))
+            {
+                faults.Add($"{Where(path)} must match the pattern /{pattern}/.");
+            }
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            faults.Add($"{Where(path)} could not be checked against the pattern /{pattern}/ in time.");
+        }
+    }
+
+    private static Regex? Compiled(string pattern)
+    {
+        if (Patterns.TryGetValue(pattern, out var cached))
+        {
+            return cached;
+        }
+
+        var regex = Create(pattern, RegexOptions.ECMAScript) ?? Create(pattern, RegexOptions.CultureInvariant);
+        if (Patterns.Count >= MaxCachedPatterns)
+        {
+            Patterns.Clear();
+        }
+
+        Patterns.TryAdd(pattern, regex);
+        return regex;
+    }
+
+    private static Regex? Create(string pattern, RegexOptions options)
+    {
+        try
+        {
+            return new Regex(pattern, options, PatternTimeout);
+        }
+        catch (ArgumentException)
+        {
+            return null;
         }
     }
 

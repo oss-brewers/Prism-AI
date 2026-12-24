@@ -183,6 +183,99 @@ public sealed class DeclarativeAgentTests
         Key("Prism:Agents:Agents:a:Model").Setting.Should().Be("Prism:Agents:Agents:a:Model");
     }
 
+    [Fact]
+    public async Task A_declared_agent_enables_a_hosted_tool_by_its_kind_as_one_built_in_code_does()
+    {
+        var settings = Support();
+        settings["Prism:Agents:Agents:support:HostedTools:0"] = "CodeInterpreter";
+        settings["Prism:Agents:Agents:support:HostedTools:1"] = "websearch";
+        await using var declared = await HostAsync(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), offersHostedTools: true);
+        await using var coded = await AgentTestHost.Create().WithModel("helper").WithModel("backup").WithOptions(PermitHostedTools)
+            .WithServices(s => s.AddSingleton<IHostedToolSupport>(new OffersEvery()))
+            .WithAgent("support", a => InCode(a.EnableHostedTool(new HostedCodeInterpreterTool()).EnableHostedTool(new HostedWebSearchTool()))).BuildAsync(Ct);
+
+        var fromConfiguration = await declared.Services.GetRequiredService<IAgentCatalog>().FindAsync("support", null, declared.Tenant, Ct);
+        var fromCode = await coded.Services.GetRequiredService<IAgentCatalog>().FindAsync("support", null, coded.Tenant, Ct);
+
+        fromConfiguration!.Definition.HostedTools.Select(HostedTools.KindOf).Should().Equal(HostedToolKind.CodeInterpreter, HostedToolKind.WebSearch);
+        fromConfiguration.ConfigHash.Should().Be(fromCode!.ConfigHash, "configuration and code enable the same tools");
+    }
+
+    [Theory]
+    [InlineData("McpServer", "address")]
+    [InlineData("Telepathy", "not a kind")]
+    public async Task A_hosted_tool_configuration_cannot_enable_fails_start_up_with_its_key(string kind, string message)
+    {
+        var settings = Support();
+        settings["Prism:Agents:Agents:support:HostedTools:0"] = kind;
+        var start = () => HostAsync(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), offersHostedTools: true);
+
+        var error = (await start.Should().ThrowAsync<AgentConfigurationException>()).Which.Errors.Should().ContainSingle().Which;
+        (error.Code, error.Setting).Should().Be((AgentErrorCodes.ConfigurationInvalid, "Prism:Agents:Agents:support:HostedTools:0"));
+        error.Message.Should().Contain(message);
+    }
+
+    // The integration pass of 2026-12-24 (third): R-4's deployment list against declared hosted tools. A declared hosted tool starts as one built in
+    // code does, and is offered only when the deployment permits its kind, which by default it does not, whatever the tenant permits.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_declared_hosted_tool_is_offered_only_when_the_deployment_permits_its_kind_and_by_default_it_does_not(bool deploymentPermits)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Prism:Agents:Agents:support:Instructions"] = "You answer questions.",
+            ["Prism:Agents:Agents:support:Model"] = "scripted/helper",
+            ["Prism:Agents:Agents:support:HostedTools:0"] = "WebSearch",
+        }).Build();
+        await using var host = await AgentTestHost.Create().WithModel("helper", ScriptedSteps.Answer("It is sunny."))
+            .WithOptions(o =>
+            {
+                if (deploymentPermits)
+                {
+                    o.Tools.HostedTools = [HostedToolKind.WebSearch];
+                }
+            })
+            .WithServices(s =>
+            {
+                Register(s, configuration);
+                s.AddSingleton<IHostedToolSupport>(new OffersEvery());
+            }).BuildAsync(Ct);
+        await host.Services.GetRequiredService<Storage.ITenantStore>().WriteSettingsAsync(host.Tenant,
+            new TenantSettings { Tools = new ToolPolicy { HostedTools = [HostedToolKind.WebSearch] } }, 0, "operator", Ct);
+
+        var result = await host.Runner.RunAsync(new RunRequest { Agent = "support", Input = [new ChatMessage(ChatRole.User, "What is the weather in Lisbon?")] }, Ct);
+
+        result.Output.Should().Be("It is sunny.");
+        var hosted = host.Model("helper").Requests.Should().ContainSingle().Subject.Options?.Tools?.Where(t => t is not AIFunctionDeclaration).ToList() ?? [];
+        if (deploymentPermits)
+        {
+            hosted.Should().ContainSingle().Which.Should().BeOfType<HostedWebSearchTool>();
+        }
+        else
+        {
+            hosted.Should().BeEmpty("Prism:Agents:Tools:HostedTools permits no kind by default, and the tenant's permission alone does not turn one on");
+        }
+    }
+
+    private static void PermitHostedTools(PrismAgentsOptions options) => options.Tools.HostedTools = [.. Enum.GetValues<HostedToolKind>()];
+
+    private static Task<AgentTestHost> HostAsync(IConfiguration configuration, bool offersHostedTools) =>
+        AgentTestHost.Create().WithModel("helper").WithModel("backup").WithOptions(PermitHostedTools)
+            .WithServices(s =>
+            {
+                Register(s, configuration);
+                if (offersHostedTools)
+                {
+                    s.AddSingleton<IHostedToolSupport>(new OffersEvery());
+                }
+            }).BuildAsync(Ct);
+
+    private sealed class OffersEvery : IHostedToolSupport
+    {
+        public bool Offers(Prism.Gateway.ModelDescriptor model, HostedToolKind kind) => true;
+    }
+
     private static Task<AgentTestHost> HostAsync(Dictionary<string, string?> settings, params ScriptedResponse[] script) =>
         HostAsync(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), script);
 

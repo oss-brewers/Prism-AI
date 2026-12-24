@@ -445,6 +445,7 @@ public sealed class PostgreSqlCompositionTests(PostgresFixture db)
         {
             o.ConnectionString = app;
             o.AllowInsecureTransport = true;
+            o.ManagementConnectionString = PostgresFixture.ManagementOf(app);
         });
         return builder.Build();
     }

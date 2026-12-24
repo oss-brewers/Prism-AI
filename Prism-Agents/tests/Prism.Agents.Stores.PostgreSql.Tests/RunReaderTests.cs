@@ -20,7 +20,7 @@ public sealed class ManyRunsDatabase : IAsyncLifetime
     {
         await _container.StartAsync();
         var owner = _container.GetConnectionString();
-        await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, default);
+        await MigrationRunner.MigrateAsync(owner, DateTimeOffset.UtcNow, upTo: null, allowInsecureTransport: true, default);
         await using var connection = new NpgsqlConnection(owner);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand($$"""

@@ -562,6 +562,7 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
                     At = Time.GetUtcNow(),
                     RequestId = request.RequestId,
                     Question = request.Question,
+                    ExpiresAt = request.ExpiresAt,
                 };
             if (request.Approval is { } terms)
             {

@@ -181,6 +181,33 @@ public sealed class AuditReaderTests
         await store.ReceivedWithAnyArgs(1).AppendAsync(default, default!, default);
     }
 
+    // WP-9.4, R-22: with an authorizer that grants by role and ignores the tenant, a tenant's administrator still cannot reach the system chain
+    // through the members that take a tenant; an operator reads, exports and verifies it through the members of the system scope.
+    [Fact]
+    public async Task The_system_chain_is_refused_to_the_tenant_members_whatever_the_authorizer_and_served_by_the_members_of_the_system_scope()
+    {
+        var authorizer = new IgnoresTheTenant();
+        await using var host = await AgentTestHost.Create().WithServices(s => s.AddSingleton<IPermissionAuthorizer>(authorizer)).BuildAsync(Ct);
+        var before = (await host.Services.GetRequiredService<IAuditStore>().ReadAsync(TenantId.System, AuditRange.All, Ct).ToListAsync(Ct)).Count;
+        await host.Services.GetRequiredService<IAuditWriter>().WriteAsync(TenantId.System, Draft(host, "system-operation"), Ct);
+        var reader = host.Services.GetRequiredService<IAuditReader>();
+        var admin = Callers.With(Permissions.AuditRead, Permissions.AuditExport, Permissions.AuditVerify);
+
+        await FluentActions.Awaiting(async () => await reader.ReadAsync(admin, TenantId.System, AuditRange.All, Ct).ToListAsync(Ct)).Should().ThrowAsync<ArgumentException>();
+        await FluentActions.Awaiting(async () => await reader.ExportAsync(admin, TenantId.System, AuditRange.All, Stream.Null, Ct)).Should().ThrowAsync<ArgumentException>();
+        (await FluentActions.Awaiting(async () => await reader.VerifyAsync(admin, TenantId.System, AuditRange.All, Ct)).Should().ThrowAsync<ArgumentException>())
+            .Which.Message.Should().Contain("VerifySystemAsync");
+        authorizer.Asked.Should().BeEmpty("the reserved tenant is refused before any permission is asked");
+
+        (await reader.ReadSystemAsync(admin, AuditRange.All, Ct).ToListAsync(Ct)).Should().Contain(r => r.TargetId == "system-operation");
+        (await reader.VerifySystemAsync(admin, AuditRange.All, Ct)).Intact.Should().BeTrue();
+        await using var export = new MemoryStream();
+        await reader.ExportSystemAsync(admin, AuditRange.All, export, Ct);
+        export.Length.Should().BePositive();
+        authorizer.Asked.Should().Equal((TenantId.System, Permissions.AuditRead), (TenantId.System, Permissions.AuditVerify), (TenantId.System, Permissions.AuditExport));
+        (await host.Services.GetRequiredService<IAuditStore>().ReadAsync(TenantId.System, AuditRange.All, Ct).ToListAsync(Ct)).Skip(before).Select(r => r.Action).Should().Equal(AuditActions.ToolCall, AuditActions.AuditVerify, AuditActions.AuditExport);
+    }
+
     private static Func<Task> Act(IAuditReader reader, System.Security.Claims.ClaimsPrincipal caller, string permission) => permission switch
     {
         Permissions.AuditRead => async () => await reader.ReadAsync(caller, TenantId.Default, AuditRange.All, Ct).ToListAsync(Ct),
@@ -198,4 +225,17 @@ public sealed class AuditReaderTests
         Outcome = AuditOutcomes.Succeeded,
         At = host.Time.GetUtcNow(),
     };
+}
+
+/// <summary>An authorizer that grants by the caller's permission claims and does not look at the tenant: the host's mistake that R-22 guards
+/// against.</summary>
+internal sealed class IgnoresTheTenant : IPermissionAuthorizer
+{
+    public System.Collections.Concurrent.ConcurrentQueue<(TenantId Tenant, string Permission)> Asked { get; } = new();
+
+    public ValueTask<bool> IsGrantedAsync(System.Security.Claims.ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct)
+    {
+        Asked.Enqueue((tenant, permission));
+        return ValueTask.FromResult(caller.FindAll("permission").Any(c => c.Value == permission));
+    }
 }

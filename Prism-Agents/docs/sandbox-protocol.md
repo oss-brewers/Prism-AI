@@ -272,7 +272,7 @@ Every error answer has a JSON body with `error`, a message that names no credent
 | 404 | `session_unknown`, `file_not_found` | The session is not open; the file does not exist | Nothing |
 | 413 | `limit_exceeded` | A file above `limits.fileBytes`, or the files of a request above `executionFileBytes` or `executionFiles` | Nothing |
 | 422 | `control_unavailable` | The request needs what the executor cannot do: a limit above its most (`limits.<name>`, `timeoutMs`, `memoryBytes`), a network list (`network.allowList`), sessions (`sessions`), a level (`isolation`) | Nothing |
-| 429 | `busy` | The executor is at its limit of simultaneous sandboxes and its queue is full or the wait ran out. `Retry-After` gives the seconds to wait | Nothing: a client may try again |
+| 429 | `busy` | The executor is at its limit of simultaneous sandboxes and its queue is full or the wait ran out, or its container provider holds its most sandboxes for the caller or in all, every one in use (`MaxSandboxesPerTenant`, `MaxSandboxes`). `Retry-After` gives the seconds to wait | Nothing: a client may try again |
 | 503 | `unavailable` | The executor cannot reach its container engine | Nothing |
 | 500 | `failed` | The executor failed during the execution | The program may have run |
 
@@ -282,7 +282,7 @@ A client never retries `POST /execute`: not after a 500, not after a connection 
 
 | Request | Refused with |
 |---|---|
-| A language the executor does not list | `sandbox.unavailable` |
+| A language the executor does not list | A `PermanentPortException`, as by every provider: no retry changes it |
 | A limit above the executor's `limits` | `sandbox.control_unavailable`, the limit named |
 | A network list when `network.allowList` is false, or the executor speaks 1.0 | `sandbox.control_unavailable`, `network.allowList` |
 | A minimum level above the executor's, as trusted | `sandbox.isolation_too_low` |
@@ -295,7 +295,7 @@ The executor of Prism-Agents, `Prism.Agents.Sandbox.Executor` (design 10, sectio
 | Setting | Meaning |
 |---|---|
 | `Callers` | The callers it accepts, each a `Name` and a `Token`. The name separates the callers' sessions; no caller reaches another's |
-| `MaxConcurrentSandboxes` | Sandboxes in use at once. Default: 4 |
+| `MaxConcurrentSandboxes` | Sandboxes in use at once. Default: 4. The sandboxes kept for sessions, in use or not, are bounded by the container provider's `Prism:Agents:Sandbox:Container:MaxSandboxes` (32) and, for each caller, `MaxSandboxesPerTenant` (8): the caller's session unused the longest gives way first, and when every one is in use the answer is 429 |
 | `MaxQueue`, `QueueTimeout` | How many requests may wait for a sandbox, queued fairly by caller, and for how long, before the answer is 429. Defaults: 16, 10 seconds |
 | `Limits` | The most it grants, as `Prism:Agents:Sandbox:Limits`. Default: design 10, section 4 |
 | `AllowNetwork` | Whether a network list may be enforced, by the container provider's egress proxy. Default: false |

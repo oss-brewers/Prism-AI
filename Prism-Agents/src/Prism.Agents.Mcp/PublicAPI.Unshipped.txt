@@ -95,3 +95,11 @@ static Prism.Agents.Mcp.McpToolSettings.operator ==(Prism.Agents.Mcp.McpToolSett
 static Prism.Agents.Mcp.ToolPinning.Accepts(Prism.Agents.Mcp.McpServerRegistration! server, string! hash) -> bool
 static Prism.Agents.McpBuilderExtensions.AddMcpTools(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Mcp.McpOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
 Prism.Agents.Mcp.McpConnectionPool.Dispose() -> void
+Prism.Agents.Mcp.McpServerRegistration.AllowPlainHttp.get -> bool
+Prism.Agents.Mcp.McpServerRegistration.AllowPlainHttp.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Agents.Mcp.McpServerRegistration.Environment.init -> void
+Prism.Agents.Mcp.TenantMcpServers
+static Prism.Agents.Mcp.TenantMcpServers.CreateProviderAsync(System.IServiceProvider! services, Prism.Agents.Tenancy.TenantId tenant, string! server, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Mcp.McpToolProvider!>!
+static Prism.Agents.Mcp.TenantMcpServers.ListAsync(System.IServiceProvider! services, Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Mcp.McpServerRegistration!>!>
+static Prism.Agents.Mcp.TenantMcpServers.Registration(Prism.Agents.Tenancy.TenantMcpServer! server) -> Prism.Agents.Mcp.McpServerRegistration!

@@ -85,6 +85,25 @@ public sealed class ExecutorServiceTests
     }
 
     [Fact]
+    public async Task When_the_provider_holds_its_most_sandboxes_for_the_caller_the_answer_is_busy_with_the_providers_wait()
+    {
+        // WP-9.4, R-13: the container provider refuses a sandbox beyond its room as throttled, before anything is made; the executor says busy.
+        await using var host = await StartAsync();
+        host.Provider.AcquireFailure = new ThrottledPortException("The container provider holds its most sandboxes for the tenant 'runtime-a'.", TimeSpan.FromSeconds(7));
+
+        using var busy = await SendAsync(host, HttpMethod.Post, "execute", Execute("print never", session: "kept-1"), TokenA);
+        busy.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        busy.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(7));
+        var answer = await ReadAsync(busy);
+        answer["code"]!.GetValue<string>().Should().Be("busy");
+        answer["error"]!.GetValue<string>().Should().Contain("most sandboxes");
+
+        host.Provider.AcquireFailure = null;
+        using var after = await SendAsync(host, HttpMethod.Post, "execute", Execute("print ran", session: "kept-1"), TokenA);
+        after.StatusCode.Should().Be(HttpStatusCode.OK, "a sandbox given back makes room again");
+    }
+
+    [Fact]
     public async Task A_session_whose_client_went_away_is_ended_with_its_files_at_its_idle_limit()
     {
         var time = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-24T09:00:00Z", System.Globalization.CultureInfo.InvariantCulture));

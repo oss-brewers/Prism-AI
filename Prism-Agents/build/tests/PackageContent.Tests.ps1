@@ -6,7 +6,7 @@ Import-Module (Join-Path $PSScriptRoot '../scripts/Release.psm1') -Force
 Add-Type -AssemblyName System.IO.Compression
 
 function New-TestPackage {
-    param([string] $Path, [hashtable] $Entries, [string] $Licence = 'Apache-2.0', [string] $Readme = 'README.md', [DateTimeOffset] $Time = [DateTimeOffset]::new(2026, 12, 23, 10, 0, 0, [TimeSpan]::Zero))
+    param([string] $Path, [hashtable] $Entries, [string] $Licence = 'Apache-2.0', [string] $Readme = 'README.md', [DateTimeOffset] $Time = [DateTimeOffset]::new(2026, 12, 23, 10, 0, 0, [TimeSpan]::Zero), [switch] $Tool)
     $nuspec = @"
 <?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
@@ -18,6 +18,7 @@ function New-TestPackage {
     $(if ($Readme) { "<readme>$Readme</readme>" })
     <description>A sample.</description>
     <repository type="git" url="https://example.invalid/r.git" commit="0123456789abcdef" />
+    $(if ($Tool) { '<packageTypes><packageType name="DotnetTool" /></packageTypes>' })
   </metadata>
 </package>
 "@
@@ -138,5 +139,57 @@ Describe 'ConvertTo-PackageBom' {
         $written.components[0].name | Should Be 'Npgsql'
         @($written.dependencies | Where-Object ref -eq 'consumer').Count | Should Be 0
         @($written.dependencies | Where-Object ref -eq 'pkg:nuget/PrismAI.Agents.Sample@1.0.0')[0].dependsOn | Should Be 'pkg:nuget/Npgsql@10.0.4'
+    }
+}
+
+Describe 'A .NET tool package' {
+    $deps = @'
+{
+  "runtimeTarget": { "name": ".NETCoreApp,Version=v11.0" },
+  "libraries": {
+    "Prism.Agents.Sample/1.0.0": { "type": "project", "serviceable": false, "sha512": "" },
+    "Npgsql/11.0.0": { "type": "package", "serviceable": true, "sha512": "sha512-x" },
+    "PrismAI.Agents/1.0.0": { "type": "project", "serviceable": false, "sha512": "" },
+    "Prism.Agents/1.0.0.0": { "type": "reference", "serviceable": false, "sha512": "" }
+  }
+}
+'@
+    $tool = [ordered]@{
+        'tools/net11.0/any/Prism.Agents.Sample.dll' = 'MZ'; 'tools/net11.0/any/Prism.Agents.Sample.deps.json' = $deps
+        'tools/net11.0/any/DotnetToolSettings.xml' = '<DotNetCliTool Version="1"><Commands><Command Name="sample" EntryPoint="Prism.Agents.Sample.dll" Runner="dotnet" /></Commands></DotNetCliTool>'
+        'tools/net11.0/any/Npgsql.dll' = 'MZ'; 'tools/net11.0/any/Prism.Agents.dll' = 'MZ'; 'tools/net11.0/any/Prism.Agents.Sample.runtimeconfig.json' = '{}'
+        'README.md' = '# PrismAI.Agents.Sample'; 'LICENSE' = 'Apache License'; 'NOTICE' = 'Prism-Agents'; 'THIRD-PARTY-NOTICES.txt' = "Third-party packages`n"
+    }
+
+    It 'is told from a library by its package type' {
+        Test-ToolPackage -Path (New-TestPackage "$TestDrive/tool.nupkg" $tool -Tool) | Should Be $true
+        Test-ToolPackage -Path (New-TestPackage "$TestDrive/library.nupkg" $complete) | Should Be $false
+    }
+
+    It 'passes with its program, what it runs with under tools/, its README and notices, and fails without its tool settings or with anything outside tools/' {
+        @(Test-PackageContent -Path (New-TestPackage "$TestDrive/tool-ok.nupkg" $tool -Tool) -AssemblyName 'Prism.Agents.Sample' -RequireLicenceFile).Count | Should Be 0
+        $entries = [ordered]@{} + $tool; $entries.Remove('tools/net11.0/any/DotnetToolSettings.xml'); $entries['content/extra.txt'] = 'x'
+        $problems = @(Test-PackageContent -Path (New-TestPackage "$TestDrive/tool-bad.nupkg" $entries -Tool) -AssemblyName 'Prism.Agents.Sample') -join '|'
+        $problems | Should Match 'lacks tools/net11.0/any/DotnetToolSettings.xml'
+        $problems | Should Match 'holds content/extra.txt'
+    }
+
+    It 'has a symbol package of the symbols under tools/ alone' {
+        $p = New-TestPackage "$TestDrive/tool.snupkg" ([ordered]@{ 'tools/net11.0/any/Prism.Agents.Sample.pdb' = 'BSJB'; 'tools/net11.0/any/Prism.Agents.pdb' = 'BSJB' })
+        @(Test-PackageContent -Path $p -AssemblyName 'Prism.Agents.Sample').Count | Should Be 0
+        $q = New-TestPackage "$TestDrive/tool-bad.snupkg" ([ordered]@{ 'tools/net11.0/any/Prism.Agents.Sample.pdb' = 'BSJB'; 'tools/net11.0/any/Prism.Agents.Sample.dll' = 'MZ' })
+        @(Test-PackageContent -Path $q -AssemblyName 'Prism.Agents.Sample')[0] | Should Match 'holds tools/net11.0/any/Prism.Agents.Sample.dll'
+    }
+
+    It 'runs with the packages its deps.json names: the third-party ones at their versions and those of Prism-Agents at its own, not itself' {
+        $found = @(Get-ToolDependencies -Path (New-TestPackage "$TestDrive/tool-deps.nupkg" $tool -Tool))
+        ($found | ForEach-Object { "$($_.Id) $($_.Version)" }) -join ',' | Should Be 'Npgsql 11.0.0,PrismAI.Agents 1.0.0'
+    }
+
+    It 'gets a consumer that references what it runs with, each at its own version' {
+        $project = New-ConsumerProject -Path "$TestDrive/consumer" -Name 'PackageCheck.Tool' -References @([pscustomobject]@{ Id = 'Npgsql'; Version = '11.0.0' }, [pscustomobject]@{ Id = 'PrismAI.Agents'; Version = '1.0.0-rc.1' })
+        $text = Get-Content $project -Raw
+        $text | Should Match '<PackageReference Include="Npgsql" Version="11.0.0" />'
+        $text | Should Match '<PackageReference Include="PrismAI.Agents" Version="1.0.0-rc.1" />'
     }
 }

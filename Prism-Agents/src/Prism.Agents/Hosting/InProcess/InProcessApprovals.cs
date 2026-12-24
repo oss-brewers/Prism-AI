@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Prism.Agents.Approvals;
 using Prism.Agents.Audit;
+using Prism.Agents.Events;
 using Prism.Agents.Storage;
 
 namespace Prism.Agents.Hosting.InProcess;
@@ -13,7 +14,8 @@ namespace Prism.Agents.Hosting.InProcess;
 /// <c>approval.decision_refused</c>, audited. The quorum counts one approval per decider, and one rejection rejects. When a request expires on
 /// the host's clock it escalates once where its rules name escalation approvers, and otherwise takes its action on expiry: a rejection, the end
 /// of the run (applied by the stepper), or an approval where the deployment allows it. A pending request is lost with the process, as the
-/// host's descriptor says (<c>Durable</c> is false).</summary>
+/// host's descriptor says (<c>Durable</c> is false). A question to the user with a time limit (<c>Prism:Agents:Approvals:QuestionExpiry</c>) is
+/// answered on the host's clock with "no answer was given in time" when nobody answered it (design 08, section 4.6).</summary>
 internal sealed class InProcessApprovals : IDisposable
 {
     /// <summary>Who an expiry is recorded as decided by.</summary>
@@ -22,6 +24,8 @@ internal sealed class InProcessApprovals : IDisposable
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _parked = new();
     private readonly Dictionary<string, Request> _requests = new(StringComparer.Ordinal);
+    private readonly List<(PendingRequest Question, DateTimeOffset ExpiresAt)> _questions = [];
+    private readonly List<ITimer> _questionTimers = [];
     private readonly InProcessRun _entry;
     private readonly TimeProvider _time;
     private readonly ApprovalsOptions _options;
@@ -40,7 +44,18 @@ internal sealed class InProcessApprovals : IDisposable
         {
             _requests[request.RequestId] = new Request(request, request.Approval!);
         }
+
+        foreach (var question in requests.Where(r => r.Kind == PendingRequestKind.Input))
+        {
+            if (question.ExpiresAt is { } expiresAt)
+            {
+                _questions.Add((question, expiresAt));
+            }
+        }
     }
+
+    /// <summary>The answer a question to the user receives when its time limit passes: the model reads it as the call's result.</summary>
+    public static System.Text.Json.JsonElement NoAnswer { get; } = Tools.Results.ToolResultPolicy.Str("No answer was given in time.");
 
     /// <summary>Cancelled when the park ends: what works for the park, such as an inline approver, stops then.</summary>
     public CancellationToken Parked => _parked.Token;
@@ -68,6 +83,34 @@ internal sealed class InProcessApprovals : IDisposable
             {
                 Schedule(request, settle);
             }
+
+            foreach (var (question, expiresAt) in _questions)
+            {
+                var due = expiresAt - _time.GetUtcNow();
+                _questionTimers.Add(_time.CreateTimer(_ => Unanswered(question, settle), null, due > TimeSpan.Zero ? due : TimeSpan.Zero, Timeout.InfiniteTimeSpan));
+            }
+        }
+    }
+
+    // A question's time is up (design 08, section 4.6): it is answered with "no answer was given in time", unless a person answered first, in
+    // which case the run no longer waits for it and the answer is refused.
+    private void Unanswered(PendingRequest question, Action<RequestAnswer> settle)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+        }
+
+        try
+        {
+            settle(new RequestAnswer(question.RequestId, null, NoAnswer, ExpiryDecider, _time.GetUtcNow()));
+        }
+        catch (Exception exception) when (exception is AgentException or InvalidOperationException)
+        {
+            _logger.LogDebug(exception, "The time limit of the question {Request} found nothing waiting.", question.RequestId);
         }
     }
 
@@ -148,16 +191,41 @@ internal sealed class InProcessApprovals : IDisposable
         }, ct);
     }
 
-    private async Task EscalatedAsync(string requestId, string escalatedTo)
+    private async Task EscalatedAsync(PendingRequest pending, IReadOnlyList<string> escalationAssignees, IReadOnlyList<string> escalatedTo, DateTimeOffset expiresAt)
     {
+        var requestId = pending.RequestId;
         try
         {
             await AuditAsync(AuditActions.ApprovalEscalated, requestId, ExpiryDecider, AuditOutcomes.Succeeded,
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["escalated_to"] = escalatedTo }, CancellationToken.None);
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["escalated_to"] = string.Join(",", escalationAssignees) }, CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             _logger.LogError(exception, "The audit record of the escalation of the approval request {Request} could not be written.", requestId);
+        }
+
+        // approval.escalated as a run event too: a reader of the run learns who may now decide, and until when.
+        try
+        {
+            if (_entry.Record is { } record)
+            {
+                await _entry.EmitAsync(new ApprovalEscalatedEvent
+                {
+                    Run = _entry.Run,
+                    RootRun = record.RootRun,
+                    ParentRun = record.ParentRun,
+                    Agent = record.ActiveAgent ?? record.AgentName,
+                    Step = pending.Step,
+                    At = _time.GetUtcNow(),
+                    RequestId = requestId,
+                    EscalatedTo = escalatedTo,
+                    ExpiresAt = expiresAt,
+                }, CancellationToken.None);
+            }
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _logger.LogWarning(exception, "The event of the escalation of the approval request {Request} could not be emitted.", requestId);
         }
     }
 
@@ -174,6 +242,11 @@ internal sealed class InProcessApprovals : IDisposable
             foreach (var request in _requests.Values)
             {
                 request.Timer?.Dispose();
+            }
+
+            foreach (var timer in _questionTimers)
+            {
+                timer.Dispose();
             }
         }
 
@@ -223,10 +296,12 @@ internal sealed class InProcessApprovals : IDisposable
                     string.Join(", ", rules.EscalationAssignees));
                 Schedule(request, settle);
 
-                // approval.escalated (WP-4.8): written off the timer's thread, never under this lock.
-                var escalatedTo = string.Join(",", rules.EscalationAssignees);
-                var requestId = request.Pending.RequestId;
-                ThreadPool.QueueUserWorkItem(_ => _ = EscalatedAsync(requestId, escalatedTo));
+                // approval.escalated (WP-4.8), audited and emitted: written off the timer's thread, never under this lock.
+                var escalatedTo = rules.Assignees.Concat(rules.EscalationAssignees).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var pending = request.Pending;
+                var expiresAt = request.ExpiresAt;
+                var escalationAssignees = rules.EscalationAssignees;
+                ThreadPool.QueueUserWorkItem(_ => _ = EscalatedAsync(pending, escalationAssignees, escalatedTo, expiresAt));
                 return;
             }
 

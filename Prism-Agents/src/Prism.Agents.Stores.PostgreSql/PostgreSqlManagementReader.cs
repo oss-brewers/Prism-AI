@@ -7,7 +7,8 @@ namespace Prism.Agents.Stores.PostgreSql;
 
 /// <summary>The one reader across tenants (design 02, section 3; TEN-14): it takes a <see cref="ManagementScope"/>, which only the authorisation
 /// service makes after it has checked the permission and written the audit record, and reads in sessions of the scope <c>management</c>, which the
-/// select policies admit and no write policy does. It never uses a tenant's session. With databases per tenant it reads every database and merges
+/// select policies admit for the role <c>prism_agents_management</c> alone and no write policy does, through the management role's data sources
+/// (<see cref="ITenantConnectionResolver.ListManagementDatabasesAsync"/>; WP-9.4, R-25). It never uses a tenant's session. With databases per tenant it reads every database and merges
 /// the pages by the same keyset. Internal, so that no other type of the package accepts a scope (WP-0.4's rule).</summary>
 internal sealed class PostgreSqlManagementReader(PostgreSqlDatabase db) : IManagementReader
 {
@@ -53,7 +54,7 @@ internal sealed class PostgreSqlManagementReader(PostgreSqlDatabase db) : IManag
         parameters.Add(limit + 1);
         var sql = $"SELECT {RunColumns} FROM prism_agents.runs WHERE {where} ORDER BY created_at DESC, tenant_id DESC, id DESC LIMIT ${parameters.Count}";
         var items = new List<RunRecord>();
-        foreach (var database in await db.Connections.ListDatabasesAsync(ct))
+        foreach (var database in await db.ManagementDatabasesAsync(ct))
         {
             items.AddRange(await db.RunManagementAsync(database, "management.list_runs", async s =>
             {
@@ -96,7 +97,7 @@ internal sealed class PostgreSqlManagementReader(PostgreSqlDatabase db) : IManag
         parameters.Add(limit + 1);
         var sql = $"SELECT {TenantColumns} FROM prism_agents.tenants WHERE {where} ORDER BY created_at DESC, tenant_id DESC LIMIT ${parameters.Count}";
         var items = new List<TenantRecord>();
-        foreach (var database in await db.Connections.ListDatabasesAsync(ct))
+        foreach (var database in await db.ManagementDatabasesAsync(ct))
         {
             items.AddRange(await db.RunManagementAsync(database, "management.list_tenants", async s =>
             {

@@ -73,6 +73,7 @@ public sealed class McpToolProvider : IToolProvider
             throw;
         }
 
+        pool.WarnOfPlainText(server);
         IReadOnlyList<Tool> tools;
         try
         {

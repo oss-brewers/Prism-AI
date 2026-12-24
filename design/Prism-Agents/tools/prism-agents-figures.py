@@ -525,7 +525,7 @@ def deployment():
     s.line(x + cw / 2, 336, x + cw / 2, 377)
     s.para(x + 22, 476, "No service besides a model provider. Nothing is durable: a run does not survive a restart, and an approval "
            "waits in memory until the caller answers it.", cw - 44, 12, MUTED, 17)
-    packages(x, ["PrismAI.Agents", "PrismAI.Agents.Models.Anthropic, .OpenAI or .Ollama", "PrismAI.Agents.Testing (the fake)"])
+    packages(x, ["PrismAI.Agents", "PrismAI.Gateway.Providers.Anthropic, .OpenAI or .Ollama", "PrismAI.Agents.Testing (the fake)"])
 
     # ---- 2 durable
     x = cols[1]
@@ -542,7 +542,8 @@ def deployment():
     s.rect(x + 22, 506, cw - 44, 38, "#FFFFFF", SEAM, 10, 1.5)
     s.text(x + cw / 2, 530, "Model provider", 12.5, INK, "600", "middle")
     s.para(x + 22, 566, "Any instance resumes any run. One backup of the database covers every table.", cw - 44, 12, MUTED, 17)
-    packages(x, ["+ PrismAI.Agents.Stores.PostgreSql", "+ PrismAI.Agents.PrismWorkflow", "+ PrismAI.Agents.Sandbox.Container"])
+    packages(x, ["+ PrismAI.Agents.Stores.PostgreSql", "+ PrismAI.Agents.PrismWorkflow", "+ PrismAI.Agents.Sandbox.Container",
+                 "+ PrismAI.Gateway.Stores.PostgreSql, for one ledger"])
 
     # ---- 3 scaled
     x = cols[2]
@@ -623,7 +624,7 @@ def trust():
     ex, ew = 936, 368
     s.caps(ex, 118, "Boundaries and their controls")
     rows = [
-        ("Model provider", EXT, None, ["the tenant's own credential, fetched when needed", "TLS; content stays out of telemetry by default"]),
+        ("Model provider, through Prism Gateway", EXT, None, ["the tenant's own credential, fetched by the gateway", "TLS; content stays out of telemetry by default"]),
         ("Tools and MCP servers", EXT, None, ["outbound guard: no loopback, private, link-local or", "metadata address; redirects checked; address pinned"]),
         ("Sandbox · hostile code", GUARD, "6 4", ["no network, no credentials, no host files", "isolation level reported by the runtime, not by settings"]),
         ("PostgreSQL", EXT, None, ["tenant on every store call, and row-level security", "runtime role cannot change the schema or edit audit"]),
@@ -649,7 +650,7 @@ def trust():
     s.add(f'<rect x="36" y="{fy - 14}" width="10" height="20" rx="3" fill="#FFFFFF" stroke="{GUARD["color"]}" stroke-width="1.5"/>')
     s.text(56, fy, "a control that every crossing passes", 12, MUTED)
     s.swatch(300, fy, GUARD, "treated as hostile")
-    s.text(36, fy + 28, "The controls are the same in all three Prism products where they overlap: the outbound guard is held to shared test vectors, "
+    s.text(36, fy + 28, "The controls are the same in every Prism component where they overlap: the outbound guard is held to shared test vectors, "
            "and the audit record has one shape.", 12, MUTED)
     s.save(ARCH, "prism-agents-trust-boundaries.svg")
 
@@ -1672,7 +1673,7 @@ def packages():
 def run_anatomy():
     W, H = 1340, 812
     s = Svg(W, H, "Anatomy of a run: the run is admitted; then a step repeats, in which context is assembled, the model "
-            "is called through the model gateway, the tool calls it asks for go through the tool pipeline, and the step "
+            "is called through Prism Gateway, the tool calls it asks for go through the tool pipeline, and the step "
             "is committed; then the run finishes with its output checks and result. A run host beneath sequences the "
             "steps, checkpoints after each and parks a run that waits. PostgreSQL holds the journal, usage and audit, "
             "and run events flow to the caller.", "Prism-Agents: anatomy of a run")
@@ -1707,7 +1708,7 @@ def run_anatomy():
     s.line(sx + sw + 2, PY + PH / 2, R - AW - 3, PY + PH / 2)
     boxes = [
         ("Assemble context", ["session history", "context strategy", "context providers", "the tool set of this step"]),
-        ("Model gateway", ["budget: reserve, settle", "fallback and retry", "usage and cost", "redaction, telemetry"]),
+        ("Model access", ["step journal: replay or record", "budget: reserve, settle", "deadline, fallback models", "usage of the step"]),
         ("Tool pipeline", ["policy and approval", "guardrails, validation", "timeout, retry, the guard", "result limits, audit"]),
         ("Commit the step", ["journal: response, results", "usage and audit", "next step, conditionally", "limits, loop detection"]),
     ]
@@ -1728,7 +1729,7 @@ def run_anatomy():
 
     # ---- what a step reaches
     EY, EH = PY + PH + 42, 56
-    outs = [(cx[0], "Prism-RAG", "knowledge and memory", RAG), (cx[1], "Model provider", "hosted or local", EXT),
+    outs = [(cx[0], "Prism-RAG", "knowledge and memory", RAG), (cx[1], "Prism Gateway", "retry, fallback, cost, provider", GW),
             (cx[2], "Tools", "methods, MCP, sandbox", EXT)]
     for x, name, sub, p in outs:
         s.rect(x - bw / 2, EY, bw, EH, p["tint"], SEAM if p is EXT else p["color"], 10, 1.5)

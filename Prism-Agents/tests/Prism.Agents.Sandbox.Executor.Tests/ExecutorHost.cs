@@ -97,10 +97,13 @@ internal sealed class CountingProvider(ISandboxProvider inner) : ISandboxProvide
 
     public ValueTask<SandboxIsolation> ProbeIsolationAsync(CancellationToken ct) => inner.ProbeIsolationAsync(ct);
 
+    /// <summary>When set, every acquisition is refused with it, as a provider that holds its most sandboxes refuses.</summary>
+    public Exception? AcquireFailure { get; set; }
+
     public ValueTask<ISandbox> AcquireAsync(SandboxSpec spec, CancellationToken ct)
     {
         _acquired.Enqueue(spec);
-        return inner.AcquireAsync(spec, ct);
+        return AcquireFailure is { } failure ? ValueTask.FromException<ISandbox>(failure) : inner.AcquireAsync(spec, ct);
     }
 
     public ValueTask<SandboxHealth> CheckHealthAsync(CancellationToken ct) => inner.CheckHealthAsync(ct);

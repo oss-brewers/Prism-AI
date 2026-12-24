@@ -58,6 +58,47 @@ internal static class RunRoutes
         group.MapGet("/runs/{runId}/files/{fileId}", (HttpContext http, string runId, string fileId) => FileAsync(http, runId, fileId))
             .WithName("ReadRunFile").WithTags("Runs").WithSummary("A file the run received or produced, as a stream. Needs runs.read_content.")
             .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream").ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
+
+        // What an operator console needs beside the routes above (WP-8.11; design 11, section 9.1): what a waiting run waits for, and its files.
+        group.MapGet("/runs/{runId}/pending", (HttpContext http, string runId) => PendingAsync(http, runId))
+            .WithName("ReadRunPending").WithTags("Runs")
+            .WithSummary("What the run waits for while it is parked, as its run host reports it: each approval with its terms (no argument), and each question to the user with its question, the schema of its answer and its expiry. Empty for a run that waits for nothing. Needs runs.read.")
+            .Produces(StatusCodes.Status200OK, contentType: "application/json").ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/runs/{runId}/files", (HttpContext http, string runId, string? limit, string? cursor) => FilesAsync(http, runId, limit, cursor))
+            .WithName("ListRunFiles").WithTags("Runs")
+            .WithSummary("The records of the files the run received or produced, newest first, in pages of at most 200: name, media type, origin, size and SHA-256. Needs runs.read_content.")
+            .Produces(StatusCodes.Status200OK, contentType: "application/json").ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    // The run is found in the caller's tenant alone before the permission is asked, as the library's reader does (TEN-3).
+    private static async Task<IResult> PendingAsync(HttpContext http, string runId)
+    {
+        var run = ServerRequest.RunOf(runId);
+        var tenant = http.Tenant();
+        if (await http.RequestServices.GetRequiredService<IRunStore>().GetAsync(tenant, run, http.RequestAborted) is not { } record)
+        {
+            return NotFound(http, runId);
+        }
+
+        await http.RequestServices.GetRequiredService<IPermissionGate>().DemandAsync(http.User, tenant, Permissions.RunsRead, ResourceRef.Run(run), http.RequestAborted);
+        var state = record.IsTerminal ? null : await http.RequestServices.GetRequiredService<Hosting.IRunHost>().GetStateAsync(tenant, run, http.RequestAborted);
+        return Results.Json(new { items = state?.Pending ?? [] }, ServerJson.Options);
+    }
+
+    private static async Task<IResult> FilesAsync(HttpContext http, string runId, string? limit, string? cursor)
+    {
+        var run = ServerRequest.RunOf(runId);
+        var tenant = http.Tenant();
+        var query = new FileQuery { Run = run, Limit = Limit(limit), Cursor = cursor };
+        if (await http.RequestServices.GetRequiredService<IRunStore>().GetAsync(tenant, run, http.RequestAborted) is null)
+        {
+            return NotFound(http, runId);
+        }
+
+        await http.RequestServices.GetRequiredService<IPermissionGate>().DemandAsync(http.User, tenant, Permissions.RunsReadContent, ResourceRef.Run(run), http.RequestAborted);
+        return Results.Json(await http.RequestServices.GetRequiredService<IFileStore>().ListAsync(tenant, query, http.RequestAborted), ServerJson.Options);
     }
 
     private static async Task<IResult> StartAsync(HttpContext http, ServerContext server, string agent)

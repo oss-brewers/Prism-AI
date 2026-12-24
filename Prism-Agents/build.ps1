@@ -12,6 +12,7 @@
     ./build.ps1 coverage-gate -ChangedSince origin/master
     ./build.ps1 pack-local
     ./build.ps1 release -Version 1.0.0-rc.1
+    ./build.ps1 release -Version 1.0.0-rc.1 -Images -Registry ghcr.io/example
 #>
 [CmdletBinding()]
 param(
@@ -19,7 +20,9 @@ param(
     [ValidateSet('restore', 'build', 'format', 'test-unit', 'test-component', 'test-conformance', 'test-integration', 'test-security', 'test-durability',
         'test-samples', 'bench', 'architecture', 'api-baseline', 'licences', 'coverage-gate', 'mutation', 'verify', 'probe', 'release-check', 'status',
         'vulnerability', 'docs', 'gate-tests', 'gateway-feed', 'workflow-feed', 'rag-feed',
-        'pack', 'pack-local', 'package-check', 'bom', 'signatures', 'release-notes', 'api-ship', 'release', 'sandbox-image', 'sandbox-image-scan')]
+        'pack', 'pack-local', 'package-check', 'bom', 'signatures', 'release-notes', 'api-ship', 'release', 'sandbox-image', 'sandbox-image-scan',
+        'executor-image', 'executor-image-scan', 'host-image', 'host-image-scan', 'release-images', 'sandbox-image-defaults', 'publish-images',
+        'webui', 'webui-test', 'webui-typegen-check', 'webui-licences')]
     [string] $Target = 'verify',
     # pack, release, release-notes: the version of the release, from its tag agents-v<version> (WP-9.6). Without it, pack uses Directory.Build.props.
     [string] $Version,
@@ -33,10 +36,18 @@ param(
     [string] $ChangedSince,
     # api-baseline: first add every new public member to the project's PublicAPI.Unshipped.txt.
     [switch] $Update,
-    # sandbox-image: the platforms to build the default sandbox image for (WP-6.7); this machine's by default, such as linux/amd64.
+    # sandbox-image, executor-image: the platforms to build the image for (WP-6.7, WP-9.6); linux/amd64 by default. release-images: those of
+    # a release, linux/amd64 and linux/arm64, unless given.
     [string[]] $Platforms = @('linux/amd64'),
-    # sandbox-image: build each platform twice, the second time without the cache, and fail when the digests differ.
-    [switch] $Verify
+    # sandbox-image, executor-image: build each platform twice, the second time without the cache, and fail when the digests differ.
+    [switch] $Verify,
+    # release: also build, verify, scan and archive the images (release-images), which needs a container engine with BuildKit (WP-9.6).
+    [switch] $Images,
+    # release-images, sandbox-image-defaults, publish-images: the registry and namespace the images are published under, such as
+    # ghcr.io/example; the images are <Registry>/prism-agents-sandbox and <Registry>/prism-agents-executor.
+    [string] $Registry,
+    # publish-images: check everything and print the pushes without making them. sandbox-image-defaults: write a copy, not the source.
+    [switch] $DryRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,6 +64,7 @@ function Assert-PlanRoot {
 }
 Import-Module (Join-Path $PSScriptRoot 'build/scripts/Gates.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'build/scripts/Release.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'build/scripts/Images.psm1') -Force
 
 function Invoke-Step([string] $Name, [scriptblock] $Body) {
     Write-Host "==> $Name" -ForegroundColor Cyan
@@ -61,9 +73,9 @@ function Invoke-Step([string] $Name, [scriptblock] $Body) {
 }
 
 # The test projects: every folder under tests/ with a project of its name. The behaviour probe Prism.Agents.FrameworkProbe is a console
-# program, not a test project; Prism.Agents.Probe holds its tests (WP-0.5).
+# program, not a test project; Prism.Agents.Probe holds its tests (WP-0.5). So is Prism.Agents.Benchmarks, which bench runs (WP-9.1).
 function Get-TestProjects([string] $Pattern = '*') {
-    Get-ChildItem tests -Directory | Where-Object { $_.Name -like $Pattern -and $_.Name -ne 'Prism.Agents.FrameworkProbe' -and (Test-Path (Join-Path $_.FullName "$($_.Name).csproj")) } |
+    Get-ChildItem tests -Directory | Where-Object { $_.Name -like $Pattern -and $_.Name -notin 'Prism.Agents.FrameworkProbe', 'Prism.Agents.Benchmarks' -and (Test-Path (Join-Path $_.FullName "$($_.Name).csproj")) } |
         ForEach-Object { $_.Name }
 }
 
@@ -73,8 +85,7 @@ function Get-PackableProjects { Get-ChildItem src -Directory | Where-Object { Te
 # The packages of a release of version 1.0: every packable project but the previews that build/dependency-rules.json names (WP-7.5; design 01,
 # section 3, rule 4). A preview is versioned apart and builds from a solution filter of its own; its API baseline and coverage are still checked.
 function Get-ReleaseProjects {
-    $previews = @((Get-Content build/dependency-rules.json -Raw | ConvertFrom-Json).previews.projects)
-    Get-PackableProjects | Where-Object { $_ -notin $previews }
+    Select-ReleaseProjects -Packable @(Get-PackableProjects) -Rules (Get-Content build/dependency-rules.json -Raw)
 }
 
 # The test executable of a project: the apphost has no extension outside Windows.
@@ -133,13 +144,20 @@ $releasePackages = Join-Path $releaseRoot 'packages'
 # that version and the tag's name as the branch Source Link records. The build happens under an artifacts folder of its own, apart from
 # the bin/ and obj/ folders of the tree, and every entry of every package is stamped with the commit's time, so that two packs of one commit
 # are byte-identical.
-function Invoke-ReleasePack([string] $Output, [string] $ArtifactsPath, [string] $PackVersion) {
+# Package validation (EnablePackageValidation, Directory.Build.props) compares each package with the same package of the previous release,
+# when there is one and the package was in it.
+function Invoke-ReleasePack([string] $Output, [string] $ArtifactsPath, [string] $PackVersion, [string] $Baseline) {
     New-Item -ItemType Directory -Force -Path $Output | Out-Null
     Get-ChildItem $Output -File -Filter 'PrismAI.Agents*' -ErrorAction SilentlyContinue | Where-Object Extension -in '.nupkg', '.snupkg' | Remove-Item -Force
     $properties = @('-p:ContinuousIntegrationBuild=true')
     if ($PackVersion) { $properties += @("-p:Version=$PackVersion", "-p:RepositoryBranch=refs/tags/agents-v$PackVersion") }
+    $prefix = git rev-parse --show-prefix 2>$null
     foreach ($packable in Get-ReleaseProjects) {
-        Invoke-Step "pack $packable" { dotnet pack "src/$packable/$packable.csproj" -c Release -o $Output --artifacts-path $ArtifactsPath --nologo -v q @properties }
+        $validation = @(if ($Baseline) {
+                git cat-file -e "agents-v$($Baseline):$($prefix)src/$packable/PublicAPI.Shipped.txt" 2>$null
+                if ($LASTEXITCODE -eq 0) { "-p:PackageValidationBaselineVersion=$Baseline" }
+            })
+        Invoke-Step "pack $packable" { dotnet pack "src/$packable/$packable.csproj" -c Release -o $Output --artifacts-path $ArtifactsPath --nologo -v q @properties @validation }
     }
     $time = git log -1 --format=%cI 2>$null
     $stamp = if ($LASTEXITCODE -eq 0 -and $time) { [DateTimeOffset]::Parse($time, [Globalization.CultureInfo]::InvariantCulture) } else { [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero) }
@@ -154,6 +172,25 @@ function Assert-ReleaseVersion {
     if ($check.Problems.Count -gt 0) { throw ("The version $Version cannot be released:`n  " + ($check.Problems -join "`n  ")) }
     Write-Host "Version $Version$(if ($check.Previous) { ", after $($check.Previous)" } else { ', the first release' }); $($check.Unshipped) public-API entries unshipped."
     $check
+}
+
+# The operator console's steps (WP-8.11), run in its folder with npm: 'ci' installs from the lock file, 'install' only when nothing is installed.
+function Invoke-WebUI([string[]] $Steps) {
+    Push-Location src/Prism.Agents.WebUI.Operator
+    try {
+        foreach ($step in $Steps) {
+            switch ($step) {
+                'ci' { Invoke-Step 'webui: npm ci' { npm ci --no-audit --no-fund } }
+                'install' { if (-not (Test-Path node_modules)) { Invoke-Step 'webui: npm ci' { npm ci --no-audit --no-fund } } }
+                'typegen' { Invoke-Step 'webui: API types current' { npm run typegen:check } }
+                'typecheck' { Invoke-Step 'webui: typecheck' { npm run typecheck } }
+                'test' { Invoke-Step 'webui: tests' { npm test } }
+                'licences' { Invoke-Step 'webui: licences' { npm run licences:check } }
+                'build' { Invoke-Step 'webui: build' { npm run build } }
+            }
+        }
+    }
+    finally { Pop-Location }
 }
 
 switch ($Target) {
@@ -204,9 +241,19 @@ switch ($Target) {
         if ($Integration -and 'Prism.Agents.SampleTests' -in $names) { Invoke-Tier @('Integration') @('Prism.Agents.SampleTests') }
     }
     'bench' {
-        # The perf tier (WP-3.2's store time of a step). Its budget is judged on the reference deployment of design 13, section 9, where
-        # PRISM_AGENTS_REFERENCE_DEPLOYMENT=1 is set (WP-9.1); elsewhere the tests report their numbers.
-        Invoke-Tier @('Perf') (Select-Projects @('Prism.Agents.IntegrationTests'))
+        # The perf tier (WP-9.1; design 13, section 9; build/reference-deployment/README.md). First the budget run of NFR-PERF-1 and NFR-PERF-2
+        # in Release, which writes build/reference-deployment/results/report.json; when the previous report is beside it as report.previous.json
+        # (the weekly pipeline puts it there), a measure more than 15% slower fails. Then the perf tests on PostgreSQL in a container:
+        # the store time of a step, the fairness profile (NFR-SCL-3), 1,000 runs waiting on I/O (NFR-PERF-3) and the load profile on one worker
+        # and on two (NFR-SCL-1, NFR-PERF-4). Budgets are enforced where PRISM_AGENTS_REFERENCE_DEPLOYMENT=1 is set; elsewhere the numbers are
+        # reported. BenchmarkDotNet's micro-benchmarks run apart: dotnet run -c Release --project tests/Prism.Agents.Benchmarks -- --filter '*'.
+        $results = Join-Path $PSScriptRoot 'build/reference-deployment/results'
+        $report = Join-Path $results 'report.json'
+        Invoke-Step 'bench: build' { dotnet build tests/Prism.Agents.Benchmarks -c Release -v q --nologo }
+        Invoke-Step 'bench: budget run' { dotnet "tests/Prism.Agents.Benchmarks/bin/Release/$framework/Prism.Agents.Benchmarks.dll" --report $report }
+        $previous = Join-Path $results 'report.previous.json'
+        if (Test-Path $previous) { Invoke-Step 'bench: regression' { dotnet "tests/Prism.Agents.Benchmarks/bin/Release/$framework/Prism.Agents.Benchmarks.dll" --compare $previous $report } }
+        Invoke-Tier @('Perf') (Select-Projects @('Prism.Agents.IntegrationTests', 'Prism.Agents.DurabilityTests'))
     }
     'probe' {
         # The framework probe (WP-0.5, PLT-8): every behaviour B1 to B11 of design 04, section 12, as tests, and the statements of the probe
@@ -374,27 +421,63 @@ switch ($Target) {
         & $PSCommandPath api-baseline -Configuration $Configuration
         & $PSCommandPath licences -Configuration $Configuration
     }
+    'webui' {
+        # The operator console (src/Prism.Agents.WebUI.Operator, React; WP-8.11), as Prism Gateway's build.ps1 webui does for its console: a clean
+        # install from the lock file, the generated API types against docs/reference/server-openapi.json, types, tests, the bundled packages'
+        # licences and notices, then the build to src/Prism.Agents.WebUI.Operator/dist, which MapPrismAgentsOperatorConsole serves.
+        Invoke-WebUI -Steps 'ci', 'typegen', 'typecheck', 'test', 'licences', 'build'
+    }
+    'webui-test' {
+        # The console's types and component tests, against the installed packages (npm ci first when there are none).
+        Invoke-WebUI -Steps 'install', 'typecheck', 'test'
+    }
+    'webui-typegen-check' {
+        # The console's API types are those of the committed OpenAPI document: a change of the server's routes needs `npm run typegen`.
+        Invoke-WebUI -Steps 'install', 'typegen'
+    }
+    'webui-licences' {
+        # The licences of the packages the built console bundles are allowed, and its THIRD-PARTY-NOTICES.txt is current.
+        Invoke-WebUI -Steps 'install', 'licences'
+    }
     'docs' {
-        # The documentation build (NFR-MNT-2): relative links resolve and code fences are closed, in design/Prism-Agents and in Prism-Agents.
-        # Compiling marked code samples arrives with the product documentation (WP-8.10); no sample is marked yet.
+        # The documentation build (NFR-MNT-2): relative links resolve and code fences are closed, in design/Prism-Agents and in Prism-Agents;
+        # a code block marked as a sample equals its file, or the region of its file, that is compiled (WP-8.10); then the documentation
+        # tests (tests/Prism.Agents.DocumentationTests), which compile the guides' snippets and compare the generated reference pages with
+        # the code (configuration, telemetry, the command-line tool, the HTTP routes, permissions, audit actions, error codes).
         Assert-PlanRoot
         # tests/Prism.Agents.FrameworkProbe is the behaviour probe's own folder, kept as its session wrote it (WP-0.5); its README is not checked here.
         # Nor are the throw-away consumers and build folders of the release (build/release/package-check, artifacts), which hold other packages' files.
         $files = @(Get-ChildItem $planRoot, $PSScriptRoot -Recurse -Filter *.md | Where-Object { $_.FullName -notmatch '[\\/](bin|obj|TestResults|node_modules|Prism\.Agents\.FrameworkProbe|release[\\/]package-check|release[\\/]artifacts)[\\/]' } | ForEach-Object FullName)
         $problems = @(Test-MarkdownDocuments -Files $files)
         # A code block marked <!-- sample: path --> shows that file of Prism-Agents unchanged, so the quick start cannot drift from its sample (WP-8.9).
+        # One marked <!-- sample: path#name --> shows the lines between '#region name' and '#endregion' of that file, without their common
+        # indentation: the guides' snippets are files of tests/Prism.Agents.DocumentationTests, compiled with it (WP-8.10).
+        $samples = 0
         foreach ($file in $files) {
             $text = ([System.IO.File]::ReadAllText($file)) -replace "`r`n", "`n"
-            foreach ($block in [regex]::Matches($text, '<!-- sample: (?<path>[^ ]+) -->\n```[a-z]*\n(?<code>.*?)\n```\n', 'Singleline')) {
+            $blocks = [regex]::Matches($text, '<!-- sample: (?<path>[^ #]+)(#(?<region>[A-Za-z0-9_.-]+))? -->\n```[a-z]*\n(?<code>.*?)\n```\n', 'Singleline')
+            if ([regex]::Matches($text, '(?m)^<!-- sample:').Count -ne $blocks.Count) { $problems += "${file}: a '<!-- sample: ... -->' marker is not followed at once by a code block" }
+            foreach ($block in $blocks) {
+                $samples++
                 $shown = Join-Path $PSScriptRoot $block.Groups['path'].Value
                 if (-not (Test-Path -LiteralPath $shown)) { $problems += "${file}: the sample block shows '$($block.Groups['path'].Value)', which does not exist"; continue }
-                if ((([System.IO.File]::ReadAllText($shown)) -replace "`r`n", "`n") -ne ($block.Groups['code'].Value + "`n")) {
-                    $problems += "${file}: the sample block differs from $($block.Groups['path'].Value)"
+                $source = ([System.IO.File]::ReadAllText($shown)) -replace "`r`n", "`n"
+                if ($block.Groups['region'].Success) {
+                    $name = $block.Groups['region'].Value
+                    $found = [regex]::Match($source, "(?m)^[ \t]*#region $([regex]::Escape($name))[ \t]*\n(?<body>.*?)^[ \t]*#endregion[^\n]*\n", 'Singleline')
+                    if (-not $found.Success) { $problems += "${file}: the sample block shows the region '$name' of $($block.Groups['path'].Value), which has none"; continue }
+                    $lines = @($found.Groups['body'].Value.TrimEnd("`n") -split "`n")
+                    $indent = @($lines | Where-Object { $_.Trim().Length -gt 0 } | ForEach-Object { $_.Length - $_.TrimStart().Length } | Measure-Object -Minimum).Minimum
+                    $source = (($lines | ForEach-Object { if ($_.Length -ge $indent) { $_.Substring($indent) } else { $_.TrimStart() } }) -join "`n") + "`n"
+                }
+                if ($source -ne ($block.Groups['code'].Value + "`n")) {
+                    $problems += "${file}: the sample block differs from $($block.Groups['path'].Value)$(if ($block.Groups['region'].Success) { '#' + $block.Groups['region'].Value })"
                 }
             }
         }
         if ($problems.Count -gt 0) { throw ("Documentation check failed:`n  " + ($problems -join "`n  ")) }
-        Write-Host "$($files.Count) Markdown files: every relative link resolves and every code fence is closed." -ForegroundColor Green
+        Write-Host "$($files.Count) Markdown files: every relative link resolves, every code fence is closed, and $samples sample blocks equal their code." -ForegroundColor Green
+        Invoke-Step 'docs: the documentation tests' { dotnet test --project tests/Prism.Agents.DocumentationTests -c $Configuration --nologo }
     }
     'gate-tests' {
         # The tests of the gates themselves (build/tests, Pester 3, WP-0.2): a report under its threshold, an unknown licence, a missing status row.
@@ -439,8 +522,8 @@ switch ($Target) {
     'pack' {
         # Every package, with its symbols, README, notices and Source Link, into build/release/packages (WP-9.6). With -Version, the release's
         # version, checked first: semantic, above the previous release tag, a major version for a breaking change, the API shipped for a stable one.
-        if ($Version) { Assert-ReleaseVersion | Out-Null }
-        Invoke-ReleasePack -Output $releasePackages -ArtifactsPath (Join-Path $releaseRoot 'artifacts/pack') -PackVersion $Version
+        $previous = if ($Version) { (Assert-ReleaseVersion).Previous } else { $null }
+        Invoke-ReleasePack -Output $releasePackages -ArtifactsPath (Join-Path $releaseRoot 'artifacts/pack') -PackVersion $Version -Baseline $previous
     }
     'pack-local' {
         # The packages at the version of Directory.Build.props into build/local-feed, from where another component of the suite takes them
@@ -469,18 +552,127 @@ switch ($Target) {
         if ($files.Count -eq 0) { throw 'There is no package in build/release/packages: run build.ps1 pack first.' }
         $result = Test-PackageSignatures -Paths $files -Required:$RequireSignatures
         if ($result.Unsigned.Count -gt 0) { Write-Host "SIGNING PLACEHOLDER: $($result.Unsigned.Count) of $($files.Count) packages are not signed; signing is deferred until a code-signing certificate is provided (WP-9.6)." -ForegroundColor Yellow }
-        if (-not $result.Passed) { throw "Unsigned packages cannot be published: $($result.Unsigned -join ', ')" }
+        # The release's images, when release-images built them (build/release/images.json): not signed either (no cosign signature yet).
+        $releaseImages = @(Read-ReleaseImages -Path (Join-Path $releaseRoot 'images.json'))
+        $imageResult = Test-ImageSignatures -Images $releaseImages -Required:$RequireSignatures
+        if ($imageResult.Unsigned.Count -gt 0) { Write-Host "SIGNING PLACEHOLDER: $($imageResult.Unsigned.Count) of $($releaseImages.Count) images are not signed; signing is deferred with the packages' (WP-9.6)." -ForegroundColor Yellow }
+        if (-not $result.Passed -or -not $imageResult.Passed) { throw "Unsigned artefacts cannot be published: $(@($result.Unsigned) + @($imageResult.Unsigned) -join ', ')" }
     }
     'sandbox-image' {
         # The default sandbox image (WP-6.7; images/sandbox/packages.md): built reproducibly into this machine's image store, pushed nowhere;
         # its digests, bases and contents written to images/sandbox/image.lock.json.
-        Import-Module (Join-Path $PSScriptRoot 'build/scripts/SandboxImage.psm1') -Force
-        Invoke-Step 'sandbox-image' { Invoke-SandboxImage -Root $PSScriptRoot -Platforms $Platforms -Verify:$Verify | Format-Table -AutoSize | Out-Host }
+        Invoke-Step 'sandbox-image' { Invoke-Image -Root $PSScriptRoot -Name sandbox -Platforms $Platforms -Verify:$Verify | Format-Table -AutoSize | Out-Host }
     }
     'sandbox-image-scan' {
         # The vulnerability scan of the sandbox image: fails on a high or critical finding that images/sandbox/vulnerability-exceptions.txt does not accept.
-        Import-Module (Join-Path $PSScriptRoot 'build/scripts/SandboxImage.psm1') -Force
-        Invoke-Step 'sandbox-image-scan' { Invoke-SandboxImageScan -Root $PSScriptRoot }
+        Invoke-Step 'sandbox-image-scan' { Invoke-ImageScan -Root $PSScriptRoot -Name sandbox | Out-Null }
+    }
+    'executor-image' {
+        # The executor service's image (WP-6.6, WP-9.6; images/executor/README.md): bases pinned by digest, built reproducibly into this machine's
+        # image store at this commit (and -Version), pushed nowhere; started hardened and its liveness probe answered; its digests, bases and
+        # .NET runtimes written to images/executor/image.lock.json.
+        Invoke-Step 'executor-image' { Invoke-Image -Root $PSScriptRoot -Name executor -Platforms $Platforms -Verify:$Verify -Version $Version -Revision (git rev-parse HEAD) | Format-Table -AutoSize | Out-Host }
+    }
+    'executor-image-scan' {
+        # The vulnerability scan of the executor image: fails on a high or critical finding that images/executor/vulnerability-exceptions.txt does not accept.
+        Invoke-Step 'executor-image-scan' { Invoke-ImageScan -Root $PSScriptRoot -Name executor | Out-Null }
+    }
+    'host-image' {
+        # The reference host's image (WP-8.12; images/host/README.md), which deploy/ runs: bases pinned by digest, built reproducibly into this
+        # machine's image store at this commit (and -Version), pushed nowhere; started hardened in Development with the offline model, its
+        # liveness probe and its console answered; its digests, bases and .NET runtimes written to images/host/image.lock.json. Needs the local
+        # feed (gateway-feed, workflow-feed). Not part of release-images.
+        Invoke-Step 'host-image' { Invoke-Image -Root $PSScriptRoot -Name host -Platforms $Platforms -Verify:$Verify -Version $Version -Revision (git rev-parse HEAD) | Format-Table -AutoSize | Out-Host }
+    }
+    'host-image-scan' {
+        # The vulnerability scan of the host image: fails on a high or critical finding that images/host/vulnerability-exceptions.txt does not accept.
+        Invoke-Step 'host-image-scan' { Invoke-ImageScan -Root $PSScriptRoot -Name host | Out-Null }
+    }
+    'release-images' {
+        # The images of a release (WP-9.6): each built for the release's platforms (the executor twice, the second time without the cache, at
+        # this commit and version), exported as one multi-platform OCI archive whose platforms must be the images just built, scanned, and
+        # given a CycloneDX bill of materials, into build/release/images with images.json; nothing pushed. Then the provider's defaults are
+        # checked against the sandbox index (sandbox-image-defaults writes them before the tag): a stable release fails without them.
+        $imageVersion = $Version ? $Version : (Select-Xml -Path Directory.Build.props -XPath '//Version').Node.InnerText
+        $imagePlatforms = if ($PSBoundParameters.ContainsKey('Platforms')) { Split-Platforms $Platforms } else { Get-ReleasePlatforms }
+        $revision = git rev-parse HEAD
+        $imagesOut = Join-Path $releaseRoot 'images'
+        Remove-Item $imagesOut -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force -Path $imagesOut | Out-Null
+        $records = @()
+        # The loop's variable is not $name: Invoke-Step's own parameter $Name would hide it inside the step's script block.
+        foreach ($imageName in Get-ReleaseImageNames) {
+            $stamp = if ($imageName -eq 'executor') { @{ Version = $imageVersion; Revision = $revision } } else { @{} }
+            Invoke-Step "image $imageName" { Invoke-Image -Root $PSScriptRoot -Name $imageName -Platforms $imagePlatforms -Verify:($Verify -or $imageName -eq 'executor') @stamp | Format-Table -AutoSize | Out-Host }
+            $archive = Export-ImageArchive -Root $PSScriptRoot -Name $imageName -Output (Join-Path $imagesOut "$imageName.oci.tar") -Platforms $imagePlatforms @stamp
+            Invoke-Step "image scan $imageName" { Invoke-ImageScan -Root $PSScriptRoot -Name $imageName -Bom (Join-Path $imagesOut "$imageName.cdx.json") | Out-Null }
+            $definition = Get-ImageDefinition -Root $PSScriptRoot -Name $imageName
+            $records += [ordered]@{
+                name = $imageName; repository = $(if ($Registry) { "$($Registry.TrimEnd('/'))/$($definition.Published)" } else { $definition.Published }); index = $archive.Index
+                platforms = $archive.Platforms; archive = "images/$imageName.oci.tar"; bom = "images/$imageName.cdx.json"; signed = $false
+            }
+            Write-Host "$imageName image: index $($archive.Index) for $($archive.Platforms.Keys -join ', ')." -ForegroundColor Green
+        }
+        [System.IO.File]::WriteAllText((Join-Path $releaseRoot 'images.json'), ((ConvertTo-Json -Depth 6 ([ordered]@{ version = $imageVersion; commit = $revision; images = $records })) -replace "`r`n", "`n") + "`n")
+        $sandboxIndex = ($records | Where-Object { $_.name -eq 'sandbox' }).index
+        $defaults = @(Test-SandboxImageDefaults -Path (Join-Path $PSScriptRoot 'src/Prism.Agents.Sandbox.Container/ContainerSandboxOptions.cs') -Index $sandboxIndex -Registry $Registry)
+        if ($defaults.Count -gt 0 -and $imageVersion -notmatch '-') { throw ("A stable release must name its sandbox image in the provider's defaults (build.ps1 sandbox-image-defaults -Registry <registry>, committed before the tag):`n  " + ($defaults -join "`n  ")) }
+        foreach ($d in $defaults) { Write-Host "Pre-release: $d (sandbox-image-defaults writes it before a stable release)." -ForegroundColor Yellow }
+        Write-Host "Images recorded in build/release/images.json." -ForegroundColor Green
+    }
+    'sandbox-image-defaults' {
+        # The release step that names the published sandbox image in the container provider's defaults (WP-6.7, WP-9.6): the index digest that
+        # release-images recorded in images/sandbox/image.lock.json, under -Registry, written into ContainerSandboxOptions.DefaultPythonImage and
+        # DefaultJavaScriptImage (static read-only fields: the value is in no public-API line). Run it on the release commit, build, review and commit the result, then tag; the
+        # image is reproducible, so the index the pipeline publishes from the tag is this one, which publish-images checks before pushing.
+        # With -DryRun, a copy of the two files is written and the change shown, and the source is left as it is.
+        if (-not $Registry) { throw 'sandbox-image-defaults needs -Registry, the registry and namespace the release publishes to, such as ghcr.io/example.' }
+        $lock = Read-ImageLock -Root $PSScriptRoot -Name sandbox
+        if (-not $lock.ContainsKey('index')) { throw 'images/sandbox/image.lock.json records no index: run build.ps1 release-images (or release -Images) first.' }
+        $reference = Get-PublishedImageReference -Registry $Registry -Name sandbox -Index $lock.index
+        # Not $target: the script's parameter $Target would take the assignment and refuse it.
+        $source = Join-Path $PSScriptRoot 'src/Prism.Agents.Sandbox.Container'
+        $destination = $source
+        if ($DryRun) {
+            $destination = Join-Path ([System.IO.Path]::GetTempPath()) "prism-agents-defaults-$([guid]::NewGuid().ToString('N'))"
+            New-Item -ItemType Directory -Path $destination | Out-Null
+            Copy-Item (Join-Path $source 'ContainerSandboxOptions.cs'), (Join-Path $source 'PublicAPI.Shipped.txt'), (Join-Path $source 'PublicAPI.Unshipped.txt') $destination
+        }
+        $changes = @(Set-SandboxImageDefaults -Path (Join-Path $destination 'ContainerSandboxOptions.cs') -Reference $reference -Release $Version)
+        $changes | ForEach-Object { Write-Host "  $_" }
+        $left = @(Test-SandboxImageDefaults -Path (Join-Path $destination 'ContainerSandboxOptions.cs') -Index $lock.index -Registry $Registry)
+        if ($left.Count -gt 0) { throw ($left -join "`n") }
+        if ($DryRun) { Write-Host "Dry run: written to $destination, the source unchanged." -ForegroundColor Yellow }
+        else { Write-Host "$($changes.Count) default(s) now name $reference. Build, review and commit them before tagging the release." -ForegroundColor Green }
+    }
+    'publish-images' {
+        # Publishes the release's images (WP-9.6), from the publish job only: each archive of build/release/images.json copied to
+        # <Registry>/<image> at the release's version with its digests kept, and the digest the registry received compared with the index
+        # that was built and scanned. First the provider's defaults are checked against the sandbox image's reference at this registry, and
+        # the archives against images.json. With -DryRun, everything is checked and the pushes are printed, not made.
+        if (-not $Registry -or -not $Version) { throw 'publish-images needs -Registry and -Version.' }
+        $releaseImages = @(Read-ReleaseImages -Path (Join-Path $releaseRoot 'images.json'))
+        if ($releaseImages.Count -eq 0) { throw 'build/release/images.json records no image: run build.ps1 release-images first.' }
+        $plan = @(Get-ImagePublishPlan -Images $releaseImages -Registry $Registry -Version $Version -ReleaseRoot $releaseRoot)
+        foreach ($step in $plan) {
+            $read = Get-OciArchiveManifests -Path $step.Archive
+            if ($read.Index -ne $step.Index) { throw "The archive of $($step.Name) holds $($read.Index), not the recorded $($step.Index)." }
+        }
+        $sandbox = $plan | Where-Object Name -eq 'sandbox'
+        $defaults = @(Test-SandboxImageDefaults -Path (Join-Path $PSScriptRoot 'src/Prism.Agents.Sandbox.Container/ContainerSandboxOptions.cs') -Index $sandbox.Index -Registry $Registry)
+        if ($defaults.Count -gt 0 -and $Version -notmatch '-') { throw ("The packages would not name the sandbox image being published:`n  " + ($defaults -join "`n  ")) }
+        foreach ($d in $defaults) { Write-Host "Pre-release: $d" -ForegroundColor Yellow }
+        foreach ($step in $plan) {
+            Write-Host "==> $($step.Name): skopeo $($step.Copy -join ' ')" -ForegroundColor Cyan
+            if ($DryRun) { continue }
+            Remove-Item $step.DigestFile -ErrorAction SilentlyContinue
+            & skopeo @($step.Copy)
+            if ($LASTEXITCODE -ne 0) { throw "The push of $($step.Name) failed." }
+            $problem = Test-PublishedDigest -DigestFile $step.DigestFile -Index $step.Index
+            if ($problem) { throw $problem }
+            Write-Host "Published $($step.Reference)." -ForegroundColor Green
+        }
+        if ($DryRun) { Write-Host "Dry run: $($plan.Count) image(s) checked; nothing pushed." -ForegroundColor Yellow }
     }
     'release-notes' {
         # The release notes from the work packages and the deviations of STATUS.md (WP-9.6), into build/release/release-notes.md.
@@ -488,7 +680,15 @@ switch ($Target) {
         $noteVersion = $Version ? $Version : (Select-Xml -Path Directory.Build.props -XPath '//Version').Node.InnerText
         $previous = Get-PreviousRelease -Version $noteVersion -Tags @(git tag --list 'agents-v*')
         $since = if ($previous) { git log -1 --format=%cs "agents-v$previous" } else { $null }
-        $notes = New-ReleaseNotes -StatusPath (Join-Path $planRoot 'implementation/STATUS.md') -Version $noteVersion -Commit (git rev-parse --short HEAD) -PreviousVersion $previous -Since $since
+        $notePackages = @(Get-ChildItem $releasePackages -File -Filter 'PrismAI.Agents*.nupkg' -ErrorAction SilentlyContinue | ForEach-Object {
+                $identity = Get-PackageIdentity -Path $_.FullName
+                [pscustomobject]@{ Id = $identity.Id; Version = $identity.Version; Sha256 = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(); Signed = (Test-PackageSigned -Path $_.FullName) }
+            } | Where-Object Version -eq $noteVersion)
+        $noteImages = @(Read-ReleaseImages -Path (Join-Path $releaseRoot 'images.json'))
+        $highlightsPath = Join-Path $releaseRoot "notes/$noteVersion.md"
+        $highlights = if (Test-Path $highlightsPath) { Get-Content $highlightsPath -Raw } else { $null }
+        $notes = New-ReleaseNotes -StatusPath (Join-Path $planRoot 'implementation/STATUS.md') -Version $noteVersion -Commit (git rev-parse --short HEAD) -PreviousVersion $previous -Since $since `
+            -Highlights $highlights -Packages $notePackages -Images $noteImages
         New-Item -ItemType Directory -Force -Path $releaseRoot | Out-Null
         [System.IO.File]::WriteAllText((Join-Path $releaseRoot 'release-notes.md'), $notes)
         Write-Host 'Release notes written to build/release/release-notes.md'
@@ -513,20 +713,26 @@ switch ($Target) {
         # a record of how the artefacts were built. release-check (WP-9.7) runs after it.
         $check = Assert-ReleaseVersion
         $started = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-        Remove-Item (Join-Path $releaseRoot 'artifacts'), (Join-Path $releaseRoot 'reproduce') -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $releaseRoot 'artifacts'), (Join-Path $releaseRoot 'reproduce'), (Join-Path $releaseRoot 'images'), (Join-Path $releaseRoot 'images.json') -Recurse -Force -ErrorAction SilentlyContinue
         & $PSCommandPath licences
-        Invoke-ReleasePack -Output $releasePackages -ArtifactsPath (Join-Path $releaseRoot 'artifacts/pack') -PackVersion $Version
+        Invoke-ReleasePack -Output $releasePackages -ArtifactsPath (Join-Path $releaseRoot 'artifacts/pack') -PackVersion $Version -Baseline $check.Previous
         Write-Host '==> reproducibility: a second pack of the same commit' -ForegroundColor Cyan
-        Invoke-ReleasePack -Output (Join-Path $releaseRoot 'reproduce') -ArtifactsPath (Join-Path $releaseRoot 'artifacts/reproduce') -PackVersion $Version
+        Invoke-ReleasePack -Output (Join-Path $releaseRoot 'reproduce') -ArtifactsPath (Join-Path $releaseRoot 'artifacts/reproduce') -PackVersion $Version -Baseline $check.Previous
         $same = Compare-PackageFolders -First $releasePackages -Second (Join-Path $releaseRoot 'reproduce')
         if ($same.Differences.Count -gt 0) { throw ("Two packs of one commit differ:`n  " + ($same.Differences -join "`n  ")) }
         Write-Host "$($same.Count) packages byte-identical in two packs." -ForegroundColor Green
         & $PSCommandPath package-check
         & $PSCommandPath bom
         & $PSCommandPath vulnerability
+        if ($Images) {
+            $imageArguments = @{ Version = $Version; Registry = $Registry; Verify = $Verify }
+            if ($PSBoundParameters.ContainsKey('Platforms')) { $imageArguments.Platforms = $Platforms }
+            & $PSCommandPath release-images @imageArguments
+        }
         & $PSCommandPath signatures
         & $PSCommandPath release-notes -Version $Version
-        $artifacts = @(Get-ChildItem $releasePackages -File | Where-Object Extension -in '.nupkg', '.snupkg') + @(Get-ChildItem (Join-Path $releaseRoot 'bom') -File -Filter *.json)
+        $artifacts = @(Get-ChildItem $releasePackages -File | Where-Object Extension -in '.nupkg', '.snupkg') + @(Get-ChildItem (Join-Path $releaseRoot 'bom') -File -Filter *.json) +
+            @(Get-ChildItem (Join-Path $releaseRoot 'images') -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*.oci.tar' -or $_.Name -like '*.cdx.json' })
         $builder = if ($env:GITHUB_RUN_ID) { "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" } else { 'local: Prism-Agents/build.ps1 release' }
         $statement = New-ProvenanceStatement -Artifacts @($artifacts.FullName) -Version $Version -Commit (git rev-parse HEAD) -Repository ((git remote get-url origin 2>$null) ?? '') `
             -Builder $builder -Sdk (dotnet --version) -Started $started -Finished ([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))

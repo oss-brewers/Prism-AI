@@ -33,7 +33,7 @@ public sealed class QuotaReconciler
     public async ValueTask<IReadOnlyList<QuotaReconciliation>> ReconcileAllAsync(CancellationToken ct)
     {
         var changed = new List<QuotaReconciliation>();
-        foreach (var database in await _db.Connections.ListDatabasesAsync(ct))
+        foreach (var database in await _db.ManagementDatabasesAsync(ct))
         {
             var tenants = await _db.RunManagementAsync(database, "quota.list", async s =>
             {

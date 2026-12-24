@@ -200,6 +200,75 @@ public sealed class SandboxNetworkTests(EgressFixture fixture) : IClassFixture<E
         }
     }
 
+    private const string FrontingProbe = """
+        import http.client, json, os, socket, ssl
+        address, _, port = os.environ['HTTPS_PROXY'][len('http://'):].partition(':')
+        def absolute(host):
+            connection = http.client.HTTPConnection(address, int(port), timeout=10)
+            connection.putrequest('GET', 'http://web.prism.test:8000/', skip_host=host is not None)
+            if host is not None:
+                connection.putheader('Host', host)
+            connection.endheaders()
+            return connection.getresponse().status
+        def hello(name):
+            context = ssl.create_default_context()
+            context.check_hostname = name is not None
+            incoming, outgoing = ssl.MemoryBIO(), ssl.MemoryBIO()
+            tls = context.wrap_bio(incoming, outgoing, server_hostname=name)
+            try:
+                tls.do_handshake()
+            except ssl.SSLWantReadError:
+                pass
+            return outgoing.read()
+        def tunnel(name):
+            s = socket.create_connection((address, int(port)), timeout=10)
+            s.sendall(b'CONNECT web.prism.test:8000 HTTP/1.1\r\nHost: web.prism.test:8000\r\n\r\n')
+            if not s.recv(4096).startswith(b'HTTP/1.1 200'):
+                return 'no tunnel'
+            s.sendall(hello(name) + b'\r\n\r\n')
+            try:
+                data = s.recv(4096)
+            except OSError:
+                data = b''
+            s.close()
+            return 'closed' if not data else 'forwarded' if data.startswith(b'HTTP/') else 'other'
+        print(json.dumps({
+            'hostListed': absolute('web.prism.test:8000'),
+            'hostAdded': absolute(None),
+            'hostOther': absolute('other.prism.test'),
+            'hostOtherPort': absolute('web.prism.test:9000'),
+            'nameListed': tunnel('web.prism.test'),
+            'nameOther': tunnel('other.prism.test'),
+            'nameNone': tunnel(None),
+        }))
+        """;
+
+    [Fact]
+    public async Task A_request_that_names_another_site_than_the_listed_one_is_refused()
+    {
+        // WP-9.4, R-14: an address that serves many sites cannot be asked for one not listed (domain fronting), by the Host header of an absolute
+        // request or by the server name of a TLS tunnel's ClientHello; a tunnel whose hello names the listed host is passed through.
+        await using var provider = fixture.With();
+        var spec = ContainerFixture.Spec() with { Network = new SandboxNetwork { Destinations = [new SandboxDestination("web.prism.test", 8000)] } };
+        try
+        {
+            await using var sandbox = await provider.AcquireAsync(spec, Ct);
+            var execution = await sandbox.ExecuteAsync(new SandboxRequest("python", FrontingProbe), Ct);
+            execution.ExitCode.Should().Be(0, execution.StandardError);
+            using var seen = JsonDocument.Parse(execution.StandardOutput.Trim());
+            var root = seen.RootElement;
+            (root.GetProperty("hostListed").GetInt32(), root.GetProperty("hostAdded").GetInt32()).Should().Be((200, 200));
+            (root.GetProperty("hostOther").GetInt32(), root.GetProperty("hostOtherPort").GetInt32()).Should().Be((403, 403), "the Host header names a site not listed");
+            root.GetProperty("nameListed").GetString().Should().Be("forwarded", "a hello that names the listed host reaches it");
+            (root.GetProperty("nameOther").GetString(), root.GetProperty("nameNone").GetString()).Should().Be(("closed", "closed"),
+                "a hello that names another site, or none, is closed before a byte reaches the destination");
+        }
+        finally
+        {
+            await provider.EndSessionAsync(spec.Tenant, spec.Session, CancellationToken.None);
+        }
+    }
+
     [Fact]
     public async Task An_endpoint_of_the_deployment_is_refused_even_when_a_list_allows_it()
     {

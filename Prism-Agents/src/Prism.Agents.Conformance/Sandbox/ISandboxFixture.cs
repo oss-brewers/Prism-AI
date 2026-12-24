@@ -65,6 +65,11 @@ public sealed record SandboxPrograms
                     f.flush()
             """,
         BurnProcessor = "while True:\n    pass",
+        ExhaustMemory = """
+            held = []
+            while True:
+                held.append(b'\x01' * 8388608)
+            """,
     };
 
     /// <summary>The language, such as <c>python</c>.</summary>
@@ -109,4 +114,7 @@ public sealed record SandboxPrograms
 
     /// <summary>Uses the processor until it is stopped (WP-6.9).</summary>
     public string? BurnProcessor { get; init; }
+
+    /// <summary>Takes memory until it is stopped, touching every page it takes (WP-9.5, G-6). The case that needs it is skipped without it.</summary>
+    public string? ExhaustMemory { get; init; }
 }

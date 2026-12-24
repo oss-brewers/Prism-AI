@@ -19,13 +19,14 @@ public sealed partial class SuiteContractNamesTests
 
         names.Should().Contain(PrismAgentsTelemetry.ServiceNamespace).And.Contain(PrismAgentsTelemetry.ServiceName);
         names.Should().Contain([Attributes.TenantId, Attributes.RunId, Attributes.SessionId]);
-        names.Should().Contain("prism.<product>.");
-        MetricPrefix.Should().Be("prism.<product>.".Replace("<product>", "agents", StringComparison.Ordinal));
+        // Draft 0.4 of the suite's architecture (2026-12-24) names the placeholder <component>, since Prism Gateway joined the three products.
+        names.Should().Contain("prism.<component>.");
+        MetricPrefix.Should().Be("prism.<component>.".Replace("<component>", "agents", StringComparison.Ordinal));
         telemetry.Should().Contain("generative AI conventions for model and tool spans");
         (Attributes.ToolName, Attributes.ToolCallId, Spans.ExecuteTool, Spans.InvokeAgent).Should().Be(("gen_ai.tool.name", "gen_ai.tool.call.id", "execute_tool", "invoke_agent"));
 
-        Quoted().Matches(Row("Configuration")).Select(m => m.Groups[1].Value).Should().Contain("Prism:<Product>:");
-        ConfigurationRoot.Should().Be("Prism:<Product>:".Replace("<Product>", "Agents", StringComparison.Ordinal)).And.Be(PrismAgentsOptions.SectionName + ":");
+        Quoted().Matches(Row("Configuration")).Select(m => m.Groups[1].Value).Should().Contain("Prism:<Component>:");
+        ConfigurationRoot.Should().Be("Prism:<Component>:".Replace("<Component>", "Agents", StringComparison.Ordinal)).And.Be(PrismAgentsOptions.SectionName + ":");
     }
 
     [Fact]

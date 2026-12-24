@@ -12,10 +12,16 @@ namespace Prism.Agents.Net;
 /// the address that was checked. A redirect is a new connection, checked again. A refusal is an <see cref="OutboundBlockedException"/>.</summary>
 /// <param name="options">The limits.</param>
 /// <param name="resolve">Resolves a host name; the system's resolver when null. A seam for <c>TCK-GUARD</c>'s fixture.</param>
-internal sealed class OutboundGuard(OutboundHttpOptions options, Func<string, CancellationToken, ValueTask<IPAddress[]>>? resolve = null)
+/// <param name="allowedHosts">The hosts allowed although not public, for the purpose of the clients over this guard
+/// (<see cref="OutboundHttpOptions.AllowedHostsFor"/>); <see cref="OutboundHttpOptions.AllowedHosts"/> when null.</param>
+/// <param name="plainHttpHosts">The hosts these clients may reach over plain http although TLS is required: a connection's own opt-in
+/// (<see cref="OutboundClientOptions.PlainHttpHosts"/>).</param>
+internal sealed class OutboundGuard(OutboundHttpOptions options, Func<string, CancellationToken, ValueTask<IPAddress[]>>? resolve = null, IEnumerable<string>? allowedHosts = null,
+    IEnumerable<string>? plainHttpHosts = null)
 {
     private readonly Func<string, CancellationToken, ValueTask<IPAddress[]>> _resolve = resolve ?? (async (host, ct) => await Dns.GetHostAddressesAsync(host, ct).ConfigureAwait(false));
-    private readonly HashSet<string> _allowedHosts = new(options.AllowedHosts.Where(h => !string.IsNullOrWhiteSpace(h)).Select(h => h.Trim().TrimEnd('.')), StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _allowedHosts = Hosts(allowedHosts ?? options.AllowedHosts);
+    private readonly HashSet<string> _plainHttpHosts = Hosts(plainHttpHosts ?? []);
 
     /// <summary>The limits.</summary>
     public OutboundHttpOptions Options { get; } = options;
@@ -35,10 +41,10 @@ internal sealed class OutboundGuard(OutboundHttpOptions options, Func<string, Ca
             throw new OutboundBlockedException(OutboundBlockReason.Scheme, host, $"The outbound guard refused the scheme '{address.Scheme}' for {host}: only http and https are allowed.");
         }
 
-        if (Options.RequireTls && address.Scheme != Uri.UriSchemeHttps)
+        if (Options.RequireTls && address.Scheme != Uri.UriSchemeHttps && !_plainHttpHosts.Contains(host.TrimEnd('.')))
         {
             throw new OutboundBlockedException(OutboundBlockReason.TlsRequired, host,
-                $"The outbound guard refused plain http to {host}: TLS is required ({OutboundHttpOptions.Section}:RequireTls).");
+                $"The outbound guard refused plain http to {host}: TLS is required ({OutboundHttpOptions.Section}:RequireTls), and the connection allows no plain http to it.");
         }
 
         if (address.UserInfo.Length > 0)
@@ -62,6 +68,9 @@ internal sealed class OutboundGuard(OutboundHttpOptions options, Func<string, Ca
     /// <param name="host">The host.</param>
     /// <returns>Whether it is listed.</returns>
     public bool IsAllowedHost(string host) => _allowedHosts.Contains(host.TrimEnd('.'));
+
+    private static HashSet<string> Hosts(IEnumerable<string> names) =>
+        new(names.Where(h => !string.IsNullOrWhiteSpace(h)).Select(h => h.Trim().TrimEnd('.')), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The handler under the guard: every connection through <see cref="ConnectAsync"/>, no proxy (a proxy would resolve the name
     /// itself), no automatic redirect (each is checked by <see cref="OutboundRequestHandler"/>), TLS 1.2 or later with the system's certificate
@@ -98,7 +107,7 @@ internal sealed class OutboundGuard(OutboundHttpOptions options, Func<string, Ca
         if (allowed.Count == 0)
         {
             throw new OutboundBlockedException(OutboundBlockReason.Address, host,
-                $"The outbound guard refused {host}: it resolves to no public address. Add it to {OutboundHttpOptions.Section}:AllowedHosts to allow it.");
+                $"The outbound guard refused {host}: it resolves to no public address. Add it to {OutboundHttpOptions.Section}:AllowedHostsByPurpose for the purpose that needs it, or to AllowedHosts for every purpose, to allow it.");
         }
 
         SocketException? last = null;

@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Audit;
 using Prism.Agents.Security;
+using Prism.Agents.Storage;
 
 namespace Prism.Agents.Tools;
 
@@ -42,10 +43,29 @@ internal sealed class HttpFetchTool : BuiltInFunction
     /// <summary>Whether a host is one the tool was added with.</summary>
     /// <param name="host">The host, without its port.</param>
     /// <returns>Whether it may be fetched from.</returns>
-    public bool Allows(string host) => _hosts.Any(allowed =>
+    public bool Allows(string host) => Matches(_hosts, host);
+
+    /// <summary>Whether a host is on a list: <c>*</c>, the host itself ignoring case, or <c>*.</c> and a domain it is under.</summary>
+    /// <param name="list">The entries.</param>
+    /// <param name="host">The host, without its port.</param>
+    /// <returns>Whether the list holds it.</returns>
+    public static bool Matches(IEnumerable<string> list, string host) => list.Select(h => h.Trim()).Any(allowed =>
         allowed == "*"
         || string.Equals(allowed, host, StringComparison.OrdinalIgnoreCase)
         || (allowed.StartsWith("*.", StringComparison.Ordinal) && host.Length > allowed.Length - 1 && host.EndsWith(allowed[1..], StringComparison.OrdinalIgnoreCase)));
+
+    // The tenant's own list of hosts, from the settings its run started under (design 09, section 2: the hosts an agent may fetch from are those
+    // the tool was added with and the tenant lists, when it lists any). A store that cannot be read refuses, as a tenant's settings do elsewhere.
+    private static async ValueTask<IReadOnlyList<string>?> TenantHostsAsync(ToolContext context, CancellationToken ct)
+    {
+        if (context.Services.GetService<ITenantStore>() is not { } tenants)
+        {
+            return null;
+        }
+
+        var version = context.Services.GetService<IRunStore>() is { } runs ? (await runs.GetAsync(context.Tenant, context.Run, ct))?.SettingsVersion : null;
+        return (await tenants.ReadSettingsAsync(context.Tenant, version, ct))?.Settings.Tools?.HttpFetchHosts;
+    }
 
     protected override async ValueTask<JsonElement> RunAsync(AIFunctionArguments arguments, ToolContext context, CancellationToken ct)
     {
@@ -58,6 +78,13 @@ internal sealed class HttpFetchTool : BuiltInFunction
         if (!Allows(uri.IdnHost))
         {
             await AuditRefusalAsync(context, AuditActions.OutboundBlocked, "host", uri.IdnHost, "not_allowed_by_tool", ct);
+            throw new ToolException($"The host '{uri.IdnHost}' is not one this agent may fetch from.", "http_fetch.host_not_allowed");
+        }
+
+        var tenantHosts = await TenantHostsAsync(context, ct);
+        if (tenantHosts is not null && !Matches(tenantHosts, uri.IdnHost))
+        {
+            await AuditRefusalAsync(context, AuditActions.OutboundBlocked, "host", uri.IdnHost, "not_allowed_by_tenant", ct);
             throw new ToolException($"The host '{uri.IdnHost}' is not one this agent may fetch from.", "http_fetch.host_not_allowed");
         }
 
@@ -93,7 +120,7 @@ internal sealed class HttpFetchTool : BuiltInFunction
         {
             // The guard follows redirects itself; the host the content came from must be one the tool may fetch from as well.
             var final = response.RequestMessage?.RequestUri ?? uri;
-            if (!Allows(final.IdnHost))
+            if (!Allows(final.IdnHost) || (tenantHosts is not null && !Matches(tenantHosts, final.IdnHost)))
             {
                 await AuditRefusalAsync(context, AuditActions.OutboundBlocked, "host", final.IdnHost, "redirect_not_allowed_by_tool", ct);
                 throw new ToolException($"The URL redirected to '{final.IdnHost}', which is not a host this agent may fetch from; its content is not returned.",
