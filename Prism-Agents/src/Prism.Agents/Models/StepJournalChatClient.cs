@@ -52,8 +52,15 @@ internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext c
     /// <summary>The client beneath: the context strategy.</summary>
     internal IChatClient Inner => InnerClient;
 
+    /// <summary>Answers the activity source of Prism-Agents, so that the function-invoking client above emits each tool call's span under it
+    /// (design 11, section 2; WP-8.1). It answers nothing about content: the tool pipeline puts content on the span, redacted, when the policy
+    /// allows (design 11, section 5).</summary>
+    public override object? GetService(Type serviceType, object? serviceKey = null) =>
+        serviceType == typeof(System.Diagnostics.ActivitySource) && serviceKey is null ? Diagnostics.PrismAgentsTelemetry.ActivitySource : base.GetService(serviceType, serviceKey);
+
     public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
+        Diagnostics.AgentSpans.TagAgentSpan(context.Tenant, context.Run, context.Session, context.Step);
         if (await journal.FindAsync(context, cancellationToken) is { } recorded)
         {
             return recorded;
@@ -71,6 +78,7 @@ internal sealed class StepJournalChatClient(IChatClient inner, RunModelContext c
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        Diagnostics.AgentSpans.TagAgentSpan(context.Tenant, context.Run, context.Session, context.Step);
         if (await journal.FindAsync(context, cancellationToken) is { } recorded)
         {
             foreach (var update in recorded.ToChatResponseUpdates())

@@ -162,16 +162,18 @@ switch ($Target) {
     'test-integration' {
         # PostgreSQL in a container (PRISM_AGENTS_POSTGRES_IMAGE, postgres:17-alpine by default) and Prism AI Workflow embedded. The PostgreSQL
         # stores' own test project holds the one integration class that reads the stores' internal statements (RunReaderTests, WP-3.2).
-        # The container provider's tests need a container engine with the images its settings pin (WP-6.2).
-        $names = Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.IntegrationTests', 'Prism.Agents.Stores.PostgreSql.Tests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Sandbox.Container.Tests' })
+        # The container provider's tests need a container engine with the images its settings pin (WP-6.2), and so does TCK-EXECUTOR on the
+        # executor service over the container provider (WP-6.6).
+        $names = Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.IntegrationTests', 'Prism.Agents.Stores.PostgreSql.Tests', 'Prism.Agents.PrismWorkflow.Probe', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Sandbox.Executor.Tests' })
         if ($names.Count -eq 0) { Stop-NotYetAvailable 'test-integration' 'WP-0.6 (the probe on Prism AI Workflow) and WP-3.1' }
         Invoke-Tier @('Integration') $names
     }
     'test-security' {
         # TCK-TENANCY and the role and audit tests (WP-3.5, design 13 section 8): in memory, and on PostgreSQL in a container. The transport security
         # of the outbound guard (WP-2.6), the sandbox escape set on the container engine (WP-6.2), and the prompt-injection fixtures as tool
-        # results (WP-2.4), which run on the core's component rig.
-        Invoke-Tier @('Security') (Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.Conformance.Tests', 'Prism.Agents.IntegrationTests', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Tests' }))
+        # results (WP-2.4), which run on the core's component rig; the capture of an MCP server's credential and the fixtures in an MCP server's
+        # descriptions and results (WP-2.7), against the in-process MCP server.
+        Invoke-Tier @('Security') (Select-Projects @(Get-TestProjects | Where-Object { $_ -in 'Prism.Agents.Conformance.Tests', 'Prism.Agents.IntegrationTests', 'Prism.Agents.Sandbox.Container.Tests', 'Prism.Agents.Tests', 'Prism.Agents.Mcp.Tests' }))
     }
     'test-durability' { Stop-NotYetAvailable 'test-durability' 'WP-4.13' }
     'test-samples' { Stop-NotYetAvailable 'test-samples' 'WP-8.9 (the samples)' }

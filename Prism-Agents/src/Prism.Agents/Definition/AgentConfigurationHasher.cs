@@ -83,6 +83,24 @@ public static class AgentConfigurationHasher
             }
 
             w.WriteEndObject();
+            // Written only for an agent with delegates, so that the hashes of the others stand (WP-7.2). Each delegate's tool, with its risk
+            // class, is among the tools.
+            if (definition.Delegates.Count > 0)
+            {
+                w.WriteStartArray("delegates");
+                foreach (var binding in definition.Delegates.OrderBy(d => d.Agent, StringComparer.Ordinal))
+                {
+                    w.WriteStartObject();
+                    w.WriteString("agent", binding.Agent);
+                    w.WriteBoolean("failure_ends_run", binding.FailureEndsRun);
+                    WriteNullable(w, "max_result_bytes", binding.MaxResultBytes);
+                    w.WriteBoolean("pass_conversation", binding.PassConversation);
+                    w.WriteEndObject();
+                }
+
+                w.WriteEndArray();
+            }
+
             w.WriteStartArray("fallback_models");
             foreach (var model in definition.FallbackModels)
             {
@@ -92,6 +110,31 @@ public static class AgentConfigurationHasher
             w.WriteEndArray();
             w.WriteNumber("format_version", FormatVersion);
             WriteGuardrails(w, definition.Guardrails);
+
+            // Written only where it matters, so that the hashes of the others stand (WP-7.3): the targets by name, since two agents that hand off
+            // to each other cannot each hold the other's hash (STATUS.md, section 4).
+            if (definition.HandoffHistory != HandoffHistory.DropHandoffCalls)
+            {
+                w.WriteString("handoff_history", definition.HandoffHistory.ToString());
+            }
+
+            if (definition.Handoffs.Count > 0)
+            {
+                w.WriteStartArray("handoffs");
+                foreach (var target in definition.Handoffs.Order(StringComparer.Ordinal))
+                {
+                    w.WriteStringValue(target);
+                }
+
+                w.WriteEndArray();
+            }
+
+            if (definition.HostedTools.Count > 0)
+            {
+                // Written only for an agent that enables one, so that the hashes of the others stand (WP-6.10); by key, never a header.
+                WriteStrings(w, "hosted_tools", definition.HostedTools.Select(Tools.HostedTools.KeyOf).Order(StringComparer.Ordinal));
+            }
+
             w.WriteString("instructions", definition.Instructions);
             WriteLimits(w, definition.Limits);
             w.WriteString("model", definition.Model?.ToString());

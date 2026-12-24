@@ -115,6 +115,8 @@ internal static class Bind
 
     public static ContentBinding Effective(TenantId tenant, string run, int step, string call) => new(tenant, "run_tool_calls", "effective_arguments", Text(run, step, call));
 
+    public static ContentBinding Proposed(TenantId tenant, string run, int step, string call) => new(tenant, "run_tool_calls", "proposed_arguments", Text(run, step, call));
+
     public static ContentBinding Result(TenantId tenant, string run, int step, string call) => new(tenant, "run_tool_calls", "result", Text(run, step, call));
 
     public static ContentBinding Output(TenantId tenant, string run) => new(tenant, "runs", "output", run);

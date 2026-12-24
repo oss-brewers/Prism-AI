@@ -41,7 +41,7 @@ public sealed class ErrorCatalogueTests
     {
         string[] design =
         [
-            "tenant.unresolved", "tenant.suspended", "tenant.unavailable",
+            "tenant.unresolved", "tenant.suspended", "tenant.unavailable", "tenant.not_found", "tenant.deleting",
             "agent.unknown", "agent.model_unknown", "agent.version_conflict", "agent.version_unavailable", "agent.target_unknown",
             "model.capability_missing", "model.auth_failed", "model.rate_limited", "model.timeout", "model.unavailable", "model.bad_request", "model.bad_response",
             "model.unknown", "connection.unknown", "route.unknown", "model.not_permitted", "endpoint.blocked", "gateway.unavailable",
@@ -49,7 +49,7 @@ public sealed class ErrorCatalogueTests
             "policy.not_permitted", "policy.denied", "policy.unavailable", "settings.exceeds_deployment", "settings.version_conflict",
             "approval.rule_invalid", "approval.expired", "approval.decision_refused",
             "limits.invalid", "limits.above_ceiling", "limits.cost_unpriced", "quota.exceeded", "quota.exhausted",
-            "run.idempotency_conflict", "run.not_found", "run.not_waiting", "run.not_suspended", "run.already_ended", "run.not_ended", "run.step_limit",
+            "run.idempotency_conflict", "run.not_found", "run.not_waiting", "run.already_answered", "run.not_suspended", "run.already_ended", "run.not_ended", "run.step_limit",
             "run.token_budget", "run.cost_budget", "run.time_limit", "run.loop_detected", "run.cancelled", "run.depth_limit", "run.agent_limit",
             "guardrail.blocked", "guardrail.unavailable", "hook.vetoed",
             "output.invalid", "context.window_exceeded", "knowledge.unavailable", "context.strategy_rejected", "context.integrity_violated",

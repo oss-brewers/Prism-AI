@@ -56,6 +56,9 @@ public static class PrismAgentsServiceCollectionExtensions
         services.TryAddSingleton<IFileStore>(sp => stores.Get(sp).Files);
         services.TryAddSingleton<IContextItemStore>(sp => stores.Get(sp).ContextItems);
         services.TryAddSingleton<IAgentVersionStore, InMemoryAgentVersionStore>();
+        services.TryAddSingleton<ITenantDataStore>(sp => stores.Get(sp).Data);
+        services.TryAddSingleton<IManagementReader>(sp => stores.Get(sp).Management);
+        services.TryAddSingleton<IDeploymentLock, ProcessDeploymentLock>();
 
         // The outbound guard: the one way to a client for a destination a model, a tool or a tenant chose (design 06, section 8; SEC-11).
         services.TryAddSingleton<IGuardedHttpClientFactory>(sp => new GuardedHttpClientFactory(sp.GetRequiredService<IOptions<PrismAgentsOptions>>()));
@@ -73,6 +76,11 @@ public static class PrismAgentsServiceCollectionExtensions
         services.TryAddSingleton<IRunControl>(sp => new RunControl(CallerAccess.Of(sp), sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
             sp.GetRequiredService<IRunHost>(), sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IAuditWriter>()));
 
+        // A tenant's approval policy, from its settings unless a run host keeps its own; the queue of approvals for a host that stores them
+        // (design 08, sections 4.2 and 4.5; WP-4.7, WP-4.9).
+        services.TryAddSingleton<Approvals.IApprovalPolicyOverrides>(sp => new Approvals.TenantSettingsApprovalOverrides(sp));
+        services.TryAddSingleton<Approvals.IApprovalQueue>(sp => new Approvals.ApprovalQueue(CallerAccess.Of(sp), sp.GetRequiredService<IRunHost>(), sp.GetService<Approvals.IApprovalQueueSource>()));
+
         // The audit trail: the writer port of every audited action, and the reader a caller reaches behind the gate (design 09, sections 8.1 and
         // 8.3; WP-3.8).
         services.TryAddSingleton<IAuditWriter>(sp => new AuditWriter(sp.GetRequiredService<IAuditStore>(),
@@ -81,9 +89,11 @@ public static class PrismAgentsServiceCollectionExtensions
             sp.GetRequiredService<IAuditWriter>(), sp.GetRequiredService<TimeProvider>()));
 
         // Tenant administration, over the settings in effect that the runner, the sandbox policy and the secret cache share (design 09, sections
-        // 2, 5 and 7; design 10, section 2).
-        services.TryAddSingleton<ITenantAdministration>(sp => new TenantAdministration(sp.GetRequiredService<ITenantStore>(), sp.GetRequiredService<IAuditStore>(),
-            PolicyServices.Of(sp).Settings, sp.GetRequiredService<TimeProvider>()));
+        // 2, 5, 6 and 7; design 10, section 2).
+        // Every member is behind the authorisation gate (WP-3.6); a tenant's life, retention and deletion are WP-3.10's, and the retention service
+        // runs in this process when Prism:Agents:Retention:Interval is set.
+        services.TryAddSingleton<ITenantAdministration>(TenantAdministration.Of);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, Lifecycle.RetentionHostedService>());
 
         // The tool pipeline's entry for a call that does not come from the model (design 06, section 11): the same screening and execution.
         services.TryAddSingleton<Prism.Agents.Tools.IToolCallPipeline>(sp => new Prism.Agents.Tools.Pipeline.ToolCallPipeline(sp));
@@ -95,6 +105,10 @@ public static class PrismAgentsServiceCollectionExtensions
         {
             Streaming = true,
         });
+
+        // The seam through which a run host ends a run that no step's commit ends (design 08, section 1; WP-4.1).
+        services.TryAddSingleton<IRunEndWriter>(sp => new RunEndWriter(sp, sp.GetRequiredService<IRunStore>(), sp.GetRequiredService<IStepJournal>(),
+            sp.GetRequiredService<IAgentCatalog>(), sp.GetRequiredService<TimeProvider>()));
 
         // The run host: in process unless the host registered its own, such as Prism AI Workflow's (design 08, sections 2 and 3). Its lifetime
         // service stops it with the application.

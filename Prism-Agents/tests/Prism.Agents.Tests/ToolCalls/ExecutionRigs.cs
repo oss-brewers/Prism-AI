@@ -106,7 +106,18 @@ internal sealed class WaitingTool(string name, bool ignoresCancellation = false)
         Interlocked.Increment(ref _calls);
         using var registration = cancellationToken.Register(() => Cancelled.TrySetResult());
         Called.TrySetResult();
-        await Task.Delay(Timeout.Infinite, ignoresCancellation ? CancellationToken.None : cancellationToken);
+        try
+        {
+            await Task.Delay(Timeout.Infinite, ignoresCancellation ? CancellationToken.None : cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The delay's own callback may run first, and its continuation inline, so that the registration above is disposed before its
+            // callback runs: the cancellation is noted here too, before the tool returns.
+            Cancelled.TrySetResult();
+            throw;
+        }
+
         return "never";
     }
 }

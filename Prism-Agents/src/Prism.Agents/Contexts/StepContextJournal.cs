@@ -101,13 +101,20 @@ internal sealed class StepContextJournal
     public async ValueTask<ContextBlock> ResolveAsync(string key, ContextProviderRegistration registration, AIContextProvider.InvokingContext context, CancellationToken ct)
     {
         var options = registration.Options;
+
+        // The provider's span, beneath the step's, with the event that what it supplied was recorded or read back (design 11, section 2; WP-8.1).
+        using var span = Diagnostics.AgentSpans.StartChild(Diagnostics.PrismAgentsTelemetryNames.Spans.Context, _run, Step);
+        span?.SetTag(Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextProvider, key);
         if (Find(key, options.Cadence) is { } recorded)
         {
-            Note(key, recorded.Step, options.Cadence, recorded.ContentSha256, ContextBlock.FromJson(recorded.Content), replayed: true);
+            var replayed = ContextBlock.FromJson(recorded.Content);
+            Note(key, recorded.Step, options.Cadence, recorded.ContentSha256, replayed, replayed: true);
+            Supplied(span, key, recorded.Step, recorded.ContentSha256, replayed, fromJournal: true);
             return ContextBlock.FromJson(recorded.Content);
         }
 
         ContextBlock block;
+        var asked = _time.GetTimestamp();
         try
         {
             using var timeout = new CancellationTokenSource(options.Timeout, _time);
@@ -125,18 +132,44 @@ internal sealed class StepContextJournal
         }
         catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
         {
-            block = Failed(key, options, $"did not answer within its time limit of {options.Timeout:c}", exception);
+            block = Failed(key, options, $"did not answer within its time limit of {options.Timeout:c}", exception, span);
         }
         catch (Exception exception) when (exception is not OperationCanceledException and not ContextProviderFailedException)
         {
-            block = Failed(key, options, $"failed: {exception.GetType().Name}", exception);
+            block = Failed(key, options, $"failed: {exception.GetType().Name}", exception, span);
         }
 
+        (Diagnostics.StepTelemetry.Current?.Metrics ?? Diagnostics.AgentMetrics.Shared).ContextProvided(_run.Tenant, key, _time.GetElapsedTime(asked));
         var content = block.ToJson();
         await _store.RecordAsync(_run.Tenant, _run.Id,
             [new NewContextItem { Step = Step, ProviderKey = key, Cadence = options.Cadence, Content = content, Tokens = block.Tokens, CreatedAt = _time.GetUtcNow() }], ct);
-        Note(key, Step, options.Cadence, Sha256(content), block, replayed: false);
+        var sha256 = Sha256(content);
+        Note(key, Step, options.Cadence, sha256, block, replayed: false);
+        Supplied(span, key, Step, sha256, block, fromJournal: false);
         return block;
+    }
+
+    // What a provider supplied, on its span: the item's step, hash, tokens and whether it was read back, with the content itself only when content
+    // is captured, after the redactor; and its log record, which carries no content.
+    private void Supplied(System.Diagnostics.Activity? span, string key, int step, string sha256, ContextBlock block, bool fromJournal)
+    {
+        var items = block.Text is null ? 0 : 1;
+        if (span is not null)
+        {
+            span.SetTag(Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextItems, items);
+            span.SetTag(Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextTokens, block.Tokens);
+            span.SetTag(Diagnostics.PrismAgentsTelemetryNames.Attributes.Replayed, fromJournal);
+            span.AddEvent(new System.Diagnostics.ActivityEvent(Diagnostics.PrismAgentsTelemetryNames.Events.ContextSupplied, tags: new System.Diagnostics.ActivityTagsCollection
+            {
+                [Diagnostics.PrismAgentsTelemetryNames.Attributes.Step] = step,
+                ["prism.context.sha256"] = sha256,
+                [Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextTokens] = block.Tokens,
+                [Diagnostics.PrismAgentsTelemetryNames.Attributes.Replayed] = fromJournal,
+            }));
+            Diagnostics.StepTelemetry.Current?.Capture.Put(span, Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextContent, block.Text);
+        }
+
+        Diagnostics.AgentLog.ContextSupplied(Diagnostics.StepTelemetry.Current?.Logger ?? _logger, key, items, block.Tokens, fromJournal);
     }
 
     /// <summary>Tells each provider what the run said, once the run has ended (design 07, section 4): the run's input as the request, and what
@@ -183,9 +216,10 @@ internal sealed class StepContextJournal
         return _items.Values.Where(i => string.Equals(i.ProviderKey, key, StringComparison.Ordinal) && i.Cadence == ContextCadence.Run).MinBy(i => i.Step);
     }
 
-    private ContextBlock Failed(string key, ContextProviderOptions options, string reason, Exception exception)
+    private ContextBlock Failed(string key, ContextProviderOptions options, string reason, Exception exception, System.Diagnostics.Activity? span)
     {
         var message = $"The context provider '{key}' of the agent '{_agent.Name}' {reason}.";
+        Diagnostics.AgentSpans.Fail(span, options.OnFailure == ContextProviderFailure.FailRun ? AgentErrorCodes.KnowledgeUnavailable : null, "failed");
         if (options.OnFailure == ContextProviderFailure.FailRun)
         {
             throw new ContextProviderFailedException(key, message, exception);

@@ -10,14 +10,22 @@ namespace Prism.Agents.Security;
 /// <see cref="PermissionDeniedException"/> and is audited as <c>authorization.refused</c> in the tenant's chain, with the caller, the
 /// permission and the target (SEC-7); the refusal stands when the record cannot be written. An authorizer that throws refuses (design 09,
 /// section 10). The refusal's message names the permission and nothing of the resource.</summary>
-/// <remarks>WP-1.13 built the gate for <see cref="IRunReader"/> and <see cref="IRunControl"/>; WP-3.6 puts <c>ITenantAdministration</c>,
-/// the audit reader and the authorisation matrix behind it.</remarks>
+/// <remarks>WP-1.13 built the gate for <see cref="IRunReader"/> and <see cref="IRunControl"/>; WP-3.6 put <c>ITenantAdministration</c>, the
+/// audit reader, the session rule and the reads across tenants behind it, gave the authorizer a time limit, and holds every public operation
+/// to its permission by the committed authorisation matrix.</remarks>
 internal sealed class AuthorizationGate(IPermissionAuthorizer authorizer, IAuditStore audit, TimeProvider time, ILogger? logger = null)
 {
     /// <summary>The action of the audit record of a refusal.</summary>
     public const string RefusedAction = "authorization.refused";
 
+    /// <summary>How long the authorizer has to decide before the gate refuses (design 09, section 10): ten seconds.</summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
     private readonly ILogger _logger = logger ?? NullLogger.Instance;
+
+    /// <summary>How long the authorizer has to decide; an authorizer that has not answered by then refuses, whether or not it heeds the
+    /// cancellation it is given.</summary>
+    public TimeSpan Timeout { get; init; } = DefaultTimeout;
 
     /// <summary>Whether the caller holds the permission; false when the authorizer throws.</summary>
     /// <param name="caller">The caller.</param>
@@ -29,9 +37,16 @@ internal sealed class AuthorizationGate(IPermissionAuthorizer authorizer, IAudit
     public async ValueTask<bool> IsGrantedAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(caller);
+        using var limit = new CancellationTokenSource(Timeout, time);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         try
         {
-            return await authorizer.IsGrantedAsync(caller, tenant, permission, resource, ct);
+            return await authorizer.IsGrantedAsync(caller, tenant, permission, resource, linked.Token).AsTask().WaitAsync(Timeout, time, ct);
+        }
+        catch (TimeoutException)
+        {
+            _logger.LogWarning("The authorizer did not decide {Permission} in the tenant {Tenant} within {Timeout}; the operation is refused.", permission, tenant, Timeout);
+            return false;
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -86,4 +101,12 @@ internal sealed class DenyAllAuthorizer : IPermissionAuthorizer
 {
     public ValueTask<bool> IsGrantedAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct) =>
         ValueTask.FromResult(false);
+}
+
+/// <summary>The authorizer of <c>AuthorizeAllForDevelopment()</c>: it grants everything, and the host refuses to start with it outside the
+/// development environment (design 09, section 6).</summary>
+internal sealed class AllowAllForDevelopmentAuthorizer : IPermissionAuthorizer
+{
+    public ValueTask<bool> IsGrantedAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct) =>
+        ValueTask.FromResult(true);
 }

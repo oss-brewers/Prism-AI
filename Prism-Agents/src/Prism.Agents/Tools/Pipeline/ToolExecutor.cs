@@ -98,6 +98,8 @@ internal sealed class ToolExecutor(IServiceProvider services, TimeProvider time,
                 CompletedAt = completed,
             },
             Audit(execution, call, attempt, result, completed), ct);
+        Diagnostics.ToolCallTelemetry.Settled(run, execution.Agent.Name, call, result.Succeeded ? Diagnostics.ToolCallTelemetry.Succeeded : Diagnostics.ToolCallTelemetry.Failed,
+            attempt, result.Duration, result.ErrorCode, call.EffectiveArguments ?? call.Arguments, result.Content);
         if (execution.Events is { } done)
         {
             await done.ToolCompletedAsync(execution.Index, call, result.Succeeded ? ToolCallOutcome.Succeeded : ToolCallOutcome.Failed, result.Duration, result.ErrorCode,
@@ -144,8 +146,9 @@ internal sealed class ToolExecutor(IServiceProvider services, TimeProvider time,
                     function.Name, number, ToolRetrier.Attempts(policy), errorId),
                 ct);
         }
-        catch (Exception exception) when (!ct.IsCancellationRequested)
+        catch (Exception exception) when (!ct.IsCancellationRequested && exception is not Orchestration.StepSignalException)
         {
+            // A child run that waits or cannot be advanced is the step's, not a failure of the call: nothing is recorded (WP-7.2).
             var failure = ToolErrorMapper.Map(exception, function.Name, errorId, logger);
             value = failure.Message;
             code = failure.Code;

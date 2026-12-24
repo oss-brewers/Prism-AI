@@ -21,6 +21,10 @@ public sealed record StepCommit
     /// <summary>The agent that holds the conversation after the step; unchanged when null.</summary>
     public string? ActiveAgent { get; init; }
 
+    /// <summary>The version of <see cref="ActiveAgent"/> the run is pinned to after the step (STA-16); written with it, and ignored when
+    /// <see cref="ActiveAgent"/> is null.</summary>
+    public string? ActiveAgentVersion { get; init; }
+
     /// <summary>The usage of the step's model call, added to the run's totals.</summary>
     public StepUsage Usage { get; init; } = StepUsage.Unknown;
 

@@ -149,7 +149,7 @@ The design documents: [01](01-solution-structure-and-conventions.md) solution st
 | STA-13 | Must | 04 §5.3; 02 §3; 02 §4.5; 02 §6 | `StepReplayTests`, `CrashAtEveryWriteTests` |
 | STA-14 | Must | 04 §5.3; 02 §3; 02 §4.5; 02 §6 | `StepReplayTests`, `CrashAtEveryWriteTests` |
 | STA-15 | Must | 08 §3.7; 08 §1; 03 §4; 05 §5.2 | `RetryLevelTests` |
-| STA-16 | Must | 08 §3.9; 04 §2.2; 11 §10; 13 §10 | `AgentVersionGoneTests`, `AgentVersionHashTests` |
+| STA-16 | Must | 08 §3.9; 04 §2.2, §10.3; 11 §10; 13 §10 | `AgentVersionGoneTests`, `AgentVersionHashTests`, `HandoffVersionPinTests` (a handoff target keeps its pinned version across a resume), `StepJournalConformanceTests` (the active agent and its version) |
 | STA-17 | Must | 08 §3.1 | `EmbeddedHostTests` |
 
 ### 3.8 Storage

@@ -25,6 +25,11 @@ public sealed record SandboxProviderDescriptor
     /// only: the runtime never takes it for the level, which is what <see cref="ISandboxProvider.ProbeIsolationAsync"/> measures (SBX-3).</summary>
     public SandboxIsolation? ConfiguredIsolation { get; init; }
 
+    /// <summary>Where the provider sends code to run, when that is another machine: the executor's address of a remote provider, as scheme, host
+    /// and port, with no path or credential; null for a provider that runs code on this machine. The audit record of an execution names it
+    /// (design 10, section 13).</summary>
+    public string? Endpoint { get; init; }
+
     /// <summary>Whether the provider runs a language, compared without regard to case.</summary>
     /// <param name="language">The language.</param>
     /// <returns>Whether it is among <see cref="Languages"/>.</returns>
@@ -33,6 +38,7 @@ public sealed record SandboxProviderDescriptor
     /// <inheritdoc />
     public bool Equals(SandboxProviderDescriptor? other) =>
         other is not null && string.Equals(Id, other.Id, StringComparison.Ordinal) && Capabilities == other.Capabilities && ConfiguredIsolation == other.ConfiguredIsolation
+        && string.Equals(Endpoint, other.Endpoint, StringComparison.Ordinal)
         && Languages.SequenceEqual(other.Languages, StringComparer.Ordinal) && Platforms.SequenceEqual(other.Platforms, StringComparer.Ordinal);
 
     /// <inheritdoc />

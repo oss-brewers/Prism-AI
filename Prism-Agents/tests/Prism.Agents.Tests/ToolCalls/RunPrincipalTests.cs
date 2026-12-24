@@ -1,3 +1,4 @@
+using Prism.Agents.Hosting;
 using Prism.Agents.Testing;
 using Prism.Agents.Tools;
 using static Prism.Agents.Tests.Runtime.Steppers;
@@ -22,6 +23,30 @@ public sealed class RunPrincipalTests
         user.Should().NotBeNull();
         user!.Id.Should().Be(new UserId("ana@example.com"));
         (await rig.RecordAsync(cursor)).User.Should().Be(new UserId("ana@example.com"), "the run keeps the user it acts for, which every later step reads");
+    }
+
+    [Fact]
+    public async Task A_tools_principal_is_the_runs_user_and_never_the_caller_of_the_api()
+    {
+        // WP-3.6 (design 09, section 6): the operator who starts or controls a run is the caller, judged by the authorizer; a tool authorises the
+        // call against the user the run acts for.
+        var probe = new ContextProbe();
+        await using var rig = await RigAsync([ScriptedSteps.ToolCall("whoami", null, "c1"), ScriptedSteps.Answer("Done.")], a => a.AddTool(probe.Function, ToolRisk.ReadOnly));
+        var operatorCaller = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new System.Security.Claims.Claim("sub", "ops-admin"), new System.Security.Claims.Claim("permission", "runs.start")], "test"));
+        var handle = await rig.Host.Runner.StartAsync(new RunRequest
+        {
+            Agent = "support",
+            Input = [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Who am I?")],
+            User = new RunPrincipal(new UserId("ana@example.com")),
+            Caller = operatorCaller,
+        }, Ct);
+
+        await rig.RunAsync(RunCursor.Start(handle.Tenant, handle.Id));
+
+        var user = probe.Contexts.Single().User;
+        user!.Id.Should().Be(new UserId("ana@example.com"));
+        user.Id.Value.Should().NotBe("ops-admin", "the caller of the API is not who the tool acts for");
     }
 
     [Fact]

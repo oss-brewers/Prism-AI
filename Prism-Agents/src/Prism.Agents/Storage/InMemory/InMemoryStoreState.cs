@@ -45,6 +45,9 @@ internal sealed class InMemoryStoreState(TimeProvider time, InMemoryStoreOptions
     // Callers hold the gate. Null when the tenant has nothing, without creating it.
     public TenantData? Find(TenantId tenant) => _tenants.GetValueOrDefault(tenant);
 
+    // Callers hold the gate. Every tenant that has data, for the work of the system scope (WP-3.10).
+    public IEnumerable<KeyValuePair<TenantId, TenantData>> All => _tenants;
+
     public static string Sha256(JsonElement value) => Sha256(Encoding.UTF8.GetBytes(value.GetRawText()));
 
     public static string Sha256(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -80,6 +83,9 @@ internal sealed class InMemoryStoreState(TimeProvider time, InMemoryStoreOptions
         public List<AuditRecord> Audit { get; } = [];
 
         public Dictionary<FileId, FileEntry> Files { get; } = [];
+
+        // The operations of the tenant's life (WP-3.10); they stay when the tenant's data is erased.
+        public Dictionary<OperationId, OperationRecord> Operations { get; } = [];
     }
 
     internal sealed class RunEntry(RunRecord record)

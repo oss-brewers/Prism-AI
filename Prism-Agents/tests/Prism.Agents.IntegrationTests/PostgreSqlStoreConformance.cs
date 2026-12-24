@@ -27,6 +27,10 @@ public sealed class PostgreSqlFileStoreConformance(PostgresFixture db) : FileSto
 [Trait("Category", "Conformance")]
 public sealed class PostgreSqlContextItemStoreConformance(PostgresFixture db) : ContextItemStoreConformanceTests<PostgreSqlStoreFixture>(db.Stores);
 
+// WP-3.10: a tenant's data, and its erasure by prism_agents.erase_tenant.
+[Trait("Category", "Conformance")]
+public sealed class PostgreSqlTenantDataStoreConformance(PostgresFixture db) : TenantDataStoreConformanceTests<PostgreSqlStoreFixture>(db.Stores);
+
 [Trait("Category", "Conformance")]
 [Trait("Category", "Security")]
 public sealed class PostgreSqlStoreTenancyConformance(PostgresFixture db) : StoreTenancyConformanceTests<PostgreSqlStoreFixture>(db.Stores);

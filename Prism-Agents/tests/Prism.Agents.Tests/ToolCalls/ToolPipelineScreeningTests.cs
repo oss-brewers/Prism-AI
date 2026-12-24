@@ -98,17 +98,17 @@ public sealed class ToolPipelineScreeningTests
     }
 
     [Fact]
-    public async Task NeedsInput_fails_closed_until_a_question_can_be_asked()
+    public async Task NeedsInput_makes_the_call_wait_for_the_users_answer()
     {
         await using var rig = await RigAsync([ScriptedSteps.ToolCall("find_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("Done.")]);
         rig.Seams().Hooks.Add(new StubStage("ask_user", _ => new ToolVerdict.NeedsInput(new InputRequestSpec("Which order?"))));
         var cursor = await rig.StartAsync();
 
-        (await rig.RunAsync(cursor)).Last().Should().BeOfType<StepOutcome.Finished>();
+        (await rig.RunAsync(cursor)).Last().Should().BeOfType<StepOutcome.Wait>().Which.Requests.Single().Kind.Should().Be(PendingRequestKind.Input);
 
         rig.Find.Calls.Should().BeEmpty();
         var call = (await rig.StepAsync(cursor, 0))!.Calls.Single();
-        (call.Verdict, call.VerdictReason).Should().Be((StoredVerdict.Deny, "policy.unavailable: The call of 'find_order' asks the user a question, which this host cannot ask yet; it did not run."));
+        (call.Verdict, call.ApprovalRef).Should().Be((StoredVerdict.Input, $"{cursor.Run}/0/c1"));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class ToolPipelineScreeningTests
         log.Should().Equal("hook", "guardrail 1", "guardrail 2");
         (await rig.StepAsync(cursor, 0))!.Calls.Single().Verdict.Should().Be(StoredVerdict.Deny, "the guardrail decided before the approval rules were asked");
         seams.Stages().Select(s => s.Name).Should().Equal("the allow-list", "the origin policy", "the tool-call hooks", "hook", "argument validation", "the tool policy",
-            "the tool-call guardrails", "guardrail 1", "guardrail 2", "guardrail 3", "the approval policy", "approval policy");
+            "the tool-call guardrails", "guardrail 1", "guardrail 2", "guardrail 3", "the approval policy", "approval policy", "the question to the user");
     }
 
     [Fact]

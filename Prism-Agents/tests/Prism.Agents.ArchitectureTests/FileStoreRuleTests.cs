@@ -5,14 +5,15 @@ namespace Prism.Agents.ArchitectureTests;
 /// <summary>WP-6.4: no component writes a file of a run anywhere but through <c>IFileStore</c> (design 10, section 15; ART-1, ART-4): no source
 /// project writes to the host's file system. A file's name is a label and never becomes a path on a host. The sandbox providers of the reference
 /// table are exempt: they move files into and out of a sandbox, which is not the host's file system (design 10, section 6). So is the command-line
-/// tool, which writes the file an operator names, such as an audit export, and no file of a run (design 11, section 10; WP-3.11).</summary>
+/// tool, which writes the file an operator names, such as an audit export, and no file of a run (design 11, section 10; WP-3.11), and the testing
+/// package, which writes the cassette a test names (design 13, section 4; WP-8.6).</summary>
 [Trait("Category", "Unit")]
 public sealed partial class FileStoreRuleTests
 {
     [Fact]
     public void No_source_project_writes_to_the_file_system()
     {
-        SolutionModel.SourceProjects.Where(p => !Rules.SandboxProviders.Contains(p, StringComparer.Ordinal) && p != "Prism.Agents.Cli")
+        SolutionModel.SourceProjects.Where(p => !Rules.SandboxProviders.Contains(p, StringComparer.Ordinal) && p is not "Prism.Agents.Cli" and not "Prism.Agents.Testing")
             .SelectMany(p => SolutionModel.SourceFiles(p).SelectMany(f => Violations(f, File.ReadAllText(f)))).Should().BeEmpty();
     }
 

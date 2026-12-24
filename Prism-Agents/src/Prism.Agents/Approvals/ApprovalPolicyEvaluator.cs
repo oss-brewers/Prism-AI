@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Prism.Agents.Audit;
 using Prism.Agents.Tools;
 using Prism.Agents.Tools.Pipeline;
 
@@ -19,19 +21,78 @@ internal sealed class ApprovalPolicyEvaluator : IToolScreeningStage
 
     public string Name => "the approval policy";
 
-    public ValueTask<ToolVerdict> ScreenAsync(ToolScreeningCall call, CancellationToken ct)
+    public async ValueTask<ToolVerdict> ScreenAsync(ToolScreeningCall call, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(call);
         var descriptor = (call.Binding ?? throw new InvalidOperationException("Approval follows the allow-list.")).Descriptor;
         var options = call.Services.GetService<IOptions<PrismAgentsOptions>>()?.Value.Approvals ?? new ApprovalsOptions();
         var subject = new ApprovalCall(call.Run.Tenant, call.Run.Id, call.Agent.Name, call.Step, call.CallId, descriptor, call.Arguments, call.Origin, call.Run.User?.ToString());
-        var verdict = Evaluate(subject, [.. options.Rules.Select(r => r.ToRule())], call.Agent.Approvals.Rules, [], options) switch
+        IReadOnlyList<ApprovalRule> deployment = [.. options.Rules.Select(r => r.ToRule())];
+
+        // A tenant's policy (WP-4.9). One that cannot be read fails closed: a call that a rule covers waits under the rules that matched, and any
+        // other is refused, since the tenant may have asked for approval of it; either way the failure is audited.
+        IReadOnlyList<ApprovalOverride> tenant = [];
+        if (call.Services.GetService<IApprovalPolicyOverrides>() is { } overrides)
+        {
+            try
+            {
+                tenant = [.. (await overrides.GetAsync(call.Run.Tenant, call.Agent.Name, call.Run.AgentVersion, ct)).Select(ApprovalOverride.From)];
+            }
+            catch (Exception failure) when (failure is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                await UnavailableAsync(call, failure, ct);
+                return Evaluate(subject, deployment, call.Agent.Approvals.Rules, [], options) switch
+                {
+                    ApprovalEvaluation.Needed needed => new ToolVerdict.NeedsApproval(needed.Need),
+                    _ => new ToolVerdict.Deny(AgentErrorCodes.PolicyUnavailable,
+                        $"The tenant's approval policy could not be read, so the call of '{descriptor.Name}' did not run; it may be asked for again later."),
+                };
+            }
+        }
+
+        return Evaluate(subject, deployment, call.Agent.Approvals.Rules, tenant, options) switch
         {
             ApprovalEvaluation.Needed needed => new ToolVerdict.NeedsApproval(needed.Need),
             ApprovalEvaluation.Refused refused => new ToolVerdict.Deny(AgentErrorCodes.PolicyDenied, refused.Reason),
-            _ => (ToolVerdict)ToolVerdict.Allow.Unchanged,
+            _ => ToolVerdict.Allow.Unchanged,
         };
-        return ValueTask.FromResult(verdict);
+    }
+
+    // policy.unavailable (design 09, section 8.1; WP-4.9): the tenant's approval policy could not be read for a call. A record that cannot be
+    // written is logged: the call already fails closed.
+    private static async ValueTask UnavailableAsync(ToolScreeningCall call, Exception failure, CancellationToken ct)
+    {
+        var logger = call.Services.GetService<ILoggerFactory>()?.CreateLogger<ApprovalPolicyEvaluator>();
+        logger?.LogWarning(failure, "The approval policy of the tenant {Tenant} could not be read for the call {Call} of the run {Run}.", call.Run.Tenant, call.CallId, call.Run.Id);
+        if (call.Services.GetService<IAuditWriter>() is not { } audit)
+        {
+            return;
+        }
+
+        try
+        {
+            await audit.WriteAsync(call.Run.Tenant, new Storage.AuditRecordDraft
+            {
+                ActorKind = AuditActorKinds.Agent,
+                ActorId = call.Agent.Name,
+                Action = AuditActions.PolicyUnavailable,
+                TargetKind = "tool",
+                TargetId = call.Tool,
+                Outcome = AuditOutcomes.Failed,
+                Run = call.Run.Id,
+                Details = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["step"] = call.Step.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    ["call_id"] = call.CallId,
+                    ["error"] = failure.GetType().Name,
+                },
+                At = (call.Services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
+            }, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger?.LogError(e, "The audit record of an unreadable approval policy could not be written.");
+        }
     }
 
     /// <summary>The policy's answer for a call.</summary>

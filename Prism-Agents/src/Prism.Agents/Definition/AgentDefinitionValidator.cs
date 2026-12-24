@@ -43,18 +43,81 @@ internal static partial class AgentDefinitionValidator
         }
 
         errors.AddRange(CheckTools(definition));
+        errors.AddRange(Tools.ProviderRunToolPolicy.Check(definition));
         errors.AddRange(CheckSandbox(definition.Sandbox));
         errors.AddRange(CheckApprovals(definition));
         errors.AddRange(CheckGuardrails(definition));
         errors.AddRange(CheckContext(definition.Context));
         errors.AddRange(CheckOutput(definition.Output));
+        errors.AddRange(CheckOrchestration(definition));
         errors.AddRange(RunLimitsRules.Check(definition.Limits, ceiling, "Limits"));
         return errors;
     }
 
+    // Delegates and handoffs (design 04, sections 10.2 and 10.3; WP-7.2, WP-7.3): each names an agent by a valid name, once, never the agent
+    // itself for a handoff, and has its tool among the agent's tools. Whether the agent is registered is checked when the host starts.
+    private static IEnumerable<ConfigurationError> CheckOrchestration(AgentDefinition definition)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (target, i) in definition.Handoffs.Select((t, i) => (t, i)))
+        {
+            var key = $"Handoffs[{i}]";
+            if (target is null || !AgentName().IsMatch(target))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The handoff target '{target}' is not a valid agent name.", "Name a registered agent, such as 'billing'.");
+                continue;
+            }
+
+            if (string.Equals(target, definition.Name, StringComparison.Ordinal))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The agent '{target}' hands off to itself.", "Remove it from HandOffTo: the agent holds the conversation already.");
+            }
+            else if (!seen.Add(target))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The handoff target '{target}' is named twice.", "Name each target once.");
+            }
+            else if (!definition.Tools.Any(t => t.Function is Orchestration.HandoffFunction h && string.Equals(h.Target, target, StringComparison.Ordinal)))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The handoff to '{target}' has no tool.", "Add handoffs with AgentBuilder.HandOffTo, which adds their tools.");
+            }
+        }
+
+        seen.Clear();
+        foreach (var (binding, i) in definition.Delegates.Select((d, i) => (d, i)))
+        {
+            var key = $"Delegates[{i}]";
+            if (binding?.Agent is null || !AgentName().IsMatch(binding.Agent))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The delegate '{binding?.Agent}' is not a valid agent name.", "Name a registered agent, such as 'researcher'.");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(binding.Description))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, $"{key}.Description", $"The delegate '{binding.Agent}' has no description.",
+                    "Say what the agent does: the calling model reads it to decide when to delegate.");
+            }
+
+            if (binding.MaxResultBytes is <= 0)
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, $"{key}.MaxResultBytes", $"The result limit of the delegate '{binding.Agent}' is not positive.", "Set it above zero, or leave it unset.");
+            }
+
+            if (!seen.Add(binding.Agent))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The delegate '{binding.Agent}' is named twice.", "Name each delegate once.");
+            }
+            else if (!definition.Tools.Any(t => t.Function is Orchestration.DelegateFunction d && string.Equals(d.Binding.Agent, binding.Agent, StringComparison.Ordinal)))
+            {
+                yield return new(AgentErrorCodes.ConfigurationInvalid, key, $"The delegate '{binding.Agent}' has no tool.", "Add delegates with AgentBuilder.DelegateTo, which adds their tools.");
+            }
+        }
+    }
+
     /// <summary>The checks against Prism Gateway's catalogue, for a tenant (design 05, section 3; MDL-4): every model of the route and every
     /// fallback is known, declares what the definition needs, and has a price where the agent sets a cost budget.</summary>
-    public static async ValueTask<IReadOnlyList<ConfigurationError>> CheckModelsAsync(AgentDefinition definition, IModelCatalogue catalogue, string tenant, CancellationToken ct)
+    public static async ValueTask<IReadOnlyList<ConfigurationError>> CheckModelsAsync(AgentDefinition definition, IModelCatalogue catalogue, string tenant, CancellationToken ct,
+        Tools.IHostedToolSupport? hostedTools = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(catalogue);
@@ -94,6 +157,9 @@ internal static partial class AgentDefinitionValidator
                     "Give the model a price in Prism Gateway, use a priced model, or set a token budget instead of a cost budget."));
             }
         }
+
+        // A hosted tool must be offered by every model the agent could be answered from (WP-6.10).
+        errors.AddRange(Tools.ProviderRunToolPolicy.CheckModels(definition, route.Models, hostedTools, m => Setting(definition, m)));
 
         return errors;
     }

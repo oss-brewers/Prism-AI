@@ -64,6 +64,8 @@
 
 **Done when:** exit criteria 1 to 3 hold; the committed list of instruments is the one the documentation publishes.
 
+*Note 2026-12-24 (WP-8.1):* the run's own messages are source-generated (`AgentLog`); the ad-hoc messages other areas wrote earlier move as those areas next change. The approval wait is a histogram measured when the decision is recorded, not a span: a wait is the gap between two segments of the run. The sandbox span is emitted by the policy's wrapper around every provider's sandbox. Token and cost metrics stay Prism Gateway's, as the table says, and design 11, section 3 is revised to match (STATUS, section 4).
+
 ---
 
 ### WP-8.2 — Health checks
@@ -110,6 +112,8 @@
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
 
 **Done when:** an engineer can answer "what exactly did the model see at step n" for any run whose content is still retained.
+
+*Note 2026-12-24 (WP-8.3):* the request manifest gains the parts the reconstruction needs (`agent`, `parameters`, and the history's `kept_ranges` and `written_detail`); the audit action is `run.reconstruct`, added to design 09, section 8.1. The command-line tool (WP-8.5) prints a reconstruction through `IRunReader.ReconstructStepAsync` (STATUS, section 4).
 
 ---
 
@@ -167,6 +171,8 @@
 
 **Done when:** an operator can inspect a run, check the sandbox of a machine and manage a tenant from a terminal.
 
+*Revised 2026-12-24 (WP-8.5; STATUS.md, section 4):* the tool runs a host's composition: `IPrismAgentsComposition` (the core), one public type of the host's assembly that the host calls after `AddPrismAgents`, which `--host <assembly>` (or `PRISM_AGENTS_HOST`, with `--host-type` where there are several) loads beside the tool's own assemblies, on a container the tool never starts; configuration from `--config` and the environment, `--connection` for the stores. `content rekey` (with the host's key provider, resumable with `--cursor`), `sandbox probe`, `trace` and `tenants` use it. `trace` reads the timeline from the stores and content only with `--content` and an `--operator` whom the host's authoriser grants `runs.read_content`, through `IRunReader`; `--step --content` prints WP-8.3's `ReconstructStepAsync`. `agents list [--in-flight]` and `runs versions` (design 11's name) read across tenants under the owner role (`PostgreSqlAgentVersionReport`). `eval` says it is not available until WP-8.7. The cases of `CliTests` are in `CliOperationsTests`, `CliTenantsTests`, `CompositionLoaderTests` and `CliHostCompositionTests`; `IsolationLevelProbeTests` is component, on the fake provider.
+
 ---
 
 ### WP-8.6 — Record and replay, and the rest of the testing package
@@ -193,6 +199,8 @@
 **Coverage:** adapter thresholds · **Verify:** `test-unit`, `test-component`
 
 **Done when:** exit criterion 6 holds; a team can record once against a real model and run its agent tests offline afterwards.
+
+*Revised 2026-12-24 (WP-8.6; STATUS.md, section 4):* the cassette is `AgentCassette`: one Prism Gateway `Cassette` for each agent version, keyed `name@configHash`, with the tool calls and the tools' declarations, in a versioned file. `WithCassette(cassette or path, CassetteMode)` puts the gateway's recording or replay client behind the test host's model gateway; replaying declares the cassette's models (a connection of their own for one that is not scripted), so an agent recorded against a real provider runs offline unchanged. A miss and a recording stopped on a secret reach the run as a model's failure; `RunAsync` and `VerifyReplay` fail the test with every miss, a tool's included (a tool's failure is a result the model reads). A streamed answer is checked whole for secrets; a tool's result passes the redactor for persistence. `WithPostgreSql` takes a server or starts a container; the testing package references the PostgreSQL stores and `Testcontainers.PostgreSql` (plan 00, section 3.1). `RunAsync` returns `AgentTestRun`, with `ShouldHaveEndedWith`, `ShouldHaveCalled`, `ShouldNotHaveCalled` and `ShouldHaveEmitted`.
 
 ---
 

@@ -25,6 +25,7 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
 {
     private ExceptionDispatchInfo? _fault;
     private ParallelToolGate? _gate;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<PendingRequest> _childRequests = new();
 
     public RunRecord Run { get; } = run;
 
@@ -108,7 +109,9 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
     public async ValueTask<ChatOptions?> OfferAsync(RunModelContext context, IEnumerable<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
     {
         Offered = await StepToolSet.SelectAsync(Agent, Run, Index, [.. messages], Logger(), ct);
-        return Offered.Apply(options);
+
+        // The tools the provider runs that the definition enables and the tenant permits join the step's functions (WP-6.10).
+        return await ProviderRunToolPolicy.OfferAsync(context, Run, Agent, Services, Offered.Apply(options), Logger(), ct);
     }
 
     public ValueTask<ChatResponse?> FindAsync(RunModelContext context, CancellationToken ct)
@@ -132,6 +135,9 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
             services.GetService<TimeProvider>() ?? TimeProvider.System, Logger(), ct);
         record = record with { RequestManifest = StepManifest.Compose(Offered?.Manifest(), context.ManifestParts) ?? record.RequestManifest };
         record = HookChanges.Count > 0 ? record with { RequestManifest = WithHookChanges(record.RequestManifest, HookChanges) } : record;
+
+        // What the provider reports of the tools it ran is audited and recorded with the origin provider before T1 (WP-6.10).
+        record = record with { RequestManifest = await ProviderRunToolPolicy.RecordAsync(services, Run, Agent, Index, response.Response, context.HostedTools, record.RequestManifest, Logger(), ct) };
         var calls = Limit(screened, Run.Limits.MaxToolCallsPerStep);
         await AuditDenialsAsync(services, calls, ct);
         await Journal.RecordResponseAsync(Run.Tenant, Run.Id, Index, record, calls, ct);
@@ -146,6 +152,13 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
 
         Step = recorded;
         RecordedHere = true;
+
+        // The approvals the response asks for and the calls screening denied are counted once, by the segment that recorded them (WP-8.1).
+        Diagnostics.ToolCallTelemetry.ApprovalsRequested(Run, Agent.Name, recorded.Calls);
+        foreach (var refused in recorded.Calls.Where(c => c.Verdict == ToolVerdict.Deny))
+        {
+            Diagnostics.ToolCallTelemetry.Settled(Run, Agent.Name, refused, Diagnostics.ToolCallTelemetry.Denied, null, null, Tools.Pipeline.DenialResult.CodeOf(refused.VerdictReason));
+        }
         if (Events is { } events)
         {
             await events.ModelCompletedAsync(Index, recorded.Response, ct);
@@ -251,6 +264,22 @@ internal sealed class StepExecution(RunRecord run, AgentDefinition agent, int in
 
     /// <summary>Notes that a call of the step waits for a decision.</summary>
     public void MarkWaiting() => Waits = true;
+
+    /// <summary>Notes that a call's child run waits (WP-7.2): the step waits with the child's requests.</summary>
+    /// <param name="requests">What the child waits for.</param>
+    public void MarkWaiting(IReadOnlyList<PendingRequest> requests)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        foreach (var request in requests)
+        {
+            _childRequests.Enqueue(request);
+        }
+
+        Waits = true;
+    }
+
+    /// <summary>What the step's child runs wait for, which the step's wait carries besides its own calls (WP-7.2).</summary>
+    public IReadOnlyList<PendingRequest> ChildRequests => [.. _childRequests];
 
     /// <summary>Keeps the failure of the pipeline's writes; a later call is given the same failure, so it is the first.</summary>
     /// <param name="exception">The failure.</param>

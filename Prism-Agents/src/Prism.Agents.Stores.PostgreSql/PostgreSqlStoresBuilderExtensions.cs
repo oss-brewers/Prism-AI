@@ -60,6 +60,8 @@ public static class PostgreSqlStoresBuilderExtensions
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().ContextItems));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().AgentVersions));
         services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Management));
+        services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Data));
+        services.Replace(ServiceDescriptor.Singleton(sp => sp.GetRequiredService<PostgreSqlStores>().Lock));
 
         // The schema check runs before every other hosted service, the engine's start-up check among them, which creates the default tenant.
         if (!services.Any(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(SchemaGuard)))

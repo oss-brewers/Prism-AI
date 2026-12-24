@@ -25,6 +25,9 @@ internal sealed partial class CliHost(TextWriter output, TextWriter error, IRead
 
     public ICliDatabase Database => database;
 
+    /// <summary>How a host's composition is loaded, for the commands that compose a container (WP-8.5).</summary>
+    public ICompositionLoader Loader { get; init; } = new AssemblyCompositionLoader();
+
     /// <summary>Every command, in the order help lists them.</summary>
     public static IReadOnlyList<CliCommand> Commands { get; } =
     [
@@ -32,9 +35,15 @@ internal sealed partial class CliHost(TextWriter output, TextWriter error, IRead
         AuditCommands.Verify,
         AuditCommands.Export,
         AuditCommands.Purge,
-        NotYetCommands.RetentionPurge,
-        NotYetCommands.ContentRekey,
+        RetentionCommand.Command,
+        ContentRekeyCommand.Command,
         ConfigExplainCommand.Command,
+        TraceCommand.Command,
+        SandboxProbeCommand.Command,
+        AgentsListCommand.List,
+        AgentsListCommand.RunsVersions,
+        .. TenantsCommands.All,
+        NotYetCommands.Eval,
     ];
 
     /// <summary>The options every command takes.</summary>

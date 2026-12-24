@@ -120,7 +120,7 @@ public sealed record InputRequestedEvent : RunEvent
     /// <summary>The request to answer.</summary>
     public required string RequestId { get; init; }
 
-    /// <summary>The question.</summary>
+    /// <summary>The question: model output, which an interface that shows it delimits as the agent's words (design 08, section 4.6).</summary>
     public string? Question { get; init; }
 }
 

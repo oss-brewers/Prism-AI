@@ -130,11 +130,43 @@ public sealed class InMemoryStepJournal : IStepJournal
                     // An approver's edit replaces what screening wrote; an approval without one keeps it (design 02, section 4.5).
                     EffectiveArguments = edit?.Clone() ?? call.EffectiveArguments,
                     State = decision.Decision == ToolDecisionKind.Approved ? call.State : ToolCallState.Rejected,
+
+                    // A proposal served its decision (WP-4.7): the edit that runs is the effective arguments.
+                    ProposedArguments = null,
+                    ProposedArgumentsSha256 = null,
                 };
             }
         }
 
         return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public ValueTask<bool> RecordProposedArgumentsAsync(TenantId tenant, RunId run, int stepIndex, string callId, System.Text.Json.JsonElement arguments, string sha256,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(callId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
+        ct.ThrowIfCancellationRequested();
+
+        // Content a resumed step needs, kept as the call's arguments are (design 02, section 9).
+        var stored = _state.Content.RedactsResumeContentAtOnce ? _state.Content.Redact(tenant, arguments) : arguments;
+        lock (_state.Gate)
+        {
+            if (_state.Find(tenant)?.Runs.GetValueOrDefault(run)?.Steps.GetValueOrDefault(stepIndex) is not { } step || step.Record.State == StepState.Committed)
+            {
+                return ValueTask.FromResult(false);
+            }
+
+            var index = step.Calls.FindIndex(c => string.Equals(c.CallId, callId, StringComparison.Ordinal));
+            if (index < 0 || step.Calls[index] is not { Verdict: ToolVerdict.Approval, Decision: null } call || call.IsSettled)
+            {
+                return ValueTask.FromResult(false);
+            }
+
+            step.Calls[index] = call with { ProposedArguments = stored.Clone(), ProposedArgumentsSha256 = sha256 };
+            return ValueTask.FromResult(true);
+        }
     }
 
     /// <inheritdoc />
@@ -268,6 +300,7 @@ public sealed class InMemoryStepJournal : IStepJournal
                 Currency = usage.Currency ?? record.Currency,
                 ActiveTime = record.ActiveTime + commit.ActiveTime,
                 ActiveAgent = commit.ActiveAgent ?? record.ActiveAgent,
+                ActiveAgentVersion = commit.ActiveAgent is null ? record.ActiveAgentVersion : commit.ActiveAgentVersion,
             };
             if (commit.End is { } end)
             {

@@ -58,6 +58,7 @@ internal sealed class PrismAgentsStartupCheck(
             errors.AddRange(CheckGateway());
             errors.AddRange(CheckResolver());
             errors.AddRange(CheckContentProtection(options));
+            errors.AddRange(CheckAuthorizer());
         }
 
         return errors;
@@ -82,6 +83,17 @@ internal sealed class PrismAgentsStartupCheck(
             yield return new(AgentErrorCodes.ConfigurationInvalid, $"{PrismAgentsOptions.SectionName}:Tenancy",
                 "The tenant resolver reads a request header, which nothing checks against the caller, and the environment is not development.",
                 "Resolve the tenant from the authenticated caller, with TenantResolvers.FromClaim(\"tenant_id\"), or a resolver of the host's own.");
+        }
+    }
+
+    // The authorizer that grants everything is for development only (design 09, section 6).
+    private IEnumerable<ConfigurationError> CheckAuthorizer()
+    {
+        if (services.GetService<Security.IPermissionAuthorizer>() is Security.AllowAllForDevelopmentAuthorizer && services.GetService<IHostEnvironment>()?.IsDevelopment() != true)
+        {
+            yield return new(AgentErrorCodes.ConfigurationInvalid, nameof(Security.IPermissionAuthorizer),
+                "The authorizer is AuthorizeAllForDevelopment(), which grants every caller every permission, and the environment is not development.",
+                "Register an IPermissionAuthorizer over the deployment's own access rules, or start in the development environment.");
         }
     }
 

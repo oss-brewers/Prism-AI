@@ -1,0 +1,32 @@
+#nullable enable
+const Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.SectionName = "Prism:Agents:Sandbox:Remote" -> string!
+const Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.ClientPurpose = "sandbox:remote" -> string!
+const Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.ProviderId = "remote" -> string!
+Prism.Agents.RemoteSandboxBuilderExtensions
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.AllowProtocol10.get -> bool
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.AllowProtocol10.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.CapabilitiesLifetime.get -> System.TimeSpan
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.CapabilitiesLifetime.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.ExecutionMargin.get -> System.TimeSpan
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.ExecutionMargin.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.Languages.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.Languages.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.RemoteSandboxOptions() -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.TokenSecret.get -> string?
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.TokenSecret.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.TrustedIsolation.get -> Prism.Agents.Sandbox.SandboxIsolation
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.TrustedIsolation.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.Url.get -> System.Uri?
+Prism.Agents.Sandbox.Remote.RemoteSandboxOptions.Url.set -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.AcquireAsync(Prism.Agents.Sandbox.SandboxSpec! spec, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.ISandbox!>
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.CheckHealthAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxHealth!>
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.Descriptor.get -> Prism.Agents.Sandbox.SandboxProviderDescriptor!
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.Dispose() -> void
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.EndSessionAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.Options.get -> Prism.Agents.Sandbox.Remote.RemoteSandboxOptions!
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.ProbeIsolationAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Sandbox.SandboxIsolation>
+Prism.Agents.Sandbox.Remote.RemoteSandboxProvider.RemoteSandboxProvider(Prism.Agents.Sandbox.Remote.RemoteSandboxOptions! options, Prism.Agents.Security.IGuardedHttpClientFactory! clients, Prism.Gateway.Hosting.ISecretProvider? secrets = null, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<Prism.Agents.Sandbox.Remote.RemoteSandboxProvider!>? logger = null) -> void
+static Prism.Agents.RemoteSandboxBuilderExtensions.AddRemoteSandbox(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Sandbox.Remote.RemoteSandboxOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!

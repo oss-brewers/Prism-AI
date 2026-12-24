@@ -63,6 +63,7 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
                 continue;
             }
 
+            definition = Orchestration.OrchestrationCatalog.Resolve(definition, built.Current.Values.ToDictionary(d => d.Name, d => d.Definition, StringComparer.Ordinal));
             var descriptor = AgentConfigurationHasher.Describe(definition);
             if (version is not null && !string.Equals(descriptor.Version, version, StringComparison.Ordinal))
             {
@@ -78,7 +79,7 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
 
             if (errors.Count == 0 && _services.GetService<IModelCatalogue>() is { } models)
             {
-                errors.AddRange(await AgentDefinitionValidator.CheckModelsAsync(definition, models, tenant.Value, ct));
+                errors.AddRange(await AgentDefinitionValidator.CheckModelsAsync(definition, models, tenant.Value, ct, _services.GetService<Tools.IHostedToolSupport>()));
             }
 
             if (errors.Count == 0 && await _registrar.RegisterAsync(descriptor, ct) is { } conflict)
@@ -125,13 +126,17 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
                 errors.AddRange((await sandbox.CheckAgentAsync(agent.Definition, ct)).Select(e => (agent.Name, e)));
                 if (models is not null)
                 {
-                    errors.AddRange((await AgentDefinitionValidator.CheckModelsAsync(agent.Definition, models, StartupTenant, ct)).Select(e => (agent.Name, e)));
+                    errors.AddRange((await AgentDefinitionValidator.CheckModelsAsync(agent.Definition, models, StartupTenant, ct, _services.GetService<Tools.IHostedToolSupport>()))
+                        .Select(e => (agent.Name, e)));
                 }
 
                 if (await _registrar.RegisterAsync(agent, ct) is { } conflict)
                 {
                     errors.Add((agent.Name, conflict));
                 }
+
+                // A handoff or a delegate names an agent that the catalogue holds (design 04, section 2.4; WP-7.2, WP-7.3).
+                errors.AddRange((await UnknownTargetsAsync(agent.Definition, built, ct)).Select(e => (agent.Name, e)));
             }
 
             Throw(errors);
@@ -151,6 +156,7 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
         var all = new List<AgentDescriptor>();
         var current = new Dictionary<string, AgentDescriptor>(StringComparer.Ordinal);
         var byVersion = new Dictionary<(string, string), AgentDescriptor>();
+        var made = new List<AgentDefinition>();
         foreach (var registration in registrations)
         {
             var (definition, created) = registration.Create(_services, defaults, ceiling);
@@ -164,6 +170,16 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
                 continue;
             }
 
+            made.Add(definition);
+        }
+
+        // The risk class of each delegate whose class is not set, and the description of each handoff target, from the registered definitions,
+        // before any is hashed (WP-7.2, WP-7.3).
+        var registered = made.GroupBy(d => d.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        foreach (var item in made)
+        {
+            var definition = Orchestration.OrchestrationCatalog.Resolve(item, registered);
+            var agent = definition.Name;
             var descriptor = AgentConfigurationHasher.Describe(definition);
             if (byVersion.TryGetValue((descriptor.Name, descriptor.Version), out var other))
             {
@@ -185,6 +201,47 @@ internal sealed class AgentCatalog : IAgentCatalog, IDisposable
 
         Throw(errors);
         return new Built(all, current, byVersion);
+    }
+
+    // The targets of an agent's handoffs and delegates that neither the registered definitions nor a source hold.
+    private async ValueTask<IReadOnlyList<ConfigurationError>> UnknownTargetsAsync(AgentDefinition definition, Built built, CancellationToken ct)
+    {
+        var errors = new List<ConfigurationError>();
+        var targets = definition.Handoffs.Select((t, i) => (Target: t, Setting: $"Handoffs[{i}]"))
+            .Concat(definition.Delegates.Select((d, i) => (Target: d.Agent, Setting: $"Delegates[{i}]")));
+        foreach (var (target, setting) in targets)
+        {
+            if (built.Current.ContainsKey(target) || await SourcedAsync(target, ct))
+            {
+                continue;
+            }
+
+            errors.Add(new ConfigurationError(AgentErrorCodes.AgentTargetUnknown, setting, $"The agent '{definition.Name}' names the agent '{target}', which is not registered.",
+                $"Register '{target}' with AddAgent, or remove it from the agent's {(setting.StartsWith("Handoffs", StringComparison.Ordinal) ? "handoffs" : "delegates")}."));
+        }
+
+        return errors;
+    }
+
+    // Whether a source holds an agent, as the start-up tenant sees it; a source that fails holds nothing.
+    private async ValueTask<bool> SourcedAsync(string name, CancellationToken ct)
+    {
+        foreach (var source in _sources)
+        {
+            try
+            {
+                if (await source.FindAsync(name, null, new TenantId(StartupTenant), ct) is not null)
+                {
+                    return true;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Not held.
+            }
+        }
+
+        return false;
     }
 
     // One agent: its errors with their members. Several: each error prefixed with its agent, in one exception.

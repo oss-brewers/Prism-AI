@@ -17,7 +17,9 @@ internal sealed record ModelFailure(AgentError Error, RunEndReason? EndReason)
 /// ends the run with <see cref="RunEndReason.ModelFailed"/> and the gateway's code, except two: a used-up quota ends it with
 /// <see cref="RunEndReason.QuotaExhausted"/> and <c>quota.exhausted</c>, and <c>gateway.unavailable</c> does not end it (SEC-9: the call is
 /// refused, the step fails as a failure of the host, and the host repeats it). When the run's active time had ended, the run ends with
-/// <c>run.time_limit</c>, whatever the call ended with. The budget's refusals end it with their budget's reason. Nothing here retries: retry
+/// <c>run.time_limit</c>, whatever the call ended with. The budget's refusals end it with their budget's reason. An exception that is not the
+/// gateway's, thrown from above its pipeline (<see cref="ModelCallFaultException"/>), ends it with <see cref="RunEndReason.ModelFailed"/> and
+/// <c>unexpected</c>. Nothing here retries: retry
 /// and fallback are the gateway's, and a step is retried at one level only (ADR-014).</summary>
 internal static class ModelErrorMapper
 {
@@ -29,7 +31,7 @@ internal static class ModelErrorMapper
     public static ModelFailure? Map(Exception exception, bool activeTimeEnded = false)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        if (activeTimeEnded && exception is ModelException or OperationCanceledException)
+        if (activeTimeEnded && exception is ModelException or OperationCanceledException or ModelCallFaultException)
         {
             return new(AgentErrorCatalogue.Create(AgentErrorCodes.RunTimeLimit, "The run's active time ended during a model call."), RunEndReason.TimeLimit);
         }
@@ -42,6 +44,7 @@ internal static class ModelErrorMapper
             AgentException { Error.Code: AgentErrorCodes.RunTokenBudget } budget => new(budget.Error, RunEndReason.TokenBudget),
             AgentException { Error.Code: AgentErrorCodes.RunCostBudget or AgentErrorCodes.LimitsCostUnpriced } budget => new(budget.Error, RunEndReason.CostBudget),
             AgentException { Error.Code: AgentErrorCodes.ContextWindowExceeded } window => new(window.Error, RunEndReason.ModelFailed),
+            ModelCallFaultException fault => new(Fault(fault), RunEndReason.ModelFailed),
             _ => null,
         };
     }
@@ -55,6 +58,11 @@ internal static class ModelErrorMapper
             or GatewayErrorCodes.NotPermitted or GatewayErrorCodes.EndpointBlocked => exception.Code,
         _ => AgentErrorCodes.Unexpected,
     };
+
+    // An exception of a model call that is not the gateway's ends the run as an unknown code of the gateway does: unexpected, with the default
+    // message, since what an unknown exception says is not the caller's to read; the exception's type is kept for the operator.
+    private static AgentError Fault(ModelCallFaultException fault) =>
+        AgentErrorCatalogue.Create(AgentErrorCodes.Unexpected, metadata: new Dictionary<string, object?> { ["exception"] = fault.InnerException?.GetType().Name });
 
     // A used-up quota ends the run with quota.exhausted, and carries what the gateway said: the quota, the limit, the use and the next period.
     private static AgentError Quota(QuotaExceededException quota)

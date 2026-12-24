@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Prism.Agents.Approvals;
 using Prism.Agents.Events;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runs;
@@ -14,7 +15,7 @@ namespace Prism.Agents.Conformance.Hosting;
 /// stored before they are delivered, readable from a sequence and by a late reader; deltas delivered and not stored. Parking: the state lists
 /// the requests, an answer resumes the step with the answers, a second answer changes nothing, an answer to a run that does not wait is
 /// refused. Cancel and suspend, while running and while parked. Tenancy: another tenant's run does not exist. The cases of a durable host are
-/// skipped, with the reason, for a host that does not declare it, and such a host's descriptor says so. Lifecycle handlers join with WP-4.3.</summary>
+/// skipped, with the reason, for a host that does not declare it, and such a host's descriptor says so: a durable host resumes a run on a second instance after the first stops, and a parked run through a second instance. Lifecycle: each event reaches a handler with its identifier, and a handler that fails is retried.</summary>
 /// <typeparam name="TFixture">The host's fixture.</typeparam>
 /// <param name="fixture">The fixture.</param>
 public abstract class RunHostConformanceTests<TFixture>(TFixture fixture)
@@ -304,7 +305,8 @@ public abstract class RunHostConformanceTests<TFixture>(TFixture fixture)
         second.Should().NotBeNull();
     }
 
-    /// <summary>Durable hosts only: a run whose instance stops resumes on the second instance from its last checkpoint.</summary>
+    /// <summary>Durable hosts only: a run whose instance stops resumes on the second instance from its last checkpoint, and its committed steps
+    /// are not advanced again.</summary>
     [Fact]
     public async Task A_run_whose_instance_stops_resumes_on_the_second_instance()
     {
@@ -315,8 +317,80 @@ public abstract class RunHostConformanceTests<TFixture>(TFixture fixture)
             Skip("the host is not durable (RunHostDescriptor.Durable is false)");
         }
 
-        // The durable group is written with the first durable host, Prism AI Workflow's (WP-4.1, WP-4.13).
-        Skip("the durable group joins with the Prism AI Workflow host (WP-4.13)");
+        var run = await AdmitAsync(host, stepper, ScriptedAdvance.Continue(), ScriptedAdvance.Hold(new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)),
+            ScriptedAdvance.Finish());
+        await host.Host.StartAsync(Start(run), Ct);
+        await stepper.WaitForAdvancesAsync(run.Run, 2, Ct).WaitAsync(Patience, Ct);
+        var second = (await host.StartSecondInstanceAsync(stepper, Ct))!;
+        var first = stepper.Advances(run.Run)[0].HostInstance;
+
+        await host.DisposeAsync();
+
+        (await EndedAsync(second, run)).Status.Should().Be(RunStatus.Completed);
+        var advances = stepper.Advances(run.Run);
+        advances.Count(a => a.Cursor.Step == 0).Should().Be(1, "a committed step is not advanced again");
+        advances[^1].Cursor.Step.Should().Be(1, "the step in flight when the instance stopped is advanced again, from the last checkpoint");
+        advances[^1].HostInstance.Should().NotBe(first, "the second instance resumed the run");
+    }
+
+    /// <summary>Durable hosts only: a parked run is answered through the second instance, and resumes; it holds nothing while it waits.</summary>
+    [Fact]
+    public async Task A_parked_run_resumes_through_the_second_instance()
+    {
+        var stepper = new ScriptedRunStepper();
+        await using var host = await Fixture.StartAsync(stepper, Ct);
+        if (!host.Host.Descriptor.Durable)
+        {
+            Skip("the host is not durable (RunHostDescriptor.Durable is false)");
+        }
+
+        var run = await AdmitAsync(host, stepper, ScriptedAdvance.Wait("r1"), ScriptedAdvance.Finish());
+        await host.Host.StartAsync(Start(run), Ct);
+        await StateAsync(host.Host, run, s => s.Status == RunStatus.WaitingForApproval);
+        var second = (await host.StartSecondInstanceAsync(stepper, Ct))!;
+
+        (await StateAsync(second, run, s => s.Status == RunStatus.WaitingForApproval)).Pending.Select(p => p.RequestId).Should().Equal("r1");
+        await second.AnswerAsync(run.Tenant, run.Run, Answer("r1"), Ct);
+
+        (await EndedAsync(second, run)).Status.Should().Be(RunStatus.Completed);
+        stepper.Advances(run.Run).Select(a => a.Cursor.Step).Should().Equal(0, 0);
+        stepper.Advances(run.Run)[^1].Answers.Select(a => a.RequestId).Should().Equal("r1");
+    }
+
+    /// <summary>Each lifecycle event reaches a handler at least once, in order, with the event's identifier; a handler that throws is retried and
+    /// does not stop the run (STA-8).</summary>
+    [Fact]
+    public async Task Each_lifecycle_event_reaches_a_handler_with_its_identifier()
+    {
+        var stepper = new ScriptedRunStepper();
+        await using var host = await Fixture.StartAsync(stepper, Ct);
+        var lifecycle = host.Lifecycle;
+        if (lifecycle is null)
+        {
+            Skip("the fixture records no lifecycle events");
+            return;
+        }
+
+        lifecycle.FailNext(1);
+        var run = await AdmitAsync(host, stepper, ScriptedAdvance.Wait("r1"), ScriptedAdvance.Finish());
+        await host.Host.StartAsync(Start(run), Ct);
+        await StateAsync(host.Host, run, s => s.Status == RunStatus.WaitingForApproval);
+        await host.Host.AnswerAsync(run.Tenant, run.Run, Answer("r1"), Ct);
+        await EndedAsync(host.Host, run);
+        var stored = await ReadAllAsync(host.Host, run, 0, follow: false);
+
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        patience.CancelAfter(Patience);
+        while (!lifecycle.Received.Any(e => e.Run == run.Run && e.Kind == RunLifecycleKind.Completed))
+        {
+            await Task.Delay(5, patience.Token);
+        }
+
+        var received = lifecycle.Received.Where(e => e.Run == run.Run).ToList();
+        received.Select(e => e.Kind).Distinct().Should().Equal(RunLifecycleKind.Started, RunLifecycleKind.ApprovalRequested, RunLifecycleKind.ApprovalDecided, RunLifecycleKind.Completed);
+        received.Should().OnlyContain(e => e.Tenant == run.Tenant && stored.Any(s => s.Event.Id == e.DeliveryId && s.Event.Type == e.Event.Type),
+            "each delivery carries the identifier of the stored event it comes from");
+        received.GroupBy(e => e.DeliveryId).Should().OnlyContain(g => g.Select(e => e.Kind).Distinct().Count() == 1, "a repeat carries the same identifier");
     }
 
     /// <summary>Erasing a run leaves nothing of it in the host.</summary>
@@ -338,6 +412,120 @@ public abstract class RunHostConformanceTests<TFixture>(TFixture fixture)
 
         (await host.Host.GetStateAsync(run.Tenant, run.Run, Ct)).Should().BeNull();
         (await ReadAllAsync(host.Host, run, 0, follow: false)).Should().BeEmpty();
+    }
+
+    /// <summary>The approver rules, for a host that enforces them (WP-4.7, WP-4.8, WP-4.11; design 08, sections 4.3, 4.4 and 4.7): only an
+    /// assignee decides, by name with or without <c>user:</c>, or by a group the decider holds; a refusal is <c>approval.decision_refused</c> and
+    /// changes nothing; and the step resumes when every request of it is decided, with each decision and the comment of a rejection.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Only_an_assignee_decides_and_a_refused_decision_changes_nothing()
+    {
+        var stepper = new ScriptedRunStepper();
+        await using var host = await Fixture.StartAsync(stepper, Ct);
+        RequireApproverRules(host.Host);
+        var run = await AdmitAsync(host, stepper, ScriptedAdvance.WaitFor(Approval("a1", new ApproverRules { Assignees = ["user:lead"] }),
+            Approval("a2", new ApproverRules { Assignees = ["group:leads"] })), ScriptedAdvance.Finish());
+        await host.Host.StartAsync(Start(run), Ct);
+        await StateAsync(host.Host, run, s => s.Status == RunStatus.WaitingForApproval);
+
+        var outsider = async () => await host.Host.AnswerAsync(run.Tenant, run.Run, Answer("a1", "mallory") with { DeciderGroups = ["leads"] }, Ct);
+        var noGroup = async () => await host.Host.AnswerAsync(run.Tenant, run.Run, Answer("a2", "mallory") with { DeciderGroups = ["marketing"] }, Ct);
+        (await outsider.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.ApprovalDecisionRefused);
+        (await noGroup.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.ApprovalDecisionRefused);
+        (await StateAsync(host.Host, run, _ => true)).Pending.Select(p => p.RequestId).Should().Equal(["a1", "a2"], "a refused decision changes nothing");
+
+        await host.Host.AnswerAsync(run.Tenant, run.Run, Answer("a1", "lead") with { DeciderGroups = [] }, Ct);
+        await host.Host.AnswerAsync(run.Tenant, run.Run, new RequestAnswer("a2", ApprovalOutcome.Reject("carol", "Not this one."), null, "carol", TimeProvider.System.GetUtcNow())
+        {
+            DeciderGroups = ["leads"],
+        }, Ct);
+        await EndedAsync(host.Host, run);
+
+        var answers = stepper.Advances(run.Run)[1].Answers;
+        answers.Select(a => (a.RequestId, a.Approval!.Decision)).Should().Equal(("a1", ApprovalDecision.Approved), ("a2", ApprovalDecision.Rejected));
+        answers[1].Approval!.Reason.Should().Be("Not this one.");
+    }
+
+    /// <summary>A quorum, for a host that enforces the approver rules (HIL-8): the call is approved when enough distinct approvers have approved,
+    /// and the same approver counts once; one rejection rejects at once.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task A_quorum_counts_each_approver_once_and_one_rejection_rejects()
+    {
+        var stepper = new ScriptedRunStepper();
+        await using var host = await Fixture.StartAsync(stepper, Ct);
+        RequireApproverRules(host.Host);
+        var quorum = new ApproverRules { Assignees = ["a", "b", "c"], RequiredApprovers = 2 };
+        var approved = await AdmitAsync(host, stepper, ScriptedAdvance.WaitFor(Approval("q1", quorum)), ScriptedAdvance.Finish());
+        var rejected = await AdmitAsync(host, stepper, ScriptedAdvance.WaitFor(Approval("q2", quorum)), ScriptedAdvance.Finish());
+        await host.Host.StartAsync(Start(approved), Ct);
+        await host.Host.StartAsync(Start(rejected), Ct);
+        await StateAsync(host.Host, approved, s => s.Status == RunStatus.WaitingForApproval);
+        await StateAsync(host.Host, rejected, s => s.Status == RunStatus.WaitingForApproval);
+
+        await host.Host.AnswerAsync(approved.Tenant, approved.Run, Answer("q1", "a"), Ct);
+        await host.Host.AnswerAsync(approved.Tenant, approved.Run, Answer("q1", "a"), Ct);
+        await Task.Delay(100, Ct);
+        stepper.Advances(approved.Run).Should().ContainSingle("the same approver cannot count twice");
+        await host.Host.AnswerAsync(approved.Tenant, approved.Run, Answer("q1", "b"), Ct);
+        await host.Host.AnswerAsync(rejected.Tenant, rejected.Run, Answer("q2", "a"), Ct);
+        await host.Host.AnswerAsync(rejected.Tenant, rejected.Run, new RequestAnswer("q2", ApprovalOutcome.Reject("c", "No."), null, "c", TimeProvider.System.GetUtcNow()), Ct);
+        await EndedAsync(host.Host, approved);
+        await EndedAsync(host.Host, rejected);
+
+        var decision = stepper.Advances(approved.Run)[1].Answers.Single().Approval!;
+        decision.Decision.Should().Be(ApprovalDecision.Approved);
+        decision.DecidedBy.Split(',').Should().BeEquivalentTo(["a", "b"], "the decision names the approvers of its quorum");
+        stepper.Advances(rejected.Run)[1].Answers.Single().Approval!.Decision.Should().Be(ApprovalDecision.Rejected, "one rejection rejects");
+    }
+
+    /// <summary>An edit of the arguments, for a host that enforces the approver rules: refused where the rule allows none, and the request still
+    /// waits.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task An_edit_is_refused_where_the_rule_allows_none()
+    {
+        var stepper = new ScriptedRunStepper();
+        await using var host = await Fixture.StartAsync(stepper, Ct);
+        RequireApproverRules(host.Host);
+        var run = await AdmitAsync(host, stepper, ScriptedAdvance.WaitFor(Approval("e1", new ApproverRules { Assignees = ["lead"] })), ScriptedAdvance.Finish());
+        await host.Host.StartAsync(Start(run), Ct);
+        await StateAsync(host.Host, run, s => s.Status == RunStatus.WaitingForApproval);
+
+        var edit = async () => await host.Host.AnswerAsync(run.Tenant, run.Run,
+            new RequestAnswer("e1", ApprovalOutcome.ApproveWithEdit("lead", System.Text.Json.JsonElement.Parse("""{"amount":1}""")), null, "lead", TimeProvider.System.GetUtcNow()), Ct);
+
+        (await edit.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.ApprovalDecisionRefused);
+        (await StateAsync(host.Host, run, _ => true)).Status.Should().Be(RunStatus.WaitingForApproval);
+        await host.Host.AnswerAsync(run.Tenant, run.Run, Answer("e1", "lead"), Ct);
+        await EndedAsync(host.Host, run);
+    }
+
+    /// <summary>A request with its terms (design 08, section 4.1), for the cases of the approver rules.</summary>
+    /// <param name="id">The request's identifier.</param>
+    /// <param name="rules">Who may decide, and how.</param>
+    /// <returns>The request.</returns>
+    protected static PendingRequest Approval(string id, ApproverRules rules) => new(id, PendingRequestKind.Approval)
+    {
+        CallId = id,
+        Tool = "scripted_tool",
+        Approval = new ApprovalTerms
+        {
+            Subject = "tool:scripted_tool",
+            Rule = "agent:0",
+            Approvers = rules,
+            ExpiresAt = TimeProvider.System.GetUtcNow().AddHours(1),
+            Reason = "The suite asks.",
+        },
+    };
+
+    private static void RequireApproverRules(IRunHost host)
+    {
+        if (!host.Descriptor.Capabilities.HasFlag(RunHostCapabilities.ApproverRules))
+        {
+            Skip("the host does not declare ApproverRules");
+        }
     }
 
     /// <summary>Skips a case, with the reason.</summary>

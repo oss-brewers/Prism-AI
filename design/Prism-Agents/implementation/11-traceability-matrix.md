@@ -72,7 +72,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | TOOL-7 | Must | WP-2.1 | `ToolRunContextTests` |
 | TOOL-8 | Should | WP-2.4 | `ToolResultLimitTests` |
 | TOOL-9 | Should | WP-2.5 | `ToolSelectorTests` |
-| TOOL-10 | Could | WP-2.9 | `BuiltInToolsTests` |
+| TOOL-10 | Could | WP-2.9 | `BuiltInToolsTests`, `BuiltInToolPipelineTests`, `BuiltInToolConformance` (`TCK-TOOL`) |
 
 ## 5. Memory and context
 
@@ -108,8 +108,8 @@ Every requirement of the [system requirements](../product/requirements/system-re
 
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
-| ORC-1 | Must | WP-7.3 | `HandoffTests` |
-| ORC-2 | Must | WP-7.2 | `DelegationTests` |
+| ORC-1 | Must | WP-7.3 | `HandoffTests`, `CrashAtEveryWriteTests` |
+| ORC-2 | Must | WP-7.2 | `DelegationTests`, `CrashAtEveryWriteTests` |
 | ORC-3 | Should | WP-7.4 | `AgentWorkflowTests` |
 | ORC-4 | Must | WP-7.1 | `TreeBudgetTests`, `TreeCancellationTests`, `RunStoreConformanceTests` (the tree's version) |
 | ORC-5 | Must | WP-7.1 | `TreeDepthTests` |
@@ -135,7 +135,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | STA-13 | Must | WP-1.5, WP-4.13 | `StepReplayTests`, `CrashAtEveryWriteTests` |
 | STA-14 | Must | WP-1.5, WP-2.3, WP-4.13 | `StepReplayTests`, `CrashAtEveryWriteTests` |
 | STA-15 | Must | WP-2.3, WP-4.4 | `RetryLevelTests` |
-| STA-16 | Must | WP-1.2, WP-4.5, WP-8.5 | `AgentVersionGoneTests`, `AgentVersionHashTests` |
+| STA-16 | Must | WP-1.2, WP-4.5, WP-8.5 | `AgentVersionGoneTests`, `AgentVersionHashTests`, `CliOperationsTests`, `CliHostCompositionTests` |
 | STA-17 | Must | WP-4.1 | `EmbeddedHostTests` |
 
 ## 9. Storage
@@ -279,7 +279,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | DX-2 | Must | WP-8.10 | Review; Gate: the documentation build |
 | DX-3 | Should | WP-8.9 | `QuickStartSampleTests` |
 | DX-4 | Should | WP-8.4 | `ServerEndpointsTests`, `ServerTenantFilterTests` |
-| DX-5 | Could | WP-8.5 | `CliTests` |
+| DX-5 | Could | WP-8.5 | `CliTests`, `CliOperationsTests`, `CliTenantsTests`, `CompositionLoaderTests`, `CliHostCompositionTests` |
 
 ## 19. What Prism AI Workflow must provide
 

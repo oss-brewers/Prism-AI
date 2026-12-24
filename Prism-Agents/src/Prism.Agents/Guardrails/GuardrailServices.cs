@@ -47,6 +47,13 @@ internal static class GuardrailServices
     public static async ValueTask AuditAsync(IServiceProvider services, TenantId tenant, RunId run, GuardrailStage stage, string target, IReadOnlyList<GuardrailNote> notes,
         string? callId, int? step, CancellationToken ct)
     {
+        // Each verdict that is not an allow is counted (design 11, section 3; WP-8.1).
+        var metrics = Diagnostics.AgentMetrics.Of(services);
+        foreach (var note in notes)
+        {
+            metrics.GuardrailVerdict(tenant, note.Guardrail, Name(stage), note.Verdict);
+        }
+
         if (notes.Count == 0 || services.GetService<IAuditWriter>() is not { } audit)
         {
             return;

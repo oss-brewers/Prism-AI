@@ -104,7 +104,7 @@ internal sealed record StepToolSet(IReadOnlyList<string> Names, string Declarati
         return JsonElement.Parse(buffer.WrittenSpan);
     }
 
-    private static StepToolSet Of(IReadOnlyList<ToolBinding> tools, bool failed)
+    internal static StepToolSet Of(IReadOnlyList<ToolBinding> tools, bool failed)
     {
         var text = new StringBuilder();
         foreach (var descriptor in tools.Select(t => t.Descriptor).OrderBy(d => d.Name, StringComparer.Ordinal))

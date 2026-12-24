@@ -3,6 +3,8 @@
        a substitute; the commands against PostgreSQL are CliDatabaseTests of Prism.Agents.IntegrationTests. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
+    <!-- WP-8.5: runs agents in a test host, and fake sandbox providers, for the commands that compose a host's container. -->
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />

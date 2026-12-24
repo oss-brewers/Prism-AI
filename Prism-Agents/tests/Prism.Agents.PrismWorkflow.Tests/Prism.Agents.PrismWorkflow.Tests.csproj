@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Prism AI Workflow host (WP-4.1 to WP-4.5; design 08, section 3): TCK-RUNHOST with its durable group, the run graph, start and status,
+       the cursor's format, events, the projection and lifecycle handlers, leases, shutdown, suspension, failures and agent versions, on Prism AI
+       Workflow's in-memory stores shared by processes in one test process. A test project may reference PrismAI.Workflow: the reference table
+       (build/dependency-rules.json) governs the source projects, where only Prism.Agents.PrismWorkflow may. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);MEAI001;MAAI001;CA1716</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Samples\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

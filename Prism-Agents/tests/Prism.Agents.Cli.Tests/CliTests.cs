@@ -203,12 +203,46 @@ public sealed class CliTests
     }
 
     [Theory]
-    [InlineData("retention", "purge")]
-    [InlineData("content", "rekey", "--tenant", "acme")]
+    [InlineData("eval", "--set", "cases.json")]
     public async Task A_command_whose_work_package_has_not_arrived_says_so_and_fails(params string[] args)
     {
         var result = await RunAsync(args);
         (result.Code, result.Out).Should().Match<(int Code, string Out)>(r => r.Code == PrismAgentsCli.Failure && r.Out.Contains("not available yet"));
+    }
+
+    [Fact]
+    public async Task Retention_purge_runs_the_retention_service_with_the_periods_given_and_reports_what_it_deleted()
+    {
+        // WP-3.10: the command runs RetentionService once over the stores' own connection, every tenant or one.
+        _database.PurgeRetentionAsync(default!, default, default!, default, default!, default)
+            .ReturnsForAnyArgs(new Lifecycle.RetentionResult { Ran = true, Tenants = 2, Runs = 5, Sessions = 1, Files = 3 });
+
+        var all = await RunAsync("retention", "purge", "--connection", App, "--runs-days", "30", "--unfinished-files-hours", "6");
+        var one = await RunAsync("retention", "purge", "--connection", App, "--tenant", "acme", "--json");
+
+        (all.Code, all.Out.Trim()).Should().Be((PrismAgentsCli.Success, "Purged 2 tenant(s): 5 run(s), 1 session(s) and 3 file(s) deleted."));
+        await _database.Received(1).PurgeRetentionAsync(App, false, Arg.Is<RetentionOptions>(o => o.Runs == TimeSpan.FromDays(30) && o.UnfinishedFiles == TimeSpan.FromHours(6)),
+            null, _time, Arg.Any<CancellationToken>());
+        await _database.Received(1).PurgeRetentionAsync(App, false, Arg.Is<RetentionOptions>(o => o.Runs == TimeSpan.FromDays(90)), new TenantId("acme"), _time,
+            Arg.Any<CancellationToken>());
+        ((long?)JsonNode.Parse(one.Out)!["runs"], (string?)JsonNode.Parse(one.Out)!["tenant"]).Should().Be((5L, "acme"));
+    }
+
+    [Fact]
+    public async Task Retention_purge_fails_when_another_process_holds_the_lock_or_a_tenant_failed_and_refuses_a_bad_option()
+    {
+        _database.PurgeRetentionAsync(default!, default, default!, default, default!, default).ReturnsForAnyArgs(
+            new Lifecycle.RetentionResult { Ran = false },
+            new Lifecycle.RetentionResult { Ran = true, Tenants = 1, Failed = [new TenantId("acme")] });
+
+        var held = await RunAsync("retention", "purge", "--connection", App);
+        var failed = await RunAsync("retention", "purge", "--connection", App);
+        var bad = await RunAsync("retention", "purge", "--connection", App, "--runs-days", "0");
+        var tenant = await RunAsync("retention", "purge", "--connection", App, "--tenant", "not a tenant");
+
+        (held.Code, held.Out).Should().Match<(int Code, string Out)>(r => r.Code == PrismAgentsCli.Failure && r.Out.Contains("Another process is running retention"));
+        (failed.Code, failed.Out).Should().Match<(int Code, string Out)>(r => r.Code == PrismAgentsCli.Failure && r.Out.Contains("acme"));
+        (bad.Code, tenant.Code).Should().Be((PrismAgentsCli.InvalidUsage, PrismAgentsCli.InvalidUsage));
     }
 
     [Fact]
@@ -232,12 +266,13 @@ public sealed class CliTests
         _database.PendingAsync(default!, default).ReturnsForAnyArgs([]);
         _database.VerifyAsync(default!, default, default, default!, default!, default).ReturnsForAnyArgs(new AuditVerification(true, 0));
         _database.PurgeAsync(default!, default, default, default).ReturnsForAnyArgs(new AuditPurgeSummary(DateTimeOffset.UnixEpoch, [], []));
+        _database.PurgeRetentionAsync(default!, default, default!, default, default!, default).ReturnsForAnyArgs(new Lifecycle.RetentionResult { Ran = true });
         string[][] lines =
         [
             ["migrate", "--connection", Owner, "--dry-run", "--json"],
             ["audit", "verify", "--connection", App, "--tenant", "acme", "--json"],
             ["audit", "purge", "--connection", Owner, "--json"],
-            ["retention", "purge", "--json"],
+            ["retention", "purge", "--connection", App, "--json"],
             ["config", "explain", "--json", "--no-environment-variables"],
         ];
         foreach (var line in lines)

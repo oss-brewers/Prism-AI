@@ -13,6 +13,12 @@ internal sealed record DeploymentPolicy(
     SandboxLimits SandboxLimits,
     IReadOnlyList<SandboxDestination> SandboxDestinations)
 {
+    /// <summary>The shortest retention period a tenant may set (<c>Prism:Agents:Retention:Minimum</c>; WP-3.10).</summary>
+    public TimeSpan RetentionMinimum { get; init; } = TimeSpan.FromDays(1);
+
+    /// <summary>The longest retention period a tenant may set; no bound when null (<c>Prism:Agents:Retention:Maximum</c>; WP-3.10).</summary>
+    public TimeSpan? RetentionMaximum { get; init; }
+
     public static DeploymentPolicy From(PrismAgentsOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -32,6 +38,10 @@ internal sealed record DeploymentPolicy(
             options.Telemetry.CaptureContent,
             options.Sandbox.EffectiveMinimum(options.Tenancy),
             SandboxLimits.FromOptions(options.Sandbox.Limits),
-            destinations);
+            destinations)
+        {
+            RetentionMinimum = options.Retention?.Minimum ?? TimeSpan.FromDays(1),
+            RetentionMaximum = options.Retention?.Maximum,
+        };
     }
 }

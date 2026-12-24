@@ -227,8 +227,13 @@ public static partial class Rules
     public static IEnumerable<string> NoDynamicCodeOutsideSandboxProviders(string project, string file, string text) =>
         SandboxProviders.Contains(project, StringComparer.Ordinal) ? [] : NoDynamicCode(file, text).Select(v => $"{project}: {v}");
 
+    /// <summary>The one file that may load an assembly: the command-line tool's loader of a host's composition, which loads the assembly that an
+    /// operator names with <c>--host</c> and nothing a model or a request names (design 01, section 3, rule 9: the place that owns it; WP-8.5).</summary>
+    public const string HostCompositionLoader = "Prism.Agents.Cli/CliComposition.cs";
+
     public static IEnumerable<string> NoDynamicCode(string file, string text)
     {
+        var loader = file.Replace('\\', '/').EndsWith("/" + HostCompositionLoader, StringComparison.Ordinal);
         foreach (var (pattern, what) in new[]
         {
             ("Process.Start", "starts a process"),
@@ -240,7 +245,7 @@ public static partial class Rules
             ("System.Reflection.Emit", "emits code"),
         })
         {
-            if (text.Contains(pattern, StringComparison.Ordinal))
+            if (text.Contains(pattern, StringComparison.Ordinal) && !(loader && what == "loads an assembly"))
             {
                 yield return $"{file} {what} ({pattern})";
             }

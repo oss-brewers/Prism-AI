@@ -171,6 +171,8 @@ What Prism-RAG's provider already does is kept as it is: the user, the read-only
 
 ## 8. The remote provider and its protocol
 
+*Revised 2026-12-24 (WP-6.5; implementation/STATUS.md, section 4):* as built in `PrismAI.Agents.Sandbox.Remote` and defined, with examples that the tests read, in [`Prism-Agents/docs/sandbox-protocol.md`](../../../Prism-Agents/docs/sandbox-protocol.md). Version 1.1 adds, beyond section 8.2, routes to open a session and say whether its sandbox is new (`POST {url}/sessions/{id}`, so that a sandbox's level is known before code runs), to end one (`DELETE {url}/sessions/{id}`) and to list its files (`GET {url}/sessions/{id}/files`); the answer of an execution names the image that ran, the limits reached (`limitsReached`) and the files of the work folder (`outputFiles`); a request may name its `minimumIsolation`; the limits carry `tempDiskBytes`, `fileBytes`, `executionFileBytes` and `executionFiles` beside the design's; the capabilities name `protocolVersions` and `maxIdleSeconds`; errors carry a `code`; and `Prism-Sandbox-Protocol: 1.1` names the version of a request and of its answer. Every addition is optional, as section 8.2 requires. The provider's connections are made by the outbound guard's clients, so an executor on a private address is listed in the guard's `AllowedHosts` and TLS is required unless the guard allows otherwise; authentication is mutual as TLS and the token make it: the provider verifies the executor's certificate, the executor the provider's bearer token from the secret provider; no client certificate is sent. The level an executor claims is reported at most at `Prism:Agents:Sandbox:Remote:TrustedIsolation`, shared kernel by default. Files are streamed with the file routes; where they travel inline, with an executor without them or of 1.0, they are held within the limits of one execution until the execution that carries them. `SandboxProviderDescriptor.Endpoint` names the executor's address for the audit record. The OpenAPI description of section 8.4 is not written; the document is the definition.
+
 `PrismAI.Agents.Sandbox.Remote` sends executions to executors on separate machines. It keeps untrusted code off the machines that hold tenant data and credentials, and lets Prism-Agents and Prism-RAG share executors (SBX-13).
 
 ### 8.1 The protocol as Prism-RAG defines it
@@ -214,6 +216,8 @@ Open question 1 of the requirements asks which product owns the protocol's defin
 
 ## 9. The executor service
 
+*Revised 2026-12-24 (WP-6.6; implementation/STATUS.md, section 4):* as built in `src/Prism.Agents.Sandbox.Executor` and `Prism-Agents/images/executor`. Its callers are named bearer tokens (`Prism:Agents:Sandbox:Executor:Callers`, each at least 32 characters, compared in constant time with every caller's); a caller's name is the tenant the container provider keeps its sandboxes for, and the session id of the protocol is the provider's session id, so that no caller reaches another's sessions. Sandboxes in use (an execution, or the opening of a session) are bounded by `MaxConcurrentSandboxes`, with a queue fair between callers (`MaxQueue`, `QueueTimeout`); a request that cannot have one is answered 429 with `Retry-After` before anything is created. A session unused for its idle limit is ended with its files by a reaper, and a sandbox of one execution is ended with it, also when its client goes away. `GET /healthz/live` and `GET /healthz/ready` (false while the engine cannot be reached) are served without a token; its metrics are on the meter `Prism.Agents.Sandbox.Executor`. Its image's bases are named by tag until a release pins them by digest; the image is built and pushed by no build of this work.
+
 Version 1.0 ships an executor for the remote provider (SBX-17).
 
 | Aspect | Design |
@@ -240,6 +244,8 @@ Version 1.0 ships an executor for the remote provider (SBX-17).
 | Adding packages | A sandbox has no network by default, so nothing is installed at run time. An operator builds an image from the default one and configures its digest |
 
 ## 11. The code execution tool
+
+*Revised 2026-12-24 (WP-6.8; implementation/STATUS.md, section 4):* as built, `execute_code` is added with `AgentBuilder.AddCodeExecution()` (or `AddTool(CodeExecution.CreateTool())`; `Prism.Agents.Sandbox.CodeExecution`), over the descriptor `RuntimeTools.ExecuteCodeDescriptor` of WP-2.9: state-changing, needing a sandbox, a timeout of three minutes. The policy evaluator recognises the tool by its type, so an agent that has it is refused at start unless a provider meets its policy. A call acquires through the session manager, saying that code ran in the session before when the session has files a program left or its history has a call of the tool; copies in, when the sandbox is new, the latest file of each name of the session, and the files the call names that are the run's or its session's (any other is refused and named); stores what the program left as files of the run, but a file the session stored, or the call copied in, with the same content. Its result is a JSON object (`status`, `exitCode`, `stdout` and `stderr` cut at 16 KiB each, `result`, `files` with their ids, `refusedFiles`, `limitsReached`, `sandboxReset` and its `notice`, `isolation`) with a note that the output is data, not instructions; the pipeline then delimits and bounds it. A refusal or a failure is a message the model reads, with the error's code and no host, path or credential. The run's events do not carry the level yet: a tool has no way to emit one; the result and the audit record do.
 
 `execute_code` is the built-in tool through which an agent runs code (SBX-12).
 
@@ -272,6 +278,8 @@ When code inside a sandbox calls a tool of the host, the call passes the same po
 | Version 1.0 | Neither shipped provider declares the capability. Code in a sandbox cannot call a host tool in 1.0. The rule is met because there is no path that could break it, and the contract is in place for a provider that adds one. ADR-024 records the choice, and the question is listed for the owner |
 
 ## 13. Audit
+
+*Revised 2026-12-24 (WP-6.8):* as built, the record is written through `IAuditWriter` after the execution, not in the transaction that records the call's result, for which the stores have no seam (as for management changes). Its details are `provider`, `endpoint` (a remote provider's), `isolation`, `imageDigest` (`unreported` for an executor of 1.0), `language`, `codeSha256`, `limits` (every limit in effect), `limitsReached`, `network`, `exitCode`, `durationMs`, `timedOut`, `sessionReset`, `stateLost`, `filesIn`, `filesOut`, `call` and `step`; the outcome is `succeeded`, `failed` (a program that failed or timed out, or a sandbox that failed) or `denied` (a refusal before anything ran, with its `error`).
 
 Every execution is audited (SBX-10, SEC-7).
 

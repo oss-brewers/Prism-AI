@@ -260,6 +260,8 @@ Extraction: starts from Prism-RAG's MCP client registration and tool adapter (th
 
 *Revised 2026-12-23 (WP-3.7; STATUS.md, section 4):* the cases of WP-3.7's `SecretCaptureTests` (a known secret used by a tool, an MCP server and the knowledge connection, searched for in every log line, event, journal row, audit record, trace attribute and error of a run) join this class when it is made, with `tests/Prism.Agents.SecurityTests`, since none of those sinks exists before this work package. Credentials are read through Prism Gateway's `ISecretProvider` with `SecretProviderExtensions.GetAsync`; the core's `SecretCache` is internal, so `Prism.Agents.Mcp`, which references the abstractions only, keeps its own bound of `Prism:Agents:Secrets:MaxAge` or receives credentials resolved by the core.
 
+*Revised 2026-12-24 (WP-2.7; STATUS.md, section 4):* `McpToolProvider.CreateAsync(registration, pool, tenant)` checks the registration and its address, lists the server's tools as the tenant and describes them; `AddMcpTools` registers `McpOptions`, the `McpConnectionPool` and its reaper. Registrations are the operator's until `TenantSettings` has a member for a tenant's own; connections and credentials are the tenant's (`McpServerRegistration.CredentialScope`, `Tenant` by default). `McpToolSettings` has no approval member (a rule of the agent names the tool or its class) and adds `MaxResultBytes` and `OnOverflow`. The descriptors are those listed when the provider is made; a changed list against `PinnedToolsHash` withholds the server's tools (`tool.not_available`) until the pin is set to the provider's `ToolsHash`. No MCP call is retried by the pipeline; a read-only tool is called once more on a connection that dropped. The SDK's trace log is dropped and its other lines masked. Every test is in `tests/Prism.Agents.Mcp.Tests`, by trait, against an in-process server on loopback.
+
 ---
 
 ### WP-2.8 — Guardrails
@@ -316,6 +318,8 @@ Extraction: starts from Prism-RAG's MCP client registration and tool adapter (th
 **Coverage:** adapter thresholds · **Verify:** `test-component`, `test-conformance`
 
 **Done when:** each built-in tool passes the tool suite and runs through the same pipeline as a host function.
+
+*Revised 2026-12-24 (WP-2.9; STATUS.md, section 4):* `ask_user` and the descriptor of `execute_code` are in the core as `RuntimeTools` (`AskUser()`, `AskUserDescriptor`, `ExecuteCodeDescriptor`); screening's last stage, `AskUserStage`, gives a call of the `ask_user` function (recognised by its type, not its name) the verdict `NeedsInput` with the question and the answer's schema, and the journal keeps it as a denial that fails closed until WP-4.10. `http_fetch` and the file tools are in `PrismAI.Agents.Tools`, which references the abstractions alone: `BuiltInToolProvider` (`builtin`), chosen one tool at a time with `BuiltInToolsBuilder`, registered with `AddBuiltInTools` or made for one definition with `BuiltInTools.Create`. `http_fetch` takes the hosts of its registration (none by default; `*.domain` and `*` allowed), checks the host the response came from after redirects, and audits a refusal as `outbound.blocked`; a tenant's list waits for a tenant setting, as WP-2.6's does. The file tools see the files of the run and of its session, as design 06 §10 says. `AskUserTests` is in `tests/Prism.Agents.Tests`, where the screener's verdicts are visible; `BuiltInToolPipelineTests` shows the tools running in an agent's steps.
 
 ---
 

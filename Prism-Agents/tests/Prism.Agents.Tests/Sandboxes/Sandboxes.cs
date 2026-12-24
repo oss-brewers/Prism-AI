@@ -27,6 +27,7 @@ internal static class Sandboxes
         }
 
         services.AddPrismAgents(o => configure?.Invoke(o));
+        services.AddSingleton<Prism.Agents.Security.IPermissionAuthorizer>(Tests.Authorization.GrantAllAuthorizer.Instance);
         var built = services.BuildServiceProvider();
         return (built, PolicyServices.Of(built));
     }

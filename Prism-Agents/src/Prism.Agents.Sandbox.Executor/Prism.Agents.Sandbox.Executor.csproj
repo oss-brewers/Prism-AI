@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Sandbox.Executor</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <!-- An application published as a container image (design 10, section 9), not a package that a host references. -->
+    <IsPackable>false</IsPackable>
+    <Description>The executor service of Prism-Agents (design 10, section 9; SBX-17): serves the remote sandbox protocol 1.1 and runs each request through the container provider on its own machine.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents.Sandbox.Container\Prism.Agents.Sandbox.Container.csproj" />
+  </ItemGroup>
+</Project>

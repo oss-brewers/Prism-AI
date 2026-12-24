@@ -17,6 +17,10 @@ public static class AgentErrorCodes
     public const string TenantSuspended = "tenant.suspended";
     /// <summary><c>tenant.unavailable</c>: The tenant's settings could not be read.</summary>
     public const string TenantUnavailable = "tenant.unavailable";
+    /// <summary><c>tenant.not_found</c>: The tenant does not exist.</summary>
+    public const string TenantNotFound = "tenant.not_found";
+    /// <summary><c>tenant.deleting</c>: The tenant's deletion has started, or is not in a state that allows the operation.</summary>
+    public const string TenantDeleting = "tenant.deleting";
 
     // Agent
     /// <summary><c>agent.unknown</c>: No agent of that name is registered.</summary>
@@ -111,6 +115,8 @@ public static class AgentErrorCodes
     public const string RunNotFound = "run.not_found";
     /// <summary><c>run.not_waiting</c>: The run is not waiting for this answer.</summary>
     public const string RunNotWaiting = "run.not_waiting";
+    /// <summary><c>run.already_answered</c>: The request has already been answered or decided (WP-4.7, WP-4.10).</summary>
+    public const string RunAlreadyAnswered = "run.already_answered";
     /// <summary><c>run.not_suspended</c>: The run is not suspended.</summary>
     public const string RunNotSuspended = "run.not_suspended";
     /// <summary><c>run.already_ended</c>: The run has already ended.</summary>

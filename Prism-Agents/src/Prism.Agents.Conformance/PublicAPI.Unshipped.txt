@@ -262,6 +262,7 @@ Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_read_wit
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_recorded_result_is_returned_on_every_later_read() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_response_is_readable_as_soon_as_it_is_recorded_and_the_first_is_kept() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.A_write_out_of_sequence_is_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.The_active_agent_and_its_pinned_version_are_written_together_and_kept_until_the_next_handoff() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.Decisions_are_recorded_and_a_rejected_call_does_not_run() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.StepJournalConformanceTests(TFixture fixture) -> void
 Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.The_arguments_screening_changed_are_kept_beside_the_models() -> System.Threading.Tasks.Task!
@@ -473,3 +474,54 @@ virtual Prism.Agents.Conformance.Tools.ToolProviderFixture.Requests.get -> Syste
 Prism.Agents.Conformance.Stores.AuditStoreConformanceTests<TFixture>.One_tenants_chain_stays_valid_under_many_concurrent_appends_of_one_run() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.A_run_that_asks_for_its_session_alone_is_not_created_while_another_run_of_the_session_has_not_ended() -> System.Threading.Tasks.Task!
 Prism.Agents.Conformance.Stores.RunStoreConformanceTests<TFixture>.Of_many_runs_started_on_one_session_at_once_one_alone_is_created() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.IRunHostUnderTest.Lifecycle.get -> Prism.Agents.Conformance.Hosting.RecordingLifecycleHandler?
+Prism.Agents.Conformance.Hosting.RecordingLifecycleHandler
+Prism.Agents.Conformance.Hosting.RecordingLifecycleHandler.RecordingLifecycleHandler() -> void
+Prism.Agents.Conformance.Hosting.RecordingLifecycleHandler.Received.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Hosting.RunLifecycleEvent!>!
+Prism.Agents.Conformance.Hosting.RecordingLifecycleHandler.FailNext(int count) -> void
+Prism.Agents.Conformance.Hosting.RecordingLifecycleHandler.HandleAsync(Prism.Agents.Hosting.RunLifecycleEvent! lifecycleEvent, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_parked_run_resumes_through_the_second_instance() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Each_lifecycle_event_reaches_a_handler_with_its_identifier() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.A_failing_program_is_an_answer_with_its_exit_code() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.A_limit_above_the_executors_most_is_refused_with_the_control_named() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.A_network_list_is_refused_where_the_executor_cannot_enforce_one() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.A_program_is_stopped_at_its_time_limit() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.A_request_without_a_valid_token_is_refused_and_creates_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.A_session_keeps_its_files_and_another_session_does_not_see_them() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.An_execution_returns_the_programs_output() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.An_unknown_language_and_a_body_that_is_not_JSON_are_refused() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Answers_name_the_protocol_version() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Each_answer_reports_the_level_the_image_and_the_limits_applied() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.ExecutorConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Files_travel_inline_in_and_out() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Fixture.get -> TFixture
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Health_names_the_languages() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Opening_says_whether_the_sandbox_is_new_and_ending_destroys_it() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Output_is_cut_at_the_output_limit() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.The_capabilities_name_the_version_the_level_and_the_limits() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.The_file_routes_put_list_and_get_and_refuse_a_path_that_leaves_the_work_folder() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.The_result_comes_from_the_inputs() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Unknown_members_are_ignored() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Sandbox.IExecutorFixture
+Prism.Agents.Conformance.Sandbox.IExecutorFixture.Address.get -> System.Uri!
+Prism.Agents.Conformance.Sandbox.IExecutorFixture.Client.get -> System.Net.Http.HttpClient!
+Prism.Agents.Conformance.Sandbox.IExecutorFixture.Programs.get -> Prism.Agents.Conformance.Sandbox.SandboxPrograms!
+Prism.Agents.Conformance.Sandbox.IExecutorFixture.Token.get -> string!
+static Prism.Agents.Conformance.Sandbox.ExecutorConformanceTests<TFixture>.Skip(string! reason) -> void
+Prism.Agents.Conformance.Stores.StoreSet.Data.get -> Prism.Agents.Storage.ITenantDataStore?
+Prism.Agents.Conformance.Stores.StoreSet.Data.init -> void
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>.A_users_runs_are_listed_and_no_one_elses() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>.An_operation_moves_only_from_the_state_its_writer_read() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>.Erasing_a_tenant_keeps_its_record_operations_and_audit_chain_and_touches_no_other_tenant() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>.Expired_root_runs_are_listed_oldest_first_and_a_tree_in_flight_is_not() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>.Expired_sessions_and_files_are_listed_and_a_session_in_flight_is_not() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Stores.TenantDataStoreConformanceTests<TFixture>.TenantDataStoreConformanceTests(TFixture fixture) -> void
+Prism.Agents.Conformance.Stores.StepJournalConformanceTests<TFixture>.Proposed_arguments_are_kept_until_the_decision_and_a_question_waits_for_its_answer() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.A_quorum_counts_each_approver_once_and_one_rejection_rejects() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.An_edit_is_refused_where_the_rule_allows_none() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Only_an_assignee_decides_and_a_refused_decision_changes_nothing() -> System.Threading.Tasks.Task!
+Prism.Agents.Conformance.Hosting.ScriptedAdvance.Pending.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Hosting.PendingRequest!>!
+static Prism.Agents.Conformance.Hosting.RunHostConformanceTests<TFixture>.Approval(string! id, Prism.Agents.Approvals.ApproverRules! rules) -> Prism.Agents.Hosting.PendingRequest!
+static Prism.Agents.Conformance.Hosting.ScriptedAdvance.WaitFor(params Prism.Agents.Hosting.PendingRequest![]! requests) -> Prism.Agents.Conformance.Hosting.ScriptedAdvance!

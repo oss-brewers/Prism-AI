@@ -32,4 +32,7 @@ public interface IRunHostUnderTest : IAsyncDisposable
     /// <param name="ct">Cancels the start.</param>
     /// <returns>The second instance, or null.</returns>
     ValueTask<IRunHost?> StartSecondInstanceAsync(IRunStepper stepper, CancellationToken ct);
+
+    /// <summary>The lifecycle handler the fixture registered with the host, for the lifecycle group; null skips the group (WP-4.3).</summary>
+    RecordingLifecycleHandler? Lifecycle => null;
 }

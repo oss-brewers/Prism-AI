@@ -62,7 +62,8 @@ internal sealed class StepConversation
         ArgumentNullException.ThrowIfNull(run);
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger<StepConversation>() ?? (ILogger)NullLogger.Instance;
         var buffer = new StepCommitBuffer();
-        var provider = new StoredChatHistoryProvider(sessions, buffer, run.Tenant, run.Session, history);
+        // In a session where a handoff happened, the agent sees the calls its definition's handoff filter lets it see (WP-7.3).
+        var provider = new StoredChatHistoryProvider(sessions, buffer, run.Tenant, run.Session, history) { Filter = Orchestration.HandoffHistoryFilter.For(agent) };
         var journal = await StepContextJournal.OpenAsync(services, run, agent, step, history, context, ct);
         var state = journal is null ? null : (await sessions.GetAsync(run.Tenant, run.Session, ct))?.State;
         return new StepConversation(buffer, provider, journal, state, logger);

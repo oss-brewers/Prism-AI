@@ -1,0 +1,97 @@
+#nullable enable
+const Prism.Agents.Mcp.McpOptions.SectionName = "Prism:Agents:Mcp" -> string!
+const Prism.Agents.Mcp.McpToolProvider.NamePrefix = "mcp:" -> string!
+override Prism.Agents.Mcp.McpServerRegistration.Equals(object? obj) -> bool
+override Prism.Agents.Mcp.McpServerRegistration.GetHashCode() -> int
+override Prism.Agents.Mcp.McpServerRegistration.ToString() -> string!
+override Prism.Agents.Mcp.McpToolSettings.Equals(object? obj) -> bool
+override Prism.Agents.Mcp.McpToolSettings.GetHashCode() -> int
+override Prism.Agents.Mcp.McpToolSettings.ToString() -> string!
+Prism.Agents.Mcp.McpConnectionPool
+Prism.Agents.Mcp.McpConnectionPool.CloseExpiredAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Agents.Mcp.McpConnectionPool.Connections.get -> int
+Prism.Agents.Mcp.McpConnectionPool.Count.get -> int
+Prism.Agents.Mcp.McpConnectionPool.CountOf(Prism.Agents.Tenancy.TenantId tenant) -> int
+Prism.Agents.Mcp.McpConnectionPool.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Prism.Agents.Mcp.McpCredentialScope
+Prism.Agents.Mcp.McpCredentialScope.Deployment = 1 -> Prism.Agents.Mcp.McpCredentialScope
+Prism.Agents.Mcp.McpCredentialScope.Tenant = 0 -> Prism.Agents.Mcp.McpCredentialScope
+Prism.Agents.Mcp.McpOptions
+Prism.Agents.Mcp.McpOptions.AllowStdio.get -> bool
+Prism.Agents.Mcp.McpOptions.AllowStdio.set -> void
+Prism.Agents.Mcp.McpOptions.ConnectTimeout.get -> System.TimeSpan
+Prism.Agents.Mcp.McpOptions.ConnectTimeout.set -> void
+Prism.Agents.Mcp.McpOptions.IdleTimeout.get -> System.TimeSpan
+Prism.Agents.Mcp.McpOptions.IdleTimeout.set -> void
+Prism.Agents.Mcp.McpOptions.MaxConnectionsPerTenant.get -> int
+Prism.Agents.Mcp.McpOptions.MaxConnectionsPerTenant.set -> void
+Prism.Agents.Mcp.McpOptions.MaxDescriptionLength.get -> int
+Prism.Agents.Mcp.McpOptions.MaxDescriptionLength.set -> void
+Prism.Agents.Mcp.McpOptions.McpOptions() -> void
+Prism.Agents.Mcp.McpOptions.ReaperInterval.get -> System.TimeSpan
+Prism.Agents.Mcp.McpOptions.ReaperInterval.set -> void
+Prism.Agents.Mcp.McpOptions.StdioCommands.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.Mcp.McpOptions.StdioCommands.set -> void
+Prism.Agents.Mcp.McpOptions.ToolListRefresh.get -> System.TimeSpan
+Prism.Agents.Mcp.McpOptions.ToolListRefresh.set -> void
+Prism.Agents.Mcp.McpServerRegistration
+Prism.Agents.Mcp.McpServerRegistration.<Clone>$() -> Prism.Agents.Mcp.McpServerRegistration!
+Prism.Agents.Mcp.McpServerRegistration.AllowedTools.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Agents.Mcp.McpServerRegistration.AllowedTools.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Mcp.McpServerRegistration.Arguments.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Command.get -> string?
+Prism.Agents.Mcp.McpServerRegistration.Command.init -> void
+Prism.Agents.Mcp.McpServerRegistration.CredentialScope.get -> Prism.Agents.Mcp.McpCredentialScope
+Prism.Agents.Mcp.McpServerRegistration.CredentialScope.init -> void
+Prism.Agents.Mcp.McpServerRegistration.DefaultRisk.get -> Prism.Agents.Tools.ToolRisk
+Prism.Agents.Mcp.McpServerRegistration.DefaultRisk.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Equals(Prism.Agents.Mcp.McpServerRegistration? other) -> bool
+Prism.Agents.Mcp.McpServerRegistration.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Agents.Mcp.McpServerRegistration.Headers.init -> void
+Prism.Agents.Mcp.McpServerRegistration.McpServerRegistration() -> void
+Prism.Agents.Mcp.McpServerRegistration.Name.get -> string!
+Prism.Agents.Mcp.McpServerRegistration.Name.init -> void
+Prism.Agents.Mcp.McpServerRegistration.PinnedToolsHash.get -> string?
+Prism.Agents.Mcp.McpServerRegistration.PinnedToolsHash.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Agents.Mcp.McpToolSettings!>!
+Prism.Agents.Mcp.McpServerRegistration.Tools.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Transport.get -> Prism.Agents.Mcp.McpTransportKind
+Prism.Agents.Mcp.McpServerRegistration.Transport.init -> void
+Prism.Agents.Mcp.McpServerRegistration.Url.get -> System.Uri?
+Prism.Agents.Mcp.McpServerRegistration.Url.init -> void
+Prism.Agents.Mcp.McpToolProvider
+Prism.Agents.Mcp.McpToolProvider.CreateToolsAsync(Prism.Agents.Tools.ToolActivationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!>
+Prism.Agents.Mcp.McpToolProvider.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tools.ToolDescriptor!>!
+Prism.Agents.Mcp.McpToolProvider.Name.get -> string!
+Prism.Agents.Mcp.McpToolProvider.Server.get -> Prism.Agents.Mcp.McpServerRegistration!
+Prism.Agents.Mcp.McpToolProvider.ToolsHash.get -> string!
+Prism.Agents.Mcp.McpToolProvider.Withheld.get -> bool
+Prism.Agents.Mcp.McpToolSettings
+Prism.Agents.Mcp.McpToolSettings.<Clone>$() -> Prism.Agents.Mcp.McpToolSettings!
+Prism.Agents.Mcp.McpToolSettings.Deconstruct(out Prism.Agents.Tools.ToolRisk? Risk, out System.TimeSpan? Timeout, out bool Enabled) -> void
+Prism.Agents.Mcp.McpToolSettings.Enabled.get -> bool
+Prism.Agents.Mcp.McpToolSettings.Enabled.init -> void
+Prism.Agents.Mcp.McpToolSettings.Equals(Prism.Agents.Mcp.McpToolSettings? other) -> bool
+Prism.Agents.Mcp.McpToolSettings.MaxResultBytes.get -> int?
+Prism.Agents.Mcp.McpToolSettings.MaxResultBytes.init -> void
+Prism.Agents.Mcp.McpToolSettings.McpToolSettings(Prism.Agents.Tools.ToolRisk? Risk = null, System.TimeSpan? Timeout = null, bool Enabled = true) -> void
+Prism.Agents.Mcp.McpToolSettings.OnOverflow.get -> Prism.Agents.Tools.ResultOverflow?
+Prism.Agents.Mcp.McpToolSettings.OnOverflow.init -> void
+Prism.Agents.Mcp.McpToolSettings.Risk.get -> Prism.Agents.Tools.ToolRisk?
+Prism.Agents.Mcp.McpToolSettings.Risk.init -> void
+Prism.Agents.Mcp.McpToolSettings.Timeout.get -> System.TimeSpan?
+Prism.Agents.Mcp.McpToolSettings.Timeout.init -> void
+Prism.Agents.Mcp.McpTransportKind
+Prism.Agents.Mcp.McpTransportKind.Stdio = 0 -> Prism.Agents.Mcp.McpTransportKind
+Prism.Agents.Mcp.McpTransportKind.StreamableHttp = 1 -> Prism.Agents.Mcp.McpTransportKind
+Prism.Agents.Mcp.ToolPinning
+Prism.Agents.McpBuilderExtensions
+static Prism.Agents.Mcp.McpServerRegistration.operator !=(Prism.Agents.Mcp.McpServerRegistration? left, Prism.Agents.Mcp.McpServerRegistration? right) -> bool
+static Prism.Agents.Mcp.McpServerRegistration.operator ==(Prism.Agents.Mcp.McpServerRegistration? left, Prism.Agents.Mcp.McpServerRegistration? right) -> bool
+static Prism.Agents.Mcp.McpToolProvider.CreateAsync(Prism.Agents.Mcp.McpServerRegistration! server, Prism.Agents.Mcp.McpConnectionPool! pool, Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Mcp.McpToolProvider!>!
+static Prism.Agents.Mcp.McpToolSettings.operator !=(Prism.Agents.Mcp.McpToolSettings? left, Prism.Agents.Mcp.McpToolSettings? right) -> bool
+static Prism.Agents.Mcp.McpToolSettings.operator ==(Prism.Agents.Mcp.McpToolSettings? left, Prism.Agents.Mcp.McpToolSettings? right) -> bool
+static Prism.Agents.Mcp.ToolPinning.Accepts(Prism.Agents.Mcp.McpServerRegistration! server, string! hash) -> bool
+static Prism.Agents.McpBuilderExtensions.AddMcpTools(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.Mcp.McpOptions!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.Mcp.McpConnectionPool.Dispose() -> void

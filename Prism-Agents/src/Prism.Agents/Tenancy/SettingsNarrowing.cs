@@ -8,7 +8,8 @@ namespace Prism.Agents.Tenancy;
 /// and <see cref="Narrow"/> on every read, which clamps a stored value that a lowered deployment value made wider, and reports it, because the
 /// deployment's configuration can change after a tenant's settings were written.</summary>
 /// <remarks>The kinds of field: an allow-list (tools, network destinations) is the intersection; a limit or a ceiling is the lower; a switch
-/// that widens (content capture) is on only when both are; a level (the sandbox's minimum isolation) is the higher.</remarks>
+/// that widens (content capture) is on only when both are; a level (the sandbox's minimum isolation) is the higher; a period (retention) is the
+/// tenant's, within the deployment's bounds (WP-3.10).</remarks>
 internal static class SettingsNarrowing
 {
     // A tenant's tool policy that sets no highest class of its own has the highest there is, which therefore never counts as wider: the
@@ -77,6 +78,26 @@ internal static class SettingsNarrowing
         {
             errors.AddRange(destinations.Where(d => !deployment.SandboxDestinations.Contains(d)).Distinct().Select(d => Wider($"Sandbox:NetworkDestinations:{d}",
                 $"The deployment does not allow the destination {d} (Prism:Agents:Sandbox:AllowedDestinations).", "Remove it from the tenant's list.")));
+        }
+
+        var retention = settings.Retention ?? new RetentionSettings();
+        foreach (var (name, period) in new[] { (nameof(RetentionSettings.Runs), retention.Runs), (nameof(RetentionSettings.Sessions), retention.Sessions) })
+        {
+            if (period is not { } value)
+            {
+                continue;
+            }
+
+            if (value <= TimeSpan.Zero)
+            {
+                errors.Add(new(AgentErrorCodes.ConfigurationInvalid, $"Retention:{name}", $"The period {value} is not positive.", "Set it above zero, or leave it unset for the deployment's."));
+            }
+            else if (value < deployment.RetentionMinimum || deployment.RetentionMaximum is { } maximum && value > maximum)
+            {
+                errors.Add(Wider($"Retention:{name}",
+                    $"The period {value} is outside the deployment's bounds, from {deployment.RetentionMinimum} to {(deployment.RetentionMaximum is { } m ? m.ToString() : "no maximum")} (Prism:Agents:Retention:Minimum and Maximum).",
+                    "Set it within the bounds, or leave it unset for the deployment's."));
+            }
         }
 
         return errors;
@@ -158,8 +179,28 @@ internal static class SettingsNarrowing
             destinations = [.. ownDestinations.Where(deployment.SandboxDestinations.Contains).Distinct()];
         }
 
+        var retention = settings.Retention ?? new RetentionSettings();
+        TimeSpan? Bound(TimeSpan? period, string name)
+        {
+            if (period is not { } value)
+            {
+                return null;
+            }
+
+            var bounded = value < deployment.RetentionMinimum ? deployment.RetentionMinimum
+                : deployment.RetentionMaximum is { } maximum && value > maximum ? maximum
+                : value;
+            if (bounded != value)
+            {
+                clamped.Add($"Retention:{name}");
+            }
+
+            return bounded;
+        }
+
         return (settings with
         {
+            Retention = new RetentionSettings { Runs = Bound(retention.Runs, nameof(RetentionSettings.Runs)), Sessions = Bound(retention.Sessions, nameof(RetentionSettings.Sessions)) },
             LimitCeiling = ceiling,
             Tools = tools with { Allowed = allowed, MaxRisk = risk },
             CaptureContent = capture,
@@ -191,6 +232,16 @@ internal static class SettingsNarrowing
         if (!Equals(before.Sandbox, after.Sandbox))
         {
             changed.Add(nameof(TenantSettings.Sandbox));
+        }
+
+        if (!Equals(before.Retention ?? new RetentionSettings(), after.Retention ?? new RetentionSettings()))
+        {
+            changed.Add(nameof(TenantSettings.Retention));
+        }
+
+        if (!Equals(before.Approvals ?? new Approvals.TenantApprovalPolicy(), after.Approvals ?? new Approvals.TenantApprovalPolicy()))
+        {
+            changed.Add(nameof(TenantSettings.Approvals));
         }
 
         return changed;

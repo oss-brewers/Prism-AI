@@ -54,6 +54,9 @@ internal sealed class RunReader(CallerAccess access, IRunStore runs, IStepJourna
             : page with { Items = [.. page.Items.Select(RunContent.Strip)] };
     }
 
+    public ValueTask<Page<RunRecord>> ListAcrossTenantsAsync(ClaimsPrincipal caller, ManagementRunQuery query, CancellationToken ct) =>
+        ManagementAccess.Of(access.Services).ListRunsAsync(caller, query, ct);
+
     public async ValueTask<RunResult?> GetResultAsync(ClaimsPrincipal caller, RunId run, CancellationToken ct)
     {
         var (tenant, record) = await access.FindAsync(caller, run, ct);
@@ -88,6 +91,9 @@ internal sealed class RunReader(CallerAccess access, IRunStore runs, IStepJourna
 
     public async ValueTask<IReadOnlyList<ToolCallView>> ReadToolCallsAsync(ClaimsPrincipal caller, RunId run, CancellationToken ct) =>
         [.. (await ReadStepsAsync(caller, run, ct)).SelectMany(s => s.Calls.OrderBy(c => c.Ordinal))];
+
+    public ValueTask<StepReconstruction?> ReconstructStepAsync(ClaimsPrincipal caller, RunId run, int stepIndex, CancellationToken ct) =>
+        new StepReconstructor(access, journal, sessions).ReconstructAsync(caller, run, stepIndex, ct);
 
     public async IAsyncEnumerable<RunEvent> ReadEventsAsync(ClaimsPrincipal caller, RunId run, long afterSequence, bool follow, [EnumeratorCancellation] CancellationToken ct)
     {

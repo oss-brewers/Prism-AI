@@ -8,8 +8,18 @@
     <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Declarative\Prism.Agents.Declarative.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.OpenTelemetry\Prism.Agents.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Tools\Prism.Agents.Tools.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Container\Prism.Agents.Sandbox.Container.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Remote\Prism.Agents.Sandbox.Remote.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Sandbox.Executor\Prism.Agents.Sandbox.Executor.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Mcp\Prism.Agents.Mcp.csproj" />
     <ProjectReference Include="..\..\src\Prism.Agents.Cli\Prism.Agents.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.PrismWorkflow\Prism.Agents.PrismWorkflow.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The executor service is an ASP.NET Core application (WP-6.6). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\build\dependency-rules.json" Link="dependency-rules.json" CopyToOutputDirectory="PreserveNewest" />

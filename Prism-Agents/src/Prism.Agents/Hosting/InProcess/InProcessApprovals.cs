@@ -139,6 +139,19 @@ internal sealed class InProcessApprovals : IDisposable
         }, ct);
     }
 
+    private async Task EscalatedAsync(string requestId, string escalatedTo)
+    {
+        try
+        {
+            await AuditAsync(AuditActions.ApprovalEscalated, requestId, ExpiryDecider, AuditOutcomes.Succeeded,
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["escalated_to"] = escalatedTo }, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _logger.LogError(exception, "The audit record of the escalation of the approval request {Request} could not be written.", requestId);
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -200,6 +213,11 @@ internal sealed class InProcessApprovals : IDisposable
                 _logger.LogInformation("The approval request {Request} of the run {Run} escalated to {Assignees}.", request.Pending.RequestId, _entry.Run,
                     string.Join(", ", rules.EscalationAssignees));
                 Schedule(request, settle);
+
+                // approval.escalated (WP-4.8): written off the timer's thread, never under this lock.
+                var escalatedTo = string.Join(",", rules.EscalationAssignees);
+                var requestId = request.Pending.RequestId;
+                ThreadPool.QueueUserWorkItem(_ => _ = EscalatedAsync(requestId, escalatedTo));
                 return;
             }
 

@@ -1,0 +1,9 @@
+# The event ids of Prism-Agents' log messages (design 11, section 4; WP-8.1): id name level, in the order of their ids as text.
+1001 StepStarted Debug
+1002 StepCommitted Debug
+1003 SegmentRested Debug
+1004 RunEnded Information
+1005 StepFailed Warning
+1101 ToolCallCompleted Debug
+1201 ContextSupplied Debug
+1301 StepReconstructed Information

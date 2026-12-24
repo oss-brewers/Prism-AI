@@ -6,7 +6,7 @@ using Prism.Agents.Stores.PostgreSql.Internal;
 namespace Prism.Agents.Stores.PostgreSql;
 
 /// <summary>The PostgreSQL stores of Prism-Agents over one set of databases (design 02, sections 4 to 7; STO-2): the run store, the step journal, the
-/// session, tenant, audit, file and agent-version stores and the management reader. They share one clock and one set of instruments; every store
+/// session, tenant, audit, file, agent-version and tenant-data stores, the management reader and the deployment lock. They share one clock and one set of instruments; every store
 /// reaches the database only through a tenant's session. Durable: <see cref="Descriptor"/> says so.</summary>
 public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
 {
@@ -46,6 +46,8 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
         Management = new PostgreSqlManagementReader(db);
         Quotas = new QuotaReconciler(db);
         Rekey = new ContentRekeyService(db);
+        Data = new PostgreSqlTenantDataStore(db);
+        Lock = new PostgreSqlDeploymentLock(db);
     }
 
     /// <summary>What every PostgreSQL store says of itself: <c>postgresql</c>, durable.</summary>
@@ -93,6 +95,12 @@ public sealed class PostgreSqlStores : IAsyncDisposable, IDisposable
 
     /// <summary>The recount of the quota on concurrent runs from the run records (WP-3.4).</summary>
     public QuotaReconciler Quotas { get; }
+
+    /// <summary>What a tenant's life needs: retention, erasure and operations (WP-3.10).</summary>
+    public ITenantDataStore Data { get; }
+
+    /// <summary>The deployment lock, an advisory lock in the shared database, under which one process at a time runs retention (WP-3.10).</summary>
+    public Hosting.IDeploymentLock Lock { get; }
 
     /// <summary>Creates the stores over one shared database, with a resolver of their own that they dispose.</summary>
     /// <param name="connectionString">The application role's connection string.</param>

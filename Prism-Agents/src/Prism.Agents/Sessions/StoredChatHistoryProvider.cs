@@ -45,6 +45,10 @@ internal sealed class StoredChatHistoryProvider : ChatHistoryProvider
         }
     }
 
+    /// <summary>What the step's agent is given of the messages read, where it is not every one of them: the handoff filter of design 04,
+    /// section 10.3 (WP-7.3), given the stored messages and the same messages decoded. Nothing stored changes.</summary>
+    public Func<IReadOnlyList<StoredMessage>, IReadOnlyList<ChatMessage>, IReadOnlyList<ChatMessage>>? Filter { get; init; }
+
     /// <summary>The session's messages read so far, in order.</summary>
     public IReadOnlyList<StoredMessage> Read => _read;
 
@@ -68,7 +72,8 @@ internal sealed class StoredChatHistoryProvider : ChatHistoryProvider
 
         _loaded = true;
         _provided = true;
-        return [.. _read.Select(Decode)];
+        var messages = _read.Select(Decode).ToList();
+        return Filter is { } filter ? filter(_read, messages) : messages;
     }
 
     protected override ValueTask StoreChatHistoryAsync(InvokedContext context, CancellationToken cancellationToken = default)

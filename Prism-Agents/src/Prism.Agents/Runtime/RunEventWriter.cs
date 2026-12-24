@@ -13,6 +13,9 @@ namespace Prism.Agents.Runtime;
 /// emits no duplicate of a stored event.</summary>
 internal sealed class RunEventWriter(IRunSegment segment, RunRecord run, TimeProvider time)
 {
+    /// <summary>The segment the events go through.</summary>
+    internal IRunSegment Segment => segment;
+
     /// <summary>The agent that produces the run's events: the one that holds the conversation.</summary>
     public string Agent => run.ActiveAgent ?? run.AgentName;
 
@@ -121,6 +124,55 @@ internal sealed class RunEventWriter(IRunSegment segment, RunRecord run, TimePro
             await EmitAsync(e, ct);
         }
     }
+
+    /// <summary><c>delegation.started</c>: a call of the run started its child (WP-7.2).</summary>
+    public ValueTask DelegationStartedAsync(int step, string callId, RunRecord child, CancellationToken ct) =>
+        EmitAsync(new DelegationStartedEvent
+        {
+            Run = run.Id,
+            RootRun = run.RootRun,
+            ParentRun = run.ParentRun,
+            Agent = Agent,
+            Step = step,
+            At = time.GetUtcNow(),
+            CallId = callId,
+            ChildRun = child.Id,
+            ChildAgent = child.AgentName,
+        }, ct);
+
+    /// <summary><c>delegation.completed</c>: the child of a call ended (WP-7.2).</summary>
+    public ValueTask DelegationCompletedAsync(int step, string callId, RunRecord child, RunCompletion completion, CancellationToken ct) =>
+        EmitAsync(new DelegationCompletedEvent
+        {
+            Run = run.Id,
+            RootRun = run.RootRun,
+            ParentRun = run.ParentRun,
+            Agent = Agent,
+            Step = step,
+            At = time.GetUtcNow(),
+            CallId = callId,
+            ChildRun = child.Id,
+            ChildAgent = child.AgentName,
+            Status = completion.Status,
+            Reason = completion.Reason,
+            ErrorCode = completion.Error?.Code,
+        }, ct);
+
+    /// <summary><c>handoff</c>: the step's commit passed the conversation from the agent that held it to another (WP-7.3).</summary>
+    public ValueTask HandoffAsync(int step, string from, string to, string callId, string? reason, CancellationToken ct) =>
+        EmitAsync(new HandoffEvent
+        {
+            Run = run.Id,
+            RootRun = run.RootRun,
+            ParentRun = run.ParentRun,
+            Agent = from,
+            Step = step,
+            At = time.GetUtcNow(),
+            From = from,
+            To = to,
+            CallId = callId,
+            Reason = reason,
+        }, ct);
 
     public ValueTask RunEndedAsync(RunCompletion completion, RunUsage usage, CancellationToken ct) =>
         EmitAsync(Ended(run, Agent, completion, usage, time.GetUtcNow()), ct);

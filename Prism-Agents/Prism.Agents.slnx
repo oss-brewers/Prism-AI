@@ -15,7 +15,13 @@
     <Project Path="src/Prism.Agents.Conformance/Prism.Agents.Conformance.csproj" />
     <Project Path="src/Prism.Agents.Stores.PostgreSql/Prism.Agents.Stores.PostgreSql.csproj" />
     <Project Path="src/Prism.Agents.Sandbox.Container/Prism.Agents.Sandbox.Container.csproj" />
+    <Project Path="src/Prism.Agents.Sandbox.Remote/Prism.Agents.Sandbox.Remote.csproj" />
+    <Project Path="src/Prism.Agents.Sandbox.Executor/Prism.Agents.Sandbox.Executor.csproj" />
+    <Project Path="src/Prism.Agents.Mcp/Prism.Agents.Mcp.csproj" />
     <Project Path="src/Prism.Agents.Declarative/Prism.Agents.Declarative.csproj" />
+    <Project Path="src/Prism.Agents.PrismWorkflow/Prism.Agents.PrismWorkflow.csproj" />
+    <Project Path="src/Prism.Agents.OpenTelemetry/Prism.Agents.OpenTelemetry.csproj" />
+    <Project Path="src/Prism.Agents.Tools/Prism.Agents.Tools.csproj" />
     <Project Path="src/Prism.Agents.Cli/Prism.Agents.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -25,12 +31,18 @@
     <Project Path="tests/Prism.Agents.Conformance.Tests/Prism.Agents.Conformance.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Declarative.Tests/Prism.Agents.Declarative.Tests.csproj" />
     <Project Path="tests/Prism.Agents.IntegrationTests/Prism.Agents.IntegrationTests.csproj" />
+    <Project Path="tests/Prism.Agents.Mcp.Tests/Prism.Agents.Mcp.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.OpenTelemetry.Tests/Prism.Agents.OpenTelemetry.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Probe/Prism.Agents.Probe.csproj" />
     <Project Path="tests/Prism.Agents.PrismWorkflow.Probe/Prism.Agents.PrismWorkflow.Probe.csproj" />
+    <Project Path="tests/Prism.Agents.PrismWorkflow.Tests/Prism.Agents.PrismWorkflow.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Sandbox.Container.Tests/Prism.Agents.Sandbox.Container.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Sandbox.Executor.Tests/Prism.Agents.Sandbox.Executor.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Sandbox.Remote.Tests/Prism.Agents.Sandbox.Remote.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Stores.PostgreSql.Tests/Prism.Agents.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Tests/Prism.Agents.Tests.csproj" />
     <Project Path="tests/Prism.Agents.Testing.Tests/Prism.Agents.Testing.Tests.csproj" />
+    <Project Path="tests/Prism.Agents.Tools.Tests/Prism.Agents.Tools.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/MultiAgent/MultiAgent.csproj" />

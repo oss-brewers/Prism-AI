@@ -70,7 +70,7 @@ A project may reference only what its row allows. The table is kept as data in `
 | `Prism.Agents.OpenTelemetry` | WP-8.1 | Abstractions, the core; `OpenTelemetry.Extensions.Hosting` |
 | `Prism.Agents.Server` | WP-8.4 | Abstractions, the core; ASP.NET Core; optionally `Prism.Agents.PrismWorkflow` |
 | `Prism.Agents.Cli` | WP-3.11 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql`, `Prism.Agents.Evaluation`; `Microsoft.Extensions.DependencyInjection`. *Revised 2026-12-24 (WP-3.11; STATUS.md, section 4):* the container, which `config explain` builds to run the engine's start-up check as a host does |
-| `Prism.Agents.Testing` | WP-0.7 | Abstractions, the core; `PrismAI.Gateway.Testing`; `Microsoft.Extensions.TimeProvider.Testing` |
+| `Prism.Agents.Testing` | WP-0.7 | Abstractions, the core, `Prism.Agents.Stores.PostgreSql` (WP-8.6, for `AgentTestHost.WithPostgreSql`); `PrismAI.Gateway.Testing`; `Microsoft.Extensions.TimeProvider.Testing`; `Testcontainers.PostgreSql` (WP-8.6) |
 | `Prism.Agents.Conformance` | WP-1.3 | Abstractions, `Prism.Agents.Testing`; `xunit.v3.extensibility.core`, `AwesomeAssertions` |
 | `Prism.Agents.Evaluation` | WP-8.7 | Abstractions, the core, `Prism.Agents.Testing` |
 

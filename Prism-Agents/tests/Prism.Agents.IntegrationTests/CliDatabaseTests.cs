@@ -91,11 +91,44 @@ public sealed class CliDatabaseTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task Retention_purge_says_it_waits_for_its_work_package()
+    public async Task Retention_purge_deletes_the_runs_past_retention_and_keeps_the_others()
     {
-        var result = await RunAsync("retention", "purge", "--connection", db.AppConnectionString);
-        (result.Code, result.Out).Should().Match<(int Code, string Out)>(r => r.Code == PrismAgentsCli.Failure && r.Out.Contains("WP-3.10"));
+        // WP-3.10: what RetentionTests expects, through the tool, on PostgreSQL: a finished run past its retention goes with its files; a run
+        // within it and a run in flight stay; audit records are untouched.
+        var (_, app) = await db.NewMigratedDatabaseAsync();
+        var past = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow.AddDays(-10));
+        await using var stores = PostgresFixture.StoresOver(app, past);
+        var tenant = Make.Tenant("retention");
+        await stores.Tenants.CreateAsync(tenant, new NewTenant { CreatedAt = past.GetUtcNow() }, default);
+        var old = (await stores.Runs.CreateAsync(tenant, Make.Run(at: past.GetUtcNow()), default)).Run!;
+        await stores.Runs.ProjectAsync(tenant, old.Id, Ended(past.GetUtcNow()), default);
+        await stores.Files.WriteAsync(tenant, Streams.File(old.Id), new MemoryStream([1, 2, 3]), default);
+        var live = (await stores.Runs.CreateAsync(tenant, Make.Run(at: past.GetUtcNow()), default)).Run!;
+        await AuditFixtures.AppendAsync(stores.Audit, tenant, 2);
+        past.SetUtcNow(DateTimeOffset.UtcNow);
+        var recent = (await stores.Runs.CreateAsync(tenant, Make.Run(at: past.GetUtcNow()), default)).Run!;
+        await stores.Runs.ProjectAsync(tenant, recent.Id, Ended(past.GetUtcNow()), default);
+
+        var purge = await RunAsync("retention", "purge", "--connection", app, "--allow-insecure-transport", "--runs-days", "5", "--json");
+
+        purge.Code.Should().Be(0, purge.Out + purge.Err);
+        ((long?)JsonNode.Parse(purge.Out)!["runs"]).Should().Be(1);
+        (await stores.Runs.GetAsync(tenant, old.Id, default)).Should().BeNull();
+        (await stores.Files.ListAsync(tenant, new FileQuery(), default)).Items.Should().BeEmpty();
+        (await stores.Runs.GetAsync(tenant, live.Id, default)).Should().NotBeNull("a run in flight is never past retention");
+        (await stores.Runs.GetAsync(tenant, recent.Id, default)).Should().NotBeNull();
+        (await stores.Audit.VerifyAsync(tenant, AuditRange.All, default)).Should().Match<AuditVerification>(v => v.Intact && v.Checked == 2);
+        var one = await RunAsync("retention", "purge", "--connection", app, "--allow-insecure-transport", "--tenant", tenant.Value, "--runs-days", "1");
+        (one.Code, one.Out.Trim()).Should().Be((0, "Purged 1 tenant(s): 0 run(s), 0 session(s) and 0 file(s) deleted."));
     }
+
+    private static RunProjection Ended(DateTimeOffset at) => new()
+    {
+        Status = Runs.RunStatus.Completed,
+        Sequence = 1,
+        At = at,
+        End = new RunEnd { Status = Runs.RunStatus.Completed, Reason = Runs.RunEndReason.Completed, Output = "done" },
+    };
 
     private static IEnumerable<string> MigrationScriptNames() => Stores.PostgreSql.MigrationRunner.Scripts().Select(s => s.Name);
 

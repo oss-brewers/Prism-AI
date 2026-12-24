@@ -24,7 +24,8 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
     private static readonly string ResultCall = Call("record_result", "text", "text", "integer", "text", "boolean", "bytea", "bytea", "text", "boolean", "text",
         "timestamptz", "text", "timestamptz", "bigint", "text", "text", "text", "text", "text", "text", "text", "text", "text");
 
-    private static readonly string CommitCall = Call("commit_step", ["text", "text", "integer", "text", "timestamptz", "bytea", "text", "bigint", "bigint", "bigint",
+    // T5 with the version of the agent that holds the conversation (V0009; STA-16).
+    private static readonly string CommitCall = Call("commit_step", ["text", "text", "integer", "text", "timestamptz", "bytea", "text", "text", "bigint", "bigint", "bigint",
         "numeric", "text", "bigint", "text", "text", "bytea", "bytea", "jsonb", .. MessageTypes]);
 
     // The terms of the approvals a response's calls wait for (WP-4.6), written in the transaction of T1. A response recorded first by another
@@ -42,6 +43,20 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
         FROM unnest($4::text[], $5::text[], $6::text[], $7::timestamptz[]) AS p (call_id, reason, decided_by, decided_at)
         WHERE c.tenant_id = $1 AND c.run_id = $2 AND c.step_index = $3 AND c.call_id = p.call_id AND c.decision_reason IS NULL
             AND c.decided_by IS NOT DISTINCT FROM p.decided_by AND c.decided_at = p.decided_at
+        """;
+
+    // The arguments an approver proposes for a call that waits (WP-4.7): kept only while the call has no decision.
+    private const string ProposedArguments = """
+        UPDATE prism_agents.run_tool_calls c SET proposed_arguments = $5, proposed_arguments_sha256 = $6
+        WHERE c.tenant_id = $1 AND c.run_id = $2 AND c.step_index = $3 AND c.call_id = $4 AND c.verdict = 'approval' AND c.decision IS NULL
+            AND c.state = 'proposed'
+        """;
+
+    // A proposal served its decision, written in the transaction of T2: the edit that runs is then the effective arguments.
+    private const string ClearProposals = """
+        UPDATE prism_agents.run_tool_calls c SET proposed_arguments = NULL, proposed_arguments_sha256 = NULL
+        WHERE c.tenant_id = $1 AND c.run_id = $2 AND c.step_index = $3 AND c.call_id = ANY($4::text[]) AND c.decision IS NOT NULL
+            AND c.proposed_arguments IS NOT NULL
         """;
 
     private const string PendingResponse =
@@ -175,6 +190,7 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
                     Array(NpgsqlDbType.TimestampTz, decisions.Select(d => Wire.Utc(d.At)).ToArray())]),
             };
 
+            statements.Add((ClearProposals, [t, run.Value, stepIndex, Array(NpgsqlDbType.Text, decisions.Select(d => d.CallId).ToArray())]));
             var commented = decisions.Where(d => d.Reason is not null).ToList();
             if (commented.Count > 0)
             {
@@ -194,6 +210,22 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
 
             await using var batch = session.Batch([.. statements]);
             return await session.ExecuteAsync(batch, ct);
+        }, ct);
+    }
+
+    public async ValueTask<bool> RecordProposedArgumentsAsync(TenantId tenant, RunId run, int stepIndex, string callId, JsonElement arguments, string sha256, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(callId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
+        var key = await db.Content.GetSealingKeyAsync(tenant, ct);
+
+        // Sealed as the call's arguments are; a lossy resume redacts it at once, as it does them (design 02, section 9).
+        var binding = Bind.Proposed(tenant, run.Value, stepIndex, callId);
+        var stored = ContentProtector.Seal(key, binding, db.Content.RedactsResumeContentAtOnce ? db.Content.Redact(tenant, arguments) : arguments);
+        return await db.RunAsync(tenant, "journal.record_proposal", async session =>
+        {
+            await using var command = session.Command(ProposedArguments, Wire.Tenant(tenant), run.Value, stepIndex, callId, stored, Convert.FromHexString(sha256));
+            return await session.ExecuteAsync(command, ct) > 0;
         }, ct);
     }
 
@@ -252,6 +284,7 @@ internal sealed class PostgreSqlStepJournal(PostgreSqlDatabase db) : IStepJourna
             object?[] parameters =
             [
                 Wire.Tenant(tenant), run.Value, stepIndex, commit.Writer, Wire.Utc(commit.CommittedAt), Typed(NpgsqlDbType.Bytea, state), commit.ActiveAgent,
+                commit.ActiveAgent is null ? null : commit.ActiveAgentVersion,
                 usage.InputTokens, usage.OutputTokens, usage.CachedTokens, usage.Cost, usage.Currency, (long)commit.ActiveTime.TotalMilliseconds,
                 Wire.Name(end?.Status), Wire.Name(end?.Reason), Typed(NpgsqlDbType.Bytea, output), Typed(NpgsqlDbType.Bytea, outputSha),
                 StoreJson.WriteError(end?.Error), .. messages,

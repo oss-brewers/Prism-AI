@@ -15,6 +15,12 @@ public sealed record ManagementRunQuery
     /// <summary>Runs of this agent only.</summary>
     public string? Agent { get; init; }
 
+    /// <summary>Runs that have not ended only (WP-3.6: the start-up sweep of runs a stopped process left in flight).</summary>
+    public bool InFlight { get; init; }
+
+    /// <summary>Runs whose host reference begins with this text only, such as the reference of one instance of a run host.</summary>
+    public string? HostReferencePrefix { get; init; }
+
     /// <summary>The most runs in the page, from 1 to 200. Default: 50.</summary>
     public int Limit { get; init; } = 50;
 

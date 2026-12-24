@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.PrismWorkflow</RootNamespace>
+    <Description>The durable run host of Prism-Agents on Prism AI Workflow (design 08, section 3; STA-1, STA-11, STA-17, FLW-2): each run is an instance of Prism AI Workflow embedded in the host's own process, advanced one journalled step per superstep, parked without a lease while it waits, and resumed from its checkpoint on any instance.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Prism AI Workflow, from build/local-feed (document 00, section 2). It references the ASP.NET Core shared framework, which a process that
+         uses this package therefore needs installed (design 08, section 3.1). -->
+    <PackageReference Include="PrismAI.Workflow" />
+  </ItemGroup>
+</Project>

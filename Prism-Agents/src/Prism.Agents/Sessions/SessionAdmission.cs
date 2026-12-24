@@ -20,12 +20,14 @@ internal sealed class SessionAdmission(IServiceProvider services, ISessionStore 
     /// <summary>How many of a session's runs, newest first, are read for one that holds it.</summary>
     internal const int RunsRead = 200;
 
-    /// <summary>The expiry of a session created now, from <c>Prism:Agents:Sessions:Retention</c>.</summary>
+    /// <summary>The expiry of a session created now: from the tenant's retention where its settings set one (WP-3.10), else from
+    /// <c>Prism:Agents:Sessions:Retention</c>.</summary>
     /// <param name="options">The settings.</param>
     /// <param name="now">The time of creation.</param>
+    /// <param name="tenantRetention">The tenant's period, already within the deployment's bounds; none when it sets none.</param>
     /// <returns>The expiry; none when sessions are kept until deleted.</returns>
-    public static DateTimeOffset? ExpiryOf(PrismAgentsOptions options, DateTimeOffset now) =>
-        options?.Sessions?.Retention is { } retention ? now + retention : null;
+    public static DateTimeOffset? ExpiryOf(PrismAgentsOptions options, DateTimeOffset now, TimeSpan? tenantRetention = null) =>
+        (tenantRetention ?? options?.Sessions?.Retention) is { } retention ? now + retention : null;
 
     /// <summary>Checks the rules for a start that continues a session; a start of a new session passes.</summary>
     /// <param name="tenant">The tenant.</param>

@@ -168,6 +168,9 @@ internal sealed class InProcessRun : IRunSegment, IDisposable
                 // The reader left; its run goes on.
             }
         }
+
+        // The host's lifecycle handlers are told of a stored lifecycle event once it is delivered, in the run's order (STA-8; WP-4.3).
+        await _host.DeliverLifecycleAsync(Tenant, delivered, ct);
     }
 
     /// <summary>Subscribes a reader: the stored events after a sequence, the gap where the log no longer holds some, and, to follow, a channel

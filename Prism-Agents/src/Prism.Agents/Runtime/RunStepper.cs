@@ -35,6 +35,24 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(segment);
         ArgumentOutOfRangeException.ThrowIfNegative(cursor.Step);
+
+        // The step's span, beneath its segment's, its logging scope and its metrics (design 11, sections 2 to 4; WP-8.1).
+        var telemetry = new Diagnostics.StepTelemetry(services, segment, cursor, time);
+        try
+        {
+            var outcome = await AdvanceCoreAsync(cursor, segment, telemetry, ct);
+            telemetry.Complete(outcome);
+            return outcome;
+        }
+        catch (Exception exception)
+        {
+            telemetry.Fail(exception);
+            throw;
+        }
+    }
+
+    private async ValueTask<StepOutcome> AdvanceCoreAsync(RunCursor cursor, IRunSegment segment, Diagnostics.StepTelemetry telemetry, CancellationToken ct)
+    {
         if (cursor.FormatVersion is < 1 or > RunCursor.CurrentFormatVersion)
         {
             throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.CheckpointUnsupported,
@@ -64,6 +82,9 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             throw new InvalidOperationException($"The run '{run.Id}' is at step {run.NextStep}; the cursor's step {cursor.Step} is out of sequence.");
         }
 
+        telemetry.Begin(run, resumed: cursor.Step > 0 || view.Step is not null, replayed: view.Step is not null);
+        await telemetry.ReadCaptureAsync(ct);
+
         if (await tenants.GetAsync(run.Tenant, ct) is { Status: not TenantStatus.Active })
         {
             return new StepOutcome.Suspend(cursor, AgentErrorCodes.TenantSuspended);
@@ -71,7 +92,7 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
 
         var runStore = services.GetRequiredService<IRunStore>();
         var events = await RunEventWriter.ForAsync(segment, run, runStore, time, ct);
-        var ender = new RunEnder(runStore, journal, time);
+        var ender = new RunEnder(runStore, journal, time) { Services = services };
 
         // The version the run started with, every time it is entered; a run is never migrated (STA-16).
         var resolution = await new RunAgentResolver(catalog).ResolveAsync(run, ct);
@@ -95,7 +116,7 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         }
 
         var history = await PrismAgentSession.Of(run).ReadStoredAsync(sessions, ct);
-        if (LoopDetector.Check(history, run.Id, run.Limits.RepeatedCallLimit) is { } loop)
+        if ((LoopDetector.Check(history, run.Id, run.Limits.RepeatedCallLimit) ?? Orchestration.HandoffLoop.Check(history, run.Id, run.Limits.RepeatedCallLimit)) is { } loop)
         {
             return await ender.EndAsync(run.Tenant, run.Id, loop, events, ct);
         }
@@ -122,11 +143,12 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
                 $"Nobody decided the approval of the call of '{expired.Tool}' in step {cursor.Step} in time, and its rule ends the run when that happens."), events, ct);
         }
 
-        return await ExecuteAsync(cursor, segment, run, agent.Definition, step, history, events, ender, decided, budget, ct);
+        return await ExecuteAsync(cursor, segment, run, agent.Definition, step, history, events, ender, decided, budget, telemetry, ct);
     }
 
     private async ValueTask<StepOutcome> ExecuteAsync(RunCursor cursor, IRunSegment segment, RunRecord run, AgentDefinition agent, StepRecord? step,
-        IReadOnlyList<StoredMessage> history, RunEventWriter events, RunEnder ender, ISet<string> decided, RunBudget budget, CancellationToken ct)
+        IReadOnlyList<StoredMessage> history, RunEventWriter events, RunEnder ender, ISet<string> decided, RunBudget budget, Diagnostics.StepTelemetry telemetry,
+        CancellationToken ct)
     {
         var clock = ActiveTimeClock.Start(time);
         if (step is not null)
@@ -191,11 +213,21 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
             OutputContract.Apply(options, agent, route, logger);
             DryRunMode.Apply(options, run);
             ParallelToolGate.Apply(options, run.Limits, route);
+
+            // The agent's version, its instructions and the parameters go in the step's request manifest, so that the step can be reconstructed
+            // (design 11, section 6; WP-8.3).
+            RequestManifestParts.Add(context, run, agent, options);
             // The history comes through the session store's provider and the context through each provider's journal (WP-5.1, WP-5.3).
             conversation = await StepConversation.OpenAsync(services, sessions, run, agent, cursor.Step, history, context, token);
             var inner = InnerAgentFactory.Create(chain, agent, options, loggers, services, conversation.History, conversation.ContextProviders);
-            var session = await conversation.CreateSessionAsync(inner, token);
-            messages = streaming ? await StreamAsync(inner, session, token) : (await inner.RunAsync(session, null, token)).Messages.ToList();
+
+            // The framework's span of the inner agent, under Prism-Agents' source, with its content switch set from the policy and never from the
+            // environment (design 11, sections 1 and 5; WP-8.1).
+            using var instrumented = new OpenTelemetryAgent(inner, Diagnostics.PrismAgentsTelemetry.Name) { EnableSensitiveData = telemetry.Capture.FrameworkSensitiveData };
+            var session = await conversation.CreateSessionAsync(instrumented, token);
+            messages = streaming ? await StreamAsync(instrumented, session, token) : (await instrumented.RunAsync(session, null, token)).Messages.ToList();
+            telemetry.Capture.Put(telemetry.Span, Diagnostics.PrismAgentsTelemetryNames.Attributes.StepOutput,
+                string.Join('\n', messages.Where(m => m.Role == ChatRole.Assistant && !string.IsNullOrEmpty(m.Text)).Select(m => m.Text)));
         }
         catch (Exception) when (execution.IsSuperseded)
         {
@@ -231,6 +263,11 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         }
 
         execution.ThrowIfFaulted();
+        if (execution.RecordedHere && execution.Step is { } recorded)
+        {
+            telemetry.AddModelTime(recorded.Response.RespondedAt - recorded.Response.StartedAt);
+        }
+
         if (execution.Ending is { } ending && !execution.EndingCommits)
         {
             // The step ended the run with calls that did not run: it is not committed, and what it recorded stays in the journal.
@@ -239,8 +276,9 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
 
         if (execution.Waits)
         {
-            // Nothing of the step executed: its messages are discarded and nothing is committed (design 04, section 5.5).
-            return Wait(cursor, execution.Step!);
+            // Nothing of the step executed: its messages are discarded and nothing is committed (design 04, section 5.5). A call whose child
+            // run waits makes the step wait with the child's requests (WP-7.2).
+            return Wait(cursor, execution.Step!, execution.ChildRequests);
         }
 
         var committed = await conversation!.CommittedAsync(messages, ct);
@@ -250,7 +288,7 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         return outcome;
     }
 
-    private static async ValueTask<List<ChatMessage>> StreamAsync(ChatClientAgent agent, AgentSession session, CancellationToken ct)
+    private static async ValueTask<List<ChatMessage>> StreamAsync(AIAgent agent, AgentSession session, CancellationToken ct)
     {
         var updates = new List<AgentResponseUpdate>();
         await foreach (var update in agent.RunStreamingAsync(session, null, ct))
@@ -266,9 +304,23 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         CancellationToken ct)
     {
         var decisions = new List<ToolCallDecision>();
+        var answered = false;
         foreach (var call in StepReplayPlanner.Waiting(step))
         {
             var requestId = StepCallScreener.RequestId(run.Id, index, call.CallId);
+            if (call.Verdict == ToolVerdict.Input)
+            {
+                // A question to the user (WP-4.10): the answer is journalled as the call's result (T4), which the model reads when the step runs.
+                if (answers.FirstOrDefault(a => string.Equals(a.RequestId, requestId, StringComparison.Ordinal) && a.Input is not null) is { Input: { } input } reply)
+                {
+                    await journal.RecordResultAsync(run.Tenant, run.Id, index, call.CallId,
+                        new ToolResultRecord { Succeeded = true, Result = input.Clone(), CompletedAt = reply.AnsweredAt }, Answered(run, index, call, reply, input), ct);
+                    answered = true;
+                }
+
+                continue;
+            }
+
             if (answers.FirstOrDefault(a => string.Equals(a.RequestId, requestId, StringComparison.Ordinal) && a.Approval is not null) is not { Approval: { } outcome } answer)
             {
                 continue;
@@ -292,10 +344,18 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
 
         if (decisions.Count == 0)
         {
-            return step;
+            return answered ? (await journal.ReadAsync(run.Tenant, run.Id, index, ct)).Step ?? step : step;
         }
 
         await journal.RecordDecisionsAsync(run.Tenant, run.Id, index, decisions, ct);
+
+        // The wait of each approval decided here, from the response that asked for it to its decision (design 11, section 3; WP-8.1).
+        var metrics = Diagnostics.AgentMetrics.Of(services);
+        foreach (var decision in decisions)
+        {
+            var tool = step.Calls.FirstOrDefault(c => string.Equals(c.CallId, decision.CallId, StringComparison.Ordinal))?.Tool ?? "unknown";
+            metrics.ApprovalDecided(run.Tenant, step.Response.AgentName, tool, decision.Decision.ToString().ToLowerInvariant(), decision.At - step.Response.RespondedAt);
+        }
         foreach (var decision in decisions)
         {
             decided.Add(decision.CallId);
@@ -304,14 +364,55 @@ internal sealed class RunStepper(IServiceProvider services, IStepJournal journal
         return (await journal.ReadAsync(run.Tenant, run.Id, index, ct)).Step ?? step;
     }
 
-    private static StepOutcome.Wait Wait(RunCursor cursor, StepRecord step) =>
-        new(cursor, [.. StepReplayPlanner.Waiting(step).Select(c => new PendingRequest(StepCallScreener.RequestId(cursor.Run, cursor.Step, c.CallId), PendingRequestKind.Approval)
+    private static StepOutcome.Wait Wait(RunCursor cursor, StepRecord step, IReadOnlyList<PendingRequest>? children = null) =>
+        new(cursor, [.. StepReplayPlanner.Waiting(step).Select(c => c.Verdict == ToolVerdict.Input
+            ? new PendingRequest(StepCallScreener.RequestId(cursor.Run, cursor.Step, c.CallId), PendingRequestKind.Input)
+            {
+                Step = cursor.Step,
+                CallId = c.CallId,
+                Tool = c.Tool,
+                Question = Question(c),
+                AnswerSchema = AnswerSchema(c),
+            }
+            : new PendingRequest(StepCallScreener.RequestId(cursor.Run, cursor.Step, c.CallId), PendingRequestKind.Approval)
+            {
+                Step = cursor.Step,
+                CallId = c.CallId,
+                Tool = c.Tool,
+                Approval = c.Approval,
+            }), .. children ?? []]);
+
+    // The question of an ask_user call, and the schema of its answer, from its arguments as screening left them (WP-4.10).
+    private static string? Question(ToolCallView call) =>
+        (call.EffectiveArguments ?? call.Arguments) is { ValueKind: System.Text.Json.JsonValueKind.Object } arguments && arguments.TryGetProperty("question", out var text)
+            && text.ValueKind == System.Text.Json.JsonValueKind.String ? text.GetString() : null;
+
+    private static System.Text.Json.JsonElement? AnswerSchema(ToolCallView call) =>
+        (call.EffectiveArguments ?? call.Arguments) is { ValueKind: System.Text.Json.JsonValueKind.Object } arguments && arguments.TryGetProperty("answer_schema", out var schema)
+            && schema.ValueKind == System.Text.Json.JsonValueKind.Object ? schema.Clone() : null;
+
+    // The audit record of a question answered: the call's result came from the user who answered it, not from a tool (design 09, section 8.1).
+    private static AuditRecordDraft Answered(RunRecord run, int index, ToolCallView call, RequestAnswer reply, System.Text.Json.JsonElement input) => new()
+    {
+        ActorKind = Audit.AuditActorKinds.User,
+        ActorId = reply.AnsweredBy,
+        Action = Audit.AuditActions.ToolCall,
+        TargetKind = "tool",
+        TargetId = call.Tool,
+        Outcome = Audit.AuditOutcomes.Succeeded,
+        Run = run.Id,
+        Details = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            Step = cursor.Step,
-            CallId = c.CallId,
-            Tool = c.Tool,
-            Approval = c.Approval,
-        })]);
+            ["step"] = index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["call_id"] = call.CallId,
+            ["attempt"] = "1",
+            ["risk"] = call.Risk.ToString(),
+            ["arguments_sha256"] = call.ArgumentsSha256,
+            ["result_sha256"] = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(input.GetRawText()))),
+            ["answered_by"] = reply.AnsweredBy,
+        },
+        At = reply.AnsweredAt,
+    };
 
     private static ToolCallView? ExpiredToEnd(StepRecord step) =>
         step.Calls.FirstOrDefault(c => c.Decision == ToolDecisionKind.Expired && c.Approval?.Approvers.OnExpiry == Approvals.ApprovalExpiryAction.EndRun);

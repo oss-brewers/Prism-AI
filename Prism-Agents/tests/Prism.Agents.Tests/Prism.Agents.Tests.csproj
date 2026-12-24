@@ -5,6 +5,8 @@
     <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
     <!-- TCK-GUARD on the outbound guard, whose resolver seam is internal to the core (WP-2.6). -->
     <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <!-- The audit scene of outbound.blocked, which http_fetch writes when the guard refuses an address (WP-2.9). -->
+    <ProjectReference Include="..\..\src\Prism.Agents.Tools\Prism.Agents.Tools.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />

@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Audit;
+using Prism.Agents.Lifecycle;
 using Prism.Agents.Storage;
 using Prism.Agents.Stores.PostgreSql;
 using Prism.Agents.Tenancy;
@@ -20,6 +22,12 @@ internal interface ICliDatabase
         CancellationToken ct);
 
     Task<AuditPurgeSummary> PurgeAsync(string ownerConnection, DateTimeOffset before, TenantId? tenant, CancellationToken ct);
+
+    /// <summary>The agent versions the stores have seen, with their runs in flight, across tenants, under the owner's connection (WP-8.5).</summary>
+    Task<IReadOnlyList<AgentVersionInFlight>> AgentVersionsAsync(string ownerConnection, CancellationToken ct);
+
+    /// <summary>Runs the retention service once over the stores' own connection (WP-3.10): every tenant under the deployment's lock, or one.</summary>
+    Task<RetentionResult> PurgeRetentionAsync(string connection, bool allowInsecureTransport, RetentionOptions retention, TenantId? tenant, TimeProvider time, CancellationToken ct);
 }
 
 /// <summary>The tool's database: the migration runner and the purge under the owner's connection, the audit store over the stores' own
@@ -66,6 +74,29 @@ internal sealed class PostgreSqlCliDatabase : ICliDatabase
 
     public Task<AuditPurgeSummary> PurgeAsync(string ownerConnection, DateTimeOffset before, TenantId? tenant, CancellationToken ct) =>
         PostgreSqlAuditMaintenance.PurgeAsync(ownerConnection, before, tenant, ct);
+
+    public Task<IReadOnlyList<AgentVersionInFlight>> AgentVersionsAsync(string ownerConnection, CancellationToken ct) =>
+        PostgreSqlAgentVersionReport.ListAsync(ownerConnection, ct);
+
+    public async Task<RetentionResult> PurgeRetentionAsync(string connection, bool allowInsecureTransport, RetentionOptions retention, TenantId? tenant, TimeProvider time,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(retention);
+        var services = new ServiceCollection();
+        services.AddSingleton(time);
+        services.AddPrismAgents(o =>
+        {
+            o.Retention.Runs = retention.Runs;
+            o.Retention.UnfinishedFiles = retention.UnfinishedFiles;
+        }).AddPostgreSqlStores(configure: o =>
+        {
+            o.ConnectionString = connection;
+            o.AllowInsecureTransport = allowInsecureTransport;
+        });
+        await using var provider = services.BuildServiceProvider();
+        var service = RetentionService.Create(provider);
+        return tenant is { } one ? await service.PurgeTenantAsync(one, ct) : await service.PurgeAsync(ct);
+    }
 
     /// <summary>The target of a range in a record: <c>&lt;from&gt;..&lt;to&gt;</c>, with <c>end</c> for an open range, as the audit reader writes it.</summary>
     public static string Target(AuditRange range) => $"{Text(range.FromSequence)}..{(range.ToSequence is { } to ? Text(to) : "end")}";

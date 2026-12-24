@@ -116,3 +116,121 @@ const Prism.Agents.Testing.Sandbox.FakeSandboxProvider.Language = "fake-script" 
 Prism.Agents.Testing.Sandbox.FakeSandboxProvider.EndSessionAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.SessionId session, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 Prism.Agents.Testing.ScriptedApprover.DecideInlineAsync(Prism.Agents.Approvals.ApprovalRequestSpec! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Prism.Agents.Hosting.ApprovalOutcome?>
 Prism.Agents.Testing.ScriptedApprover.DecidingAs(string! decider) -> Prism.Agents.Testing.ScriptedApprover!
+Prism.Agents.Testing.AgentCassette
+Prism.Agents.Testing.AgentCassette.AgentCassette() -> void
+Prism.Agents.Testing.AgentCassette.Exchanges(string! agent, string! configHash) -> Prism.Gateway.Testing.Cassette?
+Prism.Agents.Testing.AgentCassette.Models.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Testing.AgentCassette.RecordingFailure.get -> string?
+Prism.Agents.Testing.AgentCassette.SaveAsync(string! path, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Prism.Agents.Testing.AgentCassette.ToJson() -> string!
+Prism.Agents.Testing.AgentCassette.ToolCalls.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Testing.RecordedToolCall!>!
+Prism.Agents.Testing.AgentCassette.Tools.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Testing.RecordedTool!>!
+Prism.Agents.Testing.AgentCassette.Versions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Testing.AgentTestAssertionException
+Prism.Agents.Testing.AgentTestAssertionException.AgentTestAssertionException() -> void
+Prism.Agents.Testing.AgentTestAssertionException.AgentTestAssertionException(string! message) -> void
+Prism.Agents.Testing.AgentTestAssertionException.AgentTestAssertionException(string! message, System.Exception! inner) -> void
+Prism.Agents.Testing.AgentTestHost.Advance(System.TimeSpan by) -> void
+Prism.Agents.Testing.AgentTestHost.Builder.WithApprover(Prism.Agents.Testing.ScriptedApprover! approver) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithCassette(Prism.Agents.Testing.AgentCassette! cassette, Prism.Agents.Testing.CassetteMode mode) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithCassette(string! path, Prism.Agents.Testing.CassetteMode mode) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithPostgreSql(string? serverConnectionString = null, string! image = "postgres:17-alpine") -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithTools(Prism.Agents.Testing.RecordingToolSet! tools) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Builder.WithTools(Prism.Agents.Testing.ReplayToolSet! tools) -> Prism.Agents.Testing.AgentTestHost.Builder!
+Prism.Agents.Testing.AgentTestHost.Cassette.get -> Prism.Agents.Testing.AgentCassette?
+Prism.Agents.Testing.AgentTestHost.CassetteMode.get -> Prism.Agents.Testing.CassetteMode
+Prism.Agents.Testing.AgentTestHost.PostgreSqlConnectionString.get -> string?
+Prism.Agents.Testing.AgentTestHost.RunAsync(Prism.Agents.RunRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Agents.Testing.AgentTestRun!>!
+Prism.Agents.Testing.AgentTestHost.RunAsync(string! agent, string! input, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Agents.Testing.AgentTestRun!>!
+Prism.Agents.Testing.AgentTestHost.SaveCassetteAsync(string? path = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Prism.Agents.Testing.AgentTestHost.VerifyReplay() -> void
+Prism.Agents.Testing.AgentTestRun
+Prism.Agents.Testing.AgentTestRun.EndReason.get -> Prism.Agents.Runs.RunEndReason
+Prism.Agents.Testing.AgentTestRun.Events.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Events.RunEvent!>!
+Prism.Agents.Testing.AgentTestRun.Output.get -> string?
+Prism.Agents.Testing.AgentTestRun.Result.get -> Prism.Agents.Runs.RunResult!
+Prism.Agents.Testing.AgentTestRun.ShouldHaveCalled(string! tool, object? arguments = null, int? times = null) -> Prism.Agents.Testing.AgentTestRun!
+Prism.Agents.Testing.AgentTestRun.ShouldHaveEmitted<TEvent>(System.Func<TEvent!, bool>? match = null) -> TEvent!
+Prism.Agents.Testing.AgentTestRun.ShouldHaveEndedWith(Prism.Agents.Runs.RunEndReason reason) -> Prism.Agents.Testing.AgentTestRun!
+Prism.Agents.Testing.AgentTestRun.ShouldNotHaveCalled(string! tool) -> Prism.Agents.Testing.AgentTestRun!
+Prism.Agents.Testing.AgentTestRun.Status.get -> Prism.Agents.Runs.RunStatus
+Prism.Agents.Testing.AgentTestRun.ToolCalls.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Testing.AgentTestToolCall!>!
+Prism.Agents.Testing.AgentTestToolCall
+Prism.Agents.Testing.AgentTestToolCall.<Clone>$() -> Prism.Agents.Testing.AgentTestToolCall!
+Prism.Agents.Testing.AgentTestToolCall.AgentTestToolCall(string! Tool, string! CallId, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, object? Result) -> void
+Prism.Agents.Testing.AgentTestToolCall.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Prism.Agents.Testing.AgentTestToolCall.Arguments.init -> void
+Prism.Agents.Testing.AgentTestToolCall.CallId.get -> string!
+Prism.Agents.Testing.AgentTestToolCall.CallId.init -> void
+Prism.Agents.Testing.AgentTestToolCall.Deconstruct(out string! Tool, out string! CallId, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, out object? Result) -> void
+Prism.Agents.Testing.AgentTestToolCall.Equals(Prism.Agents.Testing.AgentTestToolCall? other) -> bool
+Prism.Agents.Testing.AgentTestToolCall.Result.get -> object?
+Prism.Agents.Testing.AgentTestToolCall.Result.init -> void
+Prism.Agents.Testing.AgentTestToolCall.Tool.get -> string!
+Prism.Agents.Testing.AgentTestToolCall.Tool.init -> void
+Prism.Agents.Testing.CassetteMode
+Prism.Agents.Testing.CassetteMode.Record = 1 -> Prism.Agents.Testing.CassetteMode
+Prism.Agents.Testing.CassetteMode.Replay = 0 -> Prism.Agents.Testing.CassetteMode
+Prism.Agents.Testing.RecordedTool
+Prism.Agents.Testing.RecordedTool.<Clone>$() -> Prism.Agents.Testing.RecordedTool!
+Prism.Agents.Testing.RecordedTool.Deconstruct(out string! Name, out string! Description, out System.Text.Json.JsonElement Schema) -> void
+Prism.Agents.Testing.RecordedTool.Description.get -> string!
+Prism.Agents.Testing.RecordedTool.Description.init -> void
+Prism.Agents.Testing.RecordedTool.Equals(Prism.Agents.Testing.RecordedTool? other) -> bool
+Prism.Agents.Testing.RecordedTool.Name.get -> string!
+Prism.Agents.Testing.RecordedTool.Name.init -> void
+Prism.Agents.Testing.RecordedTool.RecordedTool(string! Name, string! Description, System.Text.Json.JsonElement Schema) -> void
+Prism.Agents.Testing.RecordedTool.Schema.get -> System.Text.Json.JsonElement
+Prism.Agents.Testing.RecordedTool.Schema.init -> void
+Prism.Agents.Testing.RecordedToolCall
+Prism.Agents.Testing.RecordedToolCall.<Clone>$() -> Prism.Agents.Testing.RecordedToolCall!
+Prism.Agents.Testing.RecordedToolCall.Arguments.get -> string!
+Prism.Agents.Testing.RecordedToolCall.Arguments.init -> void
+Prism.Agents.Testing.RecordedToolCall.Deconstruct(out string! Tool, out string! Arguments, out System.Text.Json.JsonElement? Result, out string? Failure) -> void
+Prism.Agents.Testing.RecordedToolCall.Equals(Prism.Agents.Testing.RecordedToolCall? other) -> bool
+Prism.Agents.Testing.RecordedToolCall.Failure.get -> string?
+Prism.Agents.Testing.RecordedToolCall.Failure.init -> void
+Prism.Agents.Testing.RecordedToolCall.RecordedToolCall(string! Tool, string! Arguments, System.Text.Json.JsonElement? Result, string? Failure) -> void
+Prism.Agents.Testing.RecordedToolCall.Result.get -> System.Text.Json.JsonElement?
+Prism.Agents.Testing.RecordedToolCall.Result.init -> void
+Prism.Agents.Testing.RecordedToolCall.Tool.get -> string!
+Prism.Agents.Testing.RecordedToolCall.Tool.init -> void
+Prism.Agents.Testing.RecordingToolSet
+Prism.Agents.Testing.RecordingToolSet.Cassette.get -> Prism.Agents.Testing.AgentCassette!
+Prism.Agents.Testing.RecordingToolSet.RecordingToolSet(Prism.Agents.Testing.AgentCassette! cassette, System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.AIFunction!>! tools, Prism.Agents.Security.IRedactor? redactor = null) -> void
+Prism.Agents.Testing.RecordingToolSet.Redactor.get -> Prism.Agents.Security.IRedactor?
+Prism.Agents.Testing.RecordingToolSet.Redactor.set -> void
+Prism.Agents.Testing.RecordingToolSet.Tenant.get -> Prism.Agents.Tenancy.TenantId?
+Prism.Agents.Testing.RecordingToolSet.Tenant.set -> void
+Prism.Agents.Testing.RecordingToolSet.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+Prism.Agents.Testing.RecordingToolSet.this[string! name].get -> Microsoft.Extensions.AI.AIFunction!
+Prism.Agents.Testing.ReplayToolSet
+Prism.Agents.Testing.ReplayToolSet.Misses.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Testing.ReplayToolSet.ReplayToolSet(Prism.Agents.Testing.AgentCassette! cassette, System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.AIFunction!>? declarations = null) -> void
+Prism.Agents.Testing.ReplayToolSet.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+Prism.Agents.Testing.ReplayToolSet.VerifyNoMisses() -> void
+Prism.Agents.Testing.ReplayToolSet.this[string! name].get -> Microsoft.Extensions.AI.AIFunction!
+Prism.Agents.Testing.ToolReplayMissException
+Prism.Agents.Testing.ToolReplayMissException.ToolReplayMissException() -> void
+Prism.Agents.Testing.ToolReplayMissException.ToolReplayMissException(string! message) -> void
+Prism.Agents.Testing.ToolReplayMissException.ToolReplayMissException(string! message, System.Exception! inner) -> void
+const Prism.Agents.Testing.AgentCassette.FormatVersion = 1 -> int
+override Prism.Agents.Testing.AgentTestRun.ToString() -> string!
+override Prism.Agents.Testing.AgentTestToolCall.Equals(object? obj) -> bool
+override Prism.Agents.Testing.AgentTestToolCall.GetHashCode() -> int
+override Prism.Agents.Testing.AgentTestToolCall.ToString() -> string!
+override Prism.Agents.Testing.RecordedTool.Equals(object? obj) -> bool
+override Prism.Agents.Testing.RecordedTool.GetHashCode() -> int
+override Prism.Agents.Testing.RecordedTool.ToString() -> string!
+override Prism.Agents.Testing.RecordedToolCall.Equals(object? obj) -> bool
+override Prism.Agents.Testing.RecordedToolCall.GetHashCode() -> int
+override Prism.Agents.Testing.RecordedToolCall.ToString() -> string!
+static Prism.Agents.Testing.AgentCassette.FromJson(string! json) -> Prism.Agents.Testing.AgentCassette!
+static Prism.Agents.Testing.AgentCassette.Key(string! agent, string! configHash) -> string!
+static Prism.Agents.Testing.AgentCassette.LoadAsync(string! path, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Agents.Testing.AgentCassette!>!
+static Prism.Agents.Testing.AgentTestToolCall.operator !=(Prism.Agents.Testing.AgentTestToolCall? left, Prism.Agents.Testing.AgentTestToolCall? right) -> bool
+static Prism.Agents.Testing.AgentTestToolCall.operator ==(Prism.Agents.Testing.AgentTestToolCall? left, Prism.Agents.Testing.AgentTestToolCall? right) -> bool
+static Prism.Agents.Testing.RecordedTool.operator !=(Prism.Agents.Testing.RecordedTool? left, Prism.Agents.Testing.RecordedTool? right) -> bool
+static Prism.Agents.Testing.RecordedTool.operator ==(Prism.Agents.Testing.RecordedTool? left, Prism.Agents.Testing.RecordedTool? right) -> bool
+static Prism.Agents.Testing.RecordedToolCall.operator !=(Prism.Agents.Testing.RecordedToolCall? left, Prism.Agents.Testing.RecordedToolCall? right) -> bool
+static Prism.Agents.Testing.RecordedToolCall.operator ==(Prism.Agents.Testing.RecordedToolCall? left, Prism.Agents.Testing.RecordedToolCall? right) -> bool

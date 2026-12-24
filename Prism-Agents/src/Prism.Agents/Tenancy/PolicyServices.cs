@@ -24,7 +24,7 @@ internal sealed class PolicyServices
         Settings = new TenantSettingsProvider(services.GetRequiredService<ITenantStore>(), options, time, loggers);
         Secrets = new SecretCache(services, options, time);
         Probe = new SandboxIsolationProbe(loggers);
-        Sandbox = new SandboxPolicyEvaluator(services.GetServices<ISandboxProvider>(), Probe, Settings, options);
+        Sandbox = new SandboxPolicyEvaluator(services.GetServices<ISandboxProvider>(), Probe, Settings, options, Diagnostics.AgentMetrics.Of(services), time);
         SandboxSessions = new SandboxSessionManager(Sandbox, services.GetServices<ISandboxProvider>(), time);
     }
 

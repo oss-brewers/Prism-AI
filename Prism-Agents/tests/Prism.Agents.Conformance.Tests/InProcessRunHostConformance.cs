@@ -8,7 +8,7 @@ using Prism.Agents.Tenancy;
 namespace Prism.Agents.Conformance.Tests;
 
 // WP-1.8: TCK-RUNHOST on the in-process host, which declares OperatorSuspend and Erase and is not durable (design 08, sections 2 and 8). The
-// Prism AI Workflow host derives the suite in WP-4.1, with the durable group.
+// Prism AI Workflow host derives the suite in WP-4.1, with the durable group. WP-4.3: the host tells its lifecycle handlers, which the fixture records.
 
 /// <summary>The in-process host of a container with the engine's defaults and the in-memory stores, over the suite's stepper.</summary>
 public sealed class InProcessRunHostFixture : IRunHostFixture
@@ -18,12 +18,16 @@ public sealed class InProcessRunHostFixture : IRunHostFixture
         var services = new ServiceCollection();
         services.AddPrismAgents(o => o.RunHost.InProcess.RetryDelay = TimeSpan.Zero);
         services.Replace(ServiceDescriptor.Singleton(stepper));
-        return ValueTask.FromResult<IRunHostUnderTest>(new UnderTest(services.BuildServiceProvider()));
+        var lifecycle = new RecordingLifecycleHandler();
+        services.AddSingleton<IRunLifecycleHandler>(lifecycle);
+        return ValueTask.FromResult<IRunHostUnderTest>(new UnderTest(services.BuildServiceProvider(), lifecycle));
     }
 
-    private sealed class UnderTest(ServiceProvider services) : IRunHostUnderTest
+    private sealed class UnderTest(ServiceProvider services, RecordingLifecycleHandler lifecycle) : IRunHostUnderTest
     {
         public IRunHost Host { get; } = services.GetRequiredService<IRunHost>();
+
+        public RecordingLifecycleHandler Lifecycle { get; } = lifecycle;
 
         public async ValueTask AdmitAsync(TenantId tenant, RunId run, CancellationToken ct)
         {

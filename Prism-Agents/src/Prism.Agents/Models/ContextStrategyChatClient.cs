@@ -146,6 +146,10 @@ internal sealed class ContextStrategyChatClient(IChatClient inner, RunModelConte
             }
 
             w.WriteEndArray();
+
+            // Where each message of the result came from, so that the step can be reconstructed exactly (design 11, section 6; WP-8.3): the
+            // ranges of the history's indexes it kept, in order, and the place and role of each message it wrote.
+            WritePlaces(w, history, reduced);
             if (rejected)
             {
                 w.WriteBoolean("rejected", true);
@@ -162,6 +166,61 @@ internal sealed class ContextStrategyChatClient(IChatClient inner, RunModelConte
         }
 
         context.ManifestParts[ManifestPart] = JsonElement.Parse(buffer.WrittenSpan);
+    }
+
+    private static void WritePlaces(Utf8JsonWriter w, List<ChatMessage> history, List<ChatMessage> reduced)
+    {
+        var index = new Dictionary<ChatMessage, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < history.Count; i++)
+        {
+            index.TryAdd(history[i], i);
+        }
+
+        w.WriteStartArray("kept_ranges");
+        int? start = null, end = null;
+        foreach (var message in reduced)
+        {
+            if (!index.TryGetValue(message, out var at))
+            {
+                continue;
+            }
+
+            if (start is not null && at == end + 1)
+            {
+                end = at;
+                continue;
+            }
+
+            Range(w, start, end);
+            (start, end) = (at, at);
+        }
+
+        Range(w, start, end);
+        w.WriteEndArray();
+        w.WriteStartArray("written_detail");
+        for (var i = 0; i < reduced.Count; i++)
+        {
+            if (!index.ContainsKey(reduced[i]))
+            {
+                w.WriteStartObject();
+                w.WriteNumber("at", i);
+                w.WriteString("role", reduced[i].Role.Value);
+                w.WriteEndObject();
+            }
+        }
+
+        w.WriteEndArray();
+    }
+
+    private static void Range(Utf8JsonWriter w, int? start, int? end)
+    {
+        if (start is { } from && end is { } to)
+        {
+            w.WriteStartArray();
+            w.WriteNumberValue(from);
+            w.WriteNumberValue(to);
+            w.WriteEndArray();
+        }
     }
 
     // History is never kept in a provider's own conversation storage (design 07, section 2): a conversation identifier that a response carried,

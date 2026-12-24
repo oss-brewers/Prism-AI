@@ -219,6 +219,8 @@ No table for usage records exists here: the ledger is in Prism Gateway's schema 
 
 *Revised 2026-12-23 (WP-1.13):* `IPermissionAuthorizer`, `Permissions`, `ResourceRef`, the internal `AuthorizationGate` and the default `DenyAllAuthorizer` exist, built with WP-1.13 for `IRunReader` and `IRunControl` (STATUS.md, section 3, the record of WP-1.12, WP-1.13 and WP-3.4). This work package adds `AuthorizeAllForDevelopment()`, the matrix, the gate in `ITenantAdministration` and the audit reader, the cross-tenant and session rules, and the start-up sweep of `host.lost`.
 
+*Revised 2026-12-24 (WP-3.6; STATUS.md, section 4):* as built. The gate is not called by `IAgentRunner`, which is the host's own code (design 09, section 6); the runner's one permission is the session rule, which WP-5.1 built. The matrix is [WP-3.6's record](records/wp-3.6-authorization-matrix.md), which `AuthorizationMatrixTests` reads. The cross-tenant reads are `IRunReader.ListAcrossTenantsAsync` and `ITenantAdministration.ListTenantsAsync`, behind `runs.read_all_tenants` asked in the system scope; `ManagementScope` is made through `ManagementScopeIssuer`. The tests are in `tests/Prism.Agents.Tests/Authorization` (`AuthorizationMatrixTests`, `ManagementScopeTests`, `FailClosedTests`' part) and `ToolCalls/RunPrincipalTests`; the start-up sweep is `HostLostSweep` (`HostLostSweepTests`).
+
 ---
 
 ### WP-3.7 — Secrets
@@ -347,6 +349,8 @@ Extraction: starts from Prism-RAG's hash chain and verifier (the extraction reco
 **Coverage:** core thresholds · **Verify:** `test-integration`, `test-security`
 
 **Done when:** exit criterion 4 holds on the in-process host; the cases that need `PW-ERASE` are listed in `STATUS.md` as waiting for it, and version 1.0 is not released with them skipped.
+
+*Revised 2026-12-24 (WP-3.10; STATUS.md, section 4):* as built. `RequestDeletionAsync` and `WithdrawDeletionAsync` take the place of `DeleteAsync`; `DeleteUserDataAsync` and `DeleteUserMemoryAsync` take a `UserId`; `DeleteRunAsync`, `GetOperationAsync`, `ReadQuotasAsync`, `UpdateQuotasAsync` and `ListTenantsAsync` join them. The stores' part is `ITenantDataStore` (in memory and on PostgreSQL, with `TCK-STORE`'s `TenantDataStoreConformanceTests`); `TenantDeletion`, `TenantExporter` and `DataEraser` are internal to the core, in `Prism.Agents.Lifecycle` with the public `RetentionService`. Prism AI Workflow's instance tables are reached through `IRunHost.EraseTenantAsync` and `EraseAsync`, which the durable host implements (WP-4.12); this work package calls them and tests the in-process host. Keys are destroyed through a new extension point, `ITenantKeyEraser`. `TenantLifecycleTests`, `RetentionTests`, `TenantExportTests` and `DeletionCompletenessTests` are component tests on the in-memory stores in `tests/Prism.Agents.Tests/Tenants`; the PostgreSQL half is `PostgreSqlTenantDataStoreConformance`, the tenant case of `DeletionCompletenessTests` (`FileStoreTests.cs`) and `CliDatabaseTests`' retention case, in `tests/Prism.Agents.IntegrationTests`.
 
 ---
 

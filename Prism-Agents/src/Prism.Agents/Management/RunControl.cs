@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Prism.Agents.Audit;
 using Prism.Agents.Hosting;
@@ -50,13 +48,8 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         var record = await access.DemandAsync(caller, run, Permissions.ApprovalsDecide, ct);
         var pending = await WaitingAsync(record, requestId, PendingRequestKind.Approval, ct);
-        if (await SchemaAsync(record, pending, ct) is { } schema && JsonSchemaChecker.Check(schema, arguments) is { Count: > 0 } faults)
-        {
-            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ToolArgumentsInvalid,
-                $"The arguments proposed for the call '{pending.CallId}' of the tool '{pending.Tool}' do not match its schema: {string.Join("; ", faults)}"));
-        }
-
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalJson.Write(arguments))));
+        // A proposal is kept whatever the rule says of edits: the decision that would apply it is refused where the rule allows none.
+        return await ProposeAsync(record, pending.Tool, requestId, arguments, ct);
     }
 
     public async ValueTask DecideAsync(ClaimsPrincipal caller, RunId run, string requestId, ApprovalOutcome outcome, CancellationToken ct)
@@ -68,16 +61,111 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         var decided = outcome with { DecidedBy = TenantAdministration.Actor(caller) };
 
         // The caller's groups, from its role claims, against which a host that enforces the approver rules matches group:<name> (WP-4.11).
-        var groups = caller.FindAll(ClaimTypes.Role).Concat(caller.FindAll("role")).Select(c => c.Value).Distinct(StringComparer.Ordinal).ToList();
+        var groups = Approvals.ApprovalQueue.Groups(caller);
+        var call = await CallAsync(record, requestId, ct);
+        if (call is { Decision: not null })
+        {
+            // The first decision is journalled: a second, whoever makes it, is refused (WP-4.7).
+            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.RunAlreadyAnswered,
+                $"The request '{requestId}' of the run '{run}' was decided by {call.DecidedBy} ({call.Decision.Value.ToString().ToLowerInvariant()})."));
+        }
+
+        // Who may decide (WP-4.8): the approver rules that screening wrote with the call, checked before the host is called, so that a refusal
+        // changes nothing on either host. The host checks again what only it knows: whether the request has escalated, and the quorum.
+        var edited = decided.Decision == ApprovalDecision.Approved && decided.EditedArguments is not null;
+        if (call?.Approval is { } terms && Approvals.ApproverCheck.Refusal(terms.Approvers, escalated: true, decided.DecidedBy, groups, record.User?.ToString(), edited) is { } refusal)
+        {
+            await RefusedAsync(record, requestId, decided.DecidedBy, refusal, ct);
+            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ApprovalDecisionRefused, $"The decision on the request '{requestId}' is refused: {refusal}"));
+        }
+
+        // An approval with an edit: the arguments are validated against the tool's schema and kept in the journal first, where the host's
+        // decision names them by their hash (design 08, section 4.2).
+        if (edited)
+        {
+            await ProposeAsync(record, call?.Tool, requestId, decided.EditedArguments!.Value, ct);
+        }
+
         await host.AnswerAsync(record.Tenant, run, new RequestAnswer(requestId, decided, null, decided.DecidedBy, time.GetUtcNow()) { DeciderGroups = groups }, ct);
     }
 
     public async ValueTask AnswerAsync(ClaimsPrincipal caller, RunId run, string requestId, JsonElement answer, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
-        var record = await access.DemandAsync(caller, run, Permissions.RunsAnswer, ct);
+
+        // The run's own user may answer its questions; anyone else needs runs.answer (design 08, section 4.6; WP-4.10).
+        var (tenant, found) = await access.FindAsync(caller, run, ct);
+        var record = found ?? throw CallerAccess.NotFound(run);
+        var actor = TenantAdministration.Actor(caller);
+        if (record.User is not { } user || !string.Equals(user.ToString(), actor, StringComparison.Ordinal))
+        {
+            await access.Gate.DemandAsync(caller, tenant, Permissions.RunsAnswer, ResourceRef.Run(run), ct);
+        }
+
         await KindAsync(record, requestId, PendingRequestKind.Input, ct);
-        await host.AnswerAsync(record.Tenant, run, new RequestAnswer(requestId, null, answer.Clone(), TenantAdministration.Actor(caller), time.GetUtcNow()), ct);
+        if (await CallAsync(record, requestId, ct) is { } call)
+        {
+            if (call.IsSettled)
+            {
+                throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.RunAlreadyAnswered, $"The question '{requestId}' of the run '{run}' has been answered."));
+            }
+
+            // The answer must match the schema the question gave, if any.
+            if ((call.EffectiveArguments ?? call.Arguments) is { ValueKind: JsonValueKind.Object } arguments && arguments.TryGetProperty("answer_schema", out var schema)
+                && schema.ValueKind == JsonValueKind.Object && JsonSchemaChecker.Check(schema, answer) is { Count: > 0 } faults)
+            {
+                throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ToolArgumentsInvalid,
+                    $"The answer to the question '{requestId}' does not match the schema the question gave: {string.Join("; ", faults)}"));
+            }
+        }
+
+        await host.AnswerAsync(record.Tenant, run, new RequestAnswer(requestId, null, answer.Clone(), actor, time.GetUtcNow()), ct);
+    }
+
+    // The call a request names, as the journal holds it; null for a request that names no call of the run, such as a host's own.
+    private async ValueTask<ToolCallView?> CallAsync(RunRecord record, string requestId, CancellationToken ct) =>
+        Approvals.ApprovalRequests.Parse(record.Id, requestId) is { } named
+            ? (await journal.ReadAsync(record.Tenant, record.Id, named.Step, ct)).Step?.Calls.FirstOrDefault(c => string.Equals(c.CallId, named.CallId, StringComparison.Ordinal))
+            : null;
+
+    // Validates proposed arguments against the tool's schema, as screening would, and keeps them with the call in the journal (WP-4.7).
+    private async ValueTask<string> ProposeAsync(RunRecord record, string? tool, string requestId, JsonElement arguments, CancellationToken ct)
+    {
+        if (await SchemaAsync(record, tool, ct) is { } schema && JsonSchemaChecker.Check(schema, arguments) is { Count: > 0 } faults)
+        {
+            throw new AgentException(AgentErrorCatalogue.Create(AgentErrorCodes.ToolArgumentsInvalid,
+                $"The arguments proposed for the request '{requestId}' of the tool '{tool}' do not match its schema: {string.Join("; ", faults)}"));
+        }
+
+        var sha256 = Approvals.ApprovalArguments.Sha256(arguments);
+        if (Approvals.ApprovalRequests.Parse(record.Id, requestId) is { } named)
+        {
+            await journal.RecordProposedArgumentsAsync(record.Tenant, record.Id, named.Step, named.CallId, arguments, sha256, ct);
+        }
+
+        return sha256;
+    }
+
+    // approval.decision_refused (design 09, section 8.1; WP-4.8): a decision the approver rules do not admit, refused before the host saw it.
+    private async ValueTask RefusedAsync(RunRecord record, string requestId, string decider, string refusal, CancellationToken ct)
+    {
+        if (audit is null)
+        {
+            return;
+        }
+
+        await audit.WriteAsync(record.Tenant, new AuditRecordDraft
+        {
+            ActorKind = AuditActorKinds.User,
+            ActorId = decider,
+            Action = AuditActions.ApprovalDecisionRefused,
+            TargetKind = "approval",
+            TargetId = requestId,
+            Outcome = AuditOutcomes.Denied,
+            Run = record.Id,
+            Details = new Dictionary<string, string>(StringComparer.Ordinal) { ["reason"] = refusal },
+            At = time.GetUtcNow(),
+        }, ct);
     }
 
     public async ValueTask CancelAsync(ClaimsPrincipal caller, RunId run, string? reason, CancellationToken ct)
@@ -178,11 +266,11 @@ internal sealed class RunControl(CallerAccess access, IRunStore runs, IStepJourn
         new(AgentErrorCatalogue.Create(AgentErrorCodes.RunNotWaiting,
             $"The run '{record.Id}' does not wait for {(kind == PendingRequestKind.Approval ? "a decision on" : "an answer to")} the request '{requestId}'."));
 
-    private async ValueTask<JsonElement?> SchemaAsync(RunRecord record, PendingRequest pending, CancellationToken ct)
+    private async ValueTask<JsonElement?> SchemaAsync(RunRecord record, string? tool, CancellationToken ct)
     {
         var name = record.ActiveAgent ?? record.AgentName;
-        var version = string.Equals(name, record.AgentName, StringComparison.Ordinal) ? record.AgentVersion : null;
+        var version = string.Equals(name, record.AgentName, StringComparison.Ordinal) ? record.AgentVersion : record.ActiveAgentVersion;
         var agent = await catalog.FindAsync(name, version, record.Tenant, ct);
-        return agent?.Definition.Tools.FirstOrDefault(t => string.Equals(t.Name, pending.Tool, StringComparison.Ordinal))?.Descriptor.ParameterSchema;
+        return agent?.Definition.Tools.FirstOrDefault(t => string.Equals(t.Name, tool, StringComparison.Ordinal))?.Descriptor.ParameterSchema;
     }
 }

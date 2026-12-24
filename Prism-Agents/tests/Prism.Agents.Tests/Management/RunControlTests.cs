@@ -135,7 +135,7 @@ public sealed class RunControlTests
     }
 
     [Fact]
-    public async Task A_second_decision_on_the_same_request_changes_nothing()
+    public async Task A_second_decision_on_the_same_request_is_refused_and_changes_nothing()
     {
         await using var scene = await SceneAsync(Status.WaitingForApproval);
         var control = scene.Rig.Host.Control();
@@ -146,7 +146,8 @@ public sealed class RunControlTests
 
         var again = async () => await control.DecideAsync(Operator, scene.Handle.Id, scene.RequestId, ApprovalOutcome.Reject("x"), Ct);
 
-        await again.Should().NotThrowAsync();
+        // WP-4.7: once the first decision is journalled, a second is refused with a conflict.
+        (await again.Should().ThrowAsync<AgentException>()).Which.Error.Code.Should().Be(AgentErrorCodes.RunAlreadyAnswered);
         scene.Rig.Refund.Release();
         (await scene.Handle.WaitAsync(Ct)).Status.Should().Be(RunStatus.Completed);
         scene.Rig.Refund.Calls.Should().ContainSingle("the first decision stands");

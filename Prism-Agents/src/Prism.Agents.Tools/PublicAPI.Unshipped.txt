@@ -1,0 +1,31 @@
+#nullable enable
+Prism.Agents.BuiltInToolsBuilderExtensions
+Prism.Agents.Tools.BuiltInToolProvider
+Prism.Agents.Tools.BuiltInToolProvider.CreateToolsAsync(Prism.Agents.Tools.ToolActivationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!>
+Prism.Agents.Tools.BuiltInToolProvider.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tools.ToolDescriptor!>!
+Prism.Agents.Tools.BuiltInToolProvider.Name.get -> string!
+Prism.Agents.Tools.BuiltInTools
+Prism.Agents.Tools.BuiltInToolsBuilder
+Prism.Agents.Tools.BuiltInToolsBuilder.AddFileList() -> Prism.Agents.Tools.BuiltInToolsBuilder!
+Prism.Agents.Tools.BuiltInToolsBuilder.AddFileRead(int maxBytes = 65536) -> Prism.Agents.Tools.BuiltInToolsBuilder!
+Prism.Agents.Tools.BuiltInToolsBuilder.AddFileTools() -> Prism.Agents.Tools.BuiltInToolsBuilder!
+Prism.Agents.Tools.BuiltInToolsBuilder.AddFileWrite() -> Prism.Agents.Tools.BuiltInToolsBuilder!
+Prism.Agents.Tools.BuiltInToolsBuilder.AddHttpFetch(System.Action<Prism.Agents.Tools.HttpFetchOptions!>! configure) -> Prism.Agents.Tools.BuiltInToolsBuilder!
+Prism.Agents.Tools.BuiltInToolsBuilder.Build() -> Prism.Agents.Tools.BuiltInToolProvider!
+Prism.Agents.Tools.BuiltInToolsBuilder.BuiltInToolsBuilder() -> void
+Prism.Agents.Tools.BuiltInToolsBuilder.Tools.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.Tools.HttpFetchOptions
+Prism.Agents.Tools.HttpFetchOptions.AllowedContentTypes.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.Tools.HttpFetchOptions.AllowedHosts.get -> System.Collections.Generic.IList<string!>!
+Prism.Agents.Tools.HttpFetchOptions.HttpFetchOptions() -> void
+Prism.Agents.Tools.HttpFetchOptions.MaxResponseBytes.get -> int
+Prism.Agents.Tools.HttpFetchOptions.MaxResponseBytes.set -> void
+Prism.Agents.Tools.HttpFetchOptions.Timeout.get -> System.TimeSpan
+Prism.Agents.Tools.HttpFetchOptions.Timeout.set -> void
+const Prism.Agents.Tools.BuiltInTools.FileList = "file_list" -> string!
+const Prism.Agents.Tools.BuiltInTools.FileRead = "file_read" -> string!
+const Prism.Agents.Tools.BuiltInTools.FileWrite = "file_write" -> string!
+const Prism.Agents.Tools.BuiltInTools.HttpFetch = "http_fetch" -> string!
+const Prism.Agents.Tools.BuiltInTools.ProviderName = "builtin" -> string!
+static Prism.Agents.BuiltInToolsBuilderExtensions.AddBuiltInTools(this Prism.Agents.PrismAgentsBuilder! builder, System.Action<Prism.Agents.Tools.BuiltInToolsBuilder!>! configure) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.Tools.BuiltInTools.Create(System.Action<Prism.Agents.Tools.BuiltInToolsBuilder!>! configure) -> Prism.Agents.Tools.BuiltInToolProvider!

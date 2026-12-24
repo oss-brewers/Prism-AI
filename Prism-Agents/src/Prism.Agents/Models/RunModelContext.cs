@@ -77,6 +77,10 @@ internal sealed class RunModelContext
     /// response (T1). Emptied when a step begins.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<string, System.Text.Json.JsonElement> ManifestParts { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The tools the model's provider runs that the step in flight may offer (WP-6.10): its request carries no other tool that is not a
+    /// function, and none at all when it is empty, as for every call that is not a step's.</summary>
+    public IReadOnlyList<AITool> HostedTools { get; set; } = [];
+
     /// <summary>The models the step could be answered from, once asked for in the step.</summary>
     internal ResolvedRoute? Route => _route;
 

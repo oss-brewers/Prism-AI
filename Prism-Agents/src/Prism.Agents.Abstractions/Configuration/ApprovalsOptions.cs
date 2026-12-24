@@ -16,4 +16,9 @@ public sealed class ApprovalsOptions
 
     /// <summary>How long a request waits for a decision when its rule sets no expiry. Default: 24 hours.</summary>
     public TimeSpan DefaultExpiry { get; set; } = TimeSpan.FromHours(24);
+
+    /// <summary>Whether the caller of a framework run (<c>PrismAgent</c>, <c>PrismRunOptions.Caller</c>) may answer the framework's approval
+    /// content itself where the run host keeps a queue of approvals (design 04, section 3.1; WP-4.8). The decision then goes through the approver
+    /// rules as the caller's, as any other does. Default: false; with a host that keeps no queue, the caller always decides.</summary>
+    public bool AllowCallerDecisions { get; set; }
 }

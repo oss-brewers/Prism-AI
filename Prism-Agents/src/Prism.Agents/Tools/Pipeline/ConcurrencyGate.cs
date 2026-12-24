@@ -6,7 +6,8 @@ namespace Prism.Agents.Tools.Pipeline;
 /// <summary>The concurrency gate of a run (design 06, section 4.4; design 04, section 9.3): a semaphore of <c>RunLimits.MaxParallelToolCalls</c>
 /// slots that every executing call of the run passes. A call of a tool that is <see cref="ToolDescriptor.IsParallelSafe"/> takes one slot; any
 /// other takes every slot, so that it runs alone. The gates of one container are kept by run while a call holds one, and dropped when the
-/// last call leaves. The gate is the run's; the run's tree shares its root's when delegation joins (WP-7.2).</summary>
+/// last call leaves. The gate is the run's, a child run's too: a delegation holds a slot of its caller's gate while its child runs, so a child
+/// that took its root's gate would wait for ever behind a caller that allows one call at a time (WP-7.2; STATUS.md, section 4).</summary>
 internal sealed class ConcurrencyGate : IDisposable
 {
     private static readonly ConditionalWeakTable<object, Registry> Registries = [];

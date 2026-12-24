@@ -164,6 +164,8 @@ The engine catches the exception at the step and makes an `AgentError` of it, wi
 
 One failure is not the gateway's to name. When the run's active time ends during a model call, the run ends with `run.time_limit`, whatever exception the call ended with ([04](04-agent-runtime.md), section 6).
 
+*Revised 2026-12-24 (runtime fixes after wave 3; STATUS.md, section 4):* an exception that is not the gateway's, thrown by a decorator of `IModelGateway` above the gateway's pipeline or by the client it returns, is a failed model call too: `BudgetChatClient` wraps it (`ModelCallFaultException`) and the run ends failed with `model.failed`'s reason and `unexpected`, with the default message and the exception's type in the error's metadata. It is never taken for a failure of the host, which would repeat the call.
+
 ### 5.2 Retry (MDL-5)
 
 The gateway's `RetryChatClient` retries the transient failures of a provider, which are a rate limit, a timeout, a server error and a failed connection. It uses exponential backoff with jitter and honours a provider's retry-after value. The policy is the gateway's configuration, `Prism:Gateway:Retry` ([Prism Gateway 02](../../Prism-Gateway/design/02-call-pipeline.md), section 5; GW-RES-1).
@@ -315,6 +317,8 @@ A provider can run a tool on its own side: a code interpreter, a web search, an 
 | Enforcement | A hosted tool that is not permitted is removed from the request before it reaches the gateway, and an agent that names one for every tenant does not build |
 | Audit | The journal client reads the provider's tool-call items out of the response and records each as a tool call with the origin `provider`, with an audit record, like any tool call |
 | What cannot be done | Approval before the call, and a guard on its destination. That is why the default is to forbid |
+
+*Revised 2026-12-24 (WP-6.10; implementation/STATUS.md, sections 2 and 4):* as built. A definition enables each tool (`EnableHostedTool`), and a tenant permits each kind (`ToolPolicy.HostedTools`); the deployment's and the tenant's tool policy apply as well, to the tool `hosted_<kind>` of the destructive class. A tool not permitted for the run's tenant is removed from the request before it reaches the gateway; the build refuses an agent whose models do not offer a tool it enables, by `IHostedToolSupport` until the gateway's descriptor declares hosted tools. The calls a provider reports are recorded in the step's request manifest with the origin `provider` and audited as `tool.call`, rather than as call records of the step.
 
 ## 11. Conformance
 

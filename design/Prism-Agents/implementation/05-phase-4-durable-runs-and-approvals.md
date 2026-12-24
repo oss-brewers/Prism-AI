@@ -64,6 +64,8 @@
 
 **Done when:** a run started through `IAgentRunner` executes as an instance of Prism AI Workflow with one configuration line; the core still has no reference to a workflow package.
 
+*Revised 2026-12-24 (WP-4.1; STATUS.md, section 4):* the engine's end of a run for a host is `IRunEndWriter`; the host, the graph and the source are internal, and the composition's types public. `TCK-RUNHOST` gains its durable group (a run resumed on a second instance after the first stops; a parked run resumed through a second instance) and its lifecycle case, which pass on this host on Prism AI Workflow's in-memory stores, and skip or pass on the in-process host. A run's event sequence is its place among the run's events. `FrameworkProbeTests` is WP-0.5's probe, unchanged at the version both pin.
+
 ---
 
 ### WP-4.2 — Start, status and the cursor
@@ -93,6 +95,8 @@
 
 **Done when:** a caller sees one status model on both hosts; a checkpoint written by this version is readable by the next, proved by a committed sample that `FormatVersionTests` reads.
 
+*Revised 2026-12-24 (WP-4.2; STATUS.md, section 4):* the upgrader is `IRunCursorUpgrader`, registered once a format. `CorruptCheckpointHandler` and `CorruptCheckpointTests` are not built: a checkpoint that cannot be read is retried to `MaxAttempts` and ends the run with `host.retries_exhausted`.
+
 ---
 
 ### WP-4.3 — Events, the projection and lifecycle handlers
@@ -120,6 +124,8 @@
 **Coverage:** adapter thresholds · **Verify:** `test-component`, `test-integration`, `test-conformance`
 
 **Done when:** a caller who disconnects and reads again from its last sequence number sees every durable event once; the run record is never ahead of the host.
+
+*Revised 2026-12-24 (WP-4.3; STATUS.md, section 4):* `projected_sequence` holds the instance's sequence on this host; the in-process host tells its lifecycle handlers too; a repeat that a projector knows of is marked `Redelivered`.
 
 ---
 
@@ -152,6 +158,8 @@
 
 **Done when:** exit criterion 3 holds; two instances can be started and stopped in any order during a run without changing its result.
 
+*Revised 2026-12-24 (WP-4.4; STATUS.md, section 4):* the tests of this work package run in `tests/Prism.Agents.PrismWorkflow.Tests`, on shared in-memory stores, in the component tier; `LongParkTests` does not simulate the week, and throughput with a second instance is not measured. The operator's suspension of a run in a step is held by the process that holds it.
+
 ---
 
 ### WP-4.5 — Agent versions on the host
@@ -176,6 +184,8 @@
 **Coverage:** adapter thresholds · **Verify:** `test-integration`
 
 **Done when:** a rolling deployment that changes an agent does not change the behaviour of runs in flight.
+
+*Revised 2026-12-24 (WP-4.5):* processes report their versions every `Prism:Agents:RunHost:PrismWorkflow:VersionReportInterval` (`AgentVersionReporter`); the cases are `AgentVersionTests` in `tests/Prism.Agents.PrismWorkflow.Tests`.
 
 ---
 
@@ -240,6 +250,8 @@
 
 **Done when:** exit criteria 4 and 5 hold; an approver can be shown the exact arguments, change them, and know that what ran is what was approved.
 
+*Revised 2026-12-24 (WP-4.7; STATUS.md, section 4):* the cases are in `tests/Prism.Agents.PrismWorkflow.Tests`, on Prism AI Workflow's in-memory stores; the edit is kept by `IStepJournal.RecordProposedArgumentsAsync` and named by its hash (`ApprovalArguments.Sha256`); the queue is `IApprovalQueue` over the host's `IApprovalQueueSource`; a second decision through `IRunControl` is `run.already_answered`; `TCK-RUNHOST` has an approver-rules group that both hosts pass. The tool result that tells the model an approver changed the arguments, and the simulated week of `LongParkTests`, are not built.
+
 ---
 
 ### WP-4.8 — Who may decide; expiry, quorum and escalation
@@ -269,6 +281,8 @@
 
 **Done when:** no decision is applied for a caller who may not decide; every expiry action and the quorum behave the same after a restart as before.
 
+*Revised 2026-12-24 (WP-4.8; STATUS.md, section 4):* a refusal by `IRunControl` is `approval.decision_refused` (WP-4.11's code); escalation is audited as `approval.escalated`; expiry on Prism AI Workflow runs on its clock, so the cases use windows of seconds; the cases are in `tests/Prism.Agents.PrismWorkflow.Tests`.
+
 ---
 
 ### WP-4.9 — A tenant's approval policy
@@ -295,6 +309,8 @@
 
 **Done when:** a tenant's administrator can tighten approvals for an agent without a deployment, and can never loosen what the author locked.
 
+*Revised 2026-12-24 (WP-4.9; STATUS.md, section 4):* `IApprovalPolicyOverrides` is public, answered from `TenantSettings.Approvals` by the core and from the gate configuration then the settings on Prism AI Workflow; `ITenantAdministration.UpdateApprovalPolicyAsync` writes it under `policy.write`. An unreadable policy makes a covered call wait and denies any other, audited as `policy.unavailable`. The cases are in `tests/Prism.Agents.Tests` and `tests/Prism.Agents.PrismWorkflow.Tests`.
+
 ---
 
 ### WP-4.10 — Questions to the user
@@ -318,6 +334,8 @@
 **Coverage:** core thresholds · **Verify:** `test-integration`
 
 **Done when:** an agent can ask its user a question and wait for days at no cost.
+
+*Revised 2026-12-24 (WP-4.10; STATUS.md, section 4):* the journal keeps `ask_user` with the verdict `input` (migration V0008) and the answer as its result; a second answer is `run.already_answered`; `AskUserTests` is in `tests/Prism.Agents.PrismWorkflow.Tests` and, through the stepper, `tests/Prism.Agents.Tests`.
 
 ---
 

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Sandbox.Remote</RootNamespace>
+    <Description>The remote sandbox provider of Prism-Agents (design 10, section 8; SBX-13): code a model wrote runs on an executor on another machine, over the remote sandbox protocol 1.1, through the outbound guard, at the isolation level the executor reports and the operator trusts.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

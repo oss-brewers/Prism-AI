@@ -151,6 +151,41 @@ public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : 
         calls.Single(c => c.CallId == "c").DecisionReason.Should().BeNull();
     }
 
+    /// <summary>An approver's proposed arguments are kept with a call that waits, with their hash, the latest replacing an earlier one; a call
+    /// that does not wait keeps none, and the decision clears them (WP-4.7). A question to the user is kept as a call that waits for its
+    /// answer, which becomes its result (WP-4.10).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task Proposed_arguments_are_kept_until_the_decision_and_a_question_waits_for_its_answer()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [Call("a"), Call("b", 1, ToolVerdict.Approval), Call("q", 2, ToolVerdict.Input)], Ct);
+        var first = System.Text.Json.JsonElement.Parse("""{"amount":40}""");
+        var second = System.Text.Json.JsonElement.Parse("""{"amount":30}""");
+        const string FirstSha = "1111111111111111111111111111111111111111111111111111111111111111";
+        const string SecondSha = "2222222222222222222222222222222222222222222222222222222222222222";
+
+        (await stores.Journal.RecordProposedArgumentsAsync(Tenants.First, run.Id, 0, "b", first, FirstSha, Ct)).Should().BeTrue();
+        (await stores.Journal.RecordProposedArgumentsAsync(Tenants.First, run.Id, 0, "b", second, SecondSha, Ct)).Should().BeTrue();
+        (await stores.Journal.RecordProposedArgumentsAsync(Tenants.First, run.Id, 0, "a", first, FirstSha, Ct)).Should().BeFalse("a call that does not wait keeps no proposal");
+        (await stores.Journal.RecordProposedArgumentsAsync(Tenants.Second, run.Id, 0, "b", first, FirstSha, Ct)).Should().BeFalse("another tenant's run is not found");
+        var calls = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls;
+        var waiting = calls.Single(c => c.CallId == "b");
+        (waiting.ProposedArguments!.Value.GetProperty("amount").GetInt32(), waiting.ProposedArgumentsSha256).Should().Be((30, SecondSha));
+        calls.Single(c => c.CallId == "q").Verdict.Should().Be(ToolVerdict.Input);
+        calls.Single(c => c.CallId == "q").State.Should().Be(ToolCallState.Proposed);
+
+        await stores.Journal.RecordDecisionsAsync(Tenants.First, run.Id, 0,
+            [new ToolCallDecision { CallId = "b", Decision = ToolDecisionKind.Approved, DecidedBy = "user:ana", EffectiveArguments = second, At = Next() }], Ct);
+        await stores.Journal.RecordResultAsync(Tenants.First, run.Id, 0, "q", Result("blue"), Audit("q"), Ct);
+        (await stores.Journal.RecordProposedArgumentsAsync(Tenants.First, run.Id, 0, "b", first, FirstSha, Ct)).Should().BeFalse("a decided call keeps no proposal");
+        calls = (await stores.Journal.ReadAsync(Tenants.First, run.Id, 0, Ct)).Step!.Calls;
+        (calls.Single(c => c.CallId == "b").ProposedArguments, calls.Single(c => c.CallId == "b").ProposedArgumentsSha256).Should().Be((null, null));
+        calls.Single(c => c.CallId == "b").EffectiveArguments!.Value.GetProperty("amount").GetInt32().Should().Be(30);
+        calls.Single(c => c.CallId == "q").State.Should().Be(ToolCallState.Completed, "the answer is the question's result");
+    }
+
     /// <summary>The step commit is conditional, and each of its three results is reached; a repeat changes nothing.</summary>
     /// <returns>A task.</returns>
     [Fact]
@@ -226,5 +261,29 @@ public abstract class StepJournalConformanceTests<TFixture>(TFixture fixture) : 
         await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit(end: new RunEnd { Reason = RunEndReason.Completed, Status = RunStatus.Completed }), Ct);
         var ended = () => stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 1, Response(), [], Ct).AsTask();
         await ended.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    /// <summary>The agent that holds the conversation is written by a commit with the version it is pinned to, both kept by a commit that names
+    /// no agent, and replaced together by one that names another (STA-16).</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task The_active_agent_and_its_pinned_version_are_written_together_and_kept_until_the_next_handoff()
+    {
+        var stores = await StoresAsync();
+        var run = await CreatedAsync(stores, Tenants.First);
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 0, Response(), [], Ct);
+        await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 0, Commit() with { ActiveAgent = "billing", ActiveAgentVersion = "2.0.0" }, Ct);
+        var pinned = await stores.Runs.GetAsync(Tenants.First, run.Id, Ct);
+        (pinned!.ActiveAgent, pinned.ActiveAgentVersion).Should().Be(("billing", "2.0.0"));
+
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 1, Response(), [], Ct);
+        await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 1, Commit() with { ActiveAgentVersion = "9.9.9" }, Ct);
+        var kept = await stores.Runs.GetAsync(Tenants.First, run.Id, Ct);
+        (kept!.ActiveAgent, kept.ActiveAgentVersion).Should().Be(("billing", "2.0.0"), "a version without an agent changes nothing");
+
+        await stores.Journal.RecordResponseAsync(Tenants.First, run.Id, 2, Response(), [], Ct);
+        await stores.Journal.CommitStepAsync(Tenants.First, run.Id, 2, Commit() with { ActiveAgent = "support" }, Ct);
+        var moved = await stores.Runs.GetAsync(Tenants.First, run.Id, Ct);
+        (moved!.ActiveAgent, moved.ActiveAgentVersion).Should().Be(("support", (string?)null), "the version goes with the agent it was pinned for");
     }
 }

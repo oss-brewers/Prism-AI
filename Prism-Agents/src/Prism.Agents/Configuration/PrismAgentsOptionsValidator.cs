@@ -26,6 +26,8 @@ internal sealed class PrismAgentsOptionsValidator : IValidateOptions<PrismAgents
             .. ContentOptionsValidator.CollectRedaction(options.Redaction, ContentOptionsValidator.RedactionSection),
             .. ContentOptionsValidator.CollectFiles(options.Files, ContentOptionsValidator.FilesSection),
             .. ApprovalsOptionsValidator.Collect(options.Approvals, ApprovalsOptionsValidator.Section),
+            .. TelemetryOptionsValidator.Collect(options.Telemetry, TelemetryOptionsValidator.Section),
+            .. RetentionOptionsValidator.Collect(options.Retention, RetentionOptionsValidator.Section),
         ];
     }
 

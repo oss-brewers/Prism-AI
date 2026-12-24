@@ -5,7 +5,8 @@ using Prism.Agents.Security;
 
 namespace Prism.Agents;
 
-/// <summary>Registers the host's redactor and key provider (design 09, section 9; SEC-8, NFR-SEC-4).</summary>
+/// <summary>Registers the host's redactor and key provider (design 09, section 9; SEC-8, NFR-SEC-4), and the authorizer for development
+/// (design 09, section 6).</summary>
 public static class PrismAgentsBuilderSecurityExtensions
 {
     /// <summary>Uses a redactor: every store redacts content with it before writing (SEC-8), and Prism Gateway's optional redaction of outbound
@@ -56,6 +57,17 @@ public static class PrismAgentsBuilderSecurityExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.Replace(ServiceDescriptor.Singleton<IKeyProvider, T>());
+        return builder;
+    }
+
+    /// <summary>Grants every caller every permission (design 09, section 6), for development: the host refuses to start with it outside the
+    /// development environment. Without it, and without an authorizer of the host's own, every operation behind a permission is refused.</summary>
+    /// <param name="builder">The builder of <c>AddPrismAgents</c>.</param>
+    /// <returns>The builder.</returns>
+    public static PrismAgentsBuilder AuthorizeAllForDevelopment(this PrismAgentsBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Services.Replace(ServiceDescriptor.Singleton<IPermissionAuthorizer, AllowAllForDevelopmentAuthorizer>());
         return builder;
     }
 

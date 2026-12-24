@@ -96,7 +96,7 @@ public sealed partial class ApprovalPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void The_policy_refuses_missing_arguments()
+    public async Task The_policy_refuses_missing_arguments()
     {
         var call = Call(new { amount = 1 });
         var options = new ApprovalsOptions();
@@ -111,6 +111,7 @@ public sealed partial class ApprovalPolicyTests
         FluentActions.Invoking(() => ApprovalPolicyEvaluator.Matches(Leads, null!)).Should().Throw<ArgumentNullException>().WithParameterName("call");
         FluentActions.Invoking(() => ApprovalPolicyEvaluator.Tighten(null!, rules)).Should().Throw<ArgumentNullException>().WithParameterName("first");
         FluentActions.Invoking(() => ApprovalPolicyEvaluator.Tighten(rules, null!)).Should().Throw<ArgumentNullException>().WithParameterName("other");
-        FluentActions.Invoking(() => ApprovalPolicyEvaluator.Instance.ScreenAsync(null!, CancellationToken.None)).Should().Throw<ArgumentNullException>().WithParameterName("call");
+        await FluentActions.Awaiting(async () => await ApprovalPolicyEvaluator.Instance.ScreenAsync(null!, CancellationToken.None)).Should().ThrowAsync<ArgumentNullException>()
+            .WithParameterName("call");
     }
 }

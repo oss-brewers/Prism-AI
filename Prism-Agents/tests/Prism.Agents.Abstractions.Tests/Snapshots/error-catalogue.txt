@@ -3,6 +3,8 @@ configuration.invalid | Validation | final
 tenant.unresolved | Forbidden | final
 tenant.suspended | Forbidden | final
 tenant.unavailable | DependencyFailed | retryable
+tenant.not_found | NotFound | final
+tenant.deleting | Conflict | final
 agent.unknown | NotFound | final
 agent.model_unknown | Validation | final
 agent.version_conflict | Conflict | final
@@ -43,6 +45,7 @@ quota.exhausted | LimitExceeded | final
 run.idempotency_conflict | Conflict | final
 run.not_found | NotFound | final
 run.not_waiting | Conflict | final
+run.already_answered | Conflict | final
 run.not_suspended | Conflict | final
 run.already_ended | Conflict | final
 run.not_ended | Conflict | final

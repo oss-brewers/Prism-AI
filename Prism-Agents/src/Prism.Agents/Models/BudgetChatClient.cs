@@ -9,7 +9,8 @@ namespace Prism.Agents.Models;
 /// answered from (<see cref="IModelCatalogue.GetTokenCounter"/>), reserves the estimated prompt and the maximum output, and the estimated cost
 /// where the run has a cost budget; then asks Prism Gateway for the step's client, calls it, and settles the reservation with the
 /// <see cref="ModelCallUsage"/> that comes back. A failed call releases its reservation. The gateway's client is not kept: it is asked for when
-/// a request has passed the budget, once for each call.</summary>
+/// a request has passed the budget, once for each call. What that client, or a decorator of the gateway, throws that is not the gateway's is
+/// wrapped as <see cref="ModelCallFaultException"/>: a failed model call that ends the run, never a failure of the host that repeats it.</summary>
 internal sealed class BudgetChatClient(RunModelContext context, StepModelClientFactory models) : IChatClient
 {
     public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
@@ -18,8 +19,19 @@ internal sealed class BudgetChatClient(RunModelContext context, StepModelClientF
         var reservation = await ReserveAsync(list, options, cancellationToken);
         try
         {
-            using var client = await models.GetChatClientAsync(context, list, options, cancellationToken);
-            var response = await client.GetResponseAsync(list, options, cancellationToken);
+            // No tool a provider runs reaches the gateway unless the step may offer it (WP-6.10), whatever a hook beneath the journal added.
+            options = Tools.ProviderRunToolPolicy.Strip(options, context.HostedTools);
+            ChatResponse response;
+            try
+            {
+                using var client = await models.GetChatClientAsync(context, list, options, cancellationToken);
+                response = await client.GetResponseAsync(list, options, cancellationToken);
+            }
+            catch (Exception e) when (ModelCallFaultException.Wraps(e, cancellationToken))
+            {
+                throw new ModelCallFaultException(e);
+            }
+
             reservation.Settle(StepUsageReader.Read(response).Usage);
             return response;
         }
@@ -36,11 +48,15 @@ internal sealed class BudgetChatClient(RunModelContext context, StepModelClientF
         var reservation = await ReserveAsync(list, options, cancellationToken);
         try
         {
-            using var client = await models.GetChatClientAsync(context, list, options, cancellationToken);
+            options = Tools.ProviderRunToolPolicy.Strip(options, context.HostedTools);
+            using var client = await Guard(models.GetChatClientAsync(context, list, options, cancellationToken), cancellationToken);
             ModelCallUsage? usage = null;
             UsageDetails? reported = null;
-            await foreach (var update in client.GetStreamingResponseAsync(list, options, cancellationToken))
+            await using var updates = Open(client, list, options, cancellationToken);
+            while (await Guard(updates.MoveNextAsync(), cancellationToken))
             {
+                var update = updates.Current;
+
                 // Forwarded before anything else is done with it (design 05, section 2: streaming).
                 yield return update;
                 usage ??= update.GetGatewayUsage();
@@ -71,6 +87,32 @@ internal sealed class BudgetChatClient(RunModelContext context, StepModelClientF
     public void Dispose()
     {
         // Owns nothing: the gateway's client of each call is disposed with the call.
+    }
+
+    // What the gateway's client, or a decorator of the gateway above it, throws that is not the gateway's is a failed model call
+    // (ModelCallFaultException), not a failure of the host. A streamed call is guarded at each update, since an iterator cannot catch around a yield.
+    private static IAsyncEnumerator<ChatResponseUpdate> Open(IChatClient client, IList<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
+    {
+        try
+        {
+            return client.GetStreamingResponseAsync(messages, options, ct).GetAsyncEnumerator(ct);
+        }
+        catch (Exception e) when (ModelCallFaultException.Wraps(e, ct))
+        {
+            throw new ModelCallFaultException(e);
+        }
+    }
+
+    private static async ValueTask<T> Guard<T>(ValueTask<T> call, CancellationToken ct)
+    {
+        try
+        {
+            return await call;
+        }
+        catch (Exception e) when (ModelCallFaultException.Wraps(e, ct))
+        {
+            throw new ModelCallFaultException(e);
+        }
     }
 
     /// <summary>The estimate of a request on each model that could answer it, the largest of them: the prompt by the model's token counter,

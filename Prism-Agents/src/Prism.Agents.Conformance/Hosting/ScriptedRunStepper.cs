@@ -93,7 +93,9 @@ public sealed class ScriptedRunStepper : IRunStepper
         switch (advance.Kind)
         {
             case ScriptedAdvanceKind.Wait:
-                return new StepOutcome.Wait(cursor, [.. advance.Requests.Select(r => new PendingRequest(r, PendingRequestKind.Approval) { Step = cursor.Step, CallId = r, Tool = "scripted_tool" })]);
+                return new StepOutcome.Wait(cursor, advance.Pending.Count > 0
+                    ? [.. advance.Pending.Select(r => r with { Step = cursor.Step })]
+                    : [.. advance.Requests.Select(r => new PendingRequest(r, PendingRequestKind.Approval) { Step = cursor.Step, CallId = r, Tool = "scripted_tool" })]);
             case ScriptedAdvanceKind.Suspend:
                 return new StepOutcome.Suspend(cursor, advance.Reason ?? "tenant.suspended");
             case ScriptedAdvanceKind.Finish:
@@ -155,6 +157,9 @@ public sealed record ScriptedAdvance
     /// <summary>The requests of a wait.</summary>
     public IReadOnlyList<string> Requests { get; private init; } = [];
 
+    /// <summary>The requests of a wait, with their terms, where the script gives them whole (<see cref="WaitFor"/>).</summary>
+    public IReadOnlyList<PendingRequest> Pending { get; private init; } = [];
+
     /// <summary>The reason of a suspension.</summary>
     public string? Reason { get; private init; }
 
@@ -178,6 +183,12 @@ public sealed record ScriptedAdvance
     /// <param name="requests">The requests' identifiers.</param>
     /// <returns>The advance.</returns>
     public static ScriptedAdvance Wait(params string[] requests) => new() { Kind = ScriptedAdvanceKind.Wait, Requests = requests };
+
+    /// <summary>The step waits for these requests, each with its terms, such as an approval's approver rules (WP-4.7).</summary>
+    /// <param name="requests">The requests.</param>
+    /// <returns>The advance.</returns>
+    public static ScriptedAdvance WaitFor(params PendingRequest[] requests) =>
+        new() { Kind = ScriptedAdvanceKind.Wait, Requests = [.. requests.Select(r => r.RequestId)], Pending = requests };
 
     /// <summary>The run stops until resumed.</summary>
     /// <param name="reason">Why.</param>

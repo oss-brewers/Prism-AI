@@ -1,0 +1,144 @@
+#nullable enable
+const Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.SectionName = "Prism:Agents:RunHost:PrismWorkflow" -> string!
+const Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.VersionGraceKey = "Prism:Agents:RunHost:VersionGrace" -> string!
+override Prism.Agents.PrismWorkflow.AgentRunContext.Equals(object? obj) -> bool
+override Prism.Agents.PrismWorkflow.AgentRunContext.GetHashCode() -> int
+override Prism.Agents.PrismWorkflow.AgentRunContext.ToString() -> string!
+override Prism.Agents.PrismWorkflow.AgentRunOutcome.Equals(object? obj) -> bool
+override Prism.Agents.PrismWorkflow.AgentRunOutcome.GetHashCode() -> int
+override Prism.Agents.PrismWorkflow.AgentRunOutcome.ToString() -> string!
+override Prism.Agents.PrismWorkflow.ApprovalRequestView.Equals(object? obj) -> bool
+override Prism.Agents.PrismWorkflow.ApprovalRequestView.GetHashCode() -> int
+override Prism.Agents.PrismWorkflow.ApprovalRequestView.ToString() -> string!
+override Prism.Agents.PrismWorkflow.ToolPolicySubject.Equals(object? obj) -> bool
+override Prism.Agents.PrismWorkflow.ToolPolicySubject.GetHashCode() -> int
+override Prism.Agents.PrismWorkflow.ToolPolicySubject.ToString() -> string!
+override Prism.Agents.PrismWorkflow.TurnSignal.Equals(object? obj) -> bool
+override Prism.Agents.PrismWorkflow.TurnSignal.GetHashCode() -> int
+override Prism.Agents.PrismWorkflow.TurnSignal.ToString() -> string!
+Prism.Agents.PrismAgentsBuilderPrismWorkflowExtensions
+Prism.Agents.PrismWorkflow.AgentRunContext
+Prism.Agents.PrismWorkflow.AgentRunContext.<Clone>$() -> Prism.Agents.PrismWorkflow.AgentRunContext!
+Prism.Agents.PrismWorkflow.AgentRunContext.AgentRunContext(Prism.Agents.Hosting.RunCursor! Cursor) -> void
+Prism.Agents.PrismWorkflow.AgentRunContext.Cursor.get -> Prism.Agents.Hosting.RunCursor!
+Prism.Agents.PrismWorkflow.AgentRunContext.Cursor.init -> void
+Prism.Agents.PrismWorkflow.AgentRunContext.Deconstruct(out Prism.Agents.Hosting.RunCursor! Cursor) -> void
+Prism.Agents.PrismWorkflow.AgentRunContext.Equals(Prism.Agents.PrismWorkflow.AgentRunContext? other) -> bool
+Prism.Agents.PrismWorkflow.AgentRunOutcome
+Prism.Agents.PrismWorkflow.AgentRunOutcome.<Clone>$() -> Prism.Agents.PrismWorkflow.AgentRunOutcome!
+Prism.Agents.PrismWorkflow.AgentRunOutcome.AgentRunOutcome(Prism.Agents.Runs.RunStatus Status, Prism.Agents.Runs.RunEndReason Reason, int Steps) -> void
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Deconstruct(out Prism.Agents.Runs.RunStatus Status, out Prism.Agents.Runs.RunEndReason Reason, out int Steps) -> void
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Equals(Prism.Agents.PrismWorkflow.AgentRunOutcome? other) -> bool
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Reason.get -> Prism.Agents.Runs.RunEndReason
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Reason.init -> void
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Status.get -> Prism.Agents.Runs.RunStatus
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Status.init -> void
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Steps.get -> int
+Prism.Agents.PrismWorkflow.AgentRunOutcome.Steps.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView
+Prism.Agents.PrismWorkflow.ApprovalRequestView.<Clone>$() -> Prism.Agents.PrismWorkflow.ApprovalRequestView!
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Agent.get -> string!
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Agent.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.AgentVersion.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.AgentVersion.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ApprovalRequestView() -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ArgumentsSha256.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ArgumentsSha256.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.CallId.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.CallId.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Equals(Prism.Agents.PrismWorkflow.ApprovalRequestView? other) -> bool
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ExpiresAt.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Ordinal.get -> int
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Ordinal.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ParentRun.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.ParentRun.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Reason.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Reason.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.RequestedFor.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.RequestedFor.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.RequestId.get -> string!
+Prism.Agents.PrismWorkflow.ApprovalRequestView.RequestId.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.RootRun.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.RootRun.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Rule.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Rule.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Run.get -> string!
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Run.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Step.get -> int
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Step.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Subject.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Subject.init -> void
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Tool.get -> string?
+Prism.Agents.PrismWorkflow.ApprovalRequestView.Tool.init -> void
+Prism.Agents.PrismWorkflow.IRunCursorUpgrader
+Prism.Agents.PrismWorkflow.IRunCursorUpgrader.FromVersion.get -> int
+Prism.Agents.PrismWorkflow.IRunCursorUpgrader.Upgrade(Prism.Agents.Hosting.RunCursor! cursor) -> Prism.Agents.Hosting.RunCursor!
+Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder
+Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder.ConfigureServices(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! configure) -> Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder!
+Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder.ConfigureWorkflow(System.Action<Prism.Workflows.Core.WorkflowHostOptions!>! configure) -> Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder!
+Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder.Role.get -> Prism.Agents.PrismWorkflow.RunHostRole
+Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder.RunBackgroundServices(Prism.Agents.PrismWorkflow.RunHostRole role) -> Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder!
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.DrainGrace.get -> System.TimeSpan
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.DrainGrace.set -> void
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.HostInstance.get -> string?
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.HostInstance.set -> void
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.MaxAttempts.get -> int
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.MaxAttempts.set -> void
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.PrismWorkflowRunHostOptions() -> void
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.ProjectionSweepInterval.get -> System.TimeSpan
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.ProjectionSweepInterval.set -> void
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.VersionGrace.get -> System.TimeSpan
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.VersionGrace.set -> void
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.VersionReportInterval.get -> System.TimeSpan
+Prism.Agents.PrismWorkflow.PrismWorkflowRunHostOptions.VersionReportInterval.set -> void
+Prism.Agents.PrismWorkflow.RunHostRole
+Prism.Agents.PrismWorkflow.RunHostRole.All = Prism.Agents.PrismWorkflow.RunHostRole.Starter | Prism.Agents.PrismWorkflow.RunHostRole.Worker -> Prism.Agents.PrismWorkflow.RunHostRole
+Prism.Agents.PrismWorkflow.RunHostRole.Starter = 1 -> Prism.Agents.PrismWorkflow.RunHostRole
+Prism.Agents.PrismWorkflow.RunHostRole.Worker = 2 -> Prism.Agents.PrismWorkflow.RunHostRole
+Prism.Agents.PrismWorkflow.ToolPolicySubject
+Prism.Agents.PrismWorkflow.ToolPolicySubject.<Clone>$() -> Prism.Agents.PrismWorkflow.ToolPolicySubject!
+Prism.Agents.PrismWorkflow.ToolPolicySubject.Deconstruct(out string! Subject) -> void
+Prism.Agents.PrismWorkflow.ToolPolicySubject.Equals(Prism.Agents.PrismWorkflow.ToolPolicySubject? other) -> bool
+Prism.Agents.PrismWorkflow.ToolPolicySubject.Subject.get -> string!
+Prism.Agents.PrismWorkflow.ToolPolicySubject.Subject.init -> void
+Prism.Agents.PrismWorkflow.ToolPolicySubject.ToolPolicySubject(string! Subject) -> void
+Prism.Agents.PrismWorkflow.TurnSignal
+Prism.Agents.PrismWorkflow.TurnSignal.<Clone>$() -> Prism.Agents.PrismWorkflow.TurnSignal!
+Prism.Agents.PrismWorkflow.TurnSignal.Answer.get -> System.Text.Json.JsonElement?
+Prism.Agents.PrismWorkflow.TurnSignal.Answer.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.AnsweredAt.get -> System.DateTimeOffset?
+Prism.Agents.PrismWorkflow.TurnSignal.AnsweredAt.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.AnsweredBy.get -> string?
+Prism.Agents.PrismWorkflow.TurnSignal.AnsweredBy.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.ApprovalIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Agents.PrismWorkflow.TurnSignal.ApprovalIds.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.Cursor.get -> Prism.Agents.Hosting.RunCursor!
+Prism.Agents.PrismWorkflow.TurnSignal.Cursor.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.Deconstruct(out Prism.Agents.PrismWorkflow.TurnSignalKind Kind, out Prism.Agents.Hosting.RunCursor! Cursor, out System.Collections.Generic.IReadOnlyList<string!>! ApprovalIds, out string? InputRequestId) -> void
+Prism.Agents.PrismWorkflow.TurnSignal.Equals(Prism.Agents.PrismWorkflow.TurnSignal? other) -> bool
+Prism.Agents.PrismWorkflow.TurnSignal.InputRequestId.get -> string?
+Prism.Agents.PrismWorkflow.TurnSignal.InputRequestId.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.Kind.get -> Prism.Agents.PrismWorkflow.TurnSignalKind
+Prism.Agents.PrismWorkflow.TurnSignal.Kind.init -> void
+Prism.Agents.PrismWorkflow.TurnSignal.TurnSignal(Prism.Agents.PrismWorkflow.TurnSignalKind Kind, Prism.Agents.Hosting.RunCursor! Cursor, System.Collections.Generic.IReadOnlyList<string!>! ApprovalIds, string? InputRequestId) -> void
+Prism.Agents.PrismWorkflow.TurnSignalKind
+Prism.Agents.PrismWorkflow.TurnSignalKind.Advance = 0 -> Prism.Agents.PrismWorkflow.TurnSignalKind
+Prism.Agents.PrismWorkflow.TurnSignalKind.Answered = 2 -> Prism.Agents.PrismWorkflow.TurnSignalKind
+Prism.Agents.PrismWorkflow.TurnSignalKind.Finished = 3 -> Prism.Agents.PrismWorkflow.TurnSignalKind
+Prism.Agents.PrismWorkflow.TurnSignalKind.Input = 1 -> Prism.Agents.PrismWorkflow.TurnSignalKind
+static Prism.Agents.PrismAgentsBuilderPrismWorkflowExtensions.UsePrismWorkflowHost(this Prism.Agents.PrismAgentsBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, System.Action<Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder!>? configure = null) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismAgentsBuilderPrismWorkflowExtensions.UsePrismWorkflowHost(this Prism.Agents.PrismAgentsBuilder! builder, System.Action<Prism.Agents.PrismWorkflow.PrismWorkflowHostBuilder!>! configure) -> Prism.Agents.PrismAgentsBuilder!
+static Prism.Agents.PrismWorkflow.AgentRunContext.operator !=(Prism.Agents.PrismWorkflow.AgentRunContext? left, Prism.Agents.PrismWorkflow.AgentRunContext? right) -> bool
+static Prism.Agents.PrismWorkflow.AgentRunContext.operator ==(Prism.Agents.PrismWorkflow.AgentRunContext? left, Prism.Agents.PrismWorkflow.AgentRunContext? right) -> bool
+static Prism.Agents.PrismWorkflow.AgentRunOutcome.operator !=(Prism.Agents.PrismWorkflow.AgentRunOutcome? left, Prism.Agents.PrismWorkflow.AgentRunOutcome? right) -> bool
+static Prism.Agents.PrismWorkflow.AgentRunOutcome.operator ==(Prism.Agents.PrismWorkflow.AgentRunOutcome? left, Prism.Agents.PrismWorkflow.AgentRunOutcome? right) -> bool
+static Prism.Agents.PrismWorkflow.ApprovalRequestView.operator !=(Prism.Agents.PrismWorkflow.ApprovalRequestView? left, Prism.Agents.PrismWorkflow.ApprovalRequestView? right) -> bool
+static Prism.Agents.PrismWorkflow.ApprovalRequestView.operator ==(Prism.Agents.PrismWorkflow.ApprovalRequestView? left, Prism.Agents.PrismWorkflow.ApprovalRequestView? right) -> bool
+static Prism.Agents.PrismWorkflow.ToolPolicySubject.operator !=(Prism.Agents.PrismWorkflow.ToolPolicySubject? left, Prism.Agents.PrismWorkflow.ToolPolicySubject? right) -> bool
+static Prism.Agents.PrismWorkflow.ToolPolicySubject.operator ==(Prism.Agents.PrismWorkflow.ToolPolicySubject? left, Prism.Agents.PrismWorkflow.ToolPolicySubject? right) -> bool
+static Prism.Agents.PrismWorkflow.TurnSignal.operator !=(Prism.Agents.PrismWorkflow.TurnSignal? left, Prism.Agents.PrismWorkflow.TurnSignal? right) -> bool
+static Prism.Agents.PrismWorkflow.TurnSignal.operator ==(Prism.Agents.PrismWorkflow.TurnSignal? left, Prism.Agents.PrismWorkflow.TurnSignal? right) -> bool
+Prism.Agents.PrismWorkflow.TurnSignal.Question.get -> string?
+Prism.Agents.PrismWorkflow.TurnSignal.Question.init -> void

@@ -1,0 +1,19 @@
+# The instruments of Prism-Agents' meter Prism.Agents (design 11, section 3; WP-8.1): name | kind | unit | dimensions.
+# prism.tenant.id is a dimension of every one of them besides when Prism:Agents:Telemetry:MetricsByTenant is set.
+prism.agents.run.started | counter | {run} | prism.agent.name, prism.tenant.id
+prism.agents.run.ended | counter | {run} | prism.agent.name, prism.run.status, prism.run.end_reason, prism.tenant.id
+prism.agents.run.active_time | histogram | s | prism.agent.name, prism.run.status, prism.tenant.id
+prism.agents.run.active | updowncounter | {segment} | prism.agent.name, prism.tenant.id
+prism.agents.step.duration | histogram | s | prism.agent.name, prism.tenant.id
+prism.agents.step.overhead | histogram | ms | prism.store.kind, prism.tenant.id
+prism.agents.step.commit.duration | histogram | ms | prism.store.kind, prism.tenant.id
+prism.agents.tool.calls | counter | {call} | prism.agent.name, gen_ai.tool.name, prism.tool.outcome, prism.tenant.id
+prism.agents.tool.duration | histogram | s | gen_ai.tool.name, prism.tenant.id
+prism.agents.approval.requests | counter | {request} | prism.agent.name, gen_ai.tool.name, prism.tenant.id
+prism.agents.approval.wait | histogram | s | prism.agent.name, gen_ai.tool.name, prism.approval.decision, prism.tenant.id
+prism.agents.quota.refusals | counter | {run} | prism.quota, prism.tenant.id
+prism.agents.budget.stops | counter | {run} | prism.agent.name, prism.run.end_reason, prism.tenant.id
+prism.agents.sandbox.executions | counter | {execution} | prism.sandbox.provider, prism.sandbox.isolation, prism.sandbox.outcome, prism.tenant.id
+prism.agents.sandbox.duration | histogram | s | prism.sandbox.provider, prism.tenant.id
+prism.agents.context.duration | histogram | s | prism.context.provider, prism.tenant.id
+prism.agents.guardrail.verdicts | counter | {verdict} | prism.guardrail.name, prism.guardrail.stage, prism.guardrail.verdict, prism.tenant.id

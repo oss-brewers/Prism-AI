@@ -25,7 +25,8 @@ public sealed class PostgreSqlStoreRuleTests
     public void The_package_has_a_store_for_every_store_interface()
     {
         var implemented = Stores().Select(t => t.Data).SelectMany(t => t.GetInterfaces()).Where(i => i.Namespace == "Prism.Agents.Storage").Select(i => i.Name);
-        implemented.Should().BeEquivalentTo(["IRunStore", "IStepJournal", "ISessionStore", "ITenantStore", "IAuditStore", "IFileStore", "IManagementReader", "IContextItemStore"]);
+        implemented.Should().BeEquivalentTo(["IRunStore", "IStepJournal", "ISessionStore", "ITenantStore", "IAuditStore", "IFileStore", "IManagementReader", "IContextItemStore",
+            "ITenantDataStore"]);
     }
 
     [Theory]

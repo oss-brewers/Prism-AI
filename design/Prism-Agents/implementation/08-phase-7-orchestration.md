@@ -68,6 +68,7 @@
 | Context rule | A child receives the task and what the definition says to pass. It does not receive the parent's history unless asked for. Its session is its own |
 | Replay | The child's run identifier is derived from the parent's call identifier, so that a replayed parent step finds the child it already started and never starts a second |
 | Approvals in a child | A child's approval appears in the queue with its lineage, and parks the child and the waiting parent |
+| `DelegateTo`, `DelegateBinding` | *Revised 2026-12-24 (WP-7.2; STATUS.md, section 4):* the delegation tool is added by `AgentBuilder.DelegateTo`, as design 04 §10.2 names it, from a `DelegateBinding` (agent, description, risk, the conversation passed or not, whether a failure ends the run, the result limit); a risk not set is derived by the catalogue from the delegate's tools. A child's request carries its run (`PendingRequest.Run`); a child that cannot be advanced fails the calling step and records no result for the call |
 
 **Tests** — `tests/Prism.Agents.Tests`, `tests/Prism.Agents.IntegrationTests`, `tests/Prism.Agents.DurabilityTests`
 
@@ -75,6 +76,7 @@
 |---|---|---|
 | `DelegationTests` | Component, Integration | the parent receives the child's result · two delegations in one response run side by side when safe · a failed child is a failed result with the reason · the child sees the task and not the parent's history · a replayed parent step does not start a second child · an approval inside the child parks both and resumes both |
 | `CrashAtEveryWriteTests` | Durability | the delegation scenario: a crash at every write of parent and child (adds to WP-4.13) |
+| `CrashAtEveryWriteTests` | Component | *Revised 2026-12-24 (WP-7.2; STATUS.md, section 4):* until WP-4.13 builds the durability tier, the delegation scenario runs in `tests/Prism.Agents.Tests`, on the in-memory stores and the stepper both hosts share, with a stop before and after every write of the journal and the run store |
 
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`, `test-durability`
 
@@ -95,6 +97,7 @@
 | History rule | The new agent sees the conversation. What it sees of the previous agent's tool calls follows the definition's handoff filter |
 | Limits | A handoff counts against `MaxAgents`. A ping-pong between two agents is caught by the loop detector |
 | Framework builder | `AgentWorkflowBuilder.CreateHandoffBuilderWith` accepts `PrismAgent` instances for hosts that prefer the framework's orchestration. Design 04 §10.3 states what is governed in that case |
+| `HandOffTo`, `HandoffHistory`, `HandoffLoop` | *Revised 2026-12-24 (WP-7.3; STATUS.md, section 4):* the handoff tools are added by `AgentBuilder.HandOffTo`; the filter is the target's `HandoffHistory`; the commit reads the handoff from the journal; `MaxAgents` counts the agents that held the run's conversation besides the tree's other runs; a ping-pong is caught by `HandoffLoop` beside the loop detector; after a handoff the target runs at its current version. The framework's handoff builder takes `PrismAgent` instances, whose turns are governed runs, but never hands off through them (design 04 §10.3, revised) |
 
 **Tests** — `tests/Prism.Agents.Tests`, `tests/Prism.Agents.DurabilityTests`
 
@@ -102,6 +105,7 @@
 |---|---|---|
 | `HandoffTests` | Component | after a handoff the next step uses the new agent's instructions, model and tools · the session's active agent persists to the next run · a handoff to an agent that is not listed is denied · the handoff filter shapes the history · a ping-pong ends with `LoopDetected` · events name the agent before and after |
 | `CrashAtEveryWriteTests` | Durability | the handoff scenario (adds to WP-4.13) |
+| `CrashAtEveryWriteTests` | Component | *Revised 2026-12-24 (WP-7.3; STATUS.md, section 4):* the handoff scenario runs in `tests/Prism.Agents.Tests` until WP-4.13, as WP-7.2's does |
 
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-durability`
 

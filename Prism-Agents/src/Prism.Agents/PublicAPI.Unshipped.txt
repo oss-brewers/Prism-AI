@@ -265,3 +265,144 @@ static Prism.Agents.Hosting.PrismAgentsConfigurationCheck.Check(System.IServiceP
 Prism.Agents.Diagnostics.PrismAgentsHealthCheckExtensions
 static Prism.Agents.Diagnostics.PrismAgentsHealthCheckExtensions.AddPrismAgentsHealthChecks(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! builder, System.TimeSpan? timeout = null) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
 static readonly Prism.Agents.Diagnostics.PrismAgentsHealthCheckExtensions.DefaultTimeout -> System.TimeSpan
+Prism.Agents.Definition.AgentBuilder.DelegateTo(string! agent, string! description) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.DelegateTo(Prism.Agents.DelegateBinding! binding) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.HandOffTo(params string![]! agents) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Definition.AgentBuilder.WithHandoffHistory(Prism.Agents.HandoffHistory history) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Tools.RuntimeTools
+const Prism.Agents.Tools.RuntimeTools.AskUserName = "ask_user" -> string!
+const Prism.Agents.Tools.RuntimeTools.ExecuteCodeName = "execute_code" -> string!
+static Prism.Agents.Tools.RuntimeTools.AskUserDescriptor.get -> Prism.Agents.Tools.ToolDescriptor!
+static Prism.Agents.Tools.RuntimeTools.ExecuteCodeDescriptor.get -> Prism.Agents.Tools.ToolDescriptor!
+static Prism.Agents.Tools.RuntimeTools.AskUser() -> Microsoft.Extensions.AI.AIFunction!
+Prism.Agents.Diagnostics.PrismAgentsTelemetry
+const Prism.Agents.Diagnostics.PrismAgentsTelemetry.Name = "Prism.Agents" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetry.Version = "1.0" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetry.ServiceName = "prism-agents" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetry.ServiceNamespace = "prism" -> string!
+static Prism.Agents.Diagnostics.PrismAgentsTelemetry.ActivitySource.get -> System.Diagnostics.ActivitySource!
+Prism.Agents.Diagnostics.PrismAgentsTelemetryNames
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.MetricPrefix = "prism.agents." -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.ConfigurationRoot = "Prism:Agents:" -> string!
+Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.Run = "prism.agents.run" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.Step = "prism.agents.step" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.Context = "prism.agents.context" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.StepCommit = "prism.agents.step.commit" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.SandboxExecute = "prism.agents.sandbox.execute" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.Retrieval = "prism.agents.retrieval" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.InvokeAgent = "invoke_agent" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Spans.ExecuteTool = "execute_tool" -> string!
+Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.TenantId = "prism.tenant.id" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.RunId = "prism.run.id" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.SessionId = "prism.session.id" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.AgentName = "prism.agent.name" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.AgentVersion = "prism.agent.version" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.RootRunId = "prism.run.root_id" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Step = "prism.step" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ErrorCode = "prism.error.code" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.HostInstance = "prism.host.instance" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Resumed = "prism.run.resumed" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Rest = "prism.run.rest" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Status = "prism.run.status" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.EndReason = "prism.run.end_reason" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Replayed = "prism.step.replayed" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextProvider = "prism.context.provider" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextItems = "prism.context.items" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextTokens = "prism.context.tokens" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolName = "gen_ai.tool.name" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolCallId = "gen_ai.tool.call.id" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolRisk = "prism.tool.risk" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolVerdict = "prism.tool.verdict" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolAttempt = "prism.tool.attempt" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolOutcome = "prism.tool.outcome" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.StoreKind = "prism.store.kind" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Quota = "prism.quota" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.SandboxProvider = "prism.sandbox.provider" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.SandboxIsolation = "prism.sandbox.isolation" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.SandboxOutcome = "prism.sandbox.outcome" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.SandboxExitCode = "prism.sandbox.exit_code" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.Guardrail = "prism.guardrail.name" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.GuardrailStage = "prism.guardrail.stage" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.GuardrailVerdict = "prism.guardrail.verdict" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ApprovalDecision = "prism.approval.decision" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ApprovalRequest = "prism.approval.request_id" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolCallArguments = "gen_ai.tool.call.arguments" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ToolCallResult = "gen_ai.tool.call.result" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.StepOutput = "prism.content.output" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Attributes.ContextContent = "prism.content.context" -> string!
+Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Events
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Events.ContextSupplied = "prism.agents.context.supplied" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Events.ApprovalRequested = "prism.agents.approval.requested" -> string!
+Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.RunStarted = "prism.agents.run.started" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.RunEnded = "prism.agents.run.ended" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.RunActiveTime = "prism.agents.run.active_time" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.RunActive = "prism.agents.run.active" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.StepDuration = "prism.agents.step.duration" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.StepOverhead = "prism.agents.step.overhead" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.StepCommitDuration = "prism.agents.step.commit.duration" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.ToolCalls = "prism.agents.tool.calls" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.ToolDuration = "prism.agents.tool.duration" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.ApprovalRequests = "prism.agents.approval.requests" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.ApprovalWait = "prism.agents.approval.wait" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.QuotaRefusals = "prism.agents.quota.refusals" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.BudgetStops = "prism.agents.budget.stops" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.SandboxExecutions = "prism.agents.sandbox.executions" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.SandboxDuration = "prism.agents.sandbox.duration" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.ContextDuration = "prism.agents.context.duration" -> string!
+const Prism.Agents.Diagnostics.PrismAgentsTelemetryNames.Metrics.GuardrailVerdicts = "prism.agents.guardrail.verdicts" -> string!
+Prism.Agents.Definition.AgentBuilder.EnableHostedTool(Microsoft.Extensions.AI.AITool! tool) -> Prism.Agents.Definition.AgentBuilder!
+Prism.Agents.Lifecycle.RetentionResult
+Prism.Agents.Lifecycle.RetentionResult.<Clone>$() -> Prism.Agents.Lifecycle.RetentionResult!
+Prism.Agents.Lifecycle.RetentionResult.DeletionsCompleted.get -> int
+Prism.Agents.Lifecycle.RetentionResult.DeletionsCompleted.init -> void
+Prism.Agents.Lifecycle.RetentionResult.DeletionsOverdue.get -> int
+Prism.Agents.Lifecycle.RetentionResult.DeletionsOverdue.init -> void
+Prism.Agents.Lifecycle.RetentionResult.Equals(Prism.Agents.Lifecycle.RetentionResult? other) -> bool
+Prism.Agents.Lifecycle.RetentionResult.Failed.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tenancy.TenantId>!
+Prism.Agents.Lifecycle.RetentionResult.Failed.init -> void
+Prism.Agents.Lifecycle.RetentionResult.Files.get -> long
+Prism.Agents.Lifecycle.RetentionResult.Files.init -> void
+Prism.Agents.Lifecycle.RetentionResult.Ran.get -> bool
+Prism.Agents.Lifecycle.RetentionResult.Ran.init -> void
+Prism.Agents.Lifecycle.RetentionResult.RetentionResult() -> void
+Prism.Agents.Lifecycle.RetentionResult.Runs.get -> long
+Prism.Agents.Lifecycle.RetentionResult.Runs.init -> void
+Prism.Agents.Lifecycle.RetentionResult.Sessions.get -> long
+Prism.Agents.Lifecycle.RetentionResult.Sessions.init -> void
+Prism.Agents.Lifecycle.RetentionResult.Tenants.get -> int
+Prism.Agents.Lifecycle.RetentionResult.Tenants.init -> void
+Prism.Agents.Lifecycle.RetentionService
+Prism.Agents.Lifecycle.RetentionService.PurgeTenantAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Lifecycle.RetentionResult!>
+Prism.Agents.Lifecycle.RetentionService.RunOnceAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Lifecycle.RetentionResult!>
+Prism.Agents.Storage.InMemory.InMemoryStores.Data.get -> Prism.Agents.Storage.InMemory.InMemoryTenantDataStore!
+Prism.Agents.Storage.InMemory.InMemoryStores.Management.get -> Prism.Agents.Storage.IManagementReader!
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.CreateOperationAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.Storage.NewOperation! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.OperationRecord!>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.Descriptor.get -> Prism.Agents.Storage.StoreDescriptor!
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.EraseTenantAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<long>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.GetOperationAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.OperationId operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Storage.OperationRecord?>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.ListExpiredFilesAsync(Prism.Agents.Tenancy.TenantId tenant, System.DateTimeOffset now, System.DateTimeOffset unfinishedBefore, int limit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.FileId>!>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.ListExpiredRunsAsync(Prism.Agents.Tenancy.TenantId tenant, System.DateTimeOffset endedBefore, int limit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.RunId>!>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.ListExpiredSessionsAsync(Prism.Agents.Tenancy.TenantId tenant, System.DateTimeOffset now, int limit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.SessionId>!>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.ListOperationsAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.Storage.OperationRecord!>!>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.ListRunsOfUserAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.UserId user, int limit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Agents.RunId>!>
+Prism.Agents.Storage.InMemory.InMemoryTenantDataStore.UpdateOperationAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.OperationId operation, Prism.Agents.Storage.OperationState expected, Prism.Agents.Storage.OperationUpdate! update, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+const Prism.Agents.Lifecycle.RetentionService.LockName = "prism_agents.retention" -> string!
+override Prism.Agents.Lifecycle.RetentionResult.Equals(object? obj) -> bool
+override Prism.Agents.Lifecycle.RetentionResult.GetHashCode() -> int
+override Prism.Agents.Lifecycle.RetentionResult.ToString() -> string!
+static Prism.Agents.Lifecycle.RetentionResult.operator !=(Prism.Agents.Lifecycle.RetentionResult? left, Prism.Agents.Lifecycle.RetentionResult? right) -> bool
+static Prism.Agents.Lifecycle.RetentionResult.operator ==(Prism.Agents.Lifecycle.RetentionResult? left, Prism.Agents.Lifecycle.RetentionResult? right) -> bool
+static Prism.Agents.Lifecycle.RetentionService.Create(System.IServiceProvider! services) -> Prism.Agents.Lifecycle.RetentionService!
+static Prism.Agents.PrismAgentsBuilderSecurityExtensions.AuthorizeAllForDevelopment(this Prism.Agents.PrismAgentsBuilder! builder) -> Prism.Agents.PrismAgentsBuilder!
+Prism.Agents.IPrismAgentsComposition
+Prism.Agents.IPrismAgentsComposition.Compose(Prism.Agents.PrismAgentsBuilder! agents, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+Prism.Agents.Sandbox.CodeExecution
+static Prism.Agents.Sandbox.CodeExecution.AddCodeExecution(this Prism.Agents.Definition.AgentBuilder! builder, System.Action<Prism.Agents.Definition.ToolOptions!>? configure = null) -> Prism.Agents.Definition.AgentBuilder!
+static Prism.Agents.Sandbox.CodeExecution.CreateTool() -> Microsoft.Extensions.AI.AIFunction!
+static readonly Prism.Agents.Sandbox.CodeExecution.DefaultTimeout -> System.TimeSpan
+Prism.Agents.Lifecycle.RetentionService.PurgeAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Agents.Lifecycle.RetentionResult!>
+Prism.Agents.Storage.InMemory.InMemoryStepJournal.RecordProposedArgumentsAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId run, int stepIndex, string! callId, System.Text.Json.JsonElement arguments, string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>

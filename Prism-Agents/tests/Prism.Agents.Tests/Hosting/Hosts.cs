@@ -19,14 +19,24 @@ internal static class Hosts
     {
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         patience.CancelAfter(TimeSpan.FromSeconds(20));
-        while (true)
+        RunHostState? last = null;
+        try
         {
-            if (await rig.RunHost().GetStateAsync(handle.Tenant, handle.Id, patience.Token) is { } state && until(state))
+            while (true)
             {
-                return state;
-            }
+                if ((last = await rig.RunHost().GetStateAsync(handle.Tenant, handle.Id, patience.Token)) is { } state && until(state))
+                {
+                    return state;
+                }
 
-            await Task.Delay(5, patience.Token);
+                await Task.Delay(5, patience.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!Ct.IsCancellationRequested)
+        {
+            var record = await rig.Runs.GetAsync(handle.Tenant, handle.Id, Ct);
+            throw new TimeoutException($"The run '{handle.Id}' did not reach the state waited for within 20 seconds: the host's state is {last?.Status.ToString() ?? "unknown"} "
+                + $"with {last?.Pending.Count ?? 0} request(s); its record is {record?.Status} ({record?.EndReason}, {record?.Error?.Code}: {record?.Error?.Message}).");
         }
     }
 

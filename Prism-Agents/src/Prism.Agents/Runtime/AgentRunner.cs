@@ -94,6 +94,36 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         return new RunHandle(record.Id, record.Tenant, record.Session, host, ct => results.BuildAsync(record.Tenant, record.Id, ct), time);
     }
 
+    // A queued start waits for the run that holds the session to end. That run may have been created by another start that has not yet started it
+    // on the run host, which then knows nothing of it, and its handle has no result to give (run.not_ended): the wait looks again, briefly, until
+    // the host has it. A holder that never reaches its host (its start was lost between the two) leaves the session busy, and the start is
+    // refused as session.busy rather than left waiting.
+    private async ValueTask WaitForHolderAsync(RunRecord holder, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await Handle(holder).WaitAsync(ct);
+                return;
+            }
+            catch (AgentException e) when (e.Error.Code == AgentErrorCodes.RunNotEnded && attempt < HolderLookups)
+            {
+                await Task.Delay(HolderLookupInterval, ct);
+            }
+            catch (AgentException e) when (e.Error.Code == AgentErrorCodes.RunNotEnded)
+            {
+                throw SessionAdmission.Busy(holder.Id, holder.Session);
+            }
+        }
+    }
+
+    // How long a queued start looks for a holder to reach its host: real time, since the holder's start runs on another thread whatever the
+    // host's clock says (2,000 looks, 5 ms apart: about ten seconds).
+    private const int HolderLookups = 2_000;
+
+    private static readonly TimeSpan HolderLookupInterval = TimeSpan.FromMilliseconds(5);
+
     // 7. The start on the run host; the run identifier is its idempotency key (design 04, section 4). A refusal ends the run, which exists, with
     // host.start_refused, and is thrown as a refusal of the start.
     private async ValueTask StartOnHostAsync(RunRecord record, RunHostStartRequest start, CancellationToken ct)
@@ -139,8 +169,9 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             throw Refuse(AgentErrorCodes.TenantSuspended, $"The tenant '{tenant}' is {record.Status.ToString().ToLowerInvariant()}; it starts no run.");
         }
 
-        // 3. The agent's version, and the tenant's policy on its tools and models.
-        var agent = await FindAgentAsync(request, tenant, ct);
+        // 3. The agent's version, and the tenant's policy on its tools and models. A request that names the agent its session began with goes to
+        // the agent that holds the session's conversation after a handoff (design 04, section 10.3; WP-7.3).
+        var agent = await FindAgentAsync(request with { Agent = await HolderAsync(request, tenant, ct) }, tenant, ct);
         var definition = agent.Definition;
         if (settings.Settings.Tools is { } policy && definition.Tools.FirstOrDefault(t => !policy.Permits(t.Descriptor)) is { } forbidden)
         {
@@ -178,13 +209,22 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         // The session's rules (design 07, section 2): an expired session cannot be continued, another user's needs sessions.continue_any, and one
         // run at a time advances a session; a request that queues waits here for the run that holds it.
         await new SessionAdmission(services, services.GetRequiredService<ISessionStore>(), runs, time)
-            .CheckAsync(tenant, request, async (holder, c) => await Handle(holder).WaitAsync(c), ct);
+            .CheckAsync(tenant, request, (holder, c) => WaitForHolderAsync(holder, c), ct);
 
         // 6. The run, its session and its input, under the quota on concurrent runs (TEN-6): the tenant's limit, else the deployment's default; a
         // tenant already over a quota of Prism Gateway's is refused first (GWY-6; WP-3.4).
         var quotas = new ConcurrentRunQuota(tenants, options, time, services,
             services.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?.CreateLogger(typeof(ConcurrentRunQuota).FullName!));
-        await quotas.CheckGatewayAsync(tenant, ct);
+        try
+        {
+            await quotas.CheckGatewayAsync(tenant, ct);
+        }
+        catch (RunRefusedException over) when (over.Error.Code == AgentErrorCodes.QuotaExceeded)
+        {
+            Diagnostics.AgentMetrics.Of(services).QuotaRefused(tenant, over.Error.Metadata?.GetValueOrDefault("quota") as string ?? "unknown");
+            throw;
+        }
+
         var limit = await quotas.LimitAsync(tenant, ct);
         var now = time.GetUtcNow();
         var run = request.Run ?? RunId.New(time);
@@ -212,7 +252,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             {
                 Id = run,
                 Session = session,
-                SessionDefaults = new NewSession { User = request.User?.Id, EntryAgent = agent.Name, CreatedAt = now, ExpiresAt = SessionAdmission.ExpiryOf(options.Value, now) },
+                SessionDefaults = new NewSession { User = request.User?.Id, EntryAgent = agent.Name, CreatedAt = now, ExpiresAt = SessionAdmission.ExpiryOf(options.Value, now, settings.Settings.Retention?.Sessions) },
                 User = request.User?.Id,
                 AgentName = agent.Name,
                 AgentVersion = agent.Version,
@@ -227,6 +267,9 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
                 ConcurrentRunLimit = limit,
                 CreatedAt = now,
                 ExclusiveSession = true,
+
+                // The caller's trace, which every segment of the run joins (design 11, section 2; SUITE-OBS-1; WP-8.1).
+                TraceParent = Diagnostics.AgentSpans.CurrentTraceParent(),
             }, limits, ct);
             if (admission.Outcome != RunAdmissionOutcome.SessionBusy)
             {
@@ -240,16 +283,17 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
 
             if (admission.Run is { } holder)
             {
-                await Handle(holder).WaitAsync(ct);
+                await WaitForHolderAsync(holder, ct);
             }
 
             await new SessionAdmission(services, services.GetRequiredService<ISessionStore>(), runs, time)
-                .CheckAsync(tenant, request with { Session = session }, async (other, c) => await Handle(other).WaitAsync(c), ct);
+                .CheckAsync(tenant, request with { Session = session }, (other, c) => WaitForHolderAsync(other, c), ct);
             now = time.GetUtcNow();
         }
 
         if (admission.Outcome == RunAdmissionOutcome.Created)
         {
+            Diagnostics.AgentMetrics.Of(services).RunStarted(tenant, agent.Name);
             quotas.Admitted(tenant, admission.ActiveRuns, limit);
             if (vetoed is not null)
             {
@@ -261,7 +305,7 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         {
             RunAdmissionOutcome.Created or RunAdmissionOutcome.Existing => (admission.Run!, StartOf(admission.Run!, request)),
             RunAdmissionOutcome.IdempotencyConflict => throw Conflict(),
-            _ => throw ConcurrentRunQuota.Refusal(tenant, admission.ActiveRuns, limit),
+            _ => throw QuotaRefusal(tenant, admission.ActiveRuns, limit),
         };
     }
 
@@ -283,6 +327,13 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
             { } refused => throw new RunRefusedException(refused),
             _ => new RunAdmission(start.IsNew ? RunAdmissionOutcome.Created : RunAdmissionOutcome.Existing, start.Run, 0),
         };
+    }
+
+    // A start refused by the quota on concurrent runs, counted (design 11, section 3; WP-8.1).
+    private RunRefusedException QuotaRefusal(TenantId tenant, int used, int? limit)
+    {
+        Diagnostics.AgentMetrics.Of(services).QuotaRefused(tenant, ConcurrentRunQuota.Name);
+        return ConcurrentRunQuota.Refusal(tenant, used, limit);
     }
 
     private static RunRecord SameRequest(RunRecord seen, string requestHash) =>
@@ -372,6 +423,27 @@ internal sealed class AgentRunner(IAgentCatalog catalog, ITenantResolver resolve
         await new RunEnder(runs, services.GetRequiredService<IStepJournal>(), time)
             .EndAsync(tenant, run, new Hosting.RunCompletion { Status = RunStatus.Failed, Reason = RunEndReason.HookVetoed, Error = error }, null, CancellationToken.None);
         return new RunRefusedException(error);
+    }
+
+    // The agent a request starts: the one it names, unless it names the agent its session began with while another holds the conversation, and
+    // names no version; then the holder, where it is still registered.
+    private async ValueTask<string> HolderAsync(RunRequest request, TenantId tenant, CancellationToken ct)
+    {
+        if (request.Session is not { } id || request.AgentVersion is not null
+            || await services.GetRequiredService<ISessionStore>().GetAsync(tenant, id, ct) is not { } session
+            || !string.Equals(session.EntryAgent, request.Agent, StringComparison.Ordinal) || string.Equals(session.ActiveAgent, request.Agent, StringComparison.Ordinal))
+        {
+            return request.Agent;
+        }
+
+        try
+        {
+            return await catalog.FindAsync(session.ActiveAgent, null, tenant, ct) is null ? request.Agent : session.ActiveAgent;
+        }
+        catch (AgentConfigurationException)
+        {
+            return request.Agent;
+        }
     }
 
     private async ValueTask<AgentDescriptor> FindAgentAsync(RunRequest request, TenantId tenant, CancellationToken ct)

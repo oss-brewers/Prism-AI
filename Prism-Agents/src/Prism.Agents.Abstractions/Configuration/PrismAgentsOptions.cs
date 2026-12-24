@@ -49,4 +49,8 @@ public sealed class PrismAgentsOptions
     /// <summary>The deployment's approval rules, whether a tenant may relax an author's, approval on expiry and the default expiry
     /// (<c>Prism:Agents:Approvals</c>; WP-4.6).</summary>
     public ApprovalsOptions Approvals { get; set; } = new();
+
+    /// <summary>The retention of runs and files, the bounds of a tenant's retention, and how often the retention service runs
+    /// (<c>Prism:Agents:Retention</c>; WP-3.10).</summary>
+    public RetentionOptions Retention { get; set; } = new();
 }

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Tools</RootNamespace>
+    <Description>The optional built-in tools of Prism-Agents (design 06, section 10; TOOL-10): http_fetch, through the outbound guard, and file_read, file_write and file_list, through the file store. None is on unless a host or a definition adds it, and each runs through the same tool pipeline as a host function.</Description>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The abstractions alone (document 00, section 3.1): the guarded client factory and the file store are interfaces there. Dependency
+         injection, logging and options abstractions come with the framework on .NET 11. -->
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

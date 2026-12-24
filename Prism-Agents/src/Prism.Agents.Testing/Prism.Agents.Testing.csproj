@@ -1,14 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Prism.Agents.Testing</RootNamespace>
-    <Description>Test an agent with no model and no network: a host in one call, Prism Gateway's scripted models, test doubles for tools and approvals, and a fake clock.</Description>
+    <Description>Test an agent with no model and no network: a host in one call, Prism Gateway's scripted models, record and replay of model and tool calls, test doubles for tools and approvals, a fake clock, and the PostgreSQL stores in a container.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
     <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+    <!-- WP-8.6: AgentTestHost.WithPostgreSql, the stores on a database of a host's own, for integration tests of a host's agents. -->
+    <ProjectReference Include="..\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PrismAI.Gateway.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 </Project>

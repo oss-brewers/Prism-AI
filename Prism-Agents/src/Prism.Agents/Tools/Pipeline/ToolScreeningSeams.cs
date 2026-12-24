@@ -31,13 +31,13 @@ internal sealed class ToolScreeningSeams
     public TimeSpan StageTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>The stages of screening, in the order of design 06, section 3: the allow-list, the hooks, argument validation, the tool policy,
-    /// the guardrails, and the approval rules. The allow-list comes first (plan 03, WP-2.1), so that no hook, which is the host's code, is shown
+    /// the guardrails, the approval rules, and last the question to the user of the built-in <c>ask_user</c> (WP-2.9). The allow-list comes first (plan 03, WP-2.1), so that no hook, which is the host's code, is shown
     /// a call of a tool the step does not have. The origin policy follows it (WP-2.10), so that no hook is shown a call from an origin that may
     /// not make it either.</summary>
     /// <returns>The stages.</returns>
     public IReadOnlyList<IToolScreeningStage> Stages() =>
         [ToolAllowList.Instance, ToolOriginStage.Instance, global::Prism.Agents.Hooks.ToolCallHookStage.Instance, .. Hooks, ToolArgumentValidation.Instance, ToolPolicyStage.Instance, global::Prism.Agents.Guardrails.ToolCallGuardrailStage.Instance, .. Guardrails,
-            global::Prism.Agents.Approvals.ApprovalPolicyEvaluator.Instance, .. Approvals];
+            global::Prism.Agents.Approvals.ApprovalPolicyEvaluator.Instance, .. Approvals, AskUserStage.Instance];
 
     /// <summary>The set of a container: every provider of one container, its root and its scopes, shares it.</summary>
     /// <param name="services">A provider of the container.</param>

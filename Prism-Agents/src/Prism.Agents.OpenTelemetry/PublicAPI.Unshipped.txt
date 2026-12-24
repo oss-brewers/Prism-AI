@@ -1,0 +1,7 @@
+#nullable enable
+Prism.Agents.OpenTelemetry.PrismAgentsOpenTelemetryExtensions
+const Prism.Agents.OpenTelemetry.PrismAgentsOpenTelemetryExtensions.ServiceNameAttribute = "service.name" -> string!
+const Prism.Agents.OpenTelemetry.PrismAgentsOpenTelemetryExtensions.ServiceNamespaceAttribute = "service.namespace" -> string!
+static Prism.Agents.OpenTelemetry.PrismAgentsOpenTelemetryExtensions.AddPrismAgentsInstrumentation(this OpenTelemetry.Metrics.MeterProviderBuilder! builder) -> OpenTelemetry.Metrics.MeterProviderBuilder!
+static Prism.Agents.OpenTelemetry.PrismAgentsOpenTelemetryExtensions.AddPrismAgentsInstrumentation(this OpenTelemetry.Trace.TracerProviderBuilder! builder) -> OpenTelemetry.Trace.TracerProviderBuilder!
+static Prism.Agents.OpenTelemetry.PrismAgentsOpenTelemetryExtensions.AddPrismAgentsTelemetry(this OpenTelemetry.IOpenTelemetryBuilder! builder) -> OpenTelemetry.IOpenTelemetryBuilder!

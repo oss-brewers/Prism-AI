@@ -14,6 +14,9 @@ internal sealed class CallerAccess(ITenantResolver resolver, IRunStore runs, Aut
 {
     public AuthorizationGate Gate => gate;
 
+    /// <summary>The container's services.</summary>
+    public IServiceProvider Services => services;
+
     /// <summary>The access of a container's services.</summary>
     public static CallerAccess Of(IServiceProvider services)
     {

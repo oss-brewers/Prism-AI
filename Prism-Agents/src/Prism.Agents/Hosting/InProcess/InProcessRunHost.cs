@@ -34,6 +34,7 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
     private readonly IServiceProvider? _services;
     private readonly ApprovalsOptions _approvalOptions;
     private volatile bool _stopping;
+    private IRunLifecycleHandler[]? _handlers;
 
     public InProcessRunHost(IRunStepper stepper, IRunStore store, IStepJournal journal, IOptions<PrismAgentsOptions> options, TimeProvider time, ILoggerFactory? loggers = null,
         IServiceProvider? services = null)
@@ -178,6 +179,33 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
         return ReadAsync(entry, entry.Subscribe(0, follow: true), ct);
     }
 
+    /// <summary>Follows a run this host holds from after a sequence, text deltas included: the subscription is taken now, before what the caller
+    /// does next, such as answering the request the run waits for, so no event emitted after this call is missed (design 04, section 7.2). A
+    /// subscription that is not read must be left, or the run would wait for its reader once the reader's buffer is full.</summary>
+    /// <param name="tenant">The run's tenant.</param>
+    /// <param name="run">The run.</param>
+    /// <param name="afterSequence">The last sequence the reader has.</param>
+    /// <param name="ct">Ends the reading.</param>
+    /// <returns>The events and the way to leave them unread; null when the host does not hold the run.</returns>
+    internal (IAsyncEnumerable<RunHostEvent> Events, Action Leave)? FollowFrom(TenantId tenant, RunId run, long afterSequence, CancellationToken ct)
+    {
+        if (!_runs.TryGetValue((tenant, run), out var entry))
+        {
+            return null;
+        }
+
+        var subscription = entry.Subscribe(afterSequence, follow: true);
+        void Leave()
+        {
+            if (subscription.Live is { } live)
+            {
+                entry.Unsubscribe(live);
+            }
+        }
+
+        return (ReadAsync(entry, subscription, ct), Leave);
+    }
+
     public ValueTask EraseAsync(TenantId tenant, RunId run, CancellationToken ct)
     {
         if (_runs.TryRemove((tenant, run), out var entry))
@@ -251,6 +279,38 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
             if (_runs.TryRemove(key, out var entry))
             {
                 entry.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Tells the host's lifecycle handlers of a stored lifecycle event of a run (design 08, section 3.6; STA-8; WP-4.3): in the run's
+    /// order, with the event's own identifier. A handler that throws is tried again, twice, and then logged; it never stops the run.</summary>
+    /// <param name="tenant">The run's tenant.</param>
+    /// <param name="delivered">The event, as the host delivered it.</param>
+    /// <param name="ct">Cancels the delivery.</param>
+    /// <returns>A task that completes when every handler has been told.</returns>
+    internal async ValueTask DeliverLifecycleAsync(TenantId tenant, RunHostEvent delivered, CancellationToken ct)
+    {
+        if (delivered.Sequence == 0 || RunLifecycleEvent.KindOf(delivered.Event) is not { } kind)
+        {
+            return;
+        }
+
+        var handlers = _handlers ??= [.. _services?.GetServices<IRunLifecycleHandler>() ?? []];
+        var delivery = new RunLifecycleEvent(delivered.Event.Id, kind, tenant, delivered.Run, delivered.Event);
+        foreach (var handler in handlers)
+        {
+            for (var attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
+                    await handler.HandleAsync(attempt == 1 ? delivery : delivery with { Redelivered = true }, ct);
+                    break;
+                }
+                catch (Exception failure) when (failure is not OperationCanceledException)
+                {
+                    _logger.LogWarning(failure, "The lifecycle handler {Handler} failed on {Delivery} ({Kind}), attempt {Attempt} of 3.", handler.GetType().Name, delivery.DeliveryId, kind, attempt);
+                }
             }
         }
     }
@@ -501,6 +561,7 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
                     Step = request.Step,
                     At = Time.GetUtcNow(),
                     RequestId = request.RequestId,
+                    Question = request.Question,
                 };
             if (request.Approval is { } terms)
             {
@@ -578,8 +639,10 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
             {
                 try
                 {
-                    var call = (await _journal.ReadAsync(entry.Tenant, entry.Run, request.Step, token)).Step?.Calls.FirstOrDefault(c => string.Equals(c.CallId, request.CallId, StringComparison.Ordinal));
-                    if (call is null || Approvals.ApprovalRequests.Build(record, call, withContent: true) is not { } spec
+                    // A request of a child run that makes this run wait is read from the child's journal, with the child's record (WP-7.2).
+                    var owner = request.Run is { } child && child != entry.Run ? await _store.GetAsync(entry.Tenant, child, token) : record;
+                    var call = owner is null ? null : (await _journal.ReadAsync(entry.Tenant, owner.Id, request.Step, token)).Step?.Calls.FirstOrDefault(c => string.Equals(c.CallId, request.CallId, StringComparison.Ordinal));
+                    if (call is null || Approvals.ApprovalRequests.Build(owner!, call, withContent: true) is not { } spec
                         || await inline.DecideAsync(spec, token) is not { } outcome)
                     {
                         return;
@@ -652,7 +715,7 @@ internal sealed class InProcessRunHost : IRunHost, IAsyncDisposable
         try
         {
             var events = entry.Record is { } record ? new RunEventWriter(entry, record, Time) : null;
-            final = (await new RunEnder(_store, _journal, Time).EndAsync(entry.Tenant, entry.Run, completion, events, CancellationToken.None)).Completion;
+            final = (await new RunEnder(_store, _journal, Time) { Services = _services }.EndAsync(entry.Tenant, entry.Run, completion, events, CancellationToken.None)).Completion;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

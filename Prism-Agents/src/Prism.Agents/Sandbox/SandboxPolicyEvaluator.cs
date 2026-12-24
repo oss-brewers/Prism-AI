@@ -9,7 +9,7 @@ namespace Prism.Agents.Sandbox;
 /// the sandbox was established at. Each refusal names the level wanted and the level available. There is no fallback: not to a weaker level,
 /// not to another provider than the one configured, and never to execution in the host's process.</summary>
 internal sealed class SandboxPolicyEvaluator(IEnumerable<ISandboxProvider> providers, SandboxIsolationProbe probe, TenantSettingsProvider tenants,
-    IOptions<PrismAgentsOptions> options)
+    IOptions<PrismAgentsOptions> options, Diagnostics.AgentMetrics? metrics = null, TimeProvider? time = null)
 {
     private const string MinimumKey = PrismAgentsOptions.SectionName + ":Sandbox:MinimumIsolation";
     private readonly IReadOnlyList<ISandboxProvider> _providers = [.. providers];
@@ -42,7 +42,7 @@ internal sealed class SandboxPolicyEvaluator(IEnumerable<ISandboxProvider> provi
     public async ValueTask<IReadOnlyList<ConfigurationError>> CheckAgentAsync(AgentDefinition definition, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        var tools = definition.Tools.Where(t => t.Descriptor.RequiresSandbox).Select(t => t.Name).ToList();
+        var tools = definition.Tools.Where(t => t.Descriptor.RequiresSandbox || t.Function is ExecuteCodeFunction).Select(t => t.Name).ToList();
         if (tools.Count == 0)
         {
             return [];
@@ -135,7 +135,9 @@ internal sealed class SandboxPolicyEvaluator(IEnumerable<ISandboxProvider> provi
             throw TooLow(plan.Spec.MinimumIsolation, level, plan.Provider.Descriptor.Id, request.Tenant);
         }
 
-        return new SandboxAcquisition(sandbox, plan.Provider.Descriptor.Id, sandbox.Isolation, plan.Spec);
+        // Each execution has its span and is counted (design 11, sections 2 and 3; WP-8.1).
+        var instrumented = new Diagnostics.InstrumentedSandbox(sandbox, plan.Provider.Descriptor.Id, request.Tenant, metrics ?? Diagnostics.AgentMetrics.Shared, time ?? TimeProvider.System);
+        return new SandboxAcquisition(instrumented, plan.Provider.Descriptor.Id, sandbox.Isolation, plan.Spec);
     }
 
     private List<ISandboxProvider> Candidates() =>

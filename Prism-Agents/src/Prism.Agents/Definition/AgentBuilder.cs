@@ -33,10 +33,14 @@ public sealed class AgentBuilder
     private RunLimits _limits;
     private OutputSchema? _output;
     private Sandbox.SandboxPolicy? _sandbox;
+    private readonly List<AITool> _hostedTools = [];
     private readonly List<Hooks.IRunHook> _runHooks = [];
     private readonly List<Hooks.IModelCallHook> _modelCallHooks = [];
     private readonly List<Hooks.IToolCallHook> _toolCallHooks = [];
     private TimeSpan _hookTimeout = Hooks.HookSet.DefaultTimeout;
+    private readonly List<DelegateBinding> _delegates = [];
+    private readonly List<string> _handoffs = [];
+    private HandoffHistory _handoffHistory;
 
     /// <summary>Starts the definition of an agent, with the design's default limits.</summary>
     /// <param name="name">The agent's name: lower-case letters, digits, hyphens and underscores, at most 64 characters.</param>
@@ -305,6 +309,44 @@ public sealed class AgentBuilder
         return this;
     }
 
+    /// <summary>Lets the agent call another agent as a tool, <c>delegate_to_&lt;agent&gt;</c>, whose one argument is the task (design 04, section
+    /// 10.2; ORC-2). A call runs the agent as a child run, under one budget with this agent's tree; its final output is the call's result.</summary>
+    /// <param name="agent">The agent to delegate to, by its name.</param>
+    /// <param name="description">What the agent does, which the model reads to decide when to delegate.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder DelegateTo(string agent, string description) => DelegateTo(new DelegateBinding { Agent = agent, Description = description });
+
+    /// <summary>Lets the agent call another agent as a tool, with the delegate's settings: its risk class, the conversation it is given, whether
+    /// its failure ends the run and the limit of its result (design 04, section 10.2).</summary>
+    /// <param name="binding">The delegate.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder DelegateTo(DelegateBinding binding)
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        _delegates.Add(binding);
+        return this;
+    }
+
+    /// <summary>Lets the agent hand the conversation to other agents, each offered to the model as the tool <c>handoff_to_&lt;agent&gt;</c> (design
+    /// 04, section 10.3; ORC-1). After a handoff the next step runs under the target's definition, in the same run and session.</summary>
+    /// <param name="agents">The agents, by name.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder HandOffTo(params string[] agents)
+    {
+        ArgumentNullException.ThrowIfNull(agents);
+        _handoffs.AddRange(agents);
+        return this;
+    }
+
+    /// <summary>Sets what this agent sees of the tool calls of the agents that held the conversation before it (design 04, section 10.3).</summary>
+    /// <param name="history">The filter. Default: <see cref="HandoffHistory.DropHandoffCalls"/>.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder WithHandoffHistory(HandoffHistory history)
+    {
+        _handoffHistory = history;
+        return this;
+    }
+
     /// <summary>Changes the agent's limits, starting from the deployment's defaults (design 04, section 6).</summary>
     /// <param name="configure">A change of the limits, such as <c>limits =&gt; limits with { MaxSteps = 12 }</c>.</param>
     /// <returns>This builder.</returns>
@@ -322,6 +364,19 @@ public sealed class AgentBuilder
     public AgentBuilder WithSandbox(Sandbox.SandboxPolicy policy)
     {
         _sandbox = policy ?? throw new ArgumentNullException(nameof(policy));
+        return this;
+    }
+
+    /// <summary>Enables a tool that the model's provider runs itself (design 05, section 10; SBX-15): a <see cref="HostedCodeInterpreterTool"/>,
+    /// a <see cref="HostedWebSearchTool"/> or a <see cref="HostedMcpServerTool"/>. It runs outside the tool pipeline, the sandbox, the outbound
+    /// guard and approval, so it is offered only where the run's tenant permits its kind too, and the agent builds only where every model
+    /// offers it. What the provider reports of its use is audited with the origin <c>Provider</c>.</summary>
+    /// <param name="tool">The tool.</param>
+    /// <returns>This builder.</returns>
+    public AgentBuilder EnableHostedTool(AITool tool)
+    {
+        ArgumentNullException.ThrowIfNull(tool);
+        _hostedTools.Add(tool);
         return this;
     }
 
@@ -485,7 +540,9 @@ public sealed class AgentBuilder
     // The definition and every error of it; no definition when it names no model.
     internal (AgentDefinition? Definition, IReadOnlyList<ConfigurationError> Errors) Collect(RunLimits? ceiling)
     {
-        var (tools, toolErrors) = ToolRegistry.Build(_tools, _toolProviders);
+        // The tools of the delegates and the handoffs are tools of the agent like any other, so that their calls pass the tool pipeline (WP-7.2,
+        // WP-7.3). A delegate whose risk class is not set is destructive here; the catalogue derives it from the delegate's tools.
+        var (tools, toolErrors) = ToolRegistry.Build([.. _tools, .. Orchestration.OrchestrationTools.Bindings(_delegates, _handoffs.Where(h => h is not null).ToList())], _toolProviders);
         var candidate = new AgentDefinition
         {
             Name = Name,
@@ -511,9 +568,13 @@ public sealed class AgentBuilder
             Limits = _limits,
             Context = new ContextOptions { Registrations = _providers, Strategy = _contextStrategy },
             Sandbox = _sandbox,
+            HostedTools = _hostedTools,
             Hooks = _runHooks.Count == 0 && _modelCallHooks.Count == 0 && _toolCallHooks.Count == 0 && _hookTimeout == Hooks.HookSet.DefaultTimeout
                 ? Hooks.HookSet.None
                 : new Hooks.HookSet { Run = _runHooks, ModelCalls = _modelCallHooks, ToolCalls = _toolCallHooks, Timeout = _hookTimeout },
+            Handoffs = _handoffs,
+            HandoffHistory = _handoffHistory,
+            Delegates = _delegates,
         };
         var errors = new List<ConfigurationError>();
         if (_model is null && !_pending.Any(e => e.Setting == "Model"))

@@ -27,6 +27,7 @@ internal static class RunHosts
                 .AddTool(Definition.Agents.Refund, ToolRisk.Destructive))
             .WithAgent("reader", a => a.WithInstructions("You read.").UseModel("scripted/blind"))
             .WithServices(s => s.AddSingleton(TenantResolvers.FromClaim("tenant")))
+            .WithServices(s => s.AddSingleton<Prism.Agents.Security.IPermissionAuthorizer>(Tests.Authorization.GrantAllAuthorizer.Instance))
             .Idle();
         configure?.Invoke(builder);
         return builder.BuildAsync(Ct);

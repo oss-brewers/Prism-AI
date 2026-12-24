@@ -8,6 +8,7 @@ using Prism.Agents.Storage;
 using Prism.Agents.Tenancy;
 using Prism.Agents.Testing;
 using Prism.Agents.Tests.Hosting;
+using Prism.Agents.Tests.Orchestration;
 using Prism.Agents.Tests.Runtime;
 using Prism.Gateway.Testing;
 using static Prism.Agents.Tests.Runtime.Steppers;
@@ -260,6 +261,100 @@ public sealed class StoredChatHistoryProviderTests
         var records = (await rig.Runs.ListAsync(first.Tenant, new RunQuery { Session = first.Session }, Ct)).Items.OrderBy(r => r.CreatedAt).ToList();
         records.Should().HaveCount(3);
         rig.Model.Requests[^1].Messages.Select(m => m.Text).Should().HaveCount(5, "the later run read the earlier run's whole turn: it began after the earlier one ended");
+    }
+
+    [Fact]
+    public async Task A_queued_start_waits_for_a_holder_that_is_created_and_not_yet_started_on_the_host()
+    {
+        // The window the test above hit under load: the start that holds the session has created its run and has not yet started it on the
+        // host, which then knows nothing of it, so the run's handle had no result to give (run.not_ended) and the queued start failed.
+        var gate = new HostStartGate();
+        await using var rig = await RigAsync([ScriptedSteps.Answer("Order 42 shipped."), ScriptedSteps.Answer("First answer."), ScriptedSteps.Answer("Second answer.")],
+            host: h => h.WithServices(s => s.Decorate<IRunHost>((inner, _) => new GatedRunHost(inner, gate))), runHost: true);
+        var first = await rig.Host.Runner.StartAsync(Hosts.Request("Where is my order 42?"), Ct);
+        await first.WaitAsync(Ct);
+        gate.Arm();
+
+        var holder = Task.Run(async () => await rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Session = first.Session, Input = [Ask("Question 0?")] }, Ct), Ct);
+        await gate.Held.Task.WaitAsync(TimeSpan.FromSeconds(20), Ct);
+        var queued = Task.Run(async () => await rig.Host.Runner.StartAsync(new RunRequest
+        {
+            Agent = "support",
+            Session = first.Session,
+            Input = [Ask("Question 1?")],
+            WhenSessionBusy = SessionBusyBehavior.Queue,
+        }, Ct), Ct);
+        await RunEndReasonTests.WaitUntilAsync(() => gate.LookedUp(gate.HeldRun) || queued.IsCompleted);
+        gate.Release();
+
+        var handles = await Task.WhenAll(holder, queued).WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        var results = await Task.WhenAll(handles.Select(h => h.WaitAsync(Ct).AsTask())).WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        results.Should().OnlyContain(r => r.Status == RunStatus.Completed);
+        rig.Model.Requests[^1].Messages.Select(m => m.Text).Should().Equal(["Where is my order 42?", "Order 42 shipped.", "Question 0?", "First answer.", "Question 1?"],
+            "the queued run began after the holder ended");
+    }
+
+    // Holds the host's start of the first run started once armed, until released; counts the host's lookups of each run's state.
+    private sealed class HostStartGate
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<RunId, int> _lookups = new();
+        private int _armed;
+
+        public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public RunId HeldRun { get; private set; }
+
+        public void Arm() => Volatile.Write(ref _armed, 1);
+
+        public void Release() => _release.TrySetResult();
+
+        public bool LookedUp(RunId run) => _lookups.TryGetValue(run, out var count) && count > 0;
+
+        public void Lookup(RunId run) => _lookups.AddOrUpdate(run, 1, (_, n) => n + 1);
+
+        public async ValueTask BeforeStartAsync(RunId run, CancellationToken ct)
+        {
+            if (Interlocked.Exchange(ref _armed, 0) == 1)
+            {
+                HeldRun = run;
+                Held.TrySetResult();
+                await _release.Task.WaitAsync(ct);
+            }
+        }
+    }
+
+    private sealed class GatedRunHost(IRunHost inner, HostStartGate gate) : IRunHost
+    {
+        public RunHostDescriptor Descriptor => inner.Descriptor;
+
+        public async ValueTask<RunHostStart> StartAsync(RunHostStartRequest request, CancellationToken ct)
+        {
+            await gate.BeforeStartAsync(request.Run, ct);
+            return await inner.StartAsync(request, ct);
+        }
+
+        public ValueTask AnswerAsync(TenantId tenant, RunId run, RequestAnswer answer, CancellationToken ct) => inner.AnswerAsync(tenant, run, answer, ct);
+
+        public ValueTask CancelAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct) => inner.CancelAsync(tenant, run, reason, ct);
+
+        public ValueTask SuspendAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct) => inner.SuspendAsync(tenant, run, reason, ct);
+
+        public ValueTask ResumeAsync(TenantId tenant, RunId run, string? reason, CancellationToken ct) => inner.ResumeAsync(tenant, run, reason, ct);
+
+        public ValueTask<RunHostState?> GetStateAsync(TenantId tenant, RunId run, CancellationToken ct)
+        {
+            gate.Lookup(run);
+            return inner.GetStateAsync(tenant, run, ct);
+        }
+
+        public IAsyncEnumerable<RunHostEvent> ReadEventsAsync(TenantId tenant, RunId run, long afterSequence, bool follow, CancellationToken ct) =>
+            inner.ReadEventsAsync(tenant, run, afterSequence, follow, ct);
+
+        public ValueTask EraseAsync(TenantId tenant, RunId run, CancellationToken ct) => inner.EraseAsync(tenant, run, ct);
+
+        public ValueTask EraseTenantAsync(TenantId tenant, CancellationToken ct) => inner.EraseTenantAsync(tenant, ct);
     }
 
     // A run store whose reads of a session's runs, once armed, wait until a number of them have arrived: two starts then both pass the session's

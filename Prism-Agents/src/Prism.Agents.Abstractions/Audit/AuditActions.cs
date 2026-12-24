@@ -19,6 +19,9 @@ public static class AuditActions
     /// <summary>A decision on an approval was refused. Target: the approval.</summary>
     public const string ApprovalDecisionRefused = "approval.decision_refused";
 
+    /// <summary>An approval's time passed and it was offered to its escalation approvers as well (HIL-8; WP-4.8). Target: the approval.</summary>
+    public const string ApprovalEscalated = "approval.escalated";
+
     /// <summary>A guardrail gave its verdict. Target: the guardrail, with the stage and the verdict.</summary>
     public const string GuardrailVerdict = "guardrail.verdict";
 
@@ -36,6 +39,10 @@ public static class AuditActions
 
     /// <summary>A tenant's approval overrides or guardrail policy changed. Target: the tenant.</summary>
     public const string PolicyChange = "policy.change";
+
+    /// <summary>A tenant's approval policy could not be read, so the call was made to wait for approval (design 08, section 4.5; WP-4.9). Target:
+    /// the tool.</summary>
+    public const string PolicyUnavailable = "policy.unavailable";
 
     /// <summary>A tenant's quotas changed. Target: the tenant.</summary>
     public const string QuotaChange = "quota.change";
@@ -76,6 +83,9 @@ public static class AuditActions
     /// <summary>Runs were read across tenants. Target: the query.</summary>
     public const string RunsReadAllTenants = "runs.read_all_tenants";
 
+    /// <summary>A step of a run was reconstructed, its content read (WP-8.3; design 11, section 6). Target: the run.</summary>
+    public const string RunReconstruct = "run.reconstruct";
+
     /// <summary>An operation was refused for want of a permission. Target: the operation's resource.</summary>
     public const string AuthorizationRefused = "authorization.refused";
 
@@ -85,9 +95,9 @@ public static class AuditActions
     /// <summary>Every action, in the order of design 09's table, with <see cref="TenantUnresolved"/> last.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
-        ToolCall, ToolDenied, ApprovalRequested, ApprovalDecision, ApprovalDecisionRefused, GuardrailVerdict, SandboxExecution, KnowledgeRetrieve,
-        OutboundBlocked, SettingsChange, PolicyChange, QuotaChange, TenantCreate, TenantSuspend, TenantResume, TenantDelete, TenantExport, DataDelete,
-        RunCancel, RunSuspend, RunResume, AuditExport, AuditVerify, RunsReadAllTenants, AuthorizationRefused, TenantUnresolved,
+        ToolCall, ToolDenied, ApprovalRequested, ApprovalDecision, ApprovalDecisionRefused, ApprovalEscalated, GuardrailVerdict, SandboxExecution, KnowledgeRetrieve,
+        OutboundBlocked, SettingsChange, PolicyChange, PolicyUnavailable, QuotaChange, TenantCreate, TenantSuspend, TenantResume, TenantDelete, TenantExport, DataDelete,
+        RunCancel, RunSuspend, RunResume, AuditExport, AuditVerify, RunsReadAllTenants, RunReconstruct, AuthorizationRefused, TenantUnresolved,
     ];
 }
 

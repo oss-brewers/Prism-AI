@@ -13,10 +13,10 @@ namespace Prism.Agents.Tools.Pipeline;
 /// (design 04, sections 5.3 and 5.4; design 06, sections 2 and 3): each call's verdict, its reason, and the arguments it runs with where a stage
 /// changed them. The calls are screened in the order the model gave. Because the records are durable before anything executes, a replayed
 /// step reads the verdicts and never screens a decided call again.</summary>
-/// <remarks>The journal keeps three verdicts (design 02, section 4.5): <c>Invalid</c> and <c>Deny</c> are written as a denial whose reason is
+/// <remarks>The journal keeps four verdicts (design 02, section 4.5; the fourth, input, added by WP-4.10): <c>Invalid</c> and <c>Deny</c> are written as a denial whose reason is
 /// the text the model reads (<see cref="DenialResult"/>, with the code), and <c>NeedsApproval</c> as a call that waits, under the request id
-/// <c>&lt;run id&gt;/&lt;step&gt;/&lt;call id&gt;</c>. <c>NeedsInput</c> fails closed as a denial until the journal can keep a question
-/// (WP-4.10).</remarks>
+/// <c>&lt;run id&gt;/&lt;step&gt;/&lt;call id&gt;</c>. <c>NeedsInput</c> is written as a call that waits for the user's answer under the same
+/// form of request id (WP-4.10).</remarks>
 internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider time, ILogger logger)
 {
     /// <summary>The records of T1 for the calls of a response.</summary>
@@ -107,10 +107,18 @@ internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider t
                 EffectiveArguments = changed,
                 Approval = Terms(call.Name, approval.Request, screenedAt, defaultExpiry ?? TimeSpan.FromHours(24)),
             },
+            // A question to the user waits for its answer under its request id, as an approval waits for its decision (WP-4.10). The question
+            // and the schema of its answer are the call's arguments: nothing of them is copied beside it.
+            ToolVerdict.NeedsInput => record with
+            {
+                Verdict = StoredVerdict.Input,
+                ApprovalRef = RequestId(run, step, call.CallId),
+                EffectiveArguments = changed,
+            },
             _ => record with
             {
                 Verdict = StoredVerdict.Deny,
-                VerdictReason = DenialResult.Text(AgentErrorCodes.PolicyUnavailable, $"The call of '{call.Name}' asks the user a question, which this host cannot ask yet; it did not run."),
+                VerdictReason = DenialResult.Text(AgentErrorCodes.PolicyUnavailable, $"Screening gave the call of '{call.Name}' a verdict the journal does not keep; it did not run."),
             },
         };
     }
@@ -137,10 +145,13 @@ internal sealed class ScreeningJournal(IServiceProvider services, TimeProvider t
     /// <returns>The request's identifier.</returns>
     public static string RequestId(RunId run, int step, string callId) => $"{run}/{step}/{callId}";
 
-    /// <summary>The calls a response requested, in order.</summary>
+    /// <summary>The calls a response requested, in order. A call marked <see cref="FunctionCallContent.InformationalOnly"/> is not one: the
+    /// function-invoking client never hands it to the pipeline, so it would stay in the journal without an outcome, and a step with such a call
+    /// could never be committed (design 04, section 5.6).</summary>
     /// <param name="response">The response.</param>
     /// <returns>The calls.</returns>
-    public static IEnumerable<FunctionCallContent> Calls(ChatResponse response) => response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>();
+    public static IEnumerable<FunctionCallContent> Calls(ChatResponse response) =>
+        response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Where(c => !c.InformationalOnly);
 
     /// <summary>A call's arguments as JSON, as the model gave them.</summary>
     /// <param name="call">The call.</param>

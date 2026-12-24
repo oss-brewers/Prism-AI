@@ -188,6 +188,8 @@ Extraction: starts from Prism-RAG's `RemoteSandbox` client and its protocol 1.0 
 
 **Done when:** the protocol document is complete enough that a third party could write an executor from it and pass `TCK-EXECUTOR`.
 
+*Revised 2026-12-24 (WP-6.5; STATUS.md, section 4):* the protocol document is `Prism-Agents/docs/sandbox-protocol.md`, with the routes of 1.1 that design 10 §8.2 lists and those sessions and files need (open, end, list), and examples that both sides' tests read. The public surface is `RemoteSandboxProvider`, `RemoteSandboxOptions` (`Prism:Agents:Sandbox:Remote`: `Url`, `TokenSecret`, `AllowProtocol10`, `TrustedIsolation`, `Languages`, `ExecutionMargin`, `CapabilitiesLifetime`) and `AddRemoteSandbox`; `RemoteSandbox` and the messages are internal. Mutual authentication is TLS (the provider verifies the executor) and the bearer token (the executor verifies the provider); no client certificate. `TCK-EXECUTOR` is `ExecutorConformanceTests<TFixture>` over `IExecutorFixture` in `Prism.Agents.Conformance.Sandbox`. `TCK-SANDBOX` on the remote provider runs against the executor of WP-6.6 over the fake provider; over the container provider it is WP-6.9's matrix. `SandboxProviderDescriptor.Endpoint` is added for the audit record.
+
 ---
 
 ### WP-6.6 — The executor service
@@ -214,6 +216,8 @@ Extraction: starts from Prism-RAG's `RemoteSandbox` client and its protocol 1.0 
 **Coverage:** adapter thresholds · **Verify:** `test-integration`, `test-conformance -Integration`
 
 **Done when:** exit criterion 1 holds for the executor; the service can run on a machine apart from the runtime with no shared secret but its authentication.
+
+*Revised 2026-12-24 (WP-6.6; STATUS.md, section 4):* the service is `ExecutorApplication` (public, the one entry the remote provider's tests use) over the internal `ExecutorService`, `FairGate`, `ExecutorMetrics` and `ExecutorSessionReaper`; its settings are `Prism:Agents:Sandbox:Executor` (`Callers`, `MaxConcurrentSandboxes`, `MaxQueue`, `QueueTimeout`, `RetryAfter`, `Limits`, `AllowNetwork`, `MaxIdle`, `DefaultIdle`, `ReapInterval`). `ExecutorServiceTests` and `TCK-EXECUTOR` run on Kestrel over the fake provider in the component and conformance tiers; `TCK-EXECUTOR` over the container provider (`ContainerExecutorConformance`) is in the integration tier. The image is `images/executor` (Dockerfile and README with the deployment that isolates it); its bases are pinned by digest at the release, and it is not built or pushed here.
 
 ---
 
@@ -269,6 +273,8 @@ Extraction: starts from Prism-RAG's `RemoteSandbox` client and its protocol 1.0 
 
 **Done when:** an agent can analyse a file with code it wrote, with every execution approved where policy says so and recorded in the audit trail.
 
+*Revised 2026-12-24 (WP-6.8; STATUS.md, section 4):* the tool is `CodeExecution.AddCodeExecution()` and `CodeExecution.CreateTool()` (`Prism.Agents.Sandbox`) over WP-2.9's `RuntimeTools.ExecuteCodeDescriptor`; nothing of it is in `src/Prism.Agents.Tools`, which cannot reach the runtime. Its risk is the design's, state-changing. The internal `ExecuteCodeFunction`, `CodeExecutor` and `CodeToolResultFormatter` do the steps of design 10 §11; the audit record is written after the execution through `IAuditWriter`. `CodeToolTests`, `CodeToolFailureTests` and `SandboxAuditTests` are component tests on the fake provider; with a real container they join WP-6.9's matrix. The run's events do not carry the level (a tool cannot emit an event); the result and the record do.
+
 ---
 
 ### WP-6.9 — Sandbox conformance and the escape set
@@ -321,3 +327,5 @@ Extraction: starts from the sandbox kit and `SandboxEscapeTests` of Prism-RAG; t
 **Coverage:** core thresholds · **Verify:** `test-component`
 
 **Done when:** no provider-run tool is ever in a request unless a definition and its tenant both chose it.
+
+*Revised 2026-12-24 (WP-6.10; STATUS.md, sections 2 and 4):* a definition enables a hosted tool with `AgentBuilder.EnableHostedTool` (`AgentDefinition.HostedTools`, hashed by kind and, for an MCP server, name, address and allowed tools, never its headers); a tenant permits a kind with `ToolPolicy.HostedTools` (none by default). Before each step `ProviderRunToolPolicy` screens each enabled tool with the tool pipeline's screener, origin `Provider`, through the tool policy (as `hosted_<kind>`, destructive) and the tenant's permission, adds those allowed to the request, and removes every other tool that is not a function, again in `BudgetChatClient` beneath the hooks. The calls a provider reports are audited as `tool.call` with the origin `Provider` and recorded in the step's request manifest (`hosted_tools`, `provider_calls`), not as call records of the step, which are the calls the runtime executes and settles. The build check asks `IHostedToolSupport`, since Prism Gateway's descriptor declares no hosted tools yet (`GW-HOSTED`); with none registered no model offers one.

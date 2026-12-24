@@ -49,17 +49,12 @@ internal static class MigrateCommand
 /// <summary>The commands whose work package has not arrived: each says so, names what it waits for, and fails.</summary>
 internal static class NotYetCommands
 {
-    public static CliCommand RetentionPurge { get; } = new("retention purge", "Deletes content past its retention, once. Not available yet: it runs WP-3.10's retention service.",
-        [new("connection", "The application role's connection string.")],
-        (_, _, _) => Task.FromResult(NotYet("retention purge",
-            "it runs RetentionService, which arrives with WP-3.10 (a tenant's life: retention, deletion and export). Audit records have their own retention: use prism-agents audit purge.")));
-
-    public static CliCommand ContentRekey { get; } = new("content rekey", "Re-encrypts a tenant's content under its current key. Not available yet: the tool cannot load the host's key provider.",
+    public static CliCommand Eval { get; } = new("eval", "Runs an agent over an evaluation set and compares it with a baseline. Not available yet: it runs WP-8.7's evaluation harness.",
     [
-        new("connection", "The application role's connection string."),
-        new("tenant", "The tenant whose content is re-encrypted."),
-    ], (_, _, _) => Task.FromResult(NotYet("content rekey",
-        "it needs the host's IKeyProvider, which the tool has no way to load until the tool can run a host's composition (WP-8.5). Until then a host runs PostgreSqlStores.Rekey itself.")));
+        new("set", "The evaluation set."),
+        new("fail-under", "The score under which the command fails."),
+    ], (_, _, _) => Task.FromResult(NotYet("eval",
+        "it runs the evaluation harness of PrismAI.Agents.Evaluation, which arrives with WP-8.7 (design 13, section 7). Until then an evaluation is a test of the testing package.")));
 
     private static CliResult NotYet(string command, string why) =>
         new(PrismAgentsCli.Failure, new JsonObject { ["available"] = false, ["reason"] = why }, [$"prism-agents {command} is not available yet: {why}"]);

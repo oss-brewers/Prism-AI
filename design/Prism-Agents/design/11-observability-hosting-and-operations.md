@@ -54,38 +54,40 @@ The core emits through `System.Diagnostics` only. It references no OpenTelemetry
 | A replayed step | Has a step span marked as replayed, and no model span, because no model was called |
 | Errors | A failed span carries `prism.error.code`, the stable code of [01](01-solution-structure-and-conventions.md), section 8 |
 
+*Revised 2026-12-24 (WP-8.1):* as built, the stepper opens a segment's run span at the segment's first step and closes it at its rest (`prism.run.rest`: `wait`, `suspend`, `end`, `superseded`, `failed`, `cancelled`), keyed by the host's `IRunSegment`, so that the in-process host and Prism AI Workflow's host share it; a segment whose step throws closes its span with `failed`, and the next attempt opens a resumed one. A run's first segment is a child of `runs.trace_parent`, which admission now writes from the caller's activity; a run whose caller has no activity is a trace of its own and is never a child of an unrelated current activity. A segment that rests on approvals carries one `prism.agents.approval.requested` event per request; the wait itself, which can last days, is the gap between two segments and its duration a metric (section 3), not a span. The framework's agent span is `invoke_agent <agent>`, made by `OpenTelemetryAgent` under `Prism.Agents` and disposed with the step, beneath the step span; the gateway's `prism.gateway.call` and `chat <model>` and the function-invoking client's `execute_tool <tool>` are beneath it. Each span of the source carries the three suite attributes, the framework's included. A context span carries `prism.agents.context.supplied`, with the item's step, hash and tokens and whether it was read back from the journal. The sandbox span is emitted around each provider's sandbox by the policy that hands it out; `prism.agents.retrieval` joins with WP-5.5. Names are the constants of `PrismAgentsTelemetryNames`.
+
 ## 3. Metrics
+
+*Revised 2026-12-24 (WP-8.1):* the table is the committed list of Prism-Agents' instruments (`tests/Prism.Agents.Tests/Snapshots/telemetry-instruments.txt`, compared by `MetricNamesTests`). Token, cost, model error, retry and fallback metrics are Prism Gateway's (`prism.gateway.model.tokens`, `.cost`, `.errors`, `.retries`, `.fallbacks`, with the caller's tags `agent` and `step`) and the generative-AI conventions' (`gen_ai.client.token.usage`, `gen_ai.client.operation.duration`), and are not duplicated here; the rows `prism.agents.model.*`, `prism.agents.stream.delay`, `prism.agents.audit.append.duration` and `prism.agents.usage.dropped` of the first edition are not built (STATUS, section 4). The tenant, `prism.tenant.id`, is a dimension of every row besides when `MetricsByTenant` is set. The instruments of `Prism.Agents` are one set per container, on the host's `IMeterFactory` where it has one; they are not a registered extension point.
 
 | Instrument | Kind, unit | Dimensions |
 |---|---|---|
-| `prism.agents.run.started` | counter | agent |
-| `prism.agents.run.ended` | counter | agent, status, end reason |
+| `prism.agents.run.started` | counter, {run} | agent |
+| `prism.agents.run.ended` | counter, {run} | agent, status, end reason |
 | `prism.agents.run.active_time` | histogram, s | agent, status |
-| `prism.agents.run.active` | up-down counter | agent |
+| `prism.agents.run.active` | up-down counter, {segment} | agent: segments of runs in flight in this process |
 | `prism.agents.step.duration` | histogram, s | agent |
 | `prism.agents.step.overhead` | histogram, ms | store kind |
-| `gen_ai.client.token.usage` | histogram, tokens | model, token type |
-| `gen_ai.client.operation.duration` | histogram, s | model, error type |
-| `prism.agents.model.tokens` | counter, tokens | agent, model, token type |
-| `prism.agents.model.cost` | counter, in the deployment's currency | agent, model |
-| `prism.agents.model.errors`, `.retries`, `.fallbacks` | counters | model, code |
-| `prism.agents.tool.calls` | counter | agent, tool, outcome |
+| `prism.agents.step.commit.duration` | histogram, ms | store kind: the journal's commit time |
+| `prism.agents.tool.calls` | counter, {call} | agent, tool, outcome (`succeeded`, `failed`, `denied`, `rejected`) |
 | `prism.agents.tool.duration` | histogram, s | tool |
-| `prism.agents.guardrail.verdicts` | counter | guardrail, stage, verdict |
-| `prism.agents.approval.requests` | counter | agent, tool |
-| `prism.agents.quota.refusals`, `.warnings` | counters | quota |
-| `prism.agents.budget.stops` | counter | agent, end reason |
-| `prism.agents.sandbox.executions` | counter | provider, isolation level, outcome |
+| `prism.agents.approval.requests` | counter, {request} | agent, tool |
+| `prism.agents.approval.wait` | histogram, s | agent, tool, decision |
+| `prism.agents.quota.refusals` | counter, {run} | quota |
+| `prism.agents.quota.warnings` | counter | quota (the meter of the quota on concurrent runs, WP-3.4) |
+| `prism.agents.budget.stops` | counter, {run} | agent, end reason |
+| `prism.agents.sandbox.executions` | counter, {execution} | provider, isolation level, outcome |
 | `prism.agents.sandbox.duration` | histogram, s | provider |
 | `prism.agents.context.duration` | histogram, s | provider |
-| `prism.agents.stream.delay` | histogram, ms | — |
-| `prism.agents.audit.append.duration` | histogram, ms | — |
-| `prism.agents.usage.dropped` | counter | sink |
+| `prism.agents.context.strategy_rejected` | counter | — (the meter of the context strategy, WP-5.2) |
+| `prism.agents.guardrail.verdicts` | counter, {verdict} | guardrail, stage, verdict |
+| `prism.agents.store.round_trips` | counter, {round_trip} | store, operation (the PostgreSQL stores' meter, WP-3.2) |
+| `prism.agents.store.duration` | histogram, ms | store, operation (the PostgreSQL stores' meter, WP-3.2) |
 
 | Rule | Design |
 |---|---|
-| OBS-2 | Token usage, cost, latency and errors are broken down by agent, model and tool, as the dimensions show |
-| Names (PLT-10) | Every instrument of Prism-Agents' own starts with `prism.agents.`. The two `gen_ai.client.*` instruments are emitted by the instrumentation of `Microsoft.Extensions.AI` under the generative-AI conventions, which the suite contract adopts for model calls. They keep the convention's names and have no agent dimension, which is why `prism.agents.model.tokens` exists beside them |
+| OBS-2 | Token usage, cost, latency and errors are broken down by agent, model and tool: tokens and cost by Prism Gateway's metrics, whose caller tags name the agent and the step (WP-1.4), latency and errors of tools and steps by the rows above |
+| Names (PLT-10) | Every instrument of Prism-Agents' own starts with `prism.agents.`. The two `gen_ai.client.*` instruments are emitted by the instrumentation of `Microsoft.Extensions.AI` under the generative-AI conventions, which the suite contract adopts for model calls. They keep the convention's names and have no agent dimension; the agent is a dimension of Prism Gateway's `prism.gateway.model.tokens` and `.cost` through the caller's tags, so Prism-Agents adds no token or cost instrument of its own (*revised 2026-12-24, WP-8.1*) |
 | By tenant (TEN-10) | `prism.tenant.id` is a dimension only when `Prism:Agents:Telemetry:MetricsByTenant` is true. A deployment with thousands of tenants would otherwise multiply every series by that number |
 | The suite's signals | The suite architecture assigns three signals to Prism-Agents: model tokens, cost and errors; tool and sandbox failures; budget and quota refusals. Each is a row above. Run success rate and approval wait are Prism AI Workflow's |
 | `step.overhead` | The step's duration less the time spent in the model and in tools. It is the number that NFR-PERF-1 and NFR-PERF-4 limit, measured in production as it is in the tests |
@@ -100,6 +102,8 @@ The core emits through `System.Diagnostics` only. It references no OpenTelemetry
 | No content | A message carries identifiers, counts, durations and codes. Prompt text, tool arguments and tool results are never formatted into a message |
 | Secrets | Masked by the logger that sits in front of every provider ([09](09-tenancy-security-and-audit.md), section 7) |
 
+*Revised 2026-12-24 (WP-8.1):* the run's messages are those of `AgentLog`, category `Prism.Agents.Runs`, event ids 1001 to 1005 (the stepper and the end of a run), 1101 (a tool call), 1201 (a context provider), 1301 (a reconstruction), committed in `Snapshots/log-events.txt`; the scope (`RunLogScope`) is opened by each step and by the end of a run. The ad-hoc messages that other areas wrote before WP-8.1 keep their text, which carries identifiers and codes only, and move to source-generated messages as their areas are next changed (STATUS, section 4).
+
 ## 5. Content in telemetry
 
 | Requirement | Design |
@@ -110,11 +114,15 @@ The core emits through `System.Diagnostics` only. It references no OpenTelemetry
 | Events | A run event carries identifiers and hashes, not tool arguments or results ([04](04-agent-runtime.md), section 7.1). Text deltas are content, and they are delivered to the caller and never stored |
 | OBS-5: nothing is sent to anyone | The framework sends no data to its authors or to any third party. It has no exporter, makes no update check and reports no usage. Telemetry leaves a process only through an exporter that the operator configured. A test runs an agent with every outbound connection refused, apart from the scripted model, and asserts that none was attempted |
 
+*Revised 2026-12-24 (WP-8.1):* the framework puts content on its agent span without passing a redactor, so its `EnableSensitiveData` is on only when content is captured and no redactor is registered; Prism-Agents puts content on its own spans after the redactor: the arguments and result of a tool call (`gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, on the `execute_tool` span), a step's answer (`prism.content.output`) and a provider's block (`prism.content.context`). Logs and metrics never carry content, whatever the setting.
+
 ## 6. Reconstructing a step
 
 The stored history of a run is enough to reconstruct what the model was sent at each step (OBS-6). Each step's request manifest lists, in order, the instructions by hash and agent version, the tool declarations, the range of history, the context items and the parameters ([07](07-context-memory-and-knowledge.md), section 1). `IRunReader.ReconstructStepAsync` assembles the request from the manifest and the stores, and `prism-agents trace` prints it.
 
 The reconstruction is exact unless a redactor is registered. With one, the stores hold redacted content, so a reconstructed step shows what was stored, with the redacted spans marked, and not every byte that the model saw.
+
+*Revised 2026-12-24 (WP-8.3):* as built, `ReconstructStepAsync(caller, run, stepIndex)` returns a `StepReconstruction` (null for a step with no recorded response): the instructions, the messages as the model was sent them (the session's history before the step, each tool result in its data block, reduced as the context strategy reduced it, then each provider's block), the tools offered with their declarations, the parameters as Prism-Agents set them, the response, the manifest, and `Gaps`, one per part that is not exact, with the reason. The manifest gains `agent` (name, version, configuration hash, hash of the instructions) and `parameters`, and the history part gains `kept_ranges` and `written_detail`; the instructions are kept by hash and rebuilt from the version in the catalogue, else from the record of versions. A registered redactor flags the history, the context and the response rather than marking spans, which the stores do not record; content deleted by retention, a version that is gone, a part an earlier release did not record and a request a model-call hook changed are flagged. It needs `runs.read_content`, and each use is audited as `run.reconstruct` ([09](09-tenancy-security-and-audit.md), section 8.1).
 
 ## 7. Health checks
 
@@ -223,6 +231,8 @@ app.MapPrismAgents("/agents-api")          // the routes below
 | `trace` | Prints the timeline of a run from the stores: steps, model calls, tool calls, cost, and the reconstructed request of a step | DX-5, OBS-6 |
 
 `run`, `trace` and the baseline comparison of `eval` are a Could. `eval` itself comes with the evaluation package, a Should. The rest ship in 1.0.
+
+*Revised 2026-12-24 (WP-8.5):* a command that needs what only the host knows runs the host's composition: the host puts its composition of Prism-Agents in a public type that implements `IPrismAgentsComposition` and calls it from its own start, and the tool, given the host's built assembly with `--host` (or `PRISM_AGENTS_HOST`), loads it beside its own assemblies and composes a container that it never starts, with the configuration of `--config` files and the environment. `content rekey` uses the host's key provider through it, `sandbox probe` its sandbox providers, `trace` its stores and authoriser, and `tenants create`, `suspend`, `resume`, `delete` and `export` its tenant administration, for the operator named by `--operator`, whom the host's authoriser decides on and the audit trail names. `trace` prints content only with `--content` and `runs.read_content`. `agents list` lists every version the stores have seen with its hash and runs in flight; `runs versions` the ones with runs in flight. `run` is not built.
 
 ## 11. Deployment
 

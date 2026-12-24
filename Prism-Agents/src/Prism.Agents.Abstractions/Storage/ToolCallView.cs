@@ -61,6 +61,14 @@ public sealed record ToolCallView
     /// <summary>The terms of the approval the call waits or waited for (WP-4.6).</summary>
     public Approvals.ApprovalTerms? Approval { get; init; }
 
+    /// <summary>The arguments an approver last proposed for a call that waits (<c>IRunControl.ProposeArgumentsAsync</c>; design 08, section 4.2;
+    /// WP-4.7), validated against the tool's schema; a decision that approves with an edit names them by <see cref="ProposedArgumentsSha256"/>.
+    /// Cleared when the call is decided: the edit that runs is then <see cref="EffectiveArguments"/>.</summary>
+    public JsonElement? ProposedArguments { get; init; }
+
+    /// <summary>The SHA-256 of <see cref="ProposedArguments"/> in canonical form (<see cref="Approvals.ApprovalArguments.Sha256"/>).</summary>
+    public string? ProposedArgumentsSha256 { get; init; }
+
     /// <summary>Where the call is.</summary>
     public ToolCallState State { get; init; }
 

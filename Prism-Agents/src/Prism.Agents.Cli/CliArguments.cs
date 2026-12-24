@@ -5,8 +5,12 @@ namespace Prism.Agents.Cli;
 /// <summary>An option of a command: its name without the dashes, whether it takes a value, and what it is for.</summary>
 internal sealed record CliOption(string Name, string Help, bool TakesValue = true, bool Repeatable = false);
 
-/// <summary>A command: its words, what it does, and its options.</summary>
-internal sealed record CliCommand(string Words, string Summary, IReadOnlyList<CliOption> Options, Func<CliHost, CliArguments, CancellationToken, Task<CliResult>> Run);
+/// <summary>A command: its words, what it does, and its options. <see cref="Positional"/> names the option that a word after the command's words
+/// gives, such as the run of <c>trace &lt;run&gt;</c> (WP-8.5).</summary>
+internal sealed record CliCommand(string Words, string Summary, IReadOnlyList<CliOption> Options, Func<CliHost, CliArguments, CancellationToken, Task<CliResult>> Run)
+{
+    public string? Positional { get; init; }
+}
 
 /// <summary>A usage error: exits with <see cref="PrismAgentsCli.InvalidUsage"/>.</summary>
 internal sealed class CliUsageException(string message) : Exception(message);
@@ -25,6 +29,12 @@ internal sealed class CliArguments
         while (token.MoveNext())
         {
             var text = token.Current;
+            if (command.Positional is { } positional && !text.StartsWith("--", StringComparison.Ordinal) && !arguments._values.ContainsKey(positional))
+            {
+                arguments._values[positional] = [text];
+                continue;
+            }
+
             if (!text.StartsWith("--", StringComparison.Ordinal) || text.Length == 2)
             {
                 throw new CliUsageException($"'{text}' is not an option of '{command.Words}'. Options start with --; see prism-agents {command.Words} --help.");

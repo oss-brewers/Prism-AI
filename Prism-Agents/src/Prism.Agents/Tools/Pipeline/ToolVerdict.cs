@@ -55,6 +55,7 @@ internal sealed record ApprovalNeed(string Rule, Approvals.ApproverRules Approve
     }
 }
 
-/// <summary>What a question to the user asks (design 08, section 5). The input request of WP-4.10 grows from it.</summary>
+/// <summary>What a question to the user asks (design 08, section 4.6). The input request of WP-4.10 grows from it.</summary>
 /// <param name="Question">The question.</param>
-internal sealed record InputRequestSpec(string Question);
+/// <param name="AnswerSchema">The JSON schema the answer must match, where the model gave one (WP-2.9); free text when null.</param>
+internal sealed record InputRequestSpec(string Question, JsonElement? AnswerSchema = null);

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP-2.9: the built-in tools of PrismAI.Agents.Tools (design 06, section 10; TOOL-10): their descriptors and refusals in the component tier,
+       TCK-TOOL on them in the conformance tier, and a run through the tool pipeline on the testing package's host with a scripted model. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.Tools\Prism.Agents.Tools.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Conformance\Prism.Agents.Conformance.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
+  </ItemGroup>
+</Project>

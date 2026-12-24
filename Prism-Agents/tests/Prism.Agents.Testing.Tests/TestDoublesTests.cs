@@ -1,7 +1,10 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Prism.Agents.Events;
+using Prism.Agents.Runs;
 using Prism.Agents.Tenancy;
+using Prism.Agents.Tools;
 
 namespace Prism.Agents.Testing.Tests;
 
@@ -168,5 +171,77 @@ public sealed class TestDoublesTests
         ((Action)(() => new FakeTool("t").Fails(null!))).Should().Throw<ArgumentNullException>();
         ((Action)(() => new ScriptedApprover().Reject(null!))).Should().Throw<ArgumentNullException>();
         ((Action)(() => new ScriptedApprover().Modify(null!))).Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task The_host_runs_an_agent_to_its_end_and_asserts_on_its_events_tool_calls_and_end_reason()
+    {
+        var refund = new FakeTool("refund_order", "Refunds an order.").Returns("Refunded.");
+        await using var host = await AgentTestHost.Create()
+            .WithModel("helper", ScriptedSteps.ToolCall("refund_order", new { order = "ORD-1", amount = 10 }), ScriptedSteps.Answer("Your order ORD-1 is refunded."))
+            .WithTool(refund)
+            .WithAgent("support", a => a.WithInstructions("Refund orders.").UseModel("scripted/helper").AddTool(refund, ToolRisk.ReadOnly))
+            .BuildAsync(TestContext.Current.CancellationToken);
+
+        var run = await host.RunAsync("support", "Refund order ORD-1.", TestContext.Current.CancellationToken);
+
+        run.ShouldHaveEndedWith(RunEndReason.Completed).ShouldHaveCalled("refund_order").ShouldHaveCalled("refund_order", new { order = "ORD-1" }, times: 1).ShouldNotHaveCalled("delete_account");
+        run.ShouldHaveEmitted<ToolCompletedEvent>(e => e.Tool == "refund_order").Outcome.Should().Be(ToolCallOutcome.Succeeded);
+        run.ShouldHaveEmitted<RunEndedEvent>();
+        (run.Status, run.Output, run.Events[0].Type).Should().Be((RunStatus.Completed, "Your order ORD-1 is refunded.", "run.started"));
+        run.ToolCalls.Should().ContainSingle().Which.Result!.ToString().Should().Contain("Refunded.");
+        run.ToString().Should().Contain("refund_order").And.Contain("Completed");
+
+        ((Action)(() => run.ShouldHaveEndedWith(RunEndReason.StepLimit))).Should().Throw<AgentTestAssertionException>().WithMessage("Expected the run to end with StepLimit, but it ended with Completed*");
+        ((Action)(() => run.ShouldHaveCalled("refund_order", new { order = "ORD-2" }))).Should().Throw<AgentTestAssertionException>().WithMessage("*'refund_order' with {\"order\":\"ORD-2\"}*found 0*");
+        ((Action)(() => run.ShouldHaveCalled("refund_order", new { missing = 1 }))).Should().Throw<AgentTestAssertionException>();
+        ((Action)(() => run.ShouldHaveCalled("refund_order", "not an object"))).Should().Throw<AgentTestAssertionException>();
+        ((Action)(() => run.ShouldNotHaveCalled("refund_order"))).Should().Throw<AgentTestAssertionException>().WithMessage("Expected 0 call(s)*");
+        ((Action)(() => run.ShouldHaveEmitted<ApprovalRequestedEvent>())).Should().Throw<AgentTestAssertionException>().WithMessage("*ApprovalRequestedEvent*");
+        ((Action)(() => run.ShouldHaveEmitted<ToolCompletedEvent>(e => e.Tool == "x"))).Should().Throw<AgentTestAssertionException>().WithMessage("*matches the condition*");
+        _ = new AgentTestAssertionException();
+        new AgentTestAssertionException("m", new InvalidOperationException()).InnerException.Should().NotBeNull();
+        host.VerifyReplay();
+        host.Cassette.Should().BeNull();
+        host.PostgreSqlConnectionString.Should().BeNull();
+        var save = () => host.SaveCassetteAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await save.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task The_host_takes_an_approver_of_the_tests_and_advances_its_clock()
+    {
+        var approver = new ScriptedApprover().Reject("Too large.", "refund_order");
+        var refund = new FakeTool("refund_order", "Refunds an order.").Returns("Refunded.");
+        var start = new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        await using var host = await AgentTestHost.Create()
+            .StartingAt(start)
+            .WithApprover(approver)
+            .WithModel("helper", ScriptedSteps.ToolCall("refund_order", new { order = "ORD-1" }), ScriptedSteps.Answer("I could not refund it."))
+            .WithTool(refund)
+            .WithAgent("support", a => a.WithInstructions("Refund orders.").UseModel("scripted/helper").AddTool(refund, ToolRisk.StateChanging)
+                .RequireApproval(r => r.ForTool("refund_order").AssignTo("group:leads")))
+            .BuildAsync(TestContext.Current.CancellationToken);
+
+        var run = await host.RunAsync("support", "Refund order ORD-1.", TestContext.Current.CancellationToken);
+
+        host.Approver.Should().BeSameAs(approver);
+        approver.Requests.Should().Equal("refund_order");
+        refund.Calls.Should().BeEmpty("the approver of the test rejected the call");
+        run.ShouldHaveEndedWith(RunEndReason.Completed);
+        host.Advance(TimeSpan.FromHours(2));
+        host.Time.GetUtcNow().Should().Be(start + TimeSpan.FromHours(2));
+    }
+
+    [Fact]
+    public void The_additions_refuse_nulls()
+    {
+        var builder = AgentTestHost.Create();
+        ((Action)(() => builder.WithCassette((AgentCassette)null!, CassetteMode.Replay))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => builder.WithCassette(" ", CassetteMode.Replay))).Should().Throw<ArgumentException>();
+        ((Action)(() => builder.WithTools((RecordingToolSet)null!))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => builder.WithTools((ReplayToolSet)null!))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => builder.WithApprover(null!))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => builder.WithPostgreSql(image: " "))).Should().Throw<ArgumentException>();
     }
 }

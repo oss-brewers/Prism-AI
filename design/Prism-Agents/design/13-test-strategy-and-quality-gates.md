@@ -74,6 +74,8 @@ result.Status.Should().Be(RunStatus.Completed);
 host.Model.VerifyExhausted();
 ```
 
+*Revised 2026-12-24 (WP-8.6):* the cassette and its two clients are Prism Gateway's; the testing package keeps them in `AgentCassette`, one gateway cassette for each agent version (`name@configHash`, so that a changed prompt, tool or model is a miss), with the recorded tool calls, and puts them behind the test host's model gateway with `AgentTestHost.Create().WithCassette(cassette, CassetteMode.Record or Replay)`. `RecordingToolSet` and `ReplayToolSet` record and replay tools by name and canonical arguments. A miss of either fails `RunAsync` with every request that missed. The host is built with `AgentTestHost.Create()…BuildAsync()`, scripts models with `WithModel`, and `RunAsync` returns an `AgentTestRun` with assertions on the end reason, the tool calls and the events; `WithApprover`, `WithPostgreSql` and `Advance` complete it.
+
 ## 5. What each area must prove
 
 | Area | Unit and component | Integration and others |

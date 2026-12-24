@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP-8.1: the OpenTelemetry package (design 11, section 1; OBS-5): it adds Prism-Agents' source and meter, names the service when the host
+       has not, and adds no exporter. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Prism.Agents.OpenTelemetry\Prism.Agents.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Agents.Testing\Prism.Agents.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

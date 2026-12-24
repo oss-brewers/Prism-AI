@@ -1,3 +1,4 @@
+using Prism.Agents.Approvals;
 using Prism.Agents.Sandbox;
 
 namespace Prism.Agents.Tenancy;
@@ -6,7 +7,7 @@ namespace Prism.Agents.Tenancy;
 /// widen it: a write that would widen one is refused with <c>settings.exceeds_deployment</c>, and a stored value that a lowered deployment
 /// value made wider is clamped when it is read. Model credentials and permitted models are Prism Gateway's tenant settings (GWY-5). Settings
 /// hold references to secrets, never secrets. Equal by value.</summary>
-/// <remarks>MCP server registrations, guardrails, approval overrides, retention, hosted tools and the Prism-RAG connection join with the work
+/// <remarks>MCP server registrations, guardrails, hosted tools and the Prism-RAG connection join with the work
 /// packages that read them (WP-2.7, WP-2.8, WP-4.9, WP-3.10, WP-6.10, WP-5.5; STATUS.md, section 4).</remarks>
 public sealed record TenantSettings
 {
@@ -21,4 +22,11 @@ public sealed record TenantSettings
 
     /// <summary>The tenant's sandbox policy: a higher minimum level, lower limits, destinations among the deployment's.</summary>
     public SandboxPolicy Sandbox { get; init; } = new();
+
+    /// <summary>The tenant's retention periods, within the deployment's bounds (WP-3.10).</summary>
+    public RetentionSettings Retention { get; init; } = new();
+
+    /// <summary>The tenant's approval policy (design 08, section 4.5; WP-4.9): which tools or risk classes need approval beyond the author's
+    /// rules, under which approvers. Written through <c>ITenantAdministration.UpdateApprovalPolicyAsync</c>, which needs <c>policy.write</c>.</summary>
+    public TenantApprovalPolicy Approvals { get; init; } = new();
 }

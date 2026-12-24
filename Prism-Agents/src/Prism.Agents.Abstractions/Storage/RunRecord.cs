@@ -45,6 +45,11 @@ public sealed record RunRecord
     /// <summary>The agent that holds the conversation after a handoff; the starting agent when null.</summary>
     public string? ActiveAgent { get; init; }
 
+    /// <summary>The version of <see cref="ActiveAgent"/> the run is pinned to (STA-16): the version the catalogue held for it when the handoff
+    /// that gave it the conversation was committed. Null when no handoff set it, and for a run whose record was written before it was kept; the
+    /// starting agent always runs at <see cref="AgentVersion"/>.</summary>
+    public string? ActiveAgentVersion { get; init; }
+
     /// <summary>The idempotency key of the start, unique in the tenant.</summary>
     public string? IdempotencyKey { get; init; }
 

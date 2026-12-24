@@ -14,4 +14,7 @@ public sealed record StoreSet(IRunStore Runs, IStepJournal Journal, ISessionStor
 {
     /// <summary>The context item store, over the same state (WP-5.3); the suite of context items fails a set without one.</summary>
     public IContextItemStore? ContextItems { get; init; }
+
+    /// <summary>What a tenant's life needs, over the same state (WP-3.10); the suite of a tenant's data fails a set without one.</summary>
+    public ITenantDataStore? Data { get; init; }
 }

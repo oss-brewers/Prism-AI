@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Mcp</RootNamespace>
+    <Description>The Model Context Protocol client of Prism-Agents (design 06, section 7; TOOL-5): the tools of MCP servers offered to an agent like any other tool, through the one tool pipeline, over connections held per tenant, with credentials from secret references, the outbound guard on every connection and a pin on each server's tool list.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The official C# SDK. Options, dependency injection, hosting and logging abstractions come with it and with the abstractions. -->
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+</Project>

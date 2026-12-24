@@ -37,6 +37,17 @@ public sealed class BannedApiRuleTests
     }
 
     [Fact]
+    public void The_code_tool_reaches_code_execution_through_the_sandbox_port_only()
+    {
+        // WP-6.8 (design 10, sections 1 and 11; SBX-1, SEC-5): in the core, only the policy evaluator asks a provider for a sandbox, and only the
+        // code tool runs a program in one, which it acquires through the session manager and so through the evaluator.
+        var core = SolutionModel.SourceFiles("Prism.Agents").ToList();
+        core.Where(f => File.ReadAllText(f).Contains("rovider.AcquireAsync(", StringComparison.Ordinal)).Select(Path.GetFileName).Should().BeEquivalentTo(["SandboxPolicyEvaluator.cs"]);
+        core.Where(f => File.ReadAllText(f).Contains(".ExecuteAsync(new SandboxRequest(", StringComparison.Ordinal)).Select(Path.GetFileName).Should().BeEquivalentTo(["ExecuteCodeFunction.cs"]);
+        File.ReadAllText(core.Single(f => Path.GetFileName(f) == "ExecuteCodeFunction.cs")).Should().Contain("SandboxSessions.AcquireAsync(");
+    }
+
+    [Fact]
     public void No_source_project_starts_a_process_loads_an_assembly_or_compiles_code()
     {
         SolutionModel.SourceProjects.SelectMany(SolutionModel.SourceFiles).SelectMany(f => Rules.NoDynamicCode(f, File.ReadAllText(f))).Should().BeEmpty();

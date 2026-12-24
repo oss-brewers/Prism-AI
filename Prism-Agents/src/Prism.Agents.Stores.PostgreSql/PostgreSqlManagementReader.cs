@@ -39,6 +39,16 @@ internal sealed class PostgreSqlManagementReader(PostgreSqlDatabase db) : IManag
             Add("agent_name = @", agent);
         }
 
+        if (query.InFlight)
+        {
+            where += " AND status NOT IN ('completed', 'failed', 'cancelled')";
+        }
+
+        if (query.HostReferencePrefix is { } prefix)
+        {
+            Add("starts_with(host_ref, @)", prefix);
+        }
+
         AddCursor(query.Cursor, parameters, ref where);
         parameters.Add(limit + 1);
         var sql = $"SELECT {RunColumns} FROM prism_agents.runs WHERE {where} ORDER BY created_at DESC, tenant_id DESC, id DESC LIMIT ${parameters.Count}";

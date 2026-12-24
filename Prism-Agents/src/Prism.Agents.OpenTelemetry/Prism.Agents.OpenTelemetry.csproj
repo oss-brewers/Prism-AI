@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.OpenTelemetry</RootNamespace>
+    <Description>OpenTelemetry for Prism-Agents (design 11, section 1; OBS-5): adds the activity source and the meter Prism.Agents to a host's tracer and meter providers, and names the service prism-agents when the host has not named it. It adds no exporter: telemetry leaves the process only through an exporter the operator configures.</Description>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

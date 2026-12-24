@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Prism.Agents.Events;
 using Prism.Agents.Hosting;
 using Prism.Agents.Runs;
@@ -53,6 +54,11 @@ public sealed class PrismAgent : AIAgent
         && (_version is null || string.Equals(a.Version, _version, StringComparison.Ordinal)));
 
     private IRunHost Host => _services.GetRequiredService<IRunHost>();
+
+    // Whether the caller answers the framework's approval content itself: always with a host that keeps no queue, and with one that does only
+    // where Prism:Agents:Approvals:AllowCallerDecisions is set (WP-4.8).
+    private bool CallerDecides => !Host.Descriptor.Capabilities.HasFlag(RunHostCapabilities.ApprovalQueue)
+        || _services.GetService<IOptions<PrismAgentsOptions>>()?.Value.Approvals.AllowCallerDecisions == true;
 
     /// <inheritdoc />
     public override object? GetService(Type serviceType, object? serviceKey = null)
@@ -164,8 +170,24 @@ public sealed class PrismAgent : AIAgent
         if (prism.WaitingRun is { } waiting)
         {
             var handle = await _services.GetRequiredService<IAgentRunner>().AttachAsync(prism.Tenant!.Value, waiting, cancellationToken);
-            if (!await AnswerAsync(prism, handle, input, request, cancellationToken))
+
+            // The in-process host is followed before the answer is given, so that no delta of the step the answer resumes is missed (design 04,
+            // section 7.2): a delta is not stored, and a reader that subscribed after the answer could lose the first of them.
+            var followed = Host is Hosting.InProcess.InProcessRunHost inProcess ? inProcess.FollowFrom(prism.Tenant!.Value, waiting, prism.LastSequence, cancellationToken) : null;
+            bool answered;
+            try
             {
+                answered = await AnswerAsync(prism, handle, input, request, cancellationToken);
+            }
+            catch
+            {
+                followed?.Leave();
+                throw;
+            }
+
+            if (!answered)
+            {
+                followed?.Leave();
                 foreach (var update in Waiting(prism, waiting, new Dictionary<string, string?>(), prism.Pending,
                              await CallsAsync(prism.Tenant!.Value, waiting, prism.Pending, cancellationToken)).ToAgentResponseUpdates())
                 {
@@ -175,7 +197,7 @@ public sealed class PrismAgent : AIAgent
                 yield break;
             }
 
-            events = handle.ReadEventsAsync(prism.LastSequence, cancellationToken);
+            events = followed is { Events: var live } ? OwnEventsAsync(live, waiting, cancellationToken) : handle.ReadEventsAsync(prism.LastSequence, cancellationToken);
         }
         else
         {
@@ -315,7 +337,7 @@ public sealed class PrismAgent : AIAgent
         var actor = Tenancy.TenantAdministration.Actor(options.Caller);
         var responses = input.SelectMany(m => m.Contents).OfType<ToolApprovalResponseContent>().ToList();
         var text = string.Concat(input.Where(m => m.Role == ChatRole.User).Select(m => m.Text));
-        var callerDecides = !Host.Descriptor.Capabilities.HasFlag(RunHostCapabilities.ApprovalQueue);
+        var callerDecides = CallerDecides;
         var answered = false;
         foreach (var pending in session.Pending)
         {
@@ -335,6 +357,18 @@ public sealed class PrismAgent : AIAgent
         }
 
         return answered;
+    }
+
+    // A run's own events from a host's stream; those of the runs it starts are its tree's (WP-7.1).
+    private static async IAsyncEnumerable<RunEvent> OwnEventsAsync(IAsyncEnumerable<RunHostEvent> events, RunId run, [EnumeratorCancellation] CancellationToken ct)
+    {
+        await foreach (var e in events.WithCancellation(ct))
+        {
+            if (e.Event.Run == run)
+            {
+                yield return e.Event;
+            }
+        }
     }
 
     private ValueTask<RunHostState?> RestingAsync(RunHandle handle, CancellationToken ct) => RestingAsync(Host, handle.Tenant, handle.Id, ct);
@@ -386,7 +420,7 @@ public sealed class PrismAgent : AIAgent
     {
         session.WaitingRun = run;
         session.Pending = pending;
-        var callerDecides = !Host.Descriptor.Capabilities.HasFlag(RunHostCapabilities.ApprovalQueue);
+        var callerDecides = CallerDecides;
         var contents = new List<AIContent>();
         foreach (var request in pending)
         {

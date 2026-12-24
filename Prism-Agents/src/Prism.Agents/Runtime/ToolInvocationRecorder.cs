@@ -28,6 +28,13 @@ internal sealed class ToolInvocationRecorder(StepExecution execution, TimeProvid
     public async ValueTask<object?> InvokeAsync(FunctionInvocationContext context, CancellationToken ct)
     {
         var last = context.FunctionCallIndex >= context.FunctionCount - 1;
+        if (Diagnostics.AgentSpans.CurrentToolSpan() is { } span)
+        {
+            // The function-invoking client's span of the call names the run, as every span of the source does (SUITE-OBS-2; WP-8.1).
+            Diagnostics.AgentSpans.TagRun(span, execution.Run);
+            span.SetTag(Diagnostics.PrismAgentsTelemetryNames.Attributes.Step, execution.Index);
+        }
+
         if (last)
         {
             context.Terminate = true;
@@ -38,11 +45,20 @@ internal sealed class ToolInvocationRecorder(StepExecution execution, TimeProvid
             execution.ThrowIfFaulted();
             return await InvokeCoreAsync(context, last, ct);
         }
+        catch (Orchestration.ChildRunWaitsException waits)
+        {
+            // The call's child run waits (WP-7.2): the step waits with the child's requests, as for a decision of its own, and nothing more
+            // of the step executes; the call has no result, and runs again when the step is entered again.
+            context.Terminate = true;
+            execution.MarkWaiting(waits.Requests);
+            return WaitMarker;
+        }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // A write of the journal failed: nothing more of the step executes, and the stepper throws it again (probe B8).
+            // A write of the journal failed, the step's own or its child run's: nothing more of the step executes, and the stepper throws it
+            // again (probe B8).
             context.Terminate = true;
-            execution.Fail(e);
+            execution.Fail(e is Orchestration.ChildRunFaultException { InnerException: { } inner } ? inner : e);
             throw;
         }
     }
@@ -71,6 +87,11 @@ internal sealed class ToolInvocationRecorder(StepExecution execution, TimeProvid
                 if (execution.DecidedHere.Contains(call.CallId) && execution.Events is { } rejected)
                 {
                     await rejected.ToolCompletedAsync(execution.Index, call, ToolCallOutcome.Rejected, null, null, ct);
+                }
+
+                if (execution.DecidedHere.Contains(call.CallId))
+                {
+                    Diagnostics.ToolCallTelemetry.Settled(execution.Run, execution.Agent.Name, call, Diagnostics.ToolCallTelemetry.Rejected, null, null, null);
                 }
 
                 return Text(Approvals.ApprovalTexts.Rejection(call));

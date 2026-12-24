@@ -25,6 +25,8 @@ public sealed class InMemoryStores
         Audit = new InMemoryAuditStore(state);
         Files = new InMemoryFileStore(state);
         ContextItems = new InMemoryContextItemStore(state);
+        Data = new InMemoryTenantDataStore(state);
+        Management = new InMemoryManagementReader(state);
     }
 
     /// <summary>What every in-memory store says of itself: <c>in-memory</c>, not durable.</summary>
@@ -50,4 +52,10 @@ public sealed class InMemoryStores
 
     /// <summary>The context items of runs (WP-5.3).</summary>
     public InMemoryContextItemStore ContextItems { get; }
+
+    /// <summary>What a tenant's life needs: retention, erasure and operations (WP-3.10).</summary>
+    public InMemoryTenantDataStore Data { get; }
+
+    /// <summary>The reader across tenants, which takes the scope only the authorisation service issues (WP-3.6).</summary>
+    public IManagementReader Management { get; }
 }

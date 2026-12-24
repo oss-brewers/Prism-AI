@@ -29,17 +29,7 @@ internal static partial class AuditScenes
     /// action to have a scene or to be listed here.</summary>
     public static IReadOnlyDictionary<string, string> Waiting { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        [AuditActions.SandboxExecution] = "WP-6.8 (the code tool)",
         [AuditActions.KnowledgeRetrieve] = "WP-5.8 (the Prism-RAG connection)",
-        [AuditActions.OutboundBlocked] = "WP-2.7 (the MCP connector) and WP-2.9 (the HTTP tool), the callers of the guard that know the tenant",
-        [AuditActions.PolicyChange] = "WP-4.9 (a tenant's approval policy)",
-        [AuditActions.QuotaChange] = "WP-3.10 (tenant administration's quota members)",
-        [AuditActions.TenantSuspend] = "WP-3.10",
-        [AuditActions.TenantResume] = "WP-3.10",
-        [AuditActions.TenantDelete] = "WP-3.10",
-        [AuditActions.TenantExport] = "WP-3.10",
-        [AuditActions.DataDelete] = "WP-3.10",
-        [AuditActions.RunsReadAllTenants] = "WP-3.6 (IManagementReader behind the gate)",
     };
 
     /// <summary>The scenes, by action: each performs the action once in a new host and returns the records of the tenant it acted in.</summary>
@@ -65,10 +55,28 @@ internal static partial class AuditScenes
                 await AwesomeAssertions.AssertionExtensions.Should(read).ThrowAsync<PermissionDeniedException>();
             }),
             [AuditActions.TenantUnresolved] = UnresolvedAsync,
+            [AuditActions.OutboundBlocked] = OutboundAsync,
+            [AuditActions.RunReconstruct] = ReconstructAsync,
             [AuditActions.ApprovalRequested] = () => ApprovalAsync("user:lead"),
             [AuditActions.ApprovalDecision] = () => ApprovalAsync("user:lead"),
             [AuditActions.ApprovalDecisionRefused] = () => ApprovalAsync("user:mallory"),
+            [AuditActions.ApprovalEscalated] = EscalationAsync,
+            [AuditActions.PolicyUnavailable] = PolicyUnavailableAsync,
+            [AuditActions.PolicyChange] = () => LifecycleAsync(async (admin, caller, tenant) => await admin.UpdateApprovalPolicyAsync(caller, tenant,
+                new TenantApprovalPolicy { Rules = [new TenantApprovalRule { Subject = "tool:refund_order", Assignees = ["group:leads"] }] }, Ct)),
             [AuditActions.GuardrailVerdict] = GuardrailAsync,
+            [AuditActions.SandboxExecution] = SandboxExecutionAsync,
+            [AuditActions.QuotaChange] = () => LifecycleAsync((admin, caller, tenant) => admin.UpdateQuotasAsync(caller, tenant, [new QuotaLimit(QuotaKind.ConcurrentRuns, 3)], Ct)),
+            [AuditActions.TenantSuspend] = () => LifecycleAsync((admin, caller, tenant) => admin.SuspendAsync(caller, tenant, "maintenance", Ct)),
+            [AuditActions.TenantResume] = () => LifecycleAsync(async (admin, caller, tenant) =>
+            {
+                await admin.SuspendAsync(caller, tenant, "maintenance", Ct);
+                await admin.ResumeAsync(caller, tenant, Ct);
+            }),
+            [AuditActions.TenantDelete] = () => LifecycleAsync(async (admin, caller, tenant) => await admin.RequestDeletionAsync(caller, tenant, Ct)),
+            [AuditActions.TenantExport] = () => LifecycleAsync(async (admin, caller, tenant) => await admin.ExportAsync(caller, tenant, new MemoryStream(), Ct)),
+            [AuditActions.DataDelete] = () => LifecycleAsync(async (admin, caller, tenant) => await admin.DeleteUserMemoryAsync(caller, tenant, new UserId("user:bea"), Ct)),
+            [AuditActions.RunsReadAllTenants] = AcrossTenantsAsync,
         };
 
     /// <summary>The actions of design 09, section 8.1, in the order of its table, read from the design document; Prism AI Workflow's own actions,
@@ -86,6 +94,24 @@ internal static partial class AuditScenes
         }
 
         return actions;
+    }
+
+    // An operation of tenant administration (WP-3.10), by a caller granted every permission, on a tenant of its own.
+    private static async Task<IReadOnlyList<AuditRecord>> LifecycleAsync(Func<ITenantAdministration, ClaimsPrincipal, TenantId, ValueTask> act)
+    {
+        await using var host = await RunHosts.MultiTenantAsync();
+        var acme = new TenantId("acme");
+        await host.Services.GetRequiredService<ITenantStore>().CreateAsync(acme, new NewTenant { CreatedAt = host.Time.GetUtcNow() }, Ct);
+        await act(host.Services.GetRequiredService<ITenantAdministration>(), Callers.Of("acme"), acme);
+        return await RecordsAsync(host.Services, acme);
+    }
+
+    // A read across tenants (WP-3.6), audited in the system chain.
+    private static async Task<IReadOnlyList<AuditRecord>> AcrossTenantsAsync()
+    {
+        await using var host = await RunHosts.MultiTenantAsync();
+        await host.Services.GetRequiredService<IRunReader>().ListAcrossTenantsAsync(Callers.Of("ops"), new ManagementRunQuery(), Ct);
+        return await RecordsAsync(host.Services, TenantId.System);
     }
 
     /// <summary>The records of a tenant in the host.</summary>
@@ -137,6 +163,45 @@ internal static partial class AuditScenes
         return await RecordsAsync(rig.Host.Services, handle.Tenant);
     }
 
+    // A step reconstructed for a caller with runs.read_content (WP-8.3).
+    private static async Task<IReadOnlyList<AuditRecord>> ReconstructAsync()
+    {
+        await using var rig = await Steppers.RigAsync([ScriptedSteps.Answer("It shipped.")], host: h => h.Authorizing(), runHost: true);
+        var handle = await rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Steppers.Ask()] }, Ct);
+        await handle.WaitAsync(Ct);
+        await rig.Host.Reader().ReconstructStepAsync(Callers.With(Permissions.RunsReadContent), handle.Id, 0, Ct);
+        return await RecordsAsync(rig.Host.Services, handle.Tenant);
+    }
+
+    // http_fetch asked for the cloud's metadata address, which the outbound guard refuses (WP-2.9).
+    private static async Task<IReadOnlyList<AuditRecord>> OutboundAsync()
+    {
+        var services = new ServiceCollection();
+        services.AddPrismAgents();
+        await using var provider = services.BuildServiceProvider();
+        var tools = Prism.Agents.Tools.BuiltInTools.Create(t => t.AddHttpFetch(o => o.AllowedHosts.Add("*")));
+        var run = RunId.New(TimeProvider.System);
+        var fetch = (await tools.CreateToolsAsync(new Prism.Agents.Tools.ToolActivationContext(TenantId.Default, run, "support", null, provider), Ct)).Single();
+        var context = new Prism.Agents.Tools.ToolContext
+        {
+            Tenant = TenantId.Default,
+            Session = SessionId.New(TimeProvider.System),
+            Run = run,
+            Agent = "support",
+            Step = 0,
+            CallId = "c1",
+            Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+            Services = provider,
+        };
+        var arguments = new Microsoft.Extensions.AI.AIFunctionArguments(new Dictionary<string, object?> { ["url"] = "https://169.254.169.254/latest/meta-data/" })
+        {
+            Context = new Dictionary<object, object?> { [typeof(Prism.Agents.Tools.ToolContext)] = context },
+        };
+        var call = async () => await fetch.InvokeAsync(arguments, Ct);
+        await AwesomeAssertions.AssertionExtensions.Should(call).ThrowAsync<Prism.Agents.Tools.ToolException>();
+        return await RecordsAsync(provider, TenantId.Default);
+    }
+
     private static async Task<IReadOnlyList<AuditRecord>> ReaderAsync(Func<IAuditReader, Task> act)
     {
         await using var host = await AgentTestHost.Create().Authorizing().BuildAsync(Ct);
@@ -166,6 +231,36 @@ internal static partial class AuditScenes
         return await RecordsAsync(rig.Host.Services, handle.Tenant);
     }
 
+    // An approval whose time passes with escalation approvers (WP-4.8): the host offers it to them as well, and audits the escalation.
+    private static async Task<IReadOnlyList<AuditRecord>> EscalationAsync()
+    {
+        await using var rig = await Steppers.RigAsync([ScriptedSteps.ToolCall("refund_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("Refunded.")],
+            a => a.RequireApproval(r => r.ForTool("refund_order").AssignTo("user:lead").ExpiresAfter(TimeSpan.FromHours(1)).EscalateTo("user:boss")), runHost: true);
+        var handle = await rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Steppers.Ask("Refund order 42.")] }, Ct);
+        await rig.StatusAsync(handle, RunStatus.WaitingForApproval);
+        rig.Host.Time.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(1));
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        patience.CancelAfter(TimeSpan.FromSeconds(20));
+        while (!(await RecordsAsync(rig.Host.Services, handle.Tenant)).Any(r => r.Action == AuditActions.ApprovalEscalated))
+        {
+            await Task.Delay(10, patience.Token);
+        }
+
+        return await RecordsAsync(rig.Host.Services, handle.Tenant);
+    }
+
+    // A tenant's approval policy that cannot be read (WP-4.9): the call that a rule covers waits, and the failure is audited.
+    private static async Task<IReadOnlyList<AuditRecord>> PolicyUnavailableAsync()
+    {
+        var broken = Substitute.For<IApprovalPolicyOverrides>();
+        broken.GetAsync(default, default!, default, default).ReturnsForAnyArgs<ValueTask<IReadOnlyList<TenantApprovalRule>>>(_ => throw new TimeoutException("the store did not answer"));
+        await using var rig = await Steppers.RigAsync([ScriptedSteps.ToolCall("refund_order", new { number = "42" }, "c1"), ScriptedSteps.Answer("Refunded.")],
+            a => a.RequireApproval(r => r.ForTool("refund_order").AssignTo("user:lead")), h => h.WithServices(s => s.AddSingleton(broken)), runHost: true);
+        var handle = await rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Steppers.Ask("Refund order 42.")] }, Ct);
+        await rig.StatusAsync(handle, RunStatus.WaitingForApproval);
+        return await RecordsAsync(rig.Host.Services, handle.Tenant);
+    }
+
     // An input guardrail that blocks the run's input (WP-2.8): the start is refused before any model call, with the guardrail's verdict audited.
     private static async Task<IReadOnlyList<AuditRecord>> GuardrailAsync()
     {
@@ -174,6 +269,14 @@ internal static partial class AuditScenes
         var start = () => rig.Host.Runner.StartAsync(new RunRequest { Agent = "support", Input = [Steppers.Ask("My card is 4111-1111.")] }, Ct).AsTask();
         await AwesomeAssertions.AssertionExtensions.Should(start).ThrowAsync<RunRefusedException>();
         return await RecordsAsync(rig.Host.Services, TenantId.Default);
+    }
+
+    // A call of execute_code that runs in the fake provider's sandbox (WP-6.8): its execution is audited with a hash of the code.
+    private static async Task<IReadOnlyList<AuditRecord>> SandboxExecutionAsync()
+    {
+        await using var rig = await Sandboxes.CodeTools.RigAsync(Sandboxes.CodeTools.Fake(), [Sandboxes.CodeTools.Call("print hello", "c1"), ScriptedSteps.Answer("Done.")]);
+        await rig.Host.Runner.RunAsync(new RunRequest { Agent = "support", Input = [Steppers.Ask("Run it.")] }, Ct);
+        return await RecordsAsync(rig.Host.Services, rig.Host.Tenant);
     }
 
     private static async Task<IReadOnlyList<AuditRecord>> UnresolvedAsync()

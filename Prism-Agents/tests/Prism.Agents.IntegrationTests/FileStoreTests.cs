@@ -1,5 +1,10 @@
+using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Prism.Agents.Files;
+using Prism.Agents.Lifecycle;
 using Prism.Agents.Security;
 using Prism.Agents.Storage;
 using Prism.Agents.Stores.PostgreSql;
@@ -224,8 +229,9 @@ public sealed class FileLimitTests(PostgresFixture db)
     }
 }
 
-/// <summary>WP-6.4, adding to WP-3.10's <c>DeletionCompletenessTests</c>: the files and chunks of a deleted run and of a deleted session are gone
-/// (MEM-6, ART-4). A tenant's deletion is WP-3.10's.</summary>
+/// <summary>WP-6.4 and WP-3.10, <c>DeletionCompletenessTests</c> on PostgreSQL: the files and chunks of a deleted run and of a deleted session are
+/// gone (MEM-6, ART-4); a deleted tenant leaves no row in any table of the schema but its record, its operation and its audit chain (TEN-8). The
+/// deletion of a user and a session through every place that holds them is in <c>Prism.Agents.Tests</c> (<c>DeletionCompletenessTests</c>).</summary>
 [Trait("Category", "Security")]
 public sealed class DeletionCompletenessTests(PostgresFixture db)
 {
@@ -249,8 +255,76 @@ public sealed class DeletionCompletenessTests(PostgresFixture db)
     }
 
     [Fact]
-    public void The_files_and_chunks_of_a_deleted_tenant_are_gone() =>
-        Assert.Skip("A tenant's deletion is WP-3.10's (TenantDeletion), which does not exist yet; this case joins its DeletionCompletenessTests.");
+    public async Task A_deleted_tenant_leaves_no_row_in_any_table_but_its_record_operations_and_audit_chain()
+    {
+        // WP-3.10 (design 02, section 10; TEN-8): the tenant's deletion through the public operations, on PostgreSQL with encrypted content; then a
+        // scan, as the owner, of every table of prism_agents that has a tenant_id.
+        var (owner, app) = await db.NewMigratedDatabaseAsync();
+        var services = new ServiceCollection();
+        services.AddSingleton<IPermissionAuthorizer>(new GrantAll());
+        services.AddPrismAgents(o => o.Tenancy.DeletionGrace = TimeSpan.Zero).UseDevelopmentKeyProvider(new byte[32]).AddPostgreSqlStores(configure: o =>
+        {
+            o.ConnectionString = app;
+            o.AllowInsecureTransport = true;
+        });
+        await using var provider = services.BuildServiceProvider();
+        var admin = provider.GetRequiredService<ITenantAdministration>();
+        var tenant = Make.Tenant("erase");
+        var other = Make.Tenant("keep");
+        var caller = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ops")], "test"));
+        foreach (var each in new[] { tenant, other })
+        {
+            await admin.CreateAsync(caller, each, new NewTenant { DisplayName = "named", CreatedAt = DateTimeOffset.UtcNow }, default);
+            await admin.UpdateSettingsAsync(caller, each, new TenantSettings { CaptureContent = false }, 0, default);
+            await admin.UpdateQuotasAsync(caller, each, [new QuotaLimit(QuotaKind.ConcurrentRuns, 3)], default);
+            var run = (await provider.GetRequiredService<IRunStore>().CreateAsync(each, Make.Run(), default)).Run!;
+            await provider.GetRequiredService<IFileStore>().WriteAsync(each, Streams.File(run.Id), new Streams.Generated(Streams.ChunkSize + 5), default);
+            await provider.GetRequiredService<IFileStore>().WriteAsync(each, Streams.File(session: run.Session), new Streams.Generated(10), default);
+        }
+
+        var operation = await admin.RequestDeletionAsync(caller, tenant, default);
+        var pass = await RetentionService.Create(provider).RunOnceAsync(default);
+
+        pass.DeletionsCompleted.Should().Be(1);
+        (await provider.GetRequiredService<ITenantDataStore>().GetOperationAsync(tenant, operation, default))!.State.Should().Be(OperationState.Completed);
+        var tables = await TablesWithTenantAsync(owner);
+        tables.Should().Contain(["runs", "sessions", "session_messages", "files", "file_chunks", "tenant_settings", "tenant_quotas", "quota_usage", "operations"]);
+        foreach (var table in tables)
+        {
+            var rows = Convert.ToInt64(await PostgresFixture.ScalarAsync(owner, $"SELECT count(*) FROM prism_agents.{table} WHERE tenant_id = $1", tenant.Value), CultureInfo.InvariantCulture);
+            var expected = table switch { "tenants" or "audit_heads" or "operations" => 1, "audit_records" => rows, _ => 0 };
+            rows.Should().Be(expected, $"the deleted tenant has no row in {table} but its record, its operation and its audit chain");
+        }
+
+        (await PostgresFixture.ScalarAsync(owner, "SELECT status FROM prism_agents.tenants WHERE tenant_id = $1", tenant.Value)).Should().Be("deleted");
+        (await provider.GetRequiredService<IAuditStore>().VerifyAsync(tenant, AuditRange.All, default)).Intact.Should().BeTrue("the audit records remain and verify");
+        (await provider.GetRequiredService<IRunStore>().ListAsync(other, new RunQuery(), default)).Items.Should().ContainSingle("another tenant keeps everything");
+        (await Streams.RowsAsync(owner, other)).Should().BeGreaterThan(0);
+    }
+
+    private static async Task<List<string>> TablesWithTenantAsync(string owner)
+    {
+        var tables = new List<string>();
+        await using var connection = new NpgsqlConnection(owner);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            + "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped "
+            + "WHERE n.nspname = 'prism_agents' AND c.relkind IN ('r', 'p') AND NOT c.relispartition ORDER BY c.relname", connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            tables.Add(reader.GetString(0));
+        }
+
+        return tables;
+    }
+
+    private sealed class GrantAll : IPermissionAuthorizer
+    {
+        public ValueTask<bool> IsGrantedAsync(ClaimsPrincipal caller, TenantId tenant, string permission, ResourceRef? resource, CancellationToken ct) =>
+            ValueTask.FromResult(true);
+    }
 }
 
 /// <summary>The collection of the tests that measure the process's memory: it runs with no other test beside it.</summary>

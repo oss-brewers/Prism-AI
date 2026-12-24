@@ -25,3 +25,7 @@ public sealed class InMemoryFileStoreConformance(InMemoryStoreFixture fixture) :
 // WP-5.3: the context items.
 [Trait("Category", "Conformance")]
 public sealed class InMemoryContextItemStoreConformance(InMemoryStoreFixture fixture) : ContextItemStoreConformanceTests<InMemoryStoreFixture>(fixture), IClassFixture<InMemoryStoreFixture>;
+
+// WP-3.10: a tenant's data.
+[Trait("Category", "Conformance")]
+public sealed class InMemoryTenantDataStoreConformance(InMemoryStoreFixture fixture) : TenantDataStoreConformanceTests<InMemoryStoreFixture>(fixture), IClassFixture<InMemoryStoreFixture>;

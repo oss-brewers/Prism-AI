@@ -60,13 +60,13 @@ internal static class StepReplayPlanner
         return Waiting(step).Count > 0 ? StepStanding.Waiting : StepStanding.Replay;
     }
 
-    /// <summary>The calls of a step that wait for a decision: if any does, no call of the response executes until every decision is in, in
+    /// <summary>The calls of a step that wait for a decision, or for the user's answer to a question (<c>ask_user</c>, WP-4.10): if any does, no call of the response executes until every decision is in, in
     /// serial and concurrent mode alike (design 04, section 5.5).</summary>
     /// <param name="step">The step.</param>
     /// <returns>The calls that wait, in order.</returns>
     public static IReadOnlyList<ToolCallView> Waiting(StepRecord step)
     {
-        return [.. step.Calls.Where(c => c.Verdict == ToolVerdict.Approval && c.Decision is null && !c.IsSettled).OrderBy(c => c.Ordinal)];
+        return [.. step.Calls.Where(c => !c.IsSettled && (c.Verdict == ToolVerdict.Input || (c.Verdict == ToolVerdict.Approval && c.Decision is null))).OrderBy(c => c.Ordinal)];
     }
 
     /// <summary>What the pipeline does with a call of a step that does not wait (<see cref="Waiting"/> is empty). A call that needs approval

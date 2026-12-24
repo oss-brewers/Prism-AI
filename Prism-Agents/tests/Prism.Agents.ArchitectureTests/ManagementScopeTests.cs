@@ -4,8 +4,9 @@ namespace Prism.Agents.ArchitectureTests;
 [Trait("Category", "Unit")]
 public sealed class ManagementScopeTests
 {
-    // The management readers of design 02, section 3, and design 09, section 4.
-    private static readonly string[] Readers = ["IManagementReader"];
+    // The management readers of design 02, section 3, and design 09, section 4; and the issuer, the one type that makes a scope, which the core's
+    // authorisation service derives (WP-3.6).
+    private static readonly string[] Readers = ["IManagementReader", "ManagementScopeIssuer"];
 
     [Fact]
     public void Only_the_management_readers_accept_a_management_scope_and_none_is_reachable_from_the_runner()

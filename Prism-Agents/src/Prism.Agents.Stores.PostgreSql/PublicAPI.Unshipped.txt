@@ -179,3 +179,29 @@ static Prism.Agents.Stores.PostgreSql.AuditPurgeSummary.operator ==(Prism.Agents
 static Prism.Agents.Stores.PostgreSql.MigrationRunner.MigrateAsync(string! ownerConnectionString, System.DateTimeOffset now, int? upTo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Stores.PostgreSql.MigrationResult!>!
 static Prism.Agents.Stores.PostgreSql.PostgreSqlAuditMaintenance.MonthOf(System.DateTimeOffset before) -> System.DateTimeOffset
 static Prism.Agents.Stores.PostgreSql.PostgreSqlAuditMaintenance.PurgeAsync(string! ownerConnectionString, System.DateTimeOffset before, Prism.Agents.Tenancy.TenantId? tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Agents.Stores.PostgreSql.AuditPurgeSummary!>!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Data.get -> Prism.Agents.Storage.ITenantDataStore!
+Prism.Agents.Stores.PostgreSql.PostgreSqlStores.Lock.get -> Prism.Agents.Hosting.IDeploymentLock!
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Agent.get -> string!
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Agent.init -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.AgentVersionInFlight(string! Agent, string! Version, string! ConfigHash, System.DateTimeOffset FirstSeenAt, System.DateTimeOffset LastSeenAt, long RunsInFlight) -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.ConfigHash.get -> string!
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.ConfigHash.init -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Deconstruct(out string! Agent, out string! Version, out string! ConfigHash, out System.DateTimeOffset FirstSeenAt, out System.DateTimeOffset LastSeenAt, out long RunsInFlight) -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Equals(Prism.Agents.Stores.PostgreSql.AgentVersionInFlight? other) -> bool
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.FirstSeenAt.get -> System.DateTimeOffset
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.FirstSeenAt.init -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.LastSeenAt.get -> System.DateTimeOffset
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.LastSeenAt.init -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.RunsInFlight.get -> long
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.RunsInFlight.init -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Version.get -> string!
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Version.init -> void
+Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.<Clone>$() -> Prism.Agents.Stores.PostgreSql.AgentVersionInFlight!
+Prism.Agents.Stores.PostgreSql.PostgreSqlAgentVersionReport
+override Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.Equals(object? obj) -> bool
+override Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.GetHashCode() -> int
+override Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.ToString() -> string!
+static Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.operator !=(Prism.Agents.Stores.PostgreSql.AgentVersionInFlight? left, Prism.Agents.Stores.PostgreSql.AgentVersionInFlight? right) -> bool
+static Prism.Agents.Stores.PostgreSql.AgentVersionInFlight.operator ==(Prism.Agents.Stores.PostgreSql.AgentVersionInFlight? left, Prism.Agents.Stores.PostgreSql.AgentVersionInFlight? right) -> bool
+static Prism.Agents.Stores.PostgreSql.PostgreSqlAgentVersionReport.ListAsync(string! ownerConnectionString, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Prism.Agents.Stores.PostgreSql.AgentVersionInFlight!>!>!
