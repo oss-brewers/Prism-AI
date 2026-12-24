@@ -214,21 +214,7 @@ The last row is the one rule the runtime pack reads from Studio's data beyond ar
 
 ## 5. Secrets
 
-```mermaid
-sequenceDiagram
-    participant A as Administrator
-    participant S as Studio (Catalogue)
-    participant V as Secret store
-    participant R as Runtime (a tool call)
-    A->>S: PUT /secrets/crm-api  { value }
-    S->>V: Set("studio/<workspace>/crm-api", value)
-    S->>S: UPSERT secrets (name, kind, set_by, set_at); audit "secret.set" (name only)
-    S-->>A: 204 (no value echoed)
-    Note over S: The value is not kept in memory, logged or returned.
-    R->>V: Get("studio/<workspace>/crm-api")
-    V-->>R: value
-    R->>R: Place it in the outgoing request, then drop it
-```
+![How a secret is written once and read at the moment of use](images/secret-flow.svg)
 
 | Rule | Detail |
 |---|---|

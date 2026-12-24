@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Queued
+    Queued --> Running: worker leases job
+    Running --> Running: stage completes → next stage
+    Running --> Succeeded: generation activated
+    Running --> Failed: stage failed after retries
+    Running --> Cancelled: cancel requested
+    Queued --> Cancelled: cancel requested
+    Failed --> Queued: retry (resumes at failed stage)
+    Running --> Queued: worker lost, lease expired
+    Succeeded --> [*]
+    Cancelled --> [*]

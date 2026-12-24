@@ -25,26 +25,7 @@ A module is a bounded context: it owns its tables and its rules, and others reac
 | **Connectors** | `DataSource` → `Link`; `SyncRun`; `SourceItem` | One active sync per link; source item identity is (link, external id) | Phase 8 |
 | **Channels** | `Channel`; `ChannelConversation` | One session per platform conversation | Phase 8 |
 
-```mermaid
-erDiagram
-    WORKSPACE ||--o{ MEMBERSHIP : has
-    USER ||--o{ MEMBERSHIP : joins
-    WORKSPACE ||--o{ DATASET : owns
-    DATASET ||--o{ DOCUMENT : contains
-    DOCUMENT ||--o{ DOCUMENT_GENERATION : "indexed as"
-    DOCUMENT }o--|| BLOB : original
-    DOCUMENT ||--o{ INGESTION_RUN : "processed by"
-    WORKSPACE ||--o{ ASSISTANT : owns
-    ASSISTANT }o--o{ DATASET : searches
-    ASSISTANT ||--o{ CONVERSATION : has
-    CONVERSATION ||--o{ MESSAGE : contains
-    MESSAGE ||--o{ REFERENCE : cites
-    WORKSPACE ||--o{ AGENT : owns
-    AGENT ||--o{ AGENT_VERSION : "published as"
-    AGENT_SESSION ||--o{ RUN : has
-    RUN ||--o{ RUN_EVENT : emits
-    RUN ||--o{ WORKFLOW_CHECKPOINT : "saved as"
-```
+![Bounded contexts](images/bounded-contexts.svg)
 
 Chunks are not a relational entity: they live in the search index and, durably, as stage results in the blob store.
 
@@ -90,14 +71,7 @@ Designed tables that shape the rest of the system:
 
 ## Tenancy and row-level security
 
-```mermaid
-flowchart LR
-    REQ[Request credential<br/>or job envelope] --> WC[IWorkspaceContext<br/>ambient workspace scope]
-    WC --> EF[EF Core: named query filter<br/>workspace_id = current;<br/>stamps workspace_id on insert]
-    EF --> CONN[Connection interceptor:<br/>SET ROLE prismrag_app;<br/>set prismrag.workspace_id, prismrag.scope]
-    CONN --> RLS[(PostgreSQL row-level security<br/>policy on every workspace-owned table)]
-    WC --> PORTS[Search and blob ports:<br/>IndexScope required,<br/>BlobKey starts ws/&lt;workspace&gt;]
-```
+![Tenancy and row-level security](images/tenancy-row-level-security.svg)
 
 | Layer | Mechanism | Status |
 |---|---|---|
@@ -113,23 +87,7 @@ Deliberate exceptions, each documented in design 02: tables read before any work
 
 The database is the system of record for background work (ADR-008). Writing to the database and then to a broker is two writes, and a crash between them loses or duplicates work; the outbox removes the second write from the request path ([design 02 §8.1](../../../design/02-domain-and-data-design.md#81-outbox-and-inbox), WP-1.3).
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant H as Command handler
-    participant DB as PostgreSQL (one transaction)
-    participant D as Outbox dispatcher (every host)
-    participant B as IEventBus / IJobQueue
-    participant C as Consumer
-    H->>DB: change aggregates, raise domain events
-    DB->>DB: interceptor maps to integration events,<br/>inserts outbox_messages rows (same transaction)
-    DB-->>D: NOTIFY prismrag_outbox
-    D->>DB: claim oldest due row per ordering key<br/>(FOR UPDATE SKIP LOCKED)
-    D->>B: publish event or enqueue job
-    D->>DB: mark dispatched (in the claiming transaction)
-    B->>C: deliver (at least once)
-    C->>DB: effect + inbox_messages(consumer, message_id), one transaction
-```
+![Outbox and inbox](images/outbox-inbox.svg)
 
 - A row's ordering key is the aggregate type and id, so one aggregate's events leave in order.
 - A failed send is retried after a delay that doubles from 1 s to at most 5 min; after 20 attempts the row is set aside as dead and stops holding back its aggregate.
@@ -158,20 +116,7 @@ A record has a deterministic `id` (hash of document id, generation, kind, ordina
 
 **Index generations** make re-indexing atomic (ADR-011). The relational store decides which generation is visible; the search store only holds records:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant I as Index stage
-    participant DB as documents row
-    participant S as Search index
-    I->>DB: indexing_generation = g+1 (joins the transition set)
-    I->>I: wait guard delay (cache TTL + margin)
-    I->>S: upsert records with generation g+1
-    I->>DB: active_generation = g+1, indexing_generation = g (one transaction)
-    I->>S: delete records with generation g
-    I->>I: wait guard delay
-    I->>DB: indexing_generation = null (leaves the transition set)
-```
+![Search index and index generations](images/search-index-index-generations.svg)
 
 At query time, retrieval loads the transition set of the datasets in scope from a 2-second cache and discards any hit of a transition-set document whose generation is not active. Because a document stays in the set for longer than the cache lifetime on both sides of the switch, every query that could see two generations also knows which one is active.
 

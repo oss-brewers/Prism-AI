@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Pending: added
+    Pending --> Queued: parse
+    Queued --> Running: a worker picks it up
+    Running --> Succeeded: new version active
+    Running --> Failed: a stage failed after retries
+    Running --> Cancelled: cancel
+    Queued --> Cancelled: cancel
+    Failed --> Queued: retry (resumes at the failed stage)
+    Running --> Queued: worker lost; another resumes it

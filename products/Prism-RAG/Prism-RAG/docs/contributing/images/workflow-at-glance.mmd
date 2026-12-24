@@ -1,0 +1,8 @@
+flowchart LR
+    A["Pick a work package<br/>dependencies done"] --> B["STATUS.md:<br/>In progress"]
+    B --> C["Write the listed tests<br/>red"]
+    C --> D["Write the code<br/>green"]
+    D --> E["verify + test-unit<br/>+ named tiers + coverage-gate"]
+    E --> F["Record in STATUS.md;<br/>deviations logged,<br/>plan corrected"]
+    F --> G["Commit to master,<br/>WP named in subject"]
+    G --> H["Push; check the<br/>ci workflow"]

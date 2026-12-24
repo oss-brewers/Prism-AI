@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Queued: start detached
+    [*] --> Running: start interactive
+    Queued --> Running: worker leases run
+    Running --> Suspended: RequestInfoEvent (input or approval)
+    Suspended --> Running: reply received
+    Running --> Succeeded: workflow output, no pending requests
+    Running --> Failed: unhandled node failure or limit exceeded
+    Running --> Cancelled: cancel requested
+    Running --> Running: host lost → recovered from last checkpoint
+    Suspended --> Cancelled: cancel requested
+    Suspended --> Expired: optional suspension time limit
+    Succeeded --> [*]
+    Failed --> [*]
+    Cancelled --> [*]
+    Expired --> [*]

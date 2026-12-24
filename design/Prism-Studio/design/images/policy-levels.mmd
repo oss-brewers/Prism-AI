@@ -1,0 +1,6 @@
+flowchart TB
+    D["Deployment · configuration\nPrism:Studio:Policy and each component's own"] --> W["Workspace · settings\nwhat administrators allow"]
+    W --> G["Design · the canvas\nwhat a builder chose"]
+    G --> P{Publication}
+    P -->|within all three| V[Version]
+    P -->|outside| R[Refused, with the rule]

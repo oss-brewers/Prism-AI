@@ -8,42 +8,7 @@ Prism-RAG and Prism Workflow share one foundation (.NET 10, ASP.NET Core, and Mi
 
 ## The suite in layers
 
-```mermaid
-flowchart TB
-    subgraph Experience["Experience"]
-        Web["prismrag-web<br/>React: chat, datasets, canvas, admin"]
-        CLI["prismrag CLI"]
-        CP["Prism Workflow control plane<br/>Razor Pages: dashboard, catalogue,<br/>instance graph, approval queue"]
-    end
-    subgraph APIs["Public interfaces"]
-        RAGAPI["Prism-RAG API /api/v1<br/>+ OpenAI-compatible /openai/v1, MCP (designed)"]
-        FLAPI["Prism Workflow HTTP API<br/>/workflows, /instances, /approvals, /events, /dsl"]
-    end
-    subgraph Products["Product logic"]
-        RAG["Prism-RAG modules<br/>Identity · Platform · Models · Knowledge · Ingestion · Compilation<br/>Retrieval · Conversations · Agents · Memory · Connectors · Channels"]
-        FL["Prism Workflow runtime<br/>registry · dispatcher · runner · executors · gates<br/>event history · broker · DSL · audit records"]
-    end
-    subgraph Foundation["Shared foundation"]
-        MAF["Microsoft Agent Framework workflows<br/>(one pinned version: 1.28.0)"]
-        NET[".NET 10 · ASP.NET Core · OpenTelemetry"]
-    end
-    subgraph Infra["Infrastructure, behind ports and adapters"]
-        PG[("PostgreSQL<br/>Prism-RAG: required")]
-        Plug["Prism-RAG plugins: search stores, blob stores,<br/>queues, model providers, parsers, sandboxes"]
-        FLInfra[("Prism Workflow adapters: SQL Server stores,<br/>Redis, RabbitMQ; in-memory by default")]
-    end
-    Web --> RAGAPI
-    CLI --> RAGAPI
-    CP --> FLAPI
-    RAGAPI --> RAG
-    FLAPI --> FL
-    RAG --> MAF
-    FL --> MAF
-    MAF --> NET
-    RAG --> PG
-    RAG --> Plug
-    FL --> FLInfra
-```
+![The suite in layers](images/suite-layers.svg)
 
 Both products follow the same three habits, which is what makes them combinable:
 
@@ -70,29 +35,7 @@ The governing rule comes from Prism Workflow's own embedding design: *the embedd
 
 ## The three seams
 
-```mermaid
-flowchart LR
-    subgraph RAG["Prism-RAG"]
-        Agents["Agents module<br/>WorkflowRunService"]
-        Port["IWorkflowHost port"]
-        InProc["workflowhost.inprocess<br/>(built-in, PostgreSQL)"]
-        Tool["HTTP tool or canvas node"]
-        API["Prism-RAG REST API"]
-        Agents --> Port
-        Port --> InProc
-        Agents --> Tool
-    end
-    subgraph FL["Prism Workflow"]
-        WF["Prism Workflow workflow<br/>(C# or JSON DSL)"]
-        Http["http or custom node"]
-        FLAPI["Prism Workflow HTTP API"]
-        Runtime["Prism Workflow runtime"]
-        WF --> Http
-    end
-    Http -- "① calls, with an API key" --> API
-    Tool -- "② starts or signals a workflow" --> FLAPI
-    Port -- "③ workflowhost.prismworkflow (R3)" --> Runtime
-```
+![The three seams](images/three-seams.svg)
 
 | Seam | What it is | Status | Coupling |
 |---|---|---|---|
@@ -108,19 +51,7 @@ Seams ① and ② let the products run anywhere, at any version. Seam ③ trades
 
 Each product runs its own hosts and keeps its own data. Prism Workflow calls Prism-RAG over HTTPS.
 
-```mermaid
-flowchart LR
-    subgraph RAGDeploy["Prism-RAG deployment"]
-        Api["PrismRag.Api"] --- Worker["PrismRag.Worker"]
-        Api --- PGR[("PostgreSQL")]
-        Worker --- PGR
-    end
-    subgraph FLDeploy["Prism Workflow deployment"]
-        Svc["Prism.Workflows.Service<br/>API + control plane"] --- SQL[("SQL Server")]
-        Svc --- Bus["Redis or RabbitMQ<br/>(optional)"]
-    end
-    Svc -- "HTTPS, Bearer prismrag_… key" --> Api
-```
+![Side by side (works today)](images/side-by-side-works.svg)
 
 - Prism-RAG uses its [deployment profiles](../operate/deployment-profiles.md) (minimal, standard, scale), all on PostgreSQL.
 - Prism Workflow runs its reference host or its container image `ghcr.io/oss-brewers/prism-workflow`; with no connection strings it uses in-memory stores, which suit development only.
@@ -130,22 +61,7 @@ flowchart LR
 
 Prism Workflow's runtime runs inside Prism-RAG's hosts as the workflow host plugin. There is no second deployment and no second database.
 
-```mermaid
-flowchart LR
-    subgraph Hosts["Prism-RAG hosts"]
-        Api2["PrismRag.Api<br/>interactive starts"]
-        Runs["PrismRag.Worker, role runs<br/>Prism Workflow dispatcher and sweepers"]
-    end
-    subgraph DB["PostgreSQL (one database)"]
-        Platform[("platform schemas<br/>runs, checkpoints, …")]
-        Flow[("schema prism_workflow<br/>instances, events, approvals, …<br/>workspace_id under row-level security")]
-    end
-    Api2 --> Platform
-    Api2 --> Flow
-    Runs --> Platform
-    Runs --> Flow
-    Ops["Operators"] -. "optional: /internal/prism-workflow" .-> Api2
-```
+![Embedded (designed, R3)](images/embedded-designed-r3.svg)
 
 ## Tenancy and identity
 

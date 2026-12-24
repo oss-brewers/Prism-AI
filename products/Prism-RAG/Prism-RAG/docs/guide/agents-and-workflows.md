@@ -108,20 +108,7 @@ In the editor, the **Run** panel runs the draft: type a message, or fill in Begi
 
 *Available — WP-6.2, WP-6.4 (in review).*
 
-```mermaid
-stateDiagram-v2
-    [*] --> Queued: started in the background
-    [*] --> Running: started interactively
-    Queued --> Running
-    Running --> Suspended: waiting for input or approval
-    Suspended --> Running: answered
-    Running --> Succeeded
-    Running --> Failed: node failure or limit
-    Running --> Cancelled
-    Running --> Running: host lost, resumed from checkpoint
-    Suspended --> Cancelled
-    Suspended --> Expired: optional time limit
-```
+![Runs](images/runs.svg)
 
 - **Durable** (FR-AGT-043): state is checkpointed at step boundaries. If the worker dies mid-run, another resumes from the last checkpoint without repeating finished nodes. Tools with side effects receive an idempotency key, or the run asks for confirmation rather than repeat them.
 - **Human-in-the-loop** (FR-AGT-044): Await response and tool approvals suspend the run indefinitely at no compute cost — nothing holds it in memory — and it resumes on the reply, even 24 hours and a restart later.

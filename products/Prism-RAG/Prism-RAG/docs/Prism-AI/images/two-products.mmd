@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Suite["Prism AI Suite"]
+        direction LR
+        RAG["<b>Prism-RAG</b><br/>knowledge, retrieval with citations,<br/>assistants, agents"]
+        FL["<b>Prism Workflow</b><br/>durable workflows, approvals,<br/>event-driven pipelines"]
+        RAG <-- "REST API, API keys (today)<br/>workflow host port (designed, R3)" --> FL
+    end
+    People["People: chat, review, approve"] --> RAG
+    People --> FL
+    Apps["Your applications"] --> RAG
+    Apps --> FL
+    RAG --> Models["Model providers"]
+    FL --> Models
+    RAG --> Content["Your content: files, wikis, mail, drives"]
+    FL --> Systems["Your systems: ledgers, CRMs, ticketing"]

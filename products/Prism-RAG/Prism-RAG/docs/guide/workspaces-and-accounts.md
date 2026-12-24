@@ -21,14 +21,7 @@ Everyone who uses Prism-RAG has an **account** and signs in with an email addres
 | **Embed token** | A signed, expiring token that opens exactly one published assistant, agent or search app, and only from web pages on origins you list. |
 | **Session** | What a browser holds after signing in: a cookie named `__Host-prismrag_session` (`prismrag_session` where the deployment allows plain HTTP) that carries only a random key; the session itself is kept on the server, so signing out ends it at once. |
 
-```mermaid
-flowchart LR
-    U[User] -- member with a role --> W1[Personal workspace]
-    U -- member with a role --> W2[Team workspace]
-    W2 --> D[Datasets, assistants, agents...<br/>later phases]
-    U -- creates --> K[API key<br/>bound to one workspace]
-    K -. acts with the user's role .-> W2
-```
+![Key ideas](images/workspaces-accounts-key-ideas.svg)
 
 ## Getting started on a new installation
 

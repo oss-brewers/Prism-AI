@@ -27,21 +27,7 @@ Prism-RAG is designed to answer each of these.
 
 **RAG** stands for *retrieval-augmented generation*: before the model *generates* an answer, the platform *retrieves* relevant passages from your content and *augments* the model's instructions with them. The model is told to answer only from those passages and to cite them.
 
-```mermaid
-flowchart LR
-    subgraph Once["Once per document (ingestion)"]
-        D[Your document] --> P[Parse:<br/>text, tables, layout]
-        P --> C[Chunk:<br/>split into passages]
-        C --> E[Embed:<br/>turn passages into vectors]
-        E --> I[(Search index)]
-    end
-    subgraph Each["Every question (retrieval and generation)"]
-        Q[Question] --> R[Retrieve:<br/>keyword + meaning search]
-        I --> R
-        R --> G[Generate:<br/>model answers from passages]
-        G --> A[Answer with citations]
-    end
-```
+![What "RAG" means](images/rag-means.svg)
 
 - **Parsing** turns a file into structured text: paragraphs, headings, tables, figures, page positions.
 - **Chunking** cuts the text into passages (*chunks*) small enough to search and to fit in a model's context, while keeping their meaning.

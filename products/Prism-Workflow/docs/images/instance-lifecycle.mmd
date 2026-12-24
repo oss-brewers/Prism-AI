@@ -1,0 +1,20 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Running: dispatcher claims
+    RetryScheduled --> Running: retry due
+    Dispatchable --> Running: dispatcher claims
+    Suspended --> Dispatchable: resume
+    AwaitingApproval --> Dispatchable: decision accepted
+    Running --> Completed: workflow output
+    Running --> AwaitingApproval: approval gate trips
+    Running --> AwaitingInput: external request
+    Running --> RetryScheduled: retryable failure
+    Running --> Suspended: operator suspend
+    Running --> Failed: retries exhausted
+    Running --> DeadStopped: terminal failure
+    Running --> Cancelled: cancellation
+    AwaitingInput --> Dispatchable: response supplied
+    Completed --> [*]
+    Failed --> [*]
+    DeadStopped --> [*]
+    Cancelled --> [*]

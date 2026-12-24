@@ -1,0 +1,14 @@
+flowchart LR
+    subgraph Minimal["Minimal: one container"]
+        A1["PrismRag.Api<br/>roles: all"]
+    end
+    subgraph Standard["Standard: API and worker apart"]
+        A2["PrismRag.Api<br/>roles: api"]
+        W2["PrismRag.Worker ×n<br/>background roles"]
+    end
+    subgraph Scale["Scale: one deployment per role"]
+        A3["PrismRag.Api ×n"]
+        W3["worker: ingestion ×n"]
+        W4["worker: runs, channels ×n"]
+        W5["worker: scheduler ×2"]
+    end

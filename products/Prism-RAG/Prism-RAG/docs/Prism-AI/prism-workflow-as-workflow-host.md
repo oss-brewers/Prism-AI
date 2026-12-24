@@ -8,14 +8,7 @@ Every agent, ingestion and compilation run in Prism-RAG is an Agent Framework wo
 
 ## Why a port
 
-```mermaid
-flowchart TB
-    Modules["Agents · Ingestion · Compilation modules"] --> Service["WorkflowRunService<br/>what a run means: definition, quotas, the runs record, public events"]
-    Service --> Port{{"IWorkflowHost<br/>what keeps a run alive"}}
-    Port --> InProc["workflowhost.inprocess<br/>built-in, PostgreSQL only<br/>(R1)"]
-    Port --> Prism Workflow["workflowhost.prismworkflow<br/>Prism Workflow's runtime, its stores on PostgreSQL<br/>(R4, WP-6.18)"]
-    Port --> Memory["workflowhost.memory<br/>(tests)"]
-```
+![Why a port](images/why-port.svg)
 
 `WorkflowRunService` stays the only entry point for modules, whichever host runs underneath. A host proves itself with the conformance kit `TCK-WORKFLOWHOST`: events in order with gap-free sequences, stored before they are delivered; late observers replay, then follow; a request suspends a run with nothing running, and a reply resumes it on any replica; a dead replica's run is taken over from its last checkpoint. The full division of work between the service and a host is in [design document 04, section 6.7](../../../design/04-ai-runtime-agent-framework.md).
 

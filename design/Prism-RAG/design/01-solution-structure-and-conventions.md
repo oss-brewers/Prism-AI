@@ -74,25 +74,7 @@ Held by architecture tests, as today.
 | 9 | Only the Retrieval module calls `ISearchIndex.SearchAsync`, save the Memory module for its own collections | Stays |
 | 10 | `PrismRag.Infrastructure` references no module's contracts | New |
 
-```mermaid
-flowchart TB
-    Connectors --> Ingestion
-    Connectors --> Knowledge
-    Ingestion --> Knowledge
-    Ingestion --> Templates
-    Compilation --> Knowledge
-    Compilation --> Templates
-    Retrieval --> Knowledge
-    Retrieval --> Templates
-    Retrieval --> Compilation
-    Memory --> Templates
-    Templates --> Knowledge
-    Knowledge --> Access
-    Knowledge --> Platform
-    Templates --> Access
-    Memory --> Access
-    Modules[Every module] --> Infrastructure --> Abstractions --> SharedKernel
-```
+![The module graph. An arrow is a reference to the target's contracts project](images/module-graph.svg)
 
 *Figure 1. The module graph. An arrow is a reference to the target's contracts project.*
 

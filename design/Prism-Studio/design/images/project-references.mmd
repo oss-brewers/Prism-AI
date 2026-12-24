@@ -1,0 +1,11 @@
+flowchart TB
+    Host --> Server & Runtime & Nodes & NodesCtx[Nodes.Context] & PlanesIn[Planes.InProcess] & PlanesHttp[Planes.Http] & PlanesCtx[Planes.Context] & Stores
+    Server --> Modules
+    Modules --> Canvas --> Abstractions
+    Modules --> Abstractions
+    Runtime --> Abstractions
+    Nodes --> Runtime
+    NodesCtx --> Nodes
+    PlanesIn & PlanesHttp & PlanesCtx --> Abstractions
+    Runtime & Nodes & PlanesIn -.-> Comp[Prism-Agents · Prism AI Workflow · Prism Gateway]
+    NodesCtx & PlanesCtx -.-> Rag[Prism-RAG client]

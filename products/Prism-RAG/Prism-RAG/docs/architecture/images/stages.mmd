@@ -1,0 +1,10 @@
+flowchart LR
+    SRC[Source file<br/>blob handle] --> P[Parse]
+    P -->|ParsedDocument handle| C[Chunk]
+    C -->|chunk set handle| E[Enrich<br/>optional]
+    E --> K[Compile<br/>optional, document level]
+    K --> M[Embed]
+    M --> I[Index<br/>new generation]
+    I --> A[Activate<br/>atomic switch]
+    A --> G[Retire old generation]
+    A -.DocumentIngested.-> DS[Dataset-level compilation<br/>in the background]

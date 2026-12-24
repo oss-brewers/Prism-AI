@@ -59,16 +59,7 @@ StartAsync:
 
 ## 2. Sessions
 
-```mermaid
-stateDiagram-v2
-    [*] --> idle: created
-    idle --> busy: a turn starts (busy_run set)
-    busy --> waiting: the run parks for a person
-    waiting --> busy: answered
-    busy --> idle: the run ends
-    waiting --> idle: the run is cancelled or expires
-    idle --> [*]: deleted, or retention
-```
+![The states of a session](images/session-states.svg)
 
 | Topic | Design |
 |---|---|

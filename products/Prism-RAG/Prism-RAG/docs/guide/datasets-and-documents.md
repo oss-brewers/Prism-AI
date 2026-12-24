@@ -91,18 +91,7 @@ A document is read with `GET /api/v1/datasets/{id}/documents/{docId}` and listed
 
 ### The document lifecycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> Pending: added
-    Pending --> Queued: parse
-    Queued --> Running: a worker picks it up
-    Running --> Succeeded: new version active
-    Running --> Failed: a stage failed after retries
-    Running --> Cancelled: cancel
-    Queued --> Cancelled: cancel
-    Failed --> Queued: retry (resumes at the failed stage)
-    Running --> Queued: worker lost; another resumes it
-```
+![The document lifecycle](images/document-lifecycle.svg)
 
 - **Running** shows the current stage, a percentage, counts (pages, chunks, tokens) and readable messages, pushed to the page within 2 seconds of a change (FR-ING-010).
 - **Cancel** a queued or running document; it takes effect within **10 seconds** and the previous indexed version, if any, stays searchable (FR-ING-004).

@@ -26,7 +26,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $solution = 'Prism.Gateway.slnx'
-# The plan, requirements and their tools live in the suite's design folder (design/Prism-Gateway). A copy of this folder published on its own has
+# The plan and requirements live in the suite's design folder (design/Prism-Gateway), and their tools in the suite's tools folder. A copy of this folder published on its own has
 # no plan, so the targets that check it (status, release-check) say so instead of failing on a missing file.
 $planRoot = Join-Path $PSScriptRoot '../../design/Prism-Gateway'
 function Assert-PlanRoot {
@@ -291,7 +291,7 @@ switch ($Target) {
     }
     'status' {
         Assert-PlanRoot
-        Invoke-Step 'plan' { python (Join-Path $planRoot 'tools/prism-gateway-plan.py') --check }
+        Invoke-Step 'plan' { python (Join-Path $PSScriptRoot '../../tools/prism-gateway-plan.py') --check }
         $problems = @(Test-StatusRows -StatusPath (Join-Path $planRoot 'implementation/STATUS.md') -ImplementationDirectory (Join-Path $planRoot 'implementation')) +
             @(Test-MatrixRows -RequirementsPath (Join-Path $planRoot 'product/requirements/system-requirements.md') -MatrixPath (Join-Path $planRoot 'implementation/09-traceability-matrix.md'))
         if ($problems.Count -gt 0) { throw ("Status check failed:`n  " + ($problems -join "`n  ")) }

@@ -98,7 +98,9 @@ What the moved code assumed, and what replaces each assumption:
 
 ## 3. Plan
 
-Phases in the format of the suite's other plans. Sizes are engineer-weeks for people who know the moved code. A phase's work packages are written when it is accepted, with tests first.
+Phases in the format of the suite's other plans. Sizes are engineer-weeks for people who know the moved code.
+
+*Refined since.* This section is the sketch that the design ended with. The [implementation plan](../implementation/README.md) is what is executed: it was written against the low-level design and the code that moves, has 13 phases, 87 work packages and 101.5 engineer-weeks, and orders the work from the run-time end, so that a hand-written plan runs as an app before any code moves. Its README maps each phase below to its own. Where the two differ, the implementation plan holds. The milestones and the risks below stand; the first milestone is now preceded by two earlier ones.
 
 | Phase | Content | Weeks | Needs |
 |---|---|---|---|
@@ -114,16 +116,7 @@ Phases in the format of the suite's other plans. Sizes are engineer-weeks for pe
 | T9 | Release: packages and the command line; the gallery's six templates; the HTTP bindings and the runtime pack alone; deployment assets; documents; the release criteria | 7 | All |
 | **Total** | | **64** | |
 
-```mermaid
-flowchart LR
-    T0 --> T1 --> T4
-    T0 --> T2 --> T3 --> T5 --> T8 --> T9
-    T3 --> T6 --> T9
-    T4 --> T5
-    T5 --> T7 --> T9
-    K1[Prism-RAG K1\ncarve-out] --> T1 & T2 & T5
-    K46[Prism-RAG K4 to K6\ntemplates · strategies · contract] --> T7
-```
+![Order of the phases, and what they need of Prism-RAG's plan](images/plan-order.svg)
 
 *Figure 1. Order of the phases, and what they need of Prism-RAG's plan.*
 

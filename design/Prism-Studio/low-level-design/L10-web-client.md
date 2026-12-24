@@ -117,19 +117,7 @@ export const autosaveDelayMs = 1500;
 export const offlineRetryMs = 10_000;
 ```
 
-```mermaid
-stateDiagram-v2
-    saved --> pending: an edit
-    pending --> saving: 1.5 s without an edit, or a test run or publication is asked for
-    saving --> saved: 200, and no edit since
-    saving --> pending: 200, and edits since
-    saving --> conflict: 409
-    saving --> offline: no answer
-    saving --> failed: 4xx other than 409, 5xx
-    offline --> saving: every 10 s, and when the browser reports it is online
-    conflict --> saved: the person chose
-    failed --> saving: the person retries
-```
+![The states of a draft's synchronisation with the server](images/draft-sync.svg)
 
 | Topic | Design |
 |---|---|

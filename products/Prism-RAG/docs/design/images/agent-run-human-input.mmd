@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant A as API host
+    participant AG as Agents
+    participant WF as Agent workflow
+    participant CP as Checkpoint store
+
+    C->>A: POST /agents/{id}/runs (stream)
+    A->>AG: StartRun (published version)
+    AG->>WF: Compile canvas → Workflow, RunStreamingAsync
+    WF-->>C: run.started, node.started, content.delta…
+    WF->>CP: Checkpoint at each superstep
+    WF-->>AG: RequestInfoEvent (Await response node)
+    AG-->>C: input.requested, run.suspended
+    Note over AG,CP: Stream closes. No compute is held.
+    C->>A: POST /agents/{id}/runs/{runId}/responses
+    A->>AG: Resume
+    AG->>CP: Load latest checkpoint
+    AG->>WF: ResumeStreamingAsync + SendResponseAsync
+    WF-->>C: node.completed … run.completed

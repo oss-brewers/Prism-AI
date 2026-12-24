@@ -1,0 +1,18 @@
+erDiagram
+    WORKSPACE ||--o{ MEMBERSHIP : has
+    USER ||--o{ MEMBERSHIP : joins
+    WORKSPACE ||--o{ DATASET : owns
+    DATASET ||--o{ DOCUMENT : contains
+    DOCUMENT ||--o{ DOCUMENT_GENERATION : "indexed as"
+    DOCUMENT }o--|| BLOB : original
+    DOCUMENT ||--o{ INGESTION_RUN : "processed by"
+    WORKSPACE ||--o{ ASSISTANT : owns
+    ASSISTANT }o--o{ DATASET : searches
+    ASSISTANT ||--o{ CONVERSATION : has
+    CONVERSATION ||--o{ MESSAGE : contains
+    MESSAGE ||--o{ REFERENCE : cites
+    WORKSPACE ||--o{ AGENT : owns
+    AGENT ||--o{ AGENT_VERSION : "published as"
+    AGENT_SESSION ||--o{ RUN : has
+    RUN ||--o{ RUN_EVENT : emits
+    RUN ||--o{ WORKFLOW_CHECKPOINT : "saved as"

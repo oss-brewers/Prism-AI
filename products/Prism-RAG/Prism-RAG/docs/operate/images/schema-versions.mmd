@@ -1,0 +1,6 @@
+flowchart TD
+    S[Host starts] --> R{"schema_info<br/>relational version"}
+    R -- "missing" --> F1["Refuse: run the migrator"]
+    R -- "older than 1.18" --> F2["Refuse: run the migrator of this release"]
+    R -- "major above 1" --> F3["Refuse: upgrade the host"]
+    R -- "1.18 or 1.x above" --> OK["Start"]

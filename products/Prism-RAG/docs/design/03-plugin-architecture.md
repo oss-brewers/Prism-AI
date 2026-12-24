@@ -16,31 +16,7 @@ Code blocks are **contract sketches**: normative for names, shapes and semantics
 
 ## 2. The model in one page
 
-```mermaid
-flowchart LR
-    subgraph Host["Host (PrismRag.Api / PrismRag.Worker)"]
-        CR[Composition root]
-        PL[Plugin loader]
-        REG[Plugin registry\nmanifests + health]
-    end
-    subgraph Core
-        MOD[Modules]
-        ABS[PrismRag.Abstractions\nports]
-    end
-    subgraph Plugins
-        P1[search.postgres]
-        P2[search.qdrant]
-        P3[models.openai]
-        P4[parsing.pdf]
-        P5[connectors.sharepoint]
-    end
-    CFG[(Configuration)] --> PL
-    PL --> REG
-    PL -->|Register| CR
-    P1 & P2 & P3 & P4 & P5 -.implements.-> ABS
-    MOD -->|depends on| ABS
-    CR -->|keyed services| MOD
-```
+![The model in one page](images/model-page.svg)
 
 1. A **port** is an interface in `PrismRag.Abstractions` (or `PrismRag.Abstractions.Agents` for contracts that need Agent Framework types).
 2. A **plugin** is an assembly that implements one or more ports and exposes one `IPrismRagPlugin` entry point with a **manifest**.

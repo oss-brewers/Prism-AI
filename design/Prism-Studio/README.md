@@ -15,6 +15,7 @@ It stitches the suite together. It creates workspaces, and sets up their models 
 | [Architecture](architecture/prism-studio-architecture.md) | The system view: its three parts, how a drawing becomes a run, deployment, trust, seams |
 | [Design](design/README.md) | What the product is made of and why, in eleven documents |
 | [Low-level technical design](low-level-design/README.md) | What to implement from: types, the database schema, algorithms, wire formats and failure handling, in eleven documents |
+| [Implementation plan](implementation/README.md) | How it is built: 13 phases and 87 work packages, each with its code, its tests and its checks; the traceability matrix; the status of every package |
 | [Changes to Prism-RAG](../design-changes/prism-rag-changes.md) | Where Studio's first version comes from: the experience that leaves Prism-RAG |
 
-The code is to live in `products/Prism-Studio`.
+The code is to live in `products/Prism-Studio`. [`tools/prism-studio-plan.py`](../../tools/prism-studio-plan.py) checks the implementation plan and regenerates its matrix, and [`tools/prism-design-diagrams.py`](../../tools/prism-design-diagrams.py) renders the figures: their sources are the `.mmd` files beside the SVGs in each `images` folder.

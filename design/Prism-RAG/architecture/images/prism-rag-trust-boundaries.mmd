@@ -1,0 +1,23 @@
+flowchart LR
+    subgraph Callers["Authenticated by the host"]
+        U[An end user's token]
+        K[An API key]
+    end
+    subgraph Core["Prism-RAG"]
+        AC[Access: tenant · principal · grants]
+        PIPE[Pipelines]
+    end
+    subgraph Untrusted["Untrusted content"]
+        DOC[Documents]
+        WEB[Web results]
+        SRCs[Source systems]
+    end
+    subgraph Isolated
+        PH[Parser host process]
+        SB[Sandbox, if the host supplies one]
+    end
+    Callers --> AC --> PIPE
+    Untrusted --> PIPE
+    PIPE --> PH
+    PIPE -.-> SB
+    PIPE --> GWm[Prism Gateway → model providers]

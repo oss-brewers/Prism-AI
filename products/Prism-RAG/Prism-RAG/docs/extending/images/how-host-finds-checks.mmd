@@ -1,0 +1,17 @@
+flowchart TD
+    CFG[(Configuration<br/>PrismRag:Plugins)] --> OPT[Read and validate<br/>PluginLoadOptions]
+    HOST[Host assembly metadata<br/>PrismRag.Plugin = assembly name] --> CAT[PluginCatalog.FromHost<br/>compiled-in plugins]
+    OPT --> RES{For each id in<br/>Load:Enabled}
+    CAT --> RES
+    RES -->|compiled in| CAND[Candidate]
+    RES -->|not compiled in,<br/>DynamicDirectory set| DYN[DynamicPluginLoader<br/>plugin.json, SHA-256 allow-list,<br/>own AssemblyLoadContext]
+    DYN --> CAND
+    CAND --> VER[ContractVersion.IsCompatible]
+    VER --> REQ[RequiresPlugins all enabled?]
+    REQ --> BIND[Bind and validate OptionsType<br/>from the plugin's settings]
+    BIND --> REG[plugin.Register builder]
+    REG --> CHECK[Check what it registered:<br/>declared ports only, every declared port used,<br/>provider key free, no host service replaced]
+    CHECK --> REGISTRY[(PluginRegistry<br/>manifests, status, registrations)]
+    REGISTRY --> START[PluginStartupValidator<br/>before the host reports ready:<br/>resolve each selected provider once,<br/>run plugin health checks]
+    START -->|any failure| STOP[PluginLoadException:<br/>host stops, message names<br/>the plugin and the setting]
+    START -->|all good| READY[Host ready;<br/>/health/ready reflects plugins]

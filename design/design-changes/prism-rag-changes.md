@@ -482,6 +482,8 @@ This document changes the suite's shape, and the suite documents have not been r
 
 Work packages follow the format of the suite's other plans. Sizes are S (up to 3 days), M (up to 1 week), L (up to 2 weeks), for one engineer who knows the product. Tests are written first. Each package becomes a work package of Prism-RAG's own plan when it is accepted, under its rules.
 
+*Refined since:* the [implementation plan](../Prism-RAG/implementation/README.md) carries these packages out against the code as 56 work packages, C0.1 to C7.6, and about 63 engineer-weeks. It differs from this section in one matter of order: the stage runner (K3.1) and the other interfaces the knowledge side needs are introduced before the carve-out (K1), because the Ingestion module uses the canvas in nine files. Where the two differ, the implementation plan holds.
+
 | Phase | Content | Work packages | Engineer-weeks | Needs |
 |---|---|---|---|---|
 | K0 | The fixed point, the platform, the names | 4 | 3 | — |

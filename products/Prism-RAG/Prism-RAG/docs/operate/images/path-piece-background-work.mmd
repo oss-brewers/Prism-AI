@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant API as API host
+    participant DB as PostgreSQL
+    participant D as Outbox dispatcher
+    participant Q as Job queue (queue.postgres)
+    participant W as Worker
+    API->>DB: save change + outbox row (one transaction)
+    DB-->>D: NOTIFY prismrag_outbox
+    D->>Q: enqueue job / publish event (same id)
+    W->>Q: lease job (visibility timeout)
+    loop every third of the timeout
+        W->>Q: renew lease
+    end
+    W->>DB: effect + inbox record (one transaction)
+    W->>Q: complete

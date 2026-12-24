@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Queued: started in the background
+    [*] --> Running: started interactively
+    Queued --> Running
+    Running --> Suspended: waiting for input or approval
+    Suspended --> Running: answered
+    Running --> Succeeded
+    Running --> Failed: node failure or limit
+    Running --> Cancelled
+    Running --> Running: host lost, resumed from checkpoint
+    Suspended --> Cancelled
+    Suspended --> Expired: optional time limit

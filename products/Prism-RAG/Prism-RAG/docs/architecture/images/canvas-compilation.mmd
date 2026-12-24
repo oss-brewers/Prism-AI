@@ -1,0 +1,7 @@
+flowchart LR
+    DOC[Canvas document] --> VAL[Validate<br/>schema, references, reachability]
+    VAL --> PLAN[Plan<br/>nodes to factories,<br/>edges to routes]
+    PLAN --> EXE[IWorkflowNodeFactory.CreateExecutor<br/>per node]
+    EXE --> WB[WorkflowBuilder<br/>AddEdge, AddFanOutEdge,<br/>AddFanInBarrierEdge, BindAsExecutor]
+    WB --> WF[Workflow]
+    WF --> CACHE[(Compiled-workflow cache<br/>key: definition hash)]

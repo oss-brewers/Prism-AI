@@ -1,0 +1,10 @@
+flowchart LR
+    D[Draft\ncanvas document] --> V[Validate\nschema · references · policy]
+    V --> R[Resolve\npin every reference to a version]
+    R --> C[Compile\npure function per kind]
+    C --> P[Publish\none transaction]
+    P --> A[(Published artefacts\nimmutable)]
+    A --> X1[Prism-Agents resolves\nan agent plan]
+    A --> X2[Prism AI Workflow resolves\na flow plan]
+    P --> X3[Prism-RAG stores\ntemplates and skills]
+    L[App: live version] --> A

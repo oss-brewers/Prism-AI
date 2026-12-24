@@ -1,0 +1,21 @@
+flowchart LR
+    P0[Phase 0\nFoundations] --> P1[Phase 1\nPlatform core]
+    P1 --> P2[Phase 2\nModel gateway]
+    P1 --> P3[Phase 3\nKnowledge & ingestion]
+    P2 --> P3
+    P3 --> P4[Phase 4\nRetrieval & chat]
+    P4 --> R1((R1 scope))
+    R1 --> P5[Phase 5\nDocument intelligence]
+    P5 --> R2((R2 scope))
+    R1 --> P6[Phase 6\nAgents & workflows]
+    P6 --> P9[Phase 9\nGeneral availability]
+    P5 --> P9
+    P9 --> R3((Release 1.0\nR1 + R2 + R3 GA))
+    P6 --> P7[Phase 7\nKnowledge depth]
+    P5 --> P7
+    P6 --> P8[Phase 8\nReach]
+    P7 --> R4((R4))
+    P8 --> R4
+    R3 --> P10[Phase 10\nEnterprise]
+    R4 --> P10
+    P10 --> R5((R5))

@@ -74,14 +74,7 @@ A person's permission is checked in Studio before the call and again in the comp
 
 ## 5. Policy in three levels
 
-```mermaid
-flowchart TB
-    D["Deployment · configuration\nPrism:Studio:Policy and each component's own"] --> W["Workspace · settings\nwhat administrators allow"]
-    W --> G["Design · the canvas\nwhat a builder chose"]
-    G --> P{Publication}
-    P -->|within all three| V[Version]
-    P -->|outside| R[Refused, with the rule]
-```
+![Policy in three levels: deployment, workspace, design](images/policy-levels.svg)
 
 | Subject | Deployment sets | Workspace narrows | Design chooses |
 |---|---|---|---|

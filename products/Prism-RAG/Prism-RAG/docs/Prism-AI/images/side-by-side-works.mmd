@@ -1,0 +1,11 @@
+flowchart LR
+    subgraph RAGDeploy["Prism-RAG deployment"]
+        Api["PrismRag.Api"] --- Worker["PrismRag.Worker"]
+        Api --- PGR[("PostgreSQL")]
+        Worker --- PGR
+    end
+    subgraph FLDeploy["Prism Workflow deployment"]
+        Svc["Prism.Workflows.Service<br/>API + control plane"] --- SQL[("SQL Server")]
+        Svc --- Bus["Redis or RabbitMQ<br/>(optional)"]
+    end
+    Svc -- "HTTPS, Bearer prismrag_… key" --> Api

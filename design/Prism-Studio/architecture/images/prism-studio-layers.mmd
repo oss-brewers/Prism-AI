@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph L5["Experience and composition"]
+        STU["Prism AI Studio\nworkspaces · canvas · catalogue · publish · apps · operate"]
+    end
+    subgraph L4["Agents"]
+        AG["Prism-Agents\nagent loop · tools · MCP · guardrails · sandbox · audit"]
+    end
+    subgraph L3["Runs and context"]
+        WF["Prism AI Workflow\ndurable runs · gates · approval queue · events"]
+        RAG["Prism-RAG (optional)\ndatasets · templates · retrieval strategies · memory"]
+    end
+    subgraph L2["Model access"]
+        GW["Prism Gateway\nconnections · routes · retry · usage · cost · quotas"]
+    end
+    STU -->|S12| AG
+    STU -->|S13| WF
+    STU -.->|S14, optional| RAG
+    STU -->|S11| GW
+    AG -->|S1, S6| WF
+    AG -.->|S2| RAG
+    AG -->|S8| GW
+    WF -->|S9| GW
+    RAG -->|S10| GW

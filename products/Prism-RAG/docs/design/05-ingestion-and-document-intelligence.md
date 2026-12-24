@@ -4,18 +4,7 @@ How a file becomes searchable knowledge: the run model, pipeline execution, pars
 
 ## 1. Stages at a glance
 
-```mermaid
-flowchart LR
-    SRC[Source file\nblob handle] --> P[Parse]
-    P -->|ParsedDocument handle| C[Chunk]
-    C -->|ChunkSet handle| E[Enrich\noptional]
-    E --> K[Compile\noptional, document level]
-    K --> M[Embed]
-    M --> I[Index\nnew generation]
-    I --> A[Activate\natomic switch]
-    A --> G[Retire old generation]
-    A -.event.-> DS[Dataset-level compilation\nbackground]
-```
+![Stages at a glance](images/stages-at-glance.svg)
 
 | Stage | Input → output | Idempotency key | Result location |
 |---|---|---|---|
@@ -44,20 +33,7 @@ Because each stage is keyed by its inputs and stores its result durably, a retry
 
 ### 2.2 State machine
 
-```mermaid
-stateDiagram-v2
-    [*] --> Queued
-    Queued --> Running: worker leases job
-    Running --> Running: stage completes → next stage
-    Running --> Succeeded: generation activated
-    Running --> Failed: stage failed after retries
-    Running --> Cancelled: cancel requested
-    Queued --> Cancelled: cancel requested
-    Failed --> Queued: retry (resumes at failed stage)
-    Running --> Queued: worker lost, lease expired
-    Succeeded --> [*]
-    Cancelled --> [*]
-```
+![State machine](images/state-machine.svg)
 
 The document's `status` mirrors its latest run. A failed or cancelled run leaves the previous active generation untouched and searchable (FR-ING-004).
 
@@ -417,27 +393,7 @@ Summary, wiki and claim records are searchable like chunks, distinguished by `ki
 
 ### 14.1 Sync run
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant SCH as Scheduler
-    participant W as Sync worker
-    participant C as Connector plugin
-    participant K as Knowledge
-    participant I as Ingestion
-    SCH->>W: enqueue sync job for link (dedup: one per link)
-    W->>W: open the run (one running per link), load cursor
-    W->>C: SyncAsync(cursor, scope)
-    loop each batch
-        C-->>W: items (id, fingerprint, metadata) + checkpoint
-        W->>W: read the batch's source_items in one query
-        W->>W: keep the new items' source_items rows first, with their document ids
-        W->>C: FetchAsync for new or changed items
-        W->>K: IDocumentSink: store blob, update the document or make it under that id (source metadata, auto-parse starts ingestion)
-        W->>W: save the batch's fingerprints and checkpoint after its documents
-    end
-    W->>W: finish run with counters, schedule next
-```
+![Sync run](images/sync-run.svg)
 
 | Aspect | Design |
 |---|---|

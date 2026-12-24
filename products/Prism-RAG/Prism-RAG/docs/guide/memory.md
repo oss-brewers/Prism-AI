@@ -18,15 +18,7 @@ A **memory** lets an agent remember what it learns across conversations: that a 
 | **Forgetting** | Disabling an item so it is no longer retrieved, or removing the oldest content when the memory is full. |
 | **Isolation** | Whether items are shared by everyone who talks to the agent, or kept per end user. |
 
-```mermaid
-flowchart LR
-    C[Conversation] -- save to memory --> M[Raw messages]
-    M -- background extraction --> I[Items<br/>semantic, episodic, procedural]
-    Q[Later question] --> S[Memory search<br/>hybrid]
-    I --> S
-    M --> S
-    S --> A[Agent context]
-```
+![Key ideas](images/key-ideas.svg)
 
 ## Creating a memory
 

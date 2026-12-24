@@ -23,44 +23,7 @@ For extension points (ports, plugins, conformance kits) see [Extending Prism-RAG
 
 ## The system on one page
 
-```mermaid
-flowchart TB
-    subgraph Clients
-        WEB[Web client<br/>React]
-        CLI[prismrag CLI]
-        PROG[Programs and agents<br/>REST, OpenAI-compatible, MCP]
-    end
-    subgraph Hosts["Hosts (one build)"]
-        API[PrismRag.Api]
-        WRK[PrismRag.Worker<br/>roles by configuration]
-        PH[PrismRag.ParserHost<br/>native parsing]
-        MIG[PrismRag.Migrator]
-    end
-    subgraph Modules["Twelve modules, contracts-only references"]
-        direction LR
-        ID[Identity] --- PF[Platform] --- MD[Models] --- KN[Knowledge]
-        IN[Ingestion] --- CP[Compilation] --- RT[Retrieval] --- CV[Conversations]
-        AG[Agents] --- MM[Memory] --- CN[Connectors] --- CH[Channels]
-    end
-    subgraph BB["Building blocks"]
-        AI[PrismRag.AI<br/>Agent Framework integration]
-        INF[PrismRag.Infrastructure<br/>persistence, tenancy, outbox, jobs, plugin loader]
-        ABS[PrismRag.Abstractions<br/>ports]
-    end
-    subgraph Plugins["Plugins (selected by configuration)"]
-        P1[search, blob, queue,<br/>secrets, sandbox …]
-        P2[models, parsers, chunkers,<br/>connectors, channels, tools, nodes …]
-    end
-    PG[(PostgreSQL<br/>the one mandatory service)]
-    Clients --> API
-    API --> Modules
-    WRK --> Modules
-    WRK --> PH
-    Modules --> BB
-    Plugins -.implement.-> ABS
-    INF --> PG
-    P1 --> PG
-```
+![The system on one page](images/system-page.svg)
 
 ## What exists today
 

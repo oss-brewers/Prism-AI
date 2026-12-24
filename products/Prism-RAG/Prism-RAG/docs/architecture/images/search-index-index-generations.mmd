@@ -1,0 +1,12 @@
+sequenceDiagram
+    autonumber
+    participant I as Index stage
+    participant DB as documents row
+    participant S as Search index
+    I->>DB: indexing_generation = g+1 (joins the transition set)
+    I->>I: wait guard delay (cache TTL + margin)
+    I->>S: upsert records with generation g+1
+    I->>DB: active_generation = g+1, indexing_generation = g (one transaction)
+    I->>S: delete records with generation g
+    I->>I: wait guard delay
+    I->>DB: indexing_generation = null (leaves the transition set)

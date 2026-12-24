@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    participant H as Command handler
+    participant DB as PostgreSQL (one transaction)
+    participant D as Outbox dispatcher (every host)
+    participant B as IEventBus / IJobQueue
+    participant C as Consumer
+    H->>DB: change aggregates, raise domain events
+    DB->>DB: interceptor maps to integration events,<br/>inserts outbox_messages rows (same transaction)
+    DB-->>D: NOTIFY prismrag_outbox
+    D->>DB: claim oldest due row per ordering key<br/>(FOR UPDATE SKIP LOCKED)
+    D->>B: publish event or enqueue job
+    D->>DB: mark dispatched (in the claiming transaction)
+    B->>C: deliver (at least once)
+    C->>DB: effect + inbox_messages(consumer, message_id), one transaction

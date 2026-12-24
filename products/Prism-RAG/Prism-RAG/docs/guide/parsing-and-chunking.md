@@ -20,13 +20,7 @@ Before a document can be searched, Prism-RAG has to **read** it (parsing) and **
 | **Parent-child chunks** | Small child chunks are searched; their larger parent is returned as context. |
 | **Heading path** | The chain of headings above a chunk, such as `Part > Chapter > Section`. |
 
-```mermaid
-flowchart LR
-    F[File] --> P[Parser<br/>blocks with positions]
-    P --> V[Vision enhancement<br/>optional]
-    V --> C[Chunker<br/>chosen by the template]
-    C --> K[Chunks<br/>text, positions, heading path]
-```
+![Key ideas](images/parsing-chunking-key-ideas.svg)
 
 ## Choosing a template
 

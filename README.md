@@ -31,7 +31,7 @@ Prism-Suite/
 │   ├── Prism-Agents/    Prism-Agents .NET solution, samples, images, host, and deployment
 │   ├── Prism-Workflow/  Prism AI Workflow .NET solution, service host, stores, and tests
 │   └── Prism-Gateway/   Prism Gateway .NET solution, host, console, samples, and deployment
-├── tools/               Scripts for generating suite figures and overview pages
+├── tools/               Every script the design documents use: figures, diagrams, plan checks, generated pages (see tools/README.md)
 └── references/          Local upstream reference clones (git-ignored)
 ```
 

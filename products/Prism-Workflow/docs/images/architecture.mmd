@@ -1,0 +1,18 @@
+flowchart TD
+    Client[HTTP client] --> Api[ASP.NET Core API]
+    Operator[Operator] --> Control[Control plane]
+    Control --> Api
+    Api --> Launcher[Instance launcher]
+    Launcher --> InstanceStore[Instance store]
+    Launcher --> Registry[Workflow registry]
+    Dispatcher[Dispatcher service] --> InstanceStore
+    Dispatcher --> Runner[Workflow runner]
+    Registry --> Runner
+    Runner --> Workflow[Agent Framework workflow graph]
+    Runner --> Checkpoints[Checkpoint store]
+    Runner --> Events[Event sink and event store]
+    Runner --> Logs[Log store]
+    Runner --> Approvals[Approval coordinator]
+    Workflow --> Executors[Host executors]
+    Executors --> Middleware[Executor middleware]
+    Events --> SSE[SSE stream]

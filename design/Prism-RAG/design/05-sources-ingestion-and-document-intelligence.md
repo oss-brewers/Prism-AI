@@ -4,12 +4,7 @@ How content gets in and is understood. Parsing, layout analysis, chunking, enric
 
 ## 1. Stages
 
-```mermaid
-flowchart LR
-    SRC[Source file] --> P[parse] --> C[chunk] --> E[enrich] --> X[extract] --> K[compile] --> M[embed] --> I[index]
-    I --> ACT[activate generation]
-    K -.-> BL[compile backlog]
-```
+![The stages of ingestion](images/ingestion-stages.svg)
 
 | Stage | Reads → writes | Key | Port | State |
 |---|---|---|---|---|

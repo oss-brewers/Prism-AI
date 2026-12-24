@@ -32,13 +32,7 @@ Cached input and cache writes fall back to the input price. A model with no pric
 
 ## Where records go
 
-```mermaid
-flowchart LR
-  call[A call] --> rec[The recorder: a bounded channel]
-  rec --> ledger[The ledger: IUsageLedger]
-  rec --> sinks[Usage sinks: IUsageSink]
-  ledger --> counters[Quota counters]
-```
+![Where records go](images/where-records-go.svg)
 
 - **The recorder** batches records (`Usage:BatchSize` 100, `Usage:FlushInterval` 2 s). A call waits at most `Usage:MaxWait` (50 ms) for room in the channel. When the channel stays full, the record is dropped, counted in `prism.gateway.usage.dropped` and logged. The call is not failed.
 - **The ledger** appends idempotently, by record id, and moves the tenant's quota counters in the same transaction. A failed append is retried (`Usage:AppendRetries`).

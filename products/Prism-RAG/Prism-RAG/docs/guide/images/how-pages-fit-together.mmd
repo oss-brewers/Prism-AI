@@ -1,0 +1,14 @@
+flowchart LR
+    A[Workspaces and accounts] --> M[Model providers]
+    M --> D[Datasets and documents]
+    D --> P[Parsing and chunking]
+    P --> E[Enrichment and<br/>knowledge compilation]
+    E --> R[Retrieval and search]
+    R --> C[Chat assistants]
+    R --> G[Agents and workflows]
+    G --> T[Tools, MCP and sandbox]
+    G --> Me[Memory]
+    D --> S[Data sources and channels]
+    C --> S
+    A --> X[APIs, SDKs and the CLI]
+    A --> Ad[Administration]

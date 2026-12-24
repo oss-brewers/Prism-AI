@@ -43,8 +43,9 @@ products/Prism-Agents/
     Prism.Agents.Benchmarks/          Prism.Agents.SampleTests/
   samples/          QuickStart/  DurableApprovals/  KnowledgeAgent/  CodeInterpreter/  MultiAgent/  ThirdPartyProvider/
   images/           sandbox-python/  executor/
-  tools/            prism-agents-figures.py
 ```
+
+The script that draws the design's figures, `prism-agents-figures.py`, is in the suite's `tools` folder with the other design tools.
 
 The pipeline's definition lives where the suite's repository keeps its pipelines, `.github/workflows/prism-agents.yml`, and is filtered to changes under `products/Prism-Agents/` and `design/Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, with package source mapping for `PrismAI.Gateway*`, `PrismAI.Workflow*` and `PrismAI.RAG.*`. `build.ps1 gateway-feed`, `build.ps1 workflow-feed` and `build.ps1 rag-feed` fill it from the builds of those components in the same repository, and the pipeline runs `gateway-feed` first. The feed is not in git. No project references a project of another component.
 

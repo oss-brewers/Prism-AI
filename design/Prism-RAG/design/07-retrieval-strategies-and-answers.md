@@ -4,16 +4,7 @@ How a question becomes ranked, cited evidence and, where asked, an answer. The p
 
 ## 1. The shape
 
-```mermaid
-flowchart TB
-    REQ[Request] --> RES[Resolve: template, strategy, narrowing]
-    RES --> STR[Strategy]
-    STR --> PIPE[The pipeline]
-    PIPE --> STR
-    STR --> RESP[Passages · sources · trace]
-    RESP --> ANS[Answer service\nonly for POST /answers]
-    ANS --> CIT[Citations]
-```
+![Retrieval strategies over one pipeline](images/retrieval-shape.svg)
 
 | Layer | Responsibility | State |
 |---|---|---|

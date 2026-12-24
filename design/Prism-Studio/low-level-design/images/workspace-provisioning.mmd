@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> provisioning: created
+    provisioning --> active: gateway and agents applied
+    provisioning --> provisioning: a target failed, retried
+    active --> suspended: operator suspends
+    suspended --> active: operator resumes
+    active --> deleting: owner or operator deletes
+    suspended --> deleting
+    deleting --> [*]: every target erased

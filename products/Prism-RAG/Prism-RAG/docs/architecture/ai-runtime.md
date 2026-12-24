@@ -90,15 +90,7 @@ Agents and custom pipelines are drawn on a canvas and stored as a versioned JSON
 
 `CanvasCompiler` turns a validated document into a framework `Workflow`. Compilation is pure and deterministic, so a checkpoint taken in one process can be resumed in another; compiled workflows are cached by definition hash.
 
-```mermaid
-flowchart LR
-    DOC[Canvas document] --> VAL[Validate<br/>schema, references, reachability]
-    VAL --> PLAN[Plan<br/>nodes to factories,<br/>edges to routes]
-    PLAN --> EXE[IWorkflowNodeFactory.CreateExecutor<br/>per node]
-    EXE --> WB[WorkflowBuilder<br/>AddEdge, AddFanOutEdge,<br/>AddFanInBarrierEdge, BindAsExecutor]
-    WB --> WF[Workflow]
-    WF --> CACHE[(Compiled-workflow cache<br/>key: definition hash)]
-```
+![Canvas compilation](images/canvas-compilation.svg)
 
 **Messages and state.** An edge carries a small activation, `NodeActivation(FromNodeId, Port, Step)`; data lives in workflow state: node outputs in scope `nodes`, variables in `conv` and `loop:<nodeId>`, system values in `sys`, and anything over 64 KiB as a `BlobRef` handle. `VariableStore` reads and writes through named state scopes (the framework's state is private to an executor without a scope name, a finding of WP-0.6).
 
@@ -124,20 +116,7 @@ Ingestion pipelines use the same compiler with the pipeline node catalogue (Begi
 
 `IWorkflowRunService` in `PrismRag.AI` is the single entry point for executing compiled workflows: `StartAsync` (interactive, streams to the caller), `StartDetachedAsync` (enqueued for a worker), `ResumeAsync(run, reply)`, `ObserveAsync(run, afterSequence)` (replay persisted events, then follow live) and `CancelAsync`.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Queued: start detached
-    [*] --> Running: start interactive
-    Queued --> Running: worker leases run
-    Running --> Suspended: RequestInfoEvent (input or approval)
-    Suspended --> Running: reply received
-    Running --> Succeeded: output, no pending requests
-    Running --> Failed: unhandled failure or limit
-    Running --> Cancelled: cancel
-    Running --> Running: host lost, recovered from last checkpoint
-    Suspended --> Cancelled: cancel
-    Suspended --> Expired: optional time limit
-```
+![Runs, checkpoints and human-in-the-loop](images/runs-checkpoints-human-loop.svg)
 
 **Execution** (built-in host): compile or fetch the workflow; create the `runs` row and `CheckpointManager.CreateJson(postgresCheckpointStore)`; `InProcessExecution.RunStreamingAsync(workflow, input, checkpointManager, sessionId: runId)`; project each framework event to a public run event, append it to `run_events` with a sequence number **before** delivering it; heartbeat the run lease. On a `RequestInfoEvent`, persist a pending request, mark the run `Suspended`, emit `input.requested` or `approval.requested` and `run.suspended`, and end the execution: **no process holds a suspended run**. On completion, persist outputs and usage and publish `RunCompleted` through the outbox.
 

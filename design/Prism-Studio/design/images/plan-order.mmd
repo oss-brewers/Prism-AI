@@ -1,0 +1,8 @@
+flowchart LR
+    T0 --> T1 --> T4
+    T0 --> T2 --> T3 --> T5 --> T8 --> T9
+    T3 --> T6 --> T9
+    T4 --> T5
+    T5 --> T7 --> T9
+    K1[Prism-RAG K1\ncarve-out] --> T1 & T2 & T5
+    K46[Prism-RAG K4 to K6\ntemplates · strategies · contract] --> T7

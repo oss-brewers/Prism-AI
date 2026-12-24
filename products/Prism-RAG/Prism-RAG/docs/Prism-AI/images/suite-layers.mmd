@@ -1,0 +1,34 @@
+flowchart TB
+    subgraph Experience["Experience"]
+        Web["prismrag-web<br/>React: chat, datasets, canvas, admin"]
+        CLI["prismrag CLI"]
+        CP["Prism Workflow control plane<br/>Razor Pages: dashboard, catalogue,<br/>instance graph, approval queue"]
+    end
+    subgraph APIs["Public interfaces"]
+        RAGAPI["Prism-RAG API /api/v1<br/>+ OpenAI-compatible /openai/v1, MCP (designed)"]
+        FLAPI["Prism Workflow HTTP API<br/>/workflows, /instances, /approvals, /events, /dsl"]
+    end
+    subgraph Products["Product logic"]
+        RAG["Prism-RAG modules<br/>Identity · Platform · Models · Knowledge · Ingestion · Compilation<br/>Retrieval · Conversations · Agents · Memory · Connectors · Channels"]
+        FL["Prism Workflow runtime<br/>registry · dispatcher · runner · executors · gates<br/>event history · broker · DSL · audit records"]
+    end
+    subgraph Foundation["Shared foundation"]
+        MAF["Microsoft Agent Framework workflows<br/>(one pinned version: 1.28.0)"]
+        NET[".NET 10 · ASP.NET Core · OpenTelemetry"]
+    end
+    subgraph Infra["Infrastructure, behind ports and adapters"]
+        PG[("PostgreSQL<br/>Prism-RAG: required")]
+        Plug["Prism-RAG plugins: search stores, blob stores,<br/>queues, model providers, parsers, sandboxes"]
+        FLInfra[("Prism Workflow adapters: SQL Server stores,<br/>Redis, RabbitMQ; in-memory by default")]
+    end
+    Web --> RAGAPI
+    CLI --> RAGAPI
+    CP --> FLAPI
+    RAGAPI --> RAG
+    FLAPI --> FL
+    RAG --> MAF
+    FL --> MAF
+    MAF --> NET
+    RAG --> PG
+    RAG --> Plug
+    FL --> FLInfra

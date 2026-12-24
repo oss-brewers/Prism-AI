@@ -1,0 +1,5 @@
+flowchart LR
+    F[File] --> P[Parser<br/>blocks with positions]
+    P --> V[Vision enhancement<br/>optional]
+    V --> C[Chunker<br/>chosen by the template]
+    C --> K[Chunks<br/>text, positions, heading path]

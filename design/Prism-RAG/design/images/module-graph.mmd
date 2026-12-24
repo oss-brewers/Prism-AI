@@ -1,0 +1,17 @@
+flowchart TB
+    Connectors --> Ingestion
+    Connectors --> Knowledge
+    Ingestion --> Knowledge
+    Ingestion --> Templates
+    Compilation --> Knowledge
+    Compilation --> Templates
+    Retrieval --> Knowledge
+    Retrieval --> Templates
+    Retrieval --> Compilation
+    Memory --> Templates
+    Templates --> Knowledge
+    Knowledge --> Access
+    Knowledge --> Platform
+    Templates --> Access
+    Memory --> Access
+    Modules[Every module] --> Infrastructure --> Abstractions --> SharedKernel

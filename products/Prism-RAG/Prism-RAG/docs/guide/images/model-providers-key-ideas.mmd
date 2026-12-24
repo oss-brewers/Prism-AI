@@ -1,0 +1,7 @@
+flowchart LR
+    P[Provider<br/>from a plugin] --> I1[Instance 'main'<br/>key, base URL]
+    P --> I2[Instance 'eu'<br/>another key, region]
+    I1 --> M1[a chat model<br/>chat, vision]
+    I1 --> M2[an embedding model<br/>embedding]
+    D[Workspace defaults] -. chat .-> M1
+    D -. embedding .-> M2

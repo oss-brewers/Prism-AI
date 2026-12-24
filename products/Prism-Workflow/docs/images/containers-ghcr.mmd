@@ -1,0 +1,9 @@
+flowchart LR
+  Push[Push to master or v* tag] --> Actions[GitHub Actions]
+  Manual[Manual dispatch] --> Actions
+  Actions --> Buildx[Docker Buildx]
+  Buildx --> Login[GHCR login with GITHUB_TOKEN]
+  Login --> Image[ghcr.io/oss-brewers/prism-workflow]
+  Image --> Latest[latest on master]
+  Image --> Version[version tag]
+  Image --> Sha[sha-* immutable tag]

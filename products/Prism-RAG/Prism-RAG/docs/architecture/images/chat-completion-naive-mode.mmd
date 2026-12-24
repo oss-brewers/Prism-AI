@@ -1,0 +1,16 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant CV as Conversations
+    participant R as Retrieval
+    participant L as Chat model (via gateway)
+    C->>CV: POST completion (stream)
+    CV->>CV: load assistant, conversation, model (context C, output O)
+    CV->>R: retrieve via KnowledgeContextProvider
+    CV-->>C: retrieval.completed
+    CV->>CV: budget and format knowledge
+    CV->>L: run agent (system prompt + numbered sources + history)
+    L-->>C: content.delta / reasoning.delta
+    CV->>CV: attribute citations (stage A, then B)
+    CV-->>C: citations, usage, message.completed
+    CV->>CV: persist messages, references, usage + outbox (one transaction)

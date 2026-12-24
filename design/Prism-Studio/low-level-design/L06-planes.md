@@ -243,17 +243,7 @@ every 30 seconds, under the lease 'projection-retry':
 
 A saga with one row of state for each target in `workspace_provisioning`, driven by the same applier.
 
-```mermaid
-stateDiagram-v2
-    [*] --> provisioning: created
-    provisioning --> active: gateway and agents applied
-    provisioning --> provisioning: a target failed, retried
-    active --> suspended: operator suspends
-    suspended --> active: operator resumes
-    active --> deleting: owner or operator deletes
-    suspended --> deleting
-    deleting --> [*]: every target erased
-```
+![The states of a workspace's provisioning in each component](images/workspace-provisioning.svg)
 
 | Step of creation | Call | Idempotent because |
 |---|---|---|

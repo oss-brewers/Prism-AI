@@ -1,0 +1,23 @@
+flowchart LR
+    subgraph Host["Host (PrismRag.Api / PrismRag.Worker)"]
+        CR[Composition root]
+        PL[Plugin loader]
+        REG[Plugin registry\nmanifests + health]
+    end
+    subgraph Core
+        MOD[Modules]
+        ABS[PrismRag.Abstractions\nports]
+    end
+    subgraph Plugins
+        P1[search.postgres]
+        P2[search.qdrant]
+        P3[models.openai]
+        P4[parsing.pdf]
+        P5[connectors.sharepoint]
+    end
+    CFG[(Configuration)] --> PL
+    PL --> REG
+    PL -->|Register| CR
+    P1 & P2 & P3 & P4 & P5 -.implements.-> ABS
+    MOD -->|depends on| ABS
+    CR -->|keyed services| MOD

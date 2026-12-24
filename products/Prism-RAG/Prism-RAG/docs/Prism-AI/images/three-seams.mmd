@@ -1,0 +1,21 @@
+flowchart LR
+    subgraph RAG["Prism-RAG"]
+        Agents["Agents module<br/>WorkflowRunService"]
+        Port["IWorkflowHost port"]
+        InProc["workflowhost.inprocess<br/>(built-in, PostgreSQL)"]
+        Tool["HTTP tool or canvas node"]
+        API["Prism-RAG REST API"]
+        Agents --> Port
+        Port --> InProc
+        Agents --> Tool
+    end
+    subgraph FL["Prism Workflow"]
+        WF["Prism Workflow workflow<br/>(C# or JSON DSL)"]
+        Http["http or custom node"]
+        FLAPI["Prism Workflow HTTP API"]
+        Runtime["Prism Workflow runtime"]
+        WF --> Http
+    end
+    Http -- "① calls, with an API key" --> API
+    Tool -- "② starts or signals a workflow" --> FLAPI
+    Port -- "③ workflowhost.prismworkflow (R3)" --> Runtime

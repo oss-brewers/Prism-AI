@@ -1,0 +1,20 @@
+erDiagram
+    WORKSPACE ||--o{ MEMBER : has
+    WORKSPACE ||--o{ SOLUTION : holds
+    WORKSPACE ||--o{ CATALOGUE_ITEM : "sets up"
+    WORKSPACE ||--o{ CONTEXT_BINDING : "connects to Prism-RAG"
+    SOLUTION ||--o{ DESIGN : contains
+    SOLUTION ||--o{ RELEASE : publishes
+    SOLUTION ||--o{ APP : exposes
+    DESIGN ||--|| DRAFT : "is edited as"
+    DESIGN ||--o{ DESIGN_VERSION : "is published as"
+    DESIGN_VERSION ||--o{ ARTEFACT : "compiles to"
+    DESIGN_VERSION }o--o{ DESIGN_VERSION : "pins"
+    DESIGN_VERSION }o--o{ CATALOGUE_VERSION : "pins"
+    RELEASE ||--o{ DESIGN_VERSION : groups
+    APP }o--|| DESIGN_VERSION : "live version"
+    APP ||--o{ SESSION : serves
+    APP ||--o{ TRIGGER : "is started by"
+    SESSION ||--o{ MESSAGE : records
+    SESSION ||--o{ RUN_LINK : "points at runs"
+    CATALOGUE_ITEM ||--o{ CATALOGUE_VERSION : versions

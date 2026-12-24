@@ -18,6 +18,9 @@ obj/
 TestResults/
 BenchmarkDotNet.Artifacts/
 
+# Node (the tools folder's renderer; products keep their own rules)
+node_modules/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -1,0 +1,4 @@
+flowchart LR
+    S[Source file] --> P[Parse] --> C[Chunk] --> E[Enrich] --> X[Extract] --> K[Compile\ndocument scope] --> M[Embed] --> I[Index\nnew generation] --> A[Activate]
+    A -.-> B[Backlog:\ndataset-scope compilation]
+    T[(Ingestion template\npinned by the dataset)] -.-> P & C & E & X & K & M & I

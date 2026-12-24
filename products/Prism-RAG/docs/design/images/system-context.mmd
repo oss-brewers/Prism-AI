@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph Users
+        KE[Knowledge engineer]
+        AB[Assistant builder]
+        EU[End user]
+        DEV[Application developer]
+        OPS[Operator / administrator]
+    end
+
+    subgraph PrismRAG["Prism-RAG"]
+        WEB[Web client]
+        API[API host]
+        WRK[Worker hosts]
+    end
+
+    KE --> WEB
+    AB --> WEB
+    EU --> WEB
+    OPS --> WEB
+    DEV -->|REST, OpenAI-compatible, MCP, CLI| API
+    WEB -->|REST + SSE| API
+
+    API --> MODELS[(Model endpoints\nchat, embedding, rerank, speech)]
+    WRK --> MODELS
+    WRK --> SOURCES[(Data sources\nstorage, wikis, mail, code, tickets)]
+    WRK --> PARSERS[(Remote parser services)]
+    API --> TOOLS[(Tool APIs and MCP servers)]
+    WRK --> TOOLS
+    CHAN[(Messaging platforms)] <--> WRK
+    EXT[(External systems)] -->|agent webhooks| API
+    API -->|outbound webhooks| EXT
+    API --> IDP[(Identity providers)]
+    API --> OTEL[(Telemetry backend)]
+    WRK --> OTEL

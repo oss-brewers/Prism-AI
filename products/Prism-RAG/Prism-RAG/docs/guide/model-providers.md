@@ -20,15 +20,7 @@ Prism-RAG does not contain a language model of its own. It uses models from **pr
 | **Default model** | The model a workspace uses for a capability when a feature does not name one. |
 | **Token** | The unit models count text in; roughly three-quarters of an English word. Providers charge and limit by tokens. |
 
-```mermaid
-flowchart LR
-    P[Provider<br/>from a plugin] --> I1[Instance 'main'<br/>key, base URL]
-    P --> I2[Instance 'eu'<br/>another key, region]
-    I1 --> M1[a chat model<br/>chat, vision]
-    I1 --> M2[an embedding model<br/>embedding]
-    D[Workspace defaults] -. chat .-> M1
-    D -. embedding .-> M2
-```
+![Key ideas](images/model-providers-key-ideas.svg)
 
 ## How it is designed to work
 

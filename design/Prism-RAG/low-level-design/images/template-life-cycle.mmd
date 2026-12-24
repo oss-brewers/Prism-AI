@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> draft: saved
+    draft --> draft: saved again (hash compared)
+    draft --> published: publish (validated, resolved, identity computed)
+    published --> retired: retire
+    retired --> published: restore
+    published --> [*]: deleted, when nothing pins it and retention has passed

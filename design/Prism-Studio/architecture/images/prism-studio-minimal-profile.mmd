@@ -1,0 +1,13 @@
+flowchart TB
+    subgraph One["One container (Minimal)"]
+        direction TB
+        S[Studio: design · apps · scheduler · channels]
+        R[Runtime pack]
+        A[Prism-Agents]
+        W[Prism AI Workflow]
+        K[Prism-RAG · optional]
+        G[Prism Gateway]
+    end
+    One --> PG[(PostgreSQL\nprism_studio · prism_agents · prism_workflow · prism_gateway · prism_rag)]
+    G --> M[(Model endpoint)]
+    One -.-> O[(OpenTelemetry collector · optional)]

@@ -1,0 +1,10 @@
+flowchart LR
+  LB[Load balancer] --> Api1[API replica 1]
+  LB --> Api2[API replica 2]
+  Api1 --> Shared[(Shared durable stores)]
+  Api2 --> Shared
+  Api1 --> Bus[Event bus]
+  Api2 --> Bus
+  Bus --> Clients[SSE clients]
+  Api1 -. default development .-> Memory1[(In-memory stores)]
+  Api2 -. process-local only .-> Memory2[(In-memory stores)]

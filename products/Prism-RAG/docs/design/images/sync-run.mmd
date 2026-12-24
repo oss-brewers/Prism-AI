@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    participant SCH as Scheduler
+    participant W as Sync worker
+    participant C as Connector plugin
+    participant K as Knowledge
+    participant I as Ingestion
+    SCH->>W: enqueue sync job for link (dedup: one per link)
+    W->>W: open the run (one running per link), load cursor
+    W->>C: SyncAsync(cursor, scope)
+    loop each batch
+        C-->>W: items (id, fingerprint, metadata) + checkpoint
+        W->>W: read the batch's source_items in one query
+        W->>W: keep the new items' source_items rows first, with their document ids
+        W->>C: FetchAsync for new or changed items
+        W->>K: IDocumentSink: store blob, update the document or make it under that id (source metadata, auto-parse starts ingestion)
+        W->>W: save the batch's fingerprints and checkpoint after its documents
+    end
+    W->>W: finish run with counters, schedule next

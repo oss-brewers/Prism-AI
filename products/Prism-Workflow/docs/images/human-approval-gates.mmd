@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant W as Workflow runner
+  participant X as Host executor
+  participant G as Gate evaluator
+  participant P as Approval store
+  participant B as Event sink
+  participant H as Approver
+  participant D as Dispatcher
+
+  W->>X: Invoke executor
+  X->>G: Evaluate gate
+  G-->>X: Pause
+  X->>P: Create pending approval
+  X->>B: approval.requested
+  X-->>W: Halt current run
+  W-->>W: AwaitingApproval
+  H->>P: POST decision
+  P->>B: approval.decided
+  P->>D: Mark instance dispatchable
+  D->>W: Resume from checkpoint
+  W->>X: Invoke approved executor

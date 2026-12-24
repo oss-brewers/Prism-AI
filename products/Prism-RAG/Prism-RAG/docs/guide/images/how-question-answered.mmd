@@ -1,0 +1,10 @@
+flowchart LR
+    Q[Question] --> S[Scope<br/>datasets you can read]
+    S --> RW[Rewrite and expand<br/>optional]
+    RW --> F[Metadata filter<br/>optional]
+    F --> A[Analyse query<br/>terms and weights]
+    A --> R[Recall<br/>keyword + vector]
+    R --> K[Rank<br/>hybrid or rerank]
+    K --> T[Threshold, Top N]
+    T --> E[Expand<br/>parents, sections]
+    E --> O[Results with scores<br/>and highlights]

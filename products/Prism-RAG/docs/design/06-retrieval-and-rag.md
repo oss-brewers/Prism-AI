@@ -6,22 +6,7 @@ How a question becomes ranked, cited evidence and a grounded answer. All numeric
 
 Retrieval is a middleware pipeline of `IRetrievalStep`s over a mutable `RetrievalContext`. Built-in steps occupy fixed order slots; plugins may insert steps between them.
 
-```mermaid
-flowchart LR
-    Q[Request] --> S1[100 Scope & permissions]
-    S1 --> S1a[150 Document access lists]
-    S1a --> S2[200 Query rewrite\nmulti-turn]
-    S2 --> S3[300 Query expansion\nkeywords, cross-language]
-    S3 --> S4[400 Metadata filter\nmanual / auto / semi-auto]
-    S4 --> S5[500 Query analysis\ntokens, weights, synonyms]
-    S5 --> S6[600 Recall\nlexical + dense, fusion]
-    S6 --> S7[700 Generation guard]
-    S7 --> S8[800 Ranking\nhybrid or rerank + features]
-    S8 --> S9[900 Threshold, sort, page]
-    S9 --> S10[1000 Expansion\nparent, structure, graph]
-    S10 --> S11[1100 Shape results\nhighlights, aggregates]
-    S11 --> R[Response]
-```
+![Retrieval pipeline](images/retrieval-pipeline.svg)
 
 ```csharp
 public sealed class RetrievalContext

@@ -12,12 +12,7 @@ Prism-RAG reads its settings the standard .NET way: `appsettings.json`, then `ap
 
 The API host and the worker are built with the ASP.NET Core application builder (`WebApplication.CreateBuilder` and `WebApplication.CreateSlimBuilder`), and the migrator with `Host.CreateApplicationBuilder`. None of them adds a source of its own, so the framework's default order applies. A later source overrides an earlier one:
 
-```mermaid
-flowchart LR
-    A["appsettings.json<br/>shipped defaults"] --> B["appsettings.&lt;Environment&gt;.json<br/>for example Development"]
-    B --> C["Environment variables<br/>PrismRag__Host__Roles"]
-    C --> D["Command-line arguments<br/>--PrismRag:Host:Roles=all"]
-```
+![Sources and precedence](images/sources-precedence.svg)
 
 | Layer | What goes there today |
 |---|---|

@@ -4,28 +4,7 @@ What Prism-RAG stores, where, and the rules that keep it consistent. Three store
 
 ## 1. The model in one page
 
-```mermaid
-erDiagram
-    DATASET ||--o{ DOCUMENT : holds
-    DATASET }o--o{ TEMPLATE_VERSION : "pins, in order"
-    DOCUMENT ||--o{ GENERATION : "is indexed as"
-    DOCUMENT }o--|| BLOB : "has content"
-    DOCUMENT ||--o{ INGESTION_RUN : "is ingested by"
-    INGESTION_RUN ||--o{ STAGE_RUN : "has"
-    GENERATION ||--o{ INDEX_RECORD : "writes (search store)"
-    DATA_SOURCE ||--o{ LINK : "is linked by"
-    LINK }o--|| DATASET : feeds
-    LINK ||--o{ SOURCE_ITEM : tracks
-    SOURCE_ITEM ||--|| DOCUMENT : "became"
-    DATASET ||--o{ ARTIFACT : "compiles to"
-    ARTIFACT ||--o{ ARTIFACT_EDGE : relates
-    TEMPLATE ||--o{ TEMPLATE_VERSION : versions
-    TEMPLATE_VERSION }o--o{ SKILL_VERSION : names
-    SKILL ||--o{ SKILL_VERSION : versions
-    MEMORY ||--o{ MEMORY_MESSAGE : receives
-    MEMORY ||--o{ MEMORY_ITEM : "extracts to"
-    GRANT }o--|| DATASET : "gives a principal a role on"
-```
+![The main records. INDEX_RECORD lives in the search store, everything else in PostgreSQL](images/domain-model.svg)
 
 *Figure 1. The main records. `INDEX_RECORD` lives in the search store, everything else in PostgreSQL.*
 

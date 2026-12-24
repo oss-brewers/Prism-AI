@@ -423,6 +423,7 @@ docs/
 docs/*
 !docs/wiki.md
 !docs/schema/
+!docs/images/
 
 # Local SQLite databases written by the host at runtime
 data/

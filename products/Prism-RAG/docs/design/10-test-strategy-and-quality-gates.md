@@ -199,20 +199,7 @@ Every load scenario and the soak run in one of three profiles: `smoke` runs them
 
 ## 10. CI pipeline
 
-```mermaid
-flowchart LR
-    A[Restore\nlocked mode] --> B[Build\nwarnings as errors]
-    B --> C[Format and analyzers\nweb lint and type-check]
-    C --> D[Unit\n.NET and web]
-    D --> E[Component + Integration\ncontainers]
-    D --> F[Conformance\nchanged plugins]
-    D --> G[Architecture + contract checks\nOpenAPI, public API]
-    E --> H[Coverage merge\nand gates]
-    F --> H
-    H --> I[E2E smoke]
-    I --> J[Security checks]
-    J --> K[Package\nimages, SBOM]
-```
+![CI pipeline](images/ci-pipeline.svg)
 
 | Pipeline | Trigger | Stages | Time budget |
 |---|---|---|---|

@@ -1,0 +1,55 @@
+flowchart TB
+    subgraph Hosts
+        Api[PrismRag.Api]
+        Worker[PrismRag.Worker]
+    end
+
+    subgraph Modules
+        Identity
+        Models[Models\nmodel gateway]
+        Knowledge[Knowledge\ndatasets, files, documents, chunks]
+        Ingestion
+        Compilation
+        Retrieval
+        Conversations[Conversations\nassistants, search apps]
+        Agents
+        Memory
+        Connectors
+        Channels
+        Platform[Platform\nsettings, audit, usage, admin]
+    end
+
+    subgraph BuildingBlocks["Building blocks"]
+        AI[PrismRag.AI\nAgent Framework integration]
+        Infra[PrismRag.Infrastructure\nEF Core, outbox, tenancy, caching]
+        Abs[PrismRag.Abstractions\nports]
+        SK[PrismRag.SharedKernel]
+    end
+
+    Api --> Modules
+    Worker --> Modules
+    Conversations --> Retrieval
+    Conversations --> Models
+    Agents --> Retrieval
+    Agents --> Models
+    Agents --> Memory
+    Agents --> Knowledge
+    Retrieval --> Knowledge
+    Retrieval --> Models
+    Ingestion --> Knowledge
+    Ingestion --> Models
+    Compilation --> Knowledge
+    Compilation --> Models
+    Connectors --> Knowledge
+    Connectors --> Ingestion
+    Channels --> Conversations
+    Channels --> Agents
+    Memory --> Models
+    Knowledge --> Models
+    Modules --> Identity
+    Modules --> Platform
+    Modules --> AI
+    Modules --> Infra
+    AI --> Abs
+    Infra --> Abs
+    Abs --> SK

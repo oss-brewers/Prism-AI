@@ -26,12 +26,14 @@ on:
     paths:
       - 'products/Prism-Gateway/**'
       - 'design/Prism-Gateway/**'
+      - 'tools/prism-gateway-*.py'
       - '.github/workflows/prism-gateway.yml'
   push:
     branches: [master]
     paths:
       - 'products/Prism-Gateway/**'
       - 'design/Prism-Gateway/**'
+      - 'tools/prism-gateway-*.py'
       - '.github/workflows/prism-gateway.yml'
     tags: ['gateway-v*']
   schedule:
@@ -121,7 +123,7 @@ jobs:
       - name: status
         run: ./build.ps1 status
       - name: documentation is current (guides, generated reference pages, API pages against the baselines)
-        run: python3 ../../design/Prism-Gateway/tools/prism-gateway-docs.py --check
+        run: python3 ../../tools/prism-gateway-docs.py --check
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

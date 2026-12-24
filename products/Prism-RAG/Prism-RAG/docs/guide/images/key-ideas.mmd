@@ -1,0 +1,7 @@
+flowchart LR
+    C[Conversation] -- save to memory --> M[Raw messages]
+    M -- background extraction --> I[Items<br/>semantic, episodic, procedural]
+    Q[Later question] --> S[Memory search<br/>hybrid]
+    I --> S
+    M --> S
+    S --> A[Agent context]

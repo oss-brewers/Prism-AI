@@ -1,0 +1,6 @@
+flowchart LR
+    REQ[Request credential<br/>or job envelope] --> WC[IWorkspaceContext<br/>ambient workspace scope]
+    WC --> EF[EF Core: named query filter<br/>workspace_id = current;<br/>stamps workspace_id on insert]
+    EF --> CONN[Connection interceptor:<br/>SET ROLE prismrag_app;<br/>set prismrag.workspace_id, prismrag.scope]
+    CONN --> RLS[(PostgreSQL row-level security<br/>policy on every workspace-owned table)]
+    WC --> PORTS[Search and blob ports:<br/>IndexScope required,<br/>BlobKey starts ws/&lt;workspace&gt;]

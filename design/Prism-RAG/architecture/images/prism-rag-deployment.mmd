@@ -1,0 +1,12 @@
+flowchart TB
+    subgraph Alone["Prism-RAG alone"]
+        A1[API host\nall roles] --> G1[Prism Gateway\nin process]
+    end
+    subgraph Suite["Inside the suite's host"]
+        ST[Prism AI Studio] --> R2[Prism-RAG\nembedded]
+        AG2[Prism-Agents] --> R2
+        R2 --> G2[Prism Gateway\none registration]
+        AG2 -.->|IAgenticRetriever\nISkillScriptRunner| R2
+    end
+    Alone --> PG1[(PostgreSQL · prism_rag · prism_gateway)]
+    Suite --> PG2[(PostgreSQL · one schema for each component)]

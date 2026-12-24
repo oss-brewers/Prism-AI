@@ -8,22 +8,7 @@ This guide describes every feature of Prism-RAG from the point of view of the pe
 
 ## How the pages fit together
 
-```mermaid
-flowchart LR
-    A[Workspaces and accounts] --> M[Model providers]
-    M --> D[Datasets and documents]
-    D --> P[Parsing and chunking]
-    P --> E[Enrichment and<br/>knowledge compilation]
-    E --> R[Retrieval and search]
-    R --> C[Chat assistants]
-    R --> G[Agents and workflows]
-    G --> T[Tools, MCP and sandbox]
-    G --> Me[Memory]
-    D --> S[Data sources and channels]
-    C --> S
-    A --> X[APIs, SDKs and the CLI]
-    A --> Ad[Administration]
-```
+![How the pages fit together](images/how-pages-fit-together.svg)
 
 Read them in this order the first time: set up a workspace and a model, load documents, tune how they are read and found, then build assistants and agents on top. Developers and administrators can jump straight to the last two pages.
 

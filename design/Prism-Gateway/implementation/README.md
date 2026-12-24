@@ -61,19 +61,7 @@ The phase documents are the source of the plan. `tools/prism-gateway-plan.py` re
 
 ## Phases and milestones
 
-```mermaid
-flowchart LR
-    P0[Phase 0\nFoundations and proofs] --> P1[Phase 1\nAsking for a model]
-    P1 --> P2[Phase 2\nProviders]
-    P1 --> P3[Phase 3\nUsage, cost and quotas]
-    P3 --> P4[Phase 4\nTenancy and storage]
-    P2 --> P5[Phase 5\nSecurity and management]
-    P4 --> P5
-    P3 --> P6[Phase 6\nObservability, hosting, tooling]
-    P5 --> P6
-    P6 --> P7[Phase 7\nAdoption and release]
-    P7 --> R((Version 1.0))
-```
+![The phases of the plan and the order between them](images/plan-phases.svg)
 
 | Milestone | Reached when | Demonstrates | Unblocks |
 |---|---|---|---|

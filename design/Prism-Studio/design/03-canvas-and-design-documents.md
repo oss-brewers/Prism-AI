@@ -40,28 +40,7 @@ The canonical form is the document with keys sorted, `layout` removed and number
 
 ## 2. The four kinds
 
-```mermaid
-flowchart LR
-    subgraph k1["agent"]
-        H((Agent)) --- T1[tool]
-        H --- K1[knowledge]
-        H --- G1[guardrail]
-        H --- S1[skill]
-    end
-    subgraph k2["team"]
-        L[lead] --> M1[member]
-        L --> M2[member]
-    end
-    subgraph k3["flow"]
-        B[begin] --> A[agent] --> SW{switch}
-        SW --> AP[approval]
-        SW --> MS[message]
-    end
-    subgraph k4["context"]
-        SRC[source] --> P[parse] --> C[chunk] --> E[extract] --> I[index]
-        ST[strategy] -.- I
-    end
-```
+![The shape of each kind](images/design-kinds.svg)
 
 *Figure 1. The shape of each kind.*
 

@@ -1,0 +1,19 @@
+flowchart TB
+    PL[Platform<br/>one deployment] --> WS[Workspace<br/>the tenancy boundary]
+    WS --> MEM[Members and roles]
+    WS --> KEY[API keys]
+    WS --> MP[Model provider instances<br/>and default models]
+    WS --> DS[Datasets]
+    DS --> DOC[Documents]
+    DOC --> CH[Chunks<br/>in an index generation]
+    WS --> AS[Chat assistants]
+    AS --> CONV[Conversations]
+    WS --> AG[Agents]
+    AG --> RUN[Runs and sessions]
+    WS --> SRC[Data sources]
+    SRC -. sync into .-> DS
+    WS --> CHAN[Channels]
+    CHAN -. publish .-> AS
+    CHAN -. publish .-> AG
+    AS -. retrieve from .-> DS
+    AG -. retrieve from .-> DS

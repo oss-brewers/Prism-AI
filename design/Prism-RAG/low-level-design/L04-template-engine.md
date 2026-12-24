@@ -210,15 +210,7 @@ A finding's `Pointer` is a JSON Pointer into the document as the author wrote it
 
 ## 6. Life cycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> draft: saved
-    draft --> draft: saved again (hash compared)
-    draft --> published: publish (validated, resolved, identity computed)
-    published --> retired: retire
-    retired --> published: restore
-    published --> [*]: deleted, when nothing pins it and retention has passed
-```
+![The life cycle of a template](images/template-life-cycle.svg)
 
 | Operation | Does |
 |---|---|

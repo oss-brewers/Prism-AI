@@ -10,22 +10,7 @@ When someone asks a question, Prism-RAG runs it through a pipeline of steps: wor
 
 Retrieval is middleware: a chain of `IRetrievalStep`s over a mutable `RetrievalContext`. Built-in steps sit in fixed order slots; a plugin step slots in between by its `Order` ([Port reference](../extending/port-reference.md#retrievalstep--iretrievalstep)).
 
-```mermaid
-flowchart LR
-    Q[Request] --> S1[100 Scope and permissions]
-    S1 --> S1a[150 Document access lists]
-    S1a --> S2[200 Query rewrite<br/>multi-turn]
-    S2 --> S3[300 Query expansion<br/>keywords, cross-language]
-    S3 --> S4[400 Metadata filter]
-    S4 --> S5[500 Query analysis<br/>tokens, weights, synonyms]
-    S5 --> S6[600 Recall<br/>lexical + dense, fusion]
-    S6 --> S7[700 Generation guard]
-    S7 --> S8[800 Ranking<br/>hybrid or rerank + features]
-    S8 --> S9[900 Threshold, sort, page]
-    S9 --> S10[1000 Expansion<br/>parent, structure, graph]
-    S10 --> S11[1100 Shape results]
-    S11 --> R[Response]
-```
+![The pipeline](images/pipeline.svg)
 
 `IRetrievalService.RetrieveAsync(request)` is the only entry point; chat, agent nodes, tools, the MCP server, the external retrieval API and retrieval testing all call it. Each step records what it did in a `RetrievalTrace`, which the retrieval-test UI shows.
 
@@ -118,24 +103,7 @@ Query tag weights come from the nearest tagged examples in the referenced tag se
 
 `CompletionService` in the Conversations module orchestrates a turn around a `ChatClientAgent` (WP-4.8):
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant CV as Conversations
-    participant R as Retrieval
-    participant L as Chat model (via gateway)
-    C->>CV: POST completion (stream)
-    CV->>CV: load assistant, conversation, model (context C, output O)
-    CV->>R: retrieve via KnowledgeContextProvider
-    CV-->>C: retrieval.completed
-    CV->>CV: budget and format knowledge
-    CV->>L: run agent (system prompt + numbered sources + history)
-    L-->>C: content.delta / reasoning.delta
-    CV->>CV: attribute citations (stage A, then B)
-    CV-->>C: citations, usage, message.completed
-    CV->>CV: persist messages, references, usage + outbox (one transaction)
-```
+![Chat completion (Naive mode)](images/chat-completion-naive-mode.svg)
 
 If the assistant has no datasets, retrieval is skipped; if retrieval is empty and an `emptyResponse` is configured, that text is returned without calling the model. The budget:
 

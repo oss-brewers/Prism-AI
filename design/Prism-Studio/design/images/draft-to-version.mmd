@@ -1,0 +1,10 @@
+flowchart LR
+    A[Draft document] --> B[Validate\npasses 1 to 7]
+    B --> C[Resolve\nreferences to pins]
+    C --> D[Compile\nby kind]
+    D --> E{Kind}
+    E -->|agent, team, flow| F[Plans]
+    E -->|context| G[Templates]
+    F --> H[Publication transaction]
+    G --> I[Store in Prism-RAG] --> H
+    H --> J[(design_versions\npublished_artefacts\noutbox)]

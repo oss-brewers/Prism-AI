@@ -8,18 +8,7 @@ Ingestion turns an uploaded file into searchable knowledge. The file is **parsed
 
 ## The stages
 
-```mermaid
-flowchart LR
-    SRC[Source file<br/>blob handle] --> P[Parse]
-    P -->|ParsedDocument handle| C[Chunk]
-    C -->|chunk set handle| E[Enrich<br/>optional]
-    E --> K[Compile<br/>optional, document level]
-    K --> M[Embed]
-    M --> I[Index<br/>new generation]
-    I --> A[Activate<br/>atomic switch]
-    A --> G[Retire old generation]
-    A -.DocumentIngested.-> DS[Dataset-level compilation<br/>in the background]
-```
+![The stages](images/stages.svg)
 
 | Stage | Input → output | Idempotency key | Result |
 |---|---|---|---|
@@ -37,18 +26,7 @@ Re-parsing unchanged content with unchanged settings therefore does no model wor
 
 `IIngestionService.StartAsync(documentIds, options)` creates one `ingestion_runs` row per document (refusing a document that already has a non-terminal run), sets the document `Queued` and enqueues one job per run, all through the outbox in one transaction. Triggers are an upload with auto-parse, a manual *Parse*, *apply configuration to documents*, a connector sync, and `prismrag admin search rebuild` (embed and index stages only).
 
-```mermaid
-stateDiagram-v2
-    [*] --> Queued
-    Queued --> Running: worker leases job
-    Running --> Running: stage completes, next stage
-    Running --> Succeeded: generation activated
-    Running --> Failed: stage failed after retries
-    Running --> Cancelled: cancel requested
-    Queued --> Cancelled: cancel requested
-    Failed --> Queued: retry (resumes at the failed stage)
-    Running --> Queued: worker lost, lease expired
-```
+![Runs and workers](images/runs-workers.svg)
 
 A failed or cancelled run leaves the previous active generation untouched and searchable (FR-ING-004).
 

@@ -1,0 +1,14 @@
+flowchart LR
+    subgraph Hosts["Prism-RAG hosts"]
+        Api2["PrismRag.Api<br/>interactive starts"]
+        Runs["PrismRag.Worker, role runs<br/>Prism Workflow dispatcher and sweepers"]
+    end
+    subgraph DB["PostgreSQL (one database)"]
+        Platform[("platform schemas<br/>runs, checkpoints, …")]
+        Flow[("schema prism_workflow<br/>instances, events, approvals, …<br/>workspace_id under row-level security")]
+    end
+    Api2 --> Platform
+    Api2 --> Flow
+    Runs --> Platform
+    Runs --> Flow
+    Ops["Operators"] -. "optional: /internal/prism-workflow" .-> Api2

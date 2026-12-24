@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    participant A as API host
+    participant K as Knowledge
+    participant Q as Job queue
+    participant W as Worker (ingestion)
+    participant WF as Pipeline workflow
+    participant P as Parser host
+    participant M as Models
+    participant S as Search index
+    participant B as Blob store
+
+    A->>B: Stream upload (content-addressed)
+    A->>K: Create document (Pending)
+    A->>Q: Enqueue ingestion run (same transaction via outbox)
+    W->>Q: Lease job
+    W->>WF: Run workflow with checkpoint manager
+    WF->>P: Parse (file handle) 
+    P-->>WF: Parsed document handle
+    WF->>WF: Chunk
+    WF->>M: Enrich (optional), Embed (batched, cached)
+    WF->>S: Upsert chunks into new generation
+    WF->>K: Activate generation (atomic switch)
+    WF->>S: Delete previous generation
+    W->>Q: Complete job
+    Note over W,WF: Each stage checkpoints#59; a restarted worker resumes after the last completed stage

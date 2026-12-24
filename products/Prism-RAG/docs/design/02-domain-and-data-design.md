@@ -21,38 +21,7 @@ Each module in `01-architecture-overview.md` section 6 is a bounded context that
 
 ## 2. Core entity relationships
 
-```mermaid
-erDiagram
-    WORKSPACE ||--o{ MEMBERSHIP : has
-    USER ||--o{ MEMBERSHIP : joins
-    WORKSPACE ||--o{ PROVIDER_INSTANCE : configures
-    WORKSPACE ||--o{ DATASET : owns
-    DATASET ||--o{ DOCUMENT : contains
-    DOCUMENT ||--o{ DOCUMENT_GENERATION : "indexed as"
-    DOCUMENT }o--|| BLOB : "original"
-    FILE }o--|| BLOB : "content"
-    FILE ||--o{ DOCUMENT : "linked as"
-    DATASET }o--o| PIPELINE_VERSION : "parses with"
-    DOCUMENT ||--o{ INGESTION_RUN : "processed by"
-    DATASET ||--o{ ARTIFACT : "compiled into"
-    WORKSPACE ||--o{ ASSISTANT : owns
-    ASSISTANT }o--o{ DATASET : searches
-    ASSISTANT ||--o{ CONVERSATION : has
-    CONVERSATION ||--o{ MESSAGE : contains
-    MESSAGE ||--o{ REFERENCE : cites
-    WORKSPACE ||--o{ AGENT : owns
-    AGENT ||--o{ AGENT_VERSION : "published as"
-    AGENT ||--o{ AGENT_SESSION : has
-    AGENT_SESSION ||--o{ RUN : has
-    RUN ||--o{ RUN_EVENT : emits
-    RUN ||--o{ WORKFLOW_CHECKPOINT : "saved as"
-    WORKSPACE ||--o{ MEMORY : owns
-    WORKSPACE ||--o{ DATA_SOURCE : configures
-    DATA_SOURCE ||--o{ LINK : "feeds"
-    LINK }o--|| DATASET : into
-    LINK ||--o{ SOURCE_ITEM : tracks
-    SOURCE_ITEM }o--o| DOCUMENT : "materialised as"
-```
+![Core entity relationships](images/core-entity-relationships.svg)
 
 Chunks are not a relational entity: they live in the search index (section 5) and, durably, as stage results in the blob store (section 6).
 
@@ -286,21 +255,7 @@ When a store lacks server-side analysis, or lacks the analysis of a record's lan
 
 Re-parsing must never expose a partial or empty document (FR-ING-005). The relational store decides which generation is visible; the search store only holds records.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant I as Index stage
-    participant DB as documents row
-    participant S as Search index
-    I->>DB: set indexing_generation = g+1 (document joins the transition set)
-    I->>I: wait guard delay (cache TTL + margin)
-    I->>S: upsert all records with generation g+1
-    I->>DB: set active_generation = g+1, indexing_generation = g (retiring)  [one transaction]
-    I->>I: wait guard delay
-    I->>S: delete records with generation g
-    I->>I: wait guard delay
-    I->>DB: set indexing_generation = null (document leaves the transition set)
-```
+![Index generations and the transition guard](images/index-generations-transition-guard.svg)
 
 **Query-time rule.** For the datasets in scope, retrieval loads the *transition set* — documents with `indexing_generation is not null` and their `active_generation` — from a short-lived cache (default 2 s) and discards any hit that belongs to a transition-set document but has `generation ≠ active_generation`. The set is tiny (documents being indexed right now), so the check is cheap, and the candidate window is enlarged by the number of discarded hits.
 

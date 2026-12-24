@@ -64,25 +64,7 @@ Type and member names are normative: they are the design's. A test class that th
 
 ## Phases and milestones
 
-```mermaid
-flowchart LR
-    P0[Phase 0\nFoundations and proofs] --> P1[Phase 1\nThe runtime, in process]
-    P1 --> P2[Phase 2\nTools and guardrails]
-    P1 --> P3[Phase 3\nStorage, tenancy, security]
-    P2 --> P4[Phase 4\nDurable runs and people]
-    P3 --> P4
-    P2 --> P5[Phase 5\nContext and knowledge]
-    P3 --> P5
-    P2 --> P6[Phase 6\nSandbox and files]
-    P3 --> P6
-    P2 --> P7[Phase 7\nOrchestration]
-    P4 --> P8[Phase 8\nObservability, hosting, tooling]
-    P5 --> P8
-    P6 --> P8
-    P7 --> P8
-    P8 --> P9[Phase 9\nRelease]
-    P9 --> R((Version 1.0))
-```
+![The phases of the plan and the order between them](images/plan-phases.svg)
 
 | Milestone | Reached when | Demonstrates |
 |---|---|---|

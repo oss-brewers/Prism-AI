@@ -1,0 +1,6 @@
+flowchart TB
+    Modules["Agents · Ingestion · Compilation modules"] --> Service["WorkflowRunService<br/>what a run means: definition, quotas, the runs record, public events"]
+    Service --> Port{{"IWorkflowHost<br/>what keeps a run alive"}}
+    Port --> InProc["workflowhost.inprocess<br/>built-in, PostgreSQL only<br/>(R1)"]
+    Port --> PrismWorkflow["workflowhost.prismworkflow<br/>Prism Workflow's runtime, its stores on PostgreSQL<br/>(R4, WP-6.18)"]
+    Port --> Memory["workflowhost.memory<br/>(tests)"]

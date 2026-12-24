@@ -1,0 +1,5 @@
+flowchart LR
+  call[A call] --> rec[The recorder: a bounded channel]
+  rec --> ledger[The ledger: IUsageLedger]
+  rec --> sinks[Usage sinks: IUsageSink]
+  ledger --> counters[Quota counters]

@@ -1,0 +1,13 @@
+flowchart LR
+    subgraph Once["Once per document (ingestion)"]
+        D[Your document] --> P[Parse:<br/>text, tables, layout]
+        P --> C[Chunk:<br/>split into passages]
+        C --> E[Embed:<br/>turn passages into vectors]
+        E --> I[(Search index)]
+    end
+    subgraph Each["Every question (retrieval and generation)"]
+        Q[Question] --> R[Retrieve:<br/>keyword + meaning search]
+        I --> R
+        R --> G[Generate:<br/>model answers from passages]
+        G --> A[Answer with citations]
+    end

@@ -1,0 +1,27 @@
+flowchart TB
+    subgraph Hosts
+        API["PrismRag.Api\nREST, SSE, OpenAI-compatible, MCP server,\nBFF auth, static web client"]
+        WRK["PrismRag.Worker\nroles: ingestion, compilation, sync,\nruns, channels, scheduler"]
+        PH["PrismRag.ParserHost\nchild process pool:\nPDF rendering, ONNX layout/OCR/table"]
+        SBX["Sandbox\ncontainer or remote executor"]
+        MIG["PrismRag.Migrator\nschema and index migrations"]
+        CLI["prismrag CLI"]
+    end
+
+    subgraph Ports["Ports (plugins)"]
+        DB[(Relational store\nPostgreSQL)]
+        SI[(Search index\nPostgreSQL · Qdrant · Elasticsearch · OpenSearch · Azure AI Search)]
+        BS[(Blob store\nfilesystem · S3 · Azure Blob · GCS)]
+        JQ[(Job queue / event bus\nPostgreSQL · NATS · RabbitMQ · Azure Service Bus)]
+        CA[(Cache / leases\nin-process · Redis/Valkey · PostgreSQL)]
+        SEC[(Secret store\nData Protection · Key Vault · Vault)]
+    end
+
+    WEBC["prismrag-web\nReact single-page application"] --> API
+    CLI --> API
+    API --> DB & SI & BS & JQ & CA & SEC
+    WRK --> DB & SI & BS & JQ & CA & SEC
+    WRK --> PH
+    WRK --> SBX
+    API --> SBX
+    MIG --> DB & SI

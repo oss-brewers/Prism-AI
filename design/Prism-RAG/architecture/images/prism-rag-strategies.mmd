@@ -1,0 +1,11 @@
+flowchart LR
+    Q[Request\ntemplate or settings] --> ST{Strategy}
+    ST -->|hybrid| PL
+    ST -->|graph| GR[Entities · neighbours\ncommunity reports] --> PL
+    ST -->|corrective| CR[Grade · decide\nrewrite · widen] --> PL
+    ST -->|agentic| AR[Host's retriever\nover the toolset] --> PL
+    ST -->|sql| SQ[Translate · validate\nexecute read-only]
+    PL[One pipeline:\nscope · access · rewrite · filter · recall · rank · expand · shape]
+    PL --> R[Passages with sources and a trace]
+    SQ --> R
+    R --> AN[Answer:\nbudget · generate · cite · check]

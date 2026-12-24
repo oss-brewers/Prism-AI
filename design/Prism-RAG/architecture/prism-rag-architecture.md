@@ -24,28 +24,7 @@ Three things hold the architecture together.
 
 ## 2. Where it sits
 
-```mermaid
-flowchart TB
-    STU["Prism AI Studio\ndesigns context layers, shows knowledge"]
-    AG["Prism-Agents\nagents that use knowledge and memory"]
-    WF["Prism AI Workflow\nprocesses that ask for evidence"]
-    APP["Any application"]
-    RAG["Prism-RAG\ncontext and knowledge layer"]
-    GW["Prism Gateway\nchat · embedding · reranking models"]
-    PG[("PostgreSQL")]
-    SI[("Search store\nPostgreSQL by default")]
-    BS[("Blob store")]
-    SRC[("Sources\nstorage · wikis · mail · web")]
-
-    STU -->|S14 · API| RAG
-    AG -->|S2 · API, MCP, or in process| RAG
-    WF -->|S5 · API| RAG
-    APP -->|API, MCP| RAG
-    RAG -->|S10 · in process| GW
-    RAG --> PG & SI & BS
-    RAG --> SRC
-    AG -.->|supplies agentic retrieval\nand a script runner to the host| RAG
-```
+![Prism-RAG and what surrounds it. Seam numbers are the suite architecture's; S14 is Prism AI Studio's](images/prism-rag-context.svg)
 
 *Figure 1. Prism-RAG and what surrounds it. Seam numbers are the suite architecture's; S14 is Prism AI Studio's.*
 
@@ -74,49 +53,7 @@ Prism-RAG depends on Prism Gateway and on nothing above it. Nothing in the suite
 
 ## 4. Logical view
 
-```mermaid
-flowchart LR
-    subgraph In["Getting content in"]
-        CN[Connectors]
-        UP[Uploads · URL import]
-    end
-    subgraph Know["Knowledge"]
-        DS[Datasets · files · documents\ngenerations · chunks · access lists]
-    end
-    subgraph Proc["Understanding"]
-        ING[Ingestion\nstage runner]
-        CMP[Compilation\nartifacts · graph · communities]
-    end
-    subgraph Tpl["Procedure"]
-        TM[Templates]
-        SK[Skill library]
-        FN[Function catalogue]
-    end
-    subgraph Out["Serving"]
-        RET[Retrieval\npipeline · strategies · answers · citations]
-        MEM[Memory]
-        EVL[Evaluation]
-    end
-    subgraph Edge["Interfaces"]
-        API[REST API]
-        MCP[MCP server]
-        CLI[Command line]
-    end
-    subgraph Cross["Cross-cutting"]
-        ACC[Access]
-        PLT[Platform:\nlimits · lifecycle · webhooks]
-    end
-
-    CN & UP --> DS --> ING --> CMP
-    TM --> ING & CMP & RET & MEM
-    SK & FN --> TM
-    ING --> IDX[(Search index)]
-    CMP --> IDX
-    RET --> IDX
-    MEM --> IDX
-    Edge --> Know & Out & Tpl & In
-    ACC -.-> Edge
-```
+![The nine modules and what flows between them](images/prism-rag-modules.svg)
 
 *Figure 2. The nine modules and what flows between them.*
 
@@ -147,12 +84,7 @@ All four are indexed in the same search store under the same tenant scope, and f
 
 ## 6. Content in: the ingestion path
 
-```mermaid
-flowchart LR
-    S[Source file] --> P[Parse] --> C[Chunk] --> E[Enrich] --> X[Extract] --> K[Compile\ndocument scope] --> M[Embed] --> I[Index\nnew generation] --> A[Activate]
-    A -.-> B[Backlog:\ndataset-scope compilation]
-    T[(Ingestion template\npinned by the dataset)] -.-> P & C & E & X & K & M & I
-```
+![The stages of one document. Each stage's result is stored under a key made of its inputs](images/prism-rag-document-stages.svg)
 
 *Figure 3. The stages of one document. Each stage's result is stored under a key made of its inputs.*
 
@@ -169,19 +101,7 @@ A workflow engine is not part of this path. The [change document](../../design-c
 
 ## 7. Content out: the retrieval path
 
-```mermaid
-flowchart LR
-    Q[Request\ntemplate or settings] --> ST{Strategy}
-    ST -->|hybrid| PL
-    ST -->|graph| GR[Entities · neighbours\ncommunity reports] --> PL
-    ST -->|corrective| CR[Grade · decide\nrewrite · widen] --> PL
-    ST -->|agentic| AR[Host's retriever\nover the toolset] --> PL
-    ST -->|sql| SQ[Translate · validate\nexecute read-only]
-    PL[One pipeline:\nscope · access · rewrite · filter · recall · rank · expand · shape]
-    PL --> R[Passages with sources and a trace]
-    SQ --> R
-    R --> AN[Answer:\nbudget · generate · cite · check]
-```
+![Strategies over one pipeline](images/prism-rag-strategies.svg)
 
 *Figure 4. Strategies over one pipeline.*
 
@@ -214,20 +134,7 @@ Two operations serve everything: `POST /retrieval` returns passages, and `POST /
 | Queue | PostgreSQL | PostgreSQL | NATS, RabbitMQ or Azure Service Bus |
 | Models | Prism Gateway, in process | The same | The same, or its host as one point of egress |
 
-```mermaid
-flowchart TB
-    subgraph Alone["Prism-RAG alone"]
-        A1[API host\nall roles] --> G1[Prism Gateway\nin process]
-    end
-    subgraph Suite["Inside the suite's host"]
-        ST[Prism AI Studio] --> R2[Prism-RAG\nembedded]
-        AG2[Prism-Agents] --> R2
-        R2 --> G2[Prism Gateway\none registration]
-        AG2 -.->|IAgenticRetriever\nISkillScriptRunner| R2
-    end
-    Alone --> PG1[(PostgreSQL · prism_rag · prism_gateway)]
-    Suite --> PG2[(PostgreSQL · one schema for each component)]
-```
+![Two ways to run it. In the suite's host the same code is registered once beside the other components](images/prism-rag-deployment.svg)
 
 *Figure 5. Two ways to run it. In the suite's host the same code is registered once beside the other components.*
 
@@ -245,31 +152,7 @@ flowchart TB
 
 ## 10. Trust
 
-```mermaid
-flowchart LR
-    subgraph Callers["Authenticated by the host"]
-        U[An end user's token]
-        K[An API key]
-    end
-    subgraph Core["Prism-RAG"]
-        AC[Access: tenant · principal · grants]
-        PIPE[Pipelines]
-    end
-    subgraph Untrusted["Untrusted content"]
-        DOC[Documents]
-        WEB[Web results]
-        SRCs[Source systems]
-    end
-    subgraph Isolated
-        PH[Parser host process]
-        SB[Sandbox, if the host supplies one]
-    end
-    Callers --> AC --> PIPE
-    Untrusted --> PIPE
-    PIPE --> PH
-    PIPE -.-> SB
-    PIPE --> GWm[Prism Gateway → model providers]
-```
+![Trust boundaries](images/prism-rag-trust-boundaries.svg)
 
 *Figure 6. Trust boundaries.*
 

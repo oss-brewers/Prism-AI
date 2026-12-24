@@ -22,23 +22,7 @@ The suite is not a third product: there is no suite installer, licence or reposi
 | **Source** | This repository | [oss-brewers/Prism-Workflow](https://github.com/oss-brewers/Prism-Workflow) |
 | **Where it stands** | Platform core built (accounts, workspaces, keys, administration, plugins, hosts, CLI, web shell); knowledge, chat and agents designed, arriving from release R1 ([What works today](../current-status.md)) | Runtime, HTTP API, control plane, DSL, approvals, event broker and SQL Server stores built; the library was published to nuget.org as `OssBrewers.Prism.Flowline` up to 1.1.1; Prism Workflow 1.0.0 renames it `PrismAI.Workflow` (namespaces `Prism.Workflows`, Apache-2.0) |
 
-```mermaid
-flowchart LR
-    subgraph Suite["Prism AI Suite"]
-        direction LR
-        RAG["<b>Prism-RAG</b><br/>knowledge, retrieval with citations,<br/>assistants, agents"]
-        FL["<b>Prism Workflow</b><br/>durable workflows, approvals,<br/>event-driven pipelines"]
-        RAG <-- "REST API, API keys (today)<br/>workflow host port (designed, R3)" --> FL
-    end
-    People["People: chat, review, approve"] --> RAG
-    People --> FL
-    Apps["Your applications"] --> RAG
-    Apps --> FL
-    RAG --> Models["Model providers"]
-    FL --> Models
-    RAG --> Content["Your content: files, wikis, mail, drives"]
-    FL --> Systems["Your systems: ledgers, CRMs, ticketing"]
-```
+![The two products](images/two-products.svg)
 
 ## What they offer together
 

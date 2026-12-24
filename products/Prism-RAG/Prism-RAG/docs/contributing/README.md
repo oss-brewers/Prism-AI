@@ -20,16 +20,7 @@ This section is for people who change Prism-RAG itself: its code, its tests, its
 
 ## The workflow at a glance
 
-```mermaid
-flowchart LR
-    A["Pick a work package<br/>dependencies done"] --> B["STATUS.md:<br/>In progress"]
-    B --> C["Write the listed tests<br/>red"]
-    C --> D["Write the code<br/>green"]
-    D --> E["verify + test-unit<br/>+ named tiers + coverage-gate"]
-    E --> F["Record in STATUS.md;<br/>deviations logged,<br/>plan corrected"]
-    F --> G["Commit to master,<br/>WP named in subject"]
-    G --> H["Push; check the<br/>ci workflow"]
-```
+![The workflow at a glance](images/workflow-at-glance.svg)
 
 1. Work on `master`; there are no work-package branches and no pull requests unless a review is asked for.
 2. Set the work package to *In progress* in `implementation/STATUS.md`. Write its tests first, then the code.

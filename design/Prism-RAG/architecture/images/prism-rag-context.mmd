@@ -1,0 +1,20 @@
+flowchart TB
+    STU["Prism AI Studio\ndesigns context layers, shows knowledge"]
+    AG["Prism-Agents\nagents that use knowledge and memory"]
+    WF["Prism AI Workflow\nprocesses that ask for evidence"]
+    APP["Any application"]
+    RAG["Prism-RAG\ncontext and knowledge layer"]
+    GW["Prism Gateway\nchat · embedding · reranking models"]
+    PG[("PostgreSQL")]
+    SI[("Search store\nPostgreSQL by default")]
+    BS[("Blob store")]
+    SRC[("Sources\nstorage · wikis · mail · web")]
+
+    STU -->|S14 · API| RAG
+    AG -->|S2 · API, MCP, or in process| RAG
+    WF -->|S5 · API| RAG
+    APP -->|API, MCP| RAG
+    RAG -->|S10 · in process| GW
+    RAG --> PG & SI & BS
+    RAG --> SRC
+    AG -.->|supplies agentic retrieval\nand a script runner to the host| RAG

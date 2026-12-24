@@ -1,0 +1,243 @@
+# Implementation Status
+
+**Date:** 2026-12-24 · Nothing has started.
+
+**Where things are.** This plan, with the requirements, the architecture, the design and the low-level design, is in `design/Prism-Studio`. The folder `products/Prism-Studio` does not exist yet. The code that moves is still in `products/Prism-RAG`, whose own plan (`design/Prism-RAG/implementation`) has not started either. No work package has been taken.
+
+This file says where every work package of the [plan](README.md) stands. A work package is *Not started*, *In progress*, *In review* or *Done*. Whoever takes one sets its row, and names the commit when it is done. A deviation from the plan or from the design is logged in section 5, and the plan or the design is corrected in the same change. `tools/prism-studio-plan.py --check` fails when a row here does not have the plan's title, size and dependencies.
+
+## 1. Summary
+
+| Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
+|---|---|---|---|---|---|---|
+| T0 Foundations | 6 | 5 | 6 | 0 | 0 | 0 |
+| T1 Contracts, Store and Planes | 7 | 6.5 | 7 | 0 | 0 | 0 |
+| T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
+| T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
+| T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
+| T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
+| T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
+| T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
+| T8 The Catalogue | 6 | 7 | 6 | 0 | 0 | 0 |
+| T9 Apps: Delivery | 6 | 7 | 6 | 0 | 0 | 0 |
+| T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
+| T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
+| T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
+| **Total** | **87** | **101.5** | **87** | **0** | **0** | **0** |
+
+| Milestone | After | State |
+|---|---|---|
+| A hand-published agent | T3 | Not reached |
+| A drawn agent | T6, with T4 | Not reached |
+| A solution without a context layer | T9 | Not reached |
+| A solution with one | T10 | Not reached |
+| Release | T12 | Not reached |
+
+## 2. What must arrive from outside
+
+[Document 00](00-solution-structure-and-bootstrap.md), section 3, says what each is.
+
+| Name | Needed by | State on 2026-12-24 |
+|---|---|---|
+| `GW` | T0.4 | Built as 1.0.0-alpha.1 |
+| `PW` | T0.4 | Built for 1.0.0, not released |
+| `AG` | T0.4 | Built, in review |
+| `RAG-TAG` | T0.6 | Not started |
+| `RAG-C3.1` | T5.7 | Not started |
+| `RAG-C3.2` | T5.1, T7.1 | Not started |
+| `RAG-C3.3` | T7.5, T8.1 to T8.3, T9.1, T9.4 to T9.6 | Not started |
+| `RAG-C3.4` | T4.1 | Not started |
+| `RAG-C3.5` | T4.8 | Not started |
+| `RAG-CTX` | T10.1 | Not started |
+| `AG-RAG` | T10.5 | Not started |
+| The owner's confirmation of decisions S1 to S10 of the requirements | T0.1 | Open |
+
+## 3. Work packages
+
+### Phase T0 — Foundations
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T0.1 | The solution, the build files and the commands | S | — | Not started | |
+| T0.2 | The pipeline and its gates | S | T0.1 | Not started | |
+| T0.3 | The architecture rules | S | T0.1 | Not started | |
+| T0.4 | The host composes the components | M | T0.1; `GW`, `PW`, `AG` | Not started | |
+| T0.5 | The receiving projects | S | T0.1 | Not started | |
+| T0.6 | Building blocks: the kernel, the infrastructure and the store | L | T0.4; `RAG-TAG` | Not started | |
+
+### Phase T1 — Contracts, Store and Planes
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T1.1 | The abstractions | M | T0.6 | Not started | |
+| T1.2 | Canonical JSON and hashing | S | T1.1 | Not started | |
+| T1.3 | The artefact store and its readers | M | T1.2 | Not started | |
+| T1.4 | The workspace scope and the bootstrap workspace | S | T0.6 | Not started | |
+| T1.5 | Identity on a call | M | T1.1, T1.4 | Not started | |
+| T1.6 | The model, agent and run planes in process | L | T1.5 | Not started | |
+| T1.7 | The contract suite, health, and absence of the context plane | S | T1.6 | Not started | |
+
+### Phase T2 — The Runtime Pack: Agents
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T2.1 | The agent plan, version 1 | S | T1.1 | Not started | |
+| T2.2 | The agent source and the core of the builder | M | T2.1, T1.3 | Not started | |
+| T2.3 | Tool sources | L | T2.2 | Not started | |
+| T2.4 | MCP tools from the tenant's registrations | S | T2.3 | Not started | |
+| T2.5 | The guardrail pack | M | T2.2 | Not started | |
+| T2.6 | Delegates, handoffs and pinned names | M | T2.2 | Not started | |
+| T2.7 | The sandbox policy, the code tool and the effect ledger | S | T2.3 | Not started | |
+
+### Phase T3 — Apps: Runs and Streams
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T3.1 | Apps, sessions and run links | M | T1.4, T1.3 | Not started | |
+| T3.2 | The app runner, for agents | M | T3.1, T2.2, T1.6 | Not started | |
+| T3.3 | The event projection from Prism-Agents | M | T3.2 | Not started | |
+| T3.4 | Streams, the run follower and the transcript | L | T3.3 | Not started | |
+| T3.5 | The API app, the run routes and a first inbox | M | T3.4 | Not started | |
+| T3.6 | The first milestone, end to end | S | T3.5, T2.7 | Not started | |
+
+### Phase T4 — Identity and Workspaces
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T4.1 | The Identity module arrives | L | T1.4; `RAG-C3.4` | Not started | |
+| T4.2 | Workspaces, members and roles | M | T4.1 | Not started | |
+| T4.3 | Permissions and grants | M | T4.2 | Not started | |
+| T4.4 | Policy | M | T4.3 | Not started | |
+| T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Not started | |
+| T4.6 | The projection of settings | M | T4.4, T4.5 | Not started | |
+| T4.7 | Keys, tokens and secrets | M | T4.3 | Not started | |
+| T4.8 | Rate limits and the audit trail | M | T4.3; `RAG-C3.5` | Not started | |
+
+### Phase T5 — The Canvas and Design
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T5.1 | The canvas library arrives; document 2.0 | M | T1.2; `RAG-C3.2` | Not started | |
+| T5.2 | Upgrading a 1.0 document | M | T5.1 | Not started | |
+| T5.3 | Node descriptors and the node catalogue | M | T5.1 | Not started | |
+| T5.4 | References: reach, types, rules and templates | M | T5.3 | Not started | |
+| T5.5 | The validator, passes 1 to 6 | L | T5.4, T4.4 | Not started | |
+| T5.6 | Solutions, designs and drafts | M | T5.5, T1.4 | Not started | |
+| T5.7 | The web client arrives | L | T5.6, T3.5; `RAG-C3.1` | Not started | |
+| T5.8 | The editor for four kinds | L | T5.7 | Not started | |
+
+### Phase T6 — Compilers and Publication
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T6.1 | The agent compiler | M | T5.5, T2.1 | Not started | |
+| T6.2 | The flow compiler and the flow plan | M | T6.1 | Not started | |
+| T6.3 | The team compiler | M | T6.1, T6.2 | Not started | |
+| T6.4 | Resolution | M | T5.6, T6.1 | Not started | |
+| T6.5 | The publication | L | T6.4 | Not started | |
+| T6.6 | Releases and test publications | M | T6.5 | Not started | |
+
+### Phase T7 — Flows at Run Time
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T7.1 | The node pack arrives | L | T5.3, T2.7; `RAG-C3.2` | Not started | |
+| T7.2 | The flow plan's builder and the workflow source | L | T7.1, T6.2 | Not started | |
+| T7.3 | Composite nodes: agent, subflow, delay | M | T7.2, T2.2 | Not started | |
+| T7.4 | The approval gate and questions to a person | M | T7.2 | Not started | |
+| T7.5 | Nodes with effects: model, tool, HTTP, code, documents | M | T7.2, T2.3 | Not started | |
+| T7.6 | Flows as apps: the runner and the projection from Prism AI Workflow | M | T7.3, T7.4, T3.4 | Not started | |
+| T7.7 | Teams at run time | M | T7.6, T6.3 | Not started | |
+
+### Phase T8 — The Catalogue
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T8.1 | Models and the playground | M | T4.6, T1.6; `RAG-C3.3` | Not started | |
+| T8.2 | Tools, credentials and tools without code | M | T4.7, T2.3; `RAG-C3.3` | Not started | |
+| T8.3 | MCP servers | M | T8.2, T4.6 | Not started | |
+| T8.4 | Skills | M | T4.3, T2.2 | Not started | |
+| T8.5 | Guardrail choices, sandbox profiles and prompts | M | T4.6, T2.5, T2.7 | Not started | |
+| T8.6 | The catalogue's screens | L | T8.1 to T8.5, T5.8 | Not started | |
+
+### Phase T9 — Apps: Delivery
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T9.1 | The chat app's back end | L | T7.6, T6.5; `RAG-C3.3` | Not started | |
+| T9.2 | The chat page and the embedded chat | M | T9.1, T5.8, T4.7 | Not started | |
+| T9.3 | The live version | M | T6.5, T3.1 | Not started | |
+| T9.4 | Schedules, webhooks and events | M | T9.3; `RAG-C3.3` | Not started | |
+| T9.5 | The OpenAI form | M | T9.1 | Not started | |
+| T9.6 | Channels | M | T9.1; `RAG-C3.3` | Not started | |
+
+### Phase T10 — Context Layers
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T10.1 | The context plane and forwarding | L | T4.7, T4.5; `RAG-CTX` | Not started | |
+| T10.2 | The context catalogue, the context canvas and pass 7 | M | T10.1, T5.8 | Not started | |
+| T10.3 | The context compiler and the importer | L | T10.2, T8.4 | Not started | |
+| T10.4 | Publication and activation of a context layer | M | T10.3, T6.5 | Not started | |
+| T10.5 | Knowledge and memory on an agent; citations | M | T10.4, T9.2; `AG-RAG` | Not started | |
+| T10.6 | Context nodes of a flow; the search app | M | T10.4, T7.5 | Not started | |
+| T10.7 | The Context area of the client | L | T10.1, T10.4 | Not started | |
+
+### Phase T11 — Operate and Evaluate
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T11.1 | Runs, the trace and the overlay | M | T7.6, T5.8 | Not started | |
+| T11.2 | The inbox | M | T7.4, T9.3 | Not started | |
+| T11.3 | Usage and cost | M | T8.1, T3.1 | Not started | |
+| T11.4 | Audit, health and the operator's view | M | T4.8, T1.7 | Not started | |
+| T11.5 | Evaluation | L | T6.6, T9.3 | Not started | |
+| T11.6 | Retention and privacy | M | T9.1, T4.5 | Not started | |
+
+### Phase T12 — Release
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T12.1 | Packages, the client library and the command line | M | T6.6, T8.6 | Not started | |
+| T12.2 | The gallery and the extension kit | M | T12.1, T10.4 | Not started | |
+| T12.3 | The HTTP bindings; the parts run apart | L | T11.4 | Not started | |
+| T12.4 | Deployment | M | T12.3 | Not started | |
+| T12.5 | The requirement suites | L | T12.4, T10.7, T11.6 | Not started | |
+| T12.6 | Documents | M | T12.2, T12.4 | Not started | |
+| T12.7 | The release | M | T12.5, T12.6 | Not started | |
+
+## 4. Interim measures
+
+What Studio builds in place of something a component does not have yet (requirements, section 7.17). Each is marked in code with its identifier, and is removed by the package that follows the component's change.
+
+| Condition | Interim measure | Built by | State | Ends when |
+|---|---|---|---|---|
+| STU-DEP-1 | `runtime_timers` and the leased dispatcher, for the `delay` node | T7.3 | Not started | Prism AI Workflow ships a timer service |
+| STU-DEP-2 | Studio keeps triggers and starts instances itself | T9.4 | Not started | A definition from a source may declare triggers |
+| STU-DEP-3 | Prism AI Workflow's descriptive routes mapped behind Studio's authorisation | T12.1 | Not started | Those routes take the host's authorisation |
+| STU-DEP-4 | Flows are built through the compiled interface, not the document format | T7.2 | Not started | The document format has iteration and a workflow as a step |
+| STU-DEP-5 | An agent's version is a hash of the workspace and the plan | T2.2 | Not started | The record of agent versions is keyed by tenant |
+| STU-DEP-6 | Risk and description set on the binding; the target stored again under a pinned name | T2.6, T6.1 | Not started | A binding can name its target's version, and a sourced target's risk is resolved |
+| STU-DEP-7 | The guardrail pack in Studio's runtime | T2.5 | Not started | Prism-Agents has a library of guardrails as data |
+| STU-DEP-8 | Skills attached as a context provider | T8.4 | Not started | Skills are part of an agent definition |
+| STU-DEP-9 | The group pattern runs as a Studio flow | T7.7 | Not started | Group conversation is a tested orchestration of Prism-Agents |
+| STU-DEP-10 | As STU-DEP-4, for an agent as a node | T7.3 | Not started | An agent is a node of a workflow document |
+| STU-DEP-11 | Studio's host supplies the gateway's tenant resolver | T1.6, T8.1 | Not started | The gateway's reference host reads `tenant_id` |
+| STU-DEP-12 | Prices and catalogue corrections shown read-only | T8.1 | Not started | An operator can change them at run time |
+| STU-DEP-13 | Context layers wait for Prism-RAG's phases C4 to C6 | T10.1 | Not started | `RAG-CTX` arrives |
+
+## 5. Deviations
+
+| Date | Work package | What differs from the plan or the design | Corrected in |
+|---|---|---|---|
+| 2026-12-24 | Plan | Thirteen phases ordered from the run-time end, where design 11, section 3, sketched ten that began with identity and the canvas | This plan's README; design 11, section 3 |
+| 2026-12-24 | Plan | 87 work packages and 101.5 engineer-weeks, where design 11 estimated 64 weeks before the low-level design existed | This plan's README; design 11, section 3 |
+| 2026-12-24 | T0.6 | Two projects the design did not list: `Prism.Studio.Kernel` and `Prism.Studio.Infrastructure`, forked from Prism-RAG's building blocks, which Prism-RAG keeps | Design 01, section 2; design 02 |
+
+## 6. Open items
+
+| Item | Found by | Owner | State |
+|---|---|---|---|
+| Whether the owner confirms decisions S1 to S10 of the requirements, on which every phase rests | Plan | The owner | Open |
+| Whether Prism-RAG's fixed-point tag exists when T0.6 starts, or T0.6 forks from the head of `master` and re-bases | Plan | T0.6 | Open |
+| Whether the two timed studies of STU-UX-1 and STU-UX-2 are run with people outside the team, and by whom | T12.5 | The owner | Open |

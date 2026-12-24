@@ -21,7 +21,7 @@ The unit, component, samples and in-memory conformance tiers need the SDK only. 
 
 ## 2. Where the code lives
 
-Prism Gateway is a folder of the suite's one repository. Its solution is rooted in the folder `products/Prism-Gateway`. Its requirements (in `product/requirements`), `architecture`, `design` and `implementation` folders, and the scripts that check them in `tools`, are in `design/Prism-Gateway` (moved there by the owner on 2026-12-23). The folder `products/Prism-Gateway` is also published on its own as the repository `oss-brewers/Prism-ModelGateway`, which therefore carries the code and the user documentation but not the plan.
+Prism Gateway is a folder of the suite's one repository. Its solution is rooted in the folder `products/Prism-Gateway`. Its requirements (in `product/requirements`), `architecture`, `design` and `implementation` folders are in `design/Prism-Gateway` (moved there by the owner on 2026-12-23), and the scripts that check them are in the suite's `tools` folder (moved there on 2026-12-24). The folder `products/Prism-Gateway` is also published on its own as the repository `oss-brewers/Prism-ModelGateway`, which therefore carries the code and the user documentation but not the plan.
 
 ```
 products/Prism-Gateway/
@@ -47,7 +47,8 @@ products/Prism-Gateway/
 
 design/Prism-Gateway/
   product/requirements/  architecture/  design/  implementation/
-  tools/            prism-gateway-docs.py  prism-gateway-figures.py  prism-gateway-traceability.py  prism-gateway-plan.py
+
+tools/            prism-gateway-docs.py  prism-gateway-figures.py  prism-gateway-traceability.py  prism-gateway-plan.py
 ```
 
 The pipeline's definition lives where the suite's repository keeps its pipelines, and is filtered to changes under `products/Prism-Gateway/`. The gateway references no project of another component. The other components consume it as packages: until it is published, the pipeline packs it into a local feed that their builds read.

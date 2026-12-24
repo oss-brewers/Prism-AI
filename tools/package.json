@@ -1,0 +1,9 @@
+{
+  "name": "prism-suite-tools",
+  "private": true,
+  "description": "Node tools used by the scripts in this folder. Run npm ci here once; prism-design-diagrams.py uses them.",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "11.12.0"
+  }
+}

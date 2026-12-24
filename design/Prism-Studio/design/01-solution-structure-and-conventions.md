@@ -32,6 +32,8 @@ Namespaces are `Prism.Studio.*` and packages `PrismAI.Studio.*`, as in Prism-Age
 
 | Project | Package | Content | Origin |
 |---|---|---|---|
+| `Prism.Studio.Kernel` | in `PrismAI.Studio` | Results, errors, identifiers, the base types of the domain | Forked from `PrismRag.SharedKernel` at Prism-RAG's fixed point. Prism-RAG keeps its own |
+| `Prism.Studio.Infrastructure` | in `PrismAI.Studio` | Persistence conventions, the tenancy interceptor, dispatching, the outbox and inbox, jobs and leases, API conventions, idempotency, hosting roles, localisation, redaction, telemetry | Forked from the parts of `PrismRag.Infrastructure` that the moved modules use. Prism-RAG keeps its own |
 | `Prism.Studio.Abstractions` | `PrismAI.Studio.Abstractions` | The canvas document types, the artefact contracts (`AgentPlan`, `FlowPlan`, `ContextPlan`), the plane interfaces, the extension points (`IWorkflowNodeFactory`, `IChatChannel`, `IToolSource`, `IGuardrailFactory`) | Moved in part: the node and channel ports of `PrismRag.Abstractions` and `PrismRag.Abstractions.Agents` |
 | `Prism.Studio.Canvas` | `PrismAI.Studio.Canvas` | The serializer, the node catalogue model, references, the expression language, the validator, the four compilers. No I/O and no component reference | Moved: `PrismRag.AI/Canvas`, without its executors |
 | `Prism.Studio.Identity` + `.Contracts` | in `PrismAI.Studio` | Accounts, sign-in, second factors, passkeys, external login, provisioning, keys, embed tokens | Moved: module Identity, without workspaces |
@@ -49,7 +51,7 @@ Namespaces are `Prism.Studio.*` and packages `PrismAI.Studio.*`, as in Prism-Age
 | `Prism.Studio.Planes.Http` | `PrismAI.Studio.Planes.Http` | Bindings of the same planes to the components' routes | New |
 | `Prism.Studio.Planes.Context` | `PrismAI.Studio.Planes.Context` | The context plane | New |
 | `Prism.Studio.Stores.PostgreSql` | `PrismAI.Studio.Stores.PostgreSql` | Contexts, migrations, row-level security, the artefact store | Adapted from the moved modules' stores |
-| `Prism.Studio.Server` | `PrismAI.Studio.Server` | Route groups, the event streams, problem mapping | Adapted: API conventions of `PrismRag.Infrastructure` |
+| `Prism.Studio.Server` | `PrismAI.Studio.Server` | Route groups, the event streams, problem mapping | New, on the API conventions of `Prism.Studio.Infrastructure` |
 | `prism-studio-web` | `PrismAI.Studio.WebUI` | The web client | Moved: `prismrag-web` |
 | `Prism.Studio.Host` | image `prism-studio` | The role-selectable host | Adapted: `PrismRag.Api` and `PrismRag.Worker` |
 | `Prism.Studio.Cli` | `PrismAI.Studio.Cli` | The tool `prism-studio` | Moved in part: the non-knowledge commands of `PrismRag.Cli` |
@@ -71,19 +73,7 @@ Held by architecture tests, as Prism-RAG's are.
 | 9 | Domain types reference neither Entity Framework, ASP.NET Core nor a component |
 | 10 | The web client calls only the public API. A test fails on a request to any other path |
 
-```mermaid
-flowchart TB
-    Host --> Server & Runtime & Nodes & NodesCtx[Nodes.Context] & PlanesIn[Planes.InProcess] & PlanesHttp[Planes.Http] & PlanesCtx[Planes.Context] & Stores
-    Server --> Modules
-    Modules --> Canvas --> Abstractions
-    Modules --> Abstractions
-    Runtime --> Abstractions
-    Nodes --> Runtime
-    NodesCtx --> Nodes
-    PlanesIn & PlanesHttp & PlanesCtx --> Abstractions
-    Runtime & Nodes & PlanesIn -.-> Comp[Prism-Agents · Prism AI Workflow · Prism Gateway]
-    NodesCtx & PlanesCtx -.-> Rag[Prism-RAG client]
-```
+![Project references. Dotted arrows leave the product](images/project-references.svg)
 
 *Figure 1. Project references. Dotted arrows leave the product.*
 

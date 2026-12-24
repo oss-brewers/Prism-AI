@@ -1,0 +1,21 @@
+flowchart LR
+    subgraph Outside["Untrusted"]
+        EU[End users]
+        EXT[Systems calling webhooks and the API]
+        CHN[Messaging platforms]
+    end
+    subgraph Edge["Studio: authentication boundary"]
+        AU[Sign-in · keys · embed tokens · signatures]
+    end
+    subgraph Trusted["Inside the deployment"]
+        ST[Studio parts]
+        CMP[Components]
+    end
+    subgraph Isolated["Isolated"]
+        SBX[Sandbox executors]
+    end
+    Outside --> AU --> ST
+    ST -->|tenant + principal| CMP
+    CMP --> SBX
+    CMP --> MOD[(Model providers)]
+    CMP --> SRC[(Sources, tools, MCP servers)]

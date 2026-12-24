@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant C as Client
+  participant A as Workflow API
+  participant L as Instance Launcher
+  participant D as Dispatcher
+  participant R as Workflow Runner
+  participant S as Stores
+  participant E as Event Stream
+
+  C->>A: POST /workflows/{name}/instances
+  A->>L: Resolve version and validate context
+  L->>S: Create instance
+  S-->>L: Instance id
+  L-->>A: Accepted location
+  A-->>C: 202 Accepted
+  D->>S: Claim pending instance
+  S-->>D: Lease granted
+  D->>R: Run or resume instance
+  R->>S: Read checkpoint and state
+  R->>E: Publish sequenced progress events
+  R->>S: Write state, logs, and checkpoint
+  E-->>C: SSE event stream
+  R->>S: Mark terminal status

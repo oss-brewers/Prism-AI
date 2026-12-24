@@ -8,27 +8,7 @@ Everything in Prism-RAG belongs to a **workspace**. A workspace holds **datasets
 
 ## The map
 
-```mermaid
-flowchart TB
-    PL[Platform<br/>one deployment] --> WS[Workspace<br/>the tenancy boundary]
-    WS --> MEM[Members and roles]
-    WS --> KEY[API keys]
-    WS --> MP[Model provider instances<br/>and default models]
-    WS --> DS[Datasets]
-    DS --> DOC[Documents]
-    DOC --> CH[Chunks<br/>in an index generation]
-    WS --> AS[Chat assistants]
-    AS --> CONV[Conversations]
-    WS --> AG[Agents]
-    AG --> RUN[Runs and sessions]
-    WS --> SRC[Data sources]
-    SRC -. sync into .-> DS
-    WS --> CHAN[Channels]
-    CHAN -. publish .-> AS
-    CHAN -. publish .-> AG
-    AS -. retrieve from .-> DS
-    AG -. retrieve from .-> DS
-```
+![The map](images/map.svg)
 
 ## 1. Platform, workspaces and people
 
@@ -80,10 +60,7 @@ See [Model providers](../guide/model-providers.md).
 - A **document** is one source file in a dataset: uploaded, or synced from a data source.
 - **Ingestion** turns a document into searchable chunks by running an **ingestion pipeline**, a graph of stages:
 
-```mermaid
-flowchart LR
-    F[File] --> PA[Parser] --> CK[Chunker] --> TR[Transformer<br/>enrichment] --> CO[Compiler<br/>optional] --> IX[Indexer] --> SI[(Search index)]
-```
+![Datasets, documents and ingestion](images/datasets-documents-ingestion.svg)
 
 | Stage | Does |
 |---|---|

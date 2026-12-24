@@ -20,23 +20,7 @@ The design's scale-out targets (API ×8, workers ×16) are tested by `Horizontal
 
 ### The path of a piece of background work
 
-```mermaid
-sequenceDiagram
-    participant API as API host
-    participant DB as PostgreSQL
-    participant D as Outbox dispatcher
-    participant Q as Job queue (queue.postgres)
-    participant W as Worker
-    API->>DB: save change + outbox row (one transaction)
-    DB-->>D: NOTIFY prismrag_outbox
-    D->>Q: enqueue job / publish event (same id)
-    W->>Q: lease job (visibility timeout)
-    loop every third of the timeout
-        W->>Q: renew lease
-    end
-    W->>DB: effect + inbox record (one transaction)
-    W->>Q: complete
-```
+![The path of a piece of background work](images/path-piece-background-work.svg)
 
 1. **Outbox.** A change and the integration events and jobs it schedules are written in the same database transaction. If the transaction rolls back, nothing is sent. A save wakes the dispatcher at once through the PostgreSQL notification channel `prismrag_outbox`; without notifications it polls every five minutes. Every host runs a dispatcher; several dispatchers working one outbox send each message once.
 2. **Order.** The events of one aggregate leave in the order they were raised. A message that keeps failing holds back only its own aggregate, and stops holding it back once set aside as dead.

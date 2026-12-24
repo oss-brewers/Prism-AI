@@ -1,0 +1,6 @@
+flowchart LR
+    U[User] -- member with a role --> W1[Personal workspace]
+    U -- member with a role --> W2[Team workspace]
+    W2 --> D[Datasets, assistants, agents...<br/>later phases]
+    U -- creates --> K[API key<br/>bound to one workspace]
+    K -. acts with the user's role .-> W2

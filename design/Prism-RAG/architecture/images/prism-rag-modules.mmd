@@ -1,0 +1,41 @@
+flowchart LR
+    subgraph In["Getting content in"]
+        CN[Connectors]
+        UP[Uploads · URL import]
+    end
+    subgraph Know["Knowledge"]
+        DS[Datasets · files · documents\ngenerations · chunks · access lists]
+    end
+    subgraph Proc["Understanding"]
+        ING[Ingestion\nstage runner]
+        CMP[Compilation\nartifacts · graph · communities]
+    end
+    subgraph Tpl["Procedure"]
+        TM[Templates]
+        SK[Skill library]
+        FN[Function catalogue]
+    end
+    subgraph Out["Serving"]
+        RET[Retrieval\npipeline · strategies · answers · citations]
+        MEM[Memory]
+        EVL[Evaluation]
+    end
+    subgraph Edge["Interfaces"]
+        API[REST API]
+        MCP[MCP server]
+        CLI[Command line]
+    end
+    subgraph Cross["Cross-cutting"]
+        ACC[Access]
+        PLT[Platform:\nlimits · lifecycle · webhooks]
+    end
+
+    CN & UP --> DS --> ING --> CMP
+    TM --> ING & CMP & RET & MEM
+    SK & FN --> TM
+    ING --> IDX[(Search index)]
+    CMP --> IDX
+    RET --> IDX
+    MEM --> IDX
+    Edge --> Know & Out & Tpl & In
+    ACC -.-> Edge

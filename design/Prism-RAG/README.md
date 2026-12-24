@@ -15,8 +15,11 @@ It is a backend and nothing more. It has an API, an MCP server and clients, and 
 | [Architecture](architecture/prism-rag-architecture.md) | The system view: modules, the two pipelines, deployment, trust, seams |
 | [Design](design/README.md) | What the product is made of and why, in eleven documents |
 | [Low-level technical design](low-level-design/README.md) | What to implement from: contracts, the database schema, the index, algorithms, wire formats, in eleven documents |
+| [Implementation plan](implementation/README.md) | How the existing code in `products/Prism-RAG` becomes this: 56 work packages in eight phases, with the files each starts from, its tests and its exit; the [status](implementation/STATUS.md) of each |
 | [Changes to Prism-RAG](../design-changes/prism-rag-changes.md) | What leaves, what is added, and the work packages K0 to K7 |
 | [Simplification plan](../design-changes/prism-suite-simplification-plan.md) | The suite's plan, which this set revises for Prism-RAG once the owner decides |
 | [Prism AI Studio](../Prism-Studio/README.md) | Where the experience went |
 
 The as-built documents stay the reference for what these do not change: the [parsers, chunkers and indexer](../../products/Prism-RAG/docs/design/05-ingestion-and-document-intelligence.md), the [retrieval pipeline, ranking and citation stages](../../products/Prism-RAG/docs/design/06-retrieval-and-rag.md), and the [plugin model](../../products/Prism-RAG/docs/design/03-plugin-architecture.md).
+
+[`tools/prism-rag-plan.py`](../../tools/prism-rag-plan.py) checks the implementation plan and regenerates its matrix, and [`tools/prism-design-diagrams.py`](../../tools/prism-design-diagrams.py) renders the figures: their sources are the `.mmd` files beside the SVGs in each `images` folder.

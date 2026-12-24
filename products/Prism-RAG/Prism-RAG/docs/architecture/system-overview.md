@@ -57,37 +57,7 @@ The product's functional scope was derived by analysing an existing open-source 
 
 ## System context and containers
 
-```mermaid
-flowchart TB
-    subgraph Clients
-        WEB[prismrag-web<br/>React single-page app]
-        CLI[prismrag CLI]
-        DEV[Programs<br/>REST, OpenAI-compatible, MCP]
-    end
-    subgraph Hosts["One build, several processes"]
-        API[PrismRag.Api<br/>REST, SSE, auth, static web client;<br/>may also run worker roles]
-        WRK[PrismRag.Worker<br/>roles: ingestion, compilation, sync,<br/>runs, channels, scheduler]
-        PH[PrismRag.ParserHost<br/>child process for native parsing]
-        MIG[PrismRag.Migrator<br/>applies schema, then exits]
-    end
-    subgraph Ports["Ports, served by plugins"]
-        DB[(PostgreSQL<br/>relational store)]
-        SI[(Search index)]
-        BS[(Blob store)]
-        JQ[(Job queue, event bus, leases)]
-        SEC[(Secret store)]
-    end
-    EXT[(Model endpoints, MCP servers,<br/>data sources, messaging platforms)]
-    WEB --> API
-    CLI --> API
-    DEV --> API
-    API --> DB & SI & BS & JQ & SEC
-    WRK --> DB & SI & BS & JQ & SEC
-    WRK --> PH
-    MIG --> DB
-    API --> EXT
-    WRK --> EXT
-```
+![System context and containers](images/system-context-containers.svg)
 
 | Container | Responsibility | In code today |
 |---|---|---|

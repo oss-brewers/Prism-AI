@@ -4,18 +4,7 @@ How a design becomes artefacts, what an artefact holds, and what happens in a pu
 
 ## 1. The pipeline
 
-```mermaid
-flowchart LR
-    A[Draft document] --> B[Validate\npasses 1 to 7]
-    B --> C[Resolve\nreferences to pins]
-    C --> D[Compile\nby kind]
-    D --> E{Kind}
-    E -->|agent, team, flow| F[Plans]
-    E -->|context| G[Templates]
-    F --> H[Publication transaction]
-    G --> I[Store in Prism-RAG] --> H
-    H --> J[(design_versions\npublished_artefacts\noutbox)]
-```
+![From a draft to a version](images/draft-to-version.svg)
 
 *Figure 1. From a draft to a version.*
 

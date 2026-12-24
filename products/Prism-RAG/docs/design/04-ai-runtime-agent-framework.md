@@ -214,15 +214,7 @@ Agents and custom ingestion pipelines are stored as a versioned JSON document. T
 
 `CanvasCompiler` turns a validated document into a framework `Workflow`. Compilation is pure and deterministic: the same document yields the same graph, so a checkpoint taken from one process can be resumed in another.
 
-```mermaid
-flowchart LR
-    DOC[Canvas document] --> VAL[Validate]
-    VAL --> PLAN[Build plan\nnodes → factories,\nedges → routes]
-    PLAN --> EXE[Create executors\nIWorkflowNodeFactory.CreateExecutor]
-    EXE --> WB[WorkflowBuilder\nAddEdge / AddFanOutEdge /\nAddFanInBarrierEdge / BindAsExecutor]
-    WB --> WF[Workflow]
-    WF --> CACHE[(Compiled-workflow cache\nkey: definition hash)]
-```
+![Compiling a canvas to a workflow](images/compiling-canvas-workflow.svg)
 
 ### 5.1 Messages and state
 
@@ -297,24 +289,7 @@ public interface IWorkflowRunService
 
 ### 6.1 Lifecycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> Queued: start detached
-    [*] --> Running: start interactive
-    Queued --> Running: worker leases run
-    Running --> Suspended: RequestInfoEvent (input or approval)
-    Suspended --> Running: reply received
-    Running --> Succeeded: workflow output, no pending requests
-    Running --> Failed: unhandled node failure or limit exceeded
-    Running --> Cancelled: cancel requested
-    Running --> Running: host lost → recovered from last checkpoint
-    Suspended --> Cancelled: cancel requested
-    Suspended --> Expired: optional suspension time limit
-    Succeeded --> [*]
-    Failed --> [*]
-    Cancelled --> [*]
-    Expired --> [*]
-```
+![Lifecycle](images/lifecycle.svg)
 
 ### 6.2 Execution
 

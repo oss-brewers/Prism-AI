@@ -55,74 +55,11 @@ Design choices that go beyond the reference without a specific observed defect �
 
 ## 4. System context
 
-```mermaid
-flowchart LR
-    subgraph Users
-        KE[Knowledge engineer]
-        AB[Assistant builder]
-        EU[End user]
-        DEV[Application developer]
-        OPS[Operator / administrator]
-    end
-
-    subgraph PrismRAG["Prism-RAG"]
-        WEB[Web client]
-        API[API host]
-        WRK[Worker hosts]
-    end
-
-    KE --> WEB
-    AB --> WEB
-    EU --> WEB
-    OPS --> WEB
-    DEV -->|REST, OpenAI-compatible, MCP, CLI| API
-    WEB -->|REST + SSE| API
-
-    API --> MODELS[(Model endpoints\nchat, embedding, rerank, speech)]
-    WRK --> MODELS
-    WRK --> SOURCES[(Data sources\nstorage, wikis, mail, code, tickets)]
-    WRK --> PARSERS[(Remote parser services)]
-    API --> TOOLS[(Tool APIs and MCP servers)]
-    WRK --> TOOLS
-    CHAN[(Messaging platforms)] <--> WRK
-    EXT[(External systems)] -->|agent webhooks| API
-    API -->|outbound webhooks| EXT
-    API --> IDP[(Identity providers)]
-    API --> OTEL[(Telemetry backend)]
-    WRK --> OTEL
-```
+![System context](images/system-context.svg)
 
 ## 5. Containers and stores
 
-```mermaid
-flowchart TB
-    subgraph Hosts
-        API["PrismRag.Api\nREST, SSE, OpenAI-compatible, MCP server,\nBFF auth, static web client"]
-        WRK["PrismRag.Worker\nroles: ingestion, compilation, sync,\nruns, channels, scheduler"]
-        PH["PrismRag.ParserHost\nchild process pool:\nPDF rendering, ONNX layout/OCR/table"]
-        SBX["Sandbox\ncontainer or remote executor"]
-        MIG["PrismRag.Migrator\nschema and index migrations"]
-        CLI["prismrag CLI"]
-    end
-
-    subgraph Ports["Ports (plugins)"]
-        DB[(Relational store\nPostgreSQL)]
-        SI[(Search index\nPostgreSQL · Qdrant · Elasticsearch · OpenSearch · Azure AI Search)]
-        BS[(Blob store\nfilesystem · S3 · Azure Blob · GCS)]
-        JQ[(Job queue / event bus\nPostgreSQL · NATS · RabbitMQ · Azure Service Bus)]
-        CA[(Cache / leases\nin-process · Redis/Valkey · PostgreSQL)]
-        SEC[(Secret store\nData Protection · Key Vault · Vault)]
-    end
-
-    WEBC["prismrag-web\nReact single-page application"] --> API
-    CLI --> API
-    API --> DB & SI & BS & JQ & CA & SEC
-    WRK --> DB & SI & BS & JQ & CA & SEC
-    WRK --> PH
-    WRK --> SBX
-    API --> SBX
-    MIG --> DB & SI
-```
+![Containers and stores](images/containers-stores.svg)
 
 | Container | Responsibility | Scaling |
 |---|---|---|
@@ -139,63 +76,7 @@ In the minimal profile, `PrismRag.Api` hosts all worker roles in-process (`Roles
 
 Prism-RAG is a **modular monolith**: one deployable codebase divided into modules that own their data and expose a small contract. A module is two projects — `PrismRag.<Module>` (domain, application logic and infrastructure, all `internal`) and `PrismRag.<Module>.Contracts` (public commands, queries, DTOs, events) — and other modules may reference only the contracts project.
 
-```mermaid
-flowchart TB
-    subgraph Hosts
-        Api[PrismRag.Api]
-        Worker[PrismRag.Worker]
-    end
-
-    subgraph Modules
-        Identity
-        Models[Models\nmodel gateway]
-        Knowledge[Knowledge\ndatasets, files, documents, chunks]
-        Ingestion
-        Compilation
-        Retrieval
-        Conversations[Conversations\nassistants, search apps]
-        Agents
-        Memory
-        Connectors
-        Channels
-        Platform[Platform\nsettings, audit, usage, admin]
-    end
-
-    subgraph BuildingBlocks["Building blocks"]
-        AI[PrismRag.AI\nAgent Framework integration]
-        Infra[PrismRag.Infrastructure\nEF Core, outbox, tenancy, caching]
-        Abs[PrismRag.Abstractions\nports]
-        SK[PrismRag.SharedKernel]
-    end
-
-    Api --> Modules
-    Worker --> Modules
-    Conversations --> Retrieval
-    Conversations --> Models
-    Agents --> Retrieval
-    Agents --> Models
-    Agents --> Memory
-    Agents --> Knowledge
-    Retrieval --> Knowledge
-    Retrieval --> Models
-    Ingestion --> Knowledge
-    Ingestion --> Models
-    Compilation --> Knowledge
-    Compilation --> Models
-    Connectors --> Knowledge
-    Connectors --> Ingestion
-    Channels --> Conversations
-    Channels --> Agents
-    Memory --> Models
-    Knowledge --> Models
-    Modules --> Identity
-    Modules --> Platform
-    Modules --> AI
-    Modules --> Infra
-    AI --> Abs
-    Infra --> Abs
-    Abs --> SK
-```
+![Module structure](images/module-structure.svg)
 
 | Module | Owns | Publishes (contracts) |
 |---|---|---|
@@ -225,94 +106,15 @@ flowchart TB
 
 ### 7.1 A chat turn (Naive mode)
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant A as API host
-    participant CV as Conversations
-    participant R as Retrieval
-    participant M as Models (gateway)
-    participant S as Search index
-    participant L as Chat model
-
-    C->>A: POST /assistants/{id}/completions (stream)
-    A->>CV: StartCompletion (workspace scope from credential)
-    CV->>CV: Load assistant, conversation, budget
-    CV->>R: Retrieve(question, history, settings)
-    R->>M: (optional) rewrite / keywords / translate
-    R->>M: Embed query
-    R->>S: Hybrid search (lexical + dense, filter, fusion)
-    S-->>R: Candidates
-    R->>M: (optional) rerank
-    R-->>CV: Ranked passages with positions
-    CV-->>C: event retrieval.completed
-    CV->>L: Run ChatClientAgent (system prompt + passages + history)
-    loop tokens
-        L-->>CV: delta
-        CV-->>C: event content.delta / reasoning.delta
-    end
-    CV->>R: Attribute citations (markers, then similarity fallback)
-    CV-->>C: event citations, usage, message.completed
-    CV->>CV: Persist message, references, usage (one transaction + outbox)
-```
+![A chat turn (Naive mode)](images/chat-turn-naive-mode.svg)
 
 ### 7.2 Document ingestion
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant A as API host
-    participant K as Knowledge
-    participant Q as Job queue
-    participant W as Worker (ingestion)
-    participant WF as Pipeline workflow
-    participant P as Parser host
-    participant M as Models
-    participant S as Search index
-    participant B as Blob store
-
-    A->>B: Stream upload (content-addressed)
-    A->>K: Create document (Pending)
-    A->>Q: Enqueue ingestion run (same transaction via outbox)
-    W->>Q: Lease job
-    W->>WF: Run workflow with checkpoint manager
-    WF->>P: Parse (file handle) 
-    P-->>WF: Parsed document handle
-    WF->>WF: Chunk
-    WF->>M: Enrich (optional), Embed (batched, cached)
-    WF->>S: Upsert chunks into new generation
-    WF->>K: Activate generation (atomic switch)
-    WF->>S: Delete previous generation
-    W->>Q: Complete job
-    Note over W,WF: Each stage checkpoints; a restarted worker resumes after the last completed stage
-```
+![Document ingestion](images/document-ingestion.svg)
 
 ### 7.3 An agent run with human input
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant A as API host
-    participant AG as Agents
-    participant WF as Agent workflow
-    participant CP as Checkpoint store
-
-    C->>A: POST /agents/{id}/runs (stream)
-    A->>AG: StartRun (published version)
-    AG->>WF: Compile canvas → Workflow, RunStreamingAsync
-    WF-->>C: run.started, node.started, content.delta…
-    WF->>CP: Checkpoint at each superstep
-    WF-->>AG: RequestInfoEvent (Await response node)
-    AG-->>C: input.requested, run.suspended
-    Note over AG,CP: Stream closes. No compute is held.
-    C->>A: POST /agents/{id}/runs/{runId}/responses
-    A->>AG: Resume
-    AG->>CP: Load latest checkpoint
-    AG->>WF: ResumeStreamingAsync + SendResponseAsync
-    WF-->>C: node.completed … run.completed
-```
+![An agent run with human input](images/agent-run-human-input.svg)
 
 ## 8. Hosts and roles
 

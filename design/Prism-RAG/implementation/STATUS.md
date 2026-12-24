@@ -1,0 +1,159 @@
+# Implementation Status
+
+**Date:** 2026-12-24 · Nothing has started.
+
+**Where things are.** The code is in `products/Prism-RAG`: the platform as built, on `master`. This plan, with the requirements, the architecture, the design and the low-level design, is in `design/Prism-RAG`. No branch of the plan exists yet, and no work package has been taken. The platform's own status file, `products/Prism-RAG/docs/implementation/STATUS.md`, records the platform's 131 work packages and is not changed by this plan until C7.5.
+
+This file says where every work package of the [plan](README.md) stands. A work package is *Not started*, *In progress*, *In review* or *Done*. Whoever takes one sets its row, and names the commit when it is done. A deviation from the plan or from the design is logged in section 5, and the plan or the design is corrected in the same change.
+
+## 1. Summary
+
+| Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
+|---|---|---|---|---|---|---|
+| C0 Fixed Point and Foundations | 8 | 5.5 | 8 | 0 | 0 | 0 |
+| C1 Seams | 8 | 9 | 8 | 0 | 0 | 0 |
+| C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
+| C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
+| C4 Templates, Skills and Functions | 9 | 13 | 9 | 0 | 0 | 0 |
+| C5 Retrieval Strategies and Answers | 9 | 12.5 | 9 | 0 | 0 | 0 |
+| C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
+| C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
+| **Total** | **56** | **63** | **56** | **0** | **0** | **0** |
+
+## 2. What must arrive from outside
+
+| Name | What it is | Needed by | State on 2026-12-24 |
+|---|---|---|---|
+| The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 | C0.2 | Open |
+| `GW` | Prism Gateway's packages in a local feed | C0.6, C2.1 | Built as 1.0.0-alpha.1 |
+| `STU-T0` | The receiving projects in `products/Prism-Studio` | C3.1 | Not started |
+| `AG-RAG` | Prism-Agents' connection package implements `IAgenticRetriever` and `ISkillScriptRunner` | The acceptance test of C5.7 | Not started |
+
+## 3. Work packages
+
+### Phase C0 — Fixed Point and Foundations
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C0.1 | Pre-flight: the platform builds and passes | S | — | Not started | |
+| C0.2 | The fixed point | S | C0.1; the owner's decision 1 | Not started | |
+| C0.3 | Parity fixtures | M | C0.2 | Not started | |
+| C0.4 | The pipeline, the status file and the target rules | S | C0.2 | Not started | |
+| C0.5 | The untangling spike | S | C0.2 | Not started | |
+| C0.6 | .NET 11 and the suite's package versions | M | C0.4 | Not started | |
+| C0.7 | The suite's names | M | C0.6 | Not started | |
+| C0.8 | PostgreSQL alone | S | C0.4 | Not started | |
+
+### Phase C1 — Seams
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C1.1 | The caller: a knowledge context in place of the workspace context | L | C0.7 | Not started | |
+| C1.2 | The model resolver in the abstractions | M | C0.7 | Not started | |
+| C1.3 | Platform services behind interfaces; the infrastructure stands alone | M | C1.1, C1.2 | Not started | |
+| C1.4 | The stage runner | L | C0.3, C1.2 | Not started | |
+| C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
+| C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Not started | |
+| C1.7 | The Templates module, with the skill index | S | C1.1 | Not started | |
+| C1.8 | Connectors and Compilation without agent abstractions | S | C1.6 | Not started | |
+
+### Phase C2 — Models through Prism Gateway
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C2.1 | The resolver over the gateway | M | C1.2; `GW` | Not started | |
+| C2.2 | What Prism-RAG gives the gateway, and what the gateway does not serve yet | S | C2.1 | Not started | |
+| C2.3 | The model gateway is removed | S | C2.2 | Not started | |
+
+### Phase C3 — The Carve-out
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C3.1 | The web client moves | M | C1; `STU-T0` | Not started | |
+| C3.2 | The canvas and its nodes move; custom pipelines end | M | C1.4, C1.6, C1.8 | Not started | |
+| C3.3 | The modules Agents, Conversations and Channels move | L | C3.2, C1.5, C1.7 | Not started | |
+| C3.4 | Identity leaves; the Access module arrives | L | C3.3, C1.1 | Not started | |
+| C3.5 | The Platform module is reduced | M | C3.4, C1.3 | Not started | |
+| C3.6 | The run host, the sandbox, the adapters and what is left of `PrismRag.AI` are deleted | M | C3.3, C2.3 | Not started | |
+| C3.7 | The solution equals the design | S | C3.1 to C3.6 | Not started | |
+
+### Phase C4 — Templates, Skills and Functions
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C4.1 | The template document, canonical form and identity | M | C1.7 | Not started | |
+| C4.2 | The store, the life cycle and the routes | M | C4.1, C3.4 | Not started | |
+| C4.3 | Validation and the catalogue | L | C4.2 | Not started | |
+| C4.4 | Ingestion templates, with parity | L | C4.3, C3.2 | Not started | |
+| C4.5 | Supporting functions | L | C4.1 | Not started | |
+| C4.6 | The skill library | M | C4.2 | Not started | |
+| C4.7 | The extract stage | L | C4.4, C4.5, C4.6 | Not started | |
+| C4.8 | Compilation templates; compilers and memory on extraction | M | C4.7 | Not started | |
+| C4.9 | Trying, exporting and the command line | M | C4.7 | Not started | |
+
+### Phase C5 — Retrieval Strategies and Answers
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C5.1 | The strategy port, the pipeline as a service, retrieval templates | L | C4.3 | Not started | |
+| C5.2 | Answers and citations as routes | M | C5.1, C1.5 | Not started | |
+| C5.3 | Corrective retrieval | L | C5.2 | Not started | |
+| C5.4 | Entity records, and access to compiled knowledge | L | C4.8 | Not started | |
+| C5.5 | The graph strategy, local mode | M | C5.1, C5.4 | Not started | |
+| C5.6 | Communities, and the global mode | L | C5.5 | Not started | |
+| C5.7 | Agentic retrieval through the host, and the published toolset | M | C5.1, C1.6 | Not started | |
+| C5.8 | SQL as a strategy; wiki pages as records | S | C5.1 | Not started | |
+| C5.9 | Evaluation by strategy | M | C5.3, C5.5 | Not started | |
+
+### Phase C6 — Access and the Contract
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C6.1 | The tenant becomes a string | L | C3.7 | Not started | |
+| C6.2 | Callers: issuers, claims and keys | M | C6.1 | Not started | |
+| C6.3 | Document access with subjects, on every path | M | C6.2 | Not started | |
+| C6.4 | The missing routes | S | C6.2 | Not started | |
+| C6.5 | Lifecycle for a host: limits, erasure, export | M | C6.1 | Not started | |
+| C6.6 | The server package, the published description and the clients | M | C6.4; C5.7 for the full surface | Not started | |
+
+### Phase C7 — Baseline and Release
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| C7.1 | One baseline | M | C4, C5, C6.1, C6.5 | Not started | |
+| C7.2 | The index schema on every provider | S | C5.4, C5.6, C6.3 | Not started | |
+| C7.3 | Deployment assets and images | S | C6.6 | Not started | |
+| C7.4 | The requirement suites | L | C7.1 to C7.3 | Not started | |
+| C7.5 | Documents | M | C6.6 | Not started | |
+| C7.6 | Release 1.0 | M | C7.4, C7.5 | Not started | |
+
+## 4. Target rules
+
+The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bootstrap.md), section 7). C0.4 fills in the starting counts; each package that shortens a list updates its row.
+
+| Rule | Starting count | Now | Empty after |
+|---|---|---|---|
+| No knowledge module or kept plugin references `PrismRag.AI` | To be counted by C0.4 | — | C1.6 |
+| No knowledge module references `PrismRag.Abstractions.Agents` | To be counted by C0.4 | — | C1.8 |
+| No knowledge module references the Identity, Models or leaving Platform contracts | To be counted by C0.4 | — | C1.3 |
+| `PrismRag.Infrastructure` references no module's contracts | 14 files | — | C1.3 |
+| No project constructs a provider's model client | To be counted by C0.4 | — | C2.3 |
+| No project references a Microsoft Agent Framework package | To be counted by C0.4 | — | C3.6 |
+| The solution holds exactly the projects of the design | — | — | C3.7 |
+| Every tenant-owned table has `tenant_id` and forced row-level security | — | — | C7.1 |
+
+## 5. Deviations
+
+| Date | Work package | What differs from the plan or the design | Corrected in |
+|---|---|---|---|
+| 2026-12-24 | Plan | The order of the change document's phases K1 and K3 is reversed for ingestion: the stage runner (C1.4) comes before the canvas leaves (C3.2), because the Ingestion module uses the canvas in nine files | This plan's README; a note in the change document, section 10 |
+| 2026-12-24 | Plan | 56 work packages and 63 engineer-weeks, where the change document estimated 37 and 41.5 before the code was read file by file | This plan's README |
+
+## 6. Open items
+
+| Item | Found by | Owner | State |
+|---|---|---|---|
+| Whether the platform's suites pass at the head of `master` | — | C0.1 | Not known: the platform's status says 112 of 131 work packages are in review |
+| Whether a Leiden implementation with a permissive licence is used, or one is written in the plugin | C5.6 | C5.6 | Open |
+| Whether the unused sparse-vector field is declared or its constant removed | C7.2 | C7.2 | Open |
+

@@ -22,18 +22,7 @@
 
 ## How a question is answered
 
-```mermaid
-flowchart LR
-    Q[Question] --> S[Scope<br/>datasets you can read]
-    S --> RW[Rewrite and expand<br/>optional]
-    RW --> F[Metadata filter<br/>optional]
-    F --> A[Analyse query<br/>terms and weights]
-    A --> R[Recall<br/>keyword + vector]
-    R --> K[Rank<br/>hybrid or rerank]
-    K --> T[Threshold, Top N]
-    T --> E[Expand<br/>parents, sections]
-    E --> O[Results with scores<br/>and highlights]
-```
+![How a question is answered](images/how-question-answered.svg)
 
 1. **Scope.** Only datasets you can read are searched, and they must share one embedding model; a mixed selection is refused with a clear message (FR-IDX-007). Disabled documents and chunks are left out.
 2. **Rewrite and expand** (optional, R2): rewrite a follow-up like "and the second one?" into a self-contained question, add model-extracted key terms, translate into other languages.

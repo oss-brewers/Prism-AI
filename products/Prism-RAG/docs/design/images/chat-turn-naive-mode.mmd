@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant A as API host
+    participant CV as Conversations
+    participant R as Retrieval
+    participant M as Models (gateway)
+    participant S as Search index
+    participant L as Chat model
+
+    C->>A: POST /assistants/{id}/completions (stream)
+    A->>CV: StartCompletion (workspace scope from credential)
+    CV->>CV: Load assistant, conversation, budget
+    CV->>R: Retrieve(question, history, settings)
+    R->>M: (optional) rewrite / keywords / translate
+    R->>M: Embed query
+    R->>S: Hybrid search (lexical + dense, filter, fusion)
+    S-->>R: Candidates
+    R->>M: (optional) rerank
+    R-->>CV: Ranked passages with positions
+    CV-->>C: event retrieval.completed
+    CV->>L: Run ChatClientAgent (system prompt + passages + history)
+    loop tokens
+        L-->>CV: delta
+        CV-->>C: event content.delta / reasoning.delta
+    end
+    CV->>R: Attribute citations (markers, then similarity fallback)
+    CV-->>C: event citations, usage, message.completed
+    CV->>CV: Persist message, references, usage (one transaction + outbox)

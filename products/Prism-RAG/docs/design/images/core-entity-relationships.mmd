@@ -1,0 +1,30 @@
+erDiagram
+    WORKSPACE ||--o{ MEMBERSHIP : has
+    USER ||--o{ MEMBERSHIP : joins
+    WORKSPACE ||--o{ PROVIDER_INSTANCE : configures
+    WORKSPACE ||--o{ DATASET : owns
+    DATASET ||--o{ DOCUMENT : contains
+    DOCUMENT ||--o{ DOCUMENT_GENERATION : "indexed as"
+    DOCUMENT }o--|| BLOB : "original"
+    FILE }o--|| BLOB : "content"
+    FILE ||--o{ DOCUMENT : "linked as"
+    DATASET }o--o| PIPELINE_VERSION : "parses with"
+    DOCUMENT ||--o{ INGESTION_RUN : "processed by"
+    DATASET ||--o{ ARTIFACT : "compiled into"
+    WORKSPACE ||--o{ ASSISTANT : owns
+    ASSISTANT }o--o{ DATASET : searches
+    ASSISTANT ||--o{ CONVERSATION : has
+    CONVERSATION ||--o{ MESSAGE : contains
+    MESSAGE ||--o{ REFERENCE : cites
+    WORKSPACE ||--o{ AGENT : owns
+    AGENT ||--o{ AGENT_VERSION : "published as"
+    AGENT ||--o{ AGENT_SESSION : has
+    AGENT_SESSION ||--o{ RUN : has
+    RUN ||--o{ RUN_EVENT : emits
+    RUN ||--o{ WORKFLOW_CHECKPOINT : "saved as"
+    WORKSPACE ||--o{ MEMORY : owns
+    WORKSPACE ||--o{ DATA_SOURCE : configures
+    DATA_SOURCE ||--o{ LINK : "feeds"
+    LINK }o--|| DATASET : into
+    LINK ||--o{ SOURCE_ITEM : tracks
+    SOURCE_ITEM }o--o| DOCUMENT : "materialised as"

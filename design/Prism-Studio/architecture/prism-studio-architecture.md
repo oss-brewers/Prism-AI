@@ -26,31 +26,7 @@ Studio adds no engine. An agent runs in Prism-Agents, a flow in Prism AI Workflo
 
 ## 2. The suite with Studio in it
 
-```mermaid
-flowchart TB
-    subgraph L5["Experience and composition"]
-        STU["Prism AI Studio\nworkspaces · canvas · catalogue · publish · apps · operate"]
-    end
-    subgraph L4["Agents"]
-        AG["Prism-Agents\nagent loop · tools · MCP · guardrails · sandbox · audit"]
-    end
-    subgraph L3["Runs and context"]
-        WF["Prism AI Workflow\ndurable runs · gates · approval queue · events"]
-        RAG["Prism-RAG (optional)\ndatasets · templates · retrieval strategies · memory"]
-    end
-    subgraph L2["Model access"]
-        GW["Prism Gateway\nconnections · routes · retry · usage · cost · quotas"]
-    end
-    STU -->|S12| AG
-    STU -->|S13| WF
-    STU -.->|S14, optional| RAG
-    STU -->|S11| GW
-    AG -->|S1, S6| WF
-    AG -.->|S2| RAG
-    AG -->|S8| GW
-    WF -->|S9| GW
-    RAG -->|S10| GW
-```
+![Five components in four layers. Solid arrows are in-process seams, dotted ones can be HTTP. Seams S1 to S10 are the suite architecture's; S11 to S14 are new](images/prism-studio-layers.svg)
 
 *Figure 1. Five components in four layers. Solid arrows are in-process seams, dotted ones can be HTTP. Seams S1 to S10 are the suite architecture's; S11 to S14 are new.*
 
@@ -80,67 +56,7 @@ This changes the [suite architecture](../../architecture/prism-suite-architectur
 
 ## 4. Logical view
 
-```mermaid
-flowchart LR
-    subgraph Client["Web client (React)"]
-        ED[Canvas editor]
-        SC[Catalogue and context screens]
-        OP[Operate screens]
-        CH[Chat and search pages]
-    end
-
-    subgraph Design["Design part"]
-        ID[Identity and workspaces]
-        SO[Solutions and drafts]
-        CA[Catalogue]
-        VA[Validation]
-        CO[Compilers]
-        PU[Publication]
-        OPS[Operate]
-    end
-
-    subgraph Store["PostgreSQL · schema prism_studio"]
-        DR[(drafts, versions)]
-        AR[(published artefacts)]
-        AP[(apps, sessions)]
-    end
-
-    subgraph Runtime["Runtime pack"]
-        AS[Agent source]
-        WS[Workflow source]
-        NP[Node pack]
-        RS[Catalogue resolvers:\ntools · guardrails · skills]
-    end
-
-    subgraph Apps["Apps part"]
-        CE[Chat and API endpoints]
-        TR[Schedules and webhooks]
-        CN[Channels]
-    end
-
-    subgraph Planes["Planes"]
-        MP[Model plane]
-        AGP[Agent plane]
-        RP[Run plane]
-        CP[Context plane · optional]
-    end
-
-    ED & SC & OP --> Design
-    CH --> Apps
-    SO --> DR
-    PU --> AR
-    Apps --> AP
-    AS & WS --> AR
-    Design --> Planes
-    Apps --> Planes
-    MP --> GW[Prism Gateway]
-    AGP --> AG[Prism-Agents]
-    RP --> WF[Prism AI Workflow]
-    CP -.-> RAG[Prism-RAG]
-    AG -->|IAgentDefinitionSource| AS
-    WF -->|IWorkflowDefinitionSource| WS
-    WF --> NP
-```
+![The three parts, the store between them, and the planes to the components. The two arrows at the bottom point upward on the page only: the components call interfaces of their own, which the runtime pack implements](images/prism-studio-parts.svg)
 
 *Figure 2. The three parts, the store between them, and the planes to the components. The two arrows at the bottom point upward on the page only: the components call interfaces of their own, which the runtime pack implements.*
 
@@ -157,18 +73,7 @@ flowchart LR
 
 ## 5. From a drawing to a run
 
-```mermaid
-flowchart LR
-    D[Draft\ncanvas document] --> V[Validate\nschema · references · policy]
-    V --> R[Resolve\npin every reference to a version]
-    R --> C[Compile\npure function per kind]
-    C --> P[Publish\none transaction]
-    P --> A[(Published artefacts\nimmutable)]
-    A --> X1[Prism-Agents resolves\nan agent plan]
-    A --> X2[Prism AI Workflow resolves\na flow plan]
-    P --> X3[Prism-RAG stores\ntemplates and skills]
-    L[App: live version] --> A
-```
+![The path of a design](images/prism-studio-design-path.svg)
 
 *Figure 3. The path of a design.*
 
@@ -227,21 +132,7 @@ Studio's host is one build with roles chosen by configuration, as Prism-RAG's ho
 | Database | PostgreSQL, one database, one schema for each component | The same, managed or highly available | The same, with a read replica |
 | Sandbox | Off, or a local container engine | Container provider with a user-space kernel | Remote executor pool |
 
-```mermaid
-flowchart TB
-    subgraph One["One container (Minimal)"]
-        direction TB
-        S[Studio: design · apps · scheduler · channels]
-        R[Runtime pack]
-        A[Prism-Agents]
-        W[Prism AI Workflow]
-        K[Prism-RAG · optional]
-        G[Prism Gateway]
-    end
-    One --> PG[(PostgreSQL\nprism_studio · prism_agents · prism_workflow · prism_gateway · prism_rag)]
-    G --> M[(Model endpoint)]
-    One -.-> O[(OpenTelemetry collector · optional)]
-```
+![The Minimal profile. It replaces the profile in which Prism-RAG's host held every layer](images/prism-studio-minimal-profile.svg)
 
 *Figure 4. The Minimal profile. It replaces the profile in which Prism-RAG's host held every layer.*
 
@@ -249,80 +140,17 @@ flowchart TB
 
 ### 8.1 Publishing an agent
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant B as Builder
-    participant D as Design part
-    participant P as Planes
-    participant S as Store
-    B->>D: Publish design (draft hash)
-    D->>D: Validate document and references
-    D->>P: Read workspace policy and catalogue (models, tools, sandbox)
-    D->>D: Check the design against the policy
-    D->>D: Resolve references to versions, compile to an agent plan
-    D->>S: Insert version and artefact, outbox event (one transaction)
-    D-->>B: Version n
-    Note over D,S: Nothing is sent to Prism-Agents. It will ask for the plan when a run names it.
-```
+![Sequence of publishing an agent](images/prism-studio-publish-agent.svg)
 
 ### 8.2 A turn of a chat app, with knowledge and one approval
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as End user
-    participant AP as Apps part
-    participant AG as Prism-Agents
-    participant RP as Runtime pack
-    participant WF as Prism AI Workflow
-    participant GW as Prism Gateway
-    participant RG as Prism-RAG
-    U->>AP: Message to the app
-    AP->>AP: Authorise, find the live version, open or continue the session
-    AP->>AG: Start run (agent, version, session, user)
-    AG->>RP: Find definition (name, version, tenant)
-    RP-->>AG: AgentDefinition built from the agent plan
-    AG->>WF: Run as a durable instance
-    AG->>RG: Retrieve, as the user (context provider)
-    AG->>GW: Model call, tagged with the run
-    GW-->>AG: Tokens
-    AG-->>AP: content.delta …
-    AP-->>U: Stream
-    AG->>WF: Tool call needs approval: raise it
-    AG-->>AP: approval.requested, run.suspended
-    Note over AG,WF: The run parks. No process is held.
-    U->>AP: Approver decides in the inbox
-    AP->>WF: Decision
-    WF->>AG: Resume
-    AG->>GW: Model call
-    AG-->>AP: content.delta … run.completed, with sources
-    AP->>RG: Attribute citations
-    AP-->>U: Answer with citations
-    AP->>AP: Store the transcript
-```
+![Sequence of a turn of a chat app, with knowledge and one approval](images/prism-studio-chat-turn.svg)
 
 Without a context layer, steps 7 and 19 do not happen and nothing else changes.
 
 ### 8.3 Publishing a context layer
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant B as Builder
-    participant D as Design part
-    participant RG as Prism-RAG
-    participant S as Store
-    B->>D: Publish context layer
-    D->>D: Compile the canvas to templates
-    D->>RG: Validate templates (dry run)
-    RG-->>D: Valid, with identities
-    D->>RG: Store skills, then templates, as published versions
-    D->>RG: Pin the templates on the datasets
-    D->>S: Insert version with the templates' identities
-    D-->>B: Version n
-    Note over D,RG: Prism-RAG owns the templates. A re-run of this publication stores nothing twice: a template's identity is its content.
-```
+![Sequence of publishing a context layer](images/prism-studio-publish-context-layer.svg)
 
 ## 9. Data ownership
 
@@ -342,29 +170,7 @@ Studio stores a transcript of each conversation for display, with its citations.
 
 ## 10. Identity and trust
 
-```mermaid
-flowchart LR
-    subgraph Outside["Untrusted"]
-        EU[End users]
-        EXT[Systems calling webhooks and the API]
-        CHN[Messaging platforms]
-    end
-    subgraph Edge["Studio: authentication boundary"]
-        AU[Sign-in · keys · embed tokens · signatures]
-    end
-    subgraph Trusted["Inside the deployment"]
-        ST[Studio parts]
-        CMP[Components]
-    end
-    subgraph Isolated["Isolated"]
-        SBX[Sandbox executors]
-    end
-    Outside --> AU --> ST
-    ST -->|tenant + principal| CMP
-    CMP --> SBX
-    CMP --> MOD[(Model providers)]
-    CMP --> SRC[(Sources, tools, MCP servers)]
-```
+![Trust boundaries](images/prism-studio-trust-boundaries.svg)
 
 *Figure 5. Trust boundaries.*
 

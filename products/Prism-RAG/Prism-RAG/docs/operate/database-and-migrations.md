@@ -58,14 +58,7 @@ The relational schema has a version `major.minor`, recorded in `schema_info` und
 - A **minor** step only adds (expand). A host runs against a database at its own version or any newer minor version of the same major version, which is what allows a rolling upgrade.
 - A **major** step also removes or changes what an older release uses (contract). A host refuses a newer major version.
 
-```mermaid
-flowchart TD
-    S[Host starts] --> R{"schema_info<br/>relational version"}
-    R -- "missing" --> F1["Refuse: run the migrator"]
-    R -- "older than 1.18" --> F2["Refuse: run the migrator of this release"]
-    R -- "major above 1" --> F3["Refuse: upgrade the host"]
-    R -- "1.18 or 1.x above" --> OK["Start"]
-```
+![Schema versions](images/schema-versions.svg)
 
 ## Tasks
 

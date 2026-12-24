@@ -40,22 +40,7 @@ A role is a family of background work. The setting `PrismRag:Host:Roles` (enviro
 
 Defaults: without the setting, the API host serves HTTP only and the worker runs every background role. The jobs a host runs are chosen by a second setting: a host runs a job worker for each queue listed under `PrismRag:Jobs:Queues` (`ingestion`, `conversations`), with its concurrency; see [Scaling and resilience](scaling-and-resilience.md). The Compose profiles set both.
 
-```mermaid
-flowchart LR
-    subgraph Minimal["Minimal: one container"]
-        A1["PrismRag.Api<br/>roles: all"]
-    end
-    subgraph Standard["Standard: API and worker apart"]
-        A2["PrismRag.Api<br/>roles: api"]
-        W2["PrismRag.Worker ×n<br/>background roles"]
-    end
-    subgraph Scale["Scale: one deployment per role"]
-        A3["PrismRag.Api ×n"]
-        W3["worker: ingestion ×n"]
-        W4["worker: runs, channels ×n"]
-        W5["worker: scheduler ×2"]
-    end
-```
+![Host roles](images/host-roles.svg)
 
 ### The three profiles
 

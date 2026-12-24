@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    participant U as End user
+    participant AP as Apps part
+    participant AG as Prism-Agents
+    participant RP as Runtime pack
+    participant WF as Prism AI Workflow
+    participant GW as Prism Gateway
+    participant RG as Prism-RAG
+    U->>AP: Message to the app
+    AP->>AP: Authorise, find the live version, open or continue the session
+    AP->>AG: Start run (agent, version, session, user)
+    AG->>RP: Find definition (name, version, tenant)
+    RP-->>AG: AgentDefinition built from the agent plan
+    AG->>WF: Run as a durable instance
+    AG->>RG: Retrieve, as the user (context provider)
+    AG->>GW: Model call, tagged with the run
+    GW-->>AG: Tokens
+    AG-->>AP: content.delta …
+    AP-->>U: Stream
+    AG->>WF: Tool call needs approval: raise it
+    AG-->>AP: approval.requested, run.suspended
+    Note over AG,WF: The run parks. No process is held.
+    U->>AP: Approver decides in the inbox
+    AP->>WF: Decision
+    WF->>AG: Resume
+    AG->>GW: Model call
+    AG-->>AP: content.delta … run.completed, with sources
+    AP->>RG: Attribute citations
+    AP-->>U: Answer with citations
+    AP->>AP: Store the transcript

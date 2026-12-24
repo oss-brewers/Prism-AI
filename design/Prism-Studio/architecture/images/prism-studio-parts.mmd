@@ -1,0 +1,59 @@
+flowchart LR
+    subgraph Client["Web client (React)"]
+        ED[Canvas editor]
+        SC[Catalogue and context screens]
+        OP[Operate screens]
+        CH[Chat and search pages]
+    end
+
+    subgraph Design["Design part"]
+        ID[Identity and workspaces]
+        SO[Solutions and drafts]
+        CA[Catalogue]
+        VA[Validation]
+        CO[Compilers]
+        PU[Publication]
+        OPS[Operate]
+    end
+
+    subgraph Store["PostgreSQL · schema prism_studio"]
+        DR[(drafts, versions)]
+        AR[(published artefacts)]
+        AP[(apps, sessions)]
+    end
+
+    subgraph Runtime["Runtime pack"]
+        AS[Agent source]
+        WS[Workflow source]
+        NP[Node pack]
+        RS[Catalogue resolvers:\ntools · guardrails · skills]
+    end
+
+    subgraph Apps["Apps part"]
+        CE[Chat and API endpoints]
+        TR[Schedules and webhooks]
+        CN[Channels]
+    end
+
+    subgraph Planes["Planes"]
+        MP[Model plane]
+        AGP[Agent plane]
+        RP[Run plane]
+        CP[Context plane · optional]
+    end
+
+    ED & SC & OP --> Design
+    CH --> Apps
+    SO --> DR
+    PU --> AR
+    Apps --> AP
+    AS & WS --> AR
+    Design --> Planes
+    Apps --> Planes
+    MP --> GW[Prism Gateway]
+    AGP --> AG[Prism-Agents]
+    RP --> WF[Prism AI Workflow]
+    CP -.-> RAG[Prism-RAG]
+    AG -->|IAgentDefinitionSource| AS
+    WF -->|IWorkflowDefinitionSource| WS
+    WF --> NP

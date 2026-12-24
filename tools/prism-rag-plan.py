@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Checks Prism-RAG's implementation plan and regenerates its traceability matrix.
+
+Run from anywhere:  python tools/prism-rag-plan.py [--check]
+
+It reads the requirements and the phase documents of the plan, and
+  - checks that every work package's header is well formed, that its dependencies exist,
+    and that every requirement it names exists;
+  - checks that the README's and STATUS's totals of work packages and engineer-weeks equal the phases';
+  - checks that STATUS lists every work package once;
+  - writes design/Prism-RAG/implementation/09-traceability-matrix.md (or, with --check, fails if it would change).
+
+The phase documents are the source of the plan. STATUS.md is maintained by hand and is only checked.
+"""
+from __future__ import annotations
+
+import glob
+import io
+import os
+import re
+import sys
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "design", "Prism-RAG"))
+REQUIREMENTS = os.path.join(ROOT, "product", "requirements", "system-requirements.md")
+PLAN = os.path.join(ROOT, "implementation")
+MATRIX = os.path.join(PLAN, "09-traceability-matrix.md")
+SIZES = {"S": 0.5, "M": 1.0, "L": 2.0}
+
+# Areas whose requirements are met by code that stays, and where the existing suites are.
+EXISTING_SUITES = {
+    "KNW": "Knowledge", "SRC": "Connectors", "ING": "Ingestion",
+    "PRS": "the parser plugins and the parser host", "CHK": "the chunking and enrichment plugins",
+    "CMP": "Compilation", "MEM": "Memory", "API": "the API host", "PLT": "the plugin host",
+}
+MEASURED_AT_RELEASE = {"PRS", "ING", "KNW"}
+
+HEADER = re.compile(
+    r"(C\d\.\d+) — (.*?)\n\n\*\*Requirements:\*\* (.*?) · \*\*From:\*\* (.*?) · "
+    r"\*\*Depends on:\*\* (.*?) · \*\*Size:\*\* (\w+)")
+
+
+def read(path: str) -> str:
+    with io.open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def requirements() -> tuple[list[str], dict[str, dict]]:
+    order, info, section = [], {}, None
+    for line in read(REQUIREMENTS).split("\n"):
+        heading = re.match(r"^### (\d+\.\d+) (.*)", line)
+        if heading:
+            section = (heading.group(1), heading.group(2))
+        row = re.match(r"^\| (RAG-[A-Z]+-\d+) \| (.*?) \| ([^|]*) \|\s*$", line)
+        if row:
+            order.append(row.group(1))
+            info[row.group(1)] = {"text": row.group(2), "last": row.group(3).strip(), "section": section}
+    return order, info
+
+
+def work_packages() -> tuple[list[str], dict[str, dict], dict[str, str]]:
+    order, packages, phases = [], {}, {}
+    for path in sorted(glob.glob(os.path.join(PLAN, "0[1-8]-phase-*.md"))):
+        text = read(path)
+        title = re.match(r"# Phase (C\d) — (.*)", text)
+        if not title:
+            fail(f"{os.path.basename(path)}: no phase title")
+        phases[title.group(1)] = title.group(2)
+        for part in re.split(r"^### ", text, flags=re.M)[1:]:
+            header = HEADER.match(part)
+            if not header:
+                fail(f"{os.path.basename(path)}: a work package header is not well formed: {part[:60]!r}")
+            tests = re.search(r"^\| Tests \| (.*) \|$", part, re.M)
+            names = re.findall(r"`([A-Za-z.]+Tests)`", tests.group(1)) if tests else []
+            kits = re.findall(r"`(TCK-[A-Z-]+)`", tests.group(1)) if tests else []
+            for row in ("Starts from", "Code", "Tests", "Verify", "Done when"):
+                if not re.search(rf"^\| {row} \| ", part, re.M):
+                    fail(f"{header.group(1)}: no row '{row}'")
+            if header.group(6) not in SIZES:
+                fail(f"{header.group(1)}: unknown size {header.group(6)}")
+            packages[header.group(1)] = {
+                "title": header.group(2), "requirements": header.group(3), "from": header.group(4),
+                "depends": header.group(5), "size": header.group(6), "tests": names + kits,
+            }
+            order.append(header.group(1))
+    return order, packages, phases
+
+
+def expand(text: str) -> list[str]:
+    found = []
+    for match in re.finditer(r"(RAG-[A-Z]+)-(\d+)(?: to (?:RAG-[A-Z]+-)?(\d+))?", text):
+        first, last = int(match.group(2)), int(match.group(3) or match.group(2))
+        found += [f"{match.group(1)}-{number}" for number in range(first, last + 1)]
+    return found
+
+
+def fail(message: str) -> None:
+    print(f"prism-rag-plan: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def weeks(value: float) -> str:
+    return f"{value:g}"
+
+
+def matrix(order, info, package_order, packages) -> str:
+    covered: dict[str, list[str]] = {}
+    for key in package_order:
+        for requirement in expand(packages[key]["requirements"]):
+            if requirement not in info:
+                fail(f"{key} names {requirement}, which the requirements do not have")
+            covered.setdefault(requirement, []).append(key)
+
+    lines = ["# 09 — Traceability Matrix\n",
+             "Requirement → work package → proving tests. Generated by `tools/prism-rag-plan.py` from the phase documents: a "
+             "requirement's work packages are those whose **Requirements** line names it, and its tests are the test classes "
+             "and kits those packages list. A quality requirement, which has no priority, shows the verification its own row "
+             "of the requirements names. Regenerate after any change to a phase document.\n",
+             "| State | Meaning |\n|---|---|\n| New or changed | A work package delivers or changes it |\n"
+             "| Exists | The code that stays meets it today. No package changes it. Its existing suites prove it, C0.1 records "
+             "that they pass, C3.7 confirms that they still pass after the carve-out, and C7.4 measures it where it has a number |\n"]
+    section = None
+    existing = 0
+    for requirement in order:
+        entry = info[requirement]
+        if entry["section"] != section:
+            section = entry["section"]
+            lines.append(f"\n## {section[0]} {section[1]}\n")
+            lines.append("| Requirement | Priority | State | Work packages | Proving tests |\n|---|---|---|---|---|")
+        priority = entry["last"] if entry["last"] in ("Must", "Should", "Could") else "—"
+        if requirement in covered:
+            tests: list[str] = []
+            for key in covered[requirement]:
+                for test in packages[key]["tests"]:
+                    if test not in tests:
+                        tests.append(test)
+            shown = ", ".join(f"`{test}`" for test in tests[:5]) + (" …" if len(tests) > 5 else "")
+            if priority == "—":
+                # A quality requirement names how it is verified in its own row of the requirements.
+                shown = entry["last"]
+            lines.append(f"| {requirement} | {priority} | New or changed | {', '.join(covered[requirement])} | "
+                         f"{shown or 'The record of the package'} |")
+        else:
+            area = requirement.split("-")[1]
+            if area not in EXISTING_SUITES:
+                fail(f"{requirement} has no work package, and its area is not one that existing code meets")
+            existing += 1
+            where = "C0.1, C3.7" + (", C7.4" if area in MEASURED_AT_RELEASE else "")
+            lines.append(f"| {requirement} | {priority} | Exists | {where} | The existing suites of {EXISTING_SUITES[area]} |")
+
+    prioritised = sum(1 for r in order if info[r]["last"] in ("Must", "Should", "Could"))
+    must = sum(1 for r in order if info[r]["last"] == "Must")
+    lines.append("\n## Coverage\n")
+    lines.append(f"| | Count |\n|---|---|\n| Requirements | {len(order)} |\n"
+                 f"| With a priority (functional and platform) | {prioritised} |\n| Must | {must} |\n"
+                 f"| Delivered or changed by a work package | {len(covered)} |\n"
+                 f"| Met by code that stays, and verified | {existing} |\n"
+                 f"| Without a work package or a verification | 0 |\n")
+    lines.append("\n## Work packages to requirements\n")
+    lines.append("| Work package | Title | Requirements |\n|---|---|---|")
+    for key in package_order:
+        lines.append(f"| {key} | {packages[key]['title']} | {packages[key]['requirements']} |")
+    return "\n".join(lines) + "\n"
+
+
+def check_plan(package_order, packages, phases) -> None:
+    for key in package_order:
+        for dependency in re.findall(r"C\d\.\d+", packages[key]["depends"]):
+            if dependency not in packages:
+                fail(f"{key} depends on {dependency}, which does not exist")
+            if package_order.index(dependency) > package_order.index(key) and dependency[:2] == key[:2]:
+                fail(f"{key} depends on {dependency}, which comes after it in the same phase")
+
+    total = sum(SIZES[packages[key]["size"]] for key in package_order)
+    readme = read(os.path.join(PLAN, "README.md"))
+    status = read(os.path.join(PLAN, "STATUS.md"))
+    for phase in sorted(phases):
+        keys = [key for key in package_order if key.startswith(phase)]
+        effort = weeks(sum(SIZES[packages[key]["size"]] for key in keys))
+        if not re.search(rf"^\| {phase} \| .* \| {len(keys)} \| {re.escape(effort)} \|", readme, re.M):
+            fail(f"README: phase {phase} should have {len(keys)} work packages and {effort} engineer-weeks")
+        if not re.search(rf"^\| {phase} .* \| {len(keys)} \| {re.escape(effort)} \|", status, re.M):
+            fail(f"STATUS: phase {phase} should have {len(keys)} work packages and {effort} engineer-weeks")
+    if f"**{len(package_order)}** | **{weeks(total)}**" not in readme:
+        fail(f"README: the total should be {len(package_order)} work packages and {weeks(total)} engineer-weeks")
+    for key in package_order:
+        rows = re.findall(rf"^\| {re.escape(key)} \| (.*?) \| (\w) \| ", status, re.M)
+        if len(rows) != 1:
+            fail(f"STATUS: {key} should have exactly one row, and has {len(rows)}")
+        if rows[0][0] != packages[key]["title"] or rows[0][1] != packages[key]["size"]:
+            fail(f"STATUS: the row of {key} does not have the plan's title and size")
+
+
+def main() -> None:
+    order, info = requirements()
+    package_order, packages, phases = work_packages()
+    check_plan(package_order, packages, phases)
+    text = matrix(order, info, package_order, packages)
+    if "--check" in sys.argv:
+        if not os.path.exists(MATRIX) or read(MATRIX) != text:
+            fail("09-traceability-matrix.md is not up to date: run this script without --check")
+    else:
+        with io.open(MATRIX, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+    print(f"prism-rag-plan: {len(order)} requirements, {len(package_order)} work packages, "
+          f"{weeks(sum(SIZES[packages[k]['size']] for k in package_order))} engineer-weeks; the plan is consistent")
+
+
+if __name__ == "__main__":
+    main()

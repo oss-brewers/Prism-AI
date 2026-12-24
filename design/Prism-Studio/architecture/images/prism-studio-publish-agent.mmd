@@ -1,0 +1,14 @@
+sequenceDiagram
+    autonumber
+    participant B as Builder
+    participant D as Design part
+    participant P as Planes
+    participant S as Store
+    B->>D: Publish design (draft hash)
+    D->>D: Validate document and references
+    D->>P: Read workspace policy and catalogue (models, tools, sandbox)
+    D->>D: Check the design against the policy
+    D->>D: Resolve references to versions, compile to an agent plan
+    D->>S: Insert version and artefact, outbox event (one transaction)
+    D-->>B: Version n
+    Note over D,S: Nothing is sent to Prism-Agents. It will ask for the plan when a run names it.

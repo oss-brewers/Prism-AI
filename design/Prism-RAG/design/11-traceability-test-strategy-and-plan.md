@@ -140,15 +140,7 @@ The work packages are in the change document. This is their order and what each 
 | K7 | One baseline; documents; deployment; the release | 02; 09 §8 | 3 |
 | **Total** | | | **41.5** |
 
-```mermaid
-flowchart LR
-    K0 --> K1 --> K2 --> K3 --> K4
-    K4 --> K5
-    K1 --> K6
-    K4 --> K6
-    K5 --> K7
-    K6 --> K7
-```
+![Plan](images/plan-order.svg)
 
 | Milestone | After | Shows |
 |---|---|---|

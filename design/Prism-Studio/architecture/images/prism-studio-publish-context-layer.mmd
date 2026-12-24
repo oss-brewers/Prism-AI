@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    participant B as Builder
+    participant D as Design part
+    participant RG as Prism-RAG
+    participant S as Store
+    B->>D: Publish context layer
+    D->>D: Compile the canvas to templates
+    D->>RG: Validate templates (dry run)
+    RG-->>D: Valid, with identities
+    D->>RG: Store skills, then templates, as published versions
+    D->>RG: Pin the templates on the datasets
+    D->>S: Insert version with the templates' identities
+    D-->>B: Version n
+    Note over D,RG: Prism-RAG owns the templates. A re-run of this publication stores nothing twice: a template's identity is its content.

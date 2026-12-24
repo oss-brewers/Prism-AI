@@ -4,28 +4,7 @@ What Prism AI Studio stores, in which tables, and under which rules. Everything 
 
 ## 1. The model in one page
 
-```mermaid
-erDiagram
-    WORKSPACE ||--o{ MEMBER : has
-    WORKSPACE ||--o{ SOLUTION : holds
-    WORKSPACE ||--o{ CATALOGUE_ITEM : "sets up"
-    WORKSPACE ||--o{ CONTEXT_BINDING : "connects to Prism-RAG"
-    SOLUTION ||--o{ DESIGN : contains
-    SOLUTION ||--o{ RELEASE : publishes
-    SOLUTION ||--o{ APP : exposes
-    DESIGN ||--|| DRAFT : "is edited as"
-    DESIGN ||--o{ DESIGN_VERSION : "is published as"
-    DESIGN_VERSION ||--o{ ARTEFACT : "compiles to"
-    DESIGN_VERSION }o--o{ DESIGN_VERSION : "pins"
-    DESIGN_VERSION }o--o{ CATALOGUE_VERSION : "pins"
-    RELEASE ||--o{ DESIGN_VERSION : groups
-    APP }o--|| DESIGN_VERSION : "live version"
-    APP ||--o{ SESSION : serves
-    APP ||--o{ TRIGGER : "is started by"
-    SESSION ||--o{ MESSAGE : records
-    SESSION ||--o{ RUN_LINK : "points at runs"
-    CATALOGUE_ITEM ||--o{ CATALOGUE_VERSION : versions
-```
+![The main records. A run itself is not Studio's: RUN_LINK holds the identifier of a run in Prism-Agents or of an instance in Prism AI Workflow](images/domain-model.svg)
 
 *Figure 1. The main records. A run itself is not Studio's: `RUN_LINK` holds the identifier of a run in Prism-Agents or of an instance in Prism AI Workflow.*
 
@@ -129,7 +108,7 @@ Studio keeps no table for models. Connections, routes, defaults and quotas are P
 | `operations` | Long-running operations and their progress | Moved |
 | `webhook_subscriptions`, `webhook_deliveries` | Outbound webhooks | Moved |
 | `retention_rules` | What a workspace keeps for how long | Moved |
-| `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`, `jobs`, `leases` | Infrastructure | Moved |
+| `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`, `jobs`, `leases` | Infrastructure | Forked: the shapes of Prism-RAG's, which keeps its own, created by `Prism.Studio.Infrastructure` |
 
 ## 4. Tenancy in the data
 

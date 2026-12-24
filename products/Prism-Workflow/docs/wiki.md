@@ -89,26 +89,7 @@ The runner records the checkpoint the engine commits after each superstep on the
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Client[HTTP client] --> Api[ASP.NET Core API]
-    Operator[Operator] --> Control[Control plane]
-    Control --> Api
-    Api --> Launcher[Instance launcher]
-    Launcher --> InstanceStore[Instance store]
-    Launcher --> Registry[Workflow registry]
-    Dispatcher[Dispatcher service] --> InstanceStore
-    Dispatcher --> Runner[Workflow runner]
-    Registry --> Runner
-    Runner --> Workflow[Agent Framework workflow graph]
-    Runner --> Checkpoints[Checkpoint store]
-    Runner --> Events[Event sink and event store]
-    Runner --> Logs[Log store]
-    Runner --> Approvals[Approval coordinator]
-    Workflow --> Executors[Host executors]
-    Executors --> Middleware[Executor middleware]
-    Events --> SSE[SSE stream]
-```
+![Architecture](images/architecture.svg)
 
 ### Request path
 
@@ -123,31 +104,7 @@ flowchart TD
 
 ### Start and execution sequence
 
-```mermaid
-sequenceDiagram
-  participant C as Client
-  participant A as Workflow API
-  participant L as Instance Launcher
-  participant D as Dispatcher
-  participant R as Workflow Runner
-  participant S as Stores
-  participant E as Event Stream
-
-  C->>A: POST /workflows/{name}/instances
-  A->>L: Resolve version and validate context
-  L->>S: Create instance
-  S-->>L: Instance id
-  L-->>A: Accepted location
-  A-->>C: 202 Accepted
-  D->>S: Claim pending instance
-  S-->>D: Lease granted
-  D->>R: Run or resume instance
-  R->>S: Read checkpoint and state
-  R->>E: Publish sequenced progress events
-  R->>S: Write state, logs, and checkpoint
-  E-->>C: SSE event stream
-  R->>S: Mark terminal status
-```
+![Start and execution sequence](images/start-execution-sequence.svg)
 
 ### Ownership model
 
@@ -1428,28 +1385,7 @@ Pending -> Running -> Completed
                    -> Failed / DeadStopped / Cancelled
 ```
 
-```mermaid
-stateDiagram-v2
-    [*] --> Pending
-    Pending --> Running: dispatcher claims
-    RetryScheduled --> Running: retry due
-    Dispatchable --> Running: dispatcher claims
-    Suspended --> Dispatchable: resume
-    AwaitingApproval --> Dispatchable: decision accepted
-    Running --> Completed: workflow output
-    Running --> AwaitingApproval: approval gate trips
-    Running --> AwaitingInput: external request
-    Running --> RetryScheduled: retryable failure
-    Running --> Suspended: operator suspend
-    Running --> Failed: retries exhausted
-    Running --> DeadStopped: terminal failure
-    Running --> Cancelled: cancellation
-    AwaitingInput --> Dispatchable: response supplied
-    Completed --> [*]
-    Failed --> [*]
-    DeadStopped --> [*]
-    Cancelled --> [*]
-```
+![Instance lifecycle](images/instance-lifecycle.svg)
 
 Instances pin the workflow version used at creation. New starts resolve the highest registered version unless the caller supplies `?version=`. A resume attempts to resolve the exact pinned version; if it is unavailable, the instance is dead-stopped with `WorkflowVersionUnavailable`.
 
@@ -1530,29 +1466,7 @@ When a gate trips:
 4. An authorized decision changes the approval state and wakes the instance.
 5. The instance resumes from its checkpoint and the approved executor can run.
 
-```mermaid
-sequenceDiagram
-  participant W as Workflow runner
-  participant X as Host executor
-  participant G as Gate evaluator
-  participant P as Approval store
-  participant B as Event sink
-  participant H as Approver
-  participant D as Dispatcher
-
-  W->>X: Invoke executor
-  X->>G: Evaluate gate
-  G-->>X: Pause
-  X->>P: Create pending approval
-  X->>B: approval.requested
-  X-->>W: Halt current run
-  W-->>W: AwaitingApproval
-  H->>P: POST decision
-  P->>B: approval.decided
-  P->>D: Mark instance dispatchable
-  D->>W: Resume from checkpoint
-  W->>X: Invoke approved executor
-```
+![Human approval gates](images/human-approval-gates.svg)
 
 Decision outcomes are `Approve`, `Reject`, and `ApproveWithModification`. Modification is accepted only when `AllowModification` is enabled. Multiple approvers are supported through `RequireApprovers(...)`; the decision is accepted when quorum is reached.
 
@@ -2196,18 +2110,7 @@ Use `/health/live` for process liveness and `/health/ready` for routing traffic 
 
 ### Deployment shape
 
-```mermaid
-flowchart LR
-  LB[Load balancer] --> Api1[API replica 1]
-  LB --> Api2[API replica 2]
-  Api1 --> Shared[(Shared durable stores)]
-  Api2 --> Shared
-  Api1 --> Bus[Event bus]
-  Api2 --> Bus
-  Bus --> Clients[SSE clients]
-  Api1 -. default development .-> Memory1[(In-memory stores)]
-  Api2 -. process-local only .-> Memory2[(In-memory stores)]
-```
+![Deployment shape](images/deployment-shape.svg)
 
 The shared-store branch is the production target. The in-memory branch is useful for local development but cannot coordinate independent processes.
 
@@ -2282,17 +2185,7 @@ ghcr.io/oss-brewers/prism-workflow
 
 It authenticates with the workflow `GITHUB_TOKEN` and requires `packages: write`. It runs on pushes to `master`, `v*` tags, and manual dispatch. Tags include `latest` on `master`, the Git tag on version-tag pushes, and an immutable `sha-...` tag.
 
-```mermaid
-flowchart LR
-  Push[Push to master or v* tag] --> Actions[GitHub Actions]
-  Manual[Manual dispatch] --> Actions
-  Actions --> Buildx[Docker Buildx]
-  Buildx --> Login[GHCR login with GITHUB_TOKEN]
-  Login --> Image[ghcr.io/oss-brewers/prism-workflow]
-  Image --> Latest[latest on master]
-  Image --> Version[version tag]
-  Image --> Sha[sha-* immutable tag]
-```
+![Containers and GHCR](images/containers-ghcr.svg)
 
 To pull the latest main image:
 

@@ -1,0 +1,4 @@
+flowchart LR
+    A["appsettings.json<br/>shipped defaults"] --> B["appsettings.&lt;Environment&gt;.json<br/>for example Development"]
+    B --> C["Environment variables<br/>PrismRag__Host__Roles"]
+    C --> D["Command-line arguments<br/>--PrismRag:Host:Roles=all"]

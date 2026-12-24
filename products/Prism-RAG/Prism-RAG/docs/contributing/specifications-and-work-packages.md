@@ -8,14 +8,7 @@ Prism-RAG is built from a written plan. `product/` says what the product does an
 
 ## The three folders
 
-```mermaid
-flowchart LR
-    P["product/<br/>FR-… NFR-…<br/>priority P0–P3"] -->|"satisfied by"| D["design/<br/>sections, ADR-nnn,<br/>TCK-… kits"]
-    D -->|"delivered by"| I["implementation/<br/>WP-p.n<br/>tests, coverage"]
-    I -->|"recorded in"| S["STATUS.md<br/>rows, records,<br/>deviations log"]
-    P -.->|"traced in"| T["12-traceability-matrix.md<br/>requirement → WP → tests"]
-    I -.-> T
-```
+![The three folders](images/three-folders.svg)
 
 | Folder | Says | Identifiers |
 |---|---|---|
