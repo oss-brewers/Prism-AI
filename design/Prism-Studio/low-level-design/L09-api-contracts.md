@@ -1,0 +1,320 @@
+# L09 — API Contracts
+
+The wire shapes of the routes that carry the product: drafts, validation, publication, the catalogue, apps, runs and the inbox; the payload of every event of a run; and the error catalogue. [Design 08](../design/08-api-and-web-client.md) lists every route. The OpenAPI description generated from the code is the full contract; this document fixes the shapes that the web client, the command line and the runtime depend on.
+
+## 1. Conventions on the wire
+
+| Topic | Rule |
+|---|---|
+| JSON | Camel case. Times as RFC 3339 in UTC. Durations as ISO 8601. Money as a decimal string with a currency beside it |
+| A missing value | The property is left out. `null` is sent only where it means "clear this" |
+| Identifiers | Strings. A design, an app and a solution may be addressed by identifier or by slug |
+| Paging | `?cursor=&limit=` (limit 1 to 200, default 50). The answer: `{ "items": […], "nextCursor": "…" }`; the cursor is opaque and is left out on the last page |
+| Concurrency | An entity carries `etag`. An update sends it in `If-Match`; a mismatch is `412` with the current entity |
+| Idempotency | `Idempotency-Key` on a `POST` that creates or starts. The stored answer is returned for 24 hours |
+| Long work | `202` with `{ "operation": { "id", "state", "progress", "result", "error" } }` and a `Location` |
+| Versioning | `/api/v1`. A field is added without notice. A field is removed, renamed or retyped only in a new version |
+| Tracing | `traceparent` is accepted and continued. Every answer has `X-Trace-Id` |
+
+## 2. Design
+
+### 2.1 Drafts
+
+`GET …/designs/{design}/draft`
+
+```json
+{
+  "designId": "0196…", "kind": "flow", "revision": 41,
+  "documentHash": "5d1c…e0",
+  "document": { "schemaVersion": "2.0", "kind": "flow", "settings": {}, "variables": {}, "nodes": [], "edges": [], "layout": {} },
+  "upgradedFrom": null,
+  "lock": { "holder": { "id": "…", "name": "Dana" }, "until": "2026-12-24T10:02:00Z", "mine": true },
+  "findings": { "forHash": "5d1c…e0", "items": [] },
+  "updatedBy": { "id": "…", "name": "Dana" }, "updatedAt": "2026-12-24T10:00:12Z"
+}
+```
+
+`PUT …/designs/{design}/draft`
+
+```json
+{ "baseHash": "5d1c…e0", "document": { } }
+```
+
+| Answer | Body |
+|---|---|
+| `200` | `{ "revision": 42, "documentHash": "a7…", "updatedAt": "…" }` |
+| `409 studio.design.draft_changed` | The problem, with `current`: the draft as `GET` returns it, so that the client can show the difference |
+| `413 studio.design.too_large` | — |
+| `422 studio.design.unreadable` | The document is not JSON of a schema version this server reads. A document with validation findings is not refused here: a draft may be invalid |
+
+The server computes the hash from the canonical form. It ignores a hash the client sends for the new document.
+
+### 2.2 Validation
+
+`POST …/draft:validate` with `{ "baseHash": "…" }`, or with `{ "document": {…} }` to validate without saving.
+
+```json
+{
+  "forHash": "a7…",
+  "passesRun": [1, 2, 3, 4, 5, 6],
+  "counts": { "error": 1, "warning": 2, "info": 0 },
+  "findings": [
+    { "code": "CNV-402", "severity": "warning", "nodeId": "reply", "pointer": "/nodes/4/config/text",
+      "message": "\"Lookup\" may not have run when \"Reply\" starts.", "fix": "Join the branches with a Variable aggregator, or give a default.",
+      "relatedNodeId": "lookup", "arguments": { "source": "lookup", "target": "reply" } }
+  ]
+}
+```
+
+`pointer` is a JSON Pointer into the document as it was sent, not into its canonical form, so that the client can focus the field.
+
+### 2.3 Publication
+
+`POST …/designs/{design}:publish`
+
+```json
+{ "draftHash": "a7…", "notes": "Adds the refund branch." }
+```
+
+`201`
+
+```json
+{
+  "version": { "id": "0196…", "number": 8, "documentHash": "a7…", "publishedAt": "…", "publishedBy": { "id": "…", "name": "Dana" } },
+  "unchanged": false,
+  "entry": { "kind": "workflow", "name": "support--intake", "version": "8.0.0" },
+  "artefacts": [
+    { "kind": "workflow", "name": "support--intake", "version": "8.0.0", "hash": "c4…" },
+    { "kind": "agent", "name": "support--intake-9be2a1c0", "version": "77fa…", "hash": "77fa…" }
+  ],
+  "pins": { "designs": { "triage-agent": { "version": 7 } }, "models": { "chat": "route:assistants" } },
+  "warnings": [],
+  "liveIn": []
+}
+```
+
+| Answer | Meaning |
+|---|---|
+| `200` with `unchanged: true` | The draft equals the latest version; that version is returned |
+| `409 studio.design.draft_changed` | Someone saved since `draftHash` |
+| `422 studio.design.invalid` | `findings`, as in section 2.2, at the publish stage |
+| `422 studio.publish.unresolved` | `reference`: the kind, the name and why |
+| `422 studio.context.rejected` | Prism-RAG's findings, mapped to nodes |
+| `503 studio.context.unavailable`, `503 studio.plane.unavailable` | Retry |
+
+`liveIn` lists the apps whose live version is this design, so that the client can offer "make it live".
+
+### 2.4 The node catalogue
+
+`GET /catalog/nodes?kind=flow`
+
+```json
+{
+  "etag": "W/\"cat-3f9a\"",
+  "capabilities": { "context": true, "sandbox": true, "bindings": ["main"] },
+  "categories": [ { "id": "flow", "name": "Flow" }, { "id": "logic", "name": "Logic" } ],
+  "nodes": [
+    {
+      "typeId": "switch", "typeVersion": "1", "displayName": "Switch", "description": "Chooses a branch by rules.",
+      "category": "logic", "kinds": ["flow"], "role": "step", "provider": "studio",
+      "configSchema": { "type": "object", "properties": { "cases": { "type": "array", "items": { "type": "object",
+          "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "rule": { "x-accepts": "rule" } } } } } },
+      "inputs": [ { "name": "in", "dataType": "any" } ],
+      "outputs": [ { "name": "else", "dataType": "any" } ],
+      "configuredOutputs": "/cases",
+      "outputValues": [ { "name": "case", "type": "string" } ],
+      "requestPorts": [], "requires": [], "repeatable": true, "enabled": true,
+      "uiHints": { "icon": "branch", "width": "wide" }
+    }
+  ]
+}
+```
+
+A node whose requirement the workspace lacks is present with `"enabled": false` and `"disabledReason"`. One the deployment lacks is absent.
+
+The schema annotations the client understands: `x-accepts` (L03, section 2.4), `x-editor` (`textarea`, `template`, `code`, `rule`, `fields`, `secret`, `duration`, `cron`, `json`), `x-order`, `x-group`, `x-visible-when` (a rule over sibling fields), `x-options-from` (a catalogue route whose items are the choices).
+
+## 3. Apps and runs
+
+### 3.1 A chat turn
+
+`POST …/apps/{app}/sessions/{session}/messages` (`session` may be `new`)
+
+```json
+{ "text": "Where is my refund?", "attachments": [ { "blob": "9c…", "name": "receipt.pdf" } ], "fields": {} }
+```
+
+The answer is the event stream of section 4, whose first event is `run.started` with the run and session identifiers. With `Accept: application/json` the answer is `202` with `{ "runId", "sessionId", "events": "<url>" }` and the client attaches separately.
+
+### 3.2 A run by API
+
+`POST …/apps/{app}/runs`
+
+```json
+{ "input": { "text": "…", "fields": { "orderId": "A-1009" } }, "session": null, "stream": false, "wait": "PT30S", "dryRun": false }
+```
+
+`200`, when the run ended within `wait`:
+
+```json
+{
+  "run": { "id": "01JG…", "status": "completed", "app": "support-chat", "design": "intake", "version": 8, "mode": "live",
+           "startedAt": "…", "finishedAt": "…", "usage": { "inputTokens": 1840, "outputTokens": 212, "cost": "0.0061", "currency": "USD" } },
+  "output": { "text": "Your refund was issued on 12 December.", "structured": null,
+              "citations": [ { "start": 0, "end": 39, "sources": [1] } ],
+              "sources": [ { "id": 1, "kind": "corpus", "documentName": "Refunds 2026.pdf", "pages": [3], "link": "…" } ] }
+}
+```
+
+`202`, otherwise, with the run and `events`. A run's `status` is one of `queued`, `running`, `waiting`, `suspended`, `completed`, `failed`, `cancelled`, `expired`.
+
+### 3.3 A run
+
+`GET /runs/{run}`
+
+```json
+{
+  "id": "01JG…", "status": "waiting", "component": "workflow",
+  "app": { "id": "…", "slug": "support-chat" }, "design": { "id": "…", "slug": "intake", "kind": "flow" }, "version": 8,
+  "mode": "live", "trigger": "chat", "startedBy": { "kind": "user", "id": "…", "name": "Sam" }, "sessionId": "…",
+  "startedAt": "…", "waitingFor": [ { "id": "ap_91…", "kind": "stepApproval", "nodeId": "refund-ok" } ],
+  "usage": { "inputTokens": 1840, "outputTokens": 212, "cost": "0.0061", "currency": "USD" },
+  "links": { "events": "…", "trace": "…", "canvas": "…/designs/intake/versions/8" }
+}
+```
+
+`GET /runs/{run}/trace` returns the per-node record for the overlay: for each node its activations with status, port taken, duration, usage, retries and, for a caller who may read content, input and output summaries; and for an agent node its steps, tool calls and retrieved passages. It is assembled from the component's events and records at read time.
+
+### 3.4 The inbox
+
+`GET /inbox?state=waiting`
+
+```json
+{ "items": [
+  { "id": "wf:ap_91…", "kind": "stepApproval", "runId": "01JG…", "app": "support-chat", "design": "intake", "nodeId": "refund-ok",
+    "title": "Approve a refund of 240.00 EUR", "request": { "details": "Order A-1009 …", "allowModification": false },
+    "assignees": ["group:finance"], "requireApprovers": 1, "decidedBy": [],
+    "policy": "Approval step of the flow", "raisedAt": "…", "expiresAt": "…", "onExpiry": "reject", "canDecide": true }
+] }
+```
+
+`POST /inbox/{id}/decision` with `{ "decision": "approve" | "reject" | "approve_with_modification", "comment": "…", "modified": {…} }`, and `POST /inbox/{id}/answer` with `{ "values": {…} }`. The identifier's prefix says which queue the item is in (`wf:` Prism AI Workflow's approvals and requests, `ag:` Prism-Agents' pending items, `st:` Studio's own pending changes), and the route forwards the decision there. `409 studio.inbox.already_decided` when another approver was first.
+
+### 3.5 An app's live version
+
+`PUT /apps/{app}/live` with `{ "version": 8, "reason": "…" }`.
+
+| Answer | Meaning |
+|---|---|
+| `200` | Applied. The body is the app |
+| `202` | The workspace requires a second approver: a pending change, also in the inbox |
+| `409 studio.app.gate_failed` | An evaluation gate: the set, its latest run for this version, and its result |
+| `422 studio.app.version_unknown` | No such version of the app's design |
+
+## 4. Events of a run
+
+Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 4.3) and is absent for a transient event.
+
+| `event` | `data` |
+|---|---|
+| `run.started` | `{ "runId", "sessionId"?, "design", "version", "mode" }` |
+| `run.resumed` | `{ "runId" }` |
+| `node.started` | `{ "nodeId", "nodeName"?, "step", "parentNodeId"? }` |
+| `node.completed` | `{ "nodeId", "port", "durationMs", "usage"?: { "inputTokens", "outputTokens", "cost"? }, "retries"? }` |
+| `node.failed` | `{ "nodeId", "code", "message", "handled", "durationMs" }` |
+| `content.delta` | `{ "text", "nodeId"?, "messageId" }`. Transient |
+| `reasoning.delta` | `{ "text", "nodeId"? }`. Transient |
+| `message.snapshot` | `{ "messageId", "text" }`. Sent once after a reconnection in mid-answer |
+| `tool.started` | `{ "toolCallId", "name", "nodeId"?, "arguments"? }` |
+| `tool.completed` | `{ "toolCallId", "status": "ok" \| "error" \| "denied", "durationMs", "result"? }` |
+| `retrieval.completed` | `{ "nodeId"?, "count", "sources": [ { "id", "documentName", "pages", "score" } ] }` |
+| `agent.delegated`, `agent.returned` | `{ "from", "to", "runId" }` |
+| `agent.handoff` | `{ "from", "to" }` |
+| `guardrail.verdict` | `{ "guardrail", "stage", "verdict": "allowed" \| "changed" \| "blocked" \| "escalated" }` |
+| `approval.requested` | `{ "requestId", "inboxId", "title", "details"?, "assignees", "expiresAt"?, "canDecide" }` |
+| `approval.decided` | `{ "requestId", "decision", "decidedBy" }` |
+| `input.requested` | `{ "requestId", "inboxId", "prompt", "schema" }` |
+| `input.received` | `{ "requestId" }` |
+| `attachment` | `{ "name", "mediaType", "sizeBytes", "link" }` |
+| `usage` | `{ "inputTokens", "outputTokens", "cost"?, "currency"?, "byModel": [ … ] }` |
+| `citations` | `{ "citations": [ { "start", "end", "sources": [n] } ], "sources": [ { "id", "kind", "documentId"?, "documentName", "datasetId"?, "pages", "positions", "score", "sourceUrl"?, "link" } ] }` |
+| `message.completed` | `{ "messageId", "text", "structured"?, "citations"?, "attachments"? }` |
+| `run.suspended` | `{ "reason": "approval" \| "input" \| "operator" \| "event" \| "timer", "waitingFor": [ … ] }` |
+| `run.completed` | `{ "runId", "status": "completed", "durationMs" }` |
+| `run.failed` | `{ "runId", "code", "message", "retryable", "nodeId"? }` |
+| `run.cancelled` | `{ "runId", "reason"? }` |
+| `events.dropped` | `{ "count" }`. The client fetches the run and its trace |
+| `reconnect` | `{}`. The server is stopping; reconnect with the last id |
+| `warning` | `{ "code", "message" }`. For instance a citation that could not be attributed |
+
+`arguments` and `result` of a tool, and the text of content events, are present only for a caller who may read the run's content (L07, section 4.4).
+
+A draft's test run uses the same stream. The overlay needs nothing else.
+
+## 5. Other streams
+
+| Route | Events |
+|---|---|
+| `GET …/designs/{design}/draft/events` | `draft.saved` (revision, hash, by whom), `draft.locked`, `draft.unlocked`, `design.published`. For a second person who has the canvas open read-only |
+| `GET /inbox/events` | `inbox.added`, `inbox.removed` |
+| `GET …/context/{binding}/datasets/{id}/events` | Prism-RAG's own ingestion progress, forwarded |
+| `GET /operations/{id}/events` | `operation.progress`, `operation.completed`, `operation.failed` |
+
+## 6. Errors
+
+```json
+{
+  "type": "https://prism.example/errors/studio.design.draft_changed",
+  "title": "The draft was changed by someone else.",
+  "status": 409,
+  "code": "studio.design.draft_changed",
+  "detail": "Dana saved this design at 10:02.",
+  "retryable": false,
+  "traceId": "4bf9…",
+  "errors": [ { "field": "document", "code": "…", "message": "…" } ],
+  "current": { }
+}
+```
+
+| Code | Status | When |
+|---|---|---|
+| `studio.auth.required`, `studio.auth.mfa_required` | 401 | No credential, or the second factor is pending |
+| `studio.auth.forbidden` | 403 | The caller lacks the permission. The body names the permission, never the resource's existence |
+| `studio.auth.component_refused` | 403 | A component refused what Studio's role map allowed. A defect |
+| `studio.workspace.not_active` | 409 | Provisioning, suspended or being deleted |
+| `studio.not_found` | 404 | Also for a resource the caller may not see |
+| `studio.design.draft_changed` | 409 | Section 2.1 |
+| `studio.design.locked` | 423 | Another person holds the lock and the request did not take it over |
+| `studio.design.invalid` | 422 | Findings |
+| `studio.design.too_large`, `studio.design.unreadable` | 413, 422 | Section 2.1 |
+| `studio.publish.unresolved`, `studio.publish.conflict`, `studio.publish.artefact_collision` | 422, 409, 500 | L04, section 7 |
+| `studio.context.not_installed` | 409 | The deployment has no Prism-RAG |
+| `studio.context.unavailable` | 503 | It has one, and it does not answer. Retryable |
+| `studio.context.rejected` | 422 | Prism-RAG refused the templates |
+| `studio.catalogue.in_use` | 409 | Deleting an item that a live version pins. The body lists the versions |
+| `studio.mcp.tools_changed` | 409 | A server's tool list differs from the accepted one |
+| `studio.policy.exceeds_deployment` | 422 | The rule, the value asked, the value allowed |
+| `studio.model.bad_target` | 422 | A model target that does not parse |
+| `studio.app.not_live`, `studio.app.disabled` | 409 | — |
+| `studio.app.gate_failed`, `studio.app.version_unknown` | 409, 422 | Section 3.5 |
+| `studio.session.busy`, `studio.session.waiting` | 409 | L07, section 2 |
+| `studio.inbox.already_decided`, `studio.inbox.not_assigned` | 409, 403 | — |
+| `studio.rate_limited` | 429 | With `Retry-After` |
+| `studio.plane.unavailable`, `studio.plane.unsupported`, `studio.plane.version_conflict` | 503, 501, 409 | L06, section 4 |
+| `studio.webhook.signature`, `studio.webhook.replay` | 401, 409 | L07, section 7.2 |
+| `studio.import.unmapped` | 422 | A package needs something the target lacks; the body lists what |
+| A component's code (`model.*`, `quota.*`, `gateway.*`, a run's end reason, a node's `node.*` and `run.*` code) | The component's | Passed through unchanged, with its `retryable` |
+
+Codes are stable. A message is for a person, in the caller's language, and may change. A client decides by `code` and `retryable`, never by `status` alone or by text.
+
+## 7. The runtime's routes
+
+For a runtime host that is not given access to the schema. A service token is required, and its subject must be on the configured list of runtime hosts.
+
+| Route | Answer |
+|---|---|
+| `GET /api/v1/runtime/artefacts/{workspace}/{kind}/{name}/{version}` | `200` with the canonical bytes as `application/json`, and the headers `X-Content-Hash`, `X-Schema`, `X-Expires-At` (a test artefact), `Cache-Control: immutable` (a published one). `404` when there is none |
+| `GET /api/v1/runtime/artefacts/{workspace}/agent/{name}` | The single version under a pinned name; `404` for any other name |
+| `GET /api/v1/runtime/blobs/{workspace}/{hash}` | The blob. The caller checks the hash |
+| `GET /api/v1/runtime/policy/{workspace}/hosts` | The allowed hosts for `http-request`, with an entity tag |
+| `POST /api/v1/runtime/audit` | Not offered: audit travels the other way, from the design part's outbox to the writer in the runtime host |

@@ -20,10 +20,10 @@ A developer needs the SDK, PowerShell and a container engine. The unit, componen
 
 ## 2. Where the code lives
 
-Prism-Agents is a folder of the suite's one repository. Its solution is rooted in the folder `Prism-Agents`, beside its `requirements`, `architecture`, `design` and `implementation` folders.
+Prism-Agents is a folder of the suite's one repository. Its solution is rooted in the folder `products/Prism-Agents`, beside its `requirements`, `architecture`, `design` and `implementation` folders.
 
 ```
-Prism-Agents/
+products/Prism-Agents/
   Prism.Agents.slnx
   global.json  nuget.config  Directory.Build.props  Directory.Build.targets  Directory.Packages.props
   .editorconfig  BannedSymbols.txt  build.ps1
@@ -46,11 +46,11 @@ Prism-Agents/
   tools/            prism-agents-figures.py
 ```
 
-The pipeline's definition lives where the suite's repository keeps its pipelines, `.github/workflows/prism-agents.yml`, and is filtered to changes under `Prism-Agents/` and `design/Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, with package source mapping for `PrismAI.Gateway*`, `PrismAI.Workflow*` and `PrismAI.RAG.*`. `build.ps1 gateway-feed`, `build.ps1 workflow-feed` and `build.ps1 rag-feed` fill it from the builds of those components in the same repository, and the pipeline runs `gateway-feed` first. The feed is not in git. No project references a project of another component.
+The pipeline's definition lives where the suite's repository keeps its pipelines, `.github/workflows/prism-agents.yml`, and is filtered to changes under `products/Prism-Agents/` and `design/Prism-Agents/`. Until Prism Gateway, Prism-RAG's client and Prism AI Workflow are published as packages, `nuget.config` adds one local feed, `build/local-feed`, with package source mapping for `PrismAI.Gateway*`, `PrismAI.Workflow*` and `PrismAI.RAG.*`. `build.ps1 gateway-feed`, `build.ps1 workflow-feed` and `build.ps1 rag-feed` fill it from the builds of those components in the same repository, and the pipeline runs `gateway-feed` first. The feed is not in git. No project references a project of another component.
 
 ## 3. Projects and their references
 
-A project may reference only what its row allows. The table is kept as data in `Prism-Agents/build/dependency-rules.json`, which the architecture tests of work package 0.4 read; this section shows it, and `ReferenceTableTests` fails when the two name different projects. The rule "no adapter references from the core" is rule 3 of the plan.
+A project may reference only what its row allows. The table is kept as data in `products/Prism-Agents/build/dependency-rules.json`, which the architecture tests of work package 0.4 read; this section shows it, and `ReferenceTableTests` fails when the two name different projects. The rule "no adapter references from the core" is rule 3 of the plan.
 
 ### 3.1 Source projects
 
@@ -128,7 +128,7 @@ The design requires Agent Framework 1.29 or later ([design 01](../design/01-solu
 
 ## 5. Bootstrap
 
-Work package 0.1 runs these once, from `Prism-Agents/`, and commits the result.
+Work package 0.1 runs these once, from `products/Prism-Agents/`, and commits the result.
 
 ```
 dotnet new sln --format slnx --name Prism.Agents
@@ -212,7 +212,7 @@ Coverage counts the unit, component and in-memory conformance tiers. A line cove
 
 | Stage | Trigger | Steps | Gate |
 |---|---|---|---|
-| Pull request | A change under `Prism-Agents/` | `restore`, `verify`, `test-unit`, `test-component`, `test-conformance`, `test-samples`, `test-integration` for changed projects, `coverage-gate`, `probe`, `status` | All must pass; no live model; no internet beyond the package feeds |
+| Pull request | A change under `products/Prism-Agents/` | `restore`, `verify`, `test-unit`, `test-component`, `test-conformance`, `test-samples`, `test-integration` for changed projects, `coverage-gate`, `probe`, `status` | All must pass; no live model; no internet beyond the package feeds |
 | Nightly | Schedule | Everything of a pull request in full; `test-conformance -Integration` on PostgreSQL 15 to 18; `test-security`; `test-durability`; the framework version matrix (lowest supported and newest); `mutation` | A failure opens an issue and blocks a release |
 | Weekly | Schedule | `bench` on the reference deployment; the platform matrix (Windows, Linux x64 and arm64, macOS) | Budgets of design 13, section 9 |
 | Release | A tag | Everything above; packing, signing, the bill of materials, the vulnerability scan, the image scan and signature; `release-check` | Work package 9.6 and 9.7 |

@@ -1,6 +1,6 @@
 # WP-0.2 — Each gate seen to fail on a deliberate violation
 
-**Date:** 2026-12-23 · **Where:** a Windows 11 workstation, .NET SDK 11.0.100, PowerShell 7, from `Prism-Agents/` · **Linked from:** [STATUS.md](../STATUS.md), section 3
+**Date:** 2026-12-23 · **Where:** a Windows 11 workstation, .NET SDK 11.0.100, PowerShell 7, from `products/Prism-Agents/` · **Linked from:** [STATUS.md](../STATUS.md), section 3
 
 GitHub Actions could not run on the account on this date (billing), so the pipeline of [`.github/workflows/prism-agents.yml`](../../../../.github/workflows/prism-agents.yml) has not run. Every step it calls is a `build.ps1` target, and each target was run locally: first on the clean tree, where each passed, then once with a deliberate violation, where each failed with the exit code and message below. A script made each violation, ran the target and restored the tree; the tree was checked afterwards (`git status`, the restored files).
 

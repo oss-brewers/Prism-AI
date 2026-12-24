@@ -1,0 +1,22 @@
+# Prism-RAG
+
+| | |
+|---|---|
+| Status | Draft 0.1. A proposal to the owner. These documents describe Prism-RAG as the context and knowledge layer. The code in `products/Prism-RAG` is the platform as built, and its own documents in `products/Prism-RAG/docs` describe that platform |
+| Date | 2026-12-24 |
+
+Prism-RAG is the context and knowledge layer of the Prism AI suite: the backend on which RAG, GraphRAG, agentic RAG and corrective RAG are built. It gets an organisation's content in, understands it under templates that name skills and supporting functions, and serves what it knows as passages, as a graph, as memory, or as a cited answer.
+
+It is a backend and nothing more. It has an API, an MCP server and clients, and no screen, no agent, no workflow, no model gateway and no user accounts. Every model comes from Prism Gateway. The experience that Prism-RAG was built with is now Prism AI Studio's.
+
+| Document | Read it for |
+|---|---|
+| [System requirements](product/requirements/system-requirements.md) | What the product does, for whom, and how well; what it needs of the other components |
+| [Architecture](architecture/prism-rag-architecture.md) | The system view: modules, the two pipelines, deployment, trust, seams |
+| [Design](design/README.md) | What the product is made of and why, in eleven documents |
+| [Low-level technical design](low-level-design/README.md) | What to implement from: contracts, the database schema, the index, algorithms, wire formats, in eleven documents |
+| [Changes to Prism-RAG](../design-changes/prism-rag-changes.md) | What leaves, what is added, and the work packages K0 to K7 |
+| [Simplification plan](../design-changes/prism-suite-simplification-plan.md) | The suite's plan, which this set revises for Prism-RAG once the owner decides |
+| [Prism AI Studio](../Prism-Studio/README.md) | Where the experience went |
+
+The as-built documents stay the reference for what these do not change: the [parsers, chunkers and indexer](../../products/Prism-RAG/docs/design/05-ingestion-and-document-intelligence.md), the [retrieval pipeline, ranking and citation stages](../../products/Prism-RAG/docs/design/06-retrieval-and-rag.md), and the [plugin model](../../products/Prism-RAG/docs/design/03-plugin-architecture.md).

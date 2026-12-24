@@ -4,7 +4,7 @@
 
 This folder specifies **how** Prism-Agents is built: the packages, the contracts, the data, the algorithms and the tests, at the level from which the code can be written. The requirements these documents satisfy are in [`../requirements/`](../product/requirements/system-requirements.md). The system view — context, layers, deployment, trust boundaries and the technology stack — is in the [architecture document](../architecture/prism-agents-architecture.md). How Prism-Agents fits with Prism-RAG and Prism AI Workflow is in the [suite architecture](../../architecture/prism-suite-architecture.md).
 
-These documents contain specifications only. Contract sketches in C# are normative for names, shapes and semantics; they are not the implementation. No code of Prism-Agents exists yet. The one program beside these documents is the behaviour probe in [`../tests/Prism.Agents.FrameworkProbe`](../../../Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md), which runs the framework, not Prism-Agents.
+These documents contain specifications only. Contract sketches in C# are normative for names, shapes and semantics; they are not the implementation. No code of Prism-Agents exists yet. The one program beside these documents is the behaviour probe in [`../tests/Prism.Agents.FrameworkProbe`](../../../products/Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md), which runs the framework, not Prism-Agents.
 
 ## Documents
 

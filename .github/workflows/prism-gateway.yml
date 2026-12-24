@@ -1,12 +1,12 @@
 # The pipeline of Prism Gateway (design/Prism-Gateway/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2, WP-7.5, WP-7.8).
-# The plan, requirements and their tools are in design/Prism-Gateway; the code is in Prism-Gateway.
-# Every step calls Prism-Gateway/build.ps1, so a developer runs the same commands locally.
+# The plan, requirements and their tools are in design/Prism-Gateway; the code is in products/Prism-Gateway.
+# Every step calls products/Prism-Gateway/build.ps1, so a developer runs the same commands locally.
 #
 # The Prism-Gateway folder is also published as its own repository, oss-brewers/Prism-ModelGateway, which carries a copy
 # of this file at .github/workflows/prism-gateway.yml with paths relative to its root and without the downstream job.
 # Publishing the folder again does not update that copy: make the same change there when this file changes.
 # The image ghcr.io/oss-brewers/prism-modelgateway is published by that repository's workflow (its publish-image job), not by this one:
-# a package linked to Prism-ModelGateway is pushed with that repository's own token. Locally: Prism-Gateway/deploy/publish-image.ps1.
+# a package linked to Prism-ModelGateway is pushed with that repository's own token. Locally: products/Prism-Gateway/deploy/publish-image.ps1.
 #
 #   Pull request / push to master   the pull-request job
 #   Nightly (02:00 UTC)             the pull-request job, the PostgreSQL, Microsoft.Extensions.AI and platform matrices,
@@ -24,13 +24,13 @@ name: Prism Gateway
 on:
   pull_request:
     paths:
-      - 'Prism-Gateway/**'
+      - 'products/Prism-Gateway/**'
       - 'design/Prism-Gateway/**'
       - '.github/workflows/prism-gateway.yml'
   push:
     branches: [master]
     paths:
-      - 'Prism-Gateway/**'
+      - 'products/Prism-Gateway/**'
       - 'design/Prism-Gateway/**'
       - '.github/workflows/prism-gateway.yml'
     tags: ['gateway-v*']
@@ -64,7 +64,7 @@ env:
 defaults:
   run:
     shell: pwsh
-    working-directory: Prism-Gateway
+    working-directory: products/Prism-Gateway
 
 jobs:
   # ---------------------------------------------------------------- pull request (also nightly and release)
@@ -81,11 +81,11 @@ jobs:
           fetch-depth: 0   # the changed-lines gate needs the merge base
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-Gateway/Directory.Packages.props', 'Prism-Gateway/**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('products/Prism-Gateway/Directory.Packages.props', 'products/Prism-Gateway/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
       - name: restore
         run: ./build.ps1 restore
@@ -121,12 +121,12 @@ jobs:
       - name: status
         run: ./build.ps1 status
       - name: documentation is current (guides, generated reference pages, API pages against the baselines)
-        run: python3 ../design/Prism-Gateway/tools/prism-gateway-docs.py --check
+        run: python3 ../../design/Prism-Gateway/tools/prism-gateway-docs.py --check
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: Prism-Gateway/src/Prism.Gateway.WebUI/package-lock.json
+          cache-dependency-path: products/Prism-Gateway/src/Prism.Gateway.WebUI/package-lock.json
       - name: the operator console (types, tests, licences, build; WP-6.9)
         run: ./build.ps1 webui
       - name: upload test results and coverage
@@ -135,8 +135,8 @@ jobs:
         with:
           name: pull-request-results
           path: |
-            Prism-Gateway/TestResults/
-            Prism-Gateway/THIRD-PARTY-NOTICES.txt
+            products/Prism-Gateway/TestResults/
+            products/Prism-Gateway/THIRD-PARTY-NOTICES.txt
           if-no-files-found: ignore
 
   # ---------------------------------------------------------------- nightly matrices
@@ -158,11 +158,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-Gateway/Directory.Packages.props', 'Prism-Gateway/**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('products/Prism-Gateway/Directory.Packages.props', 'products/Prism-Gateway/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
       - name: build
         run: ./build.ps1 build
@@ -187,7 +187,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - name: choose the version
         id: version
         run: |
@@ -225,7 +225,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - name: build
         run: ./build.ps1 build
       - name: unit
@@ -245,7 +245,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - name: restore
         run: ./build.ps1 restore
       - name: vulnerability scan (High and Critical fail)
@@ -257,7 +257,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: local-feed
-          path: Prism-Gateway/build/local-feed/*.nupkg
+          path: products/Prism-Gateway/build/local-feed/*.nupkg
 
   image:
     name: Reference host image, built and scanned
@@ -290,11 +290,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-Gateway/Directory.Packages.props', 'Prism-Gateway/**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('products/Prism-Gateway/Directory.Packages.props', 'products/Prism-Gateway/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
       - name: mutation (every area of build/mutation-scope.json at 70% or more)
         run: ./build.ps1 mutation
@@ -303,7 +303,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mutation-report
-          path: Prism-Gateway/TestResults/mutation/
+          path: products/Prism-Gateway/TestResults/mutation/
           if-no-files-found: ignore
 
   ollama:
@@ -320,18 +320,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-Gateway/Directory.Packages.props', 'Prism-Gateway/**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('products/Prism-Gateway/Directory.Packages.props', 'products/Prism-Gateway/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
       - name: cache the reference models
         uses: actions/cache@v4
         with:
           path: ~/.ollama-models
           # The digests are pinned in tests/Prism.Gateway.Providers.Ollama.Tests/OllamaLiveTests.cs: a change there pulls again.
-          key: ollama-models-${{ hashFiles('Prism-Gateway/tests/Prism.Gateway.Providers.Ollama.Tests/OllamaLiveTests.cs') }}
+          key: ollama-models-${{ hashFiles('products/Prism-Gateway/tests/Prism.Gateway.Providers.Ollama.Tests/OllamaLiveTests.cs') }}
       - name: start Ollama and pull the reference models
         working-directory: .
         run: |
@@ -352,11 +352,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - name: pack the gateway to the local feed
         run: ./build.ps1 pack-local
       - name: build Prism-Agents against the local feed
-        working-directory: Prism-Agents
+        working-directory: products/Prism-Agents
         run: |
           # WP-7.1 builds Prism-Agents against the packages just packed and runs its architecture rule and suites (GW-ADP-1).
           # Prism-Agents has no product code yet: when src/ holds a project, replace this step with its build and tests,
@@ -394,7 +394,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Gateway/global.json
+          global-json-file: products/Prism-Gateway/global.json
       - name: version from the tag
         id: version
         run: |
@@ -423,5 +423,5 @@ jobs:
         with:
           name: release-${{ steps.version.outputs.value }}
           path: |
-            Prism-Gateway/build/release/
-            Prism-Gateway/THIRD-PARTY-NOTICES.txt
+            products/Prism-Gateway/build/release/
+            products/Prism-Gateway/THIRD-PARTY-NOTICES.txt

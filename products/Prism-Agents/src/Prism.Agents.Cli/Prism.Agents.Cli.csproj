@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Prism.Agents.Cli</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>prism-agents</ToolCommandName>
+    <Description>The command-line tool of Prism-Agents (design 11, section 10): creates and upgrades the schema, verifies, exports and purges the audit chain, explains a configuration with the validators of the runtime, inspects runs, sandboxes and tenants with the host's composition, and evaluates an agent over a set of cases against a baseline.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Document 00, section 3.1: the abstractions, the core, the PostgreSQL stores and the evaluation package (WP-8.7), whose own reference
+         to the testing package gives eval its host for a replay from a cassette. -->
+    <ProjectReference Include="..\Prism.Agents.Abstractions\Prism.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Prism.Agents\Prism.Agents.csproj" />
+    <ProjectReference Include="..\Prism.Agents.Stores.PostgreSql\Prism.Agents.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\Prism.Agents.Evaluation\Prism.Agents.Evaluation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The service provider that config explain builds, to run the engine's start-up check as a host would. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <!-- WP-9.7: the testing package reaches Testcontainers (and through it Docker.DotNet, SSH.NET, BouncyCastle and SharpZipLib) only for its own
+         PostgreSQL container (AgentTestHost.WithPostgreSql with no server), which eval never asks for: a replay from a cassette and a live run
+         use the host's composition. A direct reference with no assets eclipses each of them, so none is shipped in the tool or named by its deps.json;
+         a host's composition that needs Docker.DotNet (the container sandbox) loads it from the host's own folder. CliEvalTests run eval. -->
+    <PackageReference Include="Testcontainers.PostgreSql;Testcontainers;Docker.DotNet.Enhanced;Docker.DotNet.Enhanced.X509;Docker.DotNet.Enhanced.Handler.Abstractions;Docker.DotNet.Enhanced.LegacyHttp;Docker.DotNet.Enhanced.NPipe;Docker.DotNet.Enhanced.NativeHttp;Docker.DotNet.Enhanced.Unix;SSH.NET;BouncyCastle.Cryptography;SharpZipLib"
+                      ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,116 @@
+<Project>
+  <!-- Central package management with transitive pinning (implementation/00-solution-structure-and-bootstrap.md, section 4.1).
+       A version is changed here and nowhere else. -->
+  <PropertyGroup Condition="'$(IsPrismAgentsProject)' == 'true'">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- The framework version (PLT-5, WP-0.5): the nightly matrix sets FrameworkVersion to the lowest supported and the newest
+         released version. The suite's pin is 1.29.0, which the probe of WP-0.5 confirmed. -->
+    <FrameworkVersion Condition="'$(FrameworkVersion)' == ''">1.29.0</FrameworkVersion>
+    <!-- 11.1.0, not the suite's 11.0.1: Prism Gateway 1.0.0-alpha.1 needs at least 11.1.0 (STATUS.md, deviation of WP-0.1). -->
+    <ExtensionsAiVersion Condition="'$(ExtensionsAiVersion)' == ''">11.1.0</ExtensionsAiVersion>
+    <MsExtVersion>11.0.1</MsExtVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Microsoft Agent Framework and Microsoft.Extensions.AI (design 01, section 10) -->
+    <PackageVersion Include="Microsoft.Agents.AI" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Agents.AI.Abstractions" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="$(ExtensionsAiVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(ExtensionsAiVersion)" />
+    <!-- The evaluation harness (WP-8.7; design 13, section 7): the library's evaluators, results and reporting store, and its quality
+         evaluators for model-graded scores, released with Microsoft.Extensions.AI (MIT). -->
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="$(ExtensionsAiVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="$(ExtensionsAiVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="$(ExtensionsAiVersion)" />
+    <!-- Test only: the adapter check of the framework probe (B10, WP-0.5). -->
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(ExtensionsAiVersion)" />
+    <!-- Prism Gateway, from build/local-feed (decision D14; document 00, section 2) -->
+    <PackageVersion Include="PrismAI.Gateway.Abstractions" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+    <!-- Samples only: the vendor provider a sample names when configuration holds a key (WP-8.9); with none, the scripted model answers. -->
+    <PackageVersion Include="PrismAI.Gateway.Providers.Anthropic" Version="$(PrismGatewayVersion)" />
+    <!-- The reference host only (hosts/Prism.Agents.Host, WP-8.12): the OpenAI provider and OpenAI-compatible endpoints, which a deployment names in configuration. -->
+    <PackageVersion Include="PrismAI.Gateway.Providers.OpenAI" Version="$(PrismGatewayVersion)" />
+    <!-- Test only: Prism Gateway's suite for ISecretProvider, the interface Prism-Agents shares with it (WP-3.7). -->
+    <PackageVersion Include="PrismAI.Gateway.Conformance" Version="$(PrismGatewayVersion)" />
+    <!-- Prism AI Workflow, from build/local-feed: the probe of WP-0.6 now, Prism.Agents.PrismWorkflow from WP-4.1 -->
+    <PackageVersion Include="PrismAI.Workflow" Version="$(PrismWorkflowVersion)" />
+    <!-- Its PostgreSQL stores and messaging (PW-PG): the durable host on PostgreSQL (WP-4.12, WP-4.13). -->
+    <PackageVersion Include="PrismAI.Workflow.Stores.PostgreSql" Version="$(PrismWorkflowVersion)" />
+    <PackageVersion Include="PrismAI.Workflow.Messaging.PostgreSql" Version="$(PrismWorkflowVersion)" />
+    <!-- Test only: the store contract classes, run against PostgreSQL as an external check of the stores the host stands on (WP-4.12). -->
+    <PackageVersion Include="PrismAI.Workflow.Testing" Version="$(PrismWorkflowVersion)" />
+    <!-- Prism-RAG's .NET client, from build/local-feed (build.ps1 rag-feed): Prism.Agents.PrismRag alone (WP-5.5). 0.1.0 is Prism-RAG's current
+         code, not RAG-1.0; WP-9.5 re-checks it at the release (STATUS.md, section 2). -->
+    <PackageVersion Include="PrismAI.RAG.Client" Version="0.1.0" />
+    <!-- Hosting -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MsExtVersion)" />
+    <!-- The health checks (WP-8.2; design 11, section 7): IHealthCheck in the abstractions, IHealthChecksBuilder in the core. -->
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" /><!-- as Prism Gateway's testing package needs -->
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" /><!-- 11.0.0 has GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89 -->
+    <!-- The PostgreSQL stores (WP-3.1, WP-3.2). Npgsql 11.0.0, not Prism Gateway's 10.0.4: it is the release built for .NET 11's
+         Microsoft.Extensions 11, and it builds on net11.0 with no warning (STATUS.md, deviation of WP-3.1). -->
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <!-- The OpenTelemetry package of Prism-Agents (WP-8.1), at the version Prism-RAG uses. -->
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
+    <!-- The reference host only (WP-8.12): the OTLP exporter, switched on by OTEL_EXPORTER_OTLP_ENDPOINT, and JWT bearer authentication, as Prism Gateway's host has it. -->
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MsExtVersion)" /><!-- as Prism Gateway pins it: not below 11.0.1, since 10.0.2, which JwtBearer's graph pulls, has GHSA-jhxf-6qff-p2jg -->
+    <!-- The container sandbox provider (WP-6.2): the Docker Engine API client Prism-RAG's provider uses, at its version (implementation/extraction-record.md, section 5). -->
+    <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.3.3" />
+    <!-- The MCP client (WP-2.7; design 06, section 7): the official C# SDK, Apache-2.0, at the newest patch of the minor Prism-RAG used
+         (2.4.0, implementation/extraction-record.md, section 4). The ASP.NET Core package is test only: the in-process MCP server. -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <!-- The Agent-to-Agent protocol's SDK and its ASP.NET Core server (Apache-2.0), previews: the preview package Prism.Agents.Protocols.A2A
+         alone (WP-7.5). Used directly, not through Microsoft.Agents.AI.Hosting.A2A.AspNetCore, which brings Microsoft.ML.Tokenizers (D14). -->
+    <PackageVersion Include="A2A" Version="1.0.0-preview4" />
+    <PackageVersion Include="A2A.AspNetCore" Version="1.0.0-preview4" />
+    <!-- Test only: the server package's routes in process, and its OpenAPI document generated from them and compared with the committed one
+         (WP-8.4; design 11, section 9). ASP.NET Core itself is the framework reference of .NET 11. -->
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MsExtVersion)" />
+    <!-- Test only: PostgreSQL in a container for the integration and conformance tiers (design 13, section 3). -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <!-- Testcontainers' own graph, at the versions it resolves to, named only so that the command-line tool can leave it out (WP-9.7). -->
+    <PackageVersion Include="Testcontainers" Version="4.17.0" />
+    <PackageVersion Include="Docker.DotNet.Enhanced.X509" Version="4.3.3" />
+    <PackageVersion Include="Docker.DotNet.Enhanced.Handler.Abstractions" Version="4.3.3" />
+    <PackageVersion Include="Docker.DotNet.Enhanced.LegacyHttp" Version="4.3.3" />
+    <PackageVersion Include="Docker.DotNet.Enhanced.NPipe" Version="4.3.3" />
+    <PackageVersion Include="Docker.DotNet.Enhanced.NativeHttp" Version="4.3.3" />
+    <PackageVersion Include="Docker.DotNet.Enhanced.Unix" Version="4.3.3" />
+    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageVersion Include="SharpZipLib" Version="1.4.2" />
+    <!-- Analyzers -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+    <!-- Tests -->
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
+    <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="CsCheck" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <!-- Test only: the micro-benchmarks of tests/Prism.Agents.Benchmarks (design 13, sections 3 and 9; WP-9.1), the version Prism Gateway pins. MIT. -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+</Project>

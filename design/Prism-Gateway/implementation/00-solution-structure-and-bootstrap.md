@@ -21,10 +21,10 @@ The unit, component, samples and in-memory conformance tiers need the SDK only. 
 
 ## 2. Where the code lives
 
-Prism Gateway is a folder of the suite's one repository. Its solution is rooted in the folder `Prism-Gateway`. Its requirements (in `product/requirements`), `architecture`, `design` and `implementation` folders, and the scripts that check them in `tools`, are in `design/Prism-Gateway` (moved there by the owner on 2026-12-23). The folder `Prism-Gateway` is also published on its own as the repository `oss-brewers/Prism-ModelGateway`, which therefore carries the code and the user documentation but not the plan.
+Prism Gateway is a folder of the suite's one repository. Its solution is rooted in the folder `products/Prism-Gateway`. Its requirements (in `product/requirements`), `architecture`, `design` and `implementation` folders, and the scripts that check them in `tools`, are in `design/Prism-Gateway` (moved there by the owner on 2026-12-23). The folder `products/Prism-Gateway` is also published on its own as the repository `oss-brewers/Prism-ModelGateway`, which therefore carries the code and the user documentation but not the plan.
 
 ```
-Prism-Gateway/
+products/Prism-Gateway/
   Prism.Gateway.slnx
   global.json  nuget.config  Directory.Build.props  Directory.Build.targets  Directory.Packages.props
   .editorconfig  BannedSymbols.txt  build.ps1
@@ -50,7 +50,7 @@ design/Prism-Gateway/
   tools/            prism-gateway-docs.py  prism-gateway-figures.py  prism-gateway-traceability.py  prism-gateway-plan.py
 ```
 
-The pipeline's definition lives where the suite's repository keeps its pipelines, and is filtered to changes under `Prism-Gateway/`. The gateway references no project of another component. The other components consume it as packages: until it is published, the pipeline packs it into a local feed that their builds read.
+The pipeline's definition lives where the suite's repository keeps its pipelines, and is filtered to changes under `products/Prism-Gateway/`. The gateway references no project of another component. The other components consume it as packages: until it is published, the pipeline packs it into a local feed that their builds read.
 
 ## 3. Projects and their references
 
@@ -104,7 +104,7 @@ A test project may reference Microsoft Agent Framework (1.29.0, the suite's pin)
 
 ## 5. Bootstrap
 
-Work package 0.1 runs these once, from `Prism-Gateway/`, and commits the result.
+Work package 0.1 runs these once, from `products/Prism-Gateway/`, and commits the result.
 
 ```
 dotnet new sln --format slnx --name Prism.Gateway
@@ -159,7 +159,7 @@ Coverage is collected by `Microsoft.Testing.Extensions.CodeCoverage`, which is u
 
 | Stage | Trigger | Steps |
 |---|---|---|
-| Pull request | A change under `Prism-Gateway/` | `restore`, `verify`, `probe`, `test-unit`, `test-component`, `test-conformance`, `test-samples`, `test-parity`, `test-integration` for changed projects, `coverage-gate`, `status` |
+| Pull request | A change under `products/Prism-Gateway/` | `restore`, `verify`, `probe`, `test-unit`, `test-component`, `test-conformance`, `test-samples`, `test-parity`, `test-integration` for changed projects, `coverage-gate`, `status` |
 | Nightly | Schedule | Everything in full; `test-conformance -Integration`; `test-security`; `mutation`; the `Microsoft.Extensions.AI` version matrix; `pack-local` |
 | Weekly | Schedule | `bench` on the reference deployment; the platform and .NET matrices |
 | Release | A tag | Everything above; packing, signing, the bill of materials, the vulnerability scan; `release-check` |

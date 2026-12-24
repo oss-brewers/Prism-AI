@@ -6,7 +6,7 @@
 
 **Effort.** 8 engineer-weeks in 8 work packages.
 
-**Entry criteria.** The requirements at draft 0.8 (0.9 from 2026-12-23, which changed NFR-MNT-3 only) and the design are accepted as the baseline. The suite's repository accepts changes under `Prism-Agents/`.
+**Entry criteria.** The requirements at draft 0.8 (0.9 from 2026-12-23, which changed NFR-MNT-3 only) and the design are accepted as the baseline. The suite's repository accepts changes under `products/Prism-Agents/`.
 
 **Exit criteria.**
 
@@ -33,7 +33,7 @@
 
 **Requirements:** NFR-LIC-1, NFR-LIC-3, NFR-MNT-3, NFR-PRT-1; design 01 §4, §10, §12 · **Depends on:** — · **Size:** S
 
-**Code** — the solution root `Prism-Agents/`
+**Code** — the solution root `products/Prism-Agents/`
 
 | Item | Responsibility |
 |---|---|
@@ -65,7 +65,7 @@
 
 | Item | Responsibility |
 |---|---|
-| The pull-request pipeline | The stage of document 00, section 9, filtered to `Prism-Agents/`, on Linux and Windows agents |
+| The pull-request pipeline | The stage of document 00, section 9, filtered to `products/Prism-Agents/`, on Linux and Windows agents |
 | The nightly and weekly pipelines | Defined now with the steps that exist, and extended by the work packages that add tiers |
 | `build.ps1 coverage-gate` | Merges Cobertura reports with ReportGenerator, applies the thresholds of document 00, section 8, per project, and checks changed lines against the merge base |
 | `build.ps1 api-baseline` | Runs the public-API analyzer in strict mode; a change with no entry in `PublicAPI.Unshipped.txt` fails (EXT-5) |

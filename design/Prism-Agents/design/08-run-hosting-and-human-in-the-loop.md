@@ -8,7 +8,7 @@ Code blocks are **contract sketches**: normative for names, shapes and semantics
 
 Prism AI Workflow's type and member names were read from its source at commit `1a52965` (package version 1.0.0, not yet released, which is Prism Flowline 1.1.1 under its new name). A statement marked *read, not run* comes from reading a code path that no test of that repository exercises. The probe of section 6 settles each of them before the host is built.
 
-*Revised 2026-12-23 (WP-0.6):* the probe of section 6 ran against `PrismAI.Workflow` 1.0.0 as packed from Prism AI Workflow's working tree on that date, which carries its changes FL-1 to FL-13 except FL-6 ([its change plan](../../design-changes/prism-ai-workflow-changes.md)). Every question the approvals depend on passed, and FL-4 and FL-11 closed eleven of the findings of section 5. The sections marked with this note use what they closed: an approval is raised from inside the turn and the run parks without a request port (section 4.2), the graph's own nodes take no gate, the drain yields at a step boundary, and the compensations for N1 to N4, N8, N12, N13, N16 and N17 are gone. The answers are in [the probe's findings](../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md).
+*Revised 2026-12-23 (WP-0.6):* the probe of section 6 ran against `PrismAI.Workflow` 1.0.0 as packed from Prism AI Workflow's working tree on that date, which carries its changes FL-1 to FL-13 except FL-6 ([its change plan](../../design-changes/prism-ai-workflow-changes.md)). Every question the approvals depend on passed, and FL-4 and FL-11 closed eleven of the findings of section 5. The sections marked with this note use what they closed: an approval is raised from inside the turn and the run parks without a request port (section 4.2), the graph's own nodes take no gate, the drain yields at a step boundary, and the compensations for N1 to N4, N8, N12, N13, N16 and N17 are gone. The answers are in [the probe's findings](../../../products/Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md).
 
 ## 1. The port
 
@@ -626,7 +626,7 @@ None of N1 to N18 is known to block version 1.0. N13 is the one to watch: if the
 
 ### 5.1 After the probe
 
-*Revised 2026-12-23 (WP-0.6):* this subsection is new. The tables above record what the code at `1a52965` showed. Prism AI Workflow's changes FL-1 to FL-13 (except FL-6), in its working tree on 2026-12-23, answered most of what they ask, and the probe of section 6 confirmed what it could reach. The answers and the tests that gave them are in [the probe's findings](../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md).
+*Revised 2026-12-23 (WP-0.6):* this subsection is new. The tables above record what the code at `1a52965` showed. Prism AI Workflow's changes FL-1 to FL-13 (except FL-6), in its working tree on 2026-12-23, answered most of what they ask, and the probe of section 6 confirmed what it could reach. The answers and the tests that gave them are in [the probe's findings](../../../products/Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md).
 
 | # | State | Probe | Interim measure of this design |
 |---|---|---|---|
@@ -675,7 +675,7 @@ The requirements ask for a probe that runs an agent with a gated tool on Prism A
 
 If P2, P5, P6 or P15 fails, the shape of section 4.2 does not hold. The fallback is then a change in Prism AI Workflow, items N12 and N13, and the decision record ADR-006 is rewritten. Every other failure has a local remedy.
 
-*Revised 2026-12-23 (WP-0.6):* answered by work package 0.6, in `tests/Prism.Agents.PrismWorkflow.Probe` with Prism AI Workflow's in-memory stores shared by two processes in one test process (not a database in a container: the PostgreSQL run of the questions that need two processes is WP-4.12's and WP-4.13's). P2, P5, P6 and P15 passed, in the shape first written and in the shape section 4.2 now has; N12 and N13 were closed by Prism AI Workflow meanwhile, and ADR-006 is revised to use that. P14 is answered for what the engine decides; `TCK-RUNHOST` itself runs against the host in WP-4.1 and WP-4.13. The answers are in [the probe's findings](../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md) and its record, `results/1.0.0/summary.txt`.
+*Revised 2026-12-23 (WP-0.6):* answered by work package 0.6, in `tests/Prism.Agents.PrismWorkflow.Probe` with Prism AI Workflow's in-memory stores shared by two processes in one test process (not a database in a container: the PostgreSQL run of the questions that need two processes is WP-4.12's and WP-4.13's). P2, P5, P6 and P15 passed, in the shape first written and in the shape section 4.2 now has; N12 and N13 were closed by Prism AI Workflow meanwhile, and ADR-006 is revised to use that. P14 is answered for what the engine decides; `TCK-RUNHOST` itself runs against the host in WP-4.1 and WP-4.13. The answers are in [the probe's findings](../../../products/Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md) and its record, `results/1.0.0/summary.txt`.
 
 ## 7. An agent as a node of a business workflow
 

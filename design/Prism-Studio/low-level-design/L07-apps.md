@@ -1,0 +1,323 @@
+# L07 — Apps
+
+The apps part: how a run is started for any kind of app, how a session and its transcript are kept, how a component's events become the events a client sees, and the mechanics of streams, schedules, webhooks, the OpenAI form and channels. It is the package `Prism.Studio.Apps`.
+
+## 1. Starting a run
+
+```csharp
+public interface IAppRunner
+{
+    Task<Result<StartedRun>> StartAsync(AppRunRequest request, CancellationToken ct);
+}
+
+public sealed record AppRunRequest
+{
+    public required AppRef App { get; init; }                     // by id or slug; or a draft, for a test run
+    public required Caller Caller { get; init; }                  // who asks, and how they were authenticated
+    public required AppInput Input { get; init; }                 // text, fields, attachments
+    public SessionId? Session { get; init; }
+    public int? Version { get; init; }                            // only a builder may name one
+    public RunMode Mode { get; init; } = RunMode.Live;            // Live, Test, Evaluation
+    public RunTrigger Trigger { get; init; }
+    public bool DryRun { get; init; }
+    public string? IdempotencyKey { get; init; }
+}
+
+public sealed record StartedRun(RunId Run, SessionId? Session, string Component, IAsyncEnumerable<StudioEvent> Events);
+```
+
+```
+StartAsync:
+ 1. app = load the app (or, for a test, the draft's design). Refuse: disabled; workspace not active; not live and no version named.
+ 2. principal = Authorise(caller, app)                                      // section 8
+ 3. Admit:
+      rate limit for (app) and (app, caller)                                // L08, section 6
+      idempotency: a seen key returns the run it started
+ 4. version = request.Version ?? app.live_version
+    entry = the entry artefact of that design version                       // design_versions.artefacts[0]; for a test, the result of a test publication
+ 5. session = open or create; for a conversational run, take the session:
+      UPDATE sessions SET busy_run = $run WHERE id = $session AND busy_run IS NULL
+      no row updated -> studio.session.busy (409), unless the app queues turns
+ 6. run = new RunId()                                                       // made here, so that the link exists before the run does
+    INSERT INTO run_links (…) ; INSERT INTO messages (the user's message)   // one transaction
+ 7. Start in the component:
+      agent:    IAgentPlane.StartRunAsync(principal, { Agent = entry.Name, Version = entry.Version, Input, Session = session.component_session,
+                                                      Run = run, IdempotencyKey = run, User, UserTokens, Detached, DryRun, Metadata })
+      workflow: IRunPlane.StartAsync(principal, { Name = entry.Name, Version = entry.Version, Context = FlowContext(input, session, app),
+                                                  IdempotencyKey = run, InitiatorId = principal.Subject, MaxLifetime = limits.maxActiveTime })
+    on failure: mark the link 'failed_to_start', release the session, return the component's error
+ 8. Return StartedRun with Events = Projector.Project(component events from sequence 0)
+```
+
+| Topic | Rule |
+|---|---|
+| The run identifier | Made by Studio and given to the component: as `RunRequest.Run` to Prism-Agents, and as the idempotency key of the Prism AI Workflow instance, from which the flow's definition reads it. So one identifier names the run everywhere, and a repeated start finds the first |
+| `Metadata` | `prism.studio.app`, `prism.studio.design`, `prism.studio.version`, `prism.studio.mode`, `prism.studio.trigger`. The components record it with the run, and Prism Gateway's tags carry the run, so usage can be grouped by app |
+| The user's token for knowledge | For a signed-in member, a token for the audience `prism-rag` (L06, section 2.2) in `UserTokens`. For a visitor or a key, none: Prism-Agents then retrieves with the tenant's service identity, which the binding must allow (`AllowServiceIdentity`), and the app's own scope applies |
+| Detached | A chat turn is interactive. A schedule, a webhook that does not wait, and a channel are detached: no caller holds a stream |
+| A flow's start context | `{ query, fields, files, user, session, app, conversation: <the session's variables> }`. `begin` writes it into `sys` and `conv` |
+
+## 2. Sessions
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle: created
+    idle --> busy: a turn starts (busy_run set)
+    busy --> waiting: the run parks for a person
+    waiting --> busy: answered
+    busy --> idle: the run ends
+    waiting --> idle: the run is cancelled or expires
+    idle --> [*]: deleted, or retention
+```
+
+| Topic | Design |
+|---|---|
+| One turn at a time | The compare-and-set on `busy_run`. It is released by the projector when it sees the run end, and by a sweeper for a session whose run the component reports as terminal while `busy_run` is still set (a projector that died) |
+| Waiting | A session whose run is parked stays taken. A new message from the user while it waits is the answer to the pending question when there is exactly one, and is refused with `studio.session.waiting` otherwise |
+| `component_session` | The `SessionId` that Prism-Agents was given for this session's agent runs. Made on the first turn. A flow whose `agent` nodes share the flow's session use the same one |
+| Conversation variables | Read from `sessions.variables` into the flow's start context, and written back from the instance's `conv` scope when the run ends or parks. An agent app has none |
+| Titles | After the first completed turn, a job asks a model for a title of at most 8 words, through the model plane with the feature `studio.session.title`, on the background lane. A failure leaves the first 60 characters of the first message |
+| Visitors | A visitor is identified by a random identifier in a cookie scoped to the embed origin, or by the embedding site's signed assertion. A visitor's sessions are theirs only while they hold it |
+
+## 3. The transcript
+
+`messages` is written from the run's events by the projector, never from the request thread, so that a turn is recorded even if the client left.
+
+| Event | Write |
+|---|---|
+| The start of a turn | The user's row, in step 6 above |
+| `message.completed` | One assistant row: the final text without citation markers, `citations`, `attachments`, `run_id`, `usage`. `message_count` and `last_activity_at` on the session, in the same transaction |
+| `input.requested`, `approval.requested` | A `notice` row that says what is asked, so that the transcript reads correctly later |
+| A run that fails or is cancelled | A `notice` row with the reason's code. Text streamed before the failure is not stored as an answer |
+
+A turn's rows are written once: the insert carries the run id and the ordinal, and a unique index on (`session_id`, `ordinal`) makes a repeated projection harmless.
+
+## 4. The event projection
+
+```csharp
+internal interface IEventProjector
+{
+    IAsyncEnumerable<StudioEvent> Project(IAsyncEnumerable<ComponentEvent> source, ProjectionContext context, CancellationToken ct);
+}
+
+public sealed record StudioEvent(string Id, string Type, JsonElement Data);       // Id is empty for a transient event
+```
+
+Two projectors, one for each component, write one vocabulary.
+
+### 4.1 From Prism-Agents
+
+| `RunEvent` | Studio event | Data |
+|---|---|---|
+| `run.started`, `run.resumed` | `run.started`, `run.resumed` | `runId`, `version` |
+| `step.started`, `step.completed` | `node.started`, `node.completed` | `nodeId` = the agent's name; `step` |
+| `content.delta`, `reasoning.delta` | The same | `text`. Transient: no id |
+| `model.completed` | Accumulated into `usage` | — |
+| `tool.started`, `tool.completed` | The same | `toolCallId`, a display name from the tool's registration, `status`, `durationMs`. Arguments and results only for a caller who may read content |
+| `approval.requested`, `approval.decided`, `approval.escalated` | `approval.requested`, `approval.decided` | `requestId`, what is asked, the assignees, `expiresAt` |
+| `input.requested`, `input.received` | The same | `requestId`, the form's schema |
+| `guardrail.verdict` | The same | `guardrail`, `stage`, `verdict` |
+| `delegation.started`, `delegation.completed`, `handoff` | `agent.delegated`, `agent.returned`, `agent.handoff` | The agents' display names |
+| `run.suspended` | `run.suspended` | `reason` |
+| `run.completed` | `usage`, then `citations` where there are sources, then `message.completed`, then `run.completed` | Section 5 |
+| `run.failed`, `run.cancelled` | The same | `code`, `message`, `retryable` |
+| `events.dropped` | `events.dropped` | The client reloads the run's state |
+
+### 4.2 From Prism AI Workflow
+
+| Envelope | Studio event |
+|---|---|
+| `workflow.started` (with `resumed`) | `run.started`, `run.resumed` |
+| `custom.node.started`, `custom.node.completed`, `custom.node.failed` (the node pack's events) | `node.started`, `node.completed`, `node.failed`, with `nodeId`, `port`, `durationMs`, `usage` |
+| `agent.update` | `content.delta`, attributed to the node that produced it. Transient |
+| `agent.response` | Kept as the node's final text, for `message.completed` |
+| `request.pending` with port `input:<node>` | `input.requested` |
+| `request.pending` with port `approval:<node>`, and a gate that opened | `approval.requested` |
+| An approval decision | `approval.decided` |
+| `workflow.waiting` | `run.suspended`, and `message.completed` for what the turn produced so far, so that a conversational flow that asks a question shows its text |
+| `workflow.output` | The flow's result, kept for `message.completed` |
+| `workflow.terminated` | By status: `run.completed` after `usage`, `citations` and `message.completed`; or `run.failed`; or `run.cancelled` |
+| `custom.node.attachment` | `attachment`, with the file's name, type and a link |
+| `superstep.*`, `executor.*` | Not shown. The run overlay reads the node events |
+
+An `agent` node inside a flow produces the events of section 4.1 through the instance's own stream, since Prism-Agents' node forwards them as updates. They are projected with the node's id as their `nodeId`, so the overlay can open that node.
+
+### 4.3 Sequence and resumption
+
+| Rule | Detail |
+|---|---|
+| A Studio event's id | `<component sequence>.<index>`: the sequence of the component event it came from, and its position among the events that one component event produced. `run.completed` after `usage`, `citations` and `message.completed` gives four ids with one sequence |
+| Reconnection | The client sends `Last-Event-ID`. The projector reads the component's events after that sequence, and skips the first `index + 1` events it derives from the next one where the sequence is equal |
+| Stateless | The projector holds no state between connections. What it accumulates (usage, the final text, the open tool calls) it rebuilds by reading the run's events from the start, without emitting, up to the resume point. For a long run this is bounded by reading only the event types it accumulates from |
+| Which instance | Any. The sequence is the component's, stored with the run |
+| Transient events | Deltas have no id and are not replayed. A client that reconnects mid-answer gets `message.snapshot` first: the text produced so far, which the projector takes from the component's record of the run |
+
+### 4.4 Content and the caller
+
+| The caller | Sees |
+|---|---|
+| The person the run answers | Content deltas, the final message, citations, their own questions and approvals |
+| A member with `runs.read` and not `runs.read_content` | Lifecycle, node and tool events without arguments, results or text |
+| A builder or administrator with content permission | Everything, with tool arguments and results, redacted of secrets by the components |
+
+## 5. The end of a turn
+
+```
+on run.completed (or workflow.terminated with success), with result R:
+  1. usage = sum of model.completed (agents) or the instance's usage scope (workflow); cost from the events' own figures
+     emit usage
+  2. if R.sources is not empty and the app shows citations:
+        if the design's answer came from an `answer` node: citations = R.citations          // Prism-RAG made them
+        else: citations = IContextPlane.AttributeCitationsAsync(binding, { text: R.text, sources: R.sources, embeddingModel })
+              on failure: citations = the markers that name a supplied source, validated locally; a warning event
+        emit citations
+  3. text = R.text with citation markers removed
+     write the transcript (section 3); release the session; UPDATE run_links SET final_status, finished_at, cost
+     emit message.completed { messageId, text, citations, attachments }
+  4. emit run.completed
+```
+
+Steps 2 and 3 run in the projector that is attached to the run. For a run that no client follows, a background follower is attached instead: every run that an app starts has exactly one follower in the apps part that performs these steps, held by a lease on the run id for 30 seconds and renewed, so that a second instance takes over if the first dies. A client's stream is a second, read-only projection that emits and writes nothing.
+
+## 6. Streams
+
+| Topic | Rule |
+|---|---|
+| Format | `text/event-stream`. Each event: `id:` (omitted when empty), `event:` the type, `data:` one line of JSON. A comment line every 15 seconds keeps the connection open |
+| Start | `POST …/messages` and `POST …/runs` with `stream: true` answer with the stream directly. `GET /runs/{run}/events` attaches to a run that exists |
+| Buffering | Response buffering is off, compression is off for this content type, and each event is flushed |
+| Limits | 20 open streams for a user and 2,000 for an instance by default. Beyond: `429` with `Retry-After` |
+| Leaving | A chat app with `cancelOnLeave` cancels the run 10 seconds after its only stream closes, unless one reconnects. Every other run continues |
+| Shutdown | The host sends `event: reconnect` and closes. The client reconnects, to another instance |
+
+## 7. Triggers
+
+### 7.1 Schedules
+
+```sql
+-- every 15 seconds, under the lease 'schedule-dispatch'
+SELECT id, workspace_id, app_id, cron, time_zone, input, next_due_at, on_missed
+  FROM prism_studio.schedules
+ WHERE enabled AND next_due_at <= now()
+ ORDER BY next_due_at
+ LIMIT 100
+   FOR UPDATE SKIP LOCKED;
+```
+
+```
+for each due schedule S (inside the transaction that locked it):
+    due = S.next_due_at
+    next = the first occurrence of S.cron after max(due, now) in S.time_zone        // the Cronos library; daylight-saving gaps and overlaps by its rules
+    if now - due > 60 seconds and S.on_missed == 'skip': record a skipped occurrence
+    else: enqueue a job { schedule: S.id, due }                                       // the job starts the run
+    UPDATE schedules SET next_due_at = next, last_fired_at = now WHERE id = S.id
+the job: IAppRunner.StartAsync(app, input = S.input, trigger = Schedule, idempotencyKey = "schedule:" + S.id + ":" + due)
+    on failure: consecutive_failures += 1; after 5, the schedule is disabled and its owner is told
+```
+
+A run starts within 60 seconds of its time (FR-AGT-052): the dispatch runs every 15 seconds and the job queue is polled every second. The idempotency key makes a schedule fire once for one due time, whichever instance dispatches.
+
+`runtime_timers` serves the `delay` node the same way: a row with the instance, the node and the due time; the dispatcher publishes `studio.timer.fired` with the instance as the correlation key.
+
+### 7.2 Webhooks
+
+`POST /hooks/apps/{token}`. No session, no workspace in the path.
+
+| Step | Check | Failure |
+|---|---|---|
+| 1 | The token's first 12 characters find the row; the SHA-256 of the whole token equals `token_hash`, compared in constant time | `404`, the same as for an unknown token |
+| 2 | The method is allowed; the source address is in `allowed_addresses` when the list is not empty | `405`, `403` |
+| 3 | By `security`: `token`, a header equals the secret; `basic`; `hmac`, below; `jwt`, a token signed by the configured issuer | `401` |
+| 4 | Replay: the timestamp is within `replay_window_seconds`, and the signature's hash is not in `webhook_calls` for this app (the unique index refuses a second insert) | `409` |
+| 5 | The body is at most 1 MB, and is the run's input: as `fields` when it is a JSON object, otherwise as `query` | `413` |
+| 6 | `IAppRunner.StartAsync` with the app's own principal, trigger `Webhook` | The runner's error |
+| 7 | `respond = accepted`: `202` with the run id. `respond = result`: waits up to `result_timeout_seconds` for the run's result, then answers `200` with it, or `202` with the run id |
+
+HMAC: the header `X-Prism-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is HMAC-SHA256 with the webhook's secret over `<t>.<raw body>`. Several `v1` values are accepted, for a secret that is being rotated.
+
+### 7.3 Events
+
+An app of a flow may start on a domain event: Studio subscribes to the topic through the run plane and starts the run when it arrives, with the event as the input and `"event:" + the event's id` as the idempotency key. When Prism AI Workflow accepts triggers on definitions from a source (STU-DEP-2), the subscription moves into the flow plan.
+
+## 8. Who may use an app
+
+```
+Authorise(caller, app) -> Principal, or refuse:
+  caller.Kind == Member:
+      require workspace membership
+      app.access == 'members'                     -> ok
+      app.access == 'named'                       -> require a grant on the app (the user's, or a group's)
+      principal = User(subject, groups), permissions by role
+  caller.Kind == EmbedToken:
+      require app.access == 'link', the token bound to this app, the Origin header on its allow-list
+      principal = App(app), visitor = caller.Visitor
+  caller.Kind == ApiKey:
+      require app.access == 'key' or the key's scope names the app
+      principal = App(app) unless the key acts for a user
+  caller.Kind == Channel, Webhook, Schedule:
+      principal = App(app)
+  a builder running a test:
+      require edit on the design; principal = User
+```
+
+An app principal's subject is `app:<id>`. Its permissions are the least that running needs (`runs.start`, `runs.read`, `runs.answer`), and for knowledge the scope stored in `app_principal_scope`: the datasets of the context layers its design uses.
+
+## 9. The OpenAI form
+
+`POST /openai/v1/chat/completions`, with a key.
+
+| Request | Becomes |
+|---|---|
+| `model` = `app/<slug>` | The app. Any other value is `404 model_not_found`: models themselves are served by Prism Gateway's host |
+| The last `user` message | `AppInput.Text`. Image and file parts become attachments |
+| Earlier messages | With no `session`: passed as the turn's history, and no session is created. Studio's extension field `session` continues one |
+| `stream` | A stream of chunks, or one response |
+| `user` | The visitor's identifier |
+| `temperature`, `max_tokens` and other sampling fields | Ignored, with a response header that says so. The app's design decides them |
+| `tools`, `tool_choice` | Refused with `400`: an app's tools are its design's |
+
+| Studio event | Chunk |
+|---|---|
+| `content.delta` | `choices[0].delta.content` |
+| `reasoning.delta` | Left out, unless the request asks for it with the extension field `include_reasoning` |
+| `citations` | Inline `[n]` markers are already in the text when `citations: inline`, the default here. The structured form is in the extension field `prism.citations` of the last chunk |
+| `approval.requested`, `input.requested` | `finish_reason: "requires_action"` is not used. The run parks, and the last chunk carries `prism.pending` with the request. A client of this form cannot answer it: the app's design should not ask in an API app, and validation warns when it does |
+| `run.completed` | The final chunk with `finish_reason: "stop"` and `usage` |
+| `run.failed` | An error object with the code |
+
+`POST /openai/v1/responses` maps the same events to response items, with tool calls and reasoning as items. `GET /openai/v1/models` lists the apps the key may use, each as `app/<slug>`.
+
+## 10. Channels
+
+*Moved*: the Channels module and its five plugins. What changes is the far end.
+
+```
+inbound (a webhook of the platform, or a socket the 'channels' role holds):
+    plugin.Verify(request)                                          -> 401 if not the platform
+    message = plugin.Parse(request)                                 -> the conversation, the sender, the text, files
+    dedupe on the platform's message id (inbox_messages)
+    session = channel_conversations[channel, message.conversation] or a new one
+    enqueue { channel, session, message }                           -> 200 to the platform at once
+
+the job:
+    IAppRunner.StartAsync(app = channel.app, input, session, trigger = Channel, detached)
+    follow the run's events:
+        content.delta       -> if the plugin can edit: update one message at most once a second; else: wait
+        message.completed   -> the final text, split at the platform's length limit; citations as a numbered list of links
+        approval.requested, input.requested -> the plugin's buttons or form where it has them; a link to the inbox always
+        run.failed          -> a short apology with the code
+```
+
+A platform user is a visitor of the app, unless the workspace linked the platform's user directory to its members, in which case the run carries the member and their access to documents.
+
+## 11. Search apps
+
+No run. `GET /public/apps/{token}/search?q=` and its member counterpart call the context plane.
+
+| Section of the page | Call |
+|---|---|
+| Results | `POST /retrieval` with the app's retrieval template, the query, the page |
+| Summary | `POST /answers`, streamed, with the same template |
+| Related searches, mind map | The moved search service's two model calls, through the model plane, features `studio.search.related` and `studio.search.mindmap` |
+
+Each section is its own stream, so that results appear before the summary. The page requires the capability `context`; without it the app kind is not offered.

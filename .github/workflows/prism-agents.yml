@@ -1,8 +1,8 @@
 # The pipeline of Prism-Agents (design/Prism-Agents/implementation/00-solution-structure-and-bootstrap.md, section 9; WP-0.2).
-# The plan, requirements and design are in design/Prism-Agents; the code is in Prism-Agents.
-# Every step calls Prism-Agents/build.ps1, so a developer runs the same commands locally.
+# The plan, requirements and design are in design/Prism-Agents; the code is in products/Prism-Agents.
+# Every step calls products/Prism-Agents/build.ps1, so a developer runs the same commands locally.
 #
-# Prism-Agents takes Prism Gateway as packages (decision D14): each job first packs ../Prism-Gateway into Prism-Agents/build/local-feed
+# Prism-Agents takes Prism Gateway as packages (decision D14): each job first packs ../Prism-Gateway into products/Prism-Agents/build/local-feed
 # (build.ps1 gateway-feed), and Prism AI Workflow likewise (build.ps1 workflow-feed), which the probe of WP-0.6 references, so that the
 # solution restores. No project references a project of another component.
 #
@@ -20,7 +20,7 @@
 #   Weekly (Sunday 04:30 UTC)       the bench placeholder
 #
 # The conformance and platform matrix (WP-9.2; design 13, section 6; its cells and their last results are in
-# Prism-Agents/docs/conformance/matrix.md, which a change to a cell here updates):
+# products/Prism-Agents/docs/conformance/matrix.md, which a change to a cell here updates):
 #   platforms         unit, component and the in-memory conformance kits (TCK-STORE, TCK-TENANCY, TCK-RUNHOST on both hosts, TCK-TOOL,
 #                     TCK-GUARD, TCK-SANDBOX and TCK-EXECUTOR on their fakes) on Windows, Linux x64, Linux arm64 and macOS (NFR-PRT-1)
 #   framework         the lowest and the newest Agent Framework with the probe (PLT-5)
@@ -54,16 +54,16 @@ name: Prism-Agents
 on:
   pull_request:
     paths:
-      - 'Prism-Agents/**'
+      - 'products/Prism-Agents/**'
       - 'design/Prism-Agents/**'
-      - 'Prism-Workflow/**'
+      - 'products/Prism-Workflow/**'
       - '.github/workflows/prism-agents.yml'
   push:
     branches: [master]
     paths:
-      - 'Prism-Agents/**'
+      - 'products/Prism-Agents/**'
       - 'design/Prism-Agents/**'
-      - 'Prism-Workflow/**'
+      - 'products/Prism-Workflow/**'
       - '.github/workflows/prism-agents.yml'
     tags: ['agents-v*']
   schedule:
@@ -93,7 +93,7 @@ env:
 defaults:
   run:
     shell: pwsh
-    working-directory: Prism-Agents
+    working-directory: products/Prism-Agents
 
 jobs:
   # ---------------------------------------------------------------- pull request (also nightly)
@@ -110,11 +110,11 @@ jobs:
           fetch-depth: 0   # the changed-lines gate needs the merge base
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-agents-${{ runner.os }}-${{ hashFiles('Prism-Agents/Directory.Packages.props', 'Prism-Agents/**/*.csproj', 'Prism-Gateway/Directory.Packages.props', 'Prism-Workflow/Directory.Build.props') }}
+          key: nuget-agents-${{ runner.os }}-${{ hashFiles('products/Prism-Agents/Directory.Packages.props', 'products/Prism-Agents/**/*.csproj', 'products/Prism-Gateway/Directory.Packages.props', 'products/Prism-Workflow/Directory.Build.props') }}
           restore-keys: nuget-agents-${{ runner.os }}-
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
@@ -163,8 +163,8 @@ jobs:
         with:
           name: agents-pull-request-results
           path: |
-            Prism-Agents/TestResults/
-            Prism-Agents/THIRD-PARTY-NOTICES.txt
+            products/Prism-Agents/TestResults/
+            products/Prism-Agents/THIRD-PARTY-NOTICES.txt
           if-no-files-found: ignore
 
   a2a-preview:
@@ -180,7 +180,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
@@ -208,14 +208,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: Prism-Agents/src/Prism.Agents.WebUI.Operator/package-lock.json
+          cache-dependency-path: products/Prism-Agents/src/Prism.Agents.WebUI.Operator/package-lock.json
       - name: the operator console (WP-8.11)
         run: ./build.ps1 webui
       - name: upload the built console
         uses: actions/upload-artifact@v4
         with:
           name: agents-operator-console
-          path: Prism-Agents/src/Prism.Agents.WebUI.Operator/dist/
+          path: products/Prism-Agents/src/Prism.Agents.WebUI.Operator/dist/
           if-no-files-found: error
 
   # ---------------------------------------------------------------- nightly
@@ -236,7 +236,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: choose the version
         id: version
         run: |
@@ -281,7 +281,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
@@ -305,7 +305,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
@@ -320,7 +320,7 @@ jobs:
         if: always()
         with:
           name: agents-mutation-report
-          path: Prism-Agents/TestResults/mutation/
+          path: products/Prism-Agents/TestResults/mutation/
           if-no-files-found: ignore
 
   sandbox-image:
@@ -349,7 +349,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-sandbox-image-lock
-          path: Prism-Agents/images/sandbox/image.lock.json
+          path: products/Prism-Agents/images/sandbox/image.lock.json
           if-no-files-found: ignore
 
   executor-image:
@@ -364,7 +364,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       # The build stage runs on the runner's platform and publishes portable IL; the arm64 image's own stage only copies, so no emulator is
       # needed. The containerd image store keeps the image of the other platform (type=image,unpack=false).
       - uses: docker/setup-docker-action@v4
@@ -382,7 +382,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-executor-image-lock
-          path: Prism-Agents/images/executor/image.lock.json
+          path: products/Prism-Agents/images/executor/image.lock.json
           if-no-files-found: ignore
 
   deployment:
@@ -401,7 +401,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - uses: docker/setup-docker-action@v4
         with:
           daemon-config: |
@@ -440,7 +440,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-host-image-lock
-          path: Prism-Agents/images/host/image.lock.json
+          path: products/Prism-Agents/images/host/image.lock.json
           if-no-files-found: ignore
 
   integration:
@@ -462,7 +462,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
@@ -484,7 +484,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-integration-results-pg${{ matrix.postgres }}
-          path: Prism-Agents/TestResults/
+          path: products/Prism-Agents/TestResults/
           if-no-files-found: ignore
 
   sandbox-runtimes:
@@ -512,7 +512,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: gVisor (runsc) registered with the runner's Docker
         if: matrix.cell == 'gvisor'
         shell: bash
@@ -573,7 +573,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-sandbox-results-${{ matrix.cell }}
-          path: Prism-Agents/TestResults/
+          path: products/Prism-Agents/TestResults/
           if-no-files-found: ignore
 
   sandbox-desktop:
@@ -597,7 +597,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
@@ -625,7 +625,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: Prism Gateway packages to the local feed
         run: ./build.ps1 gateway-feed
       - name: Prism AI Workflow packages to the local feed
@@ -639,7 +639,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agents-durability-results
-          path: Prism-Agents/TestResults/
+          path: products/Prism-Agents/TestResults/
           if-no-files-found: ignore
 
   # ---------------------------------------------------------------- weekly
@@ -675,7 +675,7 @@ jobs:
           fetch-depth: 0   # the previous release tag and the API it shipped, for the version check
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - uses: docker/setup-qemu-action@v3   # the sandbox image's linux/arm64 build runs under emulation
       - uses: docker/setup-docker-action@v4
         with:
@@ -706,23 +706,23 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            Prism-Agents/build/release/packages/*.nupkg
-            Prism-Agents/build/release/packages/*.snupkg
-            Prism-Agents/build/release/images/*.oci.tar
+            products/Prism-Agents/build/release/packages/*.nupkg
+            products/Prism-Agents/build/release/packages/*.snupkg
+            products/Prism-Agents/build/release/images/*.oci.tar
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: agents-release-${{ steps.version.outputs.value }}
           path: |
-            Prism-Agents/build/release/packages/
-            Prism-Agents/build/release/bom/
-            Prism-Agents/build/release/images/
-            Prism-Agents/build/release/images.json
-            Prism-Agents/build/release/release-notes.md
-            Prism-Agents/build/release/package-check.md
-            Prism-Agents/build/release/provenance.intoto.json
-            Prism-Agents/build/release/release-report.md
-            Prism-Agents/THIRD-PARTY-NOTICES.txt
+            products/Prism-Agents/build/release/packages/
+            products/Prism-Agents/build/release/bom/
+            products/Prism-Agents/build/release/images/
+            products/Prism-Agents/build/release/images.json
+            products/Prism-Agents/build/release/release-notes.md
+            products/Prism-Agents/build/release/package-check.md
+            products/Prism-Agents/build/release/provenance.intoto.json
+            products/Prism-Agents/build/release/release-report.md
+            products/Prism-Agents/THIRD-PARTY-NOTICES.txt
           if-no-files-found: ignore
 
   publish:
@@ -744,7 +744,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: Prism-Agents/global.json
+          global-json-file: products/Prism-Agents/global.json
       - name: version from the tag
         id: version
         run: |
@@ -753,7 +753,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: agents-release-${{ steps.version.outputs.value }}
-          path: Prism-Agents/build/release-download
+          path: products/Prism-Agents/build/release-download
       - name: the released packages and images
         run: |
           New-Item -ItemType Directory -Force build/release | Out-Null

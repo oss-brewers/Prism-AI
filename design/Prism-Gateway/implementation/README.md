@@ -6,7 +6,7 @@ This folder is the low-level, executable plan for building Prism Gateway. It tur
 
 The plan contains no product source code. It is written so that an engineer, or a coding agent, can pick up any work package whose dependencies are complete and execute it without taking a design decision. Where the plan and the design disagree, the design holds, and the disagreement is logged in [STATUS.md](STATUS.md) and corrected here.
 
-The plan is being carried out: [STATUS.md](STATUS.md) says where each work package stands. The code is in the folder `Prism-Gateway` of the monorepo; this plan, with the requirements, the architecture and the design, is in `design/Prism-Gateway`. Version 1.0 is built by extraction from the model gateway of Prism-RAG (decision G8): about a third of the work packages start from code that exists there, and each of those says so, names what it starts from, and has the kit that the code passed in Prism-RAG as its first test.
+The plan is being carried out: [STATUS.md](STATUS.md) says where each work package stands. The code is in the folder `products/Prism-Gateway` of the monorepo; this plan, with the requirements, the architecture and the design, is in `design/Prism-Gateway`. Version 1.0 is built by extraction from the model gateway of Prism-RAG (decision G8): about a third of the work packages start from code that exists there, and each of those says so, names what it starts from, and has the kit that the code passed in Prism-RAG as its first test.
 
 ## Documents
 
@@ -28,7 +28,7 @@ The plan is being carried out: [STATUS.md](STATUS.md) says where each work packa
 
 ## How to execute a work package
 
-Every work package follows the same loop. The commands are defined in document 00, section 6, and are run from the folder `Prism-Gateway`.
+Every work package follows the same loop. The commands are defined in document 00, section 6, and are run from the folder `products/Prism-Gateway`.
 
 | Step | Action | Command |
 |---|---|---|

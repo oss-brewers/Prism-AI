@@ -387,7 +387,7 @@ public sealed record GatewayAuditRecord
 
 ## 11. Failing closed
 
-When a tenant check, a policy or a quota cannot be evaluated, because of an error or a timeout, the call is refused (GW-SEC-9). Each check's timeout is stated once, in `TimeoutInventory` (public, in `Prism.Gateway.Diagnostics`), which the call sites read; `TimeoutCoverageTests` holds each default equal to its option's, every I/O interface of the abstractions to a row, and the source free of literal timeouts. The documentation publishes it ([inventories](../../../Prism-Gateway/docs/reference/inventories.md)).
+When a tenant check, a policy or a quota cannot be evaluated, because of an error or a timeout, the call is refused (GW-SEC-9). Each check's timeout is stated once, in `TimeoutInventory` (public, in `Prism.Gateway.Diagnostics`), which the call sites read; `TimeoutCoverageTests` holds each default equal to its option's, every I/O interface of the abstractions to a row, and the source free of literal timeouts. The documentation publishes it ([inventories](../../../products/Prism-Gateway/docs/reference/inventories.md)).
 
 | Check | When it cannot be evaluated |
 |---|---|

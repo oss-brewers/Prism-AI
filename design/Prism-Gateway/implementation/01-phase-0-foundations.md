@@ -8,7 +8,7 @@
 
 **Effort.** 5.5 engineer-weeks in 7 work packages.
 
-**Entry criteria.** The requirements at draft 0.1 and the design are accepted as the baseline. The suite's repository accepts changes under `Prism-Gateway/`. Work package 0.7 needs `RAG-1.0`; the others do not.
+**Entry criteria.** The requirements at draft 0.1 and the design are accepted as the baseline. The suite's repository accepts changes under `products/Prism-Gateway/`. Work package 0.7 needs `RAG-1.0`; the others do not.
 
 **Exit criteria.**
 
@@ -33,7 +33,7 @@
 
 **Requirements:** GW-NFR-LIC-1, GW-NFR-LIC-3, GW-NFR-MNT-3, GW-NFR-PRT-1; design 01 §8 to §10 · **Depends on:** — · **Size:** S
 
-**Code** — the solution root `Prism-Gateway/`
+**Code** — the solution root `products/Prism-Gateway/`
 
 | Item | Responsibility |
 |---|---|
@@ -63,7 +63,7 @@
 
 | Item | Responsibility |
 |---|---|
-| The pull-request, nightly and weekly pipelines | The stages of document 00, section 9, filtered to `Prism-Gateway/`. Defined now with the steps that exist, and extended by later work packages |
+| The pull-request, nightly and weekly pipelines | The stages of document 00, section 9, filtered to `products/Prism-Gateway/`. Defined now with the steps that exist, and extended by later work packages |
 | `build.ps1 coverage-gate` | Merges coverage, applies the thresholds of document 00, section 8, per project, and checks changed lines against the merge base (GW-NFR-MNT-1) |
 | `build.ps1 api-baseline` | The public-API analyzer in strict mode: a change with no entry in the unshipped file fails (GW-EXT-2) |
 | `build.ps1 licences` | Fails on a package of the lock files whose licence is not on the allow-list (GW-NFR-LIC-2) |

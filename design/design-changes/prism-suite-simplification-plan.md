@@ -81,7 +81,7 @@ Prism-RAG keeps knowledge and the experience, and hands over the engine room. Th
 | RG-6 | Approval nodes of the canvas compile to Prism AI Workflow gates. Prism-RAG's own approval records are removed | One approval queue | Medium |
 | RG-7 | The hash-chained audit log becomes the audit store that Prism-Agents ships, with a chain for each workspace, and Prism-RAG writes platform events into it | One audit trail, and the code that is already built is the code that survives | Medium |
 | RG-8 | The A2A, AG-UI and declarative adapters move to Prism-Agents. Prism-RAG maps their routes | One set of protocol adapters | Small |
-| RG-9 | **Revised.** Rewrite the suite pages in `Prism-RAG/Prism-RAG/docs/Prism-AI` for four components | They describe two products | Small |
+| RG-9 | **Revised.** Rewrite the suite pages in `products/Prism-RAG/Prism-RAG/docs/Prism-AI` for four components | They describe two products | Small |
 | RG-10 | Chat, embedding and reranking models are obtained from Prism Gateway. A workspace's provider instances reach it as connections; the module's pipeline, resolver and provider plugins are removed after one release that offers both | One model gateway in the suite | Large |
 | RG-11 | Usage, cost and the quotas for tokens and cost come from the gateway's ledger, and the usage screens read it | One ledger for the deployment | Medium |
 | RG-12 | The retrieval routes, the memory routes and the MCP server are a published contract, with a .NET client generated from it | Prism-Agents connects through that contract and tests itself against it | Small |

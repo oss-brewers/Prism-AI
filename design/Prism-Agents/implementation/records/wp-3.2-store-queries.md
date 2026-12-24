@@ -1,6 +1,6 @@
 # WP-3.2 — The reviewed list of the PostgreSQL stores' statements
 
-**Date:** 2026-12-23 · **Where:** `Prism-Agents/src/Prism.Agents.Stores.PostgreSql` · **Linked from:** [STATUS.md](../STATUS.md), section 3
+**Date:** 2026-12-23 · **Where:** `products/Prism-Agents/src/Prism.Agents.Stores.PostgreSql` · **Linked from:** [STATUS.md](../STATUS.md), section 3
 
 Every statement a store sends, the index it reaches its rows through, and its round trips. A store reaches the database only through `TenantSession` (`Internal/TenantSession.cs`), which puts `CALL prism_agents.enter_session(tenant, scope)` at the head of every batch, so the tenant's setting and the statements travel in one round trip and one transaction. Every statement also names the tenant in its `WHERE` clause or its arguments, with row-level security as the second layer. The writes T0 to T5 of design 02, section 6 are functions of the schema (`Migrations/V0001__baseline.sql`), run with the caller's rights. `RunReaderTests` (tests/Prism.Agents.Stores.PostgreSql.Tests) asks the server for its plan of the list statements on a table of 45,000 runs; `StepRoundTripTests` counts the round trips of a step. A change to a statement changes this list in the same change.
 

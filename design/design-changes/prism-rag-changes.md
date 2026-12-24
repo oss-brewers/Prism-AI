@@ -2,488 +2,891 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2. A proposal to the owner, adopted into the [simplification plan](prism-suite-simplification-plan.md), draft 0.4, section 5. Nothing in Prism-RAG has been started: its items wait for its release 1.0. Meanwhile Prism Gateway, Prism-Agents and Prism AI Workflow's changes are built against Prism-RAG's current code (sections 3 and 6) |
+| Status | Draft 0.3. Rewritten. Draft 0.2 kept Prism-RAG as the knowledge and experience layer and replaced its engine room. This draft makes Prism-RAG the context and knowledge layer only: a backend. Everything else leaves it, to Prism Gateway, Prism-Agents, Prism AI Workflow and the new product Prism AI Studio. A proposal to the owner: section 9 lists what the owner has to decide, and the first decision reverses a rule of the simplification plan |
 | Date | 2026-12-24 |
-| Parent | [Simplification plan](prism-suite-simplification-plan.md), section 5; [suite architecture](../architecture/prism-suite-architecture.md) |
-| Companion | [Changes to Prism AI Workflow](prism-ai-workflow-changes.md) |
-| Affects | The component in the folder `Prism-RAG` |
+| Parent | [Simplification plan](prism-suite-simplification-plan.md), section 5; [suite architecture](../architecture/prism-suite-architecture.md). Both still describe draft 0.2 of this document and four components (section 8) |
+| Design | [Prism-RAG as the context layer](../Prism-RAG/README.md): its requirements, architecture, design and low-level technical design, which specify what this document proposes |
+| Companions | [Prism AI Studio: requirements](../Prism-Studio/product/requirements/system-requirements.md), [architecture](../Prism-Studio/architecture/prism-studio-architecture.md) and [design](../Prism-Studio/design/README.md); [changes to Prism AI Workflow](prism-ai-workflow-changes.md) |
+| Affects | The component in the folder `products/Prism-RAG` |
 
 ## 1. Purpose
 
-Prism-RAG keeps knowledge and the experience, and hands over the engine room. Its model gateway becomes Prism Gateway, its agent runtime becomes Prism-Agents, and its durable host becomes Prism AI Workflow. This document says what Prism-RAG has to change for that, how each change is designed, and in what work packages and releases it is made.
+Prism-RAG becomes one thing: the context and knowledge layer of the suite. It turns an organisation's content into governed, searchable knowledge, and serves that knowledge to whatever asks, as passages, as a graph, as memory, or as a cited answer. It is the backend on which retrieval-augmented generation is built in four forms: plain RAG, GraphRAG, agentic RAG and corrective RAG.
 
-It gathers three sources into one list:
+It stops being a platform. It has no web client, no canvas, no assistants, no agents, no channels, no user accounts, no model gateway, no run host and no sandbox. Each of those has an owner elsewhere in the suite, and the product experience as a whole goes to a new product above all the others, Prism AI Studio.
 
-| Source | What it contributes |
-|---|---|
-| The [simplification plan](prism-suite-simplification-plan.md), section 5 | The items RG-1 to RG-9. Their identifiers are kept |
-| The requirements and the design of [Prism Gateway](../Prism-Gateway/design/08-extraction-and-adoption.md) | The condition GW-ADP-2, and the decision of 2026-12-22 that model access is a component of its own. It revises RG-3 |
-| The requirements and the design of [Prism-Agents](../Prism-Agents/design/07-context-memory-and-knowledge.md) | What an agent needs of Prism-RAG's API (CTX-2 to CTX-13), and the conditions PLT-10 to PLT-13 on the extraction |
+Two things are added, because a knowledge backend needs them and the platform hid them inside a canvas:
 
-The items RG-10 to RG-16 are new in this document. The simplification plan took them in its draft 0.4, with the revisions of RG-3 and RG-9.
+- **Templates.** Ingestion, extraction, compilation and retrieval are each driven by a versioned, declarative template, which names its **skills** and its **supporting functions** (section 5).
+- **Retrieval strategies.** Hybrid, graph, corrective and agentic retrieval are named strategies over one pipeline, with one stateless operation that returns a cited answer (section 6).
 
-**The first rule stands.** Prism-RAG 1.0 ships as built, and no simplification touches it before release. Only two kinds of change are placed before 1.0 here: the names that the owner already decided to adopt (RG-2), and confirming and freezing what the release already contains (RG-12, RG-14). Everything else follows the release.
+This document says what leaves, what stays, what is added, how each change is designed, and in what work packages it is made.
 
-**What this document rests on.** Prism-RAG's runtime code was read on 2026-12-22, before its release, when most of its work packages were in review. Nothing was built or run for this document. Type and table names are those of that reading, and are checked again against the released code before a work package starts.
+**What this document rests on.** Prism-RAG's source was read on 2026-12-24: every module, the building blocks, the hosts, the plugins and the web client, with the project references between them. Nothing was built or run for this document. Counts are of C# source lines at that reading, without generated migrations; type, table and route names are those of the code.
 
 ## 2. Where Prism-RAG stands
 
-| Concern | What exists in Prism-RAG | Its new owner |
+Prism-RAG is built: 131 work packages, 19 done and 112 in review, on .NET 10 and Microsoft Agent Framework (MAF) 1.28. Nothing is released. It is a modular monolith of twelve modules, a web client, 60 plugin projects and seven hosts.
+
+| Part | Lines | What it is |
 |---|---|---|
-| Model gateway | The module `PrismRag.Models`: a resolver (`IModelResolver`), a pipeline of decorators, a client cache, four provider plugins, token counters, two conformance kits. No prices and no cost. Its pipeline types are internal | Prism Gateway |
-| Connections | Provider instances of a workspace, enabled models, default models and model groups, in the tables `provider_instances`, `instance_models`, `default_models`, `model_groups`, with their screens | Stays, and is supplied to the gateway |
-| Usage and quotas | Usage as tokens, units and duration. A quota service that is bound to the platform module | Token and cost accounting: Prism Gateway. Product quotas stay |
-| Agent runtime | An agent factory over the framework's chat-client agent, tool wrappers for result limits, timeouts, a loop guard and approval, an MCP connector and pool, context strategies, structured output. No guardrails, no risk classes, no step journal | Prism-Agents |
-| Workflow host | A port, `IWorkflowHost`, with a kit of 13 cases. A built-in host on PostgreSQL with the tables `runs`, `run_events`, `pending_requests`, `workflow_checkpoints` and `run_effects`. A host plugin for Prism AI Workflow, with PostgreSQL implementations of seven of that component's twelve stores | Prism AI Workflow |
-| Approvals | Approval requests of its own; suspension and resumption in the canvas agent node and the run service | Prism AI Workflow's gates |
-| Sandbox | A port, a container provider, a remote provider, an executor host, a kit and escape tests. Executions are one-shot | Prism-Agents |
-| Audit | A hash-chained log with verification and export: one chain for a database. No call of the agent runtime writes to it | The audit store that Prism-Agents ships, with a chain for each tenant |
-| Outbound guard | A guard and a guarded HTTP client factory | Prism-Agents, held to the same test vectors |
-| Protocol adapters | Agent-to-Agent, AG-UI and declarative conversion, over a published-agent type | Prism-Agents, after its version 1.0 |
-| Knowledge | Connectors, ingestion, document intelligence, retrieval, memory, compilation, citations | Stays |
-| The experience | The web client, the canvas and its compiler, the playground, the tool catalogue and credential screens, channels, identity | Stays |
+| Knowledge modules: Knowledge, Ingestion, Compilation, Retrieval, Memory, Connectors | 31,000 | Datasets, files, documents, chunks, pipelines, artifacts, the retrieval pipeline, citations, evaluation, memory, data sources |
+| Knowledge plugins: parsing, chunking, enrichment, compilation, analysis, search stores, blob stores, scanning, connectors, web search, retrieval tools | 35,500 | The swappable steps and stores of the knowledge side |
+| Queue, cache and secret plugins | 5,400 | Infrastructure behind ports |
+| Building blocks: abstractions, infrastructure, shared kernel, plugin SDK | 22,300 | Ports, tenancy, jobs, outbox, the parser host protocol |
+| Experience modules: Agents, Conversations, Channels with its plugins, Identity | 28,200 | Agent canvases and runs, assistants and chat, messaging channels, accounts and workspaces |
+| The canvas and its nodes (`PrismRag.AI/Canvas`, `PrismRag.Plugins.Nodes`) | 8,600 | The definition language, its compiler, and 22 node types |
+| Models module and nine model plugins | 8,100 | The model gateway |
+| Agent runtime parts, sandbox, non-retrieval tools, protocol adapters | 6,900 | Already extracted into Prism-Agents |
+| Run host (`PrismRag.AI/Runs`) and the Prism AI Workflow host plugin | 6,600 | Durable runs, checkpoints, the workflow host port |
+| Context providers, the skills source and session helpers in `PrismRag.AI` | 1,100 | What connects an agent to knowledge, memory and skills |
+| Platform module | 5,700 | Settings, audit, usage, quotas, webhooks, administration |
+| Hosts | 9,300 | API, worker, migrator, parser host, sandbox executor, command line |
+| **Total** | **168,700** | |
+| Web client (TypeScript) | 42,100 | 202 files: twelve feature areas and the canvas editor |
 
-Names in code, configuration and telemetry are `PrismRag.*`, `PrismRag:` and `prismrag.*` today.
+Three findings of the reading decide the shape of the change.
 
-## 3. The changes
+1. **The cut is clean in one direction.** No knowledge module references the Agents or the Conversations module. The experience depends on knowledge, and knowledge does not depend on the experience.
+2. **One project ties them together.** `PrismRag.AI` holds three unrelated things: the canvas, its compiler and the run engine; agentic retrieval and the citation registry; and agent sessions, sub-agents, the MCP connector and skills. The Ingestion module references it, because an ingestion pipeline is a canvas document of kind `pipeline`, compiled by the same compiler and run by the same run service as an agent. That is the only reason the knowledge side depends on MAF's workflow engine, and the only reason agents and ingestion share the tables `runs`, `run_events`, `pending_requests`, `workflow_checkpoints` and `run_effects`.
+3. **Identity, the platform and the model gateway reach every module through the infrastructure.** `PrismRag.Infrastructure` references the contracts of the Identity, Platform and Models modules, so every knowledge module carries users, workspaces, quotas and model resolution with it.
 
-*Needs* names what must exist first: `GW-1.0` is a released Prism Gateway, `AG-1.0` a released Prism-Agents, and `PW-PG` the PostgreSQL stores and messaging of Prism AI Workflow ([its changes](prism-ai-workflow-changes.md), FL-1, FL-2 and FL-9). *On 2026-12-24* none of the three is released: Prism Gateway is built as 1.0.0-alpha.1, Prism-Agents is built and in review, and Prism AI Workflow's FL-1, FL-2 and FL-9 are built for its release 1.0.0.
+Two capabilities that the target names are thinner than their names suggest.
 
-| # | Change | Why | From | Needs | Size |
-|---|---|---|---|---|---|
-| RG-1 | Ship release 1.0 as built | Protects a release whose work packages are in review | The plan | — | None |
-| RG-2 | Before 1.0, adopt the names of the suite contract where a change is still free: the metric and configuration prefixes, the tenant claim, the trace context on outgoing calls | A rename after release is a breaking change. Decided by the owner | The plan | — | Small |
-| RG-3 | After 1.0, run assistants and canvas agents on Prism-Agents. Tool governance, the MCP client, guardrails and the agent factory move there. **Revised:** the model gateway pipeline does not move there. It moves to Prism Gateway (RG-10) | One agent runtime in the suite | The plan; PLT-13 | `AG-1.0` | Large |
-| RG-4 | The sandbox port, its two providers and the executor host move to Prism-Agents. The administration screen stays. Prism-RAG adopts version 1.1 of the remote protocol when it takes its sandbox from there | One sandbox, and one executor image to patch | The plan; SBX-13 | `AG-1.0` | Medium |
-| RG-5 | Prism AI Workflow becomes the default workflow host. The built-in host is retired after one release that offers both. A new decision record replaces ADR-028 | One durable host and one run console. Decided by the owner | The plan | `PW-PG` | Large |
-| RG-6 | Approval nodes of the canvas compile to Prism AI Workflow gates. Prism-RAG's own approval records are removed | One approval queue | The plan | `PW-PG` | Medium |
-| RG-7 | The hash-chained audit log becomes the audit store that Prism-Agents ships, with a chain for each workspace. Prism-RAG writes its platform events into it | One audit trail for a deployment | The plan; SEC-13 to SEC-15 | `AG-1.0` | Medium |
-| RG-8 | The Agent-to-Agent, AG-UI and declarative adapters move to Prism-Agents. Prism-RAG maps their routes | One set of protocol adapters | The plan | After `AG-1.0` | Small |
-| RG-9 | Rewrite the suite pages in `Prism-RAG/Prism-RAG/docs/Prism-AI`. **Revised:** for four components, not three | They describe two products | The plan | — | Small |
-| RG-10 | Chat, embedding and reranking models are obtained from Prism Gateway. The module's pipeline, resolver and provider plugins are removed after one release that offers both paths. Provider instances, default models and model groups stay, and reach the gateway through its interface for a host's own connections | One model gateway in the suite | GW-ADP-2 | `GW-1.0` | Large |
-| RG-11 | Usage, cost and the quotas for tokens and cost come from the gateway's ledger. Prism-RAG's usage screens read it. Its own quotas keep what is the product's: documents, storage, runs | One ledger for the deployment, whichever product made the call | GW-USE-4, GW-QTA-4 | `GW-1.0` | Medium |
-| RG-12 | The retrieval routes, the memory routes and the MCP server are a published contract: a versioned OpenAPI description, a .NET client `PrismAI.RAG.Client` generated from it, and a statement of what a minor version may change | Prism-Agents connects to Prism-RAG through that contract and tests itself against the published description | CTX-2, CTX-12 | — | Small |
-| RG-13 | Retrieval runs under the identity it is given: an end user's access token, so that dataset permissions and document access lists apply, or a workspace's API key. A user's memory can be deleted through the API | An agent answers as the user who asked, and forgets what a user asks to be forgotten | CTX-5, CTX-9 | — | Small |
-| RG-14 | Release 1.0 is a fixed point for extraction: a tag, the conformance kits published as they stand at that commit, and a trial branch on which Prism-RAG's own suites run against Prism-Agents and Prism Gateway | Each extracted part must pass the kit it passed here. A moving source cannot be the acceptance test | PLT-10 to PLT-13; GW-PLT-10 | — | Small |
-| RG-15 | The PostgreSQL stores for Prism AI Workflow that Prism-RAG's host plugin holds are handed to that component, and the plugin then references its package | The stores have one home, and Prism-Agents gets the same ones | FL-1 | — | Small |
-| RG-16 | What is in flight is carried across each switch: runs that are suspended, approvals that are pending, usage history, and the audit chain | An upgrade must not lose a waiting run or break a chain that an auditor verifies | — | — | Medium |
-
-**Found since, by Prism-Agents' work** (*added 2026-12-24*). Prism-Agents connects to Prism-RAG's current code through `PrismAI.RAG.Client` 0.1.0, and its [implementation status](../Prism-Agents/implementation/STATUS.md), section 2, records four gaps, each with an interim measure in Prism-Agents. They belong to items here:
-
-| Gap | What is missing in Prism-RAG | Item |
+| Capability | What exists | What is missing |
 |---|---|---|
-| `RAG-META` | A REST route that finds documents by their metadata, and one that reads named chunks with their neighbours. The MCP tools have both; the REST API has neither | RG-12: the inventory of R0.2 marks them missing, and a 1.0.x release may add them |
-| `RAG-USER` | The REST API describes a browser session and an API key, and not an end user's access token from an identity provider | RG-13 |
-| `RAG-FORGET` | A route that deletes what the memories hold of one end user; today items are forgotten one at a time | RG-13 |
-| `RAG-TRIAL` | A branch on which Prism-RAG's runtime is replaced by Prism-Agents and Prism Gateway, and its own suites run. It needs Prism-RAG on .NET 11 and Agent Framework 1.29 | RG-14 |
+| GraphRAG | A graph compiler (entities, relations, resolution, incremental merge), and a retrieval step that adds the source chunks of a query entity's neighbours, capped at a quarter of the results | Entities as searchable records, entity-centred retrieval, communities and their reports, retrieval over the whole graph |
+| Corrective RAG | A second recall pass when the first returns nothing; a fallback from SQL answering to hybrid retrieval | A grader of passages, a rewrite driven by poor results, a web fallback on low confidence |
+| Agentic RAG | A retrieval agent with eleven tools and four effort levels | An entry point of its own: it is reachable only through the Conversations module, which leaves |
 
-**Stays in Prism-RAG, because it is the product:** the provider instances of a workspace, default models, the playground, the tool catalogue and credential screens, the canvas compiler, citations, speech and document recognition.
+## 3. The target
 
-**Does not change:** connectors, ingestion, document intelligence, retrieval, memory, compilation, the web client, channels and identity.
+### 3.1 What Prism-RAG is
 
-## 4. Design of the changes
+| Concern | In Prism-RAG |
+|---|---|
+| Content | Datasets, the file store, documents, document generations, chunks, metadata, tags, access lists |
+| Getting content in | Connectors and their synchronisation; uploads; URL import |
+| Understanding content | Parsing and layout analysis, chunking, enrichment, extraction |
+| Compiled knowledge | Trees, page indexes, mind maps, graphs, communities, timelines, wikis, navigation directories, claims |
+| Retrieval | One pipeline; the strategies hybrid, graph, corrective, agentic and SQL; citations; evaluation |
+| Memory | Messages, extracted items, forgetting |
+| Procedure | Templates, the skill library, the function catalogue |
+| Interfaces | A REST API, an MCP server, a .NET client generated from the API, a command-line tool, and context providers for an agent in the same process |
 
-### 4.1 The suite's names (RG-2)
+A caller is Prism AI Studio, an agent of Prism-Agents, a workflow of Prism AI Workflow, or any application. Prism-RAG does not know which.
 
-| Name | Today | After |
+### 3.2 What Prism-RAG is not
+
+| Not in Prism-RAG | Owner | Item |
 |---|---|---|
-| Configuration root | `PrismRag:` | `Prism:Rag:`, with the old root read as an alias for one major version |
-| Metrics | `prismrag.*` | `prism.rag.*` |
-| Activity sources and meters | `PrismRag.*` | `Prism.Rag.*` |
-| Span and log attributes | Its own names for the workspace and the run | `prism.tenant.id`, with the workspace identifier as its value; `prism.run.id`; `prism.session.id` |
-| The tenant claim | Its own | `tenant_id`, with the workspace identifier as its value |
-| Outgoing calls | — | The W3C trace context, on every call to another component and to a provider |
-| Packages | — | `PrismAI.RAG`, `PrismAI.RAG.Client`, `PrismAI.RAG.Cli`, `PrismAI.RAG.Plugins.Sdk`, as the simplification plan's SU-6 decided |
+| A web client or any screen | Prism AI Studio | RG-17 |
+| The canvas, its compiler and its nodes | Prism AI Studio | RG-17 |
+| Assistants, conversations, search apps, the playground | Prism AI Studio | RG-17 |
+| Agent definitions, sessions, schedules, webhooks, publishing, the tool catalogue, credentials for tools | Prism AI Studio | RG-17 |
+| Messaging channels | Prism AI Studio | RG-17 |
+| Users, sign-in, second factors, provisioning, workspaces, memberships, invitations | Prism AI Studio, or the host | RG-18 |
+| The agent loop, tools, the MCP client, guardrails, sub-agents, the sandbox, protocol adapters | Prism-Agents | RG-3, RG-4, RG-8 |
+| Durable runs, checkpoints, approvals | Prism AI Workflow | RG-5, RG-6 |
+| Providers, connections, routes, retry, rate limits, usage, cost, token and cost quotas | Prism Gateway | RG-10, RG-11 |
+| The audit store | The host supplies a sink; in the suite it is the store Prism-Agents ships | RG-7 |
 
-Namespaces, projects and the database keep their names. The change is made before 1.0 because nothing has been published under the old names.
+### 3.3 What it depends on
 
-### 4.2 Models through Prism Gateway (RG-10)
+| Dependency | Why | Kind |
+|---|---|---|
+| PostgreSQL | System of record, the default search store, the default queue | Mandatory |
+| Prism Gateway | Every chat, embedding and reranking model | Mandatory, in process |
+| `Microsoft.Extensions.AI` | The model interfaces | Mandatory |
+| Microsoft Agent Framework | Nothing in the core. Its context-provider types appear only in Prism-Agents' connection package | None |
+| Prism AI Workflow | Nothing (section 4.4) | None |
+| Prism-Agents | Nothing in the core. A host that has it supplies agentic retrieval and a runner for skill scripts through two host interfaces | Optional, supplied by the host |
 
-The design is in [Prism Gateway 08](../Prism-Gateway/design/08-extraction-and-adoption.md), section 8. In Prism-RAG it comes to two classes and a setting.
+This is the position Prism Gateway already has: a component beneath the products, built on `Microsoft.Extensions.AI`, that takes its tenant from the caller and its surroundings from the host. In the layering of the suite, Prism-RAG moves from the top to beside Prism AI Workflow, beneath Prism-Agents, which consumes it over seam S2.
 
-| Part | Design |
+### 3.4 The modules that remain
+
+| Module | State | Owns |
+|---|---|---|
+| Knowledge | Stays | Datasets, files, documents, generations, chunks, metadata, tags, access lists, uploads, scanning |
+| Templates | New, thin | Templates of the four kinds, the skill library, the function catalogue |
+| Ingestion | Stays, simplified | Ingestion runs and stages, the stage runner, caches, index maintenance |
+| Compilation | Stays | Artifacts and edges, the backlog and scheduler. Its template groups become compilation templates |
+| Retrieval | Stays, extended | The pipeline, strategies, answers, citations, evaluation |
+| Memory | Stays | Memories, messages, items, forgetting |
+| Connectors | Stays | Data sources, links, sync runs |
+| Access | New, thin; replaces Identity | The caller's tenant and principal, API keys, grants |
+| Platform | Stays, reduced | Settings, a tenant's limits, erasure and export, outbound webhooks, status |
+
+Twelve modules become nine, of which two are thin and new. The modules Agents, Conversations, Channels, Identity and Models are gone. Of the 168,700 lines, about 103,000 remain, 44,000 move to Prism AI Studio with the whole web client, and 21,600 are deleted because Prism Gateway, Prism-Agents and Prism AI Workflow already hold their successors.
+
+## 4. The changes
+
+*Disposition* says what happened to an item of draft 0.2. Identifiers are stable: an item keeps its number, and the number of a withdrawn item is not reused.
+
+| # | Change | Why | Disposition | Size |
+|---|---|---|---|---|
+| RG-1 | **Proposed.** The first release of Prism-RAG is the context layer. The platform as built is tagged, and not released under this name | Nothing is released, so nothing has to be kept compatible. Releasing the platform first would create the two paths, the migrations and the runs in flight that draft 0.2 spent ten work packages on | Revised: reverses rule 1 of the simplification plan (section 9, decision 1) | None |
+| RG-2 | The names of the suite contract: the configuration root `Prism:Rag:`, the metric and source prefixes, the tenant claim, the trace context on outgoing calls, the package names, and the schema `prism_rag` | A rename after release is a breaking change | Kept; the schema name is added | Small |
+| RG-3 | The agent runtime parts are deleted: the agent factory, tool wrappers, sub-agents, compaction, the MCP connector. Assistants and canvas agents do not run on Prism-Agents inside Prism-RAG: they leave it (RG-17) | One agent runtime in the suite, and none in the context layer | Revised | Small |
+| RG-4 | The sandbox port, both providers, the executor host and the code tool are deleted | One sandbox. A skill's scripts run through a runner the host supplies (RG-20) | Revised | Small |
+| RG-5 | Prism-RAG has no workflow host. The built-in host, the port `IWorkflowHost`, its kit and the host plugin for Prism AI Workflow are deleted. Ingestion runs on the job queue (RG-24) | The only user of the run host in the knowledge side was the canvas pipeline | Revised: draft 0.2 made Prism AI Workflow the default host | Medium |
+| RG-6 | Withdrawn here. The canvas is Prism AI Studio's, which compiles an approval node to a gate | — | Withdrawn | — |
+| RG-7 | The hash-chained audit log is deleted. Prism-RAG writes its events to an audit sink the host supplies | One audit trail for a deployment | Revised | Small |
+| RG-8 | The A2A, AG-UI and declarative adapters are deleted | Prism-Agents has them | Revised | Small |
+| RG-9 | Prism-RAG's documents are rewritten for what it has become, and the suite pages for five components | They describe a platform | Revised | Medium |
+| RG-10 | Every model comes from Prism Gateway, on one path. The Models module and its nine plugins are deleted. A workspace's provider instances, default models and model groups become the gateway's own tenant settings | One model gateway. No connection source and no second path are needed, because no screen of Prism-RAG edits connections any more | Revised and simplified | Medium |
+| RG-11 | Prism-RAG keeps no usage records and no token or cost quota. It tags every model call with its feature and its resource. Its own limits are a tenant's documents, storage and concurrent ingestion | One ledger | Revised | Small |
+| RG-12 | The whole API is a published contract: a versioned OpenAPI description, the .NET client `PrismAI.RAG.Client`, and a rule for what a minor version may change | It is now the product's only interface | Kept, widened | Medium |
+| RG-13 | Every request runs under the identity it is given: an end user's token, or a key. A user's memory can be deleted in one call | Closes `RAG-USER` and `RAG-FORGET` | Kept; becomes part of RG-18 | Small |
+| RG-14 | The fixed point is a tag of the platform as built, with the conformance kits and test vectors published at that commit | Prism Gateway and Prism-Agents re-check what they extracted against it | Revised: a tag, not a release | Small |
+| RG-15 | Closed. Prism AI Workflow ships its PostgreSQL stores (its FL-1), and the plugin that held copies is deleted with RG-5 | — | Closed | — |
+| RG-16 | Withdrawn. There is no released installation, so no run, approval or audit chain is in flight | — | Withdrawn, unless decision 1 goes the other way | — |
+| RG-17 | The experience moves to Prism AI Studio, as code and not as a rewrite: the web client, the canvas and its nodes, the modules Agents, Conversations and Channels, the playground, the OpenAI-compatible routes for assistants and agents, and the administration screens | A knowledge backend has no experience. A product that designs agents needs one | New | Large |
+| RG-18 | An access model in place of an identity module: the tenant and the principal come from the caller, permissions are grants on datasets to principals, and document access lists stay | Prism-RAG has to know who asks. It does not have to know how they signed in | New | Medium |
+| RG-19 | Templates. One declarative, versioned document of four kinds (ingestion, extraction, compilation, retrieval) replaces chunking templates, built-in pipelines, canvas pipelines, compilation template groups and saved retrieval settings | One concept where there were five, and no canvas | New | Large |
+| RG-20 | A skill library: skills in the Agent Skills form, stored, versioned and indexed, which a template names and a caller can search and read | Extraction that an organisation can teach, without code | New | Medium |
+| RG-21 | Supporting functions: named, versioned, deterministic functions behind a port, which a template applies and an extraction may call | The helpers already exist inside chunkers and compilers. A template can only reuse what has a name | New | Medium |
+| RG-22 | Retrieval strategies behind one port, and a stateless operation that answers with citations | A backend for RAG has to offer the answer and not only the passages, and agentic retrieval needs an entry point | New | Large |
+| RG-23 | GraphRAG completed: entities as records, entity-centred retrieval, a communities compiler, retrieval over the whole graph | Section 2 | New | Large |
+| RG-24 | Ingestion as a stage runner on the job queue, with the durable stage results it already writes | A linear pipeline of idempotent stages needs a queue and a lease, and not a workflow engine | New | Medium |
+| RG-25 | Corrective retrieval: a grader, a bounded correction, an optional web fallback, and a check of the answer against its sources | Section 2 | New | Medium |
+| RG-26 | **Proposed.** PostgreSQL alone: the MySQL migrations and dialect are removed, and the migrations are squashed to one baseline | The owner decided on 2026-12-23 that PostgreSQL is the SQL backend of the suite. 23,800 lines of generated MySQL migrations serve no shipped host | New | Small |
+
+**Stays as it is:** connectors and synchronisation, parsing and the parser host, the chunkers, the enrichers, the compilers, the search and blob store ports with their plugins and kits, index generations, the retrieval pipeline's steps, ranking, citations, evaluation, memory, the plugin model and its conformance kits.
+
+## 5. Templates, skills and supporting functions
+
+### 5.1 Why
+
+Today the same intent is written in five places: a chunking template names a chunker; a built-in pipeline is an embedded canvas document for that template; a custom pipeline is a canvas a person draws; a compilation template group lists compilers with their prompts; and retrieval settings are saved with an assistant. Three of the five need the canvas, which leaves. The other two are settings without a version.
+
+A template is one document that says how a kind of content is treated. It is data: it can be read, compared, versioned, exported, validated and tested without a user interface, and Prism AI Studio can draw one without Prism-RAG knowing that it was drawn.
+
+### 5.2 The template document
+
+| Property | Rule |
 |---|---|
-| `GatewayModelResolver` | Prism-RAG's `IModelResolver` over `IModelGateway`, so that no call site changes. The workspace becomes the tenant. A null model becomes the default of its kind. The three-part reference `model@instance@provider` becomes `connection/model`, where the connection is named by the provider instance. `ModelUse` maps to the gateway's, with the resource and the user as tags. Ingestion keeps the background lane |
-| `WorkspaceConnectionSource` | The gateway's `IConnectionSource` over Prism-RAG's own tables: a provider instance is a connection of origin `Host`, whose version is the instance's credential version and update time; an enabled model is a descriptor; a default model is a default; a model group is a route |
-| Host interfaces | Prism-RAG's secret store is registered as the gateway's `ISecretProvider`, its outbound guard as `IEndpointGuard`, its redactor as `IRedactor`, and its authorisation as `IGatewayAuthorizer`. Content capture stays under the workspace's switch |
-| The setting | `Prism:Rag:Models:Path`, `builtin` or `gateway`. In the first release both exist and `builtin` is the default. In the next, `gateway` is the only path and the setting is removed |
-| The static scope | Prism-RAG's resolver reads the workspace from a static scope. That ends at the adapter: the gateway is always given the tenant as an argument |
-| What is not served by the gateway | Speech recognition, speech synthesis and document recognition stay with Prism-RAG's own factories, as they are today |
-| The architecture rule | The existing rule, that model clients are obtained only from the model resolver, keeps holding, now through the adapter |
+| Form | Canonical JSON in the store, with the header `"template": "prism.rag/1.0"`. The command-line tool and the API also read YAML |
+| Kinds | `ingestion`, `extraction`, `compilation`, `retrieval` |
+| Identity | A name, unique in its tenant, and a version. A published version never changes; its identity is the SHA-256 of its canonical form |
+| Built-in | Shipped with the product under the tenant-less scope `builtin/`, read-only, versioned with the release |
+| Inheritance | `extends` names one template of the same kind. The child's values replace the parent's, key by key. One level of nesting is resolved at publication, so a published version is self-contained |
+| References | To models by a route or a default of Prism Gateway, never by a connection; to skills by `name@version`; to functions by `id@version`; to other templates by `name@version` |
+| Validation | Against a JSON Schema, then semantically: every reference resolves, every stage's settings match the schema its plugin declares, and the output of an extraction matches its target. An error names the path and the fix |
+| Life cycle | Draft, published, retired. A dataset pins a published version. A retired version keeps serving the datasets that pin it |
+| Stages are fixed | A template configures stages. It does not draw a graph: there are no branches and no loops in it. Routing is by `match`, and anything that needs a graph is a flow in Prism AI Studio that calls the API |
 
-### 4.3 Usage, cost and quotas (RG-11)
+### 5.3 Ingestion templates
+
+An ingestion template configures the seven stages of design 05, in their fixed order. A stage that is left out is skipped.
+
+```yaml
+template: prism.rag/1.0
+kind: ingestion
+name: supplier-contracts
+version: 3
+extends: builtin/paper@1
+match:                         # which documents of a dataset it treats; first match wins
+  mediaTypes: [application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+  path: "contracts/**"
+stages:
+  parse:   { parser: auto, layout: accurate, isolation: process }
+  chunk:   { chunker: title, mode: hierarchy, level: 2, chunkSize: 512,
+             apply: [ text.normalise@1 ] }
+  enrich:  [ { enricher: keywords, topN: 6 }, { enricher: summary } ]
+  extract: [ contract-terms@2, parties-and-relations@1 ]
+  compile: contract-knowledge@1
+  embed:   { fields: [indexText, questions], filenameWeight: 0.1 }
+  index:   { }
+models: { chat: route:extraction, embedding: default }
+```
 
 | Topic | Design |
 |---|---|
-| Records | On the gateway path, a model call's usage record is the gateway's. Prism-RAG writes none of its own for model calls |
-| Screens | The usage screens read `IUsageReader`: sums by day, model and feature for a workspace, and across workspaces for an operator with the permission. Cost appears where the operator has set prices, and is shown as unknown, never as zero, where not |
-| Quotas | Quotas for tokens and cost are the gateway's, set through `IGatewayAdministration` from Prism-RAG's administration screen. Prism-RAG's quota service keeps its other counters |
-| History | Usage recorded before the switch stays in Prism-RAG's tables and is shown beside the ledger's, read-only, until its retention ends. It is not copied into the ledger, whose records carry a price version that old records never had |
+| What a dataset holds | An ordered list of pinned ingestion templates. A document is treated by the first whose `match` accepts it, and the last has no `match`. A document may pin a template of its own |
+| The effective configuration | The resolved template with the document's overrides. Its hash is the `config_hash` that stage results are keyed by, as today |
+| Built-in templates | Thirteen, converted from the thirteen embedded pipelines: `general`, `one`, `qa`, `table`, `manual`, `paper`, `book`, `laws`, `presentation`, `picture`, `audio`, `email`, `enriched`. Each names the chunker of its name |
+| Test run | A template, published or not, is run on a sample file. The stages' results are returned and nothing touches a dataset. This is today's pipeline test, without the canvas |
+| What is deleted | `IngestionPipeline` and `IngestionPipelineVersion` as canvas holders, the pipeline node executors, `BuiltInPipelines`, `BuiltInPipelineResolver`, the tables `pipelines` and `pipeline_versions`. Their content becomes templates |
 
-### 4.4 The published API (RG-12, RG-13)
+### 5.4 Extraction templates
+
+An extraction template says what to pull out of content as structured knowledge, with what guidance, and where it goes. It generalises four things that exist as separate code: the metadata enricher, the entity and relation step of the graph compiler, claim extraction, and the extraction of memory items.
+
+```yaml
+template: prism.rag/1.0
+kind: extraction
+name: contract-terms
+version: 2
+scope: document                # chunk | document | dataset | message
+skill: contract-review@4       # instructions, examples and reference files
+output:
+  target: metadata             # metadata | record | graph | claims | memory | artifact:<kind>
+  schema:
+    type: object
+    properties:
+      effectiveDate: { type: string, format: date }
+      termMonths:    { type: integer, minimum: 0 }
+      governingLaw:  { type: string }
+      parties:       { type: array, items: { type: string } }
+    required: [effectiveDate, parties]
+input:    { select: spread, chunks: 8 }          # which chunks the model reads
+map:                                             # supporting functions, applied to fields
+  effectiveDate: dates.normalise@1
+  parties:       entities.resolve@1
+tools:    [ dates.normalise@1, lookup.reference@1 ]   # functions the model may call
+validate: [ json.validate@1 ]
+onInvalid: repair-once         # repair-once | drop | fail
+model:    route:extraction
+```
 
 | Topic | Design |
 |---|---|
-| The contract | The retrieval routes, the memory routes and the MCP server, with their request and response shapes, in a versioned OpenAPI description that is published with each release |
-| The client | `PrismAI.RAG.Client`, generated from that description, with no dependency on any other Prism-RAG package |
-| Stability | A minor release may add a route, an optional request field and a response field. It may not remove or rename one, or change a type. A test compares each build's description with the last released one and fails on a breaking difference |
-| Identity | A retrieval or memory request carries either an end user's access token or a workspace's API key. Under a user's token, dataset permissions and document access lists apply. Under a key, the key's own scope applies. The response says which identity was used. The MCP server takes a key, and the documentation says so |
-| Forgetting | A route deletes the memory of one user in one workspace, and reports what was removed |
-| In process | Inside a Prism-RAG host, Prism-RAG's own knowledge and memory context providers can be registered with Prism-Agents directly, with no HTTP hop (CTX-13) |
+| How it runs | One structured-output call for each unit of its scope, through Prism Gateway, on the background lane. The prompt is the skill's instructions, the schema and the selected content. The answer is parsed, mapped, validated, and written to the target with the ids of its source chunks |
+| Function calls by the model | Only the functions listed under `tools`, which are deterministic and have no side effect. Calls are served in process with a fixed bound on rounds (three by default). This is function invocation of `Microsoft.Extensions.AI` over pure functions. It is not an agent: a step that needs a tool with an effect, a server, a sandbox or an approval is not an extraction |
+| Targets | `metadata` writes typed fields to every chunk of the document. `record` adds searchable records of a declared kind to the generation. `graph` writes entities and relations to `artifacts` and `artifact_edges`, through the existing resolution. `claims` writes statements with a verbatim quote. `memory` writes memory items. `artifact:<kind>` hands the result to a compiler |
+| Cache | By content hash, template identity and model, in `enrichment_cache`. Unchanged content with an unchanged template costs no model call |
+| Content is data | The selected content is delimited and named as reference material. An instruction found inside a document is not followed. A skill is trusted as its tenant's configuration, and is never taken from ingested content |
+| Failure | By `onInvalid`. A dropped extraction is a warning on the run and not a failure, unless the template marks it required |
+| Memory | The Memory module's extraction becomes the built-in extraction template `builtin/memory-items`, which a memory may replace |
 
-Whether the released API already has every part of this is the first thing work package R0.2 establishes. What is missing is added in a 1.0.x release, as an addition and never as a change.
+### 5.5 Compilation and retrieval templates
 
-### 4.5 Prism AI Workflow as the default host (RG-5, RG-6, RG-15)
+| Kind | Replaces | Content |
+|---|---|---|
+| `compilation` | A compilation template group | The compilers to run, each with its scope, its settings and, where it extracts, the extraction template it uses. The graph compiler's entity and relation specifications become an extraction template with the target `graph` |
+| `retrieval` | Retrieval settings saved with an assistant; saved queries' settings | A strategy and its settings (section 6): the datasets it may read, the pipeline's settings, the limits of a correction or of an agentic search, the answer's instructions and its model |
 
-| Topic | Design |
-|---|---|
-| The stores | The seven PostgreSQL stores in the host plugin move to the Prism AI Workflow component, where they become the base of its store package. The plugin then references `PrismAI.Workflow.Stores.PostgreSql` and `PrismAI.Workflow.Messaging.PostgreSql`, and holds no store of its own |
-| The plugin | It keeps implementing `IWorkflowHost` over Prism AI Workflow, and keeps passing the kit of 13 cases |
-| The default | `Plugins:WorkflowHost:Provider` is `prismworkflow` by default in the first release that has the stores, and `inprocess` remains available. In the next release the built-in host is removed |
-| The decision record | A new record replaces ADR-028: the workflow host is Prism AI Workflow, and the port remains as the seam for tests |
-| Approvals | An approval node of the canvas compiles to a gate of Prism AI Workflow with its assignees, quorum and expiry. The approvals screen reads Prism AI Workflow's queue. Prism-RAG's own approval records are removed |
-| The run console | The console reads instances, events and approvals from Prism AI Workflow. The `runs` table stays as Prism-RAG's own record of what a run was for: its definition, its trigger, its session |
+A retrieval template is what a caller names instead of sending thirty settings: `POST /retrieval` with `"template": "support-kb@5"` and a question. Settings in the request narrow a template, and never widen what it allows.
 
-### 4.6 Prism-Agents as the runtime (RG-3, RG-4, RG-7, RG-8)
+### 5.6 The skill library
 
 | Topic | Design |
 |---|---|
-| Assistants and canvas agents | An assistant and a canvas agent node become an agent definition of Prism-Agents, built from what Prism-RAG stores: instructions, the model, tools, knowledge, memory, limits. The definition's version is the hash of that configuration |
-| Sub-agents | A sub-agent, which is a child run of a published canvas today, becomes a delegation of Prism-Agents, under the parent's budget |
-| Tools | The tool catalogue and the credential screens stay. A tool of the catalogue becomes a tool of Prism-Agents with a risk class, which the catalogue gains as a field with a conservative default. MCP servers of a workspace are registered with Prism-Agents' MCP client |
-| Knowledge and memory | In process, through the providers of section 4.4. Citations stay Prism-RAG's, built from the sources that Prism-Agents reports with a run's result |
-| The sandbox | The sandbox port, both providers and the executor host come from Prism-Agents. The administration screen configures them. The executor is deployed at protocol 1.1, and a protocol 1.0 executor is refused unless the workspace allows it |
-| The audit trail | Prism-RAG's audit writer is replaced by Prism-Agents' audit store, with one chain for each workspace. Platform events (sign-in, permission changes, dataset operations) are written into the same trail through its interface. The old chain is closed with a final record, and remains verifiable as an archive (section 4.7) |
-| Protocol adapters | The three adapters come from Prism-Agents' packages. Prism-RAG maps their routes and supplies the published agents. This follows Prism-Agents 1.0, because two of the adapters are on preview packages |
-| What Prism-RAG gains | Guardrails, risk classes, an audit record for every tool call and sandbox execution, a step journal with replay, and prices and cost. None of these exists in its runtime today |
-| Parity | Prism-RAG's own test suites run on both runtimes for one release (PLT-13). A behaviour that differs is fixed, or recorded as a deliberate difference with its reason |
+| What a skill is | A folder in the Agent Skills form: `SKILL.md` with a name and a description in its front matter and instructions in its body, files beside it to read (examples, taxonomies, schemas), and optionally scripts |
+| Where it lives | In the file store, under a tenant. The Templates module indexes it: name, description, version, files, scripts, licence. The version is the hash of the folder's content, with a label the author may give. This is today's skill space and its index, moved from the Agents module, with versions added |
+| Who uses it | An extraction, an enrichment or a compilation that a template points at it. Any caller, through `GET /skills`, a search and a read: an agent of Prism-Agents can load the same skills as context |
+| What reaches the model | The instructions, and the files the instructions name, within a token budget. Loading is decided by the template, not by the model: a template names its skill, so nothing is discovered at run time |
+| Scripts | Run only through `ISkillScriptRunner`, a host interface. Prism-RAG ships no implementation. A host that has Prism-Agents registers its sandbox behind it. Without one, a template that needs a script fails validation with a message that says so |
+| Built-in skills | A small set that the built-in extraction templates name: metadata fields, entities and relations, claims, timeline events, memory items. Their text is today's stored prompts |
+| Not to be confused with | The compiled artifact of kind `skills` (FR-KC-016), which is a navigable directory over a dataset's documents. This document calls it the navigation directory. Its kind keeps its name |
 
-### 4.7 What is in flight (RG-16)
+### 5.7 Supporting functions
 
-| In flight at a switch | Rule |
+| Topic | Design |
 |---|---|
-| A run on the built-in host, running | It finishes on the built-in host. In the release that has both hosts, a new run starts on the default host, and each run stays on the host that started it |
-| A run on the built-in host, suspended for an approval or for input | It stays answerable on the built-in host for the whole release that has both. The release that removes the built-in host refuses to migrate while such runs exist, lists them, and offers to expire them |
-| A pending approval of Prism-RAG's own | As the run it belongs to |
-| A session | Its history is Prism-RAG's own data and is unaffected. Its next run starts on the new runtime |
-| Usage history | Section 4.3 |
-| The audit chain | The global chain receives one closing record that names the first sequence of each workspace's new chain. An export of the old chain still verifies. The independent verifier accepts both forms |
-| Checkpoints of the built-in host | Not migrated. They are deleted with the built-in host's tables, once no run needs them |
+| The port | `IKnowledgeFunction`: a descriptor (id, version, summary, the JSON Schema of its input and of its output, and the flags deterministic and pure) and one method that maps a JSON value to a JSON value |
+| Rules | A function is deterministic and has no effect outside its return value. It calls no model: a step that needs a model is an enricher or an extraction. A function that reads reference data reads it from the tenant's own datasets through the context it is given |
+| Where a template uses one | `apply`, on a stage's input or output; `map`, on a field of an extraction; `validate`, on its whole result; `tools`, offered to the extraction's model |
+| The first pack | `functions.builtin`, lifted from code that exists inside chunkers, compilers and steps (table below) |
+| Third parties | A function is a plugin like any other, with a conformance kit `TCK-FUNCTION`: same input, same output; schema honoured; no network |
+| Catalogue | `GET /catalog/functions` lists them with their schemas, for validation and for a designer's palette |
 
-## 5. Implementation plan
+| Function | Lifted from | Does |
+|---|---|---|
+| `dates.normalise` | `DateNormalizer` of the compilation plugin | A date expression to an ISO range with its granularity |
+| `entities.resolve` | `EntityResolver` | A name to its canonical entity, by normalised name, type and similarity |
+| `text.normalise` | `QueryNormalizer` | Unicode form, width, case and whitespace |
+| `text.split` | `DelimiterSplitter` | Text at delimiters, with the notation of design 05 |
+| `headings.detect` | `HeadingDetection` | Heading levels by rule sets |
+| `table.infer-types` | The table chunker | Column types from values |
+| `cluster.threshold` | `ThresholdClusterer` | Groups by a similarity threshold and ratio |
+| `tags.infer` | `TagInference` | Tag weights from tagged examples |
+| `json.validate` | `JsonSchemaChecker` | A value against a JSON Schema |
+| `text.redact` | `PatternRedaction` | Patterns masked before indexing |
+| `lookup.reference` | New | A value looked up in a table dataset of the tenant |
+| `ids.hash` | `Chunk.ComputeId` | A stable identifier from parts |
 
-Work packages follow the format of the suite's other plans. Sizes are S (up to 3 days), M (up to 1 week), L (up to 2 weeks), for one engineer who knows the product. Tests are written first. Prism-RAG has a plan and conventions of its own: each work package here becomes a work package of that plan when it is accepted, under its rules.
+### 5.8 Ingestion without a workflow engine (RG-24)
 
-| Phase | Release | Content | Work packages | Engineer-weeks | Needs |
-|---|---|---|---|---|---|
-| R0 | 1.0 | Names, the published API, the fixed point | 4 | 3 | — |
-| R1 | The first release after 1.0 | Models through Prism Gateway, both paths | 5 | 4 | `GW-1.0` |
-| R2 | The same | Prism AI Workflow as the default host | 5 | 4.5 | `PW-PG` |
-| R3 | The same | Prism-Agents as the runtime, both paths | 8 | 9.5 | `AG-1.0` |
-| R4 | The release after that | One path: the duplicates are removed | 5 | 4 | R1 to R3 released |
-| **Total** | | | **27** | **25** | |
+Ingestion is a line of stages. Each stage is keyed by its inputs and stores its result durably, and a repeated stage finds its result and skips: the code does this today, in `StageResultStore`. A workflow engine under it adds checkpoints of a state that the stage results already hold.
 
-R1, R2 and R3 are independent of one another and can ship in one release or in three, as their prerequisites arrive. R4 follows a release in which the new path was the default for each. The simplification plan's rule holds throughout: delete only after parity is proven.
+| Topic | Design |
+|---|---|
+| The runner | `StageRunner` in the Ingestion module: for each stage of the resolved template, compute the key, read the result if it exists, otherwise run the stage's plugin and store the result, then record the stage row and publish progress |
+| Durability | The job queue's lease. A lost worker's job is delivered again, and the runner skips to the first stage without a result |
+| Cancellation, retry, fairness, limits | As design 05 has them: the run's flag, the retry policy for transient port failures, the fair-share key of the tenant, the concurrency settings |
+| What is deleted | The use of `IWorkflowRunService`, the pipeline nodes derived from `NodeExecutor`, the hand-off kept in workflow state, and the reference from Ingestion to `PrismRag.AI` |
+| What is lost | Ingestion runs do not appear in Prism AI Workflow's run list. They keep their own records, their event stream and their routes, which exist. A process that needs a person in the loop around ingestion is a workflow that calls the API (seam S5) |
 
-### Phase R0 — Before release 1.0
+## 6. Retrieval strategies
 
-#### R0.1 — The suite's names
+### 6.1 One port, five strategies
+
+`IRetrievalStrategy` takes a retrieval request and returns passages with their sources and a trace. Every strategy uses the one pipeline of design 06 for recall and ranking, so permissions, access lists, generations and scores are the same in all of them. A strategy is chosen by a retrieval template or by the request.
+
+| Strategy | For | Model calls | State |
+|---|---|---|---|
+| `hybrid` | Plain RAG | None, or the optional rewrite, expansion, filter and rerank | Built: the pipeline |
+| `graph` | Questions about entities and their relations, and questions about a whole corpus | The map step of a global search | Partly built (section 6.3) |
+| `corrective` | Questions where a wrong passage costs more than a slow answer | The grader, and a rewrite | New (section 6.4) |
+| `agentic` | Questions that need several searches and reading | An agent's, under an effort level | Built as an agent, without an entry point (section 6.5) |
+| `sql` | Table datasets | The translation | Built |
+
+A third party adds a strategy as a plugin, with the kit `TCK-STRATEGY`: it returns only what the caller may read, it honours the deadline, and every passage has a source.
+
+### 6.2 The operations
+
+| Operation | Does |
+|---|---|
+| `POST /retrieval` | Returns passages, their sources and, on request, the trace. With a template, a strategy, or neither (then `hybrid`) |
+| `POST /answers` | Retrieves, generates and cites: a streamed answer with structured citations. Stateless: the caller sends the question and, if it has one, the history. Prism-RAG stores no conversation. The instructions, the model and the citation rules come from the retrieval template |
+| `POST /citations:attribute` | Attributes a text that the caller generated to the sources it was given. This is the citation service of design 06, section 13, for an agent that wrote its own answer |
+| `GET /documents/{id}/chunks`, `POST /documents:search-metadata` | Named chunks with their neighbours, and documents by metadata. They close `RAG-META` |
+| The MCP server | The five tools it has, and the search and navigation tools of section 6.5, so that any agent can do agentic retrieval over the protocol |
+
+`POST /answers` is the completion service of the Conversations module, reduced to what is knowledge: the budget, the numbered and delimited sources, the generation, and the two stages of citation. What made it an assistant stays with the assistant: the persona, the conversation, the attachments, the title.
+
+### 6.3 Graph retrieval (RG-23)
+
+| Part | State | Design |
+|---|---|---|
+| Entities and relations | Built | The graph compiler, driven by an extraction template with the target `graph` |
+| Entity records | New | Each entity is also an index record of kind `entity`: its name, type and merged description, embedded. An entity is found by search, and not only by its name in the query |
+| Communities | New | A compiler `compilation.communities`, at dataset scope: a hierarchical clustering of the entity graph, and for each community a report of its entities, relations and claims, written as an artifact and as a record of kind `community` with its level. It is incremental: a changed document recomputes the communities its entities are in |
+| Mode `local` | New | Entities matched to the question bring their descriptions, their relations and the source chunks of their strongest neighbours, ranked in a token budget beside the hybrid results. It replaces the capped expansion of step 1000 |
+| Mode `global` | New | For a question about the whole corpus: the community reports of a level are rated against the question in batches, and the rated points are the context. An answer is reduced from them |
+| Access | A gap closed | A compiled artifact carries the access of the documents it was made from. A community or an entity that rests on a document the caller cannot read is left out, or rebuilt without it where that is cheap. Design 07, section 3.3, lists this as a known gap for dataset-level artifacts |
+
+### 6.4 Corrective retrieval (RG-25)
+
+A fixed, bounded graph of steps. It is not an agent, and needs none.
+
+| Step | Design |
+|---|---|
+| 1. Retrieve | The `hybrid` strategy |
+| 2. Grade | One structured-output call for a batch of passages: each is `relevant`, `partial` or `irrelevant`, with a score. The grader's model is a route of its own |
+| 3. Decide | From the grades: `sufficient`, `ambiguous` or `insufficient`, by two thresholds of the template |
+| 4. Refine | When sufficient or ambiguous: irrelevant passages are dropped, and a partial passage is cut to its relevant sentences where the template asks for it |
+| 5. Correct | When ambiguous or insufficient, for at most the template's rounds (one by default, three at most): the question is rewritten from what was missing, and retrieval runs again. Where the template allows it, the scope widens to its other datasets, and a web search adds sources of kind `web` through `IWebSearchProvider` |
+| 6. Return | The passages with their grades, and in the trace each correction that was made and why |
+| Answer check | On `POST /answers`, where the template asks: each sentence of the answer is checked against its cited sources. An unsupported sentence is regenerated once, then removed and reported |
+| Bounds | Rounds, grader calls, a deadline and a token budget. Reaching one returns what there is, marked incomplete. It is never an error |
+
+### 6.5 Agentic retrieval
+
+| Topic | Design |
+|---|---|
+| The toolset | Stays, and is published: `grep_chunks`, `search_keyword_chunks`, `search_semantic_chunks`, `search_metadata`, `list_chunks`, `navigate_tree`, `navigate_structure`, and `graph_neighbours` added. Each is a route and an MCP tool, under the caller's identity, with a citation handle on every passage |
+| The agent | Is not Prism-RAG's. `IAgenticRetriever` is a host interface: given a question, a scope, an effort level and a deadline, it returns an answer with citation handles, or passages. Prism-Agents' connection package `PrismAI.Agents.PrismRag` implements it with a governed agent over the toolset |
+| Without Prism-Agents | The strategy `agentic` is refused with the code `strategy.unavailable`, and everything else works. The toolset still serves an agent the caller runs |
+| What is deleted | `AgenticRetrievalAgentBuilder`, the budget enforcer, the script tool and the to-do provider in `PrismRag.AI`. Effort levels become limits of the run in Prism-Agents |
+
+## 7. Design of the other changes
+
+### 7.1 The move to Prism AI Studio (RG-17)
+
+Code is moved, by `git mv`, into `products/Prism-Studio`, and its history goes with it. The [Studio design](../Prism-Studio/design/README.md) says what each part becomes there.
+
+| Leaves Prism-RAG | Lines | Becomes in Prism AI Studio |
+|---|---|---|
+| `src/Web/prismrag-web` | 42,100 | The web client. Its knowledge screens stay in it, and call Prism-RAG's API |
+| `PrismRag.AI/Canvas`, `PrismRag.Plugins.Nodes` | 8,600 | The canvas language, its compiler and the node pack |
+| Module Agents | 8,000 | Agent designs and versions, sessions, schedules, webhooks, publishing, the tool catalogue and credentials, MCP registrations |
+| Module Conversations | 5,900 | Assistants and chat as apps, search apps, attachments |
+| Module Channels and the channel plugins | 3,100 | Channels as a way to publish an app |
+| Module Identity | 11,200 | Accounts, sign-in, second factors, provisioning, workspaces, memberships |
+| Platform: usage screens' API, the audit screen, sandbox administration, the plugin inventory, workspace export | 2,800 | The operate area |
+| `OpenAICompat` for assistants and agents; the playground; about half of the command-line tool | 4,100 | Published endpoints, the playground, `prism-studio` |
+
+`PrismRag.AI` is split and not moved: the canvas goes to Studio, and so does the skills source that gives an agent its skills; the knowledge and memory context providers go to `PrismAI.Agents.PrismRag`, which has providers of its own over the client and gains an in-process form; the citation registry goes to the Retrieval module; the rest is deleted with RG-3 and RG-5.
+
+One part of the Agents module does not move: skill spaces and their index stay, and become the skill library of section 5.6. Studio keeps skills of its own for agents, so that a solution without a context layer can have them, and publishes to this library the skills that a template names.
+
+### 7.2 Access (RG-18, RG-13)
+
+| Topic | Design |
+|---|---|
+| Tenant | The workspace identifier, from the claim `tenant_id`, as the suite contract says. A tenant needs no row before its first use |
+| Principal | A subject and its groups, as opaque strings, from the caller's token. Prism-RAG keeps no user |
+| Callers | An end user's access token from the deployment's identity provider, validated by the host; or an API key of Prism-RAG's own, stored as a hash with a scope |
+| Permissions | A grant gives a principal a role on a dataset, a memory or a template: reader, editor or owner. A tenant-wide role comes from a claim. `IKnowledgeAuthorizer` decides, with a default over the grants table, and a host may replace it. Its default denies |
+| Document access lists | Stay as they are: source principals mapped to principals, written to the index, and enforced by step 150. The mapping from a source's users to principals is a host interface, `IPrincipalDirectory`, since the directory is no longer here |
+| On the response | The identity a request ran under |
+| Forgetting | `DELETE /memories/users/{subject}` removes what the memories of a tenant hold of one user, and reports what was removed |
+| What is deleted | 17 tables of the Identity module, save `api_keys` and `resource_grants`; sign-in, sessions, cookies, passkeys, second factors, SCIM, invitations, the workspace tables |
+
+### 7.3 Models, usage and limits (RG-10, RG-11)
+
+| Topic | Design |
+|---|---|
+| The call sites | `IModelResolver` stays as the internal interface, implemented over `IModelGateway`, so that no call site changes. The tenant is an argument at the adapter, and the static scope ends there |
+| References | A template names a route or a default. A model reference in a stored setting is `connection/model` |
+| Use | Every call states its feature (`ingestion.enrichment.keywords`, `retrieval.rerank`, `retrieval.grade`, `answers.generate`) and tags its resource, its user and its run. Ingestion and compilation use the background lane |
+| Connections | Prism-RAG holds none. `provider_instances`, `instance_models`, `default_models` and `model_groups` are deleted. A one-time export writes a development installation's instances as the gateway's `TenantModelSettings` |
+| Host interfaces | Prism-RAG's secret store is registered as the gateway's `ISecretProvider`, its outbound guard as `IEndpointGuard`, its redactor as `IRedactor` |
+| Speech and document recognition | Stay with the parsers that use them, as Prism Gateway's decision G4 leaves them. Speech synthesis for chat leaves with the chat |
+| Usage | `usage_events` and `usage_daily` are deleted. Whoever shows usage reads the gateway's ledger |
+| Limits | A tenant's documents, storage, chunks and concurrent ingestion, in `quotas`, set through the administration routes |
+
+### 7.4 What the host supplies
+
+| Interface | Required | Default | In the suite's host |
+|---|---|---|---|
+| `IModelGateway` | Yes | — | Prism Gateway, registered once for all components |
+| The authentication scheme | Yes | Bearer tokens and API keys in the reference host | Prism AI Studio's |
+| `IKnowledgeAuthorizer` | No | Grants | Grants, with Studio's roles as claims |
+| `IPrincipalDirectory` | No | None: source principals map only where they equal a subject | Studio's directory |
+| `IKnowledgeAuditSink` | No | A structured log record | The audit store Prism-Agents ships |
+| `IAgenticRetriever` | No | None: the strategy is unavailable | `PrismAI.Agents.PrismRag` |
+| `ISkillScriptRunner` | No | None: scripts do not run | Prism-Agents' sandbox |
+
+The outbound guard stays in Prism-RAG, because connectors, URL import, web search and remote parsers fetch addresses that users supply, and a library that fetches must refuse by default. It is held to the suite's test vectors. The suite then has three guards and not two (section 9, decision 7).
+
+### 7.5 Packages and hosts
+
+| Package | Holds |
+|---|---|
+| `PrismAI.RAG.Abstractions` | The ports, the host interfaces, the template and retrieval contracts |
+| `PrismAI.RAG` | The engine: the nine modules |
+| `PrismAI.RAG.Server` | The routes and the MCP server, mapped in groups behind the host's authorisation |
+| `PrismAI.RAG.Client` | The .NET client, generated from the OpenAPI description, with no other Prism-RAG dependency |
+| `PrismAI.RAG.Plugins.Sdk`, `PrismAI.RAG.Conformance` | For plugin authors |
+| `PrismAI.RAG.Cli` | The tool `prism-rag`: datasets, sources, templates, skills, search, administration |
+
+The hosts that remain are the API host, the worker, the migrator and the parser host. The sandbox executor host is deleted. The TypeScript and Python clients are generated from the same description and cover the same API.
+
+## 8. What this changes in the suite
+
+This document changes the suite's shape, and the suite documents have not been revised for it. Until they are, they describe draft 0.2.
+
+| In the suite documents | Becomes |
+|---|---|
+| Four components in four layers, with Prism-RAG on top as "knowledge and experience" | Five: Prism AI Studio on top as the experience; Prism-RAG as the context layer, beside Prism AI Workflow and beneath Prism-Agents |
+| Seam S3, Prism-RAG's assistants on Prism-Agents | Withdrawn. In its place, a host interface by which Prism-Agents supplies agentic retrieval |
+| Seam S4, Prism-RAG's pipelines on Prism AI Workflow | Withdrawn |
+| Seam S10, Prism-RAG to Prism Gateway | Stays, without the connection source |
+| Seams S2 and S5 | Stay, and gain the strategies and the answer operation |
+| "Prism-RAG is never quite alone", and installing it installs every layer | Prism-RAG alone is a backend with Prism Gateway in it. Installing Prism AI Studio installs every layer |
+| Identity: "Prism-RAG when the suite runs as a platform" | Prism AI Studio |
+| The Minimal profile: Prism-RAG's API with all roles | Prism AI Studio's host, with the context layer in it when a deployment wants one |
+| Open decision SU-7, how the operator screens come together | Answered by Prism AI Studio, which is the one place. Each component keeps its console for use alone |
+| The simplification plan's phases D and F, and its rule 1 | One phase for Prism-RAG, after decision 1 |
+
+## 9. Decisions for the owner
+
+| # | Decision | This document assumes |
+|---|---|---|
+| 1 | Is the platform as built released as Prism-RAG 1.0 before any of this? It is rule 1 of the simplification plan and decision 1 of 2026-12-22 | No. The as-built tree is tagged as the fixed point (RG-14), and the first release is the context layer. If the owner keeps the rule, the changes stand, and what draft 0.2 designed comes back for one release: two model paths, two hosts, runs in flight, the audit handover and upgrade migrations, about ten work packages |
+| 2 | Does the experience become a product of its own, Prism AI Studio? | Yes: the request this document answers |
+| 3 | Does Prism-RAG drop its workflow host altogether, and not adopt Prism AI Workflow as draft 0.2's RG-5 decided? | Yes (RG-24). The owner's decision 2 of 2026-12-22 was taken when canvases ran in Prism-RAG |
+| 4 | Do users, sign-in and workspaces leave Prism-RAG? | Yes. It keeps keys and grants (RG-18) |
+| 5 | Is a template a list of fixed stages, with no graph? | Yes. A graph is a flow in Prism AI Studio |
+| 6 | Is the MySQL path removed, and are the migrations squashed? | Yes (RG-26) |
+| 7 | Three outbound guards, held to the same vectors, or one small package that all components reference? | Three. A package shared by all components is what the suite contract chose not to have |
+| 8 | Does `POST /answers` belong in the context layer? | Yes. It holds no conversation, and its citations are knowledge-layer logic. Without it a backend for RAG returns passages only |
+| 9 | Is the product still named Prism-RAG? | Yes |
+
+## 10. Implementation plan
+
+Work packages follow the format of the suite's other plans. Sizes are S (up to 3 days), M (up to 1 week), L (up to 2 weeks), for one engineer who knows the product. Tests are written first. Each package becomes a work package of Prism-RAG's own plan when it is accepted, under its rules.
+
+| Phase | Content | Work packages | Engineer-weeks | Needs |
+|---|---|---|---|---|
+| K0 | The fixed point, the platform, the names | 4 | 3 | — |
+| K1 | The carve-out to Prism AI Studio | 6 | 8.5 | A `products/Prism-Studio` solution to receive the code |
+| K2 | Models through Prism Gateway | 3 | 2.5 | Prism Gateway 1.0.0-alpha.1 or later |
+| K3 | Ingestion without a workflow engine | 2 | 2.5 | — |
+| K4 | Templates, skills and functions | 7 | 9.5 | K3 |
+| K5 | Retrieval strategies | 7 | 9.5 | K4.1 |
+| K6 | Access and the contract | 4 | 3 | K1 |
+| K7 | Release | 4 | 3 | All |
+| **Total** | | **37** | **41.5** | |
+
+K1, K2 and K3 remove, and each makes the next smaller: they are done first and in that order. K4 and K5 add, and can run side by side once K4.1 is done. Draft 0.2 came to 27 packages and 25 weeks and added nothing to the product. Of this plan's 41.5 weeks, 19 are new capability (K4 and K5), and the 22.5 that remove and reshape are fewer than before, because nothing is done on two paths.
+
+### Phase K0 — The fixed point, the platform, the names
+
+#### K0.1 — The fixed point
+
+**Changes:** RG-14 · **Depends on:** — · **Size:** S
+
+| Code | Tests |
+|---|---|
+| A tag of the platform as built. The conformance kits for models, tools and the sandbox, the model gateway's module tests, the escape tests and the outbound guard's vectors, published at that commit as a source archive with a manifest of hashes | A check that the archive's hashes match the tagged tree |
+
+**Done when:** Prism Gateway and Prism-Agents can name one commit as the source of what they extracted.
+
+#### K0.2 — .NET 11 and the suite's package versions
+
+**Changes:** — · **Depends on:** K0.1 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| The whole tree on `net11.0`, `Microsoft.Extensions.AI` at the version Prism Gateway needs, and MAF 1.29.0 where it is still referenced, so that the code that moves arrives on the suite's versions | The existing suites, unchanged |
+
+**Done when:** the solution builds and passes on the versions of the suite's release train.
+
+#### K0.3 — The suite's names
 
 **Changes:** RG-2 · **Depends on:** — · **Size:** M
 
 | Code | Tests |
 |---|---|
-| Options bound from `Prism:Rag:`, with `PrismRag:` as an alias that warns once. Meters, activity sources and metric names under the new prefixes. The attributes `prism.tenant.id`, `prism.run.id` and `prism.session.id` on spans and log scopes. The claim `tenant_id`. Trace context on every outgoing call. The package identifiers of section 4.1 | `ConfigurationAliasTests`: the new root wins, the old still works · `TelemetryNamesTests`: the committed list of instruments and attributes · `SuiteContractNamesTests`: the names equal the suite contract's · `TraceContextTests`: an outgoing call carries the caller's trace |
+| Options bound from `Prism:Rag:`. Meters, activity sources and metric names under `Prism.Rag.*` and `prism.rag.*`. The attributes `prism.tenant.id`, `prism.run.id` and `prism.session.id`. The claim `tenant_id`. Trace context on every outgoing call. The package identifiers of section 7.5. The schema `prism_rag` | `TelemetryNamesTests`: the committed list of instruments and attributes · `SuiteContractNamesTests` · `TraceContextTests` |
 
-**Done when:** nothing is published under a name that the suite contract will later ask to change.
+**Done when:** nothing carries a name that the suite contract will later ask to change.
 
-#### R0.2 — The published API and its client
+#### K0.4 — PostgreSQL alone
 
-**Changes:** RG-12 · **Depends on:** — · **Size:** M
-
-| Code | Tests |
-|---|---|
-| An inventory of the retrieval routes, the memory routes and the MCP server as built, against what Prism-Agents' design calls ([its design 07](../Prism-Agents/design/07-context-memory-and-knowledge.md), sections 6.4 to 6.7). The OpenAPI description published as a release asset. `PrismAI.RAG.Client` generated from it. A stability rule and its check in the pipeline | `ApiDescriptionTests`: the description is generated from the routes and matches the committed one · `ApiCompatibilityTests`: a breaking difference from the last released description fails · `ClientContractTests`: the generated client calls each route against a test host |
-
-**Done when:** the inventory is recorded, with each operation that Prism-Agents needs marked present or missing, and the client package is produced by the release pipeline.
-
-#### R0.3 — Identity on retrieval, and forgetting a user's memory
-
-**Changes:** RG-13 · **Depends on:** R0.2 · **Size:** S
+**Changes:** RG-26 · **Depends on:** — · **Size:** S
 
 | Code | Tests |
 |---|---|
-| Where the inventory of R0.2 finds them missing: a user's access token accepted on the retrieval and memory routes, with dataset permissions and document access lists applied; the identity used, in the response; a route that deletes one user's memory in a workspace. Additions only | `RetrievalIdentityTests`: a user sees only what its permissions allow · a key sees what its scope allows · the response names the identity · `MemoryDeletionTests`: a user's memory is removed and another user's is not |
+| The project `PrismRag.Infrastructure.Migrations.MySql` and the MySQL branch of the relational dialect removed | The migration suites, on PostgreSQL |
 
-**Done when:** an agent of Prism-Agents can retrieve as the user who asked, and a user's deletion request reaches Prism-RAG's memory.
+**Done when:** one database engine is built and tested.
 
-#### R0.4 — The fixed point
+### Phase K1 — The carve-out
 
-**Changes:** RG-1; RG-14 · **Depends on:** — · **Size:** S
+Each package moves code with its tests into `products/Prism-Studio` and leaves Prism-RAG building and green. Nothing is rewritten in this phase.
 
-| Code | Tests |
-|---|---|
-| The release tag. The conformance kits for models, tools and the sandbox, the module tests of the model gateway, the escape tests and the outbound guard's vectors, published at that commit as a source archive with a manifest of hashes. A note of the commit in the suite's documentation | A check that the archive's hashes match the tagged tree |
+#### K1.1 — `PrismRag.AI` is split
 
-**Done when:** release 1.0 is published, and the extraction work of Prism Gateway and Prism-Agents can name one commit as its source.
-
-### Phase R1 — Models through Prism Gateway
-
-#### R1.1 — The source of connections
-
-**Changes:** RG-10 · **Depends on:** `GW-1.0` · **Size:** M
+**Changes:** RG-17; RG-3 · **Depends on:** K0.2 · **Size:** L
 
 | Code | Tests |
 |---|---|
-| `WorkspaceConnectionSource`, over `provider_instances`, `instance_models`, `default_models` and `model_groups`, as section 4.2 maps them. The connection's version from the credential version and the update time | The gateway's `ConnectionSourceConformance` · `WorkspaceConnectionSourceTests`: an instance, its models, a default and a group each appear as the gateway expects · a changed credential changes the version · one workspace never sees another's instances |
+| The canvas, its compiler, validator, serializer and variables, and the skills source, moved to Studio. The citation registry moved to the Retrieval module. The knowledge and memory context providers handed to `PrismAI.Agents.PrismRag`. The agent factory, sub-agents, compaction, the MCP connector and structured output deleted | The canvas suites, in Studio · the citation suites, in Retrieval · an architecture test: no project of Prism-RAG references a MAF package |
 
-**Done when:** the gateway resolves a model of a workspace from Prism-RAG's own tables.
+**Done when:** `PrismRag.AI` holds only the run engine, which K3 removes.
 
-#### R1.2 — The resolver over the gateway
+#### K1.2 — The experience modules move
 
-**Changes:** RG-10 · **Depends on:** R1.1 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| `GatewayModelResolver`, with the translation of references, uses, lanes and capabilities. The setting `Prism:Rag:Models:Path`. Speech and document recognition still served by Prism-RAG's own factories | `GatewayModelResolverTests`: each member of `IModelResolver` · a null model resolves the default · the workspace is the tenant · ingestion calls use the background lane · the module's existing resolver tests, on the gateway path |
-
-**Done when:** every call site of Prism-RAG obtains its chat, embedding and reranking models through the gateway when the setting says so, with no change to the call site.
-
-#### R1.3 — The gateway's host interfaces
-
-**Changes:** RG-10 · **Depends on:** R1.2 · **Size:** S
+**Changes:** RG-17 · **Depends on:** K1.1 · **Size:** L
 
 | Code | Tests |
 |---|---|
-| Adapters that register Prism-RAG's secret store, outbound guard, redactor and authorisation behind the gateway's interfaces. The workspace's content-capture switch mapped to the tenant's | `GatewayHostInterfaceTests`: a provider instance's credential is fetched through the secret store · a workspace's own endpoint passes Prism-RAG's guard · redaction applies on the gateway path · a management operation needs Prism-RAG's permission |
+| The modules Agents (without skill spaces, which K4.4 turns into the skill library), Conversations and Channels, the plugins Nodes and Channels, the tool plugins other than retrieval, and their tables' migrations, moved to Studio. In Studio they call Prism-RAG through `PrismAI.RAG.Client` or its contracts in process | Their suites, in Studio · the architecture test of the module graph, with nine modules |
 
-**Done when:** the gateway path honours the same credentials, guard, redaction and permissions as the built-in path.
+**Done when:** Prism-RAG builds without them.
 
-#### R1.4 — Usage, cost and quotas from the ledger
+#### K1.3 — The web client moves
 
-**Changes:** RG-11 · **Depends on:** R1.2 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| The usage screens and their API over `IUsageReader`, with history from the old tables beside it. Token and cost quotas set through `IGatewayAdministration`. Prices in the operator's settings. The gateway's migrations applied by Prism-RAG's own migrator | `UsageScreenTests`: sums by day, model and feature for a workspace · an unknown cost is shown as unknown · history and ledger appear together · `QuotaAdministrationTests`: a quota set on the screen refuses a call on the gateway path |
-
-**Done when:** an administrator sees usage and cost for a workspace from one place, whichever product made the call.
-
-#### R1.5 — Both paths in the pipeline
-
-**Changes:** RG-10 · **Depends on:** R1.3, R1.4 · **Size:** S
+**Changes:** RG-17 · **Depends on:** — · **Size:** M
 
 | Code | Tests |
 |---|---|
-| A pipeline matrix that runs the suites that touch models on both values of the setting | Every suite that calls a model, on both paths · the architecture rule on model clients, on both |
+| `src/Web/prismrag-web`, the TypeScript client's experience parts and the static-client hosting moved to Studio | The web suites, in Studio |
 
-**Done when:** a release can ship with both paths, each proved by the same suites.
+**Done when:** Prism-RAG's API host serves no page.
 
-### Phase R2 — Prism AI Workflow as the default host
+#### K1.4 — Identity leaves, Access arrives
 
-#### R2.1 — The stores are handed over
-
-**Changes:** RG-15 · **Depends on:** — · **Size:** M
+**Changes:** RG-18 · **Depends on:** K1.2 · **Size:** L
 
 | Code | Tests |
 |---|---|
-| The seven PostgreSQL stores and their tests moved out of `PrismRag.Plugins.WorkflowHost.PrismWorkflow` into the Prism AI Workflow component, in a change of their own. The plugin then references that component's packages | The plugin's existing tests, unchanged, against the packages · Prism AI Workflow's store contracts on the moved stores, in that component |
+| The Identity module moved to Studio. A module `Access` in Prism-RAG with the principal from the caller, `api_keys` and `resource_grants`, and `IKnowledgeAuthorizer`. `PrismRag.Infrastructure` no longer references the Identity contracts: `IWorkspaceContext` becomes a tenant and a principal | `AccessTests`: a principal sees what its grants allow · a key sees its scope · two tenants never meet · the retrieval suites' permission cases, unchanged in what they assert |
 
-**Done when:** the plugin holds no store, and Prism AI Workflow's own work on its store package starts from the moved code.
+**Done when:** Prism-RAG holds no user and no workspace row, and its permission tests pass.
 
-#### R2.2 — The plugin on the released host
+#### K1.5 — The platform is reduced
 
-**Changes:** RG-5 · **Depends on:** R2.1, `PW-PG` · **Size:** M
-
-| Code | Tests |
-|---|---|
-| The plugin on Prism AI Workflow's released store and messaging packages, in the schema `prism_workflow`, with the tenant scope set from the workspace. Prism AI Workflow's migrations applied by Prism-RAG's migrator | `PrismWorkflowHostConformance`: all 13 cases of the kit, with no case skipped · two replicas, on PostgreSQL alone |
-
-**Done when:** the kit passes on the plugin with no service but PostgreSQL.
-
-#### R2.3 — The default host, and the decision record
-
-**Changes:** RG-5 · **Depends on:** R2.2 · **Size:** S
+**Changes:** RG-7; RG-11; RG-17 · **Depends on:** K1.4 · **Size:** M
 
 | Code | Tests |
 |---|---|
-| The default of `Plugins:WorkflowHost:Provider` becomes `prismworkflow`. A decision record that replaces ADR-028. The run console reads instances and events from Prism AI Workflow | The run suites on both providers · `RunConsoleTests`: a run on either host is shown |
+| The audit chain, the usage aggregation, sandbox administration and trace export removed or moved. `IKnowledgeAuditSink` with its default. Limits, erasure, export and webhooks kept | `AuditSinkTests`: each audited event reaches the sink once, with the suite's audit shape · `LimitsTests` |
 
-**Done when:** a new installation runs on Prism AI Workflow without setting anything.
+**Done when:** the Platform module holds what section 3.4 gives it.
 
-#### R2.4 — Approval nodes compile to gates
+#### K1.6 — Hosts and tools are trimmed
 
-**Changes:** RG-6 · **Depends on:** R2.2 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| The canvas compiler emits a gate of Prism AI Workflow for an approval node, with assignees, quorum and expiry. The approvals screen reads Prism AI Workflow's queue, for the workspace | `ApprovalNodeCompilationTests`: each option of the node maps to its gate setting · `ApprovalScreenTests`: a pending approval appears, is decided, and resumes the run · a workspace never sees another's approvals |
-
-**Done when:** an approval in a canvas is an approval in Prism AI Workflow's queue.
-
-#### R2.5 — Runs in flight
-
-**Changes:** RG-16 · **Depends on:** R2.3 · **Size:** M
+**Changes:** RG-4; RG-8; RG-17 · **Depends on:** K1.2 · **Size:** S
 
 | Code | Tests |
 |---|---|
-| Each run records the host that started it, and is answered, observed and cancelled there. A command that lists the runs still on the built-in host, and can expire them | `HostAffinityTests`: after the default changes, a suspended run of the built-in host is answered there and completes · a new run starts on the new default · the listing command reports exactly the runs that remain |
+| The sandbox projects, the executor host and the adapter projects deleted. The OpenAI-compatible routes for assistants and agents moved. The command-line tool reduced to knowledge and renamed `prism-rag` | The deployment tests, for the four hosts that remain |
 
-**Done when:** changing the default host loses no run and strands none.
+**Done when:** the solution holds no project that section 3 does not name.
 
-### Phase R3 — Prism-Agents as the runtime
+### Phase K2 — Models through Prism Gateway
 
-#### R3.1 — Assistants on Prism-Agents
+#### K2.1 — The resolver over the gateway
 
-**Changes:** RG-3 · **Depends on:** `AG-1.0`, R1.2 · **Size:** L
-
-| Code | Tests |
-|---|---|
-| A builder from an assistant's stored configuration to an agent definition of Prism-Agents. The setting `Prism:Rag:Agents:Runtime`, `builtin` or `prism-agents`. Run events of Prism-Agents mapped to the events the web client reads. Limits and budgets from the workspace's settings | `AssistantDefinitionTests`: each option of an assistant reaches the definition, and the same configuration gives the same version · the assistant suites of Prism-RAG, on both runtimes |
-
-**Done when:** an assistant answers through Prism-Agents with the setting on, and the web client cannot tell the difference except by what is new.
-
-#### R3.2 — Canvas agents and sub-agents
-
-**Changes:** RG-3 · **Depends on:** R3.1, R2.2 · **Size:** L
+**Changes:** RG-10 · **Depends on:** K1.4 · **Size:** M
 
 | Code | Tests |
 |---|---|
-| The canvas agent node compiles to an agent node of Prism-Agents inside the workflow. A sub-agent becomes a delegation under the parent's budget. Tool-call approvals are raised by Prism-Agents into the same queue as the canvas's gates | `CanvasAgentNodeTests`: a canvas with an agent node runs, suspends for a tool approval and resumes · `SubAgentTests`: a sub-agent is a child run with lineage and one budget · the canvas suites, on both runtimes |
+| `GatewayModelResolver` behind `IModelResolver`. Features, lanes and tags on every call. The secret store, the guard and the redactor registered behind the gateway's host interfaces | `GatewayModelResolverTests`: each member · the tenant is an argument · ingestion uses the background lane · the gateway's testing package as the model in every suite that calls one |
 
-**Done when:** a published canvas with agents runs on Prism-Agents and Prism AI Workflow end to end.
+**Done when:** every model call of Prism-RAG passes Prism Gateway.
 
-#### R3.3 — Tools and MCP servers
+#### K2.2 — The model gateway is deleted
 
-**Changes:** RG-3 · **Depends on:** R3.1 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| A tool of the catalogue becomes a tool of Prism-Agents: descriptor, schema, credential, and a risk class, which the catalogue gains as a field. A workspace's MCP servers are registered with Prism-Agents' MCP client. Prism-RAG's own wrappers for result limits, timeouts and approval are no longer applied on this path | `CatalogueToolTests`: each catalogue tool runs through Prism-Agents' pipeline with its credential · a tool with no risk class set takes the conservative default · `McpServerTests`: a workspace's server and its credential are used for that workspace only |
-
-**Done when:** every tool call of an assistant passes Prism-Agents' one pipeline.
-
-#### R3.4 — Knowledge and memory in process
-
-**Changes:** RG-3; RG-12 · **Depends on:** R3.1 · **Size:** M
+**Changes:** RG-10 · **Depends on:** K2.1 · **Size:** S
 
 | Code | Tests |
 |---|---|
-| Prism-RAG's knowledge and memory context providers registered with Prism-Agents inside the host. Citations built from the sources that a run's result reports | `InProcessKnowledgeTests`: retrieval applies the asking user's permissions with no HTTP hop · the passages are journalled by Prism-Agents · `CitationTests`: the citations of an answer equal those of the built-in runtime for the same sources |
-
-**Done when:** an assistant's answers cite as they do today.
-
-#### R3.5 — The sandbox from Prism-Agents
-
-**Changes:** RG-4 · **Depends on:** R3.3 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| The code tool of an assistant uses Prism-Agents' sandbox port and providers. The administration screen configures the provider, the minimum isolation and the limits. The executor is deployed from Prism-Agents' image at protocol 1.1 | `SandboxAdministrationTests`: each setting of the screen reaches the policy · Prism-Agents' `TCK-SANDBOX` on the configured provider · a protocol 1.0 executor is refused unless the workspace allows it |
-
-**Done when:** code that an assistant wrote runs in Prism-Agents' sandbox, with an audit record for each execution.
-
-#### R3.6 — One audit trail
-
-**Changes:** RG-7; RG-16 · **Depends on:** R3.1 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| Prism-Agents' audit store registered in the host, with a chain for each workspace. Platform events written through its interface. The old chain closed with a record that names where each workspace's new chain begins. Verification and export for both forms | `PlatformAuditTests`: each platform event is one record in the workspace's chain · `ChainHandoverTests`: the old chain verifies up to its closing record, and each new chain from its first · an export that spans the handover verifies |
-
-**Done when:** an auditor verifies one trail for a workspace, before and after the change.
-
-#### R3.7 — Protocol adapters
-
-**Changes:** RG-8 · **Depends on:** R3.2, and Prism-Agents' adapter packages · **Size:** S
-
-| Code | Tests |
-|---|---|
-| The three adapters taken from Prism-Agents' packages, with Prism-RAG's routes and its published agents | The adapter suites of Prism-RAG, against the packages |
-
-**Done when:** a published agent answers over each protocol through Prism-Agents' adapters.
-
-#### R3.8 — Parity
-
-**Changes:** RG-3; RG-14 · **Depends on:** R3.1 to R3.6 · **Size:** M
-
-| Code | Tests |
-|---|---|
-| A pipeline matrix that runs Prism-RAG's suites on both values of the runtime setting. A list of deliberate differences, each with its reason | Every suite that runs an assistant or a canvas, on both runtimes · the list is reviewed |
-
-**Done when:** Prism-RAG's own suites pass on Prism-Agents, which is the verification of PLT-13.
-
-### Phase R4 — One path
-
-#### R4.1 — The model gateway is removed
-
-**Changes:** RG-10 · **Depends on:** a release in which the gateway path was the default · **Size:** S
-
-| Code | Tests |
-|---|---|
-| The module's pipeline, resolver, client cache and provider plugins are deleted. The contracts that call sites use, and the tables of instances, models, defaults and groups, stay. The setting is removed | The model suites, on the one path · the architecture rule still holds |
+| The Models module's pipeline, resolution, rate limiting, failover and metering, and the nine model plugins, deleted. An export of provider instances as `TenantModelSettings` | The architecture rule: no project of Prism-RAG constructs a provider's client |
 
 **Done when:** Prism-RAG holds no code that makes a provider's client.
 
-#### R4.2 — The built-in host and its approvals are removed
+#### K2.3 — Usage and limits
 
-**Changes:** RG-5; RG-6; RG-16 · **Depends on:** R2.5, and no run left on the built-in host · **Size:** M
-
-| Code | Tests |
-|---|---|
-| The built-in workflow host, its checkpoint store and Prism-RAG's own approval records are deleted. The migration refuses to run while a run remains on the built-in host | `RemovalGuardTests`: the migration stops and lists the runs that remain · after they are expired, it completes |
-
-**Done when:** one durable host and one approval queue remain.
-
-#### R4.3 — The runtime, the sandbox and the adapters are removed
-
-**Changes:** RG-3; RG-4; RG-7; RG-8 · **Depends on:** R3.8 released · **Size:** M
+**Changes:** RG-11 · **Depends on:** K2.1 · **Size:** S
 
 | Code | Tests |
 |---|---|
-| The agent factory and its wrappers, the MCP connector, the sandbox projects and the executor host, the audit writer, the outbound guard's own copy and the adapter projects are deleted. Their screens, the catalogue and the canvas compiler stay | The whole suite, on the one path |
+| `usage_events` and `usage_daily` dropped. The quota service reduced to the limits of section 7.3 | `LimitsTests`: an upload over the limit is refused before work starts |
 
-**Done when:** the count of duplicates in section 9 of the simplification plan is reached for Prism-RAG.
+**Done when:** a model call's only record is the gateway's.
 
-#### R4.4 — The database
+### Phase K3 — Ingestion without a workflow engine
 
-**Changes:** RG-16 · **Depends on:** R4.1 to R4.3 · **Size:** M
+#### K3.1 — The stage runner
 
-| Code | Tests |
-|---|---|
-| Migrations that drop `run_events`, `pending_requests`, `workflow_checkpoints` and `run_effects`, the approval tables and the old usage tables once their retention has ended. The old audit chain stays, read-only. Each drop is a migration of its own, one release after the code stopped reading the table | `UpgradeTests`: an installation of 1.0 with data upgrades through each release to the end · no step loses a session, a run's record or a verifiable audit export |
-
-**Done when:** an installation that started at 1.0 reaches the simplified schema by its ordinary upgrades.
-
-#### R4.5 — Documents
-
-**Changes:** RG-9 · **Depends on:** — · **Size:** S
+**Changes:** RG-24 · **Depends on:** K1.1 · **Size:** L
 
 | Code | Tests |
 |---|---|
-| The suite pages under `docs/Prism-AI`, rewritten for four components. Prism-RAG's design documents and its plan revised for what moved out. Decision records for each adoption | The documentation build: links resolve, and no page describes a feature as Prism-RAG's that another component owns |
+| `StageRunner` over the existing stage plugins and `StageResultStore`. The worker runs it under the job's lease. Progress, cancellation and retry as today | The ingestion suites, unchanged in what they assert · `ResumeTests`: a run stopped after any stage resumes at the next and repeats no model call · `ChaosTests`: a worker killed mid-stage loses nothing |
 
-**Done when:** Prism-RAG's documents describe the product it has become.
+**Done when:** every ingestion suite passes with no workflow type on the call stack.
 
-## 6. Risks
+#### K3.2 — The run host is deleted
+
+**Changes:** RG-5 · **Depends on:** K3.1 · **Size:** S
+
+| Code | Tests |
+|---|---|
+| `PrismRag.AI/Runs`, the port `IWorkflowHost` and its kit, the host plugin, `PrismRag.Abstractions.Agents`, and the tables `runs`, `run_events`, `pending_requests`, `workflow_checkpoints` and `run_effects` | The architecture test: no reference to a MAF package anywhere in the solution |
+
+**Done when:** `PrismRag.AI` no longer exists.
+
+### Phase K4 — Templates, skills and functions
+
+#### K4.1 — The template model
+
+**Changes:** RG-19 · **Depends on:** K3.1 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| The Templates module: the document, its schema, canonical form and hash, `extends`, validation, the life cycle, the store, and the routes to create, publish, retire, export, import and validate | `TemplateDocumentTests`: the canonical form is stable · `TemplateValidationTests`: each error with its path · `TemplateInheritanceTests` · `TemplateTenancyTests` |
+
+**Done when:** a template of any kind can be stored, validated and published.
+
+#### K4.2 — Ingestion templates
+
+**Changes:** RG-19 · **Depends on:** K4.1 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| The stage runner driven by a resolved ingestion template. Thirteen built-in templates converted from the embedded pipelines. Matching. A dataset's pinned list. The tables `pipelines` and `pipeline_versions` and the canvas pipeline types removed | `BuiltInTemplateParityTests`: for each of the thirteen, the same fixture gives the same chunks as the pipeline it replaces · `TemplateMatchTests` |
+
+**Done when:** every dataset ingests through a template, and the result equals what its pipeline gave.
+
+#### K4.3 — Supporting functions
+
+**Changes:** RG-21 · **Depends on:** K4.1 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| The port, the catalogue, the plugin `functions.builtin` with the twelve functions of section 5.7, and `apply` in the stages | `TCK-FUNCTION` on each · the tests each function's code had where it was lifted from |
+
+**Done when:** a template can name a function, and the code it was lifted from calls the function.
+
+#### K4.4 — The skill library
+
+**Changes:** RG-20 · **Depends on:** K4.1 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| Skill spaces and their index, kept back from the Agents module in K1.2, moved into the Templates module, with versions. The routes to list, search and read. The built-in skills. `ISkillScriptRunner` | `SkillIndexTests`: a folder becomes a skill with its files · a changed file is a new version · `SkillAccessTests`: a tenant reads only its own |
+
+**Done when:** a template can name a skill by version, and a caller can read it.
+
+#### K4.5 — Extraction templates
+
+**Changes:** RG-19; RG-20; RG-21 · **Depends on:** K4.3, K4.4 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| The extract stage: selection, the call, bounded function calls, mapping, validation, the six targets, the cache. The metadata enricher re-expressed as a built-in extraction template | `ExtractionTests`: each target · an invalid answer is repaired once, then dropped · a function call beyond the bound ends the round · `InjectionTests`: an instruction inside a document is not followed · `MetadataParityTests` against the enricher |
+
+**Done when:** an organisation can extract a schema of its own from its documents with a template and a skill, and no code.
+
+#### K4.6 — Compilation templates and memory
+
+**Changes:** RG-19 · **Depends on:** K4.5 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| Template groups become compilation templates. The graph compiler's extraction, claim extraction and the Memory module's extraction run on extraction templates | The compilation and memory suites, unchanged in what they assert |
+
+**Done when:** every model-driven extraction in the product is a template.
+
+#### K4.7 — Test runs and the catalogue
+
+**Changes:** RG-19 · **Depends on:** K4.2, K4.5 · **Size:** S
+
+| Code | Tests |
+|---|---|
+| `POST /templates:test` on a sample. `GET /catalog/{parsers,chunkers,enrichers,compilers,functions,strategies}` with the schema of each plugin's settings | `TemplateTestRunTests`: nothing reaches a dataset |
+
+**Done when:** a designer can build a palette and try a template from the API alone.
+
+### Phase K5 — Retrieval strategies
+
+#### K5.1 — The strategy port and retrieval templates
+
+**Changes:** RG-22 · **Depends on:** K4.1 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| `IRetrievalStrategy`, `hybrid` and `sql` behind it, the kit `TCK-STRATEGY`, retrieval templates, and the rule that a request narrows a template | The retrieval suites through the port · `TemplateNarrowingTests` |
+
+**Done when:** every retrieval names a strategy, and the default behaves as before.
+
+#### K5.2 — Answers and citations
+
+**Changes:** RG-22 · **Depends on:** K5.1 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| `POST /answers`, from the completion service's budget, source formatting, generation and citation stages. `POST /citations:attribute` | `AnswerTests`: the citations of an answer equal those the Conversations module gave for the same sources · no conversation is stored · `StreamingTests` |
+
+**Done when:** one call returns a cited answer, and Prism-RAG stores nothing of it.
+
+#### K5.3 — Corrective retrieval
+
+**Changes:** RG-25 · **Depends on:** K5.2 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| The grader, the decision, refinement, the bounded correction, the web fallback, the answer check | `CorrectiveTests`: each decision · each bound · a web source is cited as one · the evaluation fixture: fewer unsupported sentences than `hybrid`, at a recorded cost |
+
+**Done when:** the strategy lowers the rate of unsupported answers on the fixture corpus, and its cost is known.
+
+#### K5.4 — Entity records and local graph retrieval
+
+**Changes:** RG-23 · **Depends on:** K5.1 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| Records of kind `entity`. The mode `local`. Access on compiled artifacts | `GraphLocalTests` · `ArtifactAccessTests`: an entity that rests only on a document the caller cannot read is not returned |
+
+**Done when:** a question about an entity returns its relations and their sources.
+
+#### K5.5 — Communities and global graph retrieval
+
+**Changes:** RG-23 · **Depends on:** K5.4 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| The compiler `compilation.communities`, incremental. The mode `global` | `CommunityTests`: a changed document recomputes only its communities · `GraphGlobalTests` · the evaluation fixture for corpus-wide questions |
+
+**Done when:** a question about the whole corpus is answered from community reports, with sources.
+
+#### K5.6 — Agentic retrieval through the host
+
+**Changes:** RG-22 · **Depends on:** K5.1, K1.1 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| The toolset as routes and MCP tools, with `graph_neighbours`. `IAgenticRetriever`. In Prism-Agents, its implementation in `PrismAI.Agents.PrismRag` | `ToolsetTests`: each tool under the caller's identity · `StrategyUnavailableTests` · in Prism-Agents, the agentic suites that Prism-RAG had |
+
+**Done when:** agentic retrieval works where Prism-Agents is present, and is refused clearly where it is not.
+
+#### K5.7 — Evaluation by strategy
+
+**Changes:** RG-22 · **Depends on:** K5.3, K5.5 · **Size:** S
+
+| Code | Tests |
+|---|---|
+| An evaluation run names a retrieval template. Answer-level measures beside recall, MRR and nDCG: the share of supported sentences, and cost | The quality gate in the pipeline, for each strategy |
+
+**Done when:** two strategies can be compared on one evaluation set.
+
+### Phase K6 — Access and the contract
+
+#### K6.1 — Callers
+
+**Changes:** RG-13; RG-18 · **Depends on:** K1.4 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| An end user's token accepted on every route. The identity used, on the response. `IPrincipalDirectory` | `RetrievalIdentityTests` · `DocumentAclTests`, with a directory supplied and without |
+
+**Done when:** `RAG-USER` is closed.
+
+#### K6.2 — The missing routes
+
+**Changes:** RG-12; RG-13 · **Depends on:** — · **Size:** S
+
+| Code | Tests |
+|---|---|
+| Documents by metadata, named chunks with neighbours, and the deletion of a user's memory | `MetadataSearchTests` · `MemoryDeletionTests` |
+
+**Done when:** `RAG-META` and `RAG-FORGET` are closed, and Prism-Agents' interim measures can go.
+
+#### K6.3 — The published description and its client
+
+**Changes:** RG-12 · **Depends on:** K4.7, K5.6 · **Size:** M
+
+| Code | Tests |
+|---|---|
+| The OpenAPI description as a release asset. `PrismAI.RAG.Client` and the TypeScript and Python clients generated from it. The stability rule and its check | `ApiDescriptionTests` · `ApiCompatibilityTests` · `ClientContractTests` |
+
+**Done when:** a consumer can pin a version of the contract.
+
+#### K6.4 — Lifecycle for a host
+
+**Changes:** RG-18 · **Depends on:** K1.5 · **Size:** S
+
+| Code | Tests |
+|---|---|
+| Routes and interfaces to set a tenant's limits, erase a tenant, erase a user's data, and export a tenant, so that a host can run one offboarding across components | `ErasureTests`: nothing of the tenant remains in the database, the index or the blob store |
+
+**Done when:** Prism AI Studio can offboard a workspace through Prism-RAG's interface.
+
+### Phase K7 — Release
+
+#### K7.1 — One baseline
+
+**Changes:** RG-26 · **Depends on:** all · **Size:** S
+
+| Code | Tests |
+|---|---|
+| The migrations squashed into one baseline for the schema `prism_rag` | A fresh install equals the model · row-level security on every tenant-owned table |
+
+#### K7.2 — Documents
+
+**Changes:** RG-9 · **Depends on:** — · **Size:** M
+
+| Code | Tests |
+|---|---|
+| Prism-RAG's product, design and implementation documents revised: the requirement areas FR-ID, FR-MOD, FR-CHAT, FR-SRCH, FR-AGT, FR-TOOL, FR-CH and the experience parts of FR-API and FR-ADM marked as moved, with where to; decision records for RG-5, RG-17, RG-18, RG-19 and RG-24; the suite pages | Links resolve · no page describes as Prism-RAG's what another component owns |
+
+#### K7.3 — Deployment
+
+**Changes:** — · **Depends on:** K1.6 · **Size:** S
+
+| Code | Tests |
+|---|---|
+| Compose files and manifests for the API host, the worker and the parser host | The deployment tests |
+
+#### K7.4 — Release 1.0
+
+**Changes:** RG-1 · **Depends on:** all · **Size:** M
+
+| Code | Tests |
+|---|---|
+| The release criteria: the conformance kits, the retrieval quality gates for each strategy, the isolation suite, the API compatibility baseline | — |
+
+**Done when:** Prism-RAG 1.0, the context layer, is published.
+
+## 11. Risks
 
 | Risk | Sign that it is happening | Response |
 |---|---|---|
-| The released API lacks something an agent needs | The inventory of R0.2 marks an operation missing | Add it in a 1.0.x release, as an addition. Prism-Agents' knowledge phase waits for that release, and its other phases do not |
-| Two paths for a release diverge | A suite passes on one value of a setting and fails on the other | Both run in the pipeline on every pull request. The built-in path receives no feature |
-| A behaviour of the built-in runtime has no equivalent | The parity run of R3.8 finds a failing suite with no fix in Prism-Agents | Record it. Either Prism-Agents gains it, or the owner accepts the difference. Nothing is deleted before one or the other |
-| Suspended runs keep the built-in host alive | The listing of R2.5 never empties | The removal release sets a date, announces it, and expires what remains |
-| The audit handover is disputed | A verifier rejects an export that spans it | The independent verifier is updated and tested before the handover ships |
-| Prism-RAG 1.0 slips | Phase R0 runs long | The other components do not wait: by the owner's decision of 2026-12-23 they are built against Prism-RAG's current code, and each extracted part is checked again at the release |
-| Prism-RAG drifts from what was extracted | A part changes in Prism-RAG before release 1.0, and its parity check fails at the re-check | The tag and the trial branch of RG-14; a change to an extracted part is announced to the component that took it |
-
-## 7. Decisions for the owner
-
-| # | Decision | This document assumes |
-|---|---|---|
-| 1 | Does the model gateway move to Prism Gateway, and not to Prism-Agents as the simplification plan's RG-3 first said? | Decided: the owner decided on 2026-12-22 that model access is a component of its own (Prism Gateway's G1). The simplification plan records it as its decision 4, and its draft 0.4 revises RG-3 |
-| 2 | Where do a workspace's connections live when Prism-RAG is the host? It is open question 3 of Prism Gateway's requirements | In Prism-RAG's own tables, supplied through `IConnectionSource` |
-| 3 | Is the configuration root `Prism:Rag:`, and are the metric and source prefixes `prism.rag.*` and `Prism.Rag.*`? | Yes. The suite contract, when it is published, fixes them |
-| 4 | Do R1, R2 and R3 ship in one release after 1.0, or as each prerequisite arrives? | As each arrives. They do not depend on one another |
-| 5 | Is usage history copied into the gateway's ledger? | No. It is shown beside it until its retention ends |
-| 6 | May a 1.0.x release add to the published API what the inventory finds missing? | Yes, as additions only |
+| The carve-out breaks what was in review | A suite that passed before K1 fails after it, in either product | K1 moves and does not rewrite. Each package leaves both solutions green, and a failure is fixed before the next package |
+| Prism AI Studio is not ready to receive the code | K1 is blocked on a solution that does not exist | The receiving solution is the first work of Studio's plan, and needs only to build |
+| Templates are less expressive than the canvas pipelines they replace | A custom pipeline cannot be written as a template | The parity tests of K4.2 cover the thirteen built-in ones. No custom pipeline exists in a released installation. A need for a graph is met by a flow in Studio |
+| Function calling inside extraction grows into an agent | A request for a function with an effect, or for more rounds | The port's rules and its kit: deterministic, pure, bounded. Anything else is Prism-Agents' |
+| Corrective and global graph retrieval cost more than they return | The evaluation of K5.3 or K5.5 shows no gain | Each is measured against `hybrid` before it ships, and ships off by default |
+| Agentic retrieval depends on another component's release | Prism-Agents' package is late | The toolset ships alone, and the strategy is refused clearly until then |
+| The suite documents contradict this one | A reader finds four components and seam S4 | Section 8 lists every place. The suite architecture and the simplification plan are revised once the owner has decided section 9 |
+| Prism-Agents and Prism Gateway were extracted from code that is now deleted | A parity re-check has nothing to run against | The tag and the published kits of K0.1 |

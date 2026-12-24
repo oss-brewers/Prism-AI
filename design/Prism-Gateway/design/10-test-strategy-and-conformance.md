@@ -238,7 +238,7 @@ A security review of credentials, tenancy and the guard on tenants' endpoints is
 
 | Stage | Trigger | Runs |
 |---|---|---|
-| Pull request | A change under `Prism-Gateway/` | Format, build with warnings as errors, the gates above, the Unit, Component, in-memory Conformance and Samples tiers, Integration for the projects that changed |
+| Pull request | A change under `products/Prism-Gateway/` | Format, build with warnings as errors, the gates above, the Unit, Component, in-memory Conformance and Samples tiers, Integration for the projects that changed |
 | Nightly | Schedule | Everything in full; the conformance suites on PostgreSQL 15 to 18 and on the three provider packages; the Security tier; mutation; the version matrix |
 | Weekly | Schedule | The Perf tier on the reference deployment; the platform matrix |
 | Release | A tag | Everything above; packing, signing, the bill of materials, the vulnerability scan; the release check |

@@ -1,0 +1,27 @@
+{
+  "comment": "Written by build.ps1 executor-image (WP-6.6, WP-9.6; images/executor/README.md): the digest of the image for each platform it was built for at the commit and version named here, the pinned bases, and the .NET runtimes it holds. The digests change with every commit of the executor's source; the release records the published ones in build/release/images.json.",
+  "repository": "prism-agents/executor",
+  "sourceDateEpoch": 1798131143,
+  "version": "1.0.0-rc.1",
+  "revision": "3450810350ec029d03b2ba01407d565504e83eee",
+  "bases": {
+    "sdk": "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831",
+    "runtime": "mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute-chiseled@sha256:a6fc620aae47a926d932f1e076c5f0e97028e39ae3619ddffb8bdc7570b163d4"
+  },
+  "platforms": {
+    "linux/amd64": {
+      "digest": "sha256:ce7b6733c0fcbf1c1fd50d6bf21e7ef5186826321c67429fb6e28f2dfe758fbf",
+      "reference": "prism-agents/executor@sha256:ce7b6733c0fcbf1c1fd50d6bf21e7ef5186826321c67429fb6e28f2dfe758fbf"
+    },
+    "linux/arm64": {
+      "digest": "sha256:604647ee9a6aa09dcba0fc7b4c9fe467e2d5ef11f432e8e2f443b193cde4ae9e",
+      "reference": "prism-agents/executor@sha256:604647ee9a6aa09dcba0fc7b4c9fe467e2d5ef11f432e8e2f443b193cde4ae9e"
+    }
+  },
+  "index": "sha256:01a9d4adfab89c964ca636e31d9d9a57849557a2c9091564a9a87cfd4e49851f",
+  "runtimes": {
+    "Microsoft.AspNetCore.App": "11.0.1",
+    "Microsoft.NETCore.App": "11.0.1"
+  },
+  "user": "app"
+}

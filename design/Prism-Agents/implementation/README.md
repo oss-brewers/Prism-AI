@@ -8,7 +8,7 @@ The plan contains no product source code. It is written so that an engineer, or 
 
 **Model access.** Model access is Prism Gateway's (decision D14 of the requirements, draft 0.8). The requirements and [design 05](../design/05-model-gateway.md) reflect that decision. Other design documents still describe a model gateway inside Prism-Agents in places: the package list and the extraction table of design 01, the usage store and its table in design 02, the model provider in the catalogue of design 03, the `Models` configuration section of design 11, and the suite name `TCK-MODEL` in designs 13 and 14. On that one subject this plan follows the requirements and design 05, and the plan is ahead of those documents until they are revised.
 
-Phase 0 has started; [STATUS.md](STATUS.md) says where each work package stands. The behaviour probe in [`Prism-Agents/tests/Prism.Agents.FrameworkProbe`](../../../Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md) is the console program where the behaviours were first observed; work package 0.5 turned them into the tests of `Prism-Agents/tests/Prism.Agents.Probe`.
+Phase 0 has started; [STATUS.md](STATUS.md) says where each work package stands. The behaviour probe in [`products/Prism-Agents/tests/Prism.Agents.FrameworkProbe`](../../../products/Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md) is the console program where the behaviours were first observed; work package 0.5 turned them into the tests of `products/Prism-Agents/tests/Prism.Agents.Probe`.
 
 ## Documents
 
@@ -28,7 +28,7 @@ Phase 0 has started; [STATUS.md](STATUS.md) says where each work package stands.
 | 11 | [Traceability matrix](11-traceability-matrix.md) | Requirement → work package → proving tests |
 | — | [Implementation status](STATUS.md) | Where every work package stands, and the log of deviations from this plan |
 
-Two files are written by work packages: [`extraction-record.md`](extraction-record.md) in this folder (work package 0.8, completed by 9.5; written 2026-12-23, in review), and the product documentation under `Prism-Agents/docs` (work package 8.10), which does not exist yet.
+Two files are written by work packages: [`extraction-record.md`](extraction-record.md) in this folder (work package 0.8, completed by 9.5; written 2026-12-23, in review), and the product documentation under `products/Prism-Agents/docs` (work package 8.10), which does not exist yet.
 
 ## How to execute a work package
 

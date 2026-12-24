@@ -10,10 +10,10 @@ The suite is organized into four stacked layers: three products and, beneath the
 
 | Layer / Role | Name | Responsibility | Directory | Status (2026-12-24) |
 |---|---|---|---|---|
-| **Knowledge & Experience** | **Prism-RAG** | Connectors, ingestion, document intelligence, cited retrieval, memory, assistants, search apps, visual canvas, and React web client | [`Prism-RAG/`](Prism-RAG/README.md) | Built (131 work packages: 19 done, 112 in review); preparing 1.0 |
-| **Agents** | **Prism-Agents** | Governed agent runtime: loop controls, budgets, tool & MCP policy, code sandbox, guardrails, audit trail, and evaluation kit | [`Prism-Agents/`](design/Prism-Agents/architecture/prism-agents-architecture.md) | Built on .NET 11: 96 work packages, 11 done, 83 in review; not released |
-| **Runs** | **Prism AI Workflow** | Durable execution, leases, checkpoints, approval gates (quorum, deadlines, segregation of duties), event triggers, and operator console | [`Prism-Workflow/`](Prism-Workflow/README.md) | `PrismAI.Workflow` 1.0.0 built on .NET 11 with the suite's changes, not released; latest published: Prism Flowline 1.1.1 |
-| **Model Access** | **Prism Gateway** | Unified `IChatClient` and `IEmbeddingGenerator` access, tenant credentials, capability checks, retry/fallback, rate limits, usage & cost ledger | [`Prism-Gateway/`](Prism-Gateway/README.md) | Built on .NET 11 as 1.0.0-alpha.1: 62 work packages, 45 done, 13 in review; not released |
+| **Knowledge & Experience** | **Prism-RAG** | Connectors, ingestion, document intelligence, cited retrieval, memory, assistants, search apps, visual canvas, and React web client | [`products/Prism-RAG/`](products/Prism-RAG/README.md) | Built (131 work packages: 19 done, 112 in review); preparing 1.0 |
+| **Agents** | **Prism-Agents** | Governed agent runtime: loop controls, budgets, tool & MCP policy, code sandbox, guardrails, audit trail, and evaluation kit | [`products/Prism-Agents/`](design/Prism-Agents/architecture/prism-agents-architecture.md) | Built on .NET 11: 96 work packages, 11 done, 83 in review; not released |
+| **Runs** | **Prism AI Workflow** | Durable execution, leases, checkpoints, approval gates (quorum, deadlines, segregation of duties), event triggers, and operator console | [`products/Prism-Workflow/`](products/Prism-Workflow/README.md) | `PrismAI.Workflow` 1.0.0 built on .NET 11 with the suite's changes, not released; latest published: Prism Flowline 1.1.1 |
+| **Model Access** | **Prism Gateway** | Unified `IChatClient` and `IEmbeddingGenerator` access, tenant credentials, capability checks, retry/fallback, rate limits, usage & cost ledger | [`products/Prism-Gateway/`](products/Prism-Gateway/README.md) | Built on .NET 11 as 1.0.0-alpha.1: 62 work packages, 45 done, 13 in review; not released |
 
 Each product is designed to be useful on its own and to compose cleanly through named seams:
 - **Prism-RAG** uses **Prism-Agents** for governed agent execution and **Prism AI Workflow** for durable pipelines and approvals.
@@ -26,10 +26,11 @@ Each product is designed to be useful on its own and to compose cleanly through 
 ```text
 Prism-Suite/
 ├── design/              Suite-level architecture, change documents, and the design of Prism-Agents and Prism Gateway
-├── Prism-RAG/           Prism-RAG specs, design, implementation plan, .NET solution & web client
-├── Prism-Agents/        Prism-Agents .NET solution, samples, images, and framework probe
-├── Prism-Workflow/      Prism AI Workflow .NET solution, service host, stores, and tests
-├── Prism-Gateway/       Prism Gateway .NET solution, host, console, samples, and deployment
+├── products/            The four components, side by side
+│   ├── Prism-RAG/       Prism-RAG specs, design, implementation plan, .NET solution & web client
+│   ├── Prism-Agents/    Prism-Agents .NET solution, samples, images, host, and deployment
+│   ├── Prism-Workflow/  Prism AI Workflow .NET solution, service host, stores, and tests
+│   └── Prism-Gateway/   Prism Gateway .NET solution, host, console, samples, and deployment
 ├── tools/               Scripts for generating suite figures and overview pages
 └── references/          Local upstream reference clones (git-ignored)
 ```
@@ -47,7 +48,7 @@ Prism-Suite/
 Requires the **.NET 11 SDK**:
 
 ```bash
-cd Prism-Workflow
+cd products/Prism-Workflow
 dotnet restore Prism.Workflows.slnx
 dotnet build Prism.Workflows.slnx
 dotnet test Prism.Workflows.slnx
@@ -59,23 +60,23 @@ Start the reference HTTP host:
 dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj
 ```
 
-See [`Prism-Workflow/README.md`](Prism-Workflow/README.md) for NuGet packages, container usage, and authoring workflows in C# or JSON DSL.
+See [`products/Prism-Workflow/README.md`](products/Prism-Workflow/README.md) for NuGet packages, container usage, and authoring workflows in C# or JSON DSL.
 
 ### Prism-RAG
 
 Requires **.NET SDK 10.0.400**, **Node.js 22.22.2+**, and **PowerShell 7**:
 
 ```powershell
-cd Prism-RAG/Prism-RAG
+cd products/Prism-RAG/Prism-RAG
 ./build.ps1 restore
 ./build.ps1 verify
 ./build.ps1 test-unit
 ```
 
-See [`Prism-RAG/README.md`](Prism-RAG/README.md) and [`Prism-RAG/Prism-RAG/docs/quickstart.md`](Prism-RAG/Prism-RAG/docs/quickstart.md) for full details.
+See [`products/Prism-RAG/README.md`](products/Prism-RAG/README.md) and [`products/Prism-RAG/Prism-RAG/docs/quickstart.md`](products/Prism-RAG/Prism-RAG/docs/quickstart.md) for full details.
 
 ## License
 
-- **Prism AI Workflow**: Apache-2.0 from release 1.0.0 ([`Prism-Workflow/LICENSE`](Prism-Workflow/LICENSE))
-- **Prism-RAG**: Apache-2.0 ([`Prism-RAG/LICENSE`](Prism-RAG/LICENSE))
+- **Prism AI Workflow**: Apache-2.0 from release 1.0.0 ([`products/Prism-Workflow/LICENSE`](products/Prism-Workflow/LICENSE))
+- **Prism-RAG**: Apache-2.0 ([`products/Prism-RAG/LICENSE`](products/Prism-RAG/LICENSE))
 - **Prism-Agents** & **Prism Gateway**: Apache-2.0 (per architecture/requirements specifications)

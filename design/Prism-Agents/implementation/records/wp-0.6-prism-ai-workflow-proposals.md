@@ -1,6 +1,6 @@
 # WP-0.6 — Proposals to Prism AI Workflow
 
-**Date:** 2026-12-23 · **From:** the probe on Prism AI Workflow ([findings](../../../../Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md)) ·
+**Date:** 2026-12-23 · **From:** the probe on Prism AI Workflow ([findings](../../../../products/Prism-Agents/tests/Prism.Agents.PrismWorkflow.Probe/ProbeFindings.md)) ·
 **To:** the owners of `Prism-Workflow` and of its change plan, [prism-ai-workflow-changes.md](../../../design-changes/prism-ai-workflow-changes.md)
 
 The probe answered the sixteen questions of [design 08, section 6](../../design/08-run-hosting-and-human-in-the-loop.md#6-the-probe)
@@ -56,6 +56,36 @@ does under the drain.
 every process role.
 
 **Interim measure in Prism-Agents.** The host package registers that hook in the `Starter` role (design 08 §3.8).
+
+## P-4 (PW-FL4) — A resumed run whose request was answered as it was raised can wait for ever
+
+*Added 2026-12-24 by WP-9.7, from the integration pass of 2026-12-23 (STATUS.md, section 3).*
+
+**Observed (P5, under load).** About one run in 4,000 of a port approval, inside the superstep and before the park alike, never ends: the
+instance parks, is woken by the decision (`request.answered`), resumes, runs its last superstep to `workflow.output`, and then stays
+`Running` under the replica's lease, which the dispatcher keeps renewing, so no sweep or other replica takes it. A heap dump shows
+`WorkflowRunner.PumpAsync` awaiting the engine's event stream while the engine's `StreamingRunEventStream.RunLoopAsync` is idle: the
+runner's second pass of `do … while (answered)` (`HandleRequestAsync` answered the resumed request as it was raised) watches a run that has
+already gone idle, and `WatchStreamAsync(blockOnPendingRequest: false)` never ends.
+
+**Proposed.** In `WorkflowRunner`, do not start a second watch of a run that has gone idle: check the run's status (or the engine's idle
+signal) before watching again, or let the engine signal idleness to a watcher that arrives after it went idle.
+
+**Interim measure in Prism-Agents.** None that is safe from outside the runner; the case is listed as open (`PW-FL4`, STATUS.md section 2).
+
+## P-5 (PW-WAKE) — A decision or an answer and its wake are two writes
+
+*Added 2026-12-24 by WP-9.7.*
+
+**Observed (`RestoreTests`, then `LostWakeTests`).** `ApprovalCoordinator.ApplyDecisionAsync` stores the decision and then, in a second write,
+moves the instance from `AwaitingApproval` to `Dispatchable`; `InstanceControlService.RespondAsync` does the same for an answer and
+`AwaitingInput`. A process that stops between the two writes, or a backup taken between them and restored, leaves a settled approval or an
+answered request beside an instance that is still parked, and a parked instance with no lease is never claimed: the run waits for ever.
+
+**Proposed.** Wake in the transaction that records the decision or the answer, or have the dispatcher sweep for parked instances with no
+lease whose approvals are settled or whose requests are answered.
+
+**Interim measure in Prism-Agents.** `ParkedRunWakeSweep` in the run host does that sweep for agent run graphs (STATUS.md, section 4).
 
 ## Notes, not proposals
 

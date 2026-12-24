@@ -49,7 +49,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
 | MDL-1 | Must | WP-1.4 | `FrameworkAbstractionRuleTests` |
-| MDL-2 | Must | WP-1.4 | `TCK-MODEL` for Anthropic, OpenAI and Ollama |
+| MDL-2 | Must | WP-1.4 | External: Prism Gateway's `TCK-MODEL` for Anthropic, OpenAI and Ollama |
 | MDL-3 | Must | WP-1.4 | `ThirdPartyProviderSampleTests`, `PackageDependencyRuleTests` |
 | MDL-4 | Should | WP-1.1 | `ModelCapabilityTests`, `AgentBuildValidationTests` |
 | MDL-5 | Must | WP-1.4 | `ModelRetryTests` |
@@ -57,17 +57,17 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | MDL-7 | Must | WP-1.4 | `ModelParameterTests` |
 | MDL-8 | Must | WP-1.4 | `UsageAndCostTests` |
 | MDL-9 | Could | WP-1.4 | `PromptCacheTests` |
-| MDL-10 | Must | WP-9.2 | `TCK-MODEL` |
+| MDL-10 | Must | WP-9.2 | External: Prism Gateway's `TCK-MODEL` |
 
 ## 4. Tools
 
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
 | TOOL-1 | Must | WP-2.1 | `ToolRegistrationTests` |
-| TOOL-2 | Must | WP-2.2 | `ToolArgumentValidationTests` |
-| TOOL-3 | Must | WP-2.3 | `ToolErrorTests` |
+| TOOL-2 | Must | WP-2.2 | `ToolArgumentValidationTests`, `ToolPipelineScreeningTests` |
+| TOOL-3 | Must | WP-2.3 | `ToolErrorTests`, `SingleInvokerRuleTests` |
 | TOOL-4 | Must | WP-2.3 | `ToolTimeoutAndRetryTests` |
-| TOOL-5 | Must | WP-2.7 | `McpClientTests`, `TCK-TOOL` |
+| TOOL-5 | Must | WP-2.7 | `McpClientTests`, `TCK-TOOL` (`McpToolConformance`) |
 | TOOL-6 | Must | WP-1.1, WP-2.1 | `ToolRiskTests` |
 | TOOL-7 | Must | WP-2.1 | `ToolRunContextTests` |
 | TOOL-8 | Should | WP-2.4 | `ToolResultLimitTests` |
@@ -78,7 +78,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
-| MEM-1 | Must | WP-5.1 | `StoredChatHistoryProviderTests`, `TCK-STORE` |
+| MEM-1 | Must | WP-5.1 | `StoredChatHistoryProviderTests`, `PostgreSqlSessionHistoryTests`, `TCK-STORE` |
 | MEM-2 | Must | WP-5.2 | `ContextStrategyTests` |
 | MEM-3 | Must | WP-5.2 | `ContextIntegrityTests`, `ContextStrategyTests` |
 | MEM-4 | Should | WP-5.4 | `LongTermMemoryTests` |
@@ -109,9 +109,9 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
 | ORC-1 | Must | WP-7.3 | `HandoffTests`, `CrashAtEveryWriteTests` |
-| ORC-2 | Must | WP-7.2 | `DelegationTests`, `CrashAtEveryWriteTests` |
+| ORC-2 | Must | WP-7.2 | `DelegationTests`, `CrashAtEveryWriteTests`, `PostgreSqlDurableDelegationTests` |
 | ORC-3 | Should | WP-7.4 | `AgentWorkflowTests` |
-| ORC-4 | Must | WP-7.1 | `TreeBudgetTests`, `TreeCancellationTests`, `RunStoreConformanceTests` (the tree's version) |
+| ORC-4 | Must | WP-7.1 | `TreeBudgetTests`, `TreeCancellationTests`, `RunStoreConformanceTests` (the tree's version), `PostgreSqlDurableDelegationTests` |
 | ORC-5 | Must | WP-7.1 | `TreeDepthTests` |
 | ORC-6 | Must | WP-1.9, WP-7.1 | `EventAttributionTests` |
 | ORC-7 | Could | WP-7.5 | `AgentToAgentTests`, in the preview package |
@@ -120,14 +120,14 @@ Every requirement of the [system requirements](../product/requirements/system-re
 
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
-| STA-1 | Must | WP-0.6, WP-4.1 | `TCK-RUNHOST`, `PrismWorkflowProbeTests` (P1) |
-| STA-2 | Must | WP-4.4, WP-4.13 | `CrashAtEveryWriteTests` |
+| STA-1 | Must | WP-0.6, WP-4.1 | `TCK-RUNHOST`, `PrismWorkflowProbeTests` (P1), `AgentRunnerOnWorkflowTests` |
+| STA-2 | Must | WP-4.4, WP-4.13 | `CrashAtEveryWriteTests`, `PostgreSqlLostWakeTests` |
 | STA-3 | Must | WP-4.4 | `LongParkTests`, `TCK-RUNHOST` |
 | STA-4 | Must | WP-1.5, WP-2.3 | `StepReplayTests`, `CrashAtEveryWriteTests` |
 | STA-5 | Should | WP-4.2, WP-9.3 | `FormatVersionTests`, `RollingUpgradeTests` |
-| STA-6 | Must | WP-4.4, WP-4.13 | `LeaseExpiryTests` |
-| STA-7 | Must | WP-4.4, WP-4.13 | `ShutdownTests`, `PrismWorkflowProbeTests` (P12) |
-| STA-8 | Must | WP-4.3 | `LifecycleHandlerTests`, `TCK-RUNHOST` |
+| STA-6 | Must | WP-4.4, WP-4.13 | `ShutdownAndLeaseTests`, `TCK-RUNHOST` (a stop in a step, on the durable host) |
+| STA-7 | Must | WP-4.4, WP-4.13 | `ShutdownAndLeaseTests`, `InProcessShutdownTests`, `PrismWorkflowProbeTests` (P12) |
+| STA-8 | Must | WP-4.3 | `LifecycleHandlerTests`, `RunProjectionTests`, `TCK-RUNHOST` |
 | STA-9 | Should | WP-4.2 | `CorruptCheckpointTests` |
 | STA-10 | Must | WP-1.8 | `TCK-RUNHOST`, `PackageDependencyRuleTests` |
 | STA-11 | Must | WP-1.8, WP-4.1 | `TCK-RUNHOST` on both hosts |
@@ -159,10 +159,10 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | HIL-2 | Must | WP-0.6, WP-4.7 | `ApprovalDecisionTests`, `PrismWorkflowProbeTests` (P6, P10) |
 | HIL-3 | Must | WP-4.7 | `LongParkTests`, `DecisionRacesParkTests` |
 | HIL-4 | Should | WP-2.9, WP-4.10 | `AskUserTests` |
-| HIL-5 | Should | WP-4.8 | `ApprovalExpiryTests`, `PrismWorkflowProbeTests` (P11) |
+| HIL-5 | Should | WP-4.8 | `ApprovalExpiryTests`, `PrismWorkflowProbeTests` (P11), `PostgreSqlApprovalRestartTests` |
 | HIL-6 | Must | WP-4.6 | `ApprovalRequestSpecTests`, `ApprovalViewHoldsNoContentTests` |
 | HIL-7 | Must | WP-4.8 | `ApproverAuthorizationTests` |
-| HIL-8 | Should | WP-4.8 | `QuorumAndEscalationTests` |
+| HIL-8 | Should | WP-4.8 | `QuorumAndEscalationTests`, `PostgreSqlApprovalRestartTests` |
 | HIL-9 | Must | WP-0.6, WP-4.7 | `ApprovalQueueTests`, `PrismWorkflowProbeTests` (P2) |
 | HIL-10 | Must | WP-4.6, WP-4.9 | `TenantApprovalPolicyTests`, `PrismWorkflowProbeTests` (P9) |
 | HIL-11 | Must | WP-4.11 | `InProcessApprovalTests` |
@@ -200,7 +200,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | SEC-8 | Should | WP-3.9 | `RedactionTests` |
 | SEC-9 | Must | WP-1.10, WP-2.2, WP-2.8, WP-9.4 | `FailClosedTests`, `FailClosedInventoryTests`, `FailClosedReviewTests` |
 | SEC-10 | Must | WP-3.6 | `AuthorizationMatrixTests` |
-| SEC-11 | Must | WP-2.6 | `TCK-GUARD` |
+| SEC-11 | Must | WP-2.6 | `TCK-GUARD` (`OutboundGuardConformanceTests`) |
 | SEC-12 | Should | WP-2.7, WP-3.7 | `SecretRotationTests` |
 | SEC-13 | Must | WP-3.8 | `AuditContentReferenceTests`, `DeletionCompletenessTests` |
 | SEC-14 | Should | WP-3.8 | `AuditChainTests`, `AuditTamperTests` |
@@ -226,7 +226,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | SBX-14 | Could | WP-6.10 | `TCK-SANDBOX`, for each provider that is added |
 | SBX-15 | Should | WP-6.10 | `ProviderRunToolPolicyTests` |
 | SBX-16 | Must | WP-6.7 | `SandboxImageTests`; Gate: the image scan and signature |
-| SBX-17 | Must | WP-6.6 | `ExecutorServiceTests`, `TCK-EXECUTOR` |
+| SBX-17 | Must | WP-6.6 | `ExecutorServiceTests`, `TCK-EXECUTOR` (`ExecutorConformance`, `ContainerExecutorConformance`) |
 
 ## 14. Files and artifacts
 
@@ -288,7 +288,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 |---|---|---|---|
 | FLW-1 | Must | WP-4.12 | External: the store contract classes of `PrismAI.Workflow.Testing`, on PostgreSQL |
 | FLW-2 | Must | WP-4.1 | `FrameworkProbeTests` at the shared version; Pipeline: the framework version matrix |
-| FLW-3 | Must | WP-4.12 | `PostgreSqlOnlyDeploymentTests`, `TwoInstanceTests` |
+| FLW-3 | Must | WP-4.12 | `PostgreSqlOnlyDeploymentTests`, `PostgreSqlTwoInstanceTests` |
 | FLW-4 | Must | WP-0.6, WP-4.7 | `PrismWorkflowProbeTests` (P2, P3, P7, P8) |
 | FLW-5 | Must | WP-0.6, WP-4.7 | `PrismWorkflowProbeTests` (P6) |
 | FLW-6 | Must | WP-4.12 | `DeletionCompletenessTests`, `TCK-RUNHOST` |
@@ -332,8 +332,8 @@ Every requirement of the [system requirements](../product/requirements/system-re
 
 | Requirement | Priority | Work packages | Proving tests |
 |---|---|---|---|
-| NFR-SCL-1 | Must | WP-4.4 | `TwoInstanceTests`, `TCK-RUNHOST` |
-| NFR-SCL-2 | Must | WP-4.4 | `TwoInstanceTests`, `StepCommitTests` |
+| NFR-SCL-1 | Must | WP-4.4 | `PostgreSqlTwoInstanceTests`, `ShutdownAndLeaseTests`, `TCK-RUNHOST`; Pipeline: `TwoInstanceThroughputTests` on the reference deployment |
+| NFR-SCL-2 | Must | WP-4.4 | `PostgreSqlTwoInstanceTests`, `ShutdownAndLeaseTests`, `StepCommitTests` |
 | NFR-SCL-3 | Should | WP-3.4, WP-9.1 | `TenantFairnessLoadTests` |
 
 ## 24. Security and privacy
@@ -344,7 +344,7 @@ Every requirement of the [system requirements](../product/requirements/system-re
 | NFR-SEC-2 | Should | WP-3.10 | `RetentionTests` |
 | NFR-SEC-3 | Should | WP-0.2, WP-9.6 | Gate: signatures, the bill of materials and the vulnerability scan |
 | NFR-SEC-4 | Should | WP-3.9 | `ContentEncryptionTests`, `KeyRotationTests` |
-| NFR-SEC-5 | Should | WP-9.4 | Review: the published security policy (`Prism-Agents/SECURITY.md`) |
+| NFR-SEC-5 | Should | WP-9.4 | Review: the published security policy (`products/Prism-Agents/SECURITY.md`) |
 
 ## 25. Maintainability and portability
 

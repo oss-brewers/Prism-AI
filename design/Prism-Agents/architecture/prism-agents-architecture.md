@@ -164,7 +164,7 @@ Two packages are the core: `PrismAI.Agents.Abstractions`, which holds every inte
 3. **Wait, when a person is needed.** A call that policy holds for approval, or a question to the user, ends the step with `Wait`. The host parks the run. Nothing is held: no thread, no connection, no lease.
 4. **Finish.** The output is checked against its schema and its guardrails. The result carries the output, the events, usage and cost for the whole tree, and the reason the run ended.
 
-A step that is interrupted runs again. The journal makes the repeat safe: a recorded model response is replayed, not requested again, and a recorded tool result is returned, not produced again. A tool that was running when the process stopped runs again with the same call identifier, which is why execution is described as at least once. The behaviours of the framework's loop that this rests on were run at the pinned versions while the design was written, and held; the [probe](../../../Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md) that ran them is kept with its output. [04](../design/04-agent-runtime.md), section 5 specifies the step, and [02](../design/02-domain-and-data-design.md), section 6 its writes.
+A step that is interrupted runs again. The journal makes the repeat safe: a recorded model response is replayed, not requested again, and a recorded tool result is returned, not produced again. A tool that was running when the process stopped runs again with the same call identifier, which is why execution is described as at least once. The behaviours of the framework's loop that this rests on were run at the pinned versions while the design was written, and held; the [probe](../../../products/Prism-Agents/tests/Prism.Agents.FrameworkProbe/README.md) that ran them is kept with its output. [04](../design/04-agent-runtime.md), section 5 specifies the step, and [02](../design/02-domain-and-data-design.md), section 6 its writes.
 
 ### 6.2 A durable run on Prism AI Workflow
 
@@ -366,7 +366,7 @@ The design is written as if each stands, so that it can be reviewed as a whole. 
 
 - Prism-Agents: [system requirements](../product/requirements/system-requirements.md), draft 0.9, the [design documents](../design/README.md) and the [implementation status](../implementation/STATUS.md).
 - The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md) and [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both draft 0.4.
-- Prism Gateway: its [architecture](../../Prism-Gateway/architecture/prism-gateway-architecture.md) and [README](../../../Prism-Gateway/README.md).
-- Prism AI Workflow: its [README](../../../Prism-Workflow/README.md), [wiki](../../../Prism-Workflow/docs/wiki.md) and [changelog](../../../Prism-Workflow/CHANGELOG.md), and its source at commit `1a52965` and, for FL-1 to FL-13, at `c8cb9602`.
-- Prism-RAG: its [design documents](../../../Prism-RAG/docs/design/README.md), in particular the [AI runtime](../../../Prism-RAG/docs/design/04-ai-runtime-agent-framework.md), and the source of its agent runtime.
+- Prism Gateway: its [architecture](../../Prism-Gateway/architecture/prism-gateway-architecture.md) and [README](../../../products/Prism-Gateway/README.md).
+- Prism AI Workflow: its [README](../../../products/Prism-Workflow/README.md), [wiki](../../../products/Prism-Workflow/docs/wiki.md) and [changelog](../../../products/Prism-Workflow/CHANGELOG.md), and its source at commit `1a52965` and, for FL-1 to FL-13, at `c8cb9602`.
+- Prism-RAG: its [design documents](../../../products/Prism-RAG/docs/design/README.md), in particular the [AI runtime](../../../products/Prism-RAG/docs/design/04-ai-runtime-agent-framework.md), and the source of its agent runtime.
 - Microsoft Agent Framework for .NET and `Microsoft.Extensions.AI`, examined at versions 1.28.0 and 11.0.1.

@@ -94,7 +94,7 @@ images/
 build/                               pinned versions, banned symbols, the licence allow-list, pipeline scripts
 ```
 
-The specifications — `product/requirements/`, `architecture/`, `design/`, `implementation/` — are in `design/Prism-Agents` of the suite's repository, beside the solution's folder `Prism-Agents`.
+The specifications — `product/requirements/`, `architecture/`, `design/`, `implementation/` — are in `design/Prism-Agents` of the suite's repository, beside the solution's folder `products/Prism-Agents`.
 
 ## 5. Conventions of the public API
 

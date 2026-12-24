@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2. A proposal to the owner, adopted into the [simplification plan](prism-suite-simplification-plan.md), draft 0.4, section 4. Implemented on 2026-12-23, on the assumptions of section 8, FL-6 (phase W7) included, on Prism Gateway 1.0.0-alpha.1 from the gateway's local feed; see `Prism-Workflow/CHANGELOG.md`, Unreleased. The removals of W7.3 are scheduled for 2.0.0. The builds target .NET 11 at the owner's instruction. Edge cases found since are in section 7 |
+| Status | Draft 0.2. A proposal to the owner, adopted into the [simplification plan](prism-suite-simplification-plan.md), draft 0.4, section 4. Implemented on 2026-12-23, on the assumptions of section 8, FL-6 (phase W7) included, on Prism Gateway 1.0.0-alpha.1 from the gateway's local feed; see `products/Prism-Workflow/CHANGELOG.md`, Unreleased. The removals of W7.3 are scheduled for 2.0.0. The builds target .NET 11 at the owner's instruction. Edge cases found since are in section 7 |
 | Date | 2026-12-24 |
 | Parent | [Simplification plan](prism-suite-simplification-plan.md), section 4; [suite architecture](../architecture/prism-suite-architecture.md) |
 | Companion | [Changes to Prism-RAG](prism-rag-changes.md) |
-| Affects | The component in the folder `Prism-Workflow` |
+| Affects | The component in the folder `products/Prism-Workflow` |
 
 ## 1. Purpose
 
@@ -67,7 +67,7 @@ The items FL-9 to FL-13 are new in this document. The simplification plan took t
 
 | Topic | Design |
 |---|---|
-| Package | `PrismAI.Workflow.Stores.PostgreSql`, in the folder `Prism-Workflow`, beside the SQL Server package. It references the core and `Npgsql`, and no object-relational mapper |
+| Package | `PrismAI.Workflow.Stores.PostgreSql`, in the folder `products/Prism-Workflow`, beside the SQL Server package. It references the core and `Npgsql`, and no object-relational mapper |
 | Starting point | The seven stores in Prism-RAG's host plugin are moved here with their tests, as the simplification plan's rule "move code; do not rewrite it" asks. The five that are missing are written: audit records, domain-event subscriptions, the cache, blobs where absent, and the checkpoint describer |
 | Schema | `prism_workflow`, in the database the other components use. Tables: `instances`, `events`, `logs`, `approvals`, `approval_decisions`, `requests`, `gate_policies`, `audit`, `audit_records`, `audit_record_entries`, `subscriptions`, `blobs`, `checkpoints`, `cache`, `schema_info`. Real columns for what is queried, and `jsonb` for the rest |
 | Migrations | Versioned SQL scripts, embedded in the package, applied by a migrator under an owner role. The application role cannot change the schema. A host refuses to start against a schema version it does not support. `EnsureCreated` is not offered |
@@ -577,7 +577,7 @@ The changes that soften with an obsolete overload make the release that carries 
 
 | # | Decision | This document assumes |
 |---|---|---|
-| 1 | Do the PostgreSQL stores and the messaging adapter live with Prism AI Workflow? It was open question 1 of the simplification plan, which now records it as settled by this change, to be confirmed | Yes: two packages in the folder `Prism-Workflow`, started from the stores that Prism-RAG's plugin holds |
+| 1 | Do the PostgreSQL stores and the messaging adapter live with Prism AI Workflow? It was open question 1 of the simplification plan, which now records it as settled by this change, to be confirmed | Yes: two packages in the folder `products/Prism-Workflow`, started from the stores that Prism-RAG's plugin holds |
 | 2 | Are the model node's own pricing and drift features frozen? It was open question 2 of the simplification plan, which now records it as settled by this change, to be confirmed | Yes, and the node takes its client from Prism Gateway |
 | 3 | Is an ambient tenant scope acceptable in Prism AI Workflow, to avoid changing every store signature? | Yes. The alternative is a tenant argument on every store member, which is cleaner and breaks every store |
 | 4 | Does the claim win over the header for the tenant of an HTTP request? | Yes, with an option that restores today's order for one major version |

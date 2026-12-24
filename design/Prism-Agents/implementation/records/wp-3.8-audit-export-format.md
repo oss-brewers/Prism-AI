@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24 · **Work package:** [WP-3.8](../04-phase-3-storage-tenancy-and-security.md) · **Design:** [09, section 8](../../design/09-tenancy-security-and-audit.md)
 
-This record states the hash rule of the audit chain and the format of an export, completely enough to verify an export without Prism-Agents. `IndependentVerifierTests` (`Prism-Agents/tests/Prism.Agents.IntegrationTests`) holds a verifier written from this page alone: it shares no code with the writer, and references neither `AuditHash` nor `AuditExport`. Until the operator's guide exists (WP-8.10), this page is where the rule is published (design 09, section 8.2, "Published").
+This record states the hash rule of the audit chain and the format of an export, completely enough to verify an export without Prism-Agents. `IndependentVerifierTests` (`products/Prism-Agents/tests/Prism.Agents.IntegrationTests`) holds a verifier written from this page alone: it shares no code with the writer, and references neither `AuditHash` nor `AuditExport`. Until the operator's guide exists (WP-8.10), this page is where the rule is published (design 09, section 8.2, "Published").
 
 ## 1. The chain
 
