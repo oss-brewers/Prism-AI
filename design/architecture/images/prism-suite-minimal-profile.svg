@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 452" width="980" height="452" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The Minimal profile: one container runs Prism-RAG's API and workers with Prism-Agents and Prism AI Workflow in process; it needs PostgreSQL and a model endpoint, and can export to an optional OpenTelemetry collector.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 548" width="980" height="548" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The Minimal profile: one container runs Prism-RAG's API and workers with Prism-Agents, Prism AI Workflow and Prism Gateway in process; it needs PostgreSQL and a model endpoint, which it reaches through Prism Gateway, and can export to an optional OpenTelemetry collector.">
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
-<rect x="0" y="0" width="980" height="452" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<rect x="0" y="0" width="980" height="548" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">The Minimal profile</text>
-<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">All three products in one container. PostgreSQL and a model endpoint are all it needs.</text>
-<rect x="36" y="104" width="452" height="306" rx="14" fill="#FAFAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">All four components in one container. PostgreSQL and a model endpoint are all it needs.</text>
+<rect x="36" y="104" width="452" height="390" rx="14" fill="#FAFAFB" stroke="#9CA3AF" stroke-width="1.5"/>
 <text x="58.0" y="132.0" font-size="15" fill="#111827" font-weight="700" text-anchor="start">One application container</text>
 <rect x="58" y="150" width="408" height="70" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
 <text x="78.0" y="180.0" font-size="16" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG</text>
@@ -14,7 +14,10 @@
 <rect x="58" y="318" width="408" height="70" rx="10" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
 <text x="78.0" y="348.0" font-size="16" fill="#B45309" font-weight="700" text-anchor="start">Prism AI Workflow</text>
 <text x="78.0" y="370.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">in process</text>
-<path d="M610.0 128 V282 a150.0 16 0 0 0 300 0 V128" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+<rect x="58" y="402" width="408" height="70" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+<text x="78.0" y="432.0" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start">Prism Gateway</text>
+<text x="78.0" y="454.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">in process · every model call passes it</text>
+<path d="M610.0 128 V312 a150.0 16 0 0 0 300 0 V128" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
 <ellipse cx="760" cy="128" rx="150.0" ry="16" fill="#E5E7EB" stroke="#374151" stroke-width="1.5"/>
 <text x="760.0" y="162.0" font-size="16" fill="#111827" font-weight="700" text-anchor="middle">PostgreSQL</text>
 <text x="760.0" y="180.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">one database, row-level security per tenant</text>
@@ -24,14 +27,16 @@
 <text x="760.0" y="237.5" font-size="12" fill="#1D4ED8" font-weight="600" text-anchor="middle">Prism-Agents schema</text>
 <rect x="640.0" y="250" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#B45309"/>
 <text x="760.0" y="266.5" font-size="12" fill="#B45309" font-weight="600" text-anchor="middle">Prism AI Workflow schema</text>
-<rect x="610.0" y="320" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
-<text x="760.0" y="347.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Model endpoint  ·  hosted or local</text>
-<rect x="610.0" y="374" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="760.0" y="401.0" font-size="13" fill="#4B5563" font-weight="600" text-anchor="middle">OpenTelemetry collector  ·  optional</text>
+<rect x="640.0" y="279" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
+<text x="760.0" y="295.5" font-size="12" fill="#0F766E" font-weight="600" text-anchor="middle">Prism Gateway schema</text>
+<rect x="610.0" y="415" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="760.0" y="442.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Model endpoint  ·  hosted or local</text>
+<rect x="610.0" y="470" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="760.0" y="497.0" font-size="13" fill="#4B5563" font-weight="600" text-anchor="middle">OpenTelemetry collector  ·  optional</text>
 <line x1="489.0" y1="210.0" x2="607.0" y2="210.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
 <text x="550.0" y="200.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">SQL</text>
-<line x1="489.0" y1="342.0" x2="607.0" y2="342.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<text x="550.0" y="332.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">model calls</text>
-<line x1="489.0" y1="396.0" x2="607.0" y2="396.0" stroke="#6B7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrf)"/>
-<text x="550.0" y="386.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">OTLP</text>
+<line x1="467.0" y1="437.0" x2="607.0" y2="437.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<text x="550.0" y="427.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">model calls</text>
+<line x1="489.0" y1="488.0" x2="607.0" y2="488.0" stroke="#6B7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrf)"/>
+<text x="550.0" y="478.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">OTLP</text>
 </svg>

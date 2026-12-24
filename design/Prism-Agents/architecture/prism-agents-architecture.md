@@ -326,7 +326,7 @@ Version 1.0 is extracted from Prism-RAG's agent runtime (decision D12). The code
 | The outbound guard and its vectors | The store interfaces and the file store | The sandbox executor, over the container provider |
 | The scripted model, cassettes, the conformance base classes, the framework probe | Sandbox sessions, isolation levels, the network list | |
 
-Prism-RAG's model gateway, its decorators, its three provider clients, its resolver and its retry did not move here: they went to Prism Gateway, which also took prices and cost (decision D14). The order followed the suite's simplification plan, as it was revised. Prism AI Workflow gained its PostgreSQL stores and messaging, approvals raised from inside a node and erasure, and moved to Agent Framework 1.29 (its FL-1 to FL-13). Prism Gateway was built as 1.0.0-alpha.1. A probe ran an agent with an approved tool on Prism AI Workflow. Prism-Agents was then built on both, against Prism-RAG's current code by the owner's decision of 2026-12-23, without waiting for Prism-RAG's release 1.0. Each extracted part first passes the kit it passed in Prism-RAG, and is checked again when that release is made. [01](../design/01-solution-structure-and-conventions.md), section 11 has the full account.
+Prism-RAG's model gateway, its decorators, its three provider clients, its resolver and its retry did not move here: they went to Prism Gateway, which also took prices and cost (decision D14). The order followed the suite's simplification plan, which draft 0.4 revised for Prism Gateway. Prism AI Workflow gained its PostgreSQL stores and messaging, approvals raised from inside a node and erasure, and moved to Agent Framework 1.29 (its FL-1 to FL-13). Prism Gateway was built as 1.0.0-alpha.1. A probe ran an agent with an approved tool on Prism AI Workflow. Prism-Agents was then built on both, against Prism-RAG's current code by the owner's decision of 2026-12-23, without waiting for Prism-RAG's release 1.0. Each extracted part first passes the kit it passed in Prism-RAG, and is checked again when that release is made. [01](../design/01-solution-structure-and-conventions.md), section 11 has the full account.
 
 ## 14. Risks and open points
 
@@ -365,7 +365,7 @@ The design is written as if each stands, so that it can be reviewed as a whole. 
 ## 15. Sources
 
 - Prism-Agents: [system requirements](../product/requirements/system-requirements.md), draft 0.9, the [design documents](../design/README.md) and the [implementation status](../implementation/STATUS.md).
-- The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md), draft 0.4, and [simplification plan](../../design-changes/prism-suite-simplification-plan.md), draft 0.3.
+- The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md) and [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both draft 0.4.
 - Prism Gateway: its [architecture](../../Prism-Gateway/architecture/prism-gateway-architecture.md) and [README](../../../Prism-Gateway/README.md).
 - Prism AI Workflow: its [README](../../../Prism-Workflow/README.md), [wiki](../../../Prism-Workflow/docs/wiki.md) and [changelog](../../../Prism-Workflow/CHANGELOG.md), and its source at commit `1a52965` and, for FL-1 to FL-13, at `c8cb9602`.
 - Prism-RAG: its [design documents](../../../Prism-RAG/docs/design/README.md), in particular the [AI runtime](../../../Prism-RAG/docs/design/04-ai-runtime-agent-framework.md), and the source of its agent runtime.

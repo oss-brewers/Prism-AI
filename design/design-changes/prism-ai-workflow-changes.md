@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. Implemented on 2026-12-23, on the assumptions of section 8, FL-6 (phase W7) included, on Prism Gateway 1.0.0-alpha.1 from the gateway's local feed; see `Prism-Workflow/CHANGELOG.md`, Unreleased. The removals of W7.3 are scheduled for 2.0.0. The builds target .NET 11 at the owner's instruction |
-| Date | 2026-12-23 |
+| Status | Draft 0.2. A proposal to the owner, adopted into the [simplification plan](prism-suite-simplification-plan.md), draft 0.4, section 4. Implemented on 2026-12-23, on the assumptions of section 8, FL-6 (phase W7) included, on Prism Gateway 1.0.0-alpha.1 from the gateway's local feed; see `Prism-Workflow/CHANGELOG.md`, Unreleased. The removals of W7.3 are scheduled for 2.0.0. The builds target .NET 11 at the owner's instruction. Edge cases found since are in section 7 |
+| Date | 2026-12-24 |
 | Parent | [Simplification plan](prism-suite-simplification-plan.md), section 4; [suite architecture](../architecture/prism-suite-architecture.md) |
 | Companion | [Changes to Prism-RAG](prism-rag-changes.md) |
 | Affects | The component in the folder `Prism-Workflow` |
@@ -20,7 +20,7 @@ It gathers three sources into one list:
 | The requirements of Prism-Agents, [section 7.18](../Prism-Agents/product/requirements/system-requirements.md), and its [design 08](../Prism-Agents/design/08-run-hosting-and-human-in-the-loop.md), section 5 | The conditions FLW-1 to FLW-8, and the findings N1 to N18 from a reading of Prism AI Workflow's code |
 | The requirements of [Prism Gateway](../Prism-Gateway/product/requirements/system-requirements.md) | The condition GW-ADP-3 on the model node, which changes FL-6 |
 
-The items FL-9 to FL-13 are new in this document. They are proposed as additions to the simplification plan.
+The items FL-9 to FL-13 are new in this document. The simplification plan took them in its draft 0.4.
 
 **What this document rests on.** Prism AI Workflow's source was read on 2026-12-22, at the working copy of its version 1.0.0, which was not yet released. Nothing was built or run for this document. A statement about its code that could only be settled by running it is marked *read, not run*. The probe that Prism-Agents' plan specifies ([its work package 0.6](../Prism-Agents/implementation/01-phase-0-foundations.md)) runs sixteen questions against the real component, and its answers correct this document where they differ.
 
@@ -50,7 +50,7 @@ The items FL-9 to FL-13 are new in this document. They are proposed as additions
 | FL-3 | Build on Microsoft Agent Framework 1.29, join the suite's release train, and share its probe | One framework version in a process | FLW-2 | `PW-1.29` | Small, and repeated at every move |
 | FL-4 | Approvals that are raised from inside a node behave as gates do: the initiator is recorded, escalation reassigns, a locked gate keeps its assignees and expiry, a raise is idempotent, a decision can never leave an instance parked, and a rejection can be returned to the node as an answer | One approval queue for agents and workflows, with no compensating code in the host package of Prism-Agents | FLW-4, FLW-5; N1, N2, N4, N7, N12, N13, N14, N17 | — (each has an interim measure in Prism-Agents) | Medium |
 | FL-5 | Erasure on request: the records of one instance, and of one tenant, can be deleted from every store. The retention service deletes what it reports | One offboarding operation for the suite | FLW-6; N9 | `PW-ERASE` | Medium |
-| FL-6 | The model node takes its client from Prism Gateway. Its own pricing and its drift features are frozen, and then removed | One place for model policy, usage and cost. This revises the plan's FL-6, which named Prism-Agents as that place before the owner's decision of 2026-12-22 | GW-ADP-3 | `PW-NODE` | Small |
+| FL-6 | The model node takes its client from Prism Gateway. Its own pricing and its drift features are frozen, and then removed | One place for model policy, usage and cost. The plan's FL-6 first named Prism-Agents as that place; it was revised to this after the owner's decision of 2026-12-22 that model access is Prism Gateway's, and the plan's draft 0.4 records it | GW-ADP-3 | `PW-NODE` | Small |
 | FL-7 | Configuration keys under `Prism:Workflow:`, with today's keys kept as aliases for one major version. Every option is read, or removed | One key root across the suite, and no setting that silently does nothing | N10 | — | Small |
 | FL-8 | The reference host keeps audit records in the configured database, not in a SQLite file | One database, one backup | — | — | Small |
 | FL-9 | Tenant isolation is enforced: a tenant on every record, row-level security in the PostgreSQL stores, a tenant argument on the control and approval services, and a tenant check on every HTTP route. The claim wins over the header | The host is multi-tenant in its data and single-tenant in its enforcement. The suite's isolation suite must pass on its tables | FLW-7; N3 | `PW-PG` | Medium |
@@ -566,7 +566,8 @@ The changes that soften with an obsolete overload make the release that carries 
 
 | Risk | Sign that it is happening | Response |
 |---|---|---|
-| The reading was wrong where it was not run | The probe of Prism-Agents' work package 0.6 answers a question differently | Correct section 4 before the work package it affects starts. The probe's sixteen answers are an entry criterion of phase W4 |
+| The reading was wrong where it was not run | The probe of Prism-Agents' work package 0.6 answers a question differently | Correct section 4 before the work package it affects starts. The probe's sixteen answers are an entry criterion of phase W4. *Revised 2026-12-24:* the probe ran on the implementation, and Prism-Agents' design 08 now depends on FL-4 |
+| Edge cases found after the implementation | *Added 2026-12-24*, from Prism-Agents' [implementation status](../Prism-Agents/implementation/STATUS.md), section 2: a port request raised again by a replayed superstep gets a new identity (`PW-REQ-REPLAY`); a source that cannot serve a run's version during a rolling upgrade uses up the run's attempts (`PW-ELSEWHERE`); row-level security uses session settings of its own, where the suite proposes one pair (`PW-TENANCY`); a resumed port approval that never finished was seen about once in 4,000 runs under load (`PW-FL4`) | Each has an interim measure in Prism-Agents, marked in its code. They are to be fixed here, in a release after 1.0.0 or before it if the owner prefers |
 | `LISTEN` and `NOTIFY` do not carry the load of transient events | Deltas arrive late under load, or a pooler in transaction mode drops the listening connection | Batch deltas in the publisher; require a direct connection for the listener, and say so in the operations guide; keep Redis as the option for large deployments |
 | The tenant scope is an ambient value in a component whose neighbours forbid one | A call path is found that reaches a store with no scope | The stores refuse a call with no scope, so a missed path fails loudly in tests, not silently in production |
 | The seven stores in Prism-RAG's plugin differ from what the contracts now ask | They fail the extended contracts | Expected: they are the starting point. Each failing case is fixed in the work package that owns its store |
@@ -576,8 +577,8 @@ The changes that soften with an obsolete overload make the release that carries 
 
 | # | Decision | This document assumes |
 |---|---|---|
-| 1 | Do the PostgreSQL stores and the messaging adapter live with Prism AI Workflow? It is open question 1 of the simplification plan | Yes: two packages in the folder `Prism-Workflow`, started from the stores that Prism-RAG's plugin holds |
-| 2 | Are the model node's own pricing and drift features frozen? It is open question 2 of the simplification plan | Yes, and the node takes its client from Prism Gateway |
+| 1 | Do the PostgreSQL stores and the messaging adapter live with Prism AI Workflow? It was open question 1 of the simplification plan, which now records it as settled by this change, to be confirmed | Yes: two packages in the folder `Prism-Workflow`, started from the stores that Prism-RAG's plugin holds |
+| 2 | Are the model node's own pricing and drift features frozen? It was open question 2 of the simplification plan, which now records it as settled by this change, to be confirmed | Yes, and the node takes its client from Prism Gateway |
 | 3 | Is an ambient tenant scope acceptable in Prism AI Workflow, to avoid changing every store signature? | Yes. The alternative is a tenant argument on every store member, which is cleaner and breaks every store |
 | 4 | Does the claim win over the header for the tenant of an HTTP request? | Yes, with an option that restores today's order for one major version |
 | 5 | Is FL-4 on the path to Prism-Agents 1.0, or after it? | After it: every finding has an interim measure in Prism-Agents' host package. N13 is the exception to watch |

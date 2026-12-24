@@ -20,45 +20,45 @@ Package identifiers start with `PrismAI`, as those of Prism AI Workflow (`PrismA
 
 ## 2. Packages
 
-![The packages of Prism-Agents: two core packages, adapters for models, stores, the run host, the sandbox, MCP and Prism-RAG, tooling for tests and operations, and what each depends on](../architecture/images/prism-agents-packages.svg)
+![The packages of Prism-Agents: two core packages over Prism Gateway's abstractions, adapters for stores, the run host, the sandbox, MCP and Prism-RAG, tooling for tests and operations, and what each depends on](../architecture/images/prism-agents-packages.svg)
 
 *Figure 1. Packages and the direction of their dependencies.*
 
 | Package | Contains | Depends on, beyond the abstractions | In 1.0 |
 |---|---|---|---|
-| `PrismAI.Agents.Abstractions` | Every interface of [03](03-extension-points-and-conformance.md), the records they exchange, the error model, the run events | `Microsoft.Agents.AI.Abstractions`, `Microsoft.Extensions.AI.Abstractions`, the .NET hosting abstractions | yes |
-| `PrismAI.Agents` | The engine: the stepper, the three pipelines, the gateway's decorators, guardrails, the in-process host, the in-memory stores, the audit chain, the outbound guard, the code tool, health checks | `Microsoft.Agents.AI`, `Microsoft.Extensions.AI` | yes |
-| `PrismAI.Agents.Models.Anthropic`, `.OpenAI`, `.Ollama` | A model provider each | The vendor's SDK | yes |
+| `PrismAI.Agents.Abstractions` | Every interface of [03](03-extension-points-and-conformance.md), the records they exchange, the error model, the run events | `Microsoft.Agents.AI.Abstractions`, `Microsoft.Extensions.AI.Abstractions`, the .NET hosting abstractions, `PrismAI.Gateway.Abstractions` | yes |
+| `PrismAI.Agents` | The engine: the stepper, the three pipelines, the model-access decorators that sit above Prism Gateway ([05](05-model-gateway.md)), guardrails, the in-process host, the in-memory stores, the audit chain, the outbound guard, the code tool, health checks | `Microsoft.Agents.AI`, `Microsoft.Extensions.AI` | yes |
 | `PrismAI.Agents.Stores.PostgreSql` | The PostgreSQL stores, their migrations | `Npgsql` | yes |
 | `PrismAI.Agents.PrismWorkflow` | The Prism AI Workflow run host, and the agent node for business workflows | `PrismAI.Workflow` | yes |
 | `PrismAI.Agents.Mcp` | The MCP client | `ModelContextProtocol` | yes |
 | `PrismAI.Agents.PrismRag` | The Prism-RAG context provider, retrieval tools and memory | `PrismAI.RAG.Client`, `PrismAI.Agents.Mcp` | yes |
 | `PrismAI.Agents.Sandbox.Container` | The container provider | A client of the container engine's API | yes |
 | `PrismAI.Agents.Sandbox.Remote` | The remote provider | — | yes |
-| `PrismAI.Agents.Testing` | The scripted model, record and replay, test doubles for tools, approvals and the clock | — | yes |
+| `PrismAI.Agents.Testing` | `AgentTestHost`, record and replay, test doubles for tools, approvals and the clock, over Prism Gateway's scripted model | `PrismAI.Gateway.Testing`, `PrismAI.Agents.Stores.PostgreSql`, Testcontainers | yes |
 | `PrismAI.Agents.Conformance` | The conformance suites | `PrismAI.Agents.Testing`, the test framework | yes |
 | `PrismAI.Agents.Cli` | The `prism-agents` tool | `PrismAI.Agents.Stores.PostgreSql` | yes |
-| `PrismAI.Agents.Server` | Runs over HTTP | ASP.NET Core | Should |
+| `PrismAI.Agents.Server` | Runs over HTTP, and the operator console it serves | ASP.NET Core, `PrismAI.Agents.PrismWorkflow` | Should |
 | `PrismAI.Agents.OpenTelemetry` | Resource and subscription helpers | The OpenTelemetry hosting package | Should |
 | `PrismAI.Agents.Evaluation` | The evaluation harness | `Microsoft.Extensions.AI.Evaluation` | Should |
 | `PrismAI.Agents.Declarative` | Agents from declarative files | The framework's declarative package | Should |
-| `PrismAI.Agents.Tokenizers` | Exact token counters | `Microsoft.ML.Tokenizers` | Should |
 | `PrismAI.Agents.Tools` | HTTP fetch, file access | — | Could |
 | `PrismAI.Agents.Protocols.A2A` | The Agent-to-Agent adapter. A preview | The protocol's own SDK, `A2A.AspNetCore` (a preview; not the framework's hosting package, which brings a tokenizer: WP-7.5) | after 1.0 |
 
-Two things ship that are not packages: the executor application, as a container image, and the default sandbox image ([10](10-sandbox-and-files.md), sections 9 and 10).
+Two things ship that are not packages: the executor application, as a container image, and the default sandbox image ([10](10-sandbox-and-files.md), sections 9 and 10). The operator console is static files inside the server package.
 
-Two packages that a durable deployment needs belong to Prism AI Workflow: `PrismAI.Workflow.Stores.PostgreSql` and `PrismAI.Workflow.Messaging.PostgreSql`. They are conditions FLW-1 and FLW-3 ([08](08-run-hosting-and-human-in-the-loop.md), section 5).
+*Revised 2026-12-24 (decision D14):* there is no model provider package and no tokenizer package. A model provider's SDK, a tokenizer and a price table are Prism Gateway's, and `build/dependency-rules.json` forbids them in every project of this solution. A host names Prism Gateway's engine and providers (`PrismAI.Gateway`, `PrismAI.Gateway.Providers.Anthropic`, `.OpenAI`, `.Ollama`) in its composition root, beside `PrismAI.Agents`.
+
+Two packages that a durable deployment needs belong to Prism AI Workflow: `PrismAI.Workflow.Stores.PostgreSql` and `PrismAI.Workflow.Messaging.PostgreSql`. They are conditions FLW-1 and FLW-3 ([08](08-run-hosting-and-human-in-the-loop.md), section 5), met by Prism AI Workflow's FL-1 and FL-2.
 
 ## 3. Dependency rules
 
-An architecture test project enforces each rule and fails the build when one is broken.
+An architecture test project enforces each rule and fails the build when one is broken. The packages each project may reference are listed in `build/dependency-rules.json`, which the tests read.
 
 | # | Rule | Requirement |
 |---|---|---|
-| 1 | `Prism.Agents.Abstractions` references the framework's two abstraction packages and the .NET hosting abstractions, and nothing else | EXT-2 |
-| 2 | `Prism.Agents` adds `Microsoft.Agents.AI` and `Microsoft.Extensions.AI`. It references no provider SDK, no database driver, no web framework, no Prism-RAG package and no Prism AI Workflow package | EXT-2 |
-| 3 | An adapter references the abstractions, the core where it must, and its own dependency. Adapters do not reference one another, with three stated exceptions: the Prism-RAG connection uses the MCP client, the conformance suites use the testing package, and the tool uses the PostgreSQL stores | EXT-1 |
+| 1 | `Prism.Agents.Abstractions` references the framework's two abstraction packages, the .NET abstractions and `PrismAI.Gateway.Abstractions`, and nothing else | EXT-2; decision D14 |
+| 2 | `Prism.Agents` adds `Microsoft.Agents.AI` and `Microsoft.Extensions.AI`. It references no provider SDK, no database driver, no web framework, no Prism-RAG package, no Prism AI Workflow package and no part of Prism Gateway beyond its abstractions | EXT-2 |
+| 3 | An adapter references the abstractions, the core where it must, and its own dependency. Adapters do not reference one another, except where the dependency table says so: the Prism-RAG connection uses the MCP client; the conformance suites and the evaluation harness use the testing package, which uses the PostgreSQL stores; the tool uses the PostgreSQL stores and the evaluation harness; the server uses the Prism AI Workflow host; the executor uses the container provider | EXT-1 |
 | 4 | No package references a preview package unless it is itself marked as a preview | PLT-4 |
 | 5 | No experimental type of the framework appears in a public signature. A suppression of an experimental diagnostic is allowed only in the adapter files that the test lists | PLT-4 |
 | 6 | Models are `IChatClient`, tools are `AIFunction`, context sources are `AIContextProvider`, history stores are `ChatHistoryProvider`, context strategies are `IChatReducer`. No package declares an interface that stands in for one of these | PLT-2 |
@@ -66,33 +66,35 @@ An architecture test project enforces each rule and fails the build when one is 
 | 8 | Every public member that returns a task, or an asynchronous sequence, takes a cancellation token | PLT-7 |
 | 9 | Banned outside the places that own them: creating an `HttpClient` or a socket, starting a process, loading code dynamically, reading the system clock, writing to the console | SEC-11, SBX-1 |
 | 10 | The session setting that opens a scope across tenants is written by two types only: one for the management scope, one for the system scope | TEN-14 |
+| 11 | No project references a model provider's SDK, a tokenizer or a price table, directly or through another package. `PrismAI.Workflow` is referenced by `Prism.Agents.PrismWorkflow` only, and `PrismAI.RAG.Client` by `Prism.Agents.PrismRag` only | Decision D14; EXT-2 |
 
-Dependencies point down: a host application references adapters, adapters reference the abstractions, and the abstractions reference the framework. In the suite the same holds between products: Prism-RAG uses Prism-Agents, and Prism-Agents uses Prism AI Workflow.
+Dependencies point down: a host application references adapters, adapters reference the abstractions, and the abstractions reference the framework. In the suite the same holds between components: Prism-RAG uses Prism-Agents, Prism-Agents uses Prism AI Workflow, and both reach models through Prism Gateway, which uses none of them.
 
 ## 4. Solution layout
 
 ```
 src/
   Prism.Agents.Abstractions/        Prism.Agents/
-  Prism.Agents.Models.Anthropic/    Prism.Agents.Models.OpenAI/     Prism.Agents.Models.Ollama/
   Prism.Agents.Stores.PostgreSql/   Prism.Agents.PrismWorkflow/
   Prism.Agents.Mcp/                 Prism.Agents.PrismRag/
   Prism.Agents.Sandbox.Container/   Prism.Agents.Sandbox.Remote/    Prism.Agents.Sandbox.Executor/
-  Prism.Agents.Server/              Prism.Agents.OpenTelemetry/     Prism.Agents.Cli/
-  Prism.Agents.Tools/               Prism.Agents.Tokenizers/        Prism.Agents.Declarative/
+  Prism.Agents.Server/              Prism.Agents.WebUI.Operator/    Prism.Agents.OpenTelemetry/
+  Prism.Agents.Cli/                 Prism.Agents.Tools/             Prism.Agents.Declarative/
   Prism.Agents.Testing/             Prism.Agents.Conformance/       Prism.Agents.Evaluation/
+  Prism.Agents.Protocols.A2A/
 tests/
   <one unit-test project per source project>
   Prism.Agents.ArchitectureTests/   Prism.Agents.FrameworkProbe/    Prism.Agents.PrismWorkflow.Probe/
   Prism.Agents.IntegrationTests/    Prism.Agents.SecurityTests/     Prism.Agents.Benchmarks/
 samples/
-  QuickStart/  Approvals/  CodeExecution/  Knowledge/  DurableRuns/
+  QuickStart/  Approvals/  DurableApprovals/  CodeInterpreter/  KnowledgeAgent/  MultiAgent/
+  Evaluation/  Server/  ThirdPartyProvider/
 images/
   sandbox/  executor/
 build/                               pinned versions, banned symbols, the licence allow-list, pipeline scripts
 ```
 
-The specifications — `requirements/`, `architecture/`, `design/` — sit beside the solution root, as Prism-RAG's do.
+The specifications — `product/requirements/`, `architecture/`, `design/`, `implementation/` — are in `design/Prism-Agents` of the suite's repository, beside the solution's folder `Prism-Agents`.
 
 ## 5. Conventions of the public API
 
@@ -117,7 +119,7 @@ public static PrismAgentsBuilder AddPrismAgents(this IServiceCollection services
     IConfiguration? configuration = null, Action<PrismAgentsOptions>? configure = null);
 ```
 
-`AddPrismAgents` registers the engine with the in-process run host, the in-memory stores, the deny-all authorizer and the configuration secret provider. That is a working runtime with no external service other than a model provider (DX-1). Each later call on the builder replaces or adds one thing.
+`AddPrismAgents` registers the engine with the in-process run host, the in-memory stores, the deny-all authorizer and the configuration secret provider. With Prism Gateway registered beside it, which supplies the models, that is a working runtime with no external service other than a model provider (DX-1). Each later call on the builder replaces or adds one thing.
 
 *Revised 2026-12-23 (WP-1.3):* the in-memory stores are refused at start-up when the host's environment is production, unless `Prism:Agents:Stores:InMemory:AllowInProduction` is true (plan 02, WP-1.3), so that a production host with no durable store fails before it loses a run. The .NET generic host takes production as its environment when none is set, so the quick start below runs as written in the development environment (`DOTNET_ENVIRONMENT=Development`, as `dotnet run` with a launch profile sets it), and anywhere else with that setting. *Revised 2026-12-23 (the owner's decision):* the refusal stays, and the quick start is not exempt: it is run with `DOTNET_ENVIRONMENT=Development`, or with `Prism:Agents:Stores:InMemory:AllowInProduction` set (STATUS.md, section 4).
 
@@ -125,30 +127,35 @@ public static PrismAgentsBuilder AddPrismAgents(this IServiceCollection services
 
 ```csharp
 using System.ComponentModel;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Prism.Agents;
+using Prism.Agents.Tools;
+using Prism.Gateway;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.Services.AddPrismGateway(builder.Configuration).AddAnthropic();
 builder.Services.AddPrismAgents(builder.Configuration, o => o.Tenancy.SingleTenant())
-    .AddAnthropic()
     .AddAgent("helper", agent => agent
         .UseModel("anthropic/claude-sonnet-5-5")
         .WithInstructions("You answer briefly.")
-        .AddTool(Weather, ToolRisk.ReadOnly));
+        .AddTool(AIFunctionFactory.Create(Weather, "weather"), ToolRisk.ReadOnly));
 
 using var host = builder.Build();
+await host.StartAsync();
 var runner = host.Services.GetRequiredService<IAgentRunner>();
-RunResult result = await runner.RunAsync(RunRequest.For("helper", "What is the weather in Pune?"), default);
+var result = await runner.RunAsync(new RunRequest { Agent = "helper", Input = [new(ChatRole.User, "What is the weather in Pune?")] }, default);
 Console.WriteLine(result.Output);
+await host.StopAsync();
 
 [Description("Gets the weather for a city.")]
 static string Weather([Description("The city.")] string city) => $"Sunny in {city}.";
 ```
 
-The model's credential is read from configuration by the default secret provider. The sample is a project in `samples/QuickStart`, compiled and run by a test with the scripted model in place of the provider, so it cannot rot.
+Prism Gateway reads the model's credential from configuration (`Prism:Gateway:Secrets:anthropic`) through its default secret provider. The sample is a project in `samples/QuickStart`, compiled and run by a test with Prism Gateway's scripted model in place of the provider, so it cannot rot; the sample also falls back to that model when no key is set (`UseScriptedModelWhenNoKey`).
 
-*Revised 2026-12-24 (WP-8.9):* the code above predates decision D14's split: the sample (`samples/QuickStart/Program.cs`, shown unchanged by `docs/getting-started/quick-start.md`) registers Prism Gateway with `AddPrismGateway(builder.Configuration).AddAnthropic()`, builds its `RunRequest` with an initializer, names the tool (`AIFunctionFactory.Create(Weather, "weather")`, since a local function's own name is compiler-generated), and starts and stops the host around the run; it is 15 lines of application code (STATUS.md, section 4).
+*Revised 2026-12-24 (WP-8.9):* the code first shown here predated decision D14's split, and now follows the sample: the sample (`samples/QuickStart/Program.cs`, shown unchanged by `docs/getting-started/quick-start.md`) registers Prism Gateway with `AddPrismGateway(builder.Configuration).AddAnthropic()`, builds its `RunRequest` with an initializer, names the tool (`AIFunctionFactory.Create(Weather, "weather")`, since a local function's own name is compiler-generated), and starts and stops the host around the run; it is 15 lines of application code (STATUS.md, section 4).
 
 ## 7. Configuration and validation
 
@@ -206,7 +213,7 @@ public class AgentException : Exception { public AgentError Error { get; } }
 | `AuthenticationPortException` | The credential was refused | no |
 | `CapabilityNotSupportedException` | The adapter cannot do what was asked | no |
 
-These exceptions are Prism-RAG's, moved, so the extracted provider and sandbox code throws what it throws today. *Revised 2026-12-23 (WP-0.8, [extraction record](../implementation/extraction-record.md), section 1):* their names and meaning moved, not their hierarchy. In Prism-RAG a timeout and a throttle are kinds of `TransientPortException`; here every port exception derives from `PortException` directly and states `Retryable`. Extracted code that catches `TransientPortException` to mean "retryable" tests `Retryable` instead.
+These exceptions are Prism-RAG's, moved, so the extracted sandbox, MCP and audit code throws what it throws today. A model call's failures are Prism Gateway's exceptions, with the `model.*` codes below (decision D14). *Revised 2026-12-23 (WP-0.8, [extraction record](../implementation/extraction-record.md), section 1):* their names and meaning moved, not their hierarchy. In Prism-RAG a timeout and a throttle are kinds of `TransientPortException`; here every port exception derives from `PortException` directly and states `Retryable`. Extracted code that catches `TransientPortException` to mean "retryable" tests `Retryable` instead.
 
 | Area | Codes |
 |---|---|
@@ -257,21 +264,21 @@ The framework releases a minor version about every ten days. The probe, the supp
 
 ## 11. The extraction
 
-Version 1.0 is built by extraction from the agent runtime of Prism-RAG, after Prism-RAG 1.0 has shipped (decision D12). The requirements name five parts to start from: the model gateway pipeline, tool governance, the MCP client, the sandbox and the audit chain (PLT-11).
+Version 1.0 is built by extraction from the agent runtime of Prism-RAG (decision D12), from its current code by the owner's decision of 2026-12-23, with each part checked again when Prism-RAG 1.0 ships. The requirements name four parts to start from: tool governance, the MCP client, the sandbox and the audit chain. The fifth part of that runtime, the model gateway pipeline, is extracted into Prism Gateway and not here (PLT-11; decision D14).
 
 Prism-RAG's code was read for this design, type by type. The reading confirms the decision and corrects one assumption. The requirements expect that most of what Prism-Agents adds already exists in that runtime. About half does.
 
 | Concern | What exists in Prism-RAG | Verdict | Specified in |
 |---|---|---|---|
-| Model gateway | The decorators for usage, rate limiting, redaction and metadata; failover over a model group; retry in the HTTP layer; the resolver | Moves with adapters. The decorators are internal types that need only the framework. The resolver is bound to Prism-RAG's database and workspace scope, and is rewritten | [05](05-model-gateway.md), section 1 |
-| Provider clients | Plugins for Anthropic, OpenAI, OpenAI-compatible endpoints and Ollama, each with an error-mapping decorator | Move | [05](05-model-gateway.md), section 9 |
+| Model gateway | The decorators for usage, rate limiting, redaction and metadata; failover over a model group; retry in the HTTP layer; the resolver | Goes to Prism Gateway, not here (decision D14) | Prism Gateway's [design 08](../../Prism-Gateway/design/08-extraction-and-adoption.md); [05](05-model-gateway.md), section 1 |
+| Provider clients | Plugins for Anthropic, OpenAI, OpenAI-compatible endpoints and Ollama, each with an error-mapping decorator | Go to Prism Gateway, not here (decision D14) | Prism Gateway's [design 08](../../Prism-Gateway/design/08-extraction-and-adoption.md) |
 | Tool governance | A tool descriptor, the result policy, timeouts, a loop guard, an approval wrapper | Moves in part. The result policy and timeouts move. Approval and the loop guard are replaced | [06](06-tools-and-guardrails.md), section 12 |
 | MCP client | Connector, connection pool, tool source | Moves with small adapters | [06](06-tools-and-guardrails.md), section 7 |
 | Sandbox | The port, the container and remote providers, an executor, the conformance kit, the escape tests | Moves with adapters, except the executor, which is rewritten. The port grows | [10](10-sandbox-and-files.md), section 16 |
 | Audit chain | A hash-chained log, with verification and export; one chain per database | Moves with a change: one chain per tenant, and an anchor | [09](09-tenancy-security-and-audit.md), section 8 |
 | Outbound guard | The guard, the guarded client factory, the vectors | Moves | [06](06-tools-and-guardrails.md), section 8 |
 | Agent construction | A factory over `ChatClientAgent`, the strategy selector, the structured-output handler, the schema checker | Moves | [04](04-agent-runtime.md), [07](07-context-memory-and-knowledge.md) |
-| Test doubles and kits | The scripted model, cassettes, the conformance base classes, four kits | Move | [13](13-test-strategy-and-quality-gates.md) |
+| Test doubles and kits | The scripted model, cassettes, the conformance base classes, four kits | Move, except the scripted model and the model kit, which go to Prism Gateway | [13](13-test-strategy-and-quality-gates.md) |
 | The framework probe | 25 tests with no reference to Prism-RAG | Moves as it is | [04](04-agent-runtime.md), section 12 |
 | Prism AI Workflow's stores on PostgreSQL | Seven of the twelve, inside Prism-RAG's host plugin, with no dependency on the platform | Move to the Prism AI Workflow repository, as the base of FLW-1 | [08](08-run-hosting-and-human-in-the-loop.md), section 5 |
 | Protocol adapters | Agent-to-Agent, AG-UI, declarative conversion | Move after 1.0, with Prism-RAG's adoption of Prism-Agents | [04](04-agent-runtime.md), section 10.5 |
@@ -280,7 +287,7 @@ Prism-RAG's code was read for this design, type by type. The reading confirms th
 |---|---|
 | The step journal, replay, and one step per segment | [04](04-agent-runtime.md), section 5 |
 | The run-host port as an engine contract, and approvals raised from inside a step | [08](08-run-hosting-and-human-in-the-loop.md) |
-| Prices and cost; a budget over a tree of runs | [05](05-model-gateway.md), section 6; [04](04-agent-runtime.md), section 6 |
+| A budget over a tree of runs. Prices and cost are Prism Gateway's, and new there | [04](04-agent-runtime.md), section 6; [05](05-model-gateway.md), section 6 |
 | Guardrails | [06](06-tools-and-guardrails.md), section 9 |
 | Risk classes; argument validation at call time; tool retry; storing a large result | [06](06-tools-and-guardrails.md) |
 | A limit on a whole run's time; ending a run on repeated calls; idempotent start | [04](04-agent-runtime.md) |
@@ -302,12 +309,10 @@ Prism-RAG's code was read for this design, type by type. The reading confirms th
 | Its settings service and outbox | .NET options, tenant settings, lifecycle handlers |
 | Its secret store | `ISecretProvider` |
 
-**Rewrites, with the reason PLT-11 asks for.**
+**Rewrites, with the reason PLT-11 asks for.** The rewrites of a model call's retry and of the model resolver went with the model gateway to Prism Gateway, which records their reasons in its design 08.
 
 | Part | Why it is rewritten and not moved |
 |---|---|
-| Retry of a model call | The core may not depend on an HTTP stack, a third party's provider need not have one, and a retry must see the run ([05](05-model-gateway.md), section 5.2) |
-| The model resolver | It is a query over Prism-RAG's own tables, under its workspace scope |
 | The run service and the built-in host | They are Prism-RAG's durable host, which the suite retires in favour of Prism AI Workflow. Prism-Agents builds no durable host (decision D11) |
 | Sandbox selection | It reads Prism-RAG's settings and plugin registry |
 | The sandbox executor | Prism-RAG's runs each program as a child process inside its own container. A sandbox for one tenant and one session, at a level that is reported, needs the container provider underneath ([10](10-sandbox-and-files.md), section 9) |
@@ -315,7 +320,7 @@ Prism-RAG's code was read for this design, type by type. The reading confirms th
 
 **The spike comes first.** The simplification plan asks for a spike before anything is moved: lift the model gateway into an empty solution and list what it drags with it. This design is that list, made by reading. The spike confirms it by compiling: the gateway's nine core files, the Anthropic provider and the scripted model, in a solution that references only the framework, with the adapters of the table above written as stubs. It passes when `TCK-MODEL` runs green there. *Revised 2026-12-23 (WP-0.8):* the model gateway went to Prism Gateway (decision D14), so the spike of WP-0.8 lifted the five other parts instead, each into an empty project, against Prism-RAG's current code rather than a released 1.0 by the owner's decision, to be re-checked when 1.0 ships (WP-9.5). The verdicts confirm the table above, part by part, with the changes the [extraction record](../implementation/extraction-record.md) lists.
 
-**Parity (PLT-12, PLT-13).** Each extracted part passes the kit that it passed in Prism-RAG, before the kit grows. Prism-RAG then runs its assistants and canvas agents on Prism-Agents through six seams: a definition source over its stored agents, its own model client handed to `UseModel`, its context providers attached in process, a usage sink, the audit store, and a tenant resolver that reads its workspace. Prism-RAG's own test suites are the proof that nothing changed, with two differences that are meant and that those suites are adjusted for: a call that is repeated ends the run, where Prism-RAG's loop guard answered the fourth call with a message; and approval is decided for each call, where Prism-RAG decided once for all the calls of a turn ([06](06-tools-and-guardrails.md), section 12).
+**Parity (PLT-12, PLT-13).** Each extracted part passes the kit that it passed in Prism-RAG, before the kit grows. Prism-RAG then runs its assistants and canvas agents on Prism-Agents through six seams: a definition source over its stored agents, its models obtained from Prism Gateway with its workspace's connections (its change RG-10), its context providers attached in process, its usage read from the gateway's ledger (RG-11), the audit store, and a tenant resolver that reads its workspace. Prism-RAG's own test suites are the proof that nothing changed, with two differences that are meant and that those suites are adjusted for: a call that is repeated ends the run, where Prism-RAG's loop guard answered the fourth call with a message; and approval is decided for each call, where Prism-RAG decided once for all the calls of a turn ([06](06-tools-and-guardrails.md), section 12).
 
 ## 12. Licence and distribution
 
