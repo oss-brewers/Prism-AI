@@ -16,7 +16,7 @@ public sealed class MigratorTests(PostgreSqlFixture postgres)
         var migrator = new SuiteMigrator(TimeProvider.System) { AllowInsecureTransport = true };
         var first = await migrator.MigrateAllAsync(owner, TestContext.Current.CancellationToken);
         first.Select(r => r.Component).Should().Equal(SuiteMigrator.Order);
-        first.Take(3).Should().OnlyContain(r => r.Applied.Count > 0);
+        first.Should().OnlyContain(r => r.Applied.Count > 0);
 
         await using var connection = new NpgsqlConnection(owner);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
@@ -30,7 +30,7 @@ public sealed class MigratorTests(PostgreSqlFixture postgres)
             }
         }
 
-        schemas.Should().Contain(["prism_gateway", "prism_workflow", "prism_agents"]);
+        schemas.Should().Contain(["prism_gateway", "prism_workflow", "prism_agents", "prism_studio"]);
 
         var second = await migrator.MigrateAllAsync(owner, TestContext.Current.CancellationToken);
         second.Should().OnlyContain(r => r.Applied.Count == 0);

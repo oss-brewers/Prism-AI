@@ -26,7 +26,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|
 | The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 | C0.2 | Open |
 | `GW` | Prism Gateway's packages in a local feed | C0.6, C2.1 | Built as 1.0.0-alpha.1 |
-| `STU-T0` | The receiving projects in `products/Prism-Studio` | C3.1 | Not started |
+| `STU-T0` | The receiving projects in `products/Prism-Studio` | C3.1 | Holds since 2026-12-25: Studio's T0.5, commit 20e534a9. Each destination holds a RECEIVING.md |
 | `AG-RAG` | Prism-Agents' connection package implements `IAgenticRetriever` and `ISkillScriptRunner` | The acceptance test of C5.7 | Not started |
 
 ## 3. Work packages

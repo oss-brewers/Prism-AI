@@ -10,7 +10,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
-| T0 Foundations | 6 | 5 | 2 | 0 | 0 | 4 |
+| T0 Foundations | 6 | 5 | 1 | 0 | 0 | 5 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **83** | **0** | **0** | **4** |
+| **Total** | **87** | **101.5** | **82** | **0** | **0** | **5** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -62,7 +62,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T0.2 | The pipeline and its gates | S | T0.1 | Done | 25c20e66; tests/build/Gates.Tests.ps1 green; GitHub run pending (section 5) |
 | T0.3 | The architecture rules | S | T0.1 | Done | 25c20e66; Prism.Studio.ArchitectureTests 29 green |
 | T0.4 | The host composes the components | M | T0.1; `GW`, `PW`, `AG` | Done | 574f1783; HostOptionsTests, HostCompositionTests, MigratorTests, E2E HostStartsTests green |
-| T0.5 | The receiving projects | S | T0.1 | Not started | |
+| T0.5 | The receiving projects | S | T0.1 | Done | 20e534a9; ReceivingProjectsTests green |
 | T0.6 | Building blocks: the kernel, the infrastructure and the store | L | T0.4; `RAG-TAG` | Not started | |
 
 ### Phase T1 — Contracts, Store and Planes
@@ -240,6 +240,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-24 | T0.4 | `HostStartsTests` starts the built host as a process against PostgreSQL in a container, not the container image, which T12.4 builds. The image adds nothing the test checks | This log; T12.4 adds the image to the test |
 | 2026-12-24 | T0.4 | The three components load together: Prism-Agents runs on Prism AI Workflow and Prism Gateway, so a host that needs any one in process composes all three (`StudioHostSettings.LoadsComponents`) | L11, section 2, when the design is next revised |
 | 2026-12-24 | T0.4 | The migrator has two options L11 did not name: `--allow-insecure-transport` (Prism-Agents' migrator refuses an owner connection without verified TLS otherwise) and `--app-login`, which creates the hosts' login and grants it the components' application roles, since every component's start-up guard refuses an owner or a superuser | L11, section 6, when the design is next revised |
+| 2026-12-24 | T0.5 | A project that is live before its code arrives (Canvas from T1.2, Apps from T3.1, Catalogue from T2.3, Operate from T3.5, Abstractions) takes the moved code into a `Received/` folder that is never compiled, instead of leaving the whole project out of the build: document 00, section 6, assumed every receiving project was empty until its move | Document 00, section 6, when the plan is next revised; each RECEIVING.md |
 
 ## 6. Open items
 

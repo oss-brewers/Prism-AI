@@ -10,6 +10,9 @@
     <InternalsVisibleTo Include="Prism.Studio.Host.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />
     <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
     <PackageReference Include="PrismAI.Agents.Stores.PostgreSql" />

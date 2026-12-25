@@ -1,6 +1,7 @@
 using Npgsql;
 using Prism.Agents.Stores.PostgreSql;
 using Prism.Gateway.Stores.PostgreSql;
+using Prism.Studio.Stores.PostgreSql;
 using Prism.Workflows.Stores.PostgreSql;
 
 namespace Prism.Studio.Migrator;
@@ -20,8 +21,8 @@ public sealed class SuiteMigrator(TimeProvider time)
     /// only, as each component's own migrator allows it.</summary>
     public bool AllowInsecureTransport { get; init; }
 
-    /// <summary>Studio's own migrations, from T0.6. Until then Studio has no schema.</summary>
-    public Func<string, CancellationToken, Task<IReadOnlyList<string>>>? StudioMigrations { get; init; }
+    /// <summary>Studio's own migrations: <see cref="StudioMigrator.MigrateAsync"/> unless a test gives others.</summary>
+    public Func<string, CancellationToken, Task<IReadOnlyList<string>>> StudioMigrations { get; init; } = StudioMigrator.MigrateAsync;
 
     /// <summary>Migrates every component with the owner's connection string.</summary>
     public async Task<IReadOnlyList<ComponentMigration>> MigrateAllAsync(string ownerConnectionString, CancellationToken ct)
@@ -34,7 +35,7 @@ public sealed class SuiteMigrator(TimeProvider time)
         results.Add(new("prism-workflow", "prism_workflow", workflow.Applied));
         var agents = await MigrationRunner.MigrateAsync(ownerConnectionString, time.GetUtcNow(), upTo: null, AllowInsecureTransport, ct);
         results.Add(new("prism-agents", "prism_agents", agents.Applied));
-        var studio = StudioMigrations is null ? [] : await StudioMigrations(ownerConnectionString, ct);
+        var studio = await StudioMigrations(ownerConnectionString, ct);
         results.Add(new("prism-studio", "prism_studio", studio));
         return results;
     }

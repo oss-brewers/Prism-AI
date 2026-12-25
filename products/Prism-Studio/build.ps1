@@ -71,7 +71,7 @@ function Get-TestProjects {
     if ($Project) { return @($Project) }
     Get-ChildItem tests -Directory | Where-Object {
         $file = Join-Path $_.FullName "$($_.Name).csproj"
-        (Test-Path $file) -and -not (Select-String -Path $file -Pattern '<PrismStudioReceiving>true</PrismStudioReceiving>' -Quiet)
+        (Test-Path $file) -and -not (Select-String -Path $file -Pattern '<PrismStudioReceiving>true</PrismStudioReceiving>', '<IsTestProject>false</IsTestProject>' -Quiet)
     } | ForEach-Object Name
 }
 

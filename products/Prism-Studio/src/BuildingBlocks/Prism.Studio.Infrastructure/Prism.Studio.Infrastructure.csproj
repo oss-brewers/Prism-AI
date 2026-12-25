@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The infrastructure of Studio's modules (T0.6): the workspace scope, the contracts of the job queue, the leases and the outbox. Forked in
+       part from Prism-RAG's PrismRag.Infrastructure (ORIGIN.md); the PostgreSQL implementations are in Prism.Studio.Stores.PostgreSql. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Infrastructure</RootNamespace>
+    <Description>The workspace scope, the job queue, the leases and the outbox that Prism AI Studio's modules are built on.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+  </ItemGroup>
+</Project>

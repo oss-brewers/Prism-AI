@@ -6,6 +6,7 @@ using Prism.Agents.Diagnostics;
 using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
+using Prism.Studio.Stores.PostgreSql;
 using Prism.Workflows.Messaging.PostgreSql;
 using Prism.Workflows.Stores.PostgreSql;
 
@@ -37,6 +38,12 @@ public static class StudioHostComposition
         if (settings.ConnectionString is not null)
         {
             services.AddSingleton(_ => new NpgsqlDataSourceBuilder(settings.ConnectionString) { Name = "prism-studio" }.Build());
+            services.AddPrismStudioStores();
+            health.AddCheck<StudioStoreHealthCheck>(StudioStoreHealthCheck.Name, HealthStatus.Unhealthy, [ReadyTag]);
+            if (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps))
+            {
+                services.AddPrismStudioOutboxDispatch();
+            }
         }
 
         // The components, lowest first. Each is registered once and shared by everything above it.

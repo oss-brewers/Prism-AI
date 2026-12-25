@@ -32,3 +32,13 @@ dotnet_diagnostic.CA1308.severity = none
 dotnet_diagnostic.CA1812.severity = none
 # CA1515: internal-by-default is the module rule (design 01, section 5); public types are the packages' API.
 dotnet_diagnostic.CA1515.severity = none
+# CA1716: Error and Result are the kernel's names (forked from Prism-RAG, where the same rule is suppressed); C# callers only.
+dotnet_diagnostic.CA1716.severity = none
+# CA2225: the kernel's Result has implicit conversions without named alternatives, by design (forked from Prism-RAG).
+dotnet_diagnostic.CA2225.severity = none
+# CA1040: marker interfaces (IDomainEvent) are the kernel's design (forked from Prism-RAG).
+dotnet_diagnostic.CA1040.severity = none
+
+[*.cs]
+# Interface members take no accessibility modifier; every other member states its own.
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning

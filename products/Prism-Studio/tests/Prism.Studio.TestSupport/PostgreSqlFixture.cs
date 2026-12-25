@@ -52,10 +52,10 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     /// <summary>Creates a database, applies every component's migrations, and grants the application login the components' application
     /// roles. Returns the owner's and the application's connection strings.</summary>
-    public async Task<(string Owner, string App)> CreateMigratedDatabaseAsync(Func<string, CancellationToken, Task<IReadOnlyList<string>>>? studio = null)
+    public async Task<(string Owner, string App)> CreateMigratedDatabaseAsync()
     {
         var owner = await CreateDatabaseAsync();
-        await new SuiteMigrator(TimeProvider.System) { StudioMigrations = studio, AllowInsecureTransport = true }.MigrateAllAsync(owner, CancellationToken.None);
+        await new SuiteMigrator(TimeProvider.System) { AllowInsecureTransport = true }.MigrateAllAsync(owner, CancellationToken.None);
         await SuiteMigrator.GrantApplicationRolesAsync(owner, AppUser, password: null, CancellationToken.None);
         var app = new NpgsqlConnectionStringBuilder(owner) { Username = AppUser, Password = AppPassword }.ConnectionString;
         return (owner, app);

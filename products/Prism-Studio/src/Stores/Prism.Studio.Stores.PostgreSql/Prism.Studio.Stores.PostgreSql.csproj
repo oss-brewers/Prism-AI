@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Studio's store on PostgreSQL (T0.6; L02; L11, section 6): the data source shared with the components, the transaction that carries the
+       tenant, the migration runner with its embedded scripts, and the job queue, leases, outbox and inbox. STU-PLT-2: PostgreSQL and nothing else. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Stores.PostgreSql</RootNamespace>
+    <Description>The PostgreSQL store of Prism AI Studio: schema prism_studio with row-level security, its migrations, the job queue, leases and outbox.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Migrations\*.sql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" />
+  </ItemGroup>
+</Project>
