@@ -1,142 +1,150 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1348 1172" width="1348" height="1172" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Sequence of an assistant request: Prism-RAG starts a run on Prism-Agents, which starts a Prism AI Workflow instance, retrieves passages, calls the model through Prism Gateway, parks the run for a person's approval, resumes from the checkpoint and returns a cited answer.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1396 1216" width="1396" height="1216" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Sequence of a request: an employee asks a chat app of Prism AI Studio, which runs the published agent on Prism-Agents; Prism-Agents starts a Prism AI Workflow instance, retrieves from Prism-RAG as the user, calls the model through Prism Gateway, parks the run for an approval decided in Studio's inbox, resumes from the checkpoint and returns a cited answer.">
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
-<rect x="0" y="0" width="1348" height="1172" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<rect x="0" y="0" width="1396" height="1216" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">A request, end to end</text>
-<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">An employee asks an assistant a question that needs knowledge and one tool call a person must approve.</text>
-<rect x="30" y="626" width="1288" height="58" rx="10" fill="#FEF3C7"/>
-<rect x="107.4" y="647.0" width="481.1" height="19.0" rx="3" fill="#FEF3C7"/>
-<text x="348.0" y="660.0" font-size="13" fill="#92400E" font-weight="600" text-anchor="middle">Parked: no process is held while the approver decides, for days if need be</text>
-<line x1="104.0" y1="128.0" x2="104.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="20" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
-<circle cx="50" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
-<path d="M40 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
-<text x="114.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Employee</text>
-<line x1="294.0" y1="128.0" x2="294.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="210" y="92" width="168" height="40" rx="10" fill="#6D28D9"/>
-<text x="294.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-RAG</text>
-<line x1="484.0" y1="128.0" x2="484.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="400" y="92" width="168" height="40" rx="10" fill="#1D4ED8"/>
-<text x="484.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-Agents</text>
-<line x1="674.0" y1="128.0" x2="674.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="590" y="92" width="168" height="40" rx="10" fill="#B45309"/>
-<text x="674.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Workflow</text>
-<line x1="864.0" y1="128.0" x2="864.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="780" y="92" width="168" height="40" rx="10" fill="#0F766E"/>
-<text x="864.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism Gateway</text>
-<line x1="1054.0" y1="128.0" x2="1054.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="970" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
-<text x="1054.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Model provider</text>
-<line x1="1244.0" y1="128.0" x2="1244.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="1160" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
-<circle cx="1190" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
-<path d="M1180 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
-<text x="1254.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Approver</text>
-<rect x="668" y="252" width="12" height="786" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<line x1="106.0" y1="170.0" x2="291.0" y2="170.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="151.9" y="147.5" width="119.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="156.9" y="160.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Ask the assistant</text>
-<circle cx="140.9" cy="155.5" r="10" fill="#374151"/>
-<text x="140.9" y="159.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
-<line x1="296.0" y1="214.0" x2="481.0" y2="214.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="253.4" y="191.5" width="296.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="258.4" y="204.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Start a run for this agent version and session</text>
-<circle cx="242.4" cy="199.5" r="10" fill="#374151"/>
-<text x="242.4" y="203.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
-<line x1="486.0" y1="258.0" x2="666.0" y2="258.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="446.2" y="235.5" width="285.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="451.2" y="248.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Start an instance with the run id and tenant</text>
-<circle cx="435.2" cy="243.5" r="10" fill="#374151"/>
-<text x="435.2" y="247.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
-<line x1="482.0" y1="302.0" x2="297.0" y2="302.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="341.2" y="279.5" width="122.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="346.2" y="292.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retrieve passages</text>
-<circle cx="330.2" cy="287.5" r="10" fill="#374151"/>
-<text x="330.2" y="291.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
-<line x1="296.0" y1="346.0" x2="481.0" y2="346.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="308.5" y="323.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="313.5" y="336.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Passages with their sources</text>
-<circle cx="297.5" cy="331.5" r="10" fill="#374151"/>
-<text x="297.5" y="335.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
-<line x1="486.0" y1="390.0" x2="861.0" y2="390.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="701.0" y="367.5" width="222.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="380.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call for the tenant and step</text>
-<circle cx="690.0" cy="375.5" r="10" fill="#374151"/>
-<text x="690.0" y="379.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
-<line x1="866.0" y1="434.0" x2="1051.0" y2="434.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="885.2" y="411.5" width="172.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="890.2" y="424.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Within quota, by the route</text>
-<circle cx="874.2" cy="419.5" r="10" fill="#374151"/>
-<text x="874.2" y="423.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
-<line x1="1052.0" y1="478.0" x2="867.0" y2="478.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="908.9" y="455.5" width="127.3" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="913.9" y="468.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Asks for a tool call</text>
-<circle cx="897.9" cy="463.5" r="10" fill="#374151"/>
-<text x="897.9" y="467.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
-<line x1="862.0" y1="522.0" x2="487.0" y2="522.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="701.0" y="499.5" width="196.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="512.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Response, with usage and cost</text>
-<circle cx="690.0" cy="507.5" r="10" fill="#374151"/>
-<text x="690.0" y="511.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
-<line x1="486.0" y1="566.0" x2="666.0" y2="566.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="511.4" y="543.5" width="155.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="516.4" y="556.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">This call needs approval</text>
-<circle cx="500.4" cy="551.5" r="10" fill="#374151"/>
-<text x="500.4" y="555.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
-<line x1="666.0" y1="610.0" x2="107.0" y2="610.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="276.1" y="587.5" width="246.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="281.1" y="600.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">The run is parked and holds no process</text>
-<circle cx="265.1" cy="595.5" r="10" fill="#374151"/>
-<text x="265.1" y="599.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">11</text>
-<line x1="1242.0" y1="710.0" x2="682.0" y2="710.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="945.5" y="687.5" width="59.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="950.5" y="700.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Approve</text>
-<circle cx="934.5" cy="695.5" r="10" fill="#374151"/>
-<text x="934.5" y="699.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">12</text>
-<line x1="666.0" y1="754.0" x2="487.0" y2="754.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="496.8" y="731.5" width="185.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="501.8" y="744.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Resume from the checkpoint</text>
-<circle cx="485.8" cy="739.5" r="10" fill="#374151"/>
-<text x="485.8" y="743.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">13</text>
-<path d="M492 798 h46 v24 h-44" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="254.2" y="801.5" width="218.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="259.2" y="814.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Run the tool and record its result</text>
-<circle cx="243.2" cy="809.5" r="10" fill="#374151"/>
-<text x="243.2" y="813.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">14</text>
-<line x1="486.0" y1="856.0" x2="861.0" y2="856.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="701.0" y="833.5" width="169.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="846.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call with the result</text>
-<circle cx="690.0" cy="841.5" r="10" fill="#374151"/>
-<text x="690.0" y="845.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">15</text>
-<line x1="866.0" y1="900.0" x2="1051.0" y2="900.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="869.1" y="877.5" width="204.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="874.1" y="890.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retried or failed over if needed</text>
-<circle cx="858.1" cy="885.5" r="10" fill="#374151"/>
-<text x="858.1" y="889.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">16</text>
-<line x1="1052.0" y1="944.0" x2="867.0" y2="944.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="944.9" y="921.5" width="55.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="949.9" y="934.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer</text>
-<circle cx="933.9" cy="929.5" r="10" fill="#374151"/>
-<text x="933.9" y="933.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">17</text>
-<line x1="862.0" y1="988.0" x2="487.0" y2="988.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="701.0" y="965.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="978.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, with usage and cost</text>
-<circle cx="690.0" cy="973.5" r="10" fill="#374151"/>
-<text x="690.0" y="977.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">18</text>
-<line x1="482.0" y1="1032.0" x2="297.0" y2="1032.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="314.9" y="1009.5" width="175.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="319.9" y="1022.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, sources and usage</text>
-<circle cx="303.9" cy="1017.5" r="10" fill="#374151"/>
-<text x="303.9" y="1021.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">19</text>
-<line x1="292.0" y1="1076.0" x2="107.0" y2="1076.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<rect x="138.9" y="1053.5" width="147.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="143.9" y="1066.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer with citations</text>
-<circle cx="127.9" cy="1061.5" r="10" fill="#374151"/>
-<text x="127.9" y="1065.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">20</text>
-<line x1="36.0" y1="1134.0" x2="76.0" y2="1134.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<text x="84.0" y="1138.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">request</text>
-<line x1="150.0" y1="1134.0" x2="190.0" y2="1134.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-<text x="198.0" y="1138.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">reply</text>
-<rect x="250" y="1127" width="12" height="14" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<text x="270.0" y="1138.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the Prism AI Workflow instance: the run survives a restart at any step after the third</text>
-<text x="1312.0" y="1138.0" font-size="12" fill="#111827" font-weight="600" text-anchor="end">One tenant, one run id and one trace through all 20 steps</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">An employee asks a Studio app a question that needs knowledge and one tool call a person must approve.</text>
+<rect x="30" y="626" width="1336" height="58" rx="10" fill="#FEF3C7"/>
+<line x1="96.0" y1="128.0" x2="96.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="16" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
+<circle cx="44" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
+<path d="M34 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
+<text x="106.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Employee</text>
+<line x1="268.0" y1="128.0" x2="268.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="188" y="92" width="160" height="40" rx="10" fill="#BE185D"/>
+<text x="268.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Studio</text>
+<line x1="440.0" y1="128.0" x2="440.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="360" y="92" width="160" height="40" rx="10" fill="#1D4ED8"/>
+<text x="440.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-Agents</text>
+<line x1="612.0" y1="128.0" x2="612.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="532" y="92" width="160" height="40" rx="10" fill="#B45309"/>
+<text x="612.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Workflow</text>
+<line x1="784.0" y1="128.0" x2="784.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="704" y="92" width="160" height="40" rx="10" fill="#6D28D9"/>
+<text x="784.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-RAG</text>
+<line x1="956.0" y1="128.0" x2="956.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="876" y="92" width="160" height="40" rx="10" fill="#0F766E"/>
+<text x="956.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism Gateway</text>
+<line x1="1128.0" y1="128.0" x2="1128.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="1048" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
+<text x="1128.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Model provider</text>
+<line x1="1300.0" y1="128.0" x2="1300.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="1220" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
+<circle cx="1248" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
+<path d="M1238 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
+<text x="1310.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Approver</text>
+<rect x="752.4" y="647.0" width="481.1" height="19.0" rx="3" fill="#FEF3C7"/>
+<text x="993.0" y="660.0" font-size="13" fill="#92400E" font-weight="600" text-anchor="middle">Parked: no process is held while the approver decides, for days if need be</text>
+<rect x="606" y="252" width="12" height="830" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<line x1="98.0" y1="170.0" x2="265.0" y2="170.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="138.1" y="147.5" width="112.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="143.1" y="160.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Ask in a chat app</text>
+<circle cx="127.1" cy="155.5" r="10" fill="#374151"/>
+<text x="127.1" y="159.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<line x1="270.0" y1="214.0" x2="437.0" y2="214.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="250.1" y="191.5" width="232.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="255.1" y="204.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Run the published agent, as the user</text>
+<circle cx="239.1" cy="199.5" r="10" fill="#374151"/>
+<text x="239.1" y="203.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<line x1="442.0" y1="258.0" x2="604.0" y2="258.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="393.2" y="235.5" width="285.5" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="398.2" y="248.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Start an instance with the run id and tenant</text>
+<circle cx="382.2" cy="243.5" r="10" fill="#374151"/>
+<text x="382.2" y="247.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<line x1="442.0" y1="302.0" x2="781.0" y2="302.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="639.0" y="279.5" width="140.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="292.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retrieve, as the user</text>
+<circle cx="628.0" cy="287.5" r="10" fill="#374151"/>
+<text x="628.0" y="291.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<line x1="782.0" y1="346.0" x2="443.0" y2="346.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="639.0" y="323.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="336.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Passages with their sources</text>
+<circle cx="628.0" cy="331.5" r="10" fill="#374151"/>
+<text x="628.0" y="335.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<line x1="442.0" y1="390.0" x2="953.0" y2="390.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="639.0" y="367.5" width="222.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="380.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call for the tenant and step</text>
+<circle cx="628.0" cy="375.5" r="10" fill="#374151"/>
+<text x="628.0" y="379.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<line x1="958.0" y1="434.0" x2="1125.0" y2="434.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="968.2" y="411.5" width="172.5" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="973.2" y="424.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Within quota, by the route</text>
+<circle cx="957.2" cy="419.5" r="10" fill="#374151"/>
+<text x="957.2" y="423.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+<line x1="1126.0" y1="478.0" x2="959.0" y2="478.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="991.9" y="455.5" width="127.3" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="996.9" y="468.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Asks for a tool call</text>
+<circle cx="980.9" cy="463.5" r="10" fill="#374151"/>
+<text x="980.9" y="467.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
+<line x1="954.0" y1="522.0" x2="443.0" y2="522.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="639.0" y="499.5" width="196.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="512.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Response, with usage and cost</text>
+<circle cx="628.0" cy="507.5" r="10" fill="#374151"/>
+<text x="628.0" y="511.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
+<line x1="442.0" y1="566.0" x2="604.0" y2="566.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="458.4" y="543.5" width="155.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="463.4" y="556.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">This call needs approval</text>
+<circle cx="447.4" cy="551.5" r="10" fill="#374151"/>
+<text x="447.4" y="555.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
+<line x1="604.0" y1="610.0" x2="271.0" y2="610.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="337.4" y="587.5" width="226.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="342.4" y="600.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Parked; the approval is in the inbox</text>
+<circle cx="326.4" cy="595.5" r="10" fill="#374151"/>
+<text x="326.4" y="599.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">11</text>
+<line x1="1298.0" y1="710.0" x2="271.0" y2="710.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="639.0" y="687.5" width="162.3" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="700.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Approve in Studio's inbox</text>
+<circle cx="628.0" cy="695.5" r="10" fill="#374151"/>
+<text x="628.0" y="699.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">12</text>
+<line x1="270.0" y1="754.0" x2="604.0" y2="754.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="332.0" y="731.5" width="236.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="337.0" y="744.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Decide, through the approval service</text>
+<circle cx="321.0" cy="739.5" r="10" fill="#374151"/>
+<text x="321.0" y="743.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">13</text>
+<line x1="604.0" y1="798.0" x2="443.0" y2="798.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="443.8" y="775.5" width="185.5" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="448.8" y="788.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Resume from the checkpoint</text>
+<circle cx="432.8" cy="783.5" r="10" fill="#374151"/>
+<text x="432.8" y="787.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">14</text>
+<path d="M448 842 h46 v24 h-44" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="210.2" y="845.5" width="218.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="215.2" y="858.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Run the tool and record its result</text>
+<circle cx="199.2" cy="853.5" r="10" fill="#374151"/>
+<text x="199.2" y="857.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">15</text>
+<line x1="442.0" y1="900.0" x2="953.0" y2="900.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="639.0" y="877.5" width="169.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="890.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call with the result</text>
+<circle cx="628.0" cy="885.5" r="10" fill="#374151"/>
+<text x="628.0" y="889.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">16</text>
+<line x1="958.0" y1="944.0" x2="1125.0" y2="944.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="952.1" y="921.5" width="204.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="957.1" y="934.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retried or failed over if needed</text>
+<circle cx="941.1" cy="929.5" r="10" fill="#374151"/>
+<text x="941.1" y="933.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">17</text>
+<line x1="1126.0" y1="988.0" x2="959.0" y2="988.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="1027.9" y="965.5" width="55.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="1032.9" y="978.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer</text>
+<circle cx="1016.9" cy="973.5" r="10" fill="#374151"/>
+<text x="1016.9" y="977.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">18</text>
+<line x1="954.0" y1="1032.0" x2="443.0" y2="1032.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="639.0" y="1009.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="1022.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, with usage and cost</text>
+<circle cx="628.0" cy="1017.5" r="10" fill="#374151"/>
+<text x="628.0" y="1021.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">19</text>
+<line x1="438.0" y1="1076.0" x2="271.0" y2="1076.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="276.1" y="1053.5" width="182.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="281.1" y="1066.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, citations and usage</text>
+<circle cx="265.1" cy="1061.5" r="10" fill="#374151"/>
+<text x="265.1" y="1065.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">20</text>
+<line x1="266.0" y1="1120.0" x2="99.0" y2="1120.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<rect x="121.9" y="1097.5" width="147.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="126.9" y="1110.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer with citations</text>
+<circle cx="110.9" cy="1105.5" r="10" fill="#374151"/>
+<text x="110.9" y="1109.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">21</text>
+<line x1="36.0" y1="1178.0" x2="76.0" y2="1178.0" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
+<text x="84.0" y="1182.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">request</text>
+<line x1="150.0" y1="1178.0" x2="190.0" y2="1178.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+<text x="198.0" y="1182.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">reply</text>
+<rect x="250" y="1171" width="12" height="14" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="270.0" y="1182.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the Prism AI Workflow instance: the run survives a restart at any step after the third. Without a context layer, steps 4 and 5 do not happen</text>
+<text x="1360.0" y="1182.0" font-size="12" fill="#111827" font-weight="600" text-anchor="end">One tenant, one run id and one trace through all 21 steps</text>
 </svg>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prism AI suite at a glance</title>
-<meta name="claude:search" content="An illustrated architecture page for the Prism AI suite of four .NET components: Prism-RAG, Prism-Agents, Prism AI Workflow and Prism Gateway. It explains what the suite offers as a whole, what each component offers alone and in pairs, and where to start. Five diagrams show the layers and seams, one request end to end as a sequence diagram, the minimal one-container deployment, audit lineage, and the seven-phase order of the simplification plan. Looks like an architecture poster: a dark blue title band over large white diagram cards.">
+<meta name="claude:search" content="An illustrated architecture page for the Prism AI suite of five .NET components: Prism AI Studio, Prism-Agents, Prism AI Workflow, Prism-RAG and Prism Gateway. It explains what the suite offers as a whole, what each component offers alone and in pairs, and where to start. Five diagrams show the layers and seams, one request end to end as a sequence diagram, the minimal one-container deployment, audit lineage, and the seven-phase order of the simplification plan. Looks like an architecture poster: a dark blue title band over large white diagram cards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -33,16 +33,16 @@ figcaption{color:var(--muted);font-size:15px;margin:14px 4px 0;max-width:80ch}
 @media(max-width:980px){svg{width:calc(var(--w) * .72);max-width:none}figcaption::before{content:"Scroll sideways to see the whole figure. "}}
 .story h2{max-width:30ch}.story h2.sub{margin-top:44px}
 .lead{max-width:72ch;font-size:17px;margin:0 0 20px}.lead a{color:inherit;font-weight:600}
-:root{--rag:light-dark(#6d28d9,#c4b5fd);--ag:light-dark(#1d4ed8,#93c5fd);--wf:light-dark(#b45309,#fcd34d);--gw:light-dark(#0f766e,#5eead4);--card:light-dark(#ffffff,#0f1b3d)}
+:root{--st:light-dark(#be185d,#f9a8d4);--rag:light-dark(#6d28d9,#c4b5fd);--ag:light-dark(#1d4ed8,#93c5fd);--wf:light-dark(#b45309,#fcd34d);--gw:light-dark(#0f766e,#5eead4);--card:light-dark(#ffffff,#0f1b3d)}
 .qs,.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:0 0 24px}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .q,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 .q h3{font:700 20px/1.2 "Red Hat Display",system-ui,sans-serif;margin:0 0 8px}
 .q p,.card p{margin:0 0 12px}
 .card h3{font:700 21px/1.2 "Red Hat Display",system-ui,sans-serif;margin:8px 0 10px}
-h3.rag{color:var(--rag)}h3.ag{color:var(--ag)}h3.wf{color:var(--wf)}h3.gw{color:var(--gw)}
+h3.st{color:var(--st)}h3.rag{color:var(--rag)}h3.ag{color:var(--ag)}h3.wf{color:var(--wf)}h3.gw{color:var(--gw)}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor}
-.tag.rag{color:var(--rag)}.tag.ag{color:var(--ag)}.tag.wf{color:var(--wf)}.tag.gw{color:var(--gw)}.tag.all{color:var(--ink)}
+.tag.st{color:var(--st)}.tag.rag{color:var(--rag)}.tag.ag{color:var(--ag)}.tag.wf{color:var(--wf)}.tag.gw{color:var(--gw)}.tag.all{color:var(--ink)}
 .plus{margin:0 6px;color:var(--muted);font-weight:600}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}
 dt{color:var(--muted);font-weight:600}dd{margin:0}
@@ -59,474 +59,516 @@ footer span{color:var(--accent);font-weight:600}
 <body>
 <header><div>
 <h1>Prism AI suite at a glance</h1>
-<p><b>Self-hosted AI that a .NET organisation can hold to account:</b> answers that cite their sources, agents whose every action is bounded and recorded, model use that is metered and capped, and work that survives restarts and waits for people. Four components: Prism-RAG uses Prism-Agents, Prism-Agents uses Prism AI Workflow, and all three reach models through Prism Gateway.</p>
+<p><b>Self-hosted AI that a .NET organisation can hold to account:</b> solutions built without code, answers that cite their sources, agents whose every action is bounded and recorded, model use that is metered and capped, and work that survives restarts and waits for people. Five components: Prism AI Studio composes the rest; Prism-Agents uses Prism AI Workflow and Prism-RAG; every component reaches models through Prism Gateway.</p>
 <nav aria-label="Figures"><a href="#overview">Overview</a><a href="#suite">The suite</a><a href="#alone">Alone or together</a><a href="#start">Where to start</a><a href="#request">Request</a><a href="#minimal-profile">Minimal profile</a><a href="#lineage">Lineage</a><a href="#order">Order of work</a></nav>
 </div></header>
 <main>
-<section id="overview" class=first><figure><div class="scroll" style="--w:1440px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1335" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Prism AI suite: Prism-RAG uses Prism-Agents, which uses Prism AI Workflow, and all three reach models through Prism Gateway; ten seams connect them, a suite contract crosses every seam, and all four stand on .NET, Microsoft Agent Framework, PostgreSQL and OpenTelemetry.">
+<section id="overview" class=first><figure><div class="scroll" style="--w:1460px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 1335" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Prism AI suite: Prism AI Studio on top uses every component; Prism-Agents uses Prism AI Workflow and Prism-RAG, which sit side by side; every component reaches models through Prism Gateway; numbered seams connect them, a suite contract crosses every seam, and all five stand on .NET, Microsoft Agent Framework, PostgreSQL and OpenTelemetry.">
 <title>Prism AI suite at a glance</title>
 <defs><marker id="overview-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="overview-arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9CA3AF"/></marker><marker id="overview-arra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
-<rect x="0" y="0" width="1440" height="1335" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<rect x="0" y="0" width="1460" height="1335" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="40" y="50" font-size="24" fill="#111827" font-weight="700" text-anchor="start" >Prism AI suite at a glance</text>
-<text x="40" y="74" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Four components in four layers. Dependencies point down; tenant, run, trace and audit cross every seam.</text>
-<line x1="935" y1="46" x2="977" y2="46" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<text x="987" y="50" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >tight: in process, same release</text>
-<line x1="935" y1="68" x2="977" y2="68" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
-<text x="987" y="72" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >loose: HTTP or MCP</text>
-<line x1="1175" y1="68" x2="1217" y2="68" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
-<text x="1227" y="72" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >target: not built yet</text>
-<rect x="262" y="100" width="1153" height="1022" rx="16" fill="#FAFAFB" stroke="#D1D5DB" stroke-dasharray="6 4"/>
-<text x="280" y="122" font-size="11" fill="#6B7280" font-weight="700" text-anchor="start" letter-spacing="1.5">PRISM AI SUITE</text>
-<rect x="320" y="135" width="660" height="180" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
-<path d="M320 179 V147 a12 12 0 0 1 12 -12 H968 a12 12 0 0 1 12 12 V179 Z" fill="#6D28D9"/>
-<text x="340" y="164" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism-RAG</text>
-<text x="962" y="163" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  KNOWLEDGE AND EXPERIENCE</text>
-<text x="340" y="203" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Know what the organisation's content says, and give people a place to use it.</text>
-<rect x="340.0" y="217" width="170.8" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="425.4" y="233.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Connectors and ingestion</text>
-<rect x="518.8" y="217" width="150.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="594.1" y="233.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Document intelligence</text>
-<rect x="677.4" y="217" width="164.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="759.7" y="233.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Retrieval with citations</text>
-<rect x="850.0" y="217" width="68.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="884.3" y="233.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Memory</text>
-<rect x="340.0" y="249" width="153.8" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="416.9" y="265.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Assistants and canvas</text>
-<rect x="501.8" y="249" width="83.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="543.2" y="265.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Web client</text>
-<rect x="592.7" y="249" width="167.2" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="676.3" y="265.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Workspaces and identity</text>
-<rect x="767.9" y="249" width="151.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#C4B5FD"/>
-<text x="843.7" y="265.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >REST · OpenAI · MCP API</text>
-<text x="340" y="298" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Platform: API, workers, web client, CLI  ·  Apache-2.0  ·  19 of 131 work packages done, 1.0 not yet published  ·  PrismAI.RAG.*</text>
-<rect x="320" y="395" width="660" height="180" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
-<path d="M320 439 V407 a12 12 0 0 1 12 -12 H968 a12 12 0 0 1 12 12 V439 Z" fill="#1D4ED8"/>
-<text x="340" y="424" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism-Agents</text>
-<text x="962" y="423" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  AGENTS</text>
-<text x="340" y="463" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Decide what an agent may do, and record what it did.</text>
-<rect x="340.0" y="477" width="191.9" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="436.0" y="493.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Limits, budgets, loop control</text>
-<rect x="539.9" y="477" width="103.1" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="591.5" y="493.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Tools and MCP</text>
-<rect x="651.0" y="477" width="99.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="700.8" y="493.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Code sandbox</text>
-<rect x="758.6" y="477" width="83.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="800.0" y="493.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Guardrails</text>
-<rect x="340.0" y="509" width="96.4" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="388.2" y="525.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Step journal</text>
-<rect x="444.4" y="509" width="167.7" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="528.2" y="525.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Tenant policy and quotas</text>
-<rect x="620.1" y="509" width="83.4" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="661.8" y="525.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Audit trail</text>
-<rect x="711.5" y="509" width="103.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="763.3" y="525.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Evaluation kit</text>
-<rect x="823.1" y="509" width="133.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
-<text x="889.9" y="525.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Server and console</text>
-<text x="340" y="558" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Libraries, server, console  ·  Apache-2.0  ·  built: 11 of 96 work packages done, 83 in review  ·  PrismAI.Agents.*</text>
-<rect x="320" y="655" width="660" height="180" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<path d="M320 699 V667 a12 12 0 0 1 12 -12 H968 a12 12 0 0 1 12 12 V699 Z" fill="#B45309"/>
-<text x="340" y="684" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism AI Workflow</text>
-<text x="962" y="683" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  RUNS</text>
-<text x="340" y="723" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Keep work alive across restarts, waits and approvals.</text>
-<rect x="340.0" y="737" width="160.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="420.2" y="753.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Leases and checkpoints</text>
-<rect x="508.5" y="737" width="140.3" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="578.6" y="753.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Approvals and queue</text>
-<rect x="656.8" y="737" width="126.9" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="720.2" y="753.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Run event history</text>
-<rect x="791.7" y="737" width="133.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="858.5" y="753.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Triggers and waits</text>
-<rect x="340.0" y="769" width="123.3" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="401.6" y="785.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Operator console</text>
-<rect x="471.3" y="769" width="150.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="546.6" y="785.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >C# and JSON authoring</text>
-<rect x="629.9" y="769" width="148.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="703.9" y="785.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Retries, cancel, drain</text>
-<rect x="785.9" y="769" width="133.1" height="24" rx="12.0" fill="#FFFFFF" stroke="#FCD34D"/>
-<text x="852.5" y="785.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >PostgreSQL stores</text>
-<text x="340" y="818" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Library, reference host, console  ·  Apache-2.0  ·  1.0.0 built, not released; was Prism Flowline 1.1.1  ·  PrismAI.Workflow.*</text>
-<rect x="320" y="915" width="660" height="180" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
-<path d="M320 959 V927 a12 12 0 0 1 12 -12 H968 a12 12 0 0 1 12 12 V959 Z" fill="#0F766E"/>
-<text x="340" y="944" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism Gateway</text>
-<text x="962" y="943" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  MODEL ACCESS</text>
-<text x="340" y="983" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Reach any model under one set of rules, and account for every call.</text>
-<rect x="340.0" y="997" width="177.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="428.8" y="1013.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Providers and connections</text>
-<rect x="525.5" y="997" width="147.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="599.0" y="1013.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Catalogue and routes</text>
-<rect x="680.6" y="997" width="130.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="745.8" y="1013.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Retry and fallback</text>
-<rect x="819.0" y="997" width="86.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="862.3" y="1013.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Rate limits</text>
-<rect x="340.0" y="1029" width="154.2" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="417.1" y="1045.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Usage, cost and ledger</text>
-<rect x="502.2" y="1029" width="130.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="567.2" y="1045.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Quotas per tenant</text>
-<rect x="640.2" y="1029" width="136.7" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="708.6" y="1045.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >OpenAI-shaped host</text>
-<rect x="785.0" y="1029" width="110.3" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
-<text x="840.1" y="1045.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Console and CLI</text>
-<text x="340" y="1078" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Libraries, optional host, console  ·  Apache-2.0  ·  1.0.0-alpha.1: 45 of 62 work packages done  ·  PrismAI.Gateway.*</text>
+<text x="40" y="74" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Five components in four layers. Dependencies point down; tenant, run, trace and audit cross every seam.</text>
+<line x1="950" y1="46" x2="992" y2="46" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<text x="1002" y="50" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >tight: in process, same release</text>
+<line x1="950" y1="68" x2="992" y2="68" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
+<text x="1002" y="72" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >loose: HTTP or MCP</text>
+<line x1="1190" y1="68" x2="1232" y2="68" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
+<text x="1242" y="72" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >target: not built yet</text>
+<rect x="250" y="100" width="1180" height="1022" rx="16" fill="#FAFAFB" stroke="#D1D5DB" stroke-dasharray="6 4"/>
+<text x="268" y="122" font-size="11" fill="#6B7280" font-weight="700" text-anchor="start" letter-spacing="1.2">PRISM AI SUITE</text>
+<rect x="330" y="135" width="660" height="180" rx="12" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.5"/>
+<path d="M330 179 V147 a12 12 0 0 1 12 -12 H978 a12 12 0 0 1 12 12 V179 Z" fill="#BE185D"/>
+<text x="350" y="164" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism AI Studio</text>
+<text x="972" y="163" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  EXPERIENCE AND COMPOSITION</text>
+<text x="350" y="201" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Let people build, publish and operate AI solutions without writing code.</text>
+<rect x="350.0" y="213" width="100.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="400.0" y="229.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Visual canvas</text>
+<rect x="458.0" y="213" width="167.2" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="541.6" y="229.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Agents, teams and flows</text>
+<rect x="633.2" y="213" width="109.8" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="688.1" y="229.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Context layers</text>
+<rect x="751.0" y="213" width="79.4" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="790.7" y="229.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Catalogue</text>
+<rect x="350.0" y="245" width="165.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="432.5" y="261.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Apps: chat, API, channels</text>
+<rect x="523.0" y="245" width="167.2" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="606.6" y="261.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Workspaces and identity</text>
+<rect x="698.2" y="245" width="86.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="741.5" y="261.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Publication</text>
+<rect x="792.8" y="245" width="89.7" height="24" rx="12.0" fill="#FFFFFF" stroke="#F9A8D4"/>
+<text x="837.6" y="261.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >One console</text>
+<text x="350" y="301" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Design, apps and runtime pack  ·  Apache-2.0  ·  begun: 5 of 87 work packages done  ·  PrismAI.Studio.*</text>
+<rect x="330" y="395" width="660" height="180" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<path d="M330 439 V407 a12 12 0 0 1 12 -12 H978 a12 12 0 0 1 12 12 V439 Z" fill="#1D4ED8"/>
+<text x="350" y="424" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism-Agents</text>
+<text x="972" y="423" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  AGENTS</text>
+<text x="350" y="461" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Decide what an agent may do, and record what it did.</text>
+<rect x="350.0" y="473" width="191.9" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="446.0" y="489.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Limits, budgets, loop control</text>
+<rect x="549.9" y="473" width="103.1" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="601.5" y="489.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Tools and MCP</text>
+<rect x="661.0" y="473" width="99.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="710.8" y="489.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Code sandbox</text>
+<rect x="768.6" y="473" width="83.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="810.0" y="489.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Guardrails</text>
+<rect x="350.0" y="505" width="96.4" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="398.2" y="521.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Step journal</text>
+<rect x="454.4" y="505" width="167.7" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="538.2" y="521.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Tenant policy and quotas</text>
+<rect x="630.1" y="505" width="89.7" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="674.9" y="521.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Audit store</text>
+<rect x="727.8" y="505" width="103.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="779.6" y="521.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Evaluation kit</text>
+<rect x="839.4" y="505" width="133.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#93C5FD"/>
+<text x="906.2" y="521.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Server and console</text>
+<text x="350" y="561" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Libraries, server, console  ·  Apache-2.0  ·  built: 65 of 98 work packages done, 33 in review  ·  PrismAI.Agents.*</text>
+<rect x="330" y="655" width="300" height="180" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<path d="M330 699 V667 a12 12 0 0 1 12 -12 H618 a12 12 0 0 1 12 12 V699 Z" fill="#B45309"/>
+<text x="350" y="684" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism AI Workflow</text>
+<text x="612" y="683" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">RUNS</text>
+<text x="350" y="718" font-size="12.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Keep work alive across waits and approvals.</text>
+<rect x="350.0" y="728" width="135.4" height="22" rx="11.0" fill="#FFFFFF" stroke="#FCD34D"/>
+<text x="417.7" y="743.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Leases, checkpoints</text>
+<rect x="493.4" y="728" width="77.0" height="22" rx="11.0" fill="#FFFFFF" stroke="#FCD34D"/>
+<text x="531.9" y="743.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Approvals</text>
+<rect x="350.0" y="755" width="99.7" height="22" rx="11.0" fill="#FFFFFF" stroke="#FCD34D"/>
+<text x="399.9" y="770.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Event history</text>
+<rect x="457.7" y="755" width="70.5" height="22" rx="11.0" fill="#FFFFFF" stroke="#FCD34D"/>
+<text x="493.0" y="770.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Triggers</text>
+<rect x="350.0" y="782" width="128.5" height="22" rx="11.0" fill="#FFFFFF" stroke="#FCD34D"/>
+<text x="414.2" y="797.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >PostgreSQL stores</text>
+<rect x="486.5" y="782" width="64.1" height="22" rx="11.0" fill="#FFFFFF" stroke="#FCD34D"/>
+<text x="518.5" y="797.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Console</text>
+<text x="350" y="821" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" >1.0.0 built, not released  ·  PrismAI.Workflow.*</text>
+<rect x="690" y="655" width="300" height="180" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+<path d="M690 699 V667 a12 12 0 0 1 12 -12 H978 a12 12 0 0 1 12 12 V699 Z" fill="#6D28D9"/>
+<text x="710" y="684" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism-RAG</text>
+<text x="972" y="683" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">CONTEXT  ·  OPTIONAL</text>
+<text x="710" y="718" font-size="12.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Know what the content says, and where.</text>
+<rect x="710.0" y="728" width="145.3" height="22" rx="11.0" fill="#FFFFFF" stroke="#C4B5FD"/>
+<text x="782.6" y="743.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Connectors, ingestion</text>
+<rect x="863.3" y="728" width="80.0" height="22" rx="11.0" fill="#FFFFFF" stroke="#C4B5FD"/>
+<text x="903.3" y="743.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Templates</text>
+<rect x="710.0" y="755" width="138.8" height="22" rx="11.0" fill="#FFFFFF" stroke="#C4B5FD"/>
+<text x="779.4" y="770.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Retrieval strategies</text>
+<rect x="856.8" y="755" width="70.1" height="22" rx="11.0" fill="#FFFFFF" stroke="#C4B5FD"/>
+<text x="891.9" y="770.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Answers</text>
+<rect x="710.0" y="782" width="131.9" height="22" rx="11.0" fill="#FFFFFF" stroke="#C4B5FD"/>
+<text x="776.0" y="797.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Compiled knowledge</text>
+<rect x="849.9" y="782" width="66.6" height="22" rx="11.0" fill="#FFFFFF" stroke="#C4B5FD"/>
+<text x="883.2" y="797.14" font-size="11.5" fill="#111827" font-weight="normal" text-anchor="middle" >Memory</text>
+<text x="710" y="821" font-size="11" fill="#4B5563" font-weight="normal" text-anchor="start" >As built a platform; becomes this backend</text>
+<rect x="330" y="915" width="660" height="180" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+<path d="M330 959 V927 a12 12 0 0 1 12 -12 H978 a12 12 0 0 1 12 12 V959 Z" fill="#0F766E"/>
+<text x="350" y="944" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="start" >Prism Gateway</text>
+<text x="972" y="943" font-size="11" fill="#FFFFFF" font-weight="600" text-anchor="end" letter-spacing="1.2" opacity="0.9">LAYER  ·  MODEL ACCESS</text>
+<text x="350" y="981" font-size="13.5" fill="#1F2937" font-weight="normal" text-anchor="start" font-style="italic" >Reach any model under one set of rules, and account for every call.</text>
+<rect x="350.0" y="993" width="177.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="438.8" y="1009.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Providers and connections</text>
+<rect x="535.5" y="993" width="147.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="609.0" y="1009.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Catalogue and routes</text>
+<rect x="690.6" y="993" width="130.5" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="755.8" y="1009.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Retry and fallback</text>
+<rect x="829.0" y="993" width="86.6" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="872.3" y="1009.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Rate limits</text>
+<rect x="350.0" y="1025" width="154.2" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="427.1" y="1041.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Usage, cost and ledger</text>
+<rect x="512.2" y="1025" width="130.0" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="577.2" y="1041.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Quotas per tenant</text>
+<rect x="650.2" y="1025" width="136.7" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="718.6" y="1041.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >OpenAI-shaped host</text>
+<rect x="795.0" y="1025" width="110.3" height="24" rx="12.0" fill="#FFFFFF" stroke="#5EEAD4"/>
+<text x="850.1" y="1041.32" font-size="12" fill="#111827" font-weight="normal" text-anchor="middle" >Console and CLI</text>
+<text x="350" y="1081" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >Libraries, optional host, console  ·  Apache-2.0  ·  1.0.0-alpha.1: 45 of 62 work packages done  ·  PrismAI.Gateway.*</text>
 <line x1="450" y1="316" x2="450" y2="393" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<text x="462" y="350" font-size="12.5" fill="#111827"><tspan font-weight="700">S3</tspan><tspan dx="6">runs its agents on</tspan></text>
-<text x="462" y="366" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="start" >library, in process · after RAG 1.0</text>
-<line x1="750" y1="394" x2="750" y2="317" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
-<text x="762" y="350" font-size="12.5" fill="#111827"><tspan font-weight="700">S2</tspan><tspan dx="6">asks for knowledge</tspan></text>
-<text x="762" y="366" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="start" >REST API · MCP server</text>
-<line x1="410" y1="576" x2="410" y2="653" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<text x="422" y="610" font-size="12.5" fill="#111827"><tspan font-weight="700">S1</tspan><tspan dx="6">hosts durable runs on</tspan></text>
-<text x="422" y="626" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="start" >run-host port, embedded</text>
-<line x1="645" y1="654" x2="645" y2="577" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<text x="657" y="610" font-size="12.5" fill="#111827"><tspan font-weight="700">S6</tspan><tspan dx="6">agent as a workflow step</tspan></text>
-<text x="657" y="626" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="start" >node type ships with Prism-Agents</text>
-<line x1="885" y1="576" x2="885" y2="653" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
-<text x="897" y="610" font-size="12.5" fill="#9CA3AF"><tspan font-weight="700">S7</tspan><tspan dx="6">starts a workflow</tspan></text>
-<text x="897" y="626" font-size="11.5" fill="#9CA3AF" font-weight="normal" text-anchor="start" >HTTP tool</text>
-<line x1="450" y1="836" x2="450" y2="913" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<text x="462" y="870" font-size="12.5" fill="#111827"><tspan font-weight="700">S9</tspan><tspan dx="6">model node asks for its client</tspan></text>
-<text x="462" y="886" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="start" >IModelGateway, in process</text>
-<path d="M319 545 H291 V975 H317" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<g transform="translate(291 640) rotate(-90)"><rect x="-77.9" y="-11" width="155.8" height="22" rx="4" fill="#FAFAFB"/><text x="0" y="4.5" font-size="12.5" fill="#111827" text-anchor="middle"><tspan font-weight="700">S8</tspan><tspan dx="4">asks for its models</tspan></text></g>
-<path d="M981 270 H1035 V715 H983" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
-<path d="M981 790 H1115 V195 H983" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
-<path d="M981 300 H1155 V1005 H983" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
-<g transform="translate(1035 485) rotate(-90)"><rect x="-130.0" y="-11" width="260.0" height="22" rx="4" fill="#FAFAFB"/><text x="0" y="4.5" font-size="12.5" fill="#111827" text-anchor="middle"><tspan font-weight="700">S4</tspan><tspan dx="4">runs its pipelines on  ·  after RAG 1.0</tspan></text></g>
-<g transform="translate(1115 485) rotate(-90)"><rect x="-113.6" y="-11" width="227.3" height="22" rx="4" fill="#FAFAFB"/><text x="0" y="4.5" font-size="12.5" fill="#111827" text-anchor="middle"><tspan font-weight="700">S5</tspan><tspan dx="4">asks for cited evidence  ·  REST</tspan></text></g>
-<g transform="translate(1155 660) rotate(-90)"><rect x="-127.9" y="-11" width="255.8" height="22" rx="4" fill="#FFFFFF"/><text x="0" y="4.5" font-size="12.5" fill="#9CA3AF" text-anchor="middle"><tspan font-weight="700">S10</tspan><tspan dx="4">obtains its models  ·  after RAG 1.0</tspan></text></g>
-<rect x="1185" y="135" width="215" height="960" rx="12" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
-<path d="M1185 179 V147 a12 12 0 0 1 12 -12 H1388 a12 12 0 0 1 12 12 V179 Z" fill="#374151"/>
-<text x="1203" y="164" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start" >Suite contract</text>
-<text x="1203" y="203" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >Carried across every seam</text>
-<rect x="1201" y="231" width="4" height="34" rx="2" fill="#374151"/>
-<text x="1213" y="244" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Tenant id</text>
-<text x="1213" y="261" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >= workspace id, bound to the</text>
-<text x="1213" y="277" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >authenticated principal</text>
-<rect x="1201" y="293" width="4" height="34" rx="2" fill="#374151"/>
-<text x="1213" y="306" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Run id</text>
-<text x="1213" y="323" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >one id in every component</text>
-<rect x="1201" y="339" width="4" height="34" rx="2" fill="#374151"/>
-<text x="1213" y="352" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Trace context</text>
-<text x="1213" y="369" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >W3C traceparent, kept</text>
-<text x="1213" y="385" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >across durable waits</text>
-<rect x="1201" y="401" width="4" height="34" rx="2" fill="#374151"/>
-<text x="1213" y="414" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Audit record</text>
-<text x="1213" y="431" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >one shape, chained by hash</text>
-<line x1="1201" y1="461" x2="1384" y2="461" stroke="#E5E7EB"/>
-<text x="1203" y="487" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >The same in every component</text>
-<circle cx="1207" cy="517" r="3" fill="#6B7280"/>
-<text x="1217" y="521" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Telemetry names: prism.*</text>
-<circle cx="1207" cy="543" r="3" fill="#6B7280"/>
-<text x="1217" y="547" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Health: /health/live, /ready</text>
-<circle cx="1207" cy="569" r="3" fill="#6B7280"/>
-<text x="1217" y="573" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Config: Prism:&lt;Component&gt;:</text>
-<circle cx="1207" cy="595" r="3" fill="#6B7280"/>
-<text x="1217" y="599" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Problem-details errors</text>
-<circle cx="1207" cy="621" r="3" fill="#6B7280"/>
-<text x="1217" y="625" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Outbound guard test vectors</text>
-<circle cx="1207" cy="647" r="3" fill="#6B7280"/>
-<text x="1217" y="651" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Schema per component, with RLS</text>
-<circle cx="1207" cy="673" r="3" fill="#6B7280"/>
-<text x="1217" y="677" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >UTC time, time-ordered ids</text>
-<rect x="1199" y="1031" width="187" height="52" rx="8" fill="#F3F4F6"/>
-<text x="1292.5" y="1051" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >Checked by a conformance kit,</text>
-<text x="1292.5" y="1069" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >not by a shared library</text>
+<text x="462" y="350" font-size="12.5" fill="#111827"><tspan font-weight="700">S12</tspan><tspan dx="6">publishes agents to, runs them on</tspan></text>
+<text x="462" y="366" font-size="11.5" fill="#6B7280" font-weight="normal" text-anchor="start" >agent source in process · runs in process or HTTP</text>
+<line x1="355" y1="576" x2="355" y2="653" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<text x="363" y="606" font-size="12" fill="#111827"><tspan font-weight="700">S1</tspan><tspan dx="5">durable runs</tspan></text>
+<text x="363" y="621" font-size="11" fill="#6B7280" font-weight="normal" text-anchor="start" >run-host port</text>
+<line x1="462" y1="654" x2="462" y2="577" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<text x="470" y="606" font-size="12" fill="#111827"><tspan font-weight="700">S6</tspan><tspan dx="5">agent node</tspan></text>
+<text x="470" y="621" font-size="11" fill="#6B7280" font-weight="normal" text-anchor="start" >a workflow step</text>
+<line x1="566" y1="576" x2="566" y2="653" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
+<text x="574" y="606" font-size="12" fill="#9CA3AF"><tspan font-weight="700">S7</tspan><tspan dx="5">HTTP tool</tspan></text>
+<text x="574" y="621" font-size="11" fill="#9CA3AF" font-weight="normal" text-anchor="start" >target</text>
+<line x1="712" y1="576" x2="712" y2="653" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
+<text x="720" y="606" font-size="12" fill="#111827"><tspan font-weight="700">S2</tspan><tspan dx="5">knowledge</tspan></text>
+<text x="720" y="621" font-size="11" fill="#6B7280" font-weight="normal" text-anchor="start" >REST · MCP · in process</text>
+<line x1="860" y1="576" x2="860" y2="653" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
+<text x="868" y="606" font-size="12" fill="#9CA3AF"><tspan font-weight="700">S15</tspan><tspan dx="5">agentic retrieval</tspan></text>
+<text x="868" y="621" font-size="11" fill="#9CA3AF" font-weight="normal" text-anchor="start" >host interfaces</text>
+<line x1="400" y1="836" x2="400" y2="913" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<text x="410" y="868" font-size="12" fill="#111827"><tspan font-weight="700">S9</tspan><tspan dx="5">model node</tspan></text>
+<text x="410" y="883" font-size="11" fill="#6B7280" font-weight="normal" text-anchor="start" >IModelGateway</text>
+<line x1="750" y1="836" x2="750" y2="913" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#overview-arrg)"/>
+<text x="760" y="868" font-size="12" fill="#9CA3AF"><tspan font-weight="700">S10</tspan><tspan dx="5">every model</tspan></text>
+<text x="760" y="883" font-size="11" fill="#9CA3AF" font-weight="normal" text-anchor="start" >IModelGateway, with its change</text>
+<line x1="631" y1="700" x2="688" y2="700" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
+<text x="636" y="692" font-size="12" fill="#111827" font-weight="700" text-anchor="start" >S5</text>
+<path d="M660.0 576 V913" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<g transform="translate(660.0 790) rotate(-90)"><rect x="-54.8" y="-11" width="109.5" height="22" rx="4" fill="#FAFAFB"/><text x="0" y="4.5" font-size="12.5" fill="#111827" text-anchor="middle"><tspan font-weight="700">S8</tspan><tspan dx="4">every model</tspan></text></g>
+<path d="M329 270 H290 V745 H327" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<g transform="translate(290 600) rotate(-90)"><rect x="-72.5" y="-11" width="145.0" height="22" rx="4" fill="#FAFAFB"/><text x="0" y="4.5" font-size="12.5" fill="#111827" text-anchor="middle"><tspan font-weight="700">S13</tspan><tspan dx="4">flows, approvals</tspan></text></g>
+<path d="M991 250 H1030 V1005 H993" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#overview-arr)"/>
+<path d="M1030 760 H993" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#overview-arr)"/>
+<text x="1040" y="756" font-size="12" fill="#111827"><tspan font-weight="700">S14</tspan><tspan dx="5">templates, datasets</tspan></text>
+<text x="1040" y="771" font-size="11" fill="#6B7280" font-weight="normal" text-anchor="start" >client · optional</text>
+<text x="1040" y="1001" font-size="12" fill="#111827"><tspan font-weight="700">S11</tspan><tspan dx="5">settings, catalogue</tspan></text>
+<text x="1040" y="1016" font-size="11" fill="#6B7280" font-weight="normal" text-anchor="start" >usage · playground</text>
+<g transform="translate(1030 480) rotate(-90)"><rect x="-144.6" y="-11" width="289.2" height="22" rx="4" fill="#FAFAFB"/><text x="0" y="4.5" font-size="12.5" fill="#111827" text-anchor="middle"><tspan font-weight="700">S11</tspan><tspan dx="4">to S14  Studio reaches every component</tspan></text></g>
+<rect x="1200" y="135" width="215" height="960" rx="12" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+<path d="M1200 179 V147 a12 12 0 0 1 12 -12 H1403 a12 12 0 0 1 12 12 V179 Z" fill="#374151"/>
+<text x="1218" y="164" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start" >Suite contract</text>
+<text x="1218" y="203" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >Carried across every seam</text>
+<rect x="1216" y="231" width="4" height="34" rx="2" fill="#374151"/>
+<text x="1228" y="244" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Tenant id</text>
+<text x="1228" y="261" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >= a Studio workspace, bound</text>
+<text x="1228" y="277" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >to the authenticated principal</text>
+<rect x="1216" y="293" width="4" height="34" rx="2" fill="#374151"/>
+<text x="1228" y="306" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Run id</text>
+<text x="1228" y="323" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >one id in every component</text>
+<rect x="1216" y="339" width="4" height="34" rx="2" fill="#374151"/>
+<text x="1228" y="352" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Trace context</text>
+<text x="1228" y="369" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >W3C traceparent, kept</text>
+<text x="1228" y="385" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >across durable waits</text>
+<rect x="1216" y="401" width="4" height="34" rx="2" fill="#374151"/>
+<text x="1228" y="414" font-size="13.5" fill="#111827" font-weight="700" text-anchor="start" >Audit record</text>
+<text x="1228" y="431" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="start" >one shape, chained by hash</text>
+<line x1="1216" y1="461" x2="1399" y2="461" stroke="#E5E7EB"/>
+<text x="1218" y="487" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >The same in every component</text>
+<circle cx="1222" cy="517" r="3" fill="#6B7280"/>
+<text x="1232" y="521" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Telemetry names: prism.*</text>
+<circle cx="1222" cy="543" r="3" fill="#6B7280"/>
+<text x="1232" y="547" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Health: /health/live, /ready</text>
+<circle cx="1222" cy="569" r="3" fill="#6B7280"/>
+<text x="1232" y="573" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Config: Prism:&lt;Component&gt;:</text>
+<circle cx="1222" cy="595" r="3" fill="#6B7280"/>
+<text x="1232" y="599" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Problem-details errors</text>
+<circle cx="1222" cy="621" r="3" fill="#6B7280"/>
+<text x="1232" y="625" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Outbound guard test vectors</text>
+<circle cx="1222" cy="647" r="3" fill="#6B7280"/>
+<text x="1232" y="651" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >Schema per component, with RLS</text>
+<circle cx="1222" cy="673" r="3" fill="#6B7280"/>
+<text x="1232" y="677" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="start" >UTC time, time-ordered ids</text>
+<rect x="1214" y="1031" width="187" height="52" rx="8" fill="#F3F4F6"/>
+<text x="1307.5" y="1051" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >Checked by a conformance kit,</text>
+<text x="1307.5" y="1069" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >not by a shared library</text>
 <text x="30" y="150" font-size="11" fill="#6B7280" font-weight="700" text-anchor="start" letter-spacing="1.2">PEOPLE AND APPLICATIONS</text>
-<rect x="28" y="173" width="204" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
-<circle cx="56" cy="200" r="7" fill="none" stroke="#6D28D9" stroke-width="2"/>
-<path d="M44 221 q0 -12 12 -12 q12 0 12 12" fill="none" stroke="#6D28D9" stroke-width="2"/>
-<text x="80" y="203" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >End users,</text>
-<text x="80" y="220" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >assistant builders,</text>
-<text x="80" y="237" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >administrators</text>
-<text x="46" y="261" font-size="11.5" fill="#6D28D9" font-weight="600" text-anchor="start" >web client · API · channels</text>
-<line x1="233" y1="225" x2="317" y2="225" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
-<rect x="28" y="433" width="204" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
+<rect x="28" y="173" width="196" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
+<circle cx="56" cy="200" r="7" fill="none" stroke="#BE185D" stroke-width="2"/>
+<path d="M44 221 q0 -12 12 -12 q12 0 12 12" fill="none" stroke="#BE185D" stroke-width="2"/>
+<text x="80" y="203" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >Builders, end users,</text>
+<text x="80" y="220" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >administrators,</text>
+<text x="80" y="237" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >operators</text>
+<text x="46" y="261" font-size="11.5" fill="#BE185D" font-weight="600" text-anchor="start" >web client · apps · channels</text>
+<line x1="225" y1="225" x2="327" y2="225" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
+<rect x="28" y="433" width="196" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
 <circle cx="56" cy="460" r="7" fill="none" stroke="#1D4ED8" stroke-width="2"/>
 <path d="M44 481 q0 -12 12 -12 q12 0 12 12" fill="none" stroke="#1D4ED8" stroke-width="2"/>
 <text x="80" y="463" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >Developers of</text>
 <text x="80" y="480" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >.NET applications</text>
-<text x="46" y="521" font-size="11.5" fill="#1D4ED8" font-weight="600" text-anchor="start" >embed as a library</text>
-<line x1="233" y1="485" x2="317" y2="485" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
-<rect x="28" y="693" width="204" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
-<circle cx="56" cy="720" r="7" fill="none" stroke="#B45309" stroke-width="2"/>
-<path d="M44 741 q0 -12 12 -12 q12 0 12 12" fill="none" stroke="#B45309" stroke-width="2"/>
-<text x="80" y="723" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >Process developers,</text>
-<text x="80" y="740" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >operators, approvers</text>
-<text x="46" y="781" font-size="11.5" fill="#B45309" font-weight="600" text-anchor="start" >console · approval queue</text>
-<line x1="233" y1="745" x2="317" y2="745" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
-<rect x="28" y="953" width="204" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
+<text x="46" y="521" font-size="11.5" fill="#1D4ED8" font-weight="600" text-anchor="start" >embed agents, workflows</text>
+<line x1="225" y1="485" x2="327" y2="485" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
+<rect x="28" y="738" width="196" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
+<circle cx="56" cy="765" r="7" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="M44 786 q0 -12 12 -12 q12 0 12 12" fill="none" stroke="#B45309" stroke-width="2"/>
+<text x="80" y="768" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >Process developers,</text>
+<text x="80" y="785" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >approvers</text>
+<text x="46" y="826" font-size="11.5" fill="#B45309" font-weight="600" text-anchor="start" >workflow API · inbox</text>
+<line x1="225" y1="790" x2="327" y2="790" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
+<rect x="28" y="953" width="196" height="104" rx="12" fill="#FFFFFF" stroke="#D1D5DB"/>
 <circle cx="56" cy="980" r="7" fill="none" stroke="#0F766E" stroke-width="2"/>
 <path d="M44 1001 q0 -12 12 -12 q12 0 12 12" fill="none" stroke="#0F766E" stroke-width="2"/>
 <text x="80" y="983" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >Operators who set</text>
 <text x="80" y="1000" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >models, prices</text>
 <text x="80" y="1017" font-size="13" fill="#111827" font-weight="600" text-anchor="start" >and quotas</text>
 <text x="46" y="1041" font-size="11.5" fill="#0F766E" font-weight="600" text-anchor="start" >console · CLI · settings</text>
-<line x1="233" y1="1005" x2="317" y2="1005" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
+<line x1="225" y1="1005" x2="327" y2="1005" stroke="#6B7280" stroke-width="2" marker-end="url(#overview-arra)"/>
 <text x="30" y="1176" font-size="11" fill="#6B7280" font-weight="700" text-anchor="start" letter-spacing="1.2">FOUNDATION</text>
 <text x="30" y="1196" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >every component</text>
 <text x="30" y="1212" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >builds on it</text>
-<rect x="262" y="1150" width="130" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
-<text x="327.0" y="1187" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >.NET 11</text>
-<line x1="327.0" y1="1123" x2="327.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
-<rect x="408" y="1150" width="330" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
-<text x="573.0" y="1176" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >Microsoft Agent Framework</text>
-<text x="573.0" y="1195" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >and Microsoft.Extensions.AI · one version a release</text>
-<line x1="573.0" y1="1123" x2="573.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
-<rect x="754" y="1150" width="400" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
-<text x="954.0" y="1176" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >PostgreSQL</text>
-<text x="954.0" y="1195" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >the one mandatory dependency · one schema per component</text>
-<line x1="954.0" y1="1123" x2="954.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
-<rect x="1170" y="1150" width="245" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
-<text x="1292.5" y="1176" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >OpenTelemetry</text>
-<text x="1292.5" y="1195" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >one export, one set of names</text>
-<line x1="1292.5" y1="1123" x2="1292.5" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
-<text x="262" y="1238" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >Optional, adds capacity only:</text>
-<rect x="440.0" y="1224" width="109.2" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
-<text x="494.6" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >object storage</text>
-<rect x="557.2" y="1224" width="54.2" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
-<text x="584.3" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >cache</text>
-<rect x="619.4" y="1224" width="96.3" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
-<text x="667.5" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >search store</text>
-<rect x="723.7" y="1224" width="112.2" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
-<text x="779.7" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >message broker</text>
-<text x="863.82" y="1238" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >Also required: a model endpoint, hosted or local</text>
+<rect x="250" y="1150" width="130" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
+<text x="315.0" y="1187" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >.NET 11</text>
+<line x1="315.0" y1="1123" x2="315.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="396" y="1150" width="340" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
+<text x="566.0" y="1176" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >Microsoft Agent Framework</text>
+<text x="566.0" y="1195" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >and Microsoft.Extensions.AI · one version a release</text>
+<line x1="566.0" y1="1123" x2="566.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="752" y="1150" width="410" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
+<text x="957.0" y="1176" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >PostgreSQL</text>
+<text x="957.0" y="1195" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >the one mandatory dependency · one schema per component</text>
+<line x1="957.0" y1="1123" x2="957.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="1178" y="1150" width="252" height="62" rx="10" fill="#F3F4F6" stroke="#D1D5DB"/>
+<text x="1304.0" y="1176" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" >OpenTelemetry</text>
+<text x="1304.0" y="1195" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >one export, one set of names</text>
+<line x1="1304.0" y1="1123" x2="1304.0" y2="1149" stroke="#D1D5DB" stroke-width="2"/>
+<text x="250" y="1238" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >Optional, adds capacity only:</text>
+<rect x="428.0" y="1224" width="109.2" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
+<text x="482.6" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >object storage</text>
+<rect x="545.2" y="1224" width="54.2" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
+<text x="572.3" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >cache</text>
+<rect x="607.4" y="1224" width="96.3" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
+<text x="655.5" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >search store</text>
+<rect x="711.7" y="1224" width="112.2" height="22" rx="11.0" fill="#FFFFFF" stroke="#D1D5DB"/>
+<text x="767.7" y="1239.14" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle" >message broker</text>
+<text x="851.82" y="1238" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start" >Also required: a model endpoint, hosted or local</text>
 <text x="30" y="1294" font-size="11" fill="#6B7280" font-weight="700" text-anchor="start" letter-spacing="1.2">THE OPERATOR GETS</text>
 <text x="30" y="1312" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start" >one of each</text>
-<rect x="262.0" y="1278" width="154.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="339.1" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one sign-in and tenant</text>
-<rect x="424.2" y="1278" width="96.4" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="472.4" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one run host</text>
-<rect x="528.6" y="1278" width="133.6" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="595.4" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one approval queue</text>
-<rect x="670.2" y="1278" width="120.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="730.3" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one model ledger</text>
-<rect x="798.4" y="1278" width="107.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="852.0" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one audit trail</text>
-<rect x="913.6" y="1278" width="154.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="990.7" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one telemetry pipeline</text>
-<rect x="1075.8" y="1278" width="86.1" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="1118.9" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one backup</text>
-<rect x="1169.9" y="1278" width="123.8" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
-<text x="1231.8" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one release train</text>
-</svg></div><figcaption>Who uses each layer (left), what each layer owns (centre), the seams S1 to S10 (arrows), the suite contract (right), and the foundation and operating model (bottom).</figcaption></figure></section>
+<rect x="250.0" y="1278" width="154.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="327.1" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one sign-in and tenant</text>
+<rect x="412.2" y="1278" width="89.7" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="457.1" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one console</text>
+<rect x="509.9" y="1278" width="96.4" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="558.1" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one run host</text>
+<rect x="614.3" y="1278" width="133.6" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="681.1" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one approval queue</text>
+<rect x="755.9" y="1278" width="120.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="816.0" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one model ledger</text>
+<rect x="884.1" y="1278" width="107.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="937.7" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one audit trail</text>
+<rect x="999.3" y="1278" width="154.2" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="1076.4" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one telemetry pipeline</text>
+<rect x="1161.5" y="1278" width="86.1" height="28" rx="14.0" fill="#F9FAFB" stroke="#9CA3AF"/>
+<text x="1204.6" y="1296.32" font-size="12" fill="#1F2937" font-weight="normal" text-anchor="middle" >one backup</text>
+</svg></div><figcaption>Who uses each layer (left), what each component owns (centre), the seams (arrows), the suite contract (right), and the foundation and operating model (bottom).</figcaption></figure></section>
 <section id="suite" class="story">
 <h2>Before AI acts for an organisation, the suite answers four questions</h2>
 <p class="lead">The Prism AI suite gives a .NET organisation AI that runs on its own infrastructure and that it can
-hold to account: answers that cite their sources, agents whose every action is bounded and recorded, model use
-that is metered and capped, and work that survives restarts and waits for people. It needs PostgreSQL and a model endpoint, and nothing else.</p>
-<div class="qs"><div class="q"><h3>What did it know?</h3><p>Answers cite the passage, the document version and the source they came from.</p><div><span class="tag rag">Prism-RAG</span></div></div><div class="q"><h3>What was it allowed to do?</h3><p>Tools, budgets and guardrails are set per tenant, and every action is recorded.</p><div><span class="tag ag">Prism-Agents</span></div></div><div class="q"><h3>Who approved it?</h3><p>A person decides in one approval queue, with quorum, deadlines and segregation of duties.</p><div><span class="tag wf">Prism AI Workflow</span></div></div><div class="q"><h3>Can that be shown afterwards?</h3><p>One audit trail, chained by hash, one model ledger, and one run id and trace across every component.</p><div><span class="tag all">The whole suite</span></div></div></div>
-<p class="lead">Four components become a suite because they share what an operator and an auditor care about: one
-tenant, one run id and one trace across every component, one approval queue, one model ledger, one audit trail and
-one database. Whoever runs it sees one system with one of each thing.</p>
+hold to account: solutions that people build without code, answers that cite their sources, agents whose every
+action is bounded and recorded, model use that is metered and capped, and work that survives restarts and waits
+for people. It needs PostgreSQL and a model endpoint, and nothing else.</p>
+<div class="qs"><div class="q"><h3>What did it know?</h3><p>Answers cite the passage, the document version and the source they came from.</p><div><span class="tag rag">Prism-RAG</span></div></div><div class="q"><h3>What was it allowed to do?</h3><p>Tools, budgets and guardrails are set per tenant, and every action is recorded.</p><div><span class="tag ag">Prism-Agents</span></div></div><div class="q"><h3>Who approved it?</h3><p>A person decides in one approval queue, with quorum, deadlines and segregation of duties.</p><div><span class="tag wf">Prism AI Workflow</span></div></div><div class="q"><h3>Can that be shown afterwards?</h3><p>One audit trail, chained by hash, one model ledger, and one run id and trace from Studio&#x27;s edge to every component.</p><div><span class="tag all">The whole suite</span></div></div></div>
+<p class="lead">Five components become a suite because they share what an operator and an auditor care about: one
+workspace as the tenant of every component, one run id and one trace across them, one approval queue, one model
+ledger, one audit trail and one database. Whoever runs it sees one system, through one console, with one of each
+thing.</p>
 </section>
 <section id="alone" class="story">
 <h2>Each component works on its own</h2>
-<p class="lead">A feature that needs an absent product is switched off with a clear message, and nothing else fails.</p>
-<div class="cards"><article class="card"><h3 class="wf">Prism AI Workflow</h3><p>Durable business processes, with or without AI: runs that survive restarts, approval gates, triggers on events between services, an event history for each run, and an operator console. Written in C# or as a JSON document. A model node reaches its model through Prism Gateway.</p><dl><dt>You bring</dt><dd>Identity: the tenant comes from the authenticated caller.</dd><dt>It runs as</dt><dd>A library in your own service, or the reference host, on PostgreSQL or SQL Server stores.</dd></dl></article><article class="card"><h3 class="ag">Prism-Agents</h3><p>Governed agents in a .NET application: limits and budgets, tools and MCP under policy, a code sandbox, guardrails, approvals of tool calls, an audit record, and an evaluation kit. Model access comes from Prism Gateway, which it carries.</p><dl><dt>You bring</dt><dd>Knowledge, the end-user interface and authentication.</dd><dt>It runs as</dt><dd>An embedded library that needs only a model provider, in which runs are not durable; or behind its optional server, with an operator console.</dd></dl></article><article class="card"><h3 class="rag">Prism-RAG</h3><p>A knowledge platform: connectors and ingestion, retrieval that cites its sources, memory, assistants, search apps, a visual canvas, a web client, workspaces and roles, and REST, OpenAI-compatible and MCP interfaces.</p><dl><dt>You bring</dt><dd>Documents and data sources.</dd><dt>It runs as</dt><dd>A self-hosted platform. In the target it carries the other three components inside it, so one install brings the whole suite.</dd></dl></article><article class="card"><h3 class="gw">Prism Gateway</h3><p>Model access for any .NET code: providers and connections, a tenant&#x27;s own credentials, a catalogue with capability checks, retry, fallback and rate limits, usage and cost for every call, quotas and a ledger.</p><dl><dt>You bring</dt><dd>Provider credentials.</dd><dt>It runs as</dt><dd>An embedded library, with in-memory stores or PostgreSQL; or its own host, which serves models over HTTP in OpenAI&#x27;s form, with an operator console.</dd></dl></article></div>
-<h2 class="sub">Two together add what neither has alone</h2>
-<div class="cards"><article class="card"><div><span class="tag ag">Prism-Agents</span><span class="plus">+</span><span class="tag wf">Prism AI Workflow</span></div><h3>Durable, governed agents</h3><p>Each agent run is a Prism AI Workflow instance: it survives a restart at any step, a held tool call waits in the same approval queue as business workflow steps, and a workflow step can itself be a governed agent. Still inside your own application, with PostgreSQL as the only service besides a model provider.</p><p class="seam">S1 and S6, tight.</p></article><article class="card"><div><span class="tag ag">Prism-Agents</span><span class="plus">+</span><span class="tag rag">Prism-RAG</span></div><h3>Agents that know your content</h3><p>Agents in your application retrieve passages with citations, and keep memory, through Prism-RAG&#x27;s API or MCP server. Your application keeps its own interface.</p><p class="seam">S2, loose.</p></article><article class="card"><div><span class="tag wf">Prism AI Workflow</span><span class="plus">+</span><span class="tag rag">Prism-RAG</span></div><h3>Processes that decide on evidence</h3><p>A business workflow asks for cited evidence before a step decides or a person approves. In return, Prism-RAG runs its ingestion and compilation pipelines on Prism AI Workflow.</p><p class="seam">S5, loose, works today. S4, tight, the default after Prism-RAG 1.0.</p></article><article class="card"><div><span class="tag wf">Prism AI Workflow</span><span class="plus">+</span><span class="tag gw">Prism Gateway</span></div><h3>Model steps with a budget</h3><p>A workflow&#x27;s model node asks Prism Gateway for its client, so a business process gets retry, fallback, usage and cost for each instance, and stops cleanly when a tenant&#x27;s quota is spent. In one process, Prism-Agents shares the same connections, ledger and quotas.</p><p class="seam">S9, tight. Prism-Agents uses the gateway the same way at every step (S8).</p></article></div>
-<h2 class="sub">All together: one front door, one set of rules, runs that never lose their place</h2>
-<p class="lead">Prism-RAG is the front door, Prism-Agents decides what each agent may do, Prism AI Workflow keeps
-each run alive, and Prism Gateway carries and meters every model call. An agent behaves the same in a Prism-RAG
-assistant, as a step of a business workflow, or in a developer's own application. The operator runs one container
-with PostgreSQL in the smallest profile, with one backup, one audit trail and one tested release of all four, and an
-auditor can walk back from any answer, action or run to its causes. <a href="#request">Follow one request through
-all four.</a></p>
+<p class="lead">Each engine works alone, and Studio composes them. A feature that needs an absent component is
+switched off with a clear message, and nothing else fails.</p>
+<div class="cards"><article class="card"><h3 class="st">Prism AI Studio</h3><p>Not used alone: it composes the others. A visual canvas for agents, teams of agents, flows and context layers; publication as immutable versions; apps for end users (chat, API, webhooks, schedules, channels); accounts, workspaces and roles; one console.</p><dl><dt>You bring</dt><dd>Nothing but the solutions to build.</dd><dt>It runs as</dt><dd>One host with roles, in which the engines run; Prism-RAG only when a deployment has a context layer.</dd></dl></article><article class="card"><h3 class="ag">Prism-Agents</h3><p>Governed agents in a .NET application: limits and budgets, tools and MCP under policy, a code sandbox, guardrails, approvals of tool calls, an audit record, and an evaluation kit. Model access comes from Prism Gateway, which it carries.</p><dl><dt>You bring</dt><dd>Knowledge, the end-user interface and authentication.</dd><dt>It runs as</dt><dd>An embedded library, or behind its optional server with an operator console.</dd></dl></article><article class="card"><h3 class="wf">Prism AI Workflow</h3><p>Durable business processes, with or without AI: runs that survive restarts, approval gates, triggers on events between services, an event history for each run, and an operator console. Written in C# or as a JSON document. A model node reaches its model through Prism Gateway.</p><dl><dt>You bring</dt><dd>Identity: the tenant comes from the authenticated caller.</dd><dt>It runs as</dt><dd>A library in your own service, or the reference host, on PostgreSQL or SQL Server stores.</dd></dl></article><article class="card"><h3 class="rag">Prism-RAG</h3><p>A knowledge backend: connectors and ingestion, document intelligence, templates with skills, compiled knowledge, retrieval as hybrid, graph, corrective or agentic strategies, cited answers and memory, behind a REST API, an MCP server and a .NET client.</p><dl><dt>You bring</dt><dd>Documents and data sources, and the application that asks.</dd><dt>It runs as</dt><dd>An API and workers with Prism Gateway in process, and no screen. Today it is still the platform it was built as.</dd></dl></article><article class="card"><h3 class="gw">Prism Gateway</h3><p>Model access for any .NET code: providers and connections, a tenant&#x27;s own credentials, a catalogue with capability checks, retry, fallback and rate limits, usage and cost for every call, quotas and a ledger.</p><dl><dt>You bring</dt><dd>Provider credentials.</dd><dt>It runs as</dt><dd>An embedded library, with in-memory stores or PostgreSQL; or its own host, which serves models over HTTP in OpenAI&#x27;s form, with an operator console.</dd></dl></article></div>
+<h2 class="sub">Two engines together add what neither has alone</h2>
+<div class="cards"><article class="card"><div><span class="tag ag">Prism-Agents</span><span class="plus">+</span><span class="tag wf">Prism AI Workflow</span></div><h3>Durable, governed agents</h3><p>Each agent run is a Prism AI Workflow instance: it survives a restart at any step, a held tool call waits in the same approval queue as business workflow steps, and a workflow step can itself be a governed agent. Still inside your own application, with PostgreSQL as the only service besides a model provider.</p><p class="seam">S1 and S6, tight.</p></article><article class="card"><div><span class="tag ag">Prism-Agents</span><span class="plus">+</span><span class="tag rag">Prism-RAG</span></div><h3>Agents that know your content</h3><p>Agents retrieve passages with citations, use the search toolset and keep memory, as the user who asked, through Prism-RAG&#x27;s API, MCP server or contracts in process. In one process, Prism-Agents also supplies the agent behind Prism-RAG&#x27;s agentic strategy.</p><p class="seam">S2, loose by default; S15, in process.</p></article><article class="card"><div><span class="tag wf">Prism AI Workflow</span><span class="plus">+</span><span class="tag rag">Prism-RAG</span></div><h3>Processes that decide on evidence</h3><p>A business workflow asks for cited evidence, or a cited answer, before a step decides or a person approves.</p><p class="seam">S5, loose.</p></article><article class="card"><div><span class="tag wf">Prism AI Workflow</span><span class="plus">+</span><span class="tag gw">Prism Gateway</span></div><h3>Model steps with a budget</h3><p>A workflow&#x27;s model node asks Prism Gateway for its client, so a business process gets retry, fallback, usage and cost for each instance, and stops cleanly when a tenant&#x27;s quota is spent. In one process, Prism-Agents and Prism-RAG share the same connections, ledger and quotas.</p><p class="seam">S9, tight. Prism-Agents (S8) and Prism-RAG (S10) use the gateway the same way.</p></article></div>
+<h2 class="sub">All together: build without code, run on governed engines</h2>
+<p class="lead">Prism AI Studio is the front door. A builder draws agents, teams, flows and, when needed, a context
+layer, and publishes them as immutable versions that the engines read themselves: Prism-Agents decides what each
+agent may do, Prism AI Workflow keeps each run alive, Prism-RAG supplies knowledge, and Prism Gateway carries and
+meters every model call. The operator runs one container with PostgreSQL in the smallest profile, with one console,
+one backup, one audit trail and one tested release of all five, and an auditor can walk back from any answer,
+action or run to its causes and the version that ran. <a href="#request">Follow one request through the suite.</a></p>
 </section>
 <section id="start" class="story">
 <h2>Start with one product and grow into the rest</h2>
-<p class="lead">The seams are named and the contract is shared, so a second product is designed to join the first
+<p class="lead">The seams are named and the contract is shared, so a second component is designed to join the first
 without a migration: the same tenant id, the same database with a schema of its own, the same telemetry names.</p>
-<ol class="paths"><li><span class="from">Several model providers under one budget</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag gw">Prism Gateway</span></span><span class="next">Add Prism-Agents when calls become agents, and Prism AI Workflow when they become steps of a process.</span></li><li><span class="from">A business process that must not lose its place</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag wf">Prism AI Workflow</span></span><span class="next">Add Prism-Agents when a step should be done by an agent, and Prism-RAG when a step needs cited evidence.</span></li><li><span class="from">An AI feature in a .NET application</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag ag">Prism-Agents</span></span><span class="next">Add Prism AI Workflow when runs must survive restarts or wait for approval, and Prism-RAG when agents need the organisation&#x27;s knowledge.</span></li><li><span class="from">Cited answers for the people of an organisation</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag rag">Prism-RAG</span></span><span class="next">Nothing to add: the agent, run and model layers come with it.</span></li></ol>
-<p class="note">This is the target, and on 24 December 2026 most of it is built but nothing is released. Prism Gateway is
-built as 1.0.0-alpha.1; Prism AI Workflow has made the suite's changes for its release 1.0.0; Prism-Agents is built and
-in review on both; and Prism-RAG is built and waiting for its release 1.0, with an agent runtime, model gateway and
-run host of its own. The last combinations arrive as Prism-RAG adopts the other three after that release.</p>
+<ol class="paths"><li><span class="from">AI solutions for an organisation, built without code</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag st">Prism AI Studio</span></span><span class="next">Add Prism-RAG when a solution needs a context layer. Everything else comes with Studio.</span></li><li><span class="from">A knowledge backend for your own application</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag rag">Prism-RAG</span></span><span class="next">Add Prism-Agents when your agents should use it, and Studio when people should build on it without code.</span></li><li><span class="from">An AI feature in a .NET application</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag ag">Prism-Agents</span></span><span class="next">Add Prism AI Workflow when runs must survive restarts or wait for approval, and Prism-RAG when agents need the organisation&#x27;s knowledge.</span></li><li><span class="from">A business process that must not lose its place</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag wf">Prism AI Workflow</span></span><span class="next">Add Prism-Agents when a step should be done by an agent, and Prism-RAG when a step needs cited evidence.</span></li><li><span class="from">Several model providers under one budget</span><span class="arrow" aria-hidden="true">→</span><span><span class="tag gw">Prism Gateway</span></span><span class="next">Add Prism-Agents when calls become agents, and Prism AI Workflow when they become steps of a process.</span></li></ol>
+<p class="note">This is the target, and on 25 December 2026 nothing of it is released. Prism Gateway is built as
+1.0.0-alpha.1; Prism AI Workflow has made the suite's changes for its release 1.0.0; Prism-Agents is built and in review;
+Prism-RAG is still the platform it was built as, and its change into the context layer waits for the owner's decisions;
+Prism AI Studio has begun.</p>
 </section>
-<section id="request"><h2>One request crosses all four components, and survives a long wait for approval</h2><figure><div class="scroll" style="--w:1348px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1348 1172" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Sequence of an assistant request: Prism-RAG starts a run on Prism-Agents, which starts a Prism AI Workflow instance, retrieves passages, calls the model through Prism Gateway, parks the run for a person's approval, resumes from the checkpoint and returns a cited answer.">
+<section id="request"><h2>One request crosses every component, and survives a long wait for approval</h2><figure><div class="scroll" style="--w:1396px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1396 1216" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Sequence of a request: an employee asks a chat app of Prism AI Studio, which runs the published agent on Prism-Agents; Prism-Agents starts a Prism AI Workflow instance, retrieves from Prism-RAG as the user, calls the model through Prism Gateway, parks the run for an approval decided in Studio's inbox, resumes from the checkpoint and returns a cited answer.">
 <defs><marker id="request-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="request-arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
-<rect x="0" y="0" width="1348" height="1172" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<rect x="0" y="0" width="1396" height="1216" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">A request, end to end</text>
-<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">An employee asks an assistant a question that needs knowledge and one tool call a person must approve.</text>
-<rect x="30" y="626" width="1288" height="58" rx="10" fill="#FEF3C7"/>
-<rect x="107.4" y="647.0" width="481.1" height="19.0" rx="3" fill="#FEF3C7"/>
-<text x="348.0" y="660.0" font-size="13" fill="#92400E" font-weight="600" text-anchor="middle">Parked: no process is held while the approver decides, for days if need be</text>
-<line x1="104.0" y1="128.0" x2="104.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="20" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
-<circle cx="50" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
-<path d="M40 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
-<text x="114.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Employee</text>
-<line x1="294.0" y1="128.0" x2="294.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="210" y="92" width="168" height="40" rx="10" fill="#6D28D9"/>
-<text x="294.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-RAG</text>
-<line x1="484.0" y1="128.0" x2="484.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="400" y="92" width="168" height="40" rx="10" fill="#1D4ED8"/>
-<text x="484.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-Agents</text>
-<line x1="674.0" y1="128.0" x2="674.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="590" y="92" width="168" height="40" rx="10" fill="#B45309"/>
-<text x="674.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Workflow</text>
-<line x1="864.0" y1="128.0" x2="864.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="780" y="92" width="168" height="40" rx="10" fill="#0F766E"/>
-<text x="864.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism Gateway</text>
-<line x1="1054.0" y1="128.0" x2="1054.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="970" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
-<text x="1054.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Model provider</text>
-<line x1="1244.0" y1="128.0" x2="1244.0" y2="1108.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
-<rect x="1160" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
-<circle cx="1190" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
-<path d="M1180 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
-<text x="1254.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Approver</text>
-<rect x="668" y="252" width="12" height="786" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<line x1="106.0" y1="170.0" x2="291.0" y2="170.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="151.9" y="147.5" width="119.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="156.9" y="160.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Ask the assistant</text>
-<circle cx="140.9" cy="155.5" r="10" fill="#374151"/>
-<text x="140.9" y="159.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
-<line x1="296.0" y1="214.0" x2="481.0" y2="214.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="253.4" y="191.5" width="296.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="258.4" y="204.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Start a run for this agent version and session</text>
-<circle cx="242.4" cy="199.5" r="10" fill="#374151"/>
-<text x="242.4" y="203.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
-<line x1="486.0" y1="258.0" x2="666.0" y2="258.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="446.2" y="235.5" width="285.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="451.2" y="248.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Start an instance with the run id and tenant</text>
-<circle cx="435.2" cy="243.5" r="10" fill="#374151"/>
-<text x="435.2" y="247.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
-<line x1="482.0" y1="302.0" x2="297.0" y2="302.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="341.2" y="279.5" width="122.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="346.2" y="292.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retrieve passages</text>
-<circle cx="330.2" cy="287.5" r="10" fill="#374151"/>
-<text x="330.2" y="291.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
-<line x1="296.0" y1="346.0" x2="481.0" y2="346.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="308.5" y="323.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="313.5" y="336.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Passages with their sources</text>
-<circle cx="297.5" cy="331.5" r="10" fill="#374151"/>
-<text x="297.5" y="335.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
-<line x1="486.0" y1="390.0" x2="861.0" y2="390.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="701.0" y="367.5" width="222.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="380.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call for the tenant and step</text>
-<circle cx="690.0" cy="375.5" r="10" fill="#374151"/>
-<text x="690.0" y="379.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
-<line x1="866.0" y1="434.0" x2="1051.0" y2="434.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="885.2" y="411.5" width="172.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="890.2" y="424.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Within quota, by the route</text>
-<circle cx="874.2" cy="419.5" r="10" fill="#374151"/>
-<text x="874.2" y="423.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
-<line x1="1052.0" y1="478.0" x2="867.0" y2="478.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="908.9" y="455.5" width="127.3" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="913.9" y="468.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Asks for a tool call</text>
-<circle cx="897.9" cy="463.5" r="10" fill="#374151"/>
-<text x="897.9" y="467.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
-<line x1="862.0" y1="522.0" x2="487.0" y2="522.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="701.0" y="499.5" width="196.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="512.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Response, with usage and cost</text>
-<circle cx="690.0" cy="507.5" r="10" fill="#374151"/>
-<text x="690.0" y="511.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
-<line x1="486.0" y1="566.0" x2="666.0" y2="566.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="511.4" y="543.5" width="155.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="516.4" y="556.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">This call needs approval</text>
-<circle cx="500.4" cy="551.5" r="10" fill="#374151"/>
-<text x="500.4" y="555.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
-<line x1="666.0" y1="610.0" x2="107.0" y2="610.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="276.1" y="587.5" width="246.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="281.1" y="600.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">The run is parked and holds no process</text>
-<circle cx="265.1" cy="595.5" r="10" fill="#374151"/>
-<text x="265.1" y="599.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">11</text>
-<line x1="1242.0" y1="710.0" x2="682.0" y2="710.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="945.5" y="687.5" width="59.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="950.5" y="700.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Approve</text>
-<circle cx="934.5" cy="695.5" r="10" fill="#374151"/>
-<text x="934.5" y="699.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">12</text>
-<line x1="666.0" y1="754.0" x2="487.0" y2="754.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="496.8" y="731.5" width="185.5" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="501.8" y="744.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Resume from the checkpoint</text>
-<circle cx="485.8" cy="739.5" r="10" fill="#374151"/>
-<text x="485.8" y="743.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">13</text>
-<path d="M492 798 h46 v24 h-44" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="254.2" y="801.5" width="218.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="259.2" y="814.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Run the tool and record its result</text>
-<circle cx="243.2" cy="809.5" r="10" fill="#374151"/>
-<text x="243.2" y="813.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">14</text>
-<line x1="486.0" y1="856.0" x2="861.0" y2="856.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="701.0" y="833.5" width="169.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="846.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call with the result</text>
-<circle cx="690.0" cy="841.5" r="10" fill="#374151"/>
-<text x="690.0" y="845.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">15</text>
-<line x1="866.0" y1="900.0" x2="1051.0" y2="900.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<rect x="869.1" y="877.5" width="204.8" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="874.1" y="890.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retried or failed over if needed</text>
-<circle cx="858.1" cy="885.5" r="10" fill="#374151"/>
-<text x="858.1" y="889.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">16</text>
-<line x1="1052.0" y1="944.0" x2="867.0" y2="944.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="944.9" y="921.5" width="55.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="949.9" y="934.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer</text>
-<circle cx="933.9" cy="929.5" r="10" fill="#374151"/>
-<text x="933.9" y="933.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">17</text>
-<line x1="862.0" y1="988.0" x2="487.0" y2="988.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="701.0" y="965.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="706.0" y="978.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, with usage and cost</text>
-<circle cx="690.0" cy="973.5" r="10" fill="#374151"/>
-<text x="690.0" y="977.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">18</text>
-<line x1="482.0" y1="1032.0" x2="297.0" y2="1032.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="314.9" y="1009.5" width="175.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="319.9" y="1022.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, sources and usage</text>
-<circle cx="303.9" cy="1017.5" r="10" fill="#374151"/>
-<text x="303.9" y="1021.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">19</text>
-<line x1="292.0" y1="1076.0" x2="107.0" y2="1076.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<rect x="138.9" y="1053.5" width="147.2" height="18.5" rx="3" fill="#FFFFFF"/>
-<text x="143.9" y="1066.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer with citations</text>
-<circle cx="127.9" cy="1061.5" r="10" fill="#374151"/>
-<text x="127.9" y="1065.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">20</text>
-<line x1="36.0" y1="1134.0" x2="76.0" y2="1134.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
-<text x="84.0" y="1138.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">request</text>
-<line x1="150.0" y1="1134.0" x2="190.0" y2="1134.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
-<text x="198.0" y="1138.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">reply</text>
-<rect x="250" y="1127" width="12" height="14" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<text x="270.0" y="1138.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the Prism AI Workflow instance: the run survives a restart at any step after the third</text>
-<text x="1312.0" y="1138.0" font-size="12" fill="#111827" font-weight="600" text-anchor="end">One tenant, one run id and one trace through all 20 steps</text>
-</svg></div><figcaption>An assistant answers with knowledge and one tool call that a person must approve. Once the Prism AI Workflow instance exists, at step 3, the run survives a restart, and while it is parked it holds no process. Every model call passes Prism Gateway, which records its usage and cost. The approver sees the request in the same queue as business-workflow approvals. Architecture, section 5.</figcaption></figure></section>
-<section id="minimal-profile"><h2>The smallest deployment is one container, PostgreSQL and a model endpoint</h2><figure><div class="scroll" style="--w:980px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 548" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The Minimal profile: one container runs Prism-RAG's API and workers with Prism-Agents, Prism AI Workflow and Prism Gateway in process; it needs PostgreSQL and a model endpoint, which it reaches through Prism Gateway, and can export to an optional OpenTelemetry collector.">
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">An employee asks a Studio app a question that needs knowledge and one tool call a person must approve.</text>
+<rect x="30" y="626" width="1336" height="58" rx="10" fill="#FEF3C7"/>
+<line x1="96.0" y1="128.0" x2="96.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="16" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
+<circle cx="44" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
+<path d="M34 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
+<text x="106.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Employee</text>
+<line x1="268.0" y1="128.0" x2="268.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="188" y="92" width="160" height="40" rx="10" fill="#BE185D"/>
+<text x="268.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Studio</text>
+<line x1="440.0" y1="128.0" x2="440.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="360" y="92" width="160" height="40" rx="10" fill="#1D4ED8"/>
+<text x="440.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-Agents</text>
+<line x1="612.0" y1="128.0" x2="612.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="532" y="92" width="160" height="40" rx="10" fill="#B45309"/>
+<text x="612.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism AI Workflow</text>
+<line x1="784.0" y1="128.0" x2="784.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="704" y="92" width="160" height="40" rx="10" fill="#6D28D9"/>
+<text x="784.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism-RAG</text>
+<line x1="956.0" y1="128.0" x2="956.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="876" y="92" width="160" height="40" rx="10" fill="#0F766E"/>
+<text x="956.0" y="117.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prism Gateway</text>
+<line x1="1128.0" y1="128.0" x2="1128.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="1048" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
+<text x="1128.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Model provider</text>
+<line x1="1300.0" y1="128.0" x2="1300.0" y2="1152.0" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="7 5"/>
+<rect x="1220" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>
+<circle cx="1248" cy="106" r="6" fill="none" stroke="#374151" stroke-width="2"/>
+<path d="M1238 124 q0 -10 10 -10 q10 0 10 10" fill="none" stroke="#374151" stroke-width="2"/>
+<text x="1310.0" y="117.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Approver</text>
+<rect x="752.4" y="647.0" width="481.1" height="19.0" rx="3" fill="#FEF3C7"/>
+<text x="993.0" y="660.0" font-size="13" fill="#92400E" font-weight="600" text-anchor="middle">Parked: no process is held while the approver decides, for days if need be</text>
+<rect x="606" y="252" width="12" height="830" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<line x1="98.0" y1="170.0" x2="265.0" y2="170.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="138.1" y="147.5" width="112.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="143.1" y="160.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Ask in a chat app</text>
+<circle cx="127.1" cy="155.5" r="10" fill="#374151"/>
+<text x="127.1" y="159.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<line x1="270.0" y1="214.0" x2="437.0" y2="214.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="250.1" y="191.5" width="232.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="255.1" y="204.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Run the published agent, as the user</text>
+<circle cx="239.1" cy="199.5" r="10" fill="#374151"/>
+<text x="239.1" y="203.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<line x1="442.0" y1="258.0" x2="604.0" y2="258.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="393.2" y="235.5" width="285.5" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="398.2" y="248.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Start an instance with the run id and tenant</text>
+<circle cx="382.2" cy="243.5" r="10" fill="#374151"/>
+<text x="382.2" y="247.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<line x1="442.0" y1="302.0" x2="781.0" y2="302.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="279.5" width="140.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="292.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retrieve, as the user</text>
+<circle cx="628.0" cy="287.5" r="10" fill="#374151"/>
+<text x="628.0" y="291.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<line x1="782.0" y1="346.0" x2="443.0" y2="346.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="323.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="336.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Passages with their sources</text>
+<circle cx="628.0" cy="331.5" r="10" fill="#374151"/>
+<text x="628.0" y="335.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<line x1="442.0" y1="390.0" x2="953.0" y2="390.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="367.5" width="222.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="380.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call for the tenant and step</text>
+<circle cx="628.0" cy="375.5" r="10" fill="#374151"/>
+<text x="628.0" y="379.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<line x1="958.0" y1="434.0" x2="1125.0" y2="434.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="968.2" y="411.5" width="172.5" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="973.2" y="424.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Within quota, by the route</text>
+<circle cx="957.2" cy="419.5" r="10" fill="#374151"/>
+<text x="957.2" y="423.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+<line x1="1126.0" y1="478.0" x2="959.0" y2="478.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="991.9" y="455.5" width="127.3" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="996.9" y="468.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Asks for a tool call</text>
+<circle cx="980.9" cy="463.5" r="10" fill="#374151"/>
+<text x="980.9" y="467.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">8</text>
+<line x1="954.0" y1="522.0" x2="443.0" y2="522.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="499.5" width="196.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="512.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Response, with usage and cost</text>
+<circle cx="628.0" cy="507.5" r="10" fill="#374151"/>
+<text x="628.0" y="511.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">9</text>
+<line x1="442.0" y1="566.0" x2="604.0" y2="566.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="458.4" y="543.5" width="155.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="463.4" y="556.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">This call needs approval</text>
+<circle cx="447.4" cy="551.5" r="10" fill="#374151"/>
+<text x="447.4" y="555.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">10</text>
+<line x1="604.0" y1="610.0" x2="271.0" y2="610.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="337.4" y="587.5" width="226.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="342.4" y="600.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Parked; the approval is in the inbox</text>
+<circle cx="326.4" cy="595.5" r="10" fill="#374151"/>
+<text x="326.4" y="599.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">11</text>
+<line x1="1298.0" y1="710.0" x2="271.0" y2="710.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="687.5" width="162.3" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="700.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Approve in Studio's inbox</text>
+<circle cx="628.0" cy="695.5" r="10" fill="#374151"/>
+<text x="628.0" y="699.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">12</text>
+<line x1="270.0" y1="754.0" x2="604.0" y2="754.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="332.0" y="731.5" width="236.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="337.0" y="744.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Decide, through the approval service</text>
+<circle cx="321.0" cy="739.5" r="10" fill="#374151"/>
+<text x="321.0" y="743.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">13</text>
+<line x1="604.0" y1="798.0" x2="443.0" y2="798.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="443.8" y="775.5" width="185.5" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="448.8" y="788.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Resume from the checkpoint</text>
+<circle cx="432.8" cy="783.5" r="10" fill="#374151"/>
+<text x="432.8" y="787.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">14</text>
+<path d="M448 842 h46 v24 h-44" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="210.2" y="845.5" width="218.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="215.2" y="858.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Run the tool and record its result</text>
+<circle cx="199.2" cy="853.5" r="10" fill="#374151"/>
+<text x="199.2" y="857.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">15</text>
+<line x1="442.0" y1="900.0" x2="953.0" y2="900.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="877.5" width="169.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="890.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Model call with the result</text>
+<circle cx="628.0" cy="885.5" r="10" fill="#374151"/>
+<text x="628.0" y="889.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">16</text>
+<line x1="958.0" y1="944.0" x2="1125.0" y2="944.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<rect x="952.1" y="921.5" width="204.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="957.1" y="934.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Retried or failed over if needed</text>
+<circle cx="941.1" cy="929.5" r="10" fill="#374151"/>
+<text x="941.1" y="933.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">17</text>
+<line x1="1126.0" y1="988.0" x2="959.0" y2="988.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="1027.9" y="965.5" width="55.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="1032.9" y="978.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer</text>
+<circle cx="1016.9" cy="973.5" r="10" fill="#374151"/>
+<text x="1016.9" y="977.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">18</text>
+<line x1="954.0" y1="1032.0" x2="443.0" y2="1032.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="639.0" y="1009.5" width="186.0" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="644.0" y="1022.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, with usage and cost</text>
+<circle cx="628.0" cy="1017.5" r="10" fill="#374151"/>
+<text x="628.0" y="1021.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">19</text>
+<line x1="438.0" y1="1076.0" x2="271.0" y2="1076.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="276.1" y="1053.5" width="182.8" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="281.1" y="1066.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer, citations and usage</text>
+<circle cx="265.1" cy="1061.5" r="10" fill="#374151"/>
+<text x="265.1" y="1065.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">20</text>
+<line x1="266.0" y1="1120.0" x2="99.0" y2="1120.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<rect x="121.9" y="1097.5" width="147.2" height="18.5" rx="3" fill="#FFFFFF"/>
+<text x="126.9" y="1110.0" font-size="12.5" fill="#111827" font-weight="normal" text-anchor="start">Answer with citations</text>
+<circle cx="110.9" cy="1105.5" r="10" fill="#374151"/>
+<text x="110.9" y="1109.5" font-size="11" fill="#FFFFFF" font-weight="700" text-anchor="middle">21</text>
+<line x1="36.0" y1="1178.0" x2="76.0" y2="1178.0" stroke="#374151" stroke-width="2" marker-end="url(#request-arr)"/>
+<text x="84.0" y="1182.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">request</text>
+<line x1="150.0" y1="1178.0" x2="190.0" y2="1178.0" stroke="#374151" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#request-arr)"/>
+<text x="198.0" y="1182.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">reply</text>
+<rect x="250" y="1171" width="12" height="14" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="270.0" y="1182.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">the Prism AI Workflow instance: the run survives a restart at any step after the third. Without a context layer, steps 4 and 5 do not happen</text>
+<text x="1360.0" y="1182.0" font-size="12" fill="#111827" font-weight="600" text-anchor="end">One tenant, one run id and one trace through all 21 steps</text>
+</svg></div><figcaption>An employee asks a chat app that Prism AI Studio serves. Prism-Agents runs the published agent, retrieves from Prism-RAG as the employee, and calls the model through Prism Gateway, which records usage and cost. Once the Prism AI Workflow instance exists, at step 3, the run survives a restart, and while it is parked it holds no process. The approver decides in Studio's inbox. Architecture, section 5.</figcaption></figure></section>
+<section id="minimal-profile"><h2>The smallest deployment is Studio's host in one container, PostgreSQL and a model endpoint</h2><figure><div class="scroll" style="--w:980px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="The Minimal profile: one container runs Prism AI Studio's host with every role: Studio's design and apps, Prism-Agents, Prism AI Workflow and Prism Gateway, and Prism-RAG when the deployment has a context layer. It needs PostgreSQL and a model endpoint, which it reaches through Prism Gateway, and can export to an optional OpenTelemetry collector.">
 <defs><marker id="minimal-profile-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="minimal-profile-arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
-<rect x="0" y="0" width="980" height="548" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
+<rect x="0" y="0" width="980" height="600" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">The Minimal profile</text>
-<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">All four components in one container. PostgreSQL and a model endpoint are all it needs.</text>
-<rect x="36" y="104" width="452" height="390" rx="14" fill="#FAFAFB" stroke="#9CA3AF" stroke-width="1.5"/>
-<text x="58.0" y="132.0" font-size="15" fill="#111827" font-weight="700" text-anchor="start">One application container</text>
-<rect x="58" y="150" width="408" height="70" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
-<text x="78.0" y="180.0" font-size="16" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG</text>
-<text x="78.0" y="202.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">API and workers, all roles</text>
-<rect x="58" y="234" width="408" height="70" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
-<text x="78.0" y="264.0" font-size="16" fill="#1D4ED8" font-weight="700" text-anchor="start">Prism-Agents</text>
-<text x="78.0" y="286.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">in process</text>
-<rect x="58" y="318" width="408" height="70" rx="10" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<text x="78.0" y="348.0" font-size="16" fill="#B45309" font-weight="700" text-anchor="start">Prism AI Workflow</text>
-<text x="78.0" y="370.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">in process</text>
-<rect x="58" y="402" width="408" height="70" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
-<text x="78.0" y="432.0" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start">Prism Gateway</text>
-<text x="78.0" y="454.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">in process · every model call passes it</text>
-<path d="M610.0 128 V312 a150.0 16 0 0 0 300 0 V128" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Studio's host with every role in one container. PostgreSQL and a model endpoint are all it needs.</text>
+<rect x="36" y="104" width="452" height="448" rx="14" fill="#FAFAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="58.0" y="132.0" font-size="15" fill="#111827" font-weight="700" text-anchor="start">One application container: Studio's host</text>
+<rect x="58" y="148" width="408" height="66" rx="10" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.5"/>
+<text x="78.0" y="176.0" font-size="16" fill="#BE185D" font-weight="700" text-anchor="start">Prism AI Studio</text>
+<text x="78.0" y="198.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">roles design and apps</text>
+<rect x="58" y="228" width="408" height="66" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="78.0" y="256.0" font-size="16" fill="#1D4ED8" font-weight="700" text-anchor="start">Prism-Agents</text>
+<text x="78.0" y="278.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">role runtime</text>
+<rect x="58" y="308" width="408" height="66" rx="10" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="78.0" y="336.0" font-size="16" fill="#B45309" font-weight="700" text-anchor="start">Prism AI Workflow</text>
+<text x="78.0" y="358.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">role runtime</text>
+<rect x="58" y="388" width="408" height="66" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="78.0" y="416.0" font-size="16" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG</text>
+<text x="78.0" y="438.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">role context, when the deployment has a context layer</text>
+<rect x="58" y="468" width="408" height="66" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+<text x="78.0" y="496.0" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start">Prism Gateway</text>
+<text x="78.0" y="518.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">role runtime · every model call passes it</text>
+<path d="M610.0 128 V342 a150.0 16 0 0 0 300 0 V128" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
 <ellipse cx="760" cy="128" rx="150.0" ry="16" fill="#E5E7EB" stroke="#374151" stroke-width="1.5"/>
 <text x="760.0" y="162.0" font-size="16" fill="#111827" font-weight="700" text-anchor="middle">PostgreSQL</text>
 <text x="760.0" y="180.0" font-size="11.5" fill="#4B5563" font-weight="normal" text-anchor="middle">one database, row-level security per tenant</text>
-<rect x="640.0" y="192" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#6D28D9"/>
-<text x="760.0" y="208.5" font-size="12" fill="#6D28D9" font-weight="600" text-anchor="middle">Prism-RAG schema</text>
+<rect x="640.0" y="192" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#BE185D"/>
+<text x="760.0" y="208.5" font-size="12" fill="#BE185D" font-weight="600" text-anchor="middle">Prism AI Studio schema</text>
 <rect x="640.0" y="221" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#1D4ED8"/>
 <text x="760.0" y="237.5" font-size="12" fill="#1D4ED8" font-weight="600" text-anchor="middle">Prism-Agents schema</text>
 <rect x="640.0" y="250" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#B45309"/>
 <text x="760.0" y="266.5" font-size="12" fill="#B45309" font-weight="600" text-anchor="middle">Prism AI Workflow schema</text>
-<rect x="640.0" y="279" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
-<text x="760.0" y="295.5" font-size="12" fill="#0F766E" font-weight="600" text-anchor="middle">Prism Gateway schema</text>
-<rect x="610.0" y="415" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
-<text x="760.0" y="442.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Model endpoint  ·  hosted or local</text>
-<rect x="610.0" y="470" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="760.0" y="497.0" font-size="13" fill="#4B5563" font-weight="600" text-anchor="middle">OpenTelemetry collector  ·  optional</text>
-<line x1="489.0" y1="210.0" x2="607.0" y2="210.0" stroke="#374151" stroke-width="2" marker-end="url(#minimal-profile-arr)"/>
-<text x="550.0" y="200.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">SQL</text>
-<line x1="467.0" y1="437.0" x2="607.0" y2="437.0" stroke="#374151" stroke-width="2" marker-end="url(#minimal-profile-arr)"/>
-<text x="550.0" y="427.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">model calls</text>
-<line x1="489.0" y1="488.0" x2="607.0" y2="488.0" stroke="#6B7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#minimal-profile-arrf)"/>
-<text x="550.0" y="478.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">OTLP</text>
-</svg></div><figcaption>The Standard and Scale profiles add instances, object storage, a cache, a search store and a broker, for capacity only: none of them is needed for correctness. Architecture, section 7.1.</figcaption></figure></section>
-<section id="lineage"><h2>Every answer, action and run can be walked back to its causes</h2><figure><div class="scroll" style="--w:1240px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 520" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Lineage: an answer leads back to citations, chunks, a document version and the source item; an action to its tool call, approval, approvers and policy version; a run to its agent version, model calls and their usage and cost in Prism Gateway's ledger. Answers and actions both belong to a run.">
+<rect x="640.0" y="279" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#6D28D9" stroke-dasharray="4 3"/>
+<text x="760.0" y="295.5" font-size="12" fill="#6D28D9" font-weight="600" text-anchor="middle">Prism-RAG schema</text>
+<rect x="640.0" y="308" width="240" height="24" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
+<text x="760.0" y="324.5" font-size="12" fill="#0F766E" font-weight="600" text-anchor="middle">Prism Gateway schema</text>
+<rect x="610.0" y="479" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#374151" stroke-width="1.5"/>
+<text x="760.0" y="506.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">Model endpoint  ·  hosted or local</text>
+<rect x="610.0" y="541" width="300" height="44" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="760.0" y="568.0" font-size="13" fill="#4B5563" font-weight="600" text-anchor="middle">OpenTelemetry collector  ·  optional</text>
+<line x1="489.0" y1="220.0" x2="607.0" y2="220.0" stroke="#374151" stroke-width="2" marker-end="url(#minimal-profile-arr)"/>
+<text x="550.0" y="210.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">SQL</text>
+<line x1="467.0" y1="501.0" x2="607.0" y2="501.0" stroke="#374151" stroke-width="2" marker-end="url(#minimal-profile-arr)"/>
+<text x="550.0" y="491.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">model calls</text>
+<line x1="489.0" y1="563.0" x2="607.0" y2="563.0" stroke="#6B7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#minimal-profile-arrf)"/>
+<text x="550.0" y="553.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="middle">OTLP</text>
+<text x="36.0" y="580.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Dashed: present only when the deployment has a context layer.</text>
+</svg></div><figcaption>Prism-RAG is in it only when the deployment has a context layer. The Standard and Scale profiles add instances, object storage, a cache, a search store and a broker, for capacity only: none of them is needed for correctness. Architecture, section 7.1.</figcaption></figure></section>
+<section id="lineage"><h2>Every answer, action and run can be walked back to its causes</h2><figure><div class="scroll" style="--w:1240px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 520" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Lineage: an answer leads back to citations, chunks, a document version and the source item; an action to its tool call, approval, approvers and policy version; a run to its published version, agent version, model calls and their usage and cost in Prism Gateway's ledger. Answers and actions both belong to a run.">
 <defs><marker id="lineage-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="lineage-arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
 <rect x="0" y="0" width="1240" height="520" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Audit and lineage</text>
@@ -547,15 +589,18 @@ run host of its own. The last combinations arrive as Prism-RAG adopts the other 
 <line x1="958.0" y1="147.0" x2="1004.0" y2="147.0" stroke="#374151" stroke-width="2" marker-end="url(#lineage-arr)"/>
 <rect x="40" y="236" width="190" height="58" rx="12" fill="#374151"/>
 <text x="135.0" y="271.0" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">A run</text>
-<rect x="282" y="236" width="190" height="58" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
-<text x="377.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Agent version</text>
+<rect x="282" y="236" width="190" height="58" rx="12" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.5"/>
+<text x="377.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Published version</text>
 <line x1="232.0" y1="265.0" x2="278.0" y2="265.0" stroke="#374151" stroke-width="2" marker-end="url(#lineage-arr)"/>
 <rect x="524" y="236" width="190" height="58" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
-<text x="619.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Model calls</text>
+<text x="619.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Agent version</text>
 <line x1="474.0" y1="265.0" x2="520.0" y2="265.0" stroke="#374151" stroke-width="2" marker-end="url(#lineage-arr)"/>
-<rect x="766" y="236" width="190" height="58" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
-<text x="861.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Usage and cost</text>
+<rect x="766" y="236" width="190" height="58" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="861.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Model calls</text>
 <line x1="716.0" y1="265.0" x2="762.0" y2="265.0" stroke="#374151" stroke-width="2" marker-end="url(#lineage-arr)"/>
+<rect x="1008" y="236" width="190" height="58" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+<text x="1103.0" y="270.0" font-size="14" fill="#111827" font-weight="600" text-anchor="middle">Usage and cost</text>
+<line x1="958.0" y1="265.0" x2="1004.0" y2="265.0" stroke="#374151" stroke-width="2" marker-end="url(#lineage-arr)"/>
 <rect x="40" y="354" width="190" height="58" rx="12" fill="#374151"/>
 <text x="135.0" y="389.0" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">An action</text>
 <rect x="282" y="354" width="190" height="58" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
@@ -573,17 +618,19 @@ run host of its own. The last combinations arrive as Prism-RAG adopts the other 
 <line x1="135.0" y1="352.0" x2="135.0" y2="298.0" stroke="#374151" stroke-width="2" marker-end="url(#lineage-arr)"/>
 <text x="145.0" y="328.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">belongs to</text>
 <text x="40.0" y="452.0" font-size="12" fill="#4B5563" font-weight="600" text-anchor="start">Record held by:</text>
-<rect x="140" y="440" width="16" height="16" rx="4" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
-<text x="164.0" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-RAG</text>
-<rect x="254.48000000000002" y="440" width="16" height="16" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
-<text x="278.5" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-Agents</text>
-<rect x="389.12" y="440" width="16" height="16" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
-<text x="413.1" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism AI Workflow</text>
-<rect x="551.12" y="440" width="16" height="16" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
-<text x="575.1" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism Gateway</text>
+<rect x="140" y="440" width="16" height="16" rx="4" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.5"/>
+<text x="164.0" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism AI Studio</text>
+<rect x="282.32000000000005" y="440" width="16" height="16" rx="4" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+<text x="306.3" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-RAG</text>
+<rect x="396.80000000000007" y="440" width="16" height="16" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+<text x="420.8" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism-Agents</text>
+<rect x="531.44" y="440" width="16" height="16" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+<text x="555.4" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism AI Workflow</text>
+<rect x="693.44" y="440" width="16" height="16" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+<text x="717.4" y="452.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism Gateway</text>
 <text x="40.0" y="478.0" font-size="12" fill="#4B5563" font-weight="normal" text-anchor="start">Every fact is also in the one hash-chained audit trail, with content referred to by hash</text>
 </svg></div><figcaption>Each walk is one documented query, and every fact is also held in the one hash-chained audit trail of the deployment. Architecture, section 8.5.</figcaption></figure></section>
-<section id="order"><h2>Seven phases, and every duplicate that is left is in Prism-RAG</h2><figure><div class="scroll" style="--w:1402px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1402 600" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Order of the simplification plan: A, decide and name, comes first; B, Prism AI Workflow, C, Prism Gateway, and D, Prism-RAG 1.0, run side by side; E, Prism-Agents 1.0, needs B and C; F, Prism-RAG's next release, needs D and E; G, suite assets, comes last. Each phase shows its state on 24 December 2026.">
+<section id="order"><h2>The simplification plan's order, for four components</h2><figure><div class="scroll" style="--w:1402px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1402 600" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Order of the simplification plan: A, decide and name, comes first; B, Prism AI Workflow, C, Prism Gateway, and D, Prism-RAG 1.0, run side by side; E, Prism-Agents 1.0, needs B and C; F, Prism-RAG's next release, needs D and E; G, suite assets, comes last. Each phase shows its state on 24 December 2026.">
 <defs><marker id="order-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="order-arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
 <rect x="0" y="0" width="1402" height="600" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Order of the work</text>
@@ -671,8 +718,8 @@ run host of its own. The last combinations arrive as Prism-RAG adopts the other 
 <rect x="769.84" y="88" width="16" height="16" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
 <text x="791.8" y="100.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">Prism AI Workflow</text>
 <text x="751.8" y="100.0" font-size="12" fill="#4B5563" font-weight="600" text-anchor="end">Phase works on:</text>
-</svg></div><figcaption>Prism AI Workflow and Prism Gateway are built, and Prism-Agents is built on both against Prism-RAG's current code. Prism-RAG 1.0 ships as built first; its next release adopts the other three and deletes the duplicates. Simplification plan, section 9.</figcaption></figure></section>
+</svg></div><figcaption>Prism AI Workflow and Prism Gateway are built, and Prism-Agents is built on both against Prism-RAG's current code. Prism-RAG 1.0 ships as built first; its next release adopts the other three and deletes the duplicates. Simplification plan, section 9; it has not yet been revised for Prism AI Studio.</figcaption></figure></section>
 </main>
-<footer><div>From <i>Prism AI Suite: Strategic Product Architecture</i>, draft 0.4, 24 December 2026, and <i>Prism AI Suite: Simplification Plan</i>, draft 0.4. <span>Nine suite-level decisions are taken, and two questions are open.</span></div></footer>
+<footer><div>From <i>Prism AI Suite: Strategic Product Architecture</i>, draft 0.5, 25 December 2026, and <i>Prism AI Suite: Simplification Plan</i>, draft 0.4. <span>Eleven suite-level decisions are taken, and four questions are open.</span></div></footer>
 </body>
 </html>
