@@ -55,6 +55,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         Tools(builder, plan, artefact.Workspace);
         await McpAsync(builder, plan, artefact.Workspace, ct);
         Guardrails(builder, plan, artefact.Workspace);
+        Orchestration(builder, plan);
         if (plan.Output.Mode == "schema")
         {
             builder.WithOutput(plan.Output.Name!, plan.Output.Schema!.Value, Enum.Parse<OutputMode>(plan.Output.SchemaMode));
@@ -272,6 +273,30 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         }
     }
 
+    // Delegates and handoff targets by their pinned names (L05, section 3.3; STU-DEP-6): Prism-Agents' bindings carry a name and no version,
+    // so the name holds the version the parent was published with. A delegate's risk and description are the plan's, computed at compile time.
+    private static void Orchestration(AgentBuilder builder, AgentPlan plan)
+    {
+        foreach (var d in plan.Delegates)
+        {
+            builder.DelegateTo(new DelegateBinding
+            {
+                Agent = d.Agent,
+                Description = d.Description,
+                Risk = Enum.Parse<Prism.Agents.Tools.ToolRisk>(d.Risk),
+                PassConversation = d.PassConversation,
+                FailureEndsRun = d.FailureEndsRun,
+                MaxResultBytes = d.MaxResultBytes,
+            });
+        }
+
+        if (plan.Handoffs.Count > 0)
+        {
+            builder.HandOffTo([.. plan.Handoffs.Select(h => h.Agent)]);
+            builder.WithHandoffHistory(Enum.Parse<HandoffHistory>(plan.HandoffHistory));
+        }
+    }
+
     private sealed class EmptyServices : IServiceProvider
     {
         public static readonly EmptyServices Instance = new();
@@ -283,7 +308,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
     {
         var parts = new (string Part, int Count, string Arrives)[]
         {
-("delegates", plan.Delegates.Count, "T2.6"), ("handoffs", plan.Handoffs.Count, "T2.6"), ("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
+("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
             ("skills", plan.Skills.Count, "T8.4"),
         };
         if (parts.FirstOrDefault(p => p.Count > 0) is { Part: not null } part)

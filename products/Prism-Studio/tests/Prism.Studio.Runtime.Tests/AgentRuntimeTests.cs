@@ -461,3 +461,142 @@ public sealed class InstructionsRuntimeTests
         request.Messages.Select(m => m.Text).Should().Contain(t => t.Contains("{{sys.query}} = When did it ship?", StringComparison.Ordinal));
     }
 }
+
+/// <summary>T2.6: a pinned name resolves to its one artefact, two under one pinned name to nothing, and an ordinary name without a version to
+/// nothing; a delegate's risk and description, and the handoffs with their history rule, reach the definition.</summary>
+public sealed class PinnedNameTests
+{
+    private static readonly CancellationToken Ct = CancellationToken.None;
+
+    private static StudioAgentSource Source(params PublishedArtefact[] artefacts) =>
+        new(new MemoryReader(artefacts), new AgentPlanBuilders([new AgentPlanBuilderV1([])]), new BuiltDefinitionCache(TimeProvider.System));
+
+    [Fact]
+    public async Task A_pinned_name_resolves_to_one_artefact_and_two_resolve_to_none()
+    {
+        var name = ArtefactNames.Pinned("support--billing", "0a1b2c3d4e5f60718293");
+        var one = Plans.Artefact(Plans.Minimal(p => p["name"] = name));
+        (await Source(one).FindAsync(name, null, new TenantId("acme"), Ct))!.Version.Should().Be(one.Ref.Version);
+        var two = Plans.Artefact(Plans.Minimal(p => { p["name"] = name; p["instructions"] = "Another."; }));
+        (await Source(one, two).FindAsync(name, null, new TenantId("acme"), Ct)).Should().BeNull();
+        var ordinary = Plans.Artefact(Plans.Minimal());
+        (await Source(ordinary).FindAsync(ordinary.Ref.Name, null, new TenantId("acme"), Ct)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_fixtures_build_with_their_delegates_and_handoffs()
+    {
+        var supervisor = await new AgentPlanBuilderV1([]).BuildAsync(Plans.Artefact(Plans.Fixture("supervisor")), Ct);
+        supervisor.Delegates.Select(d => (d.Agent, d.Risk, d.PassConversation)).Should().Equal(
+            ("support--billing-p0a1b2c3d4e5f", Prism.Agents.Tools.ToolRisk.ReadOnly, false), ("support--shipping-p1b2c3d4e5f60", Prism.Agents.Tools.ToolRisk.ReadOnly, true));
+        supervisor.Delegates[0].Description.Should().Be("Answers questions about invoices.");
+        supervisor.Limits.MaxDepth.Should().Be(1);
+        supervisor.Limits.MaxAgents.Should().Be(3);
+        foreach (var desk in new[] { "a", "b", "c" })
+        {
+            var definition = await new AgentPlanBuilderV1([]).BuildAsync(Plans.Artefact(Plans.Fixture("triangle-" + desk)), Ct);
+            definition.Handoffs.Should().ContainSingle().Which.Should().EndWith("-p2c3d4e5f6071");
+            definition.HandoffHistory.Should().Be(HandoffHistory.DropOtherAgentsToolCalls);
+        }
+    }
+}
+
+/// <summary>T2.6, runtime: a supervisor delegates to its pinned child, which runs as a child run; a later artefact of the child's base name is not
+/// picked up; a handoff continues the conversation with the plan's history rule.</summary>
+[Trait("Category", "Runtime")]
+public sealed class OrchestrationRuntimeTests
+{
+    private static (PublishedArtefact Pinned, string Name) PinnedChild(string baseName, string model, string instructions, string? history = null)
+    {
+        var child = Plans.Minimal(p =>
+        {
+            p["name"] = baseName;
+            p["model"] = new JsonObject { ["target"] = model };
+            p["instructions"] = instructions;
+            if (history is not null)
+            {
+                p["handoffHistory"] = history;
+            }
+        });
+        var name = ArtefactNames.Pinned(baseName, AgentPlanVersion.Of(Plans.Acme, AgentPlanReader.Read(Encoding.UTF8.GetBytes(child.ToJsonString()))));
+        child["name"] = name;
+        return (Plans.Artefact(child), name);
+    }
+
+    [Fact]
+    public async Task A_supervisor_runs_the_delegate_it_was_published_with()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (child, name) = PinnedChild("support--billing", "scripted/child", "Answer about invoices.");
+        var later = Plans.Artefact(Plans.Minimal(p => { p["name"] = "support--billing"; p["model"] = new JsonObject { ["target"] = "scripted/newer" }; }));
+        var parent = Plans.Artefact(Plans.Minimal(p =>
+        {
+            p["name"] = "support--supervisor";
+            p["model"] = new JsonObject { ["target"] = "scripted/chat" };
+            p["delegates"] = new JsonArray(new JsonObject { ["agent"] = name, ["version"] = child.Ref.Version, ["description"] = "Answers questions about invoices.", ["risk"] = "ReadOnly" });
+        }));
+        await using var host = await AgentTestHost.Create().WithTenant("acme")
+            .WithModel("chat", ScriptedResponse.WithToolCall(DelegateBinding.ToolPrefix + name, new Dictionary<string, object?> { ["task"] = "Is invoice 7 paid?" }),
+                ScriptedResponse.WithText("Invoice 7 is paid, says billing."))
+            .WithModel("child", ScriptedResponse.WithText("Invoice 7 is paid."))
+            .WithModel("newer", ScriptedResponse.WithText("Wrong agent."))
+            .WithServices(s => s.AddPrismStudioRuntime(r => r.UseArtefacts(_ => new MemoryReader(parent, child, later))))
+            .BuildAsync(ct);
+
+        var run = await host.RunAsync(new RunRequest { Agent = parent.Ref.Name, AgentVersion = parent.Ref.Version, Input = [new ChatMessage(ChatRole.User, "Invoice 7?")] }, ct);
+
+        run.Output.Should().Be("Invoice 7 is paid, says billing.");
+        run.ShouldHaveEmitted<Prism.Agents.Events.DelegationCompletedEvent>();
+        host.Model("child").Calls.Should().Be(1);
+        host.Model("newer").Calls.Should().Be(0);
+        host.Model("chat").Requests[1].Messages.SelectMany(m => m.Contents).OfType<FunctionResultContent>().Single().Result!.ToString().Should().Contain("Invoice 7 is paid.");
+    }
+
+    [Theory]
+    [InlineData("DropHandoffCalls", false)]
+    [InlineData("KeepAll", true)]
+    public async Task A_handoff_continues_the_conversation_with_the_plans_history_rule(string history, bool keepsTheCall)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // The rule is the reading agent's: the target's plan says what it sees of the conversation it is handed.
+        var (desk, name) = PinnedChild("support--human-desk", "scripted/desk", "You are the human desk.", history);
+        var parent = Plans.Artefact(Plans.Minimal(p =>
+        {
+            p["name"] = "support--front";
+            p["model"] = new JsonObject { ["target"] = "scripted/chat" };
+            p["handoffs"] = new JsonArray(new JsonObject { ["agent"] = name, ["version"] = desk.Ref.Version, ["description"] = "A person of the support team." });
+            p["handoffHistory"] = history;
+        }));
+        await using var host = await AgentTestHost.Create().WithTenant("acme")
+            .WithModel("chat", ScriptedResponse.WithToolCall("handoff_to_" + name), ScriptedResponse.WithText("Today, before six."))
+            .WithModel("desk", ScriptedResponse.WithText("A person will call you."))
+            .WithServices(s => s.AddPrismStudioRuntime(r => r.UseArtefacts(_ => new MemoryReader(parent, desk))))
+            .BuildAsync(ct);
+
+        var first = await host.Runner.StartAsync(new RunRequest { Agent = parent.Ref.Name, AgentVersion = parent.Ref.Version, Input = [new ChatMessage(ChatRole.User, "I want a person.")] }, ct);
+        (await first.WaitAsync(ct)).Output.Should().Be("A person will call you.");
+        var events = new List<Prism.Agents.Events.RunEvent>();
+        await foreach (var e in first.ReadEventsAsync(0, ct))
+        {
+            events.Add(e);
+        }
+
+        events.OfType<Prism.Agents.Events.HandoffEvent>().Should().ContainSingle();
+
+        // The session's next turn is the agent the request names, which reads the stored conversation, its own handoff call included, through
+        // its plan's history rule.
+        var second = await host.Runner.StartAsync(new RunRequest
+        {
+            Agent = parent.Ref.Name,
+            AgentVersion = parent.Ref.Version,
+            Session = first.Session,
+            Input = [new ChatMessage(ChatRole.User, "When?")],
+        }, ct);
+        var secondResult = await second.WaitAsync(ct);
+        secondResult.Output.Should().Be("Today, before six.", secondResult.Error?.Code + " " + secondResult.Error?.Message);
+        var seen = host.Model("chat").Requests[^1].Messages;
+        seen.Select(m => m.Text).Should().Contain(["I want a person.", "A person will call you.", "When?"]);
+        seen.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Any(c => c.Name.StartsWith("handoff_to_", StringComparison.Ordinal)).Should().Be(keepsTheCall,
+            string.Join(" | ", seen.Select(m => m.Role + ":" + string.Join(",", m.Contents.Select(c => c is FunctionCallContent f ? "call " + f.Name : c.GetType().Name)))));
+    }
+}
