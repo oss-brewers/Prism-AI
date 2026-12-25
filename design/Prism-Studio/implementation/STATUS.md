@@ -14,7 +14,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
-| T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
+| T4 Identity and Workspaces | 8 | 10 | 7 | 0 | 0 | 1 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **61** | **0** | **0** | **26** |
+| **Total** | **87** | **101.5** | **60** | **0** | **0** | **27** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -107,7 +107,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T4.1 | The Identity module arrives | L | T1.4; `RAG-C3.4` | Not started | |
 | T4.2 | Workspaces, members and roles | M | T4.1 | Not started | |
 | T4.3 | Permissions and grants | M | T4.2 | Not started | |
-| T4.4 | Policy | M | T4.3 | Not started | |
+| T4.4 | Policy | M | T4.3 | Done | fd7771df. PolicyCombinerTests, PolicyMonotonicityTests (CsCheck), PolicyCheckTests (one plan per rule), DeploymentPolicyReadTests, PolicyRoutesTests, DevPublishPlanTests. Built ahead of T4.1 to T4.3 against the bootstrap workspace, by the phase's note |
 | T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Not started | |
 | T4.6 | The projection of settings | M | T4.4, T4.5 | Not started | |
 | T4.7 | Keys, tokens and secrets | M | T4.3 | Not started | |
@@ -281,6 +281,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T3.5 | The wire as built: a refused body is `400 studio.validation` with `errors` by field, and an error nobody foresaw is `500 studio.internal`, two codes L09, section 6, does not list; a component's refusal passes through with its code and `retryable`, and `Retry-After` when it names one. `wait` is at most `PT2M`. A start's `202` and `200` both carry `{ run, events }`, the `200` with `output`; `usage` carries the cost in USD alone until usage by model arrives (T11), and `links` the events alone until the trace (T11) and the canvas (T5). An inbox identifier is `ag:` and the base64url of the run and the component's request, so that it is one path segment; an item carries no app, design, title, policy or expiry until T9 and T11. `POST /runs/{run}/inputs/{requestId}` takes `{ values }` and refuses a second answer with `studio.inbox.already_decided`. The description is OpenAPI 3.1, pinned since .NET 11 writes 3.2 by default, at `/openapi/v1.json` | L09, sections 3, 3.4 and 6, when the design is next revised |
 | 2026-12-25 | T3.5 | The API conventions taken from Prism-RAG are the endpoint modules and the problem mapping (`Prism.Studio.Infrastructure/Api`, ORIGIN.md); paging, entity tags, request protection and web security wait for the packages that first need them. The run routes are in the new project `Prism.Studio.Server`; Operate is switched on with the inbox, its contracts project still receiving. The host maps the API and the inbox for the roles design and apps, and the apps role's follower and maintenance; composing the runtime in the host is left to T3.6 | Document 00, section 2, when the design is next revised |
 | 2026-12-25 | T3.6 | The host runs as a process on the developer's machine with PostgreSQL in a container, not in a container itself, until the images arrive (T12.4); the scripted model is an endpoint of the test that speaks OpenAI's chat completions, behind Prism Gateway's `openai` connection. `RuntimeAloneTests` is a component test of the host's composition, which shows the plan resolved; `AppsAloneTests` is an end-to-end test. The host composes the runtime pack for the role runtime (`AddPrismStudioRuntime` with the PostgreSQL artefact reader and `Prism:Studio:Http:Outbound`), and, since Prism-Agents' durable host then needs a key provider, Prism-Agents' development key provider over `Prism:Studio:Runtime:ContentKey` (base64, at least 32 bytes), or over a key of the process outside production. A member reads a run by role, whatever the app's access; the app's principal holds `runs.read_content` in Prism-Agents, beyond L07, section 8, so that an API app returns the answer of the run it started | L07, section 8, and L11, section 2, when the design is next revised |
+| 2026-12-25 | T4.4 | Built before T4.3: changing the policy and reading its history need the role administrator or owner, read from the workspace context, not IPermissionService.CheckAsync(ManagePolicy). Keys are refused. | T4.3 replaces the role check with the permission |
+| 2026-12-25 | T4.4 | EffectivePolicy is flat (MaxRisk, AllowedTools, SandboxAllowed, …) rather than the shape of WorkspacePolicy. 'Nothing null' cannot hold for a list that neither level narrows, which means 'every one': such a list stays null. Sandbox.WidestLimits is a typed SandboxLimitSettings, not a JsonElement, and the deployment's approval floors use the type ApprovalRules | Design L08, section 4, to follow |
+| 2026-12-25 | T4.4 | List entries are patterns: exact, prefix/* (a connection's models) and *.domain (a domain's hosts). Two lists combine to what each allows that the other allows too. The design does not say how patterns combine | Design L08, section 4.2, to follow |
+| 2026-12-25 | T4.4 | A new error code, studio.policy.version_changed (412), for PUT /policy with a stale If-Match. The version is also the ETag | Design L09, section 6, to follow |
 
 ## 6. Open items
 
@@ -292,3 +296,5 @@ What Studio builds in place of something a component does not have yet (requirem
 | The run plane polls Prism AI Workflow's event log to follow an instance; a live in-process reader would remove the delay of up to 250 ms | T1.6 | Prism AI Workflow | Open |
 | STU-PERF-4 is not met on a developer's container at the 95th percentile: three transactions precede the component's call (the app, the workspace's state and the link; a fourth, the idempotency claim, when a key is sent). Setting the tenant in the same round trip as the first statement, or caching the workspace's state for a few seconds, would halve it; measured on the reference environment at T12.5 | T3.4 | T12.5 | Open |
 | A key provider for content at rest over a key service or the Data Protection key ring, so that a production host can run the runtime role: Prism-Agents refuses its development provider in production, and Studio's redactor needs one under the durable host | T3.6 | T4.7 | Open |
+| POST /policy:preview (L08, section 4.3; STU-GOV-2): the apps a policy about to be saved would affect, read from the plans of live versions | T4.4 | T6.5 | Open |
+| PolicyCheck does not check MCP hosts: an MCP plan names its server, not its address, until the catalogue's MCP servers arrive | T4.4 | T8.3 | Open |
