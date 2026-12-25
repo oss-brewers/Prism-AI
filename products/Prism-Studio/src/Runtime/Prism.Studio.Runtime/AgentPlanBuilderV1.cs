@@ -1,0 +1,185 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Prism.Agents;
+using Prism.Agents.Contexts;
+using Prism.Agents.Definition;
+using Prism.Agents.Guardrails;
+using Prism.Gateway;
+using Prism.Studio.Artefacts;
+using Prism.Studio.Plans;
+
+namespace Prism.Studio.Runtime;
+
+/// <summary>The builder of <c>prism.studio/agent/1</c> (L05, section 3.1): each part of the plan becomes a call on Prism-Agents'
+/// <see cref="AgentBuilder"/>, in the plan's order, with nothing from the clock, the machine or the request, so that two builds of one artefact
+/// give definitions that Prism-Agents hashes alike. The parts of later work packages (tools, MCP, guardrails, the sandbox, delegates, handoffs,
+/// skills) are refused until they arrive; context layers go to a contributor.</summary>
+public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, IInstructionValues? values = null) : IAgentPlanBuilder
+{
+    /// <summary>The code of a plan that uses a part this runtime does not build yet.</summary>
+    public const string UnsupportedPart = "studio.runtime.unsupported_part";
+
+    /// <inheritdoc />
+    public string Schema => AgentPlan.Schema;
+
+    /// <inheritdoc />
+    public async ValueTask<AgentDefinition> BuildAsync(PublishedArtefact artefact, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(artefact);
+        var plan = AgentPlanReader.Read(artefact.Content.Span);
+        var builder = new AgentBuilder(plan.Name).WithVersion(artefact.Ref.Version).WithInstructions(plan.Instructions);
+        if (plan.Description is { } description)
+        {
+            builder.WithDescription(description);
+        }
+
+        Model(builder, plan.Model);
+        Limits(builder, plan.Limits);
+        Unsupported(plan);
+        if (plan.Output.Mode == "schema")
+        {
+            builder.WithOutput(plan.Output.Name!, plan.Output.Schema!.Value, Enum.Parse<OutputMode>(plan.Output.SchemaMode));
+        }
+
+        if (plan.Compaction is { } compaction)
+        {
+            builder.WithContextStrategy(Strategy(compaction, plan.Model));
+        }
+
+        builder.ReleaseOutput(Enum.Parse<OutputRelease>(plan.OutputRelease));
+        if (InstructionsTemplate.Parse(plan.Instructions) is { References.Count: > 0 } template)
+        {
+            builder.AddContextProvider(new InstructionsContextProvider(template, values ?? InstructionValues.FromRequest), new ContextProviderOptions
+            {
+                Key = InstructionsContextProvider.Key,
+                Cadence = ContextCadence.Step,
+                OnFailure = ContextProviderFailure.Continue,
+            });
+        }
+
+        var context = new AgentBuildContext(artefact.Workspace, artefact);
+        var handled = false;
+        foreach (var contributor in contributors)
+        {
+            if (contributor.Handles(plan))
+            {
+                await contributor.ApplyAsync(plan, builder, context, ct);
+                handled = true;
+            }
+        }
+
+        if (plan.Context.Count > 0 && !handled)
+        {
+            throw new AgentBuildException(StudioErrors.Create(StudioErrors.ContextUnavailable,
+                $"The agent '{plan.Name}' uses a context layer, and this runtime has no context nodes (AddContextNodes)."));
+        }
+
+        return builder.Build();
+    }
+
+    private static void Model(AgentBuilder builder, ModelPlan model)
+    {
+        if (model.Target.StartsWith("route:", StringComparison.Ordinal))
+        {
+            builder.UseRoute(model.Target[6..]);
+        }
+        else if (model.Target.StartsWith("default:", StringComparison.Ordinal))
+        {
+            builder.UseModel(new ModelTarget.Default(Enum.Parse<ModelKind>(model.Target[8..], ignoreCase: true)));
+        }
+        else
+        {
+            builder.UseModel(model.Target);
+        }
+
+        if (model.Fallbacks.Count > 0)
+        {
+            builder.WithFallback([.. model.Fallbacks]);
+        }
+
+        var parameters = model.Parameters;
+        if (parameters != new ModelParametersPlan())
+        {
+            builder.WithParameters(p => p with
+            {
+                Temperature = parameters.Temperature is { } t ? (float)t : p.Temperature,
+                TopP = parameters.TopP is { } top ? (float)top : p.TopP,
+                MaxOutputTokens = parameters.MaxOutputTokens ?? p.MaxOutputTokens,
+                ReasoningEffort = parameters.ReasoningEffort ?? p.ReasoningEffort,
+                Additional = Additional(p.Additional, parameters),
+            });
+        }
+    }
+
+    // Prism-Agents' parameters have no penalties: they travel as additional options, as Microsoft.Extensions.AI names them.
+    private static IReadOnlyDictionary<string, JsonElement> Additional(IReadOnlyDictionary<string, JsonElement> current, ModelParametersPlan plan)
+    {
+        if (plan.PresencePenalty is null && plan.FrequencyPenalty is null)
+        {
+            return current;
+        }
+
+        var additional = new Dictionary<string, JsonElement>(current, StringComparer.Ordinal);
+        if (plan.PresencePenalty is { } presence)
+        {
+            additional[nameof(ChatOptions.PresencePenalty)] = JsonSerializer.SerializeToElement(presence);
+        }
+
+        if (plan.FrequencyPenalty is { } frequency)
+        {
+            additional[nameof(ChatOptions.FrequencyPenalty)] = JsonSerializer.SerializeToElement(frequency);
+        }
+
+        return additional;
+    }
+
+    private static void Limits(AgentBuilder builder, Canvas.LimitSettings limits)
+    {
+        if (limits == new Canvas.LimitSettings())
+        {
+            return;
+        }
+
+        builder.WithLimits(l => l with
+        {
+            MaxSteps = limits.MaxSteps ?? l.MaxSteps,
+            MaxTokens = limits.MaxTokens ?? l.MaxTokens,
+            MaxCost = limits.MaxCost ?? l.MaxCost,
+            MaxActiveTime = limits.MaxActiveTime ?? l.MaxActiveTime,
+            MaxDepth = limits.MaxDepth ?? l.MaxDepth,
+            MaxAgents = limits.MaxAgents ?? l.MaxAgents,
+        });
+    }
+
+    /// <summary>A compaction strategy of the plan, as one of Prism-Agents' context strategies.</summary>
+    internal static IChatReducer Strategy(CompactionPlan compaction, ModelPlan model) => compaction.Strategy switch
+    {
+        "none" => ContextStrategies.None,
+        "drop-oldest" or "sliding-window" => ContextStrategies.DropOldest(Math.Max(1, compaction.KeepTurns)),
+        "summarise" or "summarize" => ContextStrategies.Summarize(SummaryModel(model), Math.Max(1, compaction.KeepTurns)),
+        "automatic" => ContextStrategies.Automatic(SummaryModel(model)),
+        _ => throw new AgentBuildException(new Error(UnsupportedPart, $"'{compaction.Strategy}' is not a compaction strategy: none, drop-oldest, summarise or automatic.", ErrorKind.Unprocessable)),
+    };
+
+    // The summary is written by the agent's own model target; a route's or a default's first model resolves it.
+    private static ModelTarget SummaryModel(ModelPlan model) => model.Target switch
+    {
+        var t when t.StartsWith("route:", StringComparison.Ordinal) => new ModelTarget.Route(t[6..]),
+        var t when t.StartsWith("default:", StringComparison.Ordinal) => new ModelTarget.Default(Enum.Parse<ModelKind>(t[8..], ignoreCase: true)),
+        var t => ModelRef.Parse(t),
+    };
+
+    private static void Unsupported(AgentPlan plan)
+    {
+        var parts = new (string Part, int Count, string Arrives)[]
+        {
+            ("tools", plan.Tools.Count, "T2.3"), ("mcp", plan.Mcp.Count, "T2.4"), ("guardrails", plan.Guardrails.Count, "T2.5"),
+            ("delegates", plan.Delegates.Count, "T2.6"), ("handoffs", plan.Handoffs.Count, "T2.6"), ("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
+            ("skills", plan.Skills.Count, "T8.4"),
+        };
+        if (parts.FirstOrDefault(p => p.Count > 0) is { Part: not null } part)
+        {
+            throw new AgentBuildException(new Error(UnsupportedPart, $"The agent '{plan.Name}' uses {part.Part}, which this runtime builds from {part.Arrives}.", ErrorKind.Unprocessable));
+        }
+    }
+}

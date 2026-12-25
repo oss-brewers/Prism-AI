@@ -152,7 +152,7 @@
         "mode": { "enum": ["text", "schema"] },
         "name": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
         "schema": { "type": "object" },
-        "schemaMode": { "enum": ["Native", "Prompt"] }
+        "schemaMode": { "enum": ["Native", "Validated"] }
       }
     },
     "delegate": {
