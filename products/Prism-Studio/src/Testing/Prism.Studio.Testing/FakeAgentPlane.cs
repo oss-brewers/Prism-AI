@@ -216,7 +216,11 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
         lock (Gate)
         {
             return ValueTask.FromResult(_runs.TryGetValue((by.Workspace, run), out var found)
-                ? new AgentRunInfo(run, found.Status, found.StatusAt, found.Events.Count) { Pending = [.. found.Pending] }
+                ? new AgentRunInfo(run, found.Status, found.StatusAt, found.Events.Count)
+                {
+                    Pending = [.. found.Pending],
+                    Output = found.Status == "Completed" ? found.Agent.Output : null,
+                }
                 : null);
         }
     }

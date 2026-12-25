@@ -201,8 +201,15 @@ function Get-SourceProjects {
 # Merges every cobertura report under TestResults into build/coverage/summary.json, and prints the summary.
 function Merge-Coverage {
     param([Parameter(Mandatory)] [string] $Root)
-    $reports = @(Get-ChildItem (Join-Path $Root 'TestResults') -Recurse -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue | ForEach-Object FullName)
-    if ($reports.Count -eq 0) { throw 'No coverage report under TestResults: run a test target first.' }
+    # A report older than the newest change of the code it measures would put lines that moved in the merge as uncovered ones: it is left out.
+    $sources = @(Get-ChildItem (Join-Path $Root 'src'), (Join-Path $Root 'hosts') -Recurse -Filter '*.cs' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch '[\\/](obj|bin)[\\/]' })
+    $newest = if ($sources.Count -gt 0) { ($sources | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum } else { [datetime]::MinValue }
+    $all = @(Get-ChildItem (Join-Path $Root 'TestResults') -Recurse -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue)
+    $stale = @($all | Where-Object { $_.LastWriteTimeUtc -lt $newest })
+    if ($stale.Count -gt 0) { Write-Host "    left out $($stale.Count) report(s) older than the code: $(($stale | ForEach-Object { $_.Directory.Name + '/' + $_.Name }) -join ', ')" }
+    $reports = @($all | Where-Object { $_.LastWriteTimeUtc -ge $newest } | ForEach-Object FullName)
+    if ($reports.Count -eq 0) { throw 'No coverage report under TestResults newer than the code: run a test target first.' }
     $summary = @(Get-CoverageSummary -Merged (Merge-CoverageReports -Reports $reports) | Where-Object { $_.Package -like 'Prism.Studio*' })
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'build/coverage') | Out-Null
     ConvertTo-Json -InputObject $summary -Depth 4 | Set-Content (Join-Path $Root 'build/coverage/summary.json') -Encoding utf8

@@ -148,6 +148,9 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time,
         return (AgentRunInfo?)new AgentRunInfo(run, record.Status.ToString(), record.StatusAt, state?.LastSequence ?? record.ProjectedSequence)
         {
             Pending = state is null ? [] : state.Pending.Select(p => ToStudio(p, run, state.StatusAt)).ToList(),
+            Output = record.Output,
+            StructuredOutput = record.StructuredOutput,
+            Cost = record.Cost,
         };
     });
 

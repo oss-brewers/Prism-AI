@@ -306,6 +306,15 @@ public sealed record AgentRunInfo(RunId Run, string Status, DateTimeOffset Statu
 {
     /// <summary>What it waits for.</summary>
     public IReadOnlyList<PendingItem> Pending { get; init; } = [];
+
+    /// <summary>The final answer's text, once the run has ended with one.</summary>
+    public string? Output { get; init; }
+
+    /// <summary>The final answer's structured output, for an agent that declares one.</summary>
+    public JsonElement? StructuredOutput { get; init; }
+
+    /// <summary>The cost, once known.</summary>
+    public decimal? Cost { get; init; }
 }
 
 /// <summary>A decision of an approval.</summary>

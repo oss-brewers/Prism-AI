@@ -127,7 +127,7 @@ public abstract class AgentPlaneContract
         var after = events.Last(e => e.Sequence is not null).Sequence!.Value;
 
         await Binding.Agents.DecideAsync(ana, run, approval.Id, new ApprovalDecision(ApprovalVerdict.Approve, ana.Subject), Ct);
-        await WaitForAsync(Binding.Agents, ana, run, "Completed", Ct);
+        (await WaitForAsync(Binding.Agents, ana, run, "Completed", Ct)).Output.Should().NotBeNullOrEmpty("a completed run carries its answer");
         (await Binding.Agents.ReadEventsAsync(ana, run, after, follow: false, includeTree: false, Ct).ToListAsync(Ct))
             .Should().NotBeEmpty().And.OnlyContain(e => e.Sequence == null || e.Sequence > after);
         await FluentActions.Awaiting(async () => await Binding.Agents.DecideAsync(ana, run, approval.Id, new ApprovalDecision(ApprovalVerdict.Reject, ana.Subject), Ct))

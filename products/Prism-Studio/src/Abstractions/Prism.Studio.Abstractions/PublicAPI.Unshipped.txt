@@ -350,10 +350,14 @@ Prism.Studio.Planes.AgentRetention.Sessions.init -> void
 Prism.Studio.Planes.AgentRunInfo
 Prism.Studio.Planes.AgentRunInfo.<Clone>$() -> Prism.Studio.Planes.AgentRunInfo!
 Prism.Studio.Planes.AgentRunInfo.AgentRunInfo(Prism.Studio.RunId Run, string! Status, System.DateTimeOffset StatusAt, long LastSequence) -> void
+Prism.Studio.Planes.AgentRunInfo.Cost.get -> decimal?
+Prism.Studio.Planes.AgentRunInfo.Cost.init -> void
 Prism.Studio.Planes.AgentRunInfo.Deconstruct(out Prism.Studio.RunId Run, out string! Status, out System.DateTimeOffset StatusAt, out long LastSequence) -> void
 Prism.Studio.Planes.AgentRunInfo.Equals(Prism.Studio.Planes.AgentRunInfo? other) -> bool
 Prism.Studio.Planes.AgentRunInfo.LastSequence.get -> long
 Prism.Studio.Planes.AgentRunInfo.LastSequence.init -> void
+Prism.Studio.Planes.AgentRunInfo.Output.get -> string?
+Prism.Studio.Planes.AgentRunInfo.Output.init -> void
 Prism.Studio.Planes.AgentRunInfo.Pending.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!
 Prism.Studio.Planes.AgentRunInfo.Pending.init -> void
 Prism.Studio.Planes.AgentRunInfo.Run.get -> Prism.Studio.RunId
@@ -362,6 +366,8 @@ Prism.Studio.Planes.AgentRunInfo.Status.get -> string!
 Prism.Studio.Planes.AgentRunInfo.Status.init -> void
 Prism.Studio.Planes.AgentRunInfo.StatusAt.get -> System.DateTimeOffset
 Prism.Studio.Planes.AgentRunInfo.StatusAt.init -> void
+Prism.Studio.Planes.AgentRunInfo.StructuredOutput.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.AgentRunInfo.StructuredOutput.init -> void
 Prism.Studio.Planes.AgentRunStart
 Prism.Studio.Planes.AgentRunStart.<Clone>$() -> Prism.Studio.Planes.AgentRunStart!
 Prism.Studio.Planes.AgentRunStart.Agent.get -> string!
