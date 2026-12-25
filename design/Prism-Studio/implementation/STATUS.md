@@ -12,7 +12,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T2 The Runtime Pack: Agents | 7 | 6.5 | 2 | 0 | 0 | 5 |
+| T2 The Runtime Pack: Agents | 7 | 6.5 | 1 | 0 | 0 | 6 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **69** | **0** | **0** | **18** |
+| **Total** | **87** | **101.5** | **68** | **0** | **0** | **19** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -86,7 +86,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T2.3 | Tool sources | L | T2.2 | Done | c0ac737e; HttpToolSourceTests, HttpBindingTests, PlannedFunctionTests, SecretRedactionTests, RedactorRegistrationTests, OutboundGuardTests, SecretNamesTests green; SecretLeakTests' first case (security tier) and the runtime runs of a planned http tool, an approval and the built-in tools green |
 | T2.4 | MCP tools from the tenant's registrations | S | T2.3 | Done | 867b1773; McpPlanTests (runtime, against an MCP server on loopback) green |
 | T2.5 | The guardrail pack | M | T2.2 | Done | 86217a24; GuardrailPackTests, InjectionDetectTests (security tier), GuardrailRegistryTests, PiiPatternsTests green; runtime: pii.mask changes the released answer, topic.allow refuses an off-topic input with no tool call |
-| T2.6 | Delegates, handoffs and pinned names | M | T2.2 | Not started | |
+| T2.6 | Delegates, handoffs and pinned names | M | T2.2 | Done | f019e314; PinnedNameTests green; runtime: OrchestrationRuntimeTests (a pinned delegate as a child run, a later base-name artefact ignored, the handoff history rule on the next turn) green |
 | T2.7 | The sandbox policy, the code tool and the effect ledger | S | T2.3 | Not started | |
 
 ### Phase T3 — Apps: Runs and Streams
@@ -217,7 +217,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | STU-DEP-3 | Prism AI Workflow's descriptive routes mapped behind Studio's authorisation | T12.1 | Not started | Those routes take the host's authorisation |
 | STU-DEP-4 | Flows are built through the compiled interface, not the document format | T7.2 | Not started | The document format has iteration and a workflow as a step |
 | STU-DEP-5 | An agent's version is a hash of the workspace and the plan | T2.2 | Not started | The record of agent versions is keyed by tenant |
-| STU-DEP-6 | Risk and description set on the binding; the target stored again under a pinned name | T2.6, T6.1 | Not started | A binding can name its target's version, and a sourced target's risk is resolved |
+| STU-DEP-6 | Risk and description set on the binding; the target stored again under a pinned name | T2.6, T6.1 | In place in the runtime (T2.6); the compiler writes the pinned copy (T6.1) | A binding can name its target's version, and a sourced target's risk is resolved |
 | STU-DEP-7 | The guardrail pack in Studio's runtime | T2.5 | In place (T2.5) | Prism-Agents has a library of guardrails as data |
 | STU-DEP-8 | Skills attached as a context provider | T8.4 | Not started | Skills are part of an agent definition |
 | STU-DEP-9 | The group pattern runs as a Studio flow | T7.7 | Not started | Group conversation is a tested orchestration of Prism-Agents |
@@ -270,6 +270,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T2.3 | Secret redaction is Studio's own (`ResolvedSecrets`, `StudioSecretRedactor` before the host's redactor), and the http source also takes the credential out of an answer that echoes it; Prism-RAG's pattern redaction is not forked here but with the guardrail pack (T2.5). The catalogue's part of this package is the migration of `secrets` and `tool_credentials` (names only) and `PostgreSqlSecretNames` in the store; the Catalogue module itself is switched on with T8. The outbound guard is the fork of Prism-RAG's (`Prism.Studio.Infrastructure/Http`, ORIGIN.md), with its section `Prism:Studio:Http:Outbound`, configured through `StudioRuntimeBuilder.ConfigureOutbound` | This log; T8.1 |
 | 2026-12-25 | T2.4 | PrismAI.Agents.Testing has no MCP double, so the tests serve their own MCP server on loopback (`ModelContextProtocol.AspNetCore`, the version Prism-Agents uses), with Prism-Agents' TLS rule relaxed for loopback as its own MCP tests do. The provider is made when the definition is built, as L05, section 3.1, says, so the tool list is the one listed at build; a definition is built once per artefact, and a changed list takes effect for a new version | This log |
 | 2026-12-25 | T2.5 | A guardrail's identifier, its action on a finding (`onFinding`) and the agent's output schema reach a factory through `GuardrailActivation` (three new members), since `IGuardrailFactory.Create` takes the settings alone; `length.limit` estimates tokens at four characters, and `injection.detect` judges the input and tool calls' arguments (Prism-Agents has no stage for a tool's result, so injected data is caught when it would leave in a call). An input guardrail's block refuses the run at its start (`RunRefusedException`, `guardrail.blocked`), which is Prism-Agents' behaviour. The personal-data patterns are forked as `PiiPatterns` (ORIGIN.md), not as a redactor | L05, section 8, when the design is next revised |
+| 2026-12-25 | T2.6 | Prism-Agents applies a handoff's history rule to the agent that reads the stored conversation: the target of a handoff sees only the user's message on the turn of the handoff, and the session's next turn is read by the agent the request names. The runtime test shows the rule there (`DropHandoffCalls` hides the handoff call, `KeepAll` keeps it) rather than at the target on the first turn; the plan's `handoffHistory` is the rule of the agent whose plan it is | L05, section 3.1, when the design is next revised |
 
 ## 6. Open items
 
