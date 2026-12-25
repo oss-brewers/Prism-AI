@@ -11,7 +11,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
-| T1 Contracts, Store and Planes | 7 | 6.5 | 1 | 0 | 0 | 6 |
+| T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
@@ -23,11 +23,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **75** | **0** | **0** | **12** |
+| **Total** | **87** | **101.5** | **74** | **0** | **0** | **13** |
 
 | Milestone | After | State |
 |---|---|---|
-| A hand-published agent | T3 | Not reached (T0 done 2026-12-25) |
+| A hand-published agent | T3 | Not reached (T0 and T1 done 2026-12-25) |
 | A drawn agent | T6, with T4 | Not reached |
 | A solution without a context layer | T9 | Not reached |
 | A solution with one | T10 | Not reached |
@@ -75,7 +75,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1.4 | The workspace scope and the bootstrap workspace | S | T0.6 | Done | 490f9ced; WorkspaceContextTests, SingleWorkspaceTests, WorkspaceSlugTests green |
 | T1.5 | Identity on a call | M | T1.1, T1.4 | Done | 3e01a992; PermissionMapTests, AuthorizerTests, PlaneIdentityTests (first cases) green |
 | T1.6 | The model, agent and run planes in process | L | T1.5 | Done | 7f1a3fad; PlanesComponentTests (phase exit on PostgreSQL), ModelPlaneTests, AgentPlaneTests, RunPlaneTests, ErrorTranslationTests, SettingsMappingTests, SettingsEditTests green; coverage gate passes |
-| T1.7 | The contract suite, health, and absence of the context plane | S | T1.6 | Not started | |
+| T1.7 | The contract suite, health, and absence of the context plane | S | T1.6 | Done | 55d26778; contract suites green on the in-process bindings (Contract tier, 19) and on the fakes (unit tier, 19); NullContextPlaneTests, WithoutContextTests, PlaneHealthTests, PlaneHealthCheckTests, PlaneVersionTests, ComponentHealthTests, FakeTests green; test-without-context and coverage gate pass |
 
 ### Phase T2 — The Runtime Pack: Agents
 
@@ -260,6 +260,9 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T1.6 | Both components' `settings.exceeds_deployment` becomes `studio.policy.exceeds_deployment`; a request a plane cannot pass on as it stands (an approval with modification and no arguments, an unknown isolation, a malformed destination) is `studio.plane.invalid_request`, a code L09 does not list; Prism AI Workflow's refusals by state keep the component's terms as `workflow.<kind>` (`workflow.already_terminal`, `workflow.invalid_state`, `workflow.running`) | L09, when the design is next revised |
 | 2026-12-25 | T1.6 | Prism-Agents gives no time at which a request was raised: a pending item's `RaisedAt` is the time the run took its waiting status. Prism AI Workflow's domain events are published through its `IDomainEventBroker`, which the host resolves from the messaging adapter; no `IDomainEventPublisher` is registered on its own | This log |
 | 2026-12-25 | T1.6 | At T1.6's start the coverage gate did not pass: the plane and extension contracts of T1.1 (Abstractions, 80.7% of lines) and the artefact store's branches of T1.3 (Stores, 72.2%) were under their thresholds. `ContractDefaultsTests` (every contract constructed with what it requires has no null collection) and edge tests of the store bring them to 98.0/94.6 and 96.5/78.6; the gate is run with every work package from here | Corrected in 7f1a3fad |
+| 2026-12-25 | T1.7 | The supported range is the component version this build was tested against, embedded from `Directory.Build.props` (the suite's release table does not exist yet), and a version of the same major, not older, is supported. In process, a plane runs its component's own health checks by name: Prism Gateway's are `prism-gateway-*`; every other check that is not Studio's (`prism-studio-*`) is Prism-Agents' or the workflow host's beneath it, so the agent and run planes share one set | L06, section 8, when the design is next revised |
+| 2026-12-25 | T1.7 | `Prism.Studio.Testing` is a source project in a new folder `src/Testing`, with its own test project, and architecture rule 11 (only tests reference it; it references Abstractions alone) joins the rules of design 01. `NullContextPlane` is in the Abstractions, so that a host without any context package can register it. The run plane's contract has no workflow of its own until flows arrive (T7); its agent-plane counterpart runs a real agent with a scripted model | Design 01, section 3, when the design is next revised; T7.2 |
+| 2026-12-25 | T1.7 | `build.ps1` puts the tier in `PRISM_STUDIO_TIER`, so that the contract tier's shared host (an assembly fixture, which a trait filter does not reach) starts only for that tier; two defects of the script found here are fixed: a step inherited an earlier native exit code, and a tier whose last project had no test of the tier ended the script with exit code 8, which a pipeline step reads as a failure. The pull-request job runs `test-contract`, as document 00, section 7, says from T1.7 | Corrected in 55d26778 |
 
 ## 6. Open items
 
