@@ -15,4 +15,28 @@
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
   </Folder>
+  <Folder Name="/receiving/">
+    <Project Path="src/Canvas/Prism.Studio.Canvas/Prism.Studio.Canvas.csproj" />
+    <Project Path="src/Modules/Apps/Prism.Studio.Apps.Contracts/Prism.Studio.Apps.Contracts.csproj" />
+    <Project Path="src/Modules/Apps/Prism.Studio.Apps/Prism.Studio.Apps.csproj" />
+    <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue.Contracts/Prism.Studio.Catalogue.Contracts.csproj" />
+    <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue/Prism.Studio.Catalogue.csproj" />
+    <Project Path="src/Modules/Channels/Prism.Studio.Channels.Contracts/Prism.Studio.Channels.Contracts.csproj" />
+    <Project Path="src/Modules/Channels/Prism.Studio.Channels/Prism.Studio.Channels.csproj" />
+    <Project Path="src/Modules/Design/Prism.Studio.Design.Contracts/Prism.Studio.Design.Contracts.csproj" />
+    <Project Path="src/Modules/Design/Prism.Studio.Design/Prism.Studio.Design.csproj" />
+    <Project Path="src/Modules/Identity/Prism.Studio.Identity.Contracts/Prism.Studio.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Prism.Studio.Identity/Prism.Studio.Identity.csproj" />
+    <Project Path="src/Modules/Operate/Prism.Studio.Operate.Contracts/Prism.Studio.Operate.Contracts.csproj" />
+    <Project Path="src/Modules/Operate/Prism.Studio.Operate/Prism.Studio.Operate.csproj" />
+    <Project Path="src/Runtime/Prism.Studio.Nodes/Prism.Studio.Nodes.csproj" />
+    <Project Path="tests/Prism.Studio.Apps.Tests/Prism.Studio.Apps.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Canvas.Tests/Prism.Studio.Canvas.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Catalogue.Tests/Prism.Studio.Catalogue.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Channels.Tests/Prism.Studio.Channels.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Design.Tests/Prism.Studio.Design.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Identity.Tests/Prism.Studio.Identity.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Nodes.Tests/Prism.Studio.Nodes.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Operate.Tests/Prism.Studio.Operate.Tests.csproj" />
+  </Folder>
 </Solution>

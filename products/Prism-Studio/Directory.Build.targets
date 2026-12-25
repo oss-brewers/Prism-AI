@@ -1,10 +1,22 @@
 <Project>
+  <!-- A project that receives code moved from Prism-RAG (document 00, section 6; T0.5) is out of the build between the move and the package
+       that adapts it: it sets PrismStudioReceiving to true in its project file, and compiles nothing. Set here, after the project file, so
+       that the project's own value is seen. -->
+  <PropertyGroup Condition="'$(PrismStudioReceiving)' == 'true'">
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <OutputType>Library</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <UseMicrosoftTestingPlatformRunner>false</UseMicrosoftTestingPlatformRunner>
+    <TestingPlatformDotnetTestSupport>false</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
   <!-- Analyzers of every source project (document 00, section 5): the banned-API list of BannedSymbols.txt. -->
-  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' or '$(IsPrismStudioHost)' == 'true'">
+  <ItemGroup Condition="('$(IsPrismStudioSource)' == 'true' or '$(IsPrismStudioHost)' == 'true') and '$(PrismStudioReceiving)' != 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
-  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' and '$(IsPackable)' == 'true'">
+  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' and '$(IsPackable)' == 'true' and '$(PrismStudioReceiving)' != 'true'">
     <None Include="$(MSBuildThisFileDirectory)..\..\LICENSE" Pack="true" PackagePath="" Visible="false" Condition="Exists('$(MSBuildThisFileDirectory)..\..\LICENSE')" />
     <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
