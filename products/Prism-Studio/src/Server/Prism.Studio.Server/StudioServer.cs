@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.OpenApi;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Server.Runs;
 
@@ -13,7 +15,7 @@ namespace Prism.Studio.Server;
 
 /// <summary>Composes Studio's API (design 08, section 1): the JSON conventions of L09, section 1, problems for every error, the run routes, and
 /// the OpenAPI description at <c>/openapi/v1.json</c>.</summary>
-public static class StudioServer
+public static partial class StudioServer
 {
     /// <summary>The address of the OpenAPI description.</summary>
     public const string DescriptionPath = "/openapi/v1.json";
@@ -34,6 +36,7 @@ public static class StudioServer
                 document.Info.Version = "v1";
                 document.Info.Description = "The API of Prism AI Studio (design 08; L09). Every route of a workspace is under /api/v1/workspaces/{workspace}.";
                 document.Servers = [];
+                DeclarePathParameters(document);
                 return Task.CompletedTask;
             });
         });
@@ -41,6 +44,39 @@ public static class StudioServer
         services.AddEndpointModule<RunEndpoints>();
         return services;
     }
+
+    /// <summary>Declares every parameter of a path's template on each of its operations, as OpenAPI requires. The workspace of a route is resolved by
+    /// the middleware, not bound by its handler, so the framework does not describe it; a client generated from the description needs it.</summary>
+    public static void DeclarePathParameters(OpenApiDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        foreach (var (template, item) in document.Paths)
+        {
+            var names = TemplateParameter().Matches(template).Select(m => m.Groups[1].Value).ToList();
+            if (names.Count == 0 || item.Operations is null)
+            {
+                continue;
+            }
+
+            foreach (var operation in item.Operations.Values)
+            {
+                operation.Parameters ??= [];
+                var at = 0;
+                foreach (var name in names)
+                {
+                    if (!operation.Parameters.Any(p => p.In == ParameterLocation.Path && p.Name == name))
+                    {
+                        operation.Parameters.Insert(at, new OpenApiParameter { Name = name, In = ParameterLocation.Path, Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
+                    }
+
+                    at++;
+                }
+            }
+        }
+    }
+
+    [GeneratedRegex(@"\{([^}]+)\}")]
+    private static partial Regex TemplateParameter();
 
     /// <summary>Answers an exception that no route handled as the problem <c>studio.internal</c>, with nothing of the exception in it. Put it first
     /// in the pipeline.</summary>

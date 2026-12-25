@@ -63,4 +63,25 @@ public sealed class ApiDescriptionTests
 
         paths.GetProperty("/api/v1/workspaces/{workspace}/apps/{app}/runs").GetProperty("post").GetProperty("responses").TryGetProperty("409", out _).Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Every_parameter_of_a_path_is_declared_on_each_of_its_operations()
+    {
+        // T13.1: the web client's types are generated from the description, and a workspace the middleware resolves is still a path parameter.
+        using var document = JsonDocument.Parse(await GeneratedAsync());
+        var missing = new List<string>();
+        foreach (var path in document.RootElement.GetProperty("paths").EnumerateObject())
+        {
+            var names = System.Text.RegularExpressions.Regex.Matches(path.Name, @"\{([^}]+)\}").Select(m => m.Groups[1].Value).ToList();
+            foreach (var operation in path.Value.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object && o.Value.TryGetProperty("responses", out _)))
+            {
+                var declared = operation.Value.TryGetProperty("parameters", out var parameters)
+                    ? parameters.EnumerateArray().Where(p => p.GetProperty("in").GetString() == "path").Select(p => p.GetProperty("name").GetString()).ToHashSet()
+                    : [];
+                missing.AddRange(names.Where(n => !declared.Contains(n)).Select(n => $"{operation.Name.ToUpperInvariant()} {path.Name}: {n}"));
+            }
+        }
+
+        missing.Should().BeEmpty();
+    }
 }

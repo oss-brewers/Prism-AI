@@ -1,0 +1,14 @@
+{
+  "app": {
+    "name": "Prism AI Studio",
+    "loading": "Loading Studio…",
+    "unreachable": "Studio could not be reached. Check your connection and try again.",
+    "retry": "Try again",
+    "signedInAs": "Signed in as {{name}}",
+    "workspaces": "Your workspaces"
+  },
+  "embed": {
+    "loading": "Loading the chat…",
+    "noToken": "This chat has no address. Ask whoever gave you the page for a new link."
+  }
+}

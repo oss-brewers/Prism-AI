@@ -184,17 +184,23 @@ public static class StudioHostComposition
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("run"), sp => new PlaneHealthCheck(sp.GetRequiredService<IRunPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
     }
 
-    /// <summary>Maps what every host serves, <c>/health/live</c> and <c>/health/ready</c>, and with the roles <c>design</c> or <c>apps</c> Studio's API
-    /// and its description.</summary>
+    /// <summary>Maps what every host serves, <c>/health/live</c> and <c>/health/ready</c>; with the roles <c>design</c> or <c>apps</c> Studio's API
+    /// and its description; and with the role <c>design</c> the web client, when its build is installed (T13.1).</summary>
     public static WebApplication MapPrismStudioHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
         var serves = app.Services.GetService<StudioTenancyOptions>() is not null;
+        var webClient = app.Services.GetService<StudioHostSettings>()?.Has(HostRoles.Design) == true ? StudioWebClient.Locate(app.Configuration) : null;
         if (serves)
         {
             app.UsePrismStudioProblems();
             app.UsePrismStudioWorkspaces();
             app.MapPrismStudioServer();
+        }
+
+        if (webClient is not null)
+        {
+            app.UsePrismStudioWebClient(webClient);
         }
 
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = r => r.Tags.Contains(LiveTag) });

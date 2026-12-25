@@ -37,10 +37,10 @@ $targets = [ordered]@{
     'test-without-context' = @{ Does = 'The unit, component and runtime tiers with the context plane absent'; From = 'T1.7'; Ready = $true }
     'test-e2e'             = @{ Does = 'Tests of the tier E2E: the whole host, with a scripted model'; From = 'T3.6'; Ready = $true }
     'test-security'        = @{ Does = 'Tests of the tier Security: isolation, plane identity, secrets, hostile content'; From = 'T1.5'; Ready = $true }
-    'test-web'             = @{ Does = "The web client's tests"; From = 'T5.7'; Ready = $false }
-    'web-lint'             = @{ Does = "The web client's lint"; From = 'T5.7'; Ready = $false }
-    'web-build'            = @{ Does = "The web client's build"; From = 'T5.7'; Ready = $false }
-    'test-browser'         = @{ Does = 'Browser journeys against the end-to-end host'; From = 'T9.2'; Ready = $false }
+    'test-web'             = @{ Does = "The web client's tests (Vitest, with coverage)"; From = 'T13.1'; Ready = $true }
+    'web-lint'             = @{ Does = "The web client's lint and type check"; From = 'T13.1'; Ready = $true }
+    'web-build'            = @{ Does = "The web client's build, its size budgets and the production bundle's check"; From = 'T13.1'; Ready = $true }
+    'test-browser'         = @{ Does = 'Browser journeys against the end-to-end host'; From = 'T13.13'; Ready = $false }
     'test-load'            = @{ Does = 'The performance requirements'; From = 'T12.5'; Ready = $false }
     'arch'                 = @{ Does = 'The architecture tests'; From = 'T0.3'; Ready = $true }
     'openapi-check'        = @{ Does = 'The generated OpenAPI description against the committed one'; From = 'T3.5'; Ready = $true }
@@ -103,6 +103,16 @@ function Invoke-Tests([string[]] $Arguments, [string] $Label) {
 
 function Invoke-Tier([string] $Tier) { Invoke-Tests @('--filter-trait', "Category=$Tier") $Tier.ToLowerInvariant() }
 
+# The web client's npm scripts (L10, section 15), installed from the lock file when node_modules is missing.
+function Invoke-Web([string[]] $Scripts) {
+    Push-Location (Join-Path $PSScriptRoot 'src/Web')
+    try {
+        if (-not (Test-Path node_modules)) { Invoke-Step 'npm ci' { npm ci --no-audit --no-fund | Out-Host } }
+        foreach ($script in $Scripts) { Invoke-Step "npm run $script" { npm run $script | Out-Host } }
+    }
+    finally { Pop-Location }
+}
+
 function Invoke-UnitTests {
     $exclude = $tiers | ForEach-Object { '--filter-not-trait'; "Category=$_" }
     Invoke-Tests $exclude 'unit'
@@ -156,6 +166,9 @@ switch ($Target) {
         }
         finally { Remove-Item Env:PRISM_STUDIO_CONTEXT -ErrorAction SilentlyContinue }
     }
+    'test-web' { Invoke-Web 'test' }
+    'web-lint' { Invoke-Web 'lint' }
+    'web-build' { Invoke-Web 'build' }
     'arch' {
         $Project = 'Prism.Studio.ArchitectureTests'
         Invoke-Tests @() 'arch'

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Generated from openapi/v1.json by npm run api:types (L10, section 3.2)
+src/api/schema.gen.ts

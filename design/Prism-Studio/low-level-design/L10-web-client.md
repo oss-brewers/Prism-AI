@@ -8,7 +8,7 @@ The low-level design of `prism-studio-web`, the client that [design 12](../desig
 
 | Concern | Library | Use |
 |---|---|---|
-| Language | TypeScript 7, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | No `any` outside generated code; a lint rule holds it |
+| Language | TypeScript 5.9, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | No `any` outside generated code; a lint rule holds it. Version 5.9 because `openapi-typescript` 7 and `typescript-eslint` 8 do not yet accept a later one; the move to 7 waits for them |
 | View | React 19 | Function components; Suspense for route and data boundaries |
 | Build | Vite 8 with `@vitejs/plugin-react` | Two entries: the application (`index.html`) and the embedded chat (`embed.html`) |
 | Components | Fluent UI 9 (`@fluentui/react-components`, `@fluentui/react-icons`) | Behind Studio's own layer, `src/ui` (section 4) |
@@ -33,7 +33,7 @@ Versions are pinned in `package.json` and locked by `package-lock.json`; `npm ci
 
 ```
 src/Web/
-  package.json  tsconfig.json  vite.config.ts  vitest.config.ts  playwright.config.ts  eslint.config.js
+  package.json  tsconfig.json  vite.config.ts (Vitest's settings too)  playwright.config.ts  eslint.config.js
   index.html  embed.html
   public/                      icons, the manifest
   src/
@@ -88,7 +88,7 @@ export function configureClient(options: { baseUrl?: string; workspace: () => st
 
 ### 3.2 Types
 
-`npm run api:types` runs `openapi-typescript ../../openapi/v1.json -o src/api/schema.gen.ts`, and `prebuild` runs it, so that a build always uses the committed description. Routes that L09 defines and Studio does not serve yet are typed by hand in `api/pending.ts` in the same `paths` form, each with the work package that will serve it; `PendingRoutes.test.ts` fails when a pending route appears in `v1.json` (it is then moved out of `pending.ts`) or when `pending.ts` names one that L09 does not.
+`npm run api:types` runs `openapi-typescript ../../openapi/v1.json -o src/api/schema.gen.ts`, and `prebuild` runs it, so that a build always uses the committed description. Routes that design 08 lists (L09 fixes their shapes) and Studio does not serve yet are typed by hand in `api/pending.ts` in the same `paths` form, each with the work package that will serve it, and listed again as data for the mock server; the compiler holds the two in step. `PendingRoutes.test.ts` fails when a pending route appears in `v1.json` (it is then moved out of `pending.ts`), when `pending.ts` names one that design 08 does not, or when the package that serves one is done.
 
 ### 3.3 Hooks
 

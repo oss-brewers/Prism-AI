@@ -3,11 +3,12 @@
 # Every step calls products/Prism-Studio/build.ps1, so a developer runs the same commands locally.
 #
 #   Pull request / push to master   the pull-request job: feeds, restore, verify, the architecture rules, the unit, component, runtime and
-#                                   without-context tiers, the coverage gate, the scan, the build tests and the plan's status
+#                                   without-context tiers, the OpenAPI check, the coverage gate, the scan, the build tests and the plan's status;
+#                                   and the web job: the web client's lint, tests and build, from the committed openapi/v1.json (T13.1)
 #   Push to master / nightly        the merge job: the end-to-end, security and contract tiers (document 00, section 8)
 #
-# A step whose target has not arrived yet (build.ps1 lists them) is added by the work package that brings it: test-web and openapi-check
-# (T5.7, T3.5), test-browser (T9.2), test-load (T12.5).
+# A step whose target has not arrived yet (build.ps1 lists them) is added by the work package that brings it: test-browser (T13.13),
+# test-load (T12.5).
 
 name: Prism AI Studio
 
@@ -83,6 +84,8 @@ jobs:
         run: ./build.ps1 test-without-context
       - name: contract (each plane binding against the real components)
         run: ./build.ps1 test-contract
+      - name: OpenAPI (the committed description equals the generated one)
+        run: ./build.ps1 openapi-check
       - name: coverage gate
         run: |
           ./build.ps1 coverage
@@ -93,6 +96,27 @@ jobs:
         run: ./build.ps1 build-tests
       - name: plan status
         run: ./build.ps1 status
+
+  web:
+    name: Web client
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: products/Prism-Studio/src/Web/package-lock.json
+      - name: install (from the lock file)
+        working-directory: products/Prism-Studio/src/Web
+        run: npm ci --no-audit --no-fund
+      - name: lint and types
+        run: ./build.ps1 web-lint
+      - name: tests (Vitest, with the mock server)
+        run: ./build.ps1 test-web
+      - name: build (size budgets, no development code in the bundle)
+        run: ./build.ps1 web-build
 
   merge:
     name: End to end, security and contract

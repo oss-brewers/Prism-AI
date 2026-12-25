@@ -1,0 +1,59 @@
+/// <reference types="vitest/config" />
+import { rmSync } from 'node:fs';
+import { fileURLToPath, URL } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+// The mock server's worker lives in public/ for development; a production build does not ship it (L10, section 12).
+function withoutMockWorker(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'prism-studio:without-mock-worker',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      rmSync(fileURLToPath(new URL(`./${outDir}/mockServiceWorker.js`, import.meta.url)), { force: true });
+    },
+  };
+}
+
+// Two entries (L10, section 1): the application and the embedded chat. In development the API is proxied to the host, or, in the mode
+// "mock", answered by the mock server in the page (L10, section 10).
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const host = env.VITE_STUDIO_HOST ?? 'http://localhost:5080';
+  return {
+    plugins: [react(), withoutMockWorker()],
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    define: {
+      // A production build carries no development credential (L10, section 12).
+      __STUDIO_DEV_CREDENTIAL__: JSON.stringify(mode === 'production' ? false : true),
+    },
+    server: {
+      port: 5173,
+      proxy: mode === 'mock' ? {} : {
+        '/api': { target: host, changeOrigin: false },
+        '/.well-known': { target: host, changeOrigin: false },
+        '/openapi': { target: host, changeOrigin: false },
+        '/health': { target: host, changeOrigin: false },
+      },
+    },
+    build: {
+      target: 'es2023',
+      sourcemap: true,
+      rollupOptions: {
+        input: { app: fileURLToPath(new URL('./index.html', import.meta.url)), embed: fileURLToPath(new URL('./embed.html', import.meta.url)) },
+      },
+    },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.test.{ts,tsx}'],
+      css: false,
+      coverage: { provider: 'v8', reporter: ['text-summary', 'cobertura'], include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/api/schema.gen.ts', 'src/mocks/**', 'src/test/**'] },
+    },
+  };
+});

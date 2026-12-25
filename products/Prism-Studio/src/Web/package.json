@@ -1,0 +1,76 @@
+{
+  "name": "prism-studio-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The web client of Prism AI Studio (design 12; L10).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "api:types": "openapi-typescript ../../openapi/v1.json -o src/api/schema.gen.ts",
+    "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "prebuild": "npm run api:types",
+    "build": "tsc --noEmit && vite build && node scripts/size.mjs",
+    "prelint": "npm run api:types",
+    "lint": "eslint . --max-warnings 0 && tsc --noEmit",
+    "pretest": "npm run api:types",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "size": "node scripts/size.mjs"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
+    "@fluentui/react-components": "9.75.3",
+    "@fluentui/react-icons": "2.0.348",
+    "@hookform/resolvers": "7.0.29",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-virtual": "3.15.4",
+    "@xyflow/react": "13.1.0",
+    "i18next": "27.2.17",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.94.0",
+    "react-i18next": "18.0.5",
+    "react-markdown": "10.1.0",
+    "react-router": "8.5.5",
+    "recharts": "3.11.3",
+    "rehype-sanitize": "6.0.0",
+    "tinykeys": "4.0.1",
+    "zod": "4.6.7",
+    "zustand": "5.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "jsdom": "31.3.0",
+    "msw": "3.0.13",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
+}

@@ -1,0 +1,746 @@
+// The routes design 08 lists and Studio does not serve yet (L10, section 3.2). Each is typed here in the generated schema's form, with the
+// work package that will serve it, so that every screen is written against its real shape and answered meanwhile by the mock server
+// (src/mocks). When a package serves a route, it moves the route out of this file: PendingRoutes.test.ts fails while a route is both here and
+// in openapi/v1.json. Shapes follow L09 where it fixes them; the rest are refined by the package that serves the route.
+import type { ApiErrorShape } from './problems';
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Shapes
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+export interface Page<T> {
+  items: T[];
+  nextCursor?: string;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+}
+
+/** An entity whose shape its serving package fixes. */
+export interface Item {
+  id: string;
+  [field: string]: unknown;
+}
+
+export interface Operation {
+  id: string;
+  state: 'queued' | 'running' | 'succeeded' | 'failed';
+  progress?: number;
+  result?: unknown;
+  error?: { code: string; message: string };
+}
+
+export interface Me {
+  id: string;
+  name: string;
+  email: string;
+  workspaces: { id: string; slug: string; name: string; role: string }[];
+  mfa: { enrolled: boolean; methods: string[] };
+}
+
+export interface Workspace {
+  id: string;
+  slug: string;
+  name: string;
+  state: 'provisioning' | 'active' | 'suspended' | 'deleting';
+  role: string;
+  etag?: string;
+}
+
+export interface Member {
+  id: string;
+  person: Person & { email: string };
+  role: string;
+  groups: string[];
+  joinedAt: string;
+}
+
+export type DesignKind = 'agent' | 'flow' | 'team' | 'context';
+
+export interface Solution {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  designs: number;
+  apps: number;
+  updatedAt: string;
+  updatedBy: Person;
+  etag?: string;
+}
+
+export interface Design {
+  id: string;
+  slug: string;
+  name: string;
+  kind: DesignKind;
+  solution: string;
+  latestVersion?: number;
+  draftRevision: number;
+  updatedAt: string;
+  updatedBy: Person;
+  etag?: string;
+}
+
+/** A design's document, version 2.0 (L03). The canvas package types it fully. */
+export interface DesignDocument {
+  schemaVersion: string;
+  kind: DesignKind;
+  settings: Record<string, unknown>;
+  variables: Record<string, unknown>;
+  nodes: { id: string; type: string; name?: string; config?: Record<string, unknown>; [field: string]: unknown }[];
+  edges: { id: string; source: string; target: string; sourcePort?: string; targetPort?: string }[];
+  layout: Record<string, unknown>;
+}
+
+export interface Finding {
+  code: string;
+  severity: 'error' | 'warning' | 'info';
+  nodeId?: string;
+  pointer?: string;
+  message: string;
+  fix?: string;
+  relatedNodeId?: string;
+  arguments?: Record<string, string>;
+}
+
+/** L09, section 2.1. */
+export interface Draft {
+  designId: string;
+  kind: DesignKind;
+  revision: number;
+  documentHash: string;
+  document: DesignDocument;
+  upgradedFrom: string | null;
+  lock?: { holder: Person; until: string; mine: boolean };
+  findings: { forHash: string; items: Finding[] };
+  updatedBy: Person;
+  updatedAt: string;
+}
+
+export interface DraftSaved {
+  revision: number;
+  documentHash: string;
+  updatedAt: string;
+}
+
+/** L09, section 2.2. */
+export interface ValidationResult {
+  forHash: string;
+  passesRun: number[];
+  counts: { error: number; warning: number; info: number };
+  findings: Finding[];
+}
+
+export interface Version {
+  id: string;
+  number: number;
+  documentHash: string;
+  publishedAt: string;
+  publishedBy: Person;
+  notes?: string;
+}
+
+/** L09, section 2.3. */
+export interface Publication {
+  version: Version;
+  unchanged: boolean;
+  entry: { kind: string; name: string; version: string };
+  artefacts: { kind: string; name: string; version: string; hash: string }[];
+  pins: Record<string, unknown>;
+  warnings: Finding[];
+  liveIn: string[];
+}
+
+/** L09, section 2.4. */
+export interface NodeDescriptor {
+  typeId: string;
+  typeVersion: string;
+  displayName: string;
+  description: string;
+  category: string;
+  kinds: DesignKind[];
+  role: string;
+  provider: string;
+  configSchema: Record<string, unknown>;
+  inputs: { name: string; dataType: string }[];
+  outputs: { name: string; dataType: string }[];
+  configuredOutputs?: string;
+  outputValues?: { name: string; type: string }[];
+  requestPorts: string[];
+  requires: string[];
+  repeatable: boolean;
+  enabled: boolean;
+  disabledReason?: string;
+  uiHints?: Record<string, string>;
+}
+
+export interface NodeCatalogue {
+  etag: string;
+  capabilities: Capabilities;
+  categories: { id: string; name: string }[];
+  nodes: NodeDescriptor[];
+}
+
+export interface Capabilities {
+  context: boolean;
+  sandbox: boolean;
+  bindings: string[];
+}
+
+export interface App {
+  id: string;
+  slug: string;
+  name: string;
+  kind: 'chat' | 'api' | 'search' | 'flow';
+  design: { id: string; slug: string; kind: DesignKind };
+  liveVersion?: number;
+  enabled: boolean;
+  updatedAt: string;
+  etag?: string;
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  startedAt: string;
+  lastMessageAt: string;
+  state: 'idle' | 'running' | 'waiting';
+}
+
+export interface ChatTurn {
+  text: string;
+  attachments?: { blob: string; name: string }[];
+  fields?: Record<string, unknown>;
+}
+
+export interface RunSummary {
+  id: string;
+  status: 'queued' | 'running' | 'waiting' | 'suspended' | 'completed' | 'failed' | 'cancelled' | 'expired';
+  app?: { id: string; slug: string };
+  design?: { id: string; slug: string; kind: DesignKind };
+  version?: number;
+  mode: 'live' | 'test';
+  trigger: string;
+  startedAt: string;
+  finishedAt?: string;
+}
+
+/** L09, section 3.3: a run's per-node record for the overlay. */
+export interface Trace {
+  runId: string;
+  nodes: { nodeId: string; activations: { status: string; port?: string; durationMs?: number; retries?: number }[] }[];
+}
+
+export interface Problem extends Omit<ApiErrorShape, 'retryAfterSeconds' | 'extensions'> {
+  type?: string;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// The path form of openapi-typescript
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+type Json<T> = { 'application/json': T };
+type Headers = { [name: string]: unknown };
+type Failure = { default: { headers: Headers; content: { 'application/problem+json': Problem } } };
+
+/** A route without path parameters takes none: its params may be left out. */
+type Params<PathParams, Query = never> = { query?: Query; header?: never; cookie?: never }
+  & ([PathParams] extends [never] ? { path?: never } : { path: PathParams });
+
+/** An operation without a body. */
+type Read<P, R, Status extends number = 200> = {
+  parameters: P;
+  requestBody?: never;
+  responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
+};
+
+/** An operation with a JSON body. */
+type Write<P, B, R, Status extends number = 200> = {
+  parameters: P;
+  requestBody: { content: Json<B> };
+  responses: { [S in Status]: { headers: Headers; content: Json<R> } } & Failure;
+};
+
+/** An operation that answers nothing. */
+type Act<P> = {
+  parameters: P;
+  requestBody?: never;
+  responses: { 204: { headers: Headers; content?: never } } & Failure;
+};
+
+/** An operation answered with an event stream (L09, section 4). */
+type Stream<P, B> = {
+  parameters: P;
+  requestBody: { content: Json<B> };
+  responses: { 200: { headers: Headers; content: { 'text/event-stream': string } } } & Failure;
+};
+
+type Ws = { workspace: string };
+type PageQuery = { cursor?: string; limit?: number; q?: string };
+type Rename = { name?: string; description?: string };
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// The pending routes
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+export interface pendingPaths {
+  // Identity and workspaces (design 08, section 2.1)
+  '/api/v1/auth/sign-in': { parameters: Params<never>; post: Write<Params<never>, { email: string; password: string }, Me> };
+  '/api/v1/auth/sign-out': { parameters: Params<never>; post: Act<Params<never>> };
+  '/api/v1/me': { parameters: Params<never>; get: Read<Params<never>, Me> };
+  '/api/v1/me/mfa': { parameters: Params<never>; get: Read<Params<never>, Me['mfa']> };
+  '/api/v1/workspaces': {
+    parameters: Params<never>;
+    get: Read<Params<never, PageQuery>, Page<Workspace>>;
+    post: Write<Params<never>, { slug: string; name: string }, Operation, 202>;
+  };
+  '/api/v1/workspaces/{workspace}': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Workspace>;
+    patch: Write<Params<Ws>, Rename, Workspace>;
+  };
+  '/api/v1/workspaces/{workspace}/members': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws, PageQuery>, Page<Member>>;
+  };
+  '/api/v1/workspaces/{workspace}/members/{member}': {
+    parameters: Params<Ws & { member: string }>;
+    patch: Write<Params<Ws & { member: string }>, { role?: string; groups?: string[] }, Member>;
+    delete: Act<Params<Ws & { member: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/invitations': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, { emails: string[]; role: string }, Page<Item>, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/invitations/{invitation}': {
+    parameters: Params<Ws & { invitation: string }>;
+    delete: Act<Params<Ws & { invitation: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/groups': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, { name: string; members?: string[] }, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/grants': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, { subject: string; permission: string; resource?: string }, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/grants/{grant}': {
+    parameters: Params<Ws & { grant: string }>;
+    delete: Act<Params<Ws & { grant: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/policy:preview': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, Record<string, unknown>, { affected: { app: string; version: number; rule: string }[] }>;
+  };
+
+  // Design (design 08, section 2.2)
+  '/api/v1/workspaces/{workspace}/solutions': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws, PageQuery>, Page<Solution>>;
+    post: Write<Params<Ws>, { slug?: string; name: string; description?: string }, Solution, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}': {
+    parameters: Params<Ws & { solution: string }>;
+    get: Read<Params<Ws & { solution: string }>, Solution>;
+    patch: Write<Params<Ws & { solution: string }>, Rename, Solution>;
+    delete: Act<Params<Ws & { solution: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions:from-template': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, { template: string; name: string }, Solution, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/gallery': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}:export': {
+    parameters: Params<Ws & { solution: string }>;
+    post: Write<Params<Ws & { solution: string }>, { designs?: string[] }, Operation, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions:import': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, { blob: string }, Operation, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs': {
+    parameters: Params<Ws & { solution: string }>;
+    get: Read<Params<Ws & { solution: string }, PageQuery>, Page<Design>>;
+    post: Write<Params<Ws & { solution: string }>, { slug?: string; name: string; kind: DesignKind }, Design, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    get: Read<Params<Ws & { solution: string; design: string }>, Design>;
+    patch: Write<Params<Ws & { solution: string; design: string }>, Rename, Design>;
+    delete: Act<Params<Ws & { solution: string; design: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    get: Read<Params<Ws & { solution: string; design: string }>, Draft>;
+    put: Write<Params<Ws & { solution: string; design: string }>, { baseHash: string; document: DesignDocument }, DraftSaved>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Write<Params<Ws & { solution: string; design: string }>, { baseHash?: string; document?: DesignDocument }, ValidationResult>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Write<Params<Ws & { solution: string; design: string }>, { takeOver?: boolean }, NonNullable<Draft['lock']>>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Act<Params<Ws & { solution: string; design: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    get: Read<Params<Ws & { solution: string; design: string }, PageQuery>, Page<DraftSaved & { updatedBy: Person }>>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Write<Params<Ws & { solution: string; design: string }>, { draftHash: string; notes?: string }, Publication, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    get: Read<Params<Ws & { solution: string; design: string }, PageQuery>, Page<Version>>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}': {
+    parameters: Params<Ws & { solution: string; design: string; number: number }>;
+    get: Read<Params<Ws & { solution: string; design: string; number: number }>, Version & { document: DesignDocument }>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}:restore': {
+    parameters: Params<Ws & { solution: string; design: string; number: number }>;
+    post: Write<Params<Ws & { solution: string; design: string; number: number }>, { draftHash: string }, DraftSaved>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff': {
+    parameters: Params<Ws & { solution: string; design: string; number: number }, { against: string }>;
+    get: Read<Params<Ws & { solution: string; design: string; number: number }, { against: string }>, { nodes: Item[]; edges: Item[] }>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/releases': {
+    parameters: Params<Ws & { solution: string }>;
+    post: Write<Params<Ws & { solution: string }>, { designs: { design: string; draftHash: string }[]; notes?: string }, { publications: Publication[] }, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Write<Params<Ws & { solution: string; design: string }>, { version: number }, Operation, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Stream<Params<Ws & { solution: string; design: string }>, { draftHash: string; input: ChatTurn }>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run': {
+    parameters: Params<Ws & { solution: string; design: string; node: string }>;
+    post: Stream<Params<Ws & { solution: string; design: string; node: string }>, { draftHash: string; input: Record<string, unknown> }>;
+  };
+
+  // Catalogue (design 08, section 2.3)
+  '/api/v1/workspaces/{workspace}/catalog/nodes': {
+    parameters: Params<Ws, { kind?: DesignKind }>;
+    get: Read<Params<Ws, { kind?: DesignKind }>, NodeCatalogue>;
+  };
+  '/api/v1/workspaces/{workspace}/catalog/capabilities': { parameters: Params<Ws>; get: Read<Params<Ws>, Capabilities> };
+  '/api/v1/workspaces/{workspace}/models/settings': { parameters: Params<Ws>; get: Read<Params<Ws>, Record<string, unknown>> };
+  '/api/v1/workspaces/{workspace}/models/catalogue': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/models/routes': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/models/connections/{name}:check': {
+    parameters: Params<Ws & { name: string }>;
+    post: Write<Params<Ws & { name: string }>, Record<string, never>, { ok: boolean; latencyMs?: number; message?: string }>;
+  };
+  '/api/v1/workspaces/{workspace}/playground/completions': {
+    parameters: Params<Ws>;
+    post: Stream<Params<Ws>, { model: string; messages: { role: string; content: string }[]; settings?: Record<string, unknown> }>;
+  };
+  '/api/v1/workspaces/{workspace}/tools': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws, PageQuery>, Page<Item>>;
+    post: Write<Params<Ws>, Record<string, unknown>, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/tools:from-openapi': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, { url?: string; document?: string }, Page<Item>>;
+  };
+  '/api/v1/workspaces/{workspace}/tools/{tool}:test': {
+    parameters: Params<Ws & { tool: string }>;
+    post: Write<Params<Ws & { tool: string }>, { arguments: Record<string, unknown> }, { status: string; result?: unknown; durationMs: number }>;
+  };
+  '/api/v1/workspaces/{workspace}/tool-credentials': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/mcp-servers': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, Record<string, unknown>, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh': {
+    parameters: Params<Ws & { server: string }>;
+    post: Write<Params<Ws & { server: string }>, Record<string, never>, Item>;
+  };
+  '/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools': {
+    parameters: Params<Ws & { server: string }>;
+    post: Write<Params<Ws & { server: string }>, { tools: string[] }, Item>;
+  };
+  '/api/v1/workspaces/{workspace}/skills': { parameters: Params<Ws>; get: Read<Params<Ws, PageQuery>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/skills:import': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, { blob: string }, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/skills/{skill}/versions': {
+    parameters: Params<Ws & { skill: string }>;
+    get: Read<Params<Ws & { skill: string }>, Page<Item>>;
+  };
+  '/api/v1/workspaces/{workspace}/context-bindings': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, Record<string, unknown>, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check': {
+    parameters: Params<Ws & { binding: string }>;
+    post: Write<Params<Ws & { binding: string }>, Record<string, never>, { ok: boolean; version?: string; message?: string }>;
+  };
+
+  // Apps and runs (design 08, section 2.4)
+  '/api/v1/workspaces/{workspace}/apps': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws, PageQuery>, Page<App>>;
+    post: Write<Params<Ws>, { slug?: string; name: string; kind: App['kind']; design: string }, App, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}': {
+    parameters: Params<Ws & { app: string }>;
+    get: Read<Params<Ws & { app: string }>, App>;
+    patch: Write<Params<Ws & { app: string }>, Rename & { enabled?: boolean }, App>;
+    delete: Act<Params<Ws & { app: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/live': {
+    parameters: Params<Ws & { app: string }>;
+    put: Write<Params<Ws & { app: string }>, { version: number; reason?: string }, App>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/live/history': {
+    parameters: Params<Ws & { app: string }>;
+    get: Read<Params<Ws & { app: string }>, Page<{ version: number; at: string; by: Person; reason?: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/sessions': {
+    parameters: Params<Ws & { app: string }>;
+    get: Read<Params<Ws & { app: string }, PageQuery>, Page<ChatSession>>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': {
+    parameters: Params<Ws & { app: string; session: string }>;
+    get: Read<Params<Ws & { app: string; session: string }, PageQuery>, Page<Item>>;
+    post: Stream<Params<Ws & { app: string; session: string }>, ChatTurn>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel': {
+    parameters: Params<Ws & { app: string; session: string }>;
+    post: Act<Params<Ws & { app: string; session: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback': {
+    parameters: Params<Ws & { app: string; session: string }>;
+    post: Write<Params<Ws & { app: string; session: string }>, { messageId: string; rating: 'up' | 'down'; comment?: string }, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/runs': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws, PageQuery & { app?: string; status?: string }>, Page<RunSummary>>;
+  };
+  '/api/v1/workspaces/{workspace}/runs/{run}/trace': {
+    parameters: Params<Ws & { run: string }>;
+    get: Read<Params<Ws & { run: string }>, Trace>;
+  };
+  '/api/v1/workspaces/{workspace}/runs/{run}/rerun': {
+    parameters: Params<Ws & { run: string }>;
+    post: Write<Params<Ws & { run: string }>, { version?: number }, RunSummary, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/schedules': {
+    parameters: Params<Ws & { app: string }>;
+    get: Read<Params<Ws & { app: string }>, Page<Item>>;
+    post: Write<Params<Ws & { app: string }>, { cron: string; timeZone: string; input?: ChatTurn }, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/webhook': {
+    parameters: Params<Ws & { app: string }>;
+    get: Read<Params<Ws & { app: string }>, { url: string; enabled: boolean }>;
+  };
+  '/api/v1/workspaces/{workspace}/channels': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/public/apps/{token}': {
+    parameters: Params<{ token: string }>;
+    get: Read<Params<{ token: string }>, { name: string; greeting?: string; theme?: Record<string, string> }>;
+  };
+  '/api/v1/public/apps/{token}/messages': {
+    parameters: Params<{ token: string }>;
+    post: Stream<Params<{ token: string }>, ChatTurn & { session?: string }>;
+  };
+
+  // Operate (design 08, section 2.5)
+  '/api/v1/workspaces/{workspace}/usage': {
+    parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
+    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, Page<Item>>;
+  };
+  '/api/v1/workspaces/{workspace}/usage/sums': {
+    parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
+    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, { currency: string; rows: Item[] }>;
+  };
+  '/api/v1/workspaces/{workspace}/audit': {
+    parameters: Params<Ws, PageQuery & { action?: string; actor?: string }>;
+    get: Read<Params<Ws, PageQuery & { action?: string; actor?: string }>, Page<Item>>;
+  };
+  '/api/v1/workspaces/{workspace}/audit:export': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, { from: string; to: string }, Operation, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/audit:verify': {
+    parameters: Params<Ws>;
+    post: Write<Params<Ws>, { from?: string; to?: string }, { valid: boolean; checked: number; firstBreak?: string }>;
+  };
+  '/api/v1/workspaces/{workspace}/evaluation-sets': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, { name: string; design: string }, Item, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs': {
+    parameters: Params<Ws & { set: string }>;
+    get: Read<Params<Ws & { set: string }>, Page<Item>>;
+    post: Write<Params<Ws & { set: string }>, { version: number }, Operation, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/system/health': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, { status: 'healthy' | 'degraded' | 'unhealthy'; components: Item[] }>;
+  };
+  '/api/v1/workspaces/{workspace}/system/components': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/webhook-subscriptions': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Page<Item>>;
+    post: Write<Params<Ws>, { url: string; events: string[] }, Item, 201>;
+  };
+  '/api/v1/admin/workspaces': { parameters: Params<never>; get: Read<Params<never, PageQuery>, Page<Workspace>> };
+  '/api/v1/admin/usage': { parameters: Params<never>; get: Read<Params<never, { from?: string; to?: string }>, Page<Item>> };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// The same routes as data: for the mock server and the tests. The types below make the compiler hold the two lists in step.
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface PendingRoute {
+  method: Method;
+  path: keyof pendingPaths & string;
+  /** The work package that will serve it. */
+  servedBy: string;
+}
+
+export const pendingRoutes = [
+  { method: 'POST', path: '/api/v1/auth/sign-in', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/auth/sign-out', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/me', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/me/mfa', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/workspaces', servedBy: 'T4.2' },
+  { method: 'POST', path: '/api/v1/workspaces', servedBy: 'T4.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}', servedBy: 'T4.2' },
+  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}', servedBy: 'T4.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/members', servedBy: 'T4.2' },
+  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/members/{member}', servedBy: 'T4.2' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/members/{member}', servedBy: 'T4.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/invitations', servedBy: 'T4.2' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/invitations', servedBy: 'T4.2' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/invitations/{invitation}', servedBy: 'T4.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/grants/{grant}', servedBy: 'T4.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/policy:preview', servedBy: 'T9.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}', servedBy: 'T5.6' },
+  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/solutions/{solution}', servedBy: 'T5.6' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/solutions/{solution}', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs', servedBy: 'T5.6' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', servedBy: 'T5.6' },
+  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', servedBy: 'T5.6' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', servedBy: 'T5.6' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', servedBy: 'T5.6' },
+  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock', servedBy: 'T5.6' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history', servedBy: 'T5.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', servedBy: 'T6.5' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions', servedBy: 'T6.5' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}', servedBy: 'T6.5' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}:restore', servedBy: 'T6.5' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff', servedBy: 'T6.5' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/releases', servedBy: 'T6.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate', servedBy: 'T10.4' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run', servedBy: 'T6.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run', servedBy: 'T6.6' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/catalog/nodes', servedBy: 'T5.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/catalog/capabilities', servedBy: 'T5.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/catalogue', servedBy: 'T8.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/routes', servedBy: 'T8.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/models/connections/{name}:check', servedBy: 'T8.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/playground/completions', servedBy: 'T8.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/tools', servedBy: 'T8.2' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools', servedBy: 'T8.2' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools:from-openapi', servedBy: 'T8.2' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/tools/{tool}:test', servedBy: 'T8.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/tool-credentials', servedBy: 'T8.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers', servedBy: 'T8.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh', servedBy: 'T8.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools', servedBy: 'T8.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/skills', servedBy: 'T8.4' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/skills:import', servedBy: 'T8.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/skills/{skill}/versions', servedBy: 'T8.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings', servedBy: 'T10.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check', servedBy: 'T10.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps', servedBy: 'T9.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps', servedBy: 'T9.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}', servedBy: 'T9.3' },
+  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/apps/{app}', servedBy: 'T9.3' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/apps/{app}', servedBy: 'T9.3' },
+  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/apps/{app}/live', servedBy: 'T9.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/live/history', servedBy: 'T9.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions', servedBy: 'T9.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages', servedBy: 'T9.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages', servedBy: 'T9.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel', servedBy: 'T9.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback', servedBy: 'T9.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs', servedBy: 'T11.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs/{run}/trace', servedBy: 'T11.1' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/runs/{run}/rerun', servedBy: 'T11.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/webhook', servedBy: 'T9.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/channels', servedBy: 'T9.6' },
+  { method: 'GET', path: '/api/v1/public/apps/{token}', servedBy: 'T9.2' },
+  { method: 'POST', path: '/api/v1/public/apps/{token}/messages', servedBy: 'T9.2' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/audit', servedBy: 'T11.4' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/audit:export', servedBy: 'T11.4' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/audit:verify', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/system/health', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/system/components', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
+  { method: 'GET', path: '/api/v1/admin/workspaces', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.4' },
+] as const satisfies readonly PendingRoute[];
+
+// The compiler holds the list and the interface in step: every (method, path) of one is in the other.
+type Declared = {
+  [P in keyof pendingPaths & string]: `${Uppercase<Exclude<keyof pendingPaths[P], 'parameters'> & string>} ${P}`;
+}[keyof pendingPaths & string];
+type Routes = typeof pendingRoutes;
+type Pair<R> = R extends { method: infer M extends string; path: infer P extends string } ? `${M} ${P}` : never;
+type Listed = Pair<Routes[number]>;
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+export const listAndTypesAgree: Same<Declared, Listed> = true;
+/** For a reader of a compiler error above: what one list has and the other lacks. */
+export type OnlyDeclared = Exclude<Declared, Listed>;
+export type OnlyListed = Exclude<Listed, Declared>;

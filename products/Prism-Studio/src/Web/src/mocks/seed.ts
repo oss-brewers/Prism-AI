@@ -1,0 +1,77 @@
+// A believable workspace for the mock server (L10, section 10): solutions with designs of each kind, apps, runs, inbox items, members and a
+// node catalogue. The names are invented; the shapes are those of api/pending.ts.
+import type { Row } from './db';
+
+export const seedWorkspace = 'default';
+
+const at = (minutesAgo: number) => new Date(Date.UTC(2026, 11, 24, 10, 0, 0) - minutesAgo * 60_000).toISOString();
+const dana = { id: 'usr_dana', name: 'Dana Ilić' };
+const sam = { id: 'usr_sam', name: 'Sam Okafor' };
+
+function emptyDocument(kind: string) {
+  return { schemaVersion: '2.0', kind, settings: {}, variables: {}, nodes: [], edges: [], layout: {} };
+}
+
+export function seed(): Record<string, Row[]> {
+  const ws = seedWorkspace;
+  return {
+    me: [{
+      id: dana.id, name: dana.name, email: 'dana@example.test',
+      workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', role: 'owner' }],
+      mfa: { enrolled: true, methods: ['passkey'] },
+    }],
+    workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', state: 'active', role: 'owner', etag: 'W/"1"' }],
+    members: [
+      { id: 'mem_dana', workspace: ws, person: { ...dana, email: 'dana@example.test' }, role: 'owner', groups: [], joinedAt: at(90_000) },
+      { id: 'mem_sam', workspace: ws, person: { ...sam, email: 'sam@example.test' }, role: 'builder', groups: ['support'], joinedAt: at(40_000) },
+      { id: 'mem_ana', workspace: ws, person: { id: 'usr_ana', name: 'Ana Ferreira', email: 'ana@example.test' }, role: 'operator', groups: ['finance'], joinedAt: at(20_000) },
+    ],
+    groups: [
+      { id: 'grp_support', workspace: ws, name: 'support', members: ['usr_sam'] },
+      { id: 'grp_finance', workspace: ws, name: 'finance', members: ['usr_ana'] },
+    ],
+    solutions: [
+      { id: 'sol_support', slug: 'support', workspace: ws, name: 'Support assistant', description: 'Answers customers and hands refunds to finance.', designs: 3, apps: 2, updatedAt: at(12), updatedBy: dana, etag: 'W/"4"' },
+      { id: 'sol_invoices', slug: 'invoices', workspace: ws, name: 'Invoice intake', description: 'Reads supplier invoices and files them.', designs: 1, apps: 1, updatedAt: at(1_500), updatedBy: sam, etag: 'W/"2"' },
+      { id: 'sol_handbook', slug: 'handbook', workspace: ws, name: 'Staff handbook', description: 'Search over the policies.', designs: 1, apps: 0, updatedAt: at(9_000), updatedBy: dana, etag: 'W/"1"' },
+    ],
+    designs: [
+      { id: 'dsg_triage', slug: 'triage-agent', workspace: ws, solution: 'sol_support', name: 'Triage agent', kind: 'agent', latestVersion: 7, draftRevision: 41, updatedAt: at(12), updatedBy: dana, document: emptyDocument('agent'), documentHash: 'h-triage-41' },
+      { id: 'dsg_intake', slug: 'intake', workspace: ws, solution: 'sol_support', name: 'Intake', kind: 'flow', latestVersion: 8, draftRevision: 63, updatedAt: at(30), updatedBy: sam, document: emptyDocument('flow'), documentHash: 'h-intake-63' },
+      { id: 'dsg_desk', slug: 'desk-team', workspace: ws, solution: 'sol_support', name: 'Service desk team', kind: 'team', draftRevision: 5, updatedAt: at(600), updatedBy: dana, document: emptyDocument('team'), documentHash: 'h-desk-5' },
+      { id: 'dsg_invoice', slug: 'invoice-flow', workspace: ws, solution: 'sol_invoices', name: 'Invoice flow', kind: 'flow', latestVersion: 2, draftRevision: 12, updatedAt: at(1_500), updatedBy: sam, document: emptyDocument('flow'), documentHash: 'h-invoice-12' },
+      { id: 'dsg_policies', slug: 'policies', workspace: ws, solution: 'sol_handbook', name: 'Policies', kind: 'context', latestVersion: 1, draftRevision: 3, updatedAt: at(9_000), updatedBy: dana, document: emptyDocument('context'), documentHash: 'h-policies-3' },
+    ],
+    versions: [
+      { id: 'ver_intake_8', design: 'dsg_intake', number: 8, documentHash: 'h-intake-60', publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.' },
+      { id: 'ver_intake_7', design: 'dsg_intake', number: 7, documentHash: 'h-intake-51', publishedAt: at(3_000), publishedBy: sam },
+    ],
+    apps: [
+      { id: 'app_chat', slug: 'support-chat', workspace: ws, name: 'Support chat', kind: 'chat', design: { id: 'dsg_intake', slug: 'intake', kind: 'flow' }, liveVersion: 8, enabled: true, updatedAt: at(300) },
+      { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
+      { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
+    ],
+    sessions: [
+      { id: 'ses_1', app: 'app_chat', workspace: ws, title: 'Where is my refund?', startedAt: at(20), lastMessageAt: at(18), state: 'waiting' },
+      { id: 'ses_2', app: 'app_chat', workspace: ws, title: 'Change of address', startedAt: at(200), lastMessageAt: at(195), state: 'idle' },
+    ],
+    runs: [
+      { id: 'run_01', workspace: ws, status: 'waiting', app: { id: 'app_chat', slug: 'support-chat' }, design: { id: 'dsg_intake', slug: 'intake', kind: 'flow' }, version: 8, mode: 'live', trigger: 'chat', startedAt: at(20) },
+      { id: 'run_02', workspace: ws, status: 'completed', app: { id: 'app_api', slug: 'triage-api' }, design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent' }, version: 7, mode: 'live', trigger: 'api', startedAt: at(45), finishedAt: at(44) },
+      { id: 'run_03', workspace: ws, status: 'failed', app: { id: 'app_invoices', slug: 'invoice-intake' }, design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow' }, version: 2, mode: 'live', trigger: 'schedule', startedAt: at(700), finishedAt: at(699) },
+    ],
+    inbox: [
+      { id: 'wf:ap_91', workspace: ws, kind: 'stepApproval', runId: 'run_01', app: 'support-chat', design: 'intake', nodeId: 'refund-ok', title: 'Approve a refund of 240.00 EUR', request: { details: 'Order A-1009, damaged in transit.', allowModification: false }, assignees: ['group:finance'], requireApprovers: 1, decidedBy: [], policy: 'Approval step of the flow', raisedAt: at(19), expiresAt: at(-1_440), onExpiry: 'reject', canDecide: true },
+    ],
+    catalogue: [
+      { id: 'agent', typeId: 'agent', typeVersion: '1', displayName: 'Agent', description: 'A model with instructions and tools.', category: 'ai', kinds: ['flow', 'team'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'any' }], outputs: [{ name: 'out', dataType: 'message' }], requestPorts: [], requires: [], repeatable: true, enabled: true },
+      { id: 'switch', typeId: 'switch', typeVersion: '1', displayName: 'Switch', description: 'Chooses a branch by rules.', category: 'logic', kinds: ['flow'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'any' }], outputs: [{ name: 'else', dataType: 'any' }], configuredOutputs: '/cases', requestPorts: [], requires: [], repeatable: true, enabled: true },
+      { id: 'approval', typeId: 'approval', typeVersion: '1', displayName: 'Approval', description: 'Waits for a person to approve.', category: 'people', kinds: ['flow'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'any' }], outputs: [{ name: 'approved', dataType: 'any' }, { name: 'rejected', dataType: 'any' }], requestPorts: ['approval'], requires: [], repeatable: true, enabled: true },
+      { id: 'retrieve', typeId: 'retrieve', typeVersion: '1', displayName: 'Retrieve', description: 'Finds passages in a context layer.', category: 'context', kinds: ['flow'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'text' }], outputs: [{ name: 'out', dataType: 'passages' }], requestPorts: [], requires: ['context'], repeatable: true, enabled: true },
+    ],
+    tools: [
+      { id: 'tol_orders', slug: 'orders-lookup', workspace: ws, name: 'Orders lookup', kind: 'http', risk: 'read_only' },
+      { id: 'tol_refund', slug: 'issue-refund', workspace: ws, name: 'Issue refund', kind: 'http', risk: 'destructive' },
+    ],
+  };
+}

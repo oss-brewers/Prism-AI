@@ -13,6 +13,16 @@
         ],
         "summary": "The workspace\u0027s policy, the policy in force, and whether each component has it yet.",
         "operationId": "GetPolicy",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -42,6 +52,16 @@
         ],
         "summary": "Changes the workspace\u0027s policy, which can only narrow the deployment\u0027s.",
         "operationId": "PutPolicy",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -121,6 +141,14 @@
         "operationId": "GetPolicyHistory",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -167,6 +195,16 @@
         ],
         "summary": "Where the workspace stands in each component, and its latest operation.",
         "operationId": "GetProvisioning",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -198,6 +236,16 @@
         ],
         "summary": "Deletes the workspace in Studio and in every component, as an operation to follow.",
         "operationId": "DeleteWorkspace",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "202": {
             "description": "Accepted",
@@ -239,6 +287,16 @@
         ],
         "summary": "Makes an API key; its value is in this answer and nowhere else.",
         "operationId": "CreateApiKey",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -294,6 +352,16 @@
         ],
         "summary": "The workspace\u0027s API keys, without their values.",
         "operationId": "ListApiKeys",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -330,6 +398,14 @@
         "operationId": "RevokeApiKey",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -363,6 +439,16 @@
         ],
         "summary": "Makes a token that opens one app from the pages of its origins; its value is in this answer and nowhere else.",
         "operationId": "CreateEmbedToken",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -418,6 +504,16 @@
         ],
         "summary": "The workspace\u0027s embed tokens, without their values.",
         "operationId": "ListEmbedTokens",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -443,6 +539,14 @@
         "summary": "Revokes an embed token.",
         "operationId": "RevokeEmbedToken",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -478,6 +582,14 @@
         "summary": "Writes a secret\u0027s value, which is never read back.",
         "operationId": "PutSecret",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "name",
             "in": "path",
@@ -554,6 +666,14 @@
         "operationId": "DeleteSecret",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "name",
             "in": "path",
             "required": true,
@@ -596,6 +716,16 @@
         ],
         "summary": "The workspace\u0027s secrets: names and kinds, never values.",
         "operationId": "ListSecrets",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -635,6 +765,14 @@
         "summary": "Starts a run of an app: its event stream, the finished run within wait, or 202.",
         "operationId": "StartRun",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "app",
             "in": "path",
@@ -753,6 +891,14 @@
         "operationId": "GetRun",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "run",
             "in": "path",
             "required": true,
@@ -793,6 +939,14 @@
         "summary": "The run\u0027s events as server-sent events, resumed after Last-Event-ID.",
         "operationId": "GetRunEvents",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "run",
             "in": "path",
@@ -837,6 +991,14 @@
         "summary": "Asks the run\u0027s component to cancel it.",
         "operationId": "CancelRun",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "run",
             "in": "path",
@@ -915,6 +1077,14 @@
         "operationId": "SuspendRun",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "run",
             "in": "path",
             "required": true,
@@ -992,6 +1162,14 @@
         "operationId": "ResumeRun",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "run",
             "in": "path",
             "required": true,
@@ -1068,6 +1246,14 @@
         "summary": "Answers the run\u0027s question.",
         "operationId": "AnswerRun",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "run",
             "in": "path",
@@ -1164,6 +1350,14 @@
         "operationId": "ListInbox",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -1208,6 +1402,14 @@
         "summary": "Decides an approval, once.",
         "operationId": "DecideInboxItem",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1296,6 +1498,14 @@
         "operationId": "AnswerInboxItem",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -1381,6 +1591,16 @@
         ],
         "summary": "The guardrails of the registry, extensions included, with their stages and settings\u0027 schemas.",
         "operationId": "ListGuardrailTypes",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1405,6 +1625,16 @@
         ],
         "summary": "The workspace\u0027s guardrail choices.",
         "operationId": "ListGuardrailChoices",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1430,6 +1660,14 @@
         "summary": "Saves a guardrail choice.",
         "operationId": "PutGuardrailChoice",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "slug",
             "in": "path",
@@ -1496,6 +1734,16 @@
         ],
         "summary": "The workspace\u0027s sandbox profiles, each with whether the policy in force still allows it.",
         "operationId": "ListSandboxProfiles",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1521,6 +1769,14 @@
         "summary": "Saves a sandbox profile, which must be within the workspace\u0027s policy.",
         "operationId": "PutSandboxProfile",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "slug",
             "in": "path",
@@ -1597,6 +1853,14 @@
         "operationId": "DeleteSandboxProfile",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "slug",
             "in": "path",
             "required": true,
@@ -1630,6 +1894,14 @@
         "summary": "The isolation the provider gives, against the profile\u0027s.",
         "operationId": "ProbeSandboxProfile",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "slug",
             "in": "path",
@@ -1681,6 +1953,14 @@
         "summary": "Runs code once in a sandbox of the profile.",
         "operationId": "RunInSandboxProfile",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "slug",
             "in": "path",
@@ -1757,6 +2037,16 @@
         ],
         "summary": "The workspace\u0027s prompts with their latest versions.",
         "operationId": "ListPrompts",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1782,6 +2072,14 @@
         "summary": "Adds a version of a prompt, making the prompt with its first.",
         "operationId": "AddPromptVersion",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "slug",
             "in": "path",
@@ -1850,6 +2148,14 @@
         "operationId": "GetPromptVersion",
         "parameters": [
           {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "slug",
             "in": "path",
             "required": true,
@@ -1900,6 +2206,14 @@
         "summary": "The difference of two versions, line by line.",
         "operationId": "DiffPromptVersions",
         "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "slug",
             "in": "path",
@@ -1969,6 +2283,16 @@
         ],
         "summary": "A model\u0027s draft of a prompt for a goal; nothing is saved.",
         "operationId": "DraftPrompt",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2006,6 +2330,16 @@
         ],
         "summary": "A model\u0027s improvement of a prompt; nothing is saved.",
         "operationId": "ImprovePrompt",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

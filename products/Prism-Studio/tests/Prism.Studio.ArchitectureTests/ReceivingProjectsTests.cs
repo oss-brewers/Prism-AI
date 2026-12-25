@@ -6,10 +6,10 @@ namespace Prism.Studio.ArchitectureTests;
 /// work package moves it and which Studio work package adapts it, and is in the solution.</summary>
 public sealed class ReceivingProjectsTests
 {
-    /// <summary>The destinations of Prism-RAG's work packages C3.1 to C3.5, with the work package that moves into each.</summary>
+    /// <summary>The destinations of Prism-RAG's work packages C3.2 to C3.5, with the work package that moves into each. The web client is Studio's
+    /// own (owner's decision, 2026-12-25; phase T13): <c>src/Web</c> receives nothing.</summary>
     public static TheoryData<string, string> Destinations => new()
     {
-        { "src/Web", "C3.1" },
         { "src/Canvas/Prism.Studio.Canvas", "C3.2" },
         { "src/Runtime/Prism.Studio.Nodes", "C3.2" },
         { "src/Modules/Design/Prism.Studio.Design", "C3.3" },
