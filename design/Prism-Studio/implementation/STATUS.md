@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8 and T8.5; T13.1 is in progress.
+**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8, T8.5 and T13.1; T13.2 is next.
 
 **Where things are.** The code is in `products/Prism-Studio`, on the branch `prism-studio/implementation` (not pushed). The solution builds with `./build.ps1 feeds`, `restore`, `verify`; the unit, component and end-to-end tiers pass against PostgreSQL in a container, and the coverage gate holds. The pipeline (`.github/workflows/prism-studio.yml`) has not run on GitHub: the organisation's Actions runs are refused for billing (section 5). The code that moves from Prism-RAG is still in `products/Prism-RAG`, whose own plan has not started; the receiving projects of T0.5 wait for it.
 
@@ -23,8 +23,8 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| T13 The Web Client | 13 | 19 | 12 | 1 | 0 | 0 |
-| **Total** | **96** | **112.5** | **63** | **1** | **0** | **32** |
+| T13 The Web Client | 13 | 19 | 12 | 0 | 0 | 1 |
+| **Total** | **96** | **112.5** | **63** | **0** | **0** | **33** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -207,7 +207,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T13.1 | The workspace, the toolchain and the API client | M | T3.5 | In progress | Scaffold under src/Web, not committed |
+| T13.1 | The workspace, the toolchain and the API client | M | T3.5 | Done | 710416ac. Web (Vitest, 36): client.test.ts (a problem becomes an ApiError with its code, fields, details and retry time; a non-problem becomes studio.internal; studio.unreachable; the forgery token on unsafe methods only; the development bearer; If-Match and Idempotency-Key), sse.test.ts (a chunk that splits a line, a CR/LF pair and a character; resumption with Last-Event-ID; the reconnect event; a POST never repeated; the delays 0.5, 1, 2, 4, 8 s with jitter; a refusal stops), PendingRoutes.test.ts (106 routes: none in v1.json, all in design 08, none of a done package), WebUsesPublicApi.test.ts, the mock server's handlers, App.test.tsx; the build's bundle check (no development bearer, mock server, worker or inline script; budgets). Host: SpaFallbackTests (deep links, reserved prefixes never shadowed, caching, both policies), WebClientRoleTests (Component). Server: every path parameter declared in the description. All 16 gates green, with test-web, web-lint and web-build |
 | T13.2 | The design system and the shell | L | T13.1 | Not started | |
 | T13.3 | Sign-in, workspaces, members and account | M | T13.2, T4.8 | Not started | |
 | T13.4 | Home, solutions and the gallery | M | T13.2 | Not started | |
@@ -322,6 +322,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T8.5 | The projection notifier raises the wanted versions in a transaction of its own after the catalogue's change commits, not in the change's transaction (L06, section 5): the Catalogue module cannot share the Workspaces module's transaction. A crash between the two leaves the targets as they were until their next change. The notifier resolves its triggers at the call, to break a dependency loop through the saga and the settings projector | T12.5 (review with the requirement suites) |
 | 2026-12-25 | T8.5 | SandboxTryTests do not refuse a destination outside the profile's list in Studio: Studio checks the list's form at save and Prism-Agents enforces it in the sandbox; the end-to-end check belongs with the runtime suites | T12.5 |
 | 2026-12-25 | T8.5 | Migration 0012 is guardrails, sandboxes and prompts, a number the plan gave T8.2; the Catalogue module was switched on here, ahead of T8.1 to T8.4, and those packages take the next numbers. Started new: nothing of Prism-RAG's C3.5 sandbox administration was needed | T8.1 to T8.4 |
+| 2026-12-25 | T13.1 | TypeScript 5.9.3, not 7: openapi-typescript 7.13 accepts TypeScript ^5 only and typescript-eslint 8.77 below 6.1. L10, section 1, corrected; the move waits for those two | L10 |
+| 2026-12-25 | T13.1 | PendingRoutes.test.ts checks the pending routes against design 08's route tables, which L09 names as the list of every route, not against L09; it also fails when the package that serves a pending route is done. Vitest's settings are in vite.config.ts, not a vitest.config.ts; ProductionBundleTests is the build's bundle check in scripts/size.mjs, which fails web-build. L10 and the plan corrected | L10, plan T13.1 |
+| 2026-12-25 | T3.5 | The committed description declared no {workspace} path parameter (the middleware resolves it; no handler binds it), so a client generated from it could not name the workspace. Found by T13.1: StudioServer.DeclarePathParameters declares every template parameter, and ApiDescriptionTests holds it | T13.1 |
+| 2026-12-25 | T13.1 | The host serves the client's files from one fallback endpoint, not the static-file middleware, which steps aside once routing has chosen the fallback; a missing asset and an unknown API path are both a studio.not_found problem | - |
 
 ## 6. Open items
 
@@ -340,3 +344,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | Every visitor of an embed token is one principal (embed:<prefix>) and can read the runs of that app that another visitor of the same token started, until visitors have an identity of their own | T4.7 | T9.2 | Open |
 | A deployment protects the host's Data Protection key ring at rest (a certificate or a key service), since it wraps secrets' values, signing keys and content keys | T4.7 | T12.4 | Open |
 | RAG-C3.5's moved audit views and export, and Platform's workspace export and deletion-completeness code, to be joined to the audit trail and to the saga of T4.5 | T4.8 | T4.8 (after RAG-C3.5) | Open |
+| The embedded page's frame-ancestors are 'none' until the public routes supply the embed token's origins (L10, section 12) | T13.1 | T9.2 | Open |
+| A host of the role design alone does not start: RunRoutes needs the apps role's IAppRunner. WebClientRoleTests use design,apps | T13.1 | T12.3 | Open |
+| style-src 'self' with Fluent UI's run-time style insertion is to be confirmed in a browser against the host | T13.1 | T13.13 | Open |
+| The forgery token's cookie is named prism-studio-csrf by the client (api/client.ts); the sign-in of T4.1 issues it under that name | T13.1 | T4.1 | Open |
+| The client's build is not yet copied into the host's output or image (StudioWebClient looks for web/ beside the assemblies, or Prism:Studio:Host:WebClient:Path) | T13.1 | T12.4 | Open |
+| The scan target checks the .NET packages' licences only; L10, section 1, has it check the npm dependencies' too | T13.1 | T13.13 | Open |
+| The Playwright journey e2e/start.spec.ts is written and not yet run: browsers are not installed here, and test-browser arrives with T13.13 | T13.1 | T13.13 | Open |
