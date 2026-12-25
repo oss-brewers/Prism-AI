@@ -102,7 +102,7 @@ public interface IWorkspaceStates
 /// <summary>The app runner for agents (T3.2; L07, sections 1, 2 and 8): load, authorise, admit, choose the entry, take the session, write the link
 /// and the user's message, start through the agent plane, and on a failed start mark the link and release the session. Flows arrive with T7.</summary>
 public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
-    IAgentPlane agents, TimeProvider time) : IAppRunner
+    IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null) : IAppRunner
 {
     /// <summary>The status of a link whose run did not start.</summary>
     public const string FailedToStart = "failed_to_start";
@@ -172,6 +172,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
 
         // 5. The session: continued, or made for this conversation.
         Session session;
+        Session? created = null;
         if (request.Session is { } sessionId)
         {
             var found = await sessions.GetAsync(workspace, sessionId, ct);
@@ -185,8 +186,9 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         }
         else
         {
+            // A new session is added in the link's transaction.
             session = new Session(Guid.CreateVersion7(time.GetUtcNow()), workspace, app.Id, PartyOf(principal.Value)) { CreatedAt = time.GetUtcNow() };
-            await sessions.AddAsync(session, ct);
+            created = session;
         }
 
         // 6. The link and the user's message, with the session taken, in one transaction.
@@ -202,7 +204,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             StartedBy = principal.Value.Subject,
             StartedAt = time.GetUtcNow(),
         };
-        if (!await links.BeginAsync(link, new Message(Guid.CreateVersion7(time.GetUtcNow()), session.Id, "user", request.Input.Text), ct))
+        if (!await links.BeginAsync(link, new Message(Guid.CreateVersion7(time.GetUtcNow()), session.Id, "user", request.Input.Text), created, ct))
         {
             await ForgetAsync(request, app, ct);
             return StudioErrors.Create(StudioErrors.SessionBusy, "The session is busy with another run.");
@@ -242,6 +244,12 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         if (session.ComponentSession is null)
         {
             await sessions.SetComponentSessionAsync(workspace, session.Id, started.Session, ct);
+        }
+
+        // Every run an app starts has one follower, which writes its turn whether or not anyone is connected (L07, section 5).
+        if (following is not null)
+        {
+            await following.EnqueueAsync(new Following.FollowedRun(workspace, run, app.Id, session.Id), ct);
         }
 
         return new StartedRun(run, session.Id, RunComponent.Agents) { Principal = principal.Value };

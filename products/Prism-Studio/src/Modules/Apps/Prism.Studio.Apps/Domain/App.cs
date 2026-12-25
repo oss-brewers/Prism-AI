@@ -121,12 +121,34 @@ public sealed class App
     public void PublishEntry(AppEntry entry, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        Settings = JsonSerializer.SerializeToElement(new
+        Settings = With("entry", JsonSerializer.SerializeToNode(new
         {
-            entry = new { kind = entry.Kind == ArtefactKind.Workflow ? "workflow" : "agent", name = entry.Name, version = entry.Version },
-        });
+            kind = entry.Kind == ArtefactKind.Workflow ? "workflow" : "agent",
+            name = entry.Name,
+            version = entry.Version,
+        }));
         LiveVersion = (LiveVersion ?? 0) + 1;
         UpdatedAt = at;
+    }
+
+    /// <summary>Sets one of its kind's options, such as a chat app's <c>cancelOnLeave</c>, keeping the others.</summary>
+    public void SetOption(string name, bool value, DateTimeOffset at)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name == "entry")
+        {
+            throw new ArgumentException("The entry is set by publishing.", nameof(name));
+        }
+
+        Settings = With(name, System.Text.Json.Nodes.JsonValue.Create(value));
+        UpdatedAt = at;
+    }
+
+    private JsonElement With(string name, System.Text.Json.Nodes.JsonNode? value)
+    {
+        var settings = Settings.ValueKind == JsonValueKind.Object ? System.Text.Json.Nodes.JsonObject.Create(Settings)! : [];
+        settings[name] = value;
+        return JsonSerializer.SerializeToElement(settings);
     }
 
     /// <summary>Disables the app: it starts nothing.</summary>

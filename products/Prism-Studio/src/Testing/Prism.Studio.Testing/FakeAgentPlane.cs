@@ -188,7 +188,10 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
             RaisedAt = _time.GetUtcNow(),
         };
         run.Pending.Add(item);
-        Emit(id, run, type, new { requestId = item.Id, request = item.Request, assignees });
+        // The payloads are Prism-Agents' own: the question at the top level, and a tool approval with its call, tool and approvers.
+        Emit(id, run, type, kind == PendingKind.Question
+            ? new { requestId = item.Id, question = item.Request.GetProperty("question").GetString() }
+            : new { requestId = item.Id, callId = item.Request.GetProperty("callId").GetString(), tool = item.Request.GetProperty("tool").GetString(), approvers = assignees });
         Status(run, status);
     }
 

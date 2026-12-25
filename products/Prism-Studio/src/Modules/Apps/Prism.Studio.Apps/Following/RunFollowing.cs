@@ -1,0 +1,298 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Prism.Studio.Apps.Domain;
+using Prism.Studio.Apps.Projection;
+using Prism.Studio.Apps.Running;
+using Prism.Studio.Apps.Stores;
+using Prism.Studio.Infrastructure.Jobs;
+using Prism.Studio.Infrastructure.Tenancy;
+using Prism.Studio.Planes;
+
+namespace Prism.Studio.Apps.Following;
+
+/// <summary>A run to follow: its workspace, its app and its session.</summary>
+public sealed record FollowedRun(WorkspaceId Workspace, RunId Run, Guid App, Guid? Session);
+
+/// <summary>Asks for a run to be followed.</summary>
+public interface IRunFollowing
+{
+    /// <summary>Puts a run on the follow queue, where one follower takes it.</summary>
+    ValueTask EnqueueAsync(FollowedRun run, CancellationToken ct);
+}
+
+/// <summary>The follow queue on the job queue: a job's lease is the run's one follower (L07, section 5), renewed while it follows, and taken by
+/// another instance when it lapses.</summary>
+public sealed class RunFollowQueue(IJobQueue jobs) : IRunFollowing
+{
+    /// <summary>The queue.</summary>
+    public const string Queue = "apps.follow";
+
+    /// <summary>The kind of its jobs.</summary>
+    public const string Kind = "run.follow";
+
+    /// <inheritdoc />
+    public async ValueTask EnqueueAsync(FollowedRun run, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        using var scope = WorkspaceScope.Begin(run.Workspace);
+        await jobs.EnqueueAsync(new JobRequest(Queue, Kind, JsonSerializer.SerializeToElement(new { run = run.Run.Value, app = run.App, session = run.Session }))
+        {
+            FairKey = run.Workspace.Value,
+        }, ct);
+    }
+
+    /// <summary>The run a leased job follows.</summary>
+    public static FollowedRun Read(LeasedJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        var p = job.Payload;
+        return new FollowedRun(new WorkspaceId(job.Workspace!), new RunId(p.GetProperty("run").GetString()!), p.GetProperty("app").GetGuid(),
+            p.TryGetProperty("session", out var s) && s.ValueKind == JsonValueKind.String ? s.GetGuid() : null);
+    }
+}
+
+/// <summary>How following a run ended.</summary>
+public enum FollowOutcome
+{
+    /// <summary>The run ended and its turn is written.</summary>
+    Ended,
+
+    /// <summary>The component's stream closed before the run ended: follow again later.</summary>
+    Unfinished,
+}
+
+/// <summary>Writes the end of a turn from a run's Studio events (L07, section 5): the assistant's message, a notice for a question, an approval or a
+/// failure, the session released and the link's final status and cost. Each row has an identifier made from the run and the event, so that a
+/// follower that is replaced writes each once.</summary>
+public sealed class RunTurnWriter(ISessionStore sessions, IRunLinkStore links, TimeProvider time)
+{
+    /// <summary>Writes what one event asks; true when the run has ended.</summary>
+    public async ValueTask<bool> ApplyAsync(FollowedRun run, StudioEvent item, TurnState state, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(state);
+        switch (item.Type)
+        {
+            case "usage":
+                state.Cost = item.Data.TryGetProperty("cost", out var cost) && cost.ValueKind == JsonValueKind.Number ? cost.GetDecimal() : null;
+                return false;
+            case "input.requested":
+                await NoticeAsync(run, item, Text(item.Data, "question") ?? "The agent asks a question.", ct);
+                return false;
+            case "approval.requested":
+                await NoticeAsync(run, item, $"Waiting for approval{(Text(item.Data, "tool") is { } tool ? " of " + tool : string.Empty)}.", ct);
+                return false;
+            case "message.completed" when Text(item.Data, "text") is { Length: > 0 } text && run.Session is { } session:
+                await sessions.AppendOnceAsync(run.Workspace, new Message(IdOf(run, item.Id), session, "assistant", text) { Run = run.Run }, ct);
+                return false;
+            case "run.completed" or "run.failed" or "run.cancelled":
+                if (item.Type != "run.completed")
+                {
+                    await NoticeAsync(run, item, $"The run {(item.Type == "run.failed" ? "failed" : "was cancelled")}: {Text(item.Data, "code")}.", ct);
+                }
+
+                await EndAsync(run, item.Type["run.".Length..], state.Cost, ct);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Ends a run's record: its final status and cost, and its session released.</summary>
+    public async ValueTask EndAsync(FollowedRun run, string status, decimal? cost, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        await links.FinishAsync(run.Workspace, run.Run, status, time.GetUtcNow(), cost, ct);
+        if (run.Session is { } session)
+        {
+            await sessions.ReleaseAsync(run.Workspace, session, run.Run, ct);
+        }
+    }
+
+    private async ValueTask NoticeAsync(FollowedRun run, StudioEvent item, string text, CancellationToken ct)
+    {
+        if (run.Session is { } session)
+        {
+            await sessions.AppendOnceAsync(run.Workspace, new Message(IdOf(run, item.Id), session, "notice", text) { Run = run.Run }, ct);
+        }
+    }
+
+    /// <summary>A row's identifier, the same for every follower of the run.</summary>
+    public static Guid IdOf(FollowedRun run, string eventId)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{run.Workspace.Value}/{run.Run.Value}/{eventId}"));
+        return new Guid(hash.AsSpan(0, 16));
+    }
+
+    private static string? Text(JsonElement data, string name) =>
+        data.ValueKind == JsonValueKind.Object && data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+}
+
+/// <summary>What a follower accumulates across a turn.</summary>
+public sealed class TurnState
+{
+    /// <summary>The run's cost, from its usage.</summary>
+    public decimal? Cost { get; set; }
+}
+
+/// <summary>Follows one run: projects its events with content, and writes its turn.</summary>
+public sealed class RunFollower(IAppStore apps, IAgentPlane agents, RunTurnWriter writer, IEventProjector projector)
+{
+    /// <summary>Follows a run until it ends, or until the component's stream closes.</summary>
+    public async ValueTask<FollowOutcome> FollowAsync(FollowedRun run, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        var app = await apps.GetAsync(run.Workspace, run.App, ct);
+        var principal = app is null
+            ? new Principal(run.Workspace, "system:follower", PrincipalKind.System).WithPermissions(["runs.read", "runs.read_content"])
+            : AppRunner.AppPrincipal(app).WithPermissions(["runs.read", "runs.read_content"]);
+        var context = new ProjectionContext
+        {
+            Outcome = async c => await agents.GetRunAsync(principal, run.Run, c) is { } info ? new RunOutcome(info.Output, info.StructuredOutput, info.Cost) : null,
+        };
+        var state = new TurnState();
+        await foreach (var item in projector.Project(agents.ReadEventsAsync(principal, run.Run, 0, follow: true, includeTree: false, ct), context, ct))
+        {
+            if (!item.IsTransient && await writer.ApplyAsync(run, item, state, ct))
+            {
+                return FollowOutcome.Ended;
+            }
+        }
+
+        return FollowOutcome.Unfinished;
+    }
+}
+
+/// <summary>The settings of the apps role's background work.</summary>
+public sealed class FollowerOptions
+{
+    /// <summary>How long a follower's lease lasts without renewal.</summary>
+    public TimeSpan Lease { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How often a lease is renewed.</summary>
+    public TimeSpan Renew { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>How often the queue is read when it was empty.</summary>
+    public TimeSpan Poll { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>How many runs one instance follows at once.</summary>
+    public int Concurrency { get; set; } = 64;
+
+    /// <summary>When a run whose stream closed before it ended is followed again.</summary>
+    public TimeSpan Retry { get; set; } = TimeSpan.FromSeconds(2);
+}
+
+/// <summary>The follower service of the apps role: leases follow jobs and follows each run, renewing the lease; a run whose stream closed before it
+/// ended goes back on the queue.</summary>
+public sealed partial class RunFollowerService(IJobQueue jobs, RunFollower follower, FollowerOptions options, TimeProvider time, ILogger<RunFollowerService> logger) : BackgroundService
+{
+    private readonly string _worker = $"{Environment.MachineName}/{Guid.NewGuid():N}";
+    private int _running;
+
+    /// <summary>Leases and follows one batch; the number of runs taken.</summary>
+    public async Task<int> RunOnceAsync(CancellationToken ct)
+    {
+        var free = options.Concurrency - Volatile.Read(ref _running);
+        if (free <= 0)
+        {
+            return 0;
+        }
+
+        var leased = await jobs.LeaseAsync(RunFollowQueue.Queue, _worker, free, options.Lease, ct);
+        foreach (var job in leased)
+        {
+            Interlocked.Increment(ref _running);
+            _ = Task.Run(() => FollowJobAsync(job, ct), CancellationToken.None);
+        }
+
+        return leased.Count;
+    }
+
+    /// <summary>Follows one leased job to its end.</summary>
+    public async Task FollowJobAsync(LeasedJob job, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        using var renewing = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var renewal = RenewAsync(job, renewing.Token);
+        try
+        {
+            var outcome = await follower.FollowAsync(RunFollowQueue.Read(job), renewing.Token);
+            if (outcome == FollowOutcome.Ended)
+            {
+                await jobs.CompleteAsync(job.Id, _worker, CancellationToken.None);
+            }
+            else
+            {
+                await jobs.FailAsync(job.Id, _worker, time.GetUtcNow() + options.Retry, CancellationToken.None);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Stopping: the lease lapses and another instance takes the run over.
+        }
+        catch (Exception exception)
+        {
+            LogFailed(logger, job.Id, exception.GetType().Name);
+            await jobs.FailAsync(job.Id, _worker, time.GetUtcNow() + options.Retry, CancellationToken.None);
+        }
+        finally
+        {
+            await renewing.CancelAsync();
+            try
+            {
+                await renewal;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
+            Interlocked.Decrement(ref _running);
+        }
+    }
+
+    private async Task RenewAsync(LeasedJob job, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            await Task.Delay(options.Renew, time, ct);
+            if (!await jobs.RenewAsync(job.Id, _worker, options.Lease, ct))
+            {
+                return;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            int taken;
+            try
+            {
+                taken = await RunOnceAsync(stoppingToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogPassFailed(logger, exception.GetType().Name);
+                taken = 0;
+            }
+
+            if (taken == 0)
+            {
+                await Task.Delay(options.Poll, time, stoppingToken);
+            }
+        }
+    }
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Following the run of job {Job} failed ({Error}); it will be followed again.")]
+    private static partial void LogFailed(ILogger logger, Guid job, string error);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "A pass of the follower failed ({Error}).")]
+    private static partial void LogPassFailed(ILogger logger, string error);
+}

@@ -1,0 +1,9 @@
+{
+  "requirement": "STU-PERF-4",
+  "environment": "developer machine: Windows 11, PostgreSQL 17 in Docker Desktop (Testcontainers); recorded 2026-12-25 at T3.4",
+  "measured": 200,
+  "p50Ms": 23.36,
+  "p95Ms": 60.71,
+  "bareTransactionP50Ms": 5.37,
+  "bareTransactionP95Ms": 8.99
+}

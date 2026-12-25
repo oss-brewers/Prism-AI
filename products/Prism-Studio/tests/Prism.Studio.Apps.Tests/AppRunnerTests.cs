@@ -14,16 +14,22 @@ namespace Prism.Studio.Apps.Tests;
 /// <summary>A runner over a migrated database and the fake agent plane.</summary>
 public sealed class RunnerRig : IAsyncDisposable
 {
-    private RunnerRig(NpgsqlDataSource data, string owner)
+    private RunnerRig(NpgsqlDataSource data, string owner, bool follow)
     {
         Data = data;
         Owner = owner;
-        var source = new StudioDataSource(data);
-        Apps = new PostgreSqlAppStore(source);
-        Sessions = new PostgreSqlSessionStore(source, TimeProvider.System);
-        Links = new PostgreSqlRunLinkStore(source, TimeProvider.System);
-        Runner = new AppRunner(Apps, Sessions, Links, new PostgreSqlRunIdempotency(source, TimeProvider.System), new PostgreSqlWorkspaceStates(source), Agents, TimeProvider.System);
+        Source = new StudioDataSource(data);
+        Apps = new PostgreSqlAppStore(Source);
+        Sessions = new PostgreSqlSessionStore(Source, TimeProvider.System);
+        Links = new PostgreSqlRunLinkStore(Source, TimeProvider.System);
+        Jobs = new PostgreSqlJobQueue(Source, TimeProvider.System);
+        Runner = new AppRunner(Apps, Sessions, Links, new PostgreSqlRunIdempotency(Source, TimeProvider.System), new PostgreSqlWorkspaceStates(Source), Agents, TimeProvider.System,
+            follow ? new Following.RunFollowQueue(Jobs) : null);
     }
+
+    public StudioDataSource Source { get; }
+
+    public PostgreSqlJobQueue Jobs { get; }
 
     public NpgsqlDataSource Data { get; }
 
@@ -39,10 +45,10 @@ public sealed class RunnerRig : IAsyncDisposable
 
     public AppRunner Runner { get; }
 
-    public static async Task<RunnerRig> CreateAsync(PostgreSqlFixture postgres)
+    public static async Task<RunnerRig> CreateAsync(PostgreSqlFixture postgres, bool follow = false)
     {
         var (owner, app) = await postgres.CreateMigratedDatabaseAsync();
-        var rig = new RunnerRig(NpgsqlDataSource.Create(app), owner);
+        var rig = new RunnerRig(NpgsqlDataSource.Create(app), owner, follow);
         await rig.WorkspaceAsync(Make.Acme, "active");
         return rig;
     }

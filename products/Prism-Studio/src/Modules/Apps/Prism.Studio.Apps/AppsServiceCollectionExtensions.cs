@@ -18,6 +18,31 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<IRunIdempotency, PostgreSqlRunIdempotency>();
         services.TryAddSingleton<Running.IWorkspaceStates, PostgreSqlWorkspaceStates>();
         services.TryAddSingleton<Running.IAppRunner, Running.AppRunner>();
+        services.TryAddSingleton<Projection.IEventProjector, Projection.AgentsEventProjector>();
+        services.TryAddSingleton<Following.IRunFollowing, Following.RunFollowQueue>();
+        services.TryAddSingleton<Following.RunTurnWriter>();
+        services.TryAddSingleton<Streams.RunStreams>();
+        services.TryAddSingleton(new Streams.StreamLimits());
+        services.TryAddSingleton<Following.IRunWatch, Following.PostgreSqlRunWatch>();
+        services.TryAddSingleton<Infrastructure.Tenancy.ISystemScopeAuditor, Infrastructure.Tenancy.LoggingSystemScopeAuditor>();
+        services.TryAddSingleton<Infrastructure.Tenancy.SystemScope>();
+        services.TryAddSingleton<Following.LeaveCanceller>();
+        return services;
+    }
+
+    /// <summary>Adds the apps role's background work: the run follower, and the reconciliation and partition maintenance under a lease.</summary>
+    public static IServiceCollection AddPrismStudioAppsRole(this IServiceCollection services, Action<Following.FollowerOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var options = new Following.FollowerOptions();
+        configure?.Invoke(options);
+        services.AddPrismStudioApps();
+        services.TryAddSingleton(options);
+        services.TryAddSingleton<Following.RunFollower>();
+        services.TryAddSingleton<Following.RunReconciler>();
+        services.TryAddSingleton<Following.PartitionMaintenance>();
+        services.AddHostedService<Following.RunFollowerService>();
+        services.AddHostedService<Following.AppsMaintenanceService>();
         return services;
     }
 }

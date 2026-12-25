@@ -25,12 +25,21 @@ public abstract class FakePlane
     /// <summary>Whether members demand the components' permissions of the principal, as the real components do. On by default.</summary>
     public bool EnforcePermissions { get; set; } = true;
 
+    /// <summary>Called as a member that demands a permission is entered, with the permission: a benchmark's mark of the moment Studio calls the
+    /// component.</summary>
+    public Action<string>? Called { get; set; }
+
     /// <inheritdoc cref="IPlane.CheckAsync" />
     public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ValueTask.FromResult(Health);
 
     private protected void Enter(Principal by, string? permission)
     {
         ArgumentNullException.ThrowIfNull(by);
+        if (permission is not null)
+        {
+            Called?.Invoke(permission);
+        }
+
         if (Failure is { } failure)
         {
             throw failure;

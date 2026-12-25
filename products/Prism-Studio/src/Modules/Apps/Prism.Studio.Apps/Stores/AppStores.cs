@@ -43,14 +43,18 @@ public interface ISessionStore
 
     /// <summary>The transcript, in order.</summary>
     ValueTask<IReadOnlyList<Message>> ReadMessagesAsync(WorkspaceId workspace, Guid session, CancellationToken ct);
+
+    /// <summary>Appends a message once: a message of that identifier already written is not written again, so that a follower that is replaced
+    /// writes each row once.</summary>
+    ValueTask<bool> AppendOnceAsync(WorkspaceId workspace, Message message, CancellationToken ct);
 }
 
 /// <summary>The links of runs.</summary>
 public interface IRunLinkStore
 {
-    /// <summary>Starts a run's record in one transaction: takes the session for the run (when there is one), appends the user's message and
-    /// writes the link. False, with nothing written, when the session is busy.</summary>
-    ValueTask<bool> BeginAsync(RunLink link, Message? userMessage, CancellationToken ct);
+    /// <summary>Starts a run's record in one transaction: adds the session when it is new, takes it for the run (when there is one), appends the
+    /// user's message and writes the link. False, with nothing written, when the session is busy.</summary>
+    ValueTask<bool> BeginAsync(RunLink link, Message? userMessage, Session? newSession, CancellationToken ct);
 
     /// <summary>A run's link; null when the workspace has none.</summary>
     ValueTask<RunLink?> GetAsync(WorkspaceId workspace, RunId run, CancellationToken ct);
@@ -153,6 +157,12 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
     {
         ArgumentNullException.ThrowIfNull(session);
         await using var tx = await source.BeginForAsync(session.Workspace, ct);
+        await InsertAsync(tx, session, session.CreatedAt == default ? time.GetUtcNow() : session.CreatedAt, ct);
+        await tx.CommitAsync(ct);
+    }
+
+    internal static async ValueTask InsertAsync(StudioTransaction tx, Session session, DateTimeOffset at, CancellationToken ct)
+    {
         await using var command = tx.Command("""
             INSERT INTO prism_studio.sessions (id, workspace_id, app_id, user_id, visitor_id, title, component_session, variables, created_at, last_activity_at)
             VALUES (@id, @w, @app, @user, @visitor, @title, @component, @variables, @at, @at)
@@ -165,9 +175,8 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
         command.Parameters.AddWithValue("title", (object?)session.Title ?? DBNull.Value);
         command.Parameters.AddWithValue("component", (object?)session.ComponentSession ?? DBNull.Value);
         command.Parameters.Add(new NpgsqlParameter("variables", NpgsqlDbType.Jsonb) { Value = session.Variables.GetRawText() });
-        command.Parameters.AddWithValue("at", session.CreatedAt == default ? time.GetUtcNow() : session.CreatedAt);
+        command.Parameters.AddWithValue("at", at);
         await command.ExecuteNonQueryAsync(ct);
-        await tx.CommitAsync(ct);
     }
 
     /// <inheritdoc />
@@ -246,6 +255,27 @@ public sealed class PostgreSqlSessionStore(StudioDataSource source, TimeProvider
         await tx.CommitAsync(ct);
     }
 
+    /// <inheritdoc />
+    public async ValueTask<bool> AppendOnceAsync(WorkspaceId workspace, Message message, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using (var exists = tx.Command("SELECT EXISTS (SELECT 1 FROM prism_studio.messages WHERE workspace_id = @w AND session_id = @s AND id = @id)"))
+        {
+            exists.Parameters.AddWithValue("w", workspace.Value);
+            exists.Parameters.AddWithValue("s", message.Session);
+            exists.Parameters.AddWithValue("id", message.Id);
+            if ((bool)(await exists.ExecuteScalarAsync(ct))!)
+            {
+                return false;
+            }
+        }
+
+        await AppendAsync(tx, workspace, message, time.GetUtcNow(), ct);
+        await tx.CommitAsync(ct);
+        return true;
+    }
+
     internal static async ValueTask AppendAsync(StudioTransaction tx, WorkspaceId workspace, Message message, DateTimeOffset at, CancellationToken ct)
     {
         await using var command = tx.Command("""
@@ -299,11 +329,16 @@ public sealed class PostgreSqlRunLinkStore(StudioDataSource source, TimeProvider
                                    + "mode, trigger, started_by_kind, started_by, started_at, final_status, finished_at, cost";
 
     /// <inheritdoc />
-    public async ValueTask<bool> BeginAsync(RunLink link, Message? userMessage, CancellationToken ct)
+    public async ValueTask<bool> BeginAsync(RunLink link, Message? userMessage, Session? newSession, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(link);
         var at = link.StartedAt == default ? time.GetUtcNow() : link.StartedAt;
         await using var tx = await source.BeginForAsync(link.Workspace, ct);
+        if (newSession is not null)
+        {
+            await PostgreSqlSessionStore.InsertAsync(tx, newSession, newSession.CreatedAt == default ? at : newSession.CreatedAt, ct);
+        }
+
         if (link.Session is { } session && !await PostgreSqlSessionStore.TakeAsync(tx, link.Workspace, session, link.Run, at, ct))
         {
             return false;

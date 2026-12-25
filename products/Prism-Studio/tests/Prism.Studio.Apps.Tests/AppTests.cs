@@ -176,8 +176,8 @@ public sealed class AppStoreTests(PostgreSqlFixture postgres) : IAsyncLifetime
         await sessions.AddAsync(session, Ct);
         var links = new PostgreSqlRunLinkStore(_source, TimeProvider.System);
 
-        (await links.BeginAsync(Make.Link(app, new RunId("run_1"), session.Id), new Message(Guid.CreateVersion7(), session.Id, "user", "Hello"), Ct)).Should().BeTrue();
-        (await links.BeginAsync(Make.Link(app, new RunId("run_2"), session.Id), new Message(Guid.CreateVersion7(), session.Id, "user", "Again"), Ct)).Should().BeFalse();
+        (await links.BeginAsync(Make.Link(app, new RunId("run_1"), session.Id), new Message(Guid.CreateVersion7(), session.Id, "user", "Hello"), null, Ct)).Should().BeTrue();
+        (await links.BeginAsync(Make.Link(app, new RunId("run_2"), session.Id), new Message(Guid.CreateVersion7(), session.Id, "user", "Again"), null, Ct)).Should().BeFalse();
         (await links.GetAsync(Make.Acme, new RunId("run_2"), Ct)).Should().BeNull();
         var transcript = await sessions.ReadMessagesAsync(Make.Acme, session.Id, Ct);
         transcript.Should().ContainSingle().Which.Should().Match<Message>(m => m.Ordinal == 1 && m.Text == "Hello" && m.Run == new RunId("run_1"));
@@ -192,7 +192,7 @@ public sealed class AppStoreTests(PostgreSqlFixture postgres) : IAsyncLifetime
         finished!.FinalStatus.Should().Be("completed");
         finished.Cost.Should().Be(0.25m);
         (await links.GetAsync(Make.Globex, new RunId("run_1"), Ct)).Should().BeNull();
-        await FluentActions.Awaiting(async () => await links.BeginAsync(Make.Link(app, new RunId("run_9")), new Message(Guid.CreateVersion7(), Guid.CreateVersion7(), "user", "x"), Ct))
+        await FluentActions.Awaiting(async () => await links.BeginAsync(Make.Link(app, new RunId("run_9")), new Message(Guid.CreateVersion7(), Guid.CreateVersion7(), "user", "x"), null, Ct))
             .Should().ThrowAsync<InvalidOperationException>();
     }
 
@@ -206,7 +206,7 @@ public sealed class AppStoreTests(PostgreSqlFixture postgres) : IAsyncLifetime
         var now = DateTimeOffset.UtcNow;
         for (var i = 0; i < 3; i++)
         {
-            await links.BeginAsync(Make.Link(app, new RunId($"run_{i}"), startedBy: i == 1 ? "user:bob" : "user:ana", at: now.AddSeconds(i)), null, Ct);
+            await links.BeginAsync(Make.Link(app, new RunId($"run_{i}"), startedBy: i == 1 ? "user:bob" : "user:ana", at: now.AddSeconds(i)), null, null, Ct);
         }
 
         (await links.ListByAppAsync(Make.Acme, app.Id, 10, Ct)).Select(l => l.Run.Value).Should().Equal("run_2", "run_1", "run_0");
