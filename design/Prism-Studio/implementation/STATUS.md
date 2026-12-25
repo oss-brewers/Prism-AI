@@ -12,7 +12,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T2 The Runtime Pack: Agents | 7 | 6.5 | 1 | 0 | 0 | 6 |
+| T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **68** | **0** | **0** | **19** |
+| **Total** | **87** | **101.5** | **67** | **0** | **0** | **20** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -87,7 +87,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T2.4 | MCP tools from the tenant's registrations | S | T2.3 | Done | 867b1773; McpPlanTests (runtime, against an MCP server on loopback) green |
 | T2.5 | The guardrail pack | M | T2.2 | Done | 86217a24; GuardrailPackTests, InjectionDetectTests (security tier), GuardrailRegistryTests, PiiPatternsTests green; runtime: pii.mask changes the released answer, topic.allow refuses an off-topic input with no tool call |
 | T2.6 | Delegates, handoffs and pinned names | M | T2.2 | Done | f019e314; PinnedNameTests green; runtime: OrchestrationRuntimeTests (a pinned delegate as a child run, a later base-name artefact ignored, the handoff history rule on the next turn) green |
-| T2.7 | The sandbox policy, the code tool and the effect ledger | S | T2.3 | Not started | |
+| T2.7 | The sandbox policy, the code tool and the effect ledger | S | T2.3 | Done | affaf9b5; SandboxPlanTests, RunEffectLedgerTests green; runtime: PhaseExitRuntimeTests runs the plan with tools, guardrails, a delegate, a handoff, a sandbox and an output schema |
 
 ### Phase T3 — Apps: Runs and Streams
 
@@ -271,6 +271,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T2.4 | PrismAI.Agents.Testing has no MCP double, so the tests serve their own MCP server on loopback (`ModelContextProtocol.AspNetCore`, the version Prism-Agents uses), with Prism-Agents' TLS rule relaxed for loopback as its own MCP tests do. The provider is made when the definition is built, as L05, section 3.1, says, so the tool list is the one listed at build; a definition is built once per artefact, and a changed list takes effect for a new version | This log |
 | 2026-12-25 | T2.5 | A guardrail's identifier, its action on a finding (`onFinding`) and the agent's output schema reach a factory through `GuardrailActivation` (three new members), since `IGuardrailFactory.Create` takes the settings alone; `length.limit` estimates tokens at four characters, and `injection.detect` judges the input and tool calls' arguments (Prism-Agents has no stage for a tool's result, so injected data is caught when it would leave in a call). An input guardrail's block refuses the run at its start (`RunRefusedException`, `guardrail.blocked`), which is Prism-Agents' behaviour. The personal-data patterns are forked as `PiiPatterns` (ORIGIN.md), not as a redactor | L05, section 8, when the design is next revised |
 | 2026-12-25 | T2.6 | Prism-Agents applies a handoff's history rule to the agent that reads the stored conversation: the target of a handoff sees only the user's message on the turn of the handoff, and the session's next turn is read by the agent the request names. The runtime test shows the rule there (`DropHandoffCalls` hides the handoff call, `KeepAll` keeps it) rather than at the target on the first turn; the plan's `handoffHistory` is the rule of the agent whose plan it is | L05, section 3.1, when the design is next revised |
+| 2026-12-25 | T2.7 | The migration is `0005_runtime.sql` (0004 holds the secrets' names of T2.3), and `IRunEffectLedger` with `IdempotencyKeys` sit in the Abstractions so that the store implements them without referencing the runtime; the ledger takes the workspace with each call for its row-level security. The http tools keep the stable `Idempotency-Key` of T2.3 and do not write the ledger: Prism-Agents journals a tool call itself. The phase's exit runs the full fixture without `context` (no context nodes before T10), `skills` (T8.4) and `mcp` (shown in T2.4), and without its cost budget, which Prism-Agents refuses on an unpriced model | L05, section 5, and the phase's exit, when the design is next revised |
 
 ## 6. Open items
 
