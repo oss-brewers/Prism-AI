@@ -14,7 +14,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
-| T4 Identity and Workspaces | 8 | 10 | 6 | 0 | 0 | 2 |
+| T4 Identity and Workspaces | 8 | 10 | 5 | 0 | 0 | 3 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **59** | **0** | **0** | **28** |
+| **Total** | **87** | **101.5** | **58** | **0** | **0** | **29** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -109,7 +109,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T4.3 | Permissions and grants | M | T4.2 | Not started | |
 | T4.4 | Policy | M | T4.3 | Done | fd7771df. PolicyCombinerTests, PolicyMonotonicityTests (CsCheck), PolicyCheckTests (one plan per rule), DeploymentPolicyReadTests, PolicyRoutesTests, DevPublishPlanTests. Built ahead of T4.1 to T4.3 against the bootstrap workspace, by the phase's note |
 | T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Done | 7e22955f. WorkspaceProvisioningTests, WorkspaceDeletionTests, WorkspaceSuspensionTests, IsolationTests (Security), LifecycleRoutesTests, HostCompositionTests; E2E WorkspaceLifecycleTests: a single-mode host's workspace is created in Prism Gateway and Prism-Agents and deleted from both. Built ahead of T4.2 against the bootstrap workspace |
-| T4.6 | The projection of settings | M | T4.4, T4.5 | Not started | |
+| T4.6 | The projection of settings | M | T4.4, T4.5 | Done | 4205d58f. DesiredTests (a table of policies), ProjectorTests (applied once; a change during an apply left pending; unprojected fields kept; a component down left failed and retried), Runtime ProjectionRuntimeTests: after a lowered risk ceiling is projected, the real Prism-Agents refuses the agent with a tool above it |
 | T4.7 | Keys, tokens and secrets | M | T4.3 | Not started | |
 | T4.8 | Rate limits and the audit trail | M | T4.3; `RAG-C3.5` | Not started | |
 
@@ -291,6 +291,9 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T4.5 | Studio's rows are deleted in one transaction: the tables with a workspace column are found in the catalogue, so that a table added later is not forgotten, and deleted in passes until the foreign keys allow, then workspaces; the design has a transaction for each table group. Step 4 (context bindings) records that there is none until T10. The targets agents-approvals and workflow are applied without a call until T4.6 and T7 | T4.6, T7, T10 |
 | 2026-12-25 | T4.5 | Prism-Agents carries out a tenant's deletion in its retention pass, which runs only in a process where Prism:Agents:Retention:Interval is set and needs its management login (Prism:Agents:Stores:PostgreSql:ManagementConnectionString). The host sets the interval to an hour when the login is configured and the deployment sets none; without the login, a workspace's deletion waits at Prism-Agents' step and says so | T12.4 documents the login |
 | 2026-12-25 | T4.5 | The outbox writer takes the transaction's own tenant when no ambient scope names one, so that a saga working by BeginForAsync writes its events for the workspace | Code only |
+| 2026-12-25 | T4.6 | The projector is the saga's applier: SettingsProjector is the IProvisioningApplier of T4.5's row protocol (locked with SKIP LOCKED, the wanted version read first and the row left pending when it moved). The row stays locked during the component's call, so a change that arrives meanwhile waits for the lock and then raises the wanted version, which leaves the row pending as the design asks | Code only |
+| 2026-12-25 | T4.6 | Desired(agents) projects the tools allowed, the risk ceiling and the hosts of http_fetch, the sandbox's least isolation and widest limits, the limit ceiling and content capture. The least isolation is left unset where the policy does not raise it above SharedKernel, and a ceiling with no limit is left unset, so that Prism-Agents' deployment applies: writing the lowest values would be refused as wider than a stricter deployment. MCP servers, sandbox profiles, retention and the Prism-RAG connection join with their tables (T8.3, T8.5, T10). Prism-Agents' approval rule has no OnExpiry: the policy's is not projected | T8.3, T8.5, T10 |
+| 2026-12-25 | T4.6 | The target workflow is applied without a call until flows are live (T7). Prism-Agents enforces a lowered risk ceiling by refusing to start a run of an agent that has a tool above it, not by refusing the call: the runtime test asserts that | T7 |
 
 ## 6. Open items
 
