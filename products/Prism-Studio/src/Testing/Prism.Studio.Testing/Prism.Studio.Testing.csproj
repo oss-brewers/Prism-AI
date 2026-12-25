@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fakes of the four planes (T1.7; design 09, section 3): in-memory bindings that pass the same contract suite as the real ones, for the
+       tests of every module above the planes and for a plugin's own tests. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Testing</RootNamespace>
+    <Description>Fakes of the planes of Prism AI Studio, for tests.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

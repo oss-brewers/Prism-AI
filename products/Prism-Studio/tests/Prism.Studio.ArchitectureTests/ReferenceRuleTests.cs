@@ -51,6 +51,15 @@ public sealed class ReferenceRuleTests
         ReferenceRules.Rule4(Graph(Source("Prism.Studio.Catalogue", packages: ["PrismAI.Agents.Abstractions"]))).Should().ContainSingle();
 
     [Fact]
+    public void Rule_11_holds() => ReferenceRules.Rule11(Solution).Should().BeEmpty();
+
+    [Fact]
+    public void Rule_11_fails_on_a_source_project_that_references_the_fakes_and_on_fakes_that_reference_more() =>
+        ReferenceRules.Rule11(Graph(
+            Source("Prism.Studio.Design", projects: ["Prism.Studio.Testing"]),
+            Source("Prism.Studio.Testing", projects: ["Prism.Studio.Abstractions", "Prism.Studio.Kernel"], packages: ["Npgsql"]))).Should().HaveCount(3);
+
+    [Fact]
     public void Rule_5_holds() => ReferenceRules.Rule5(Solution).Should().BeEmpty();
 
     [Fact]

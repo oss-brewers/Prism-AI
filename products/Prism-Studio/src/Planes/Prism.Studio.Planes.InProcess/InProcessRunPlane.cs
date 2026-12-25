@@ -22,7 +22,7 @@ public sealed record WorkflowServices(
 
 /// <summary>The run plane bound to Prism AI Workflow in this process (L06, section 3.3). Every call is made under the workspace as the tenant,
 /// with the tenant passed explicitly where the component takes it; an instance of another tenant is answered as one that does not exist.</summary>
-public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider time) : IRunPlane
+public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider time, ComponentHealth? health = null) : IRunPlane
 {
     private const string Name = ComponentPermissions.Workflow;
 
@@ -37,7 +37,7 @@ public sealed class InProcessRunPlane(WorkflowServices workflow, TimeProvider ti
     public bool IsAvailable => true;
 
     /// <inheritdoc />
-    public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ValueTask.FromResult(PlaneVersions.Health(typeof(IInstanceLauncher)));
+    public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ComponentHealth.CheckAsync(health, Name, typeof(IInstanceLauncher), ComponentHealth.OwnedByAgents, ct);
 
     private static ClaimsPrincipal Caller(Principal by) => ComponentCallers.For(by, Name);
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
 using Prism.Agents;
@@ -6,6 +7,7 @@ using Prism.Agents.Diagnostics;
 using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
+using Prism.Studio.Planes;
 using Prism.Studio.Planes.InProcess;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
@@ -55,6 +57,10 @@ public static class StudioHostComposition
             AddComponents(builder, settings, health);
         }
 
+        // Prism-RAG is optional (STU-CTX-1): until a deployment binds it (T10.1), the context plane is the null one, and nothing of Prism-RAG
+        // is loaded.
+        services.TryAddSingleton<IContextPlane>(NullContextPlane.Instance);
+
         return settings;
     }
 
@@ -85,8 +91,13 @@ public static class StudioHostComposition
         agents.UseStudioComponentIdentity();
         health.AddPrismAgentsHealthChecks();
 
-        // The planes over them: every module reaches a component only through these (L06, section 2.1).
+        // The planes over them: every module reaches a component only through these (L06, section 2.1). Each is a readiness check of the
+        // roles that load the components, run by the components' own checks (L06, section 8).
         services.AddStudioInProcessPlanes();
+        services.AddSingleton<ComponentHealth>();
+        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("model"), sp => new PlaneHealthCheck(sp.GetRequiredService<IModelPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
+        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("agent"), sp => new PlaneHealthCheck(sp.GetRequiredService<IAgentPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
+        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("run"), sp => new PlaneHealthCheck(sp.GetRequiredService<IRunPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
     }
 
     /// <summary>Maps what every host serves: <c>/health/live</c> and <c>/health/ready</c>.</summary>

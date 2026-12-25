@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The plane contract suites (T1.7; L06, section 1): what any binding of a plane must do, run against the in-process bindings with the real
+       components (the Contract tier) and against the fakes of Prism.Studio.Testing (the unit tier). T12.3 runs the same suites over HTTP. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

@@ -3,6 +3,7 @@
     <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" />
     <ProjectReference Include="..\..\hosts\Prism.Studio.Migrator\Prism.Studio.Migrator.csproj" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />

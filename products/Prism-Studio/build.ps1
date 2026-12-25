@@ -63,6 +63,8 @@ $tiers = 'Component', 'Runtime', 'Contract', 'E2E', 'Security', 'Load'
 
 function Invoke-Step([string] $Name, [scriptblock] $Body) {
     Write-Host "==> $Name"
+    # A step that runs no native command must not inherit the exit code of an earlier one (a test project without tests of a tier exits 8).
+    $global:LASTEXITCODE = 0
     & $Body
     if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "$Name failed (exit code $LASTEXITCODE)." }
 }
@@ -77,19 +79,26 @@ function Get-TestProjects {
 
 function Get-TestExecutable([string] $Name) { Join-Path "tests/$Name/bin/$Configuration/$framework" ($IsWindows ? "$Name.exe" : $Name) }
 
-# Runs test projects' executables with a filter on the trait Category. Exit code 8 means the project has no test of the tier.
+# Runs test projects' executables with a filter on the trait Category. Exit code 8 means the project has no test of the tier. The tier is
+# also in PRISM_STUDIO_TIER, for a fixture that a filter does not reach: the contract tier's host starts only for that tier.
 function Invoke-Tests([string[]] $Arguments, [string] $Label) {
     $failed = @()
-    foreach ($testProject in Get-TestProjects) {
-        if (-not (Test-Path "tests/$testProject/$testProject.csproj")) { throw "There is no test project tests/$testProject." }
-        Invoke-Step "build $testProject" { dotnet build "tests/$testProject" -c $Configuration -v q --nologo | Out-Host }
-        Write-Host "--- $testProject ($Label)"
-        $results = Join-Path $PSScriptRoot "TestResults/$Label"
-        & (Get-TestExecutable $testProject) @Arguments --progress off --results-directory $results --coverage --coverage-output-format cobertura --coverage-output "$testProject.$Label.cobertura.xml"
-        if ($LASTEXITCODE -eq 8) { Write-Host "    no test of this tier in $testProject" }
-        elseif ($LASTEXITCODE -ne 0) { $failed += $testProject }
+    $env:PRISM_STUDIO_TIER = $Label
+    try {
+        foreach ($testProject in Get-TestProjects) {
+            if (-not (Test-Path "tests/$testProject/$testProject.csproj")) { throw "There is no test project tests/$testProject." }
+            Invoke-Step "build $testProject" { dotnet build "tests/$testProject" -c $Configuration -v q --nologo | Out-Host }
+            Write-Host "--- $testProject ($Label)"
+            $results = Join-Path $PSScriptRoot "TestResults/$Label"
+            & (Get-TestExecutable $testProject) @Arguments --progress off --results-directory $results --coverage --coverage-output-format cobertura --coverage-output "$testProject.$Label.cobertura.xml"
+            if ($LASTEXITCODE -eq 8) { Write-Host "    no test of this tier in $testProject" }
+            elseif ($LASTEXITCODE -ne 0) { $failed += $testProject }
+        }
     }
+    finally { Remove-Item Env:PRISM_STUDIO_TIER -ErrorAction SilentlyContinue }
     if ($failed.Count -gt 0) { throw "Tests failed in: $($failed -join ', ')" }
+    # Every project passed or had no test of the tier (exit code 8): the script must not end with that 8, which a pipeline step reads as a failure.
+    $global:LASTEXITCODE = 0
 }
 
 function Invoke-Tier([string] $Tier) { Invoke-Tests @('--filter-trait', "Category=$Tier") $Tier.ToLowerInvariant() }

@@ -81,6 +81,8 @@ jobs:
         run: ./build.ps1 test-runtime
       - name: without context
         run: ./build.ps1 test-without-context
+      - name: contract (each plane binding against the real components)
+        run: ./build.ps1 test-contract
       - name: coverage gate
         run: |
           ./build.ps1 coverage

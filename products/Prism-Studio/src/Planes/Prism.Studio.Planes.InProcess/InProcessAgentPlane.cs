@@ -35,7 +35,7 @@ public sealed record AgentServices(
 
 /// <summary>The agent plane bound to Prism-Agents in this process (L06, section 3.2). Every call is made as the principal's caller, so that
 /// Prism-Agents authorises it and keeps it to the workspace's tenant.</summary>
-public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time) : IAgentPlane
+public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time, ComponentHealth? health = null) : IAgentPlane
 {
     private const string Name = ComponentPermissions.Agents;
 
@@ -49,7 +49,7 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time)
     public bool IsAvailable => true;
 
     /// <inheritdoc />
-    public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ValueTask.FromResult(PlaneVersions.Health(typeof(IAgentRunner)));
+    public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ComponentHealth.CheckAsync(health, Name, typeof(IAgentRunner), ComponentHealth.OwnedByAgents, ct);
 
     private static ClaimsPrincipal Caller(Principal by) => ComponentCallers.For(by, Name);
 

@@ -888,6 +888,22 @@ Prism.Studio.Planes.ModelTags.SessionId.get -> string?
 Prism.Studio.Planes.ModelTags.SessionId.init -> void
 Prism.Studio.Planes.ModelTags.UserId.get -> string?
 Prism.Studio.Planes.ModelTags.UserId.init -> void
+Prism.Studio.Planes.NullContextPlane
+Prism.Studio.Planes.NullContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.NullContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
+Prism.Studio.Planes.NullContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.NullContextPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.NullContextPlane.Component.get -> string!
+Prism.Studio.Planes.NullContextPlane.EnsureTenantAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextLimits! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.NullContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.NullContextPlane.ForgetUserAsync(Prism.Studio.Principal! by, string! binding, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.NullContextPlane.ForwardAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ForwardedRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ForwardedResponse!>
+Prism.Studio.Planes.NullContextPlane.GetCatalogueAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextCatalogue!>
+Prism.Studio.Planes.NullContextPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.NullContextPlane.NullContextPlane() -> void
+Prism.Studio.Planes.NullContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.TemplateIdentity!>!>
+Prism.Studio.Planes.NullContextPlane.TestTemplateAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.TemplateTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.TemplateTestResult!>
+Prism.Studio.Planes.NullContextPlane.ValidateTemplatesAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! templates, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
 Prism.Studio.Planes.OperationRef
 Prism.Studio.Planes.OperationRef.<Clone>$() -> Prism.Studio.Planes.OperationRef!
 Prism.Studio.Planes.OperationRef.Component.get -> string!
@@ -2109,6 +2125,7 @@ static Prism.Studio.Planes.ModelSettings.operator !=(Prism.Studio.Planes.ModelSe
 static Prism.Studio.Planes.ModelSettings.operator ==(Prism.Studio.Planes.ModelSettings? left, Prism.Studio.Planes.ModelSettings? right) -> bool
 static Prism.Studio.Planes.ModelTags.operator !=(Prism.Studio.Planes.ModelTags? left, Prism.Studio.Planes.ModelTags? right) -> bool
 static Prism.Studio.Planes.ModelTags.operator ==(Prism.Studio.Planes.ModelTags? left, Prism.Studio.Planes.ModelTags? right) -> bool
+static Prism.Studio.Planes.NullContextPlane.Instance.get -> Prism.Studio.Planes.NullContextPlane!
 static Prism.Studio.Planes.OperationRef.operator !=(Prism.Studio.Planes.OperationRef? left, Prism.Studio.Planes.OperationRef? right) -> bool
 static Prism.Studio.Planes.OperationRef.operator ==(Prism.Studio.Planes.OperationRef? left, Prism.Studio.Planes.OperationRef? right) -> bool
 static Prism.Studio.Planes.PendingItem.operator !=(Prism.Studio.Planes.PendingItem? left, Prism.Studio.Planes.PendingItem? right) -> bool

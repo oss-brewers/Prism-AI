@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.Extensions.AI;
 using Prism.Gateway;
 using Prism.Gateway.Hosting;
@@ -10,7 +9,8 @@ using GatewayUsageFilter = Prism.Gateway.Usage.UsageFilter;
 namespace Prism.Studio.Planes.InProcess;
 
 /// <summary>The model plane bound to Prism Gateway in this process (L06, section 3.1).</summary>
-public sealed class InProcessModelPlane(IGatewayAdministration administration, IModelCatalogue catalogue, IUsageReader usage, IModelGateway gateway) : IModelPlane
+public sealed class InProcessModelPlane(IGatewayAdministration administration, IModelCatalogue catalogue, IUsageReader usage, IModelGateway gateway,
+    ComponentHealth? health = null) : IModelPlane
 {
     private const string Name = ComponentPermissions.Gateway;
 
@@ -21,7 +21,7 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
     public bool IsAvailable => true;
 
     /// <inheritdoc />
-    public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ValueTask.FromResult(PlaneVersions.Health(typeof(IModelGateway)));
+    public ValueTask<PlaneHealth> CheckAsync(CancellationToken ct) => ComponentHealth.CheckAsync(health, Name, typeof(IModelGateway), ComponentHealth.OwnedByGateway, ct);
 
     private static System.Security.Claims.ClaimsPrincipal Caller(Principal by) => ComponentCallers.For(by, Name);
 
@@ -270,18 +270,4 @@ public sealed class InProcessModelPlane(IGatewayAdministration administration, I
         MaxOutputTokens = descriptor.MaxOutputTokens,
         EmbeddingDimensions = descriptor.EmbeddingDimensions,
     };
-}
-
-/// <summary>The components' versions, and whether this Studio supports them (L06, section 8): the major version this build was tested against.</summary>
-internal static class PlaneVersions
-{
-    public const int SupportedMajor = 1;
-
-    public static PlaneHealth Health(Type componentType)
-    {
-        var assembly = componentType.Assembly;
-        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? assembly.GetName().Version?.ToString();
-        var major = assembly.GetName().Version?.Major ?? 0;
-        return new PlaneHealth(Reachable: true, version, Supported: major == SupportedMajor) { Detail = "in process" };
-    }
 }

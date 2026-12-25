@@ -1,4 +1,7 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using NSubstitute;
 using Prism.Agents;
 using Prism.Agents.Sandbox;
 using Prism.Agents.Tenancy;
@@ -269,5 +272,89 @@ public sealed class PendingMappingTests
         item.ExpiresAt.Should().Be(DateTimeOffset.UnixEpoch.AddDays(1));
         item.Component.Should().Be(ComponentPermissions.Agents);
         item.Request.ValueKind.Should().Be(JsonValueKind.Object);
+    }
+}
+
+/// <summary>The component versions this build was tested against are embedded at build time, and a version of the same major, not older, is
+/// supported (L06, section 8).</summary>
+public sealed class PlaneVersionTests
+{
+    [Theory]
+    [InlineData("prism-gateway")]
+    [InlineData("prism-agents")]
+    [InlineData("prism-workflow")]
+    public void Each_component_has_its_tested_version_and_the_loaded_one_is_supported(string component)
+    {
+        PlaneVersions.Tested(component).Should().NotBeNullOrEmpty();
+        var type = component switch
+        {
+            "prism-gateway" => typeof(Prism.Gateway.IModelGateway),
+            "prism-agents" => typeof(Prism.Agents.IAgentRunner),
+            _ => typeof(Prism.Workflows.Api.IInstanceLauncher),
+        };
+        PlaneVersions.SupportsComponent(component, PlaneVersions.Of(type)).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("1.0.0-alpha.1", "1.0.0-alpha.1", true)]
+    [InlineData("1.0.0-alpha.1", "1.2.3", true)]
+    [InlineData("1.2.0", "1.1.9", false)]
+    [InlineData("1.0.0", "2.0.0", false)]
+    [InlineData("1.0.0", null, false)]
+    [InlineData(null, "1.0.0", false)]
+    [InlineData("1.0.0", "unknown", false)]
+    public void A_version_is_within_when_it_has_the_tested_major_and_is_not_older(string? tested, string? version, bool within) =>
+        PlaneVersions.IsWithin(tested, version).Should().Be(within);
+
+    [Fact]
+    public void A_component_without_a_tested_version_is_not_supported() =>
+        PlaneVersions.SupportsComponent("prism-nothing", "1.0.0").Should().BeFalse();
+}
+
+/// <summary>A component's health is its own checks, run by name (L06, section 8).</summary>
+public sealed class ComponentHealthTests
+{
+    private static ComponentHealth Health(params (string Name, HealthStatus Status)[] checks)
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddHealthChecks();
+        foreach (var (name, status) in checks)
+        {
+            builder.AddCheck(name, () => new HealthCheckResult(status));
+        }
+
+        services.AddLogging();
+        return new ComponentHealth(services.BuildServiceProvider().GetRequiredService<HealthCheckService>());
+    }
+
+    [Fact]
+    public void Checks_are_the_gateways_by_name_and_studios_own_are_nobodys()
+    {
+        ComponentHealth.OwnedByGateway("prism-gateway-store").Should().BeTrue();
+        ComponentHealth.OwnedByAgents("prism-gateway-store").Should().BeFalse();
+        ComponentHealth.OwnedByAgents("run-host").Should().BeTrue();
+        ComponentHealth.OwnedByAgents("prism-studio-plane-agent").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_failing_check_of_a_component_makes_it_unreachable_and_another_components_does_not()
+    {
+        var health = Health(("prism-gateway-store", HealthStatus.Unhealthy), ("run-host", HealthStatus.Healthy), ("optional", HealthStatus.Degraded));
+        var (Reachable, Detail) = await health.RunAsync(ComponentHealth.OwnedByGateway, TestContext.Current.CancellationToken);
+        Reachable.Should().BeFalse();
+        Detail.Should().Contain("prism-gateway-store");
+        (await health.RunAsync(ComponentHealth.OwnedByAgents, TestContext.Current.CancellationToken)).Should().Be((true, (string?)null));
+    }
+
+    [Fact]
+    public async Task A_planes_health_carries_the_components_reachability()
+    {
+        var health = Health(("prism-gateway-store", HealthStatus.Unhealthy));
+        var plane = new InProcessModelPlane(Substitute.For<IGatewayAdministration>(), Substitute.For<IModelCatalogue>(),
+            Substitute.For<Prism.Gateway.Management.IUsageReader>(), Substitute.For<IModelGateway>(), health);
+        var answer = await plane.CheckAsync(TestContext.Current.CancellationToken);
+        answer.Reachable.Should().BeFalse();
+        answer.Supported.Should().BeTrue();
+        answer.Detail.Should().Contain("prism-gateway-store");
     }
 }

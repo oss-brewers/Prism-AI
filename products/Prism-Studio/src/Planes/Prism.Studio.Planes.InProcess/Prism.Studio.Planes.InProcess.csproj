@@ -9,6 +9,12 @@
     <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The component versions this build was tested against (L06, section 8), from the suite's versions in Directory.Build.props. -->
+    <AssemblyMetadata Include="PrismStudio.Tested.prism-gateway" Value="$(PrismGatewayVersion)" />
+    <AssemblyMetadata Include="PrismStudio.Tested.prism-agents" Value="$(PrismAgentsVersion)" />
+    <AssemblyMetadata Include="PrismStudio.Tested.prism-workflow" Value="$(PrismWorkflowVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="PrismAI.Gateway" />
     <PackageReference Include="PrismAI.Agents" />
     <PackageReference Include="PrismAI.Workflow" />

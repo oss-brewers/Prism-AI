@@ -139,6 +139,29 @@ public static class ReferenceRules
         }
     }
 
+    /// <summary>Rule 11: the fakes of Prism.Studio.Testing are for tests: no source project or host references them, and they reference
+    /// Abstractions alone, so that a module's tests never depend on a component through them.</summary>
+    public static IEnumerable<string> Rule11(ProjectGraph graph)
+    {
+        foreach (var p in graph.Projects.Where(p => !p.IsTest && p.Name != "Prism.Studio.Testing" && p.Projects.Contains("Prism.Studio.Testing")))
+        {
+            yield return $"{p.Name} references Prism.Studio.Testing, which only tests may";
+        }
+
+        if (graph.Find("Prism.Studio.Testing") is { } testing)
+        {
+            foreach (var project in testing.Projects.Where(p => p != "Prism.Studio.Abstractions"))
+            {
+                yield return $"Prism.Studio.Testing references {project}; it references Abstractions alone";
+            }
+
+            foreach (var package in testing.Packages)
+            {
+                yield return $"Prism.Studio.Testing references the package {package}; it references Abstractions alone";
+            }
+        }
+    }
+
     /// <summary>Rule 10, the part the solution shows: the web client lives in src/Web and the server is its only API (the client's own test,
     /// WebUsesPublicApi.test.ts, holds the rest from T5.7). No .NET project references the web client's folder.</summary>
     public static IEnumerable<string> Rule10(ProjectGraph graph) =>

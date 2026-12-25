@@ -20,6 +20,9 @@
     <Folder Name="/src/Stores/">
       <Project Path="src/Stores/Prism.Studio.Stores.PostgreSql/Prism.Studio.Stores.PostgreSql.csproj" />
     </Folder>
+    <Folder Name="/src/Testing/">
+      <Project Path="src/Testing/Prism.Studio.Testing/Prism.Studio.Testing.csproj" />
+    </Folder>
     <Folder Name="/src/Abstractions/">
       <Project Path="src/Abstractions/Prism.Studio.Abstractions/Prism.Studio.Abstractions.csproj" />
     </Folder>
@@ -31,6 +34,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Prism.Studio.Abstractions.Tests/Prism.Studio.Abstractions.Tests.csproj" />
     <Project Path="tests/Prism.Studio.ArchitectureTests/Prism.Studio.ArchitectureTests.csproj" />
+    <Project Path="tests/Prism.Studio.Contract.Tests/Prism.Studio.Contract.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Canvas.Tests/Prism.Studio.Canvas.Tests.csproj" />
     <Project Path="tests/Prism.Studio.E2E.Tests/Prism.Studio.E2E.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
@@ -40,6 +44,7 @@
     <Project Path="tests/Prism.Studio.Runtime.Tests/Prism.Studio.Runtime.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Stores.PostgreSql.Tests/Prism.Studio.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
+    <Project Path="tests/Prism.Studio.Testing.Tests/Prism.Studio.Testing.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Workspaces.Tests/Prism.Studio.Workspaces.Tests.csproj" />
   </Folder>
   <Folder Name="/receiving/">
