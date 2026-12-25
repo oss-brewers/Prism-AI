@@ -51,6 +51,10 @@ Prism.Studio.Artefacts.PublishedArtefact.Schema.get -> string!
 Prism.Studio.Artefacts.PublishedArtefact.Schema.init -> void
 Prism.Studio.Artefacts.PublishedArtefact.Workspace.get -> Prism.Studio.WorkspaceId
 Prism.Studio.Artefacts.PublishedArtefact.Workspace.init -> void
+Prism.Studio.Canvas.Canonical
+Prism.Studio.Canvas.CanonicalForm
+Prism.Studio.Canvas.CanonicalForm.CanvasDocument = 1 -> Prism.Studio.Canvas.CanonicalForm
+Prism.Studio.Canvas.CanonicalForm.Plain = 0 -> Prism.Studio.Canvas.CanonicalForm
 Prism.Studio.Canvas.CanvasEdge
 Prism.Studio.Canvas.CanvasEdge.<Clone>$() -> Prism.Studio.Canvas.CanvasEdge!
 Prism.Studio.Canvas.CanvasEdge.CanvasEdge(string! From, string! To) -> void
@@ -1213,6 +1217,9 @@ Prism.Studio.Plans.AgentPlan.Skills.get -> System.Collections.Generic.IReadOnlyL
 Prism.Studio.Plans.AgentPlan.Skills.init -> void
 Prism.Studio.Plans.AgentPlan.Tools.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.ToolPlan!>!
 Prism.Studio.Plans.AgentPlan.Tools.init -> void
+Prism.Studio.Plans.AgentPlanReader
+Prism.Studio.Plans.AgentPlanVersion
+Prism.Studio.Plans.AgentPlanWriter
 Prism.Studio.Plans.CompactionPlan
 Prism.Studio.Plans.CompactionPlan.<Clone>$() -> Prism.Studio.Plans.CompactionPlan!
 Prism.Studio.Plans.CompactionPlan.CompactionPlan(string! Strategy) -> void
@@ -1442,7 +1449,21 @@ Prism.Studio.Plans.OutputPlan.Schema.get -> System.Text.Json.JsonElement?
 Prism.Studio.Plans.OutputPlan.Schema.init -> void
 Prism.Studio.Plans.OutputPlan.SchemaMode.get -> string!
 Prism.Studio.Plans.OutputPlan.SchemaMode.init -> void
+Prism.Studio.Plans.PlanError
+Prism.Studio.Plans.PlanError.<Clone>$() -> Prism.Studio.Plans.PlanError!
+Prism.Studio.Plans.PlanError.Deconstruct(out string! Path, out string! Message) -> void
+Prism.Studio.Plans.PlanError.Equals(Prism.Studio.Plans.PlanError? other) -> bool
+Prism.Studio.Plans.PlanError.Message.get -> string!
+Prism.Studio.Plans.PlanError.Message.init -> void
+Prism.Studio.Plans.PlanError.Path.get -> string!
+Prism.Studio.Plans.PlanError.Path.init -> void
+Prism.Studio.Plans.PlanError.PlanError(string! Path, string! Message) -> void
+Prism.Studio.Plans.PlanFormatException
+Prism.Studio.Plans.PlanFormatException.Errors.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.PlanError!>!
+Prism.Studio.Plans.PlanFormatException.PlanFormatException(string! schema, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.PlanError!>! errors) -> void
+Prism.Studio.Plans.PlanFormatException.Schema.get -> string!
 Prism.Studio.Plans.PlanJson
+Prism.Studio.Plans.PlanSchema
 Prism.Studio.Plans.ResolvedRef
 Prism.Studio.Plans.ResolvedRef.<Clone>$() -> Prism.Studio.Plans.ResolvedRef!
 Prism.Studio.Plans.ResolvedRef.Deconstruct(out string! Kind, out string! Name) -> void
@@ -1958,6 +1979,9 @@ override Prism.Studio.Plans.ModelPlan.ToString() -> string!
 override Prism.Studio.Plans.OutputPlan.Equals(object? obj) -> bool
 override Prism.Studio.Plans.OutputPlan.GetHashCode() -> int
 override Prism.Studio.Plans.OutputPlan.ToString() -> string!
+override Prism.Studio.Plans.PlanError.Equals(object? obj) -> bool
+override Prism.Studio.Plans.PlanError.GetHashCode() -> int
+override Prism.Studio.Plans.PlanError.ToString() -> string!
 override Prism.Studio.Plans.ResolvedRef.Equals(object? obj) -> bool
 override Prism.Studio.Plans.ResolvedRef.GetHashCode() -> int
 override Prism.Studio.Plans.ResolvedRef.ToString() -> string!
@@ -2019,6 +2043,10 @@ static Prism.Studio.Artefacts.ArtefactRef.operator !=(Prism.Studio.Artefacts.Art
 static Prism.Studio.Artefacts.ArtefactRef.operator ==(Prism.Studio.Artefacts.ArtefactRef? left, Prism.Studio.Artefacts.ArtefactRef? right) -> bool
 static Prism.Studio.Artefacts.PublishedArtefact.operator !=(Prism.Studio.Artefacts.PublishedArtefact? left, Prism.Studio.Artefacts.PublishedArtefact? right) -> bool
 static Prism.Studio.Artefacts.PublishedArtefact.operator ==(Prism.Studio.Artefacts.PublishedArtefact? left, Prism.Studio.Artefacts.PublishedArtefact? right) -> bool
+static Prism.Studio.Canvas.Canonical.Bytes(System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> byte[]!
+static Prism.Studio.Canvas.Canonical.Hash(System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> string!
+static Prism.Studio.Canvas.Canonical.HashFor(Prism.Studio.WorkspaceId workspace, System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> string!
+static Prism.Studio.Canvas.Canonical.Text(System.Text.Json.Nodes.JsonNode? value, Prism.Studio.Canvas.CanonicalForm form = Prism.Studio.Canvas.CanonicalForm.Plain) -> string!
 static Prism.Studio.Canvas.CanvasEdge.operator !=(Prism.Studio.Canvas.CanvasEdge? left, Prism.Studio.Canvas.CanvasEdge? right) -> bool
 static Prism.Studio.Canvas.CanvasEdge.operator ==(Prism.Studio.Canvas.CanvasEdge? left, Prism.Studio.Canvas.CanvasEdge? right) -> bool
 static Prism.Studio.Canvas.CanvasEnvironmentVariable.operator !=(Prism.Studio.Canvas.CanvasEnvironmentVariable? left, Prism.Studio.Canvas.CanvasEnvironmentVariable? right) -> bool
@@ -2167,6 +2195,10 @@ static Prism.Studio.Planes.Versioned<T>.operator !=(Prism.Studio.Planes.Versione
 static Prism.Studio.Planes.Versioned<T>.operator ==(Prism.Studio.Planes.Versioned<T>? left, Prism.Studio.Planes.Versioned<T>? right) -> bool
 static Prism.Studio.Plans.AgentPlan.operator !=(Prism.Studio.Plans.AgentPlan? left, Prism.Studio.Plans.AgentPlan? right) -> bool
 static Prism.Studio.Plans.AgentPlan.operator ==(Prism.Studio.Plans.AgentPlan? left, Prism.Studio.Plans.AgentPlan? right) -> bool
+static Prism.Studio.Plans.AgentPlanReader.Read(System.ReadOnlySpan<byte> utf8) -> Prism.Studio.Plans.AgentPlan!
+static Prism.Studio.Plans.AgentPlanReader.Validate(System.ReadOnlySpan<byte> utf8) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.PlanError!>!
+static Prism.Studio.Plans.AgentPlanVersion.Of(Prism.Studio.WorkspaceId workspace, Prism.Studio.Plans.AgentPlan! plan) -> string!
+static Prism.Studio.Plans.AgentPlanWriter.Write(Prism.Studio.Plans.AgentPlan! plan) -> byte[]!
 static Prism.Studio.Plans.CompactionPlan.operator !=(Prism.Studio.Plans.CompactionPlan? left, Prism.Studio.Plans.CompactionPlan? right) -> bool
 static Prism.Studio.Plans.CompactionPlan.operator ==(Prism.Studio.Plans.CompactionPlan? left, Prism.Studio.Plans.CompactionPlan? right) -> bool
 static Prism.Studio.Plans.ContextBindingPlan.operator !=(Prism.Studio.Plans.ContextBindingPlan? left, Prism.Studio.Plans.ContextBindingPlan? right) -> bool
@@ -2200,8 +2232,12 @@ static Prism.Studio.Plans.ModelPlan.operator ==(Prism.Studio.Plans.ModelPlan? le
 static Prism.Studio.Plans.OutputPlan.Text.get -> Prism.Studio.Plans.OutputPlan!
 static Prism.Studio.Plans.OutputPlan.operator !=(Prism.Studio.Plans.OutputPlan? left, Prism.Studio.Plans.OutputPlan? right) -> bool
 static Prism.Studio.Plans.OutputPlan.operator ==(Prism.Studio.Plans.OutputPlan? left, Prism.Studio.Plans.OutputPlan? right) -> bool
+static Prism.Studio.Plans.PlanError.operator !=(Prism.Studio.Plans.PlanError? left, Prism.Studio.Plans.PlanError? right) -> bool
+static Prism.Studio.Plans.PlanError.operator ==(Prism.Studio.Plans.PlanError? left, Prism.Studio.Plans.PlanError? right) -> bool
 static Prism.Studio.Plans.PlanJson.EmptyObject.get -> System.Text.Json.JsonElement
 static Prism.Studio.Plans.PlanJson.Options.get -> System.Text.Json.JsonSerializerOptions!
+static Prism.Studio.Plans.PlanSchema.Of(string! schema) -> System.Text.Json.JsonElement
+static Prism.Studio.Plans.PlanSchema.Validate(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.PlanError!>!
 static Prism.Studio.Plans.ResolvedRef.operator !=(Prism.Studio.Plans.ResolvedRef? left, Prism.Studio.Plans.ResolvedRef? right) -> bool
 static Prism.Studio.Plans.ResolvedRef.operator ==(Prism.Studio.Plans.ResolvedRef? left, Prism.Studio.Plans.ResolvedRef? right) -> bool
 static Prism.Studio.Plans.SandboxPlan.operator !=(Prism.Studio.Plans.SandboxPlan? left, Prism.Studio.Plans.SandboxPlan? right) -> bool

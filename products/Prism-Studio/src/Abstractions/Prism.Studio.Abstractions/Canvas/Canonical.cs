@@ -44,7 +44,7 @@ public static class Canonical
 
     /// <summary>The SHA-256 of the workspace's slug, a zero byte and the canonical bytes: an agent artefact's version, which cannot meet
     /// another workspace's (design 04, section 2; STU-DEP-5).</summary>
-    public static string Hash(WorkspaceId workspace, JsonNode? value, CanonicalForm form = CanonicalForm.Plain)
+    public static string HashFor(WorkspaceId workspace, JsonNode? value, CanonicalForm form = CanonicalForm.Plain)
     {
         if (workspace.IsEmpty)
         {

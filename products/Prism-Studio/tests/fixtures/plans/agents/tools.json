@@ -1,0 +1,36 @@
+{
+  "plan": "prism.studio/agent/1",
+  "name": "support--orders",
+  "description": "Looks up an order and cancels it when asked.",
+  "instructions": "Find the order the customer names. Cancel it only when they ask.",
+  "model": { "target": "route:fast", "fallbacks": ["openai/gpt-mini"], "parameters": { "temperature": 0.2, "maxOutputTokens": 800 } },
+  "limits": { "maxSteps": 8, "maxTokens": 20000, "maxActiveTime": "00:02:00" },
+  "tools": [
+    {
+      "ref": "orders-lookup",
+      "hash": "3b1f0c2d9a8e7f6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b",
+      "source": { "kind": "http", "settings": { "method": "GET", "url": "https://orders.example/orders/{id}" } },
+      "descriptor": {
+        "name": "lookup_order",
+        "description": "Finds an order by its identifier.",
+        "parameterSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] },
+        "risk": "ReadOnly",
+        "timeoutSeconds": 10
+      },
+      "credential": "orders-api"
+    },
+    {
+      "ref": "orders-cancel",
+      "hash": "4c2a1d3e0b9f8a7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c",
+      "source": { "kind": "http", "settings": { "method": "POST", "url": "https://orders.example/orders/{id}/cancel" } },
+      "descriptor": {
+        "name": "cancel_order",
+        "description": "Cancels an order.",
+        "parameterSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] },
+        "risk": "Destructive"
+      },
+      "credential": "orders-api",
+      "approval": "always"
+    }
+  ]
+}

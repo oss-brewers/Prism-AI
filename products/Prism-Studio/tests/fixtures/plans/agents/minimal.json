@@ -1,0 +1,6 @@
+{
+  "plan": "prism.studio/agent/1",
+  "name": "support--triage",
+  "instructions": "Answer the customer's question in two sentences.",
+  "model": { "target": "default:chat" }
+}

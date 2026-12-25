@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.studio/schemas/agent/1",
+  "title": "prism.studio/agent/1",
+  "description": "An agent plan (L01, section 5.1): everything Prism-Agents needs to build a governed agent, every reference resolved and pinned. A member whose value is null is the same as a missing one. Members this version does not know are kept.",
+  "type": "object",
+  "required": ["plan", "name", "instructions", "model"],
+  "properties": {
+    "plan": { "const": "prism.studio/agent/1" },
+    "name": { "$ref": "#/$defs/artefactName" },
+    "description": { "type": "string" },
+    "instructions": { "type": "string", "minLength": 1 },
+    "model": { "$ref": "#/$defs/model" },
+    "limits": { "$ref": "#/$defs/limits" },
+    "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } },
+    "mcp": { "type": "array", "items": { "$ref": "#/$defs/mcp" } },
+    "context": { "type": "array", "items": { "$ref": "#/$defs/context" } },
+    "skills": { "type": "array", "items": { "$ref": "#/$defs/skill" } },
+    "guardrails": { "type": "array", "items": { "$ref": "#/$defs/guardrail" } },
+    "sandbox": { "$ref": "#/$defs/sandbox" },
+    "output": { "$ref": "#/$defs/output" },
+    "delegates": { "type": "array", "items": { "$ref": "#/$defs/delegate" } },
+    "handoffs": { "type": "array", "items": { "$ref": "#/$defs/handoff" } },
+    "handoffHistory": { "enum": ["DropHandoffCalls", "KeepAll", "DropOtherAgentsToolCalls"] },
+    "compaction": { "$ref": "#/$defs/compaction" },
+    "outputRelease": { "enum": ["Streaming", "AfterGuardrails"] }
+  },
+  "$defs": {
+    "artefactName": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+    "modelRef": { "type": "string", "pattern": "^[^/\\s]+/[^\\s]+$" },
+    "risk": { "enum": ["ReadOnly", "StateChanging", "Destructive"] },
+    "duration": { "type": "string", "pattern": "^(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$" },
+    "hash": { "type": "string", "minLength": 1 },
+    "model": {
+      "type": "object",
+      "required": ["target"],
+      "properties": {
+        "target": { "type": "string", "pattern": "^(route:.+|default:(chat|embedding|rerank)|[^/\\s]+/[^\\s]+)$" },
+        "fallbacks": { "type": "array", "items": { "$ref": "#/$defs/modelRef" } },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+            "topP": { "type": "number", "minimum": 0, "maximum": 1 },
+            "presencePenalty": { "type": "number", "minimum": -2, "maximum": 2 },
+            "frequencyPenalty": { "type": "number", "minimum": -2, "maximum": 2 },
+            "maxOutputTokens": { "type": "integer", "minimum": 1 },
+            "reasoningEffort": { "type": "string" }
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxSteps": { "type": "integer", "minimum": 1 },
+        "maxTokens": { "type": "integer", "minimum": 1 },
+        "maxCost": { "type": "number", "minimum": 0 },
+        "maxActiveTime": { "$ref": "#/$defs/duration" },
+        "maxDepth": { "type": "integer", "minimum": 0 },
+        "maxAgents": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "required": ["ref", "hash", "source", "descriptor"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "hash": { "$ref": "#/$defs/hash" },
+        "source": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": { "kind": { "type": "string", "minLength": 1 }, "settings": { "type": "object" } }
+        },
+        "descriptor": {
+          "type": "object",
+          "required": ["name", "description", "parameterSchema", "risk"],
+          "properties": {
+            "name": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+            "description": { "type": "string", "minLength": 1 },
+            "parameterSchema": { "type": "object" },
+            "risk": { "$ref": "#/$defs/risk" },
+            "timeoutSeconds": { "type": "integer", "minimum": 1 },
+            "maxResultBytes": { "type": "integer", "minimum": 1 },
+            "onOverflow": { "enum": ["Truncate", "Fail"] },
+            "errorsEndRun": { "type": "boolean" },
+            "parallelSafe": { "type": "boolean" },
+            "requiresSandbox": { "type": "boolean" },
+            "credentialKinds": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "credential": { "type": "string", "minLength": 1 },
+        "approval": { "enum": ["policy", "always"] }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "required": ["server", "pinnedToolsHash"],
+      "properties": {
+        "server": { "type": "string", "minLength": 1 },
+        "pinnedToolsHash": { "$ref": "#/$defs/hash" },
+        "tools": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": ["kind", "binding"],
+      "properties": {
+        "kind": { "enum": ["knowledge", "memory"] },
+        "binding": { "type": "string", "minLength": 1 },
+        "retrieval": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" },
+        "datasets": { "type": "array", "items": { "type": "string" } },
+        "mode": { "enum": ["provider", "tools", "both"] },
+        "onFailure": { "enum": ["continue", "fail"] },
+        "memory": { "type": "string" },
+        "access": { "enum": ["read", "write", "read-write"] }
+      }
+    },
+    "skill": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": { "name": { "type": "string", "minLength": 1 }, "version": { "$ref": "#/$defs/hash" } }
+    },
+    "guardrail": {
+      "type": "object",
+      "required": ["id", "hash", "stage"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "hash": { "$ref": "#/$defs/hash" },
+        "stage": { "enum": ["input", "toolCall", "output"] },
+        "settings": { "type": "object" },
+        "onFinding": { "enum": ["block", "change", "escalate"] },
+        "escalateTo": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "sandbox": {
+      "type": "object",
+      "required": ["profile", "hash", "isolation"],
+      "properties": {
+        "profile": { "type": "string", "minLength": 1 },
+        "hash": { "$ref": "#/$defs/hash" },
+        "isolation": { "enum": ["None", "SharedKernel", "UserSpaceKernel", "VirtualMachine"] },
+        "codeExecution": { "type": "boolean" },
+        "limits": { "type": "object" },
+        "allowedDestinations": { "type": "array", "items": { "type": "string", "pattern": "^[^:\\s]+:\\d{1,5}$" } }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["text", "schema"] },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "schema": { "type": "object" },
+        "schemaMode": { "enum": ["Native", "Prompt"] }
+      }
+    },
+    "delegate": {
+      "type": "object",
+      "required": ["agent", "version", "description", "risk"],
+      "properties": {
+        "agent": { "$ref": "#/$defs/artefactName" },
+        "version": { "$ref": "#/$defs/hash" },
+        "description": { "type": "string", "minLength": 1 },
+        "risk": { "$ref": "#/$defs/risk" },
+        "passConversation": { "type": "boolean" },
+        "failureEndsRun": { "type": "boolean" },
+        "maxResultBytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "required": ["agent", "version", "description"],
+      "properties": {
+        "agent": { "$ref": "#/$defs/artefactName" },
+        "version": { "$ref": "#/$defs/hash" },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+    "compaction": {
+      "type": "object",
+      "required": ["strategy"],
+      "properties": {
+        "strategy": { "type": "string", "minLength": 1 },
+        "keepTurns": { "type": "integer", "minimum": 0 },
+        "targetTokens": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

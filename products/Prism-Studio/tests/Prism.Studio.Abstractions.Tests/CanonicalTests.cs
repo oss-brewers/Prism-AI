@@ -1,8 +1,9 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using CsCheck;
+using Prism.Studio.Canvas;
 
-namespace Prism.Studio.Canvas.Tests;
+namespace Prism.Studio.Abstractions.Tests;
 
 /// <summary>T1.2: the canonical form of RFC 8785 and its hash (L03, section 1).</summary>
 public sealed class CanonicalTests
@@ -108,11 +109,11 @@ public sealed class CanonicalTests
     public void A_workspace_is_part_of_an_agent_version()
     {
         var plan = JsonNode.Parse("""{"name":"support--triage"}""");
-        var acme = Canonical.Hash(new WorkspaceId("acme"), plan);
+        var acme = Canonical.HashFor(new WorkspaceId("acme"), plan);
         acme.Should().HaveLength(64).And.NotBe(Canonical.Hash(plan));
-        acme.Should().NotBe(Canonical.Hash(new WorkspaceId("globex"), plan));
-        acme.Should().Be(Canonical.Hash(new WorkspaceId("acme"), JsonNode.Parse("""{ "name" : "support--triage" }""")));
-        FluentActions.Invoking(() => Canonical.Hash(default, plan)).Should().Throw<ArgumentException>();
+        acme.Should().NotBe(Canonical.HashFor(new WorkspaceId("globex"), plan));
+        acme.Should().Be(Canonical.HashFor(new WorkspaceId("acme"), JsonNode.Parse("""{ "name" : "support--triage" }""")));
+        FluentActions.Invoking(() => Canonical.HashFor(default, plan)).Should().Throw<ArgumentException>();
     }
 
     private const string Document = """

@@ -1,0 +1,66 @@
+{
+  "plan": "prism.studio/agent/1",
+  "name": "support--concierge",
+  "description": "Answers, looks things up, delegates billing and hands off to a person's team.",
+  "instructions": "You are the concierge of {{company}}. Use the tools; never guess an order's state.",
+  "model": {
+    "target": "openai/gpt",
+    "fallbacks": ["anthropic/claude-small", "ollama/llama"],
+    "parameters": { "temperature": 0.3, "topP": 0.9, "presencePenalty": 0, "frequencyPenalty": 0.1, "maxOutputTokens": 1200, "reasoningEffort": "low" }
+  },
+  "limits": { "maxSteps": 20, "maxTokens": 100000, "maxCost": 0.5, "maxActiveTime": "00:05:00", "maxDepth": 2, "maxAgents": 4 },
+  "tools": [
+    {
+      "ref": "web-fetch",
+      "hash": "5d3b2e4f1c0a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+      "source": { "kind": "builtin", "settings": { "tool": "http_fetch", "hosts": ["docs.example"] } },
+      "descriptor": {
+        "name": "fetch_page",
+        "description": "Reads a page of the documentation.",
+        "parameterSchema": { "type": "object", "properties": { "url": { "type": "string" } }, "required": ["url"] },
+        "risk": "ReadOnly",
+        "timeoutSeconds": 20,
+        "maxResultBytes": 32768,
+        "onOverflow": "Truncate",
+        "errorsEndRun": false,
+        "parallelSafe": true,
+        "requiresSandbox": false,
+        "credentialKinds": []
+      },
+      "approval": "policy"
+    }
+  ],
+  "mcp": [ { "server": "docs", "pinnedToolsHash": "6e4c3f5a2d1b0c9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "tools": ["search_docs"] } ],
+  "context": [
+    { "kind": "knowledge", "binding": "main", "retrieval": "support-faq@3", "datasets": ["faq", "policies"], "mode": "both", "onFailure": "continue" },
+    { "kind": "memory", "binding": "main", "memory": "customer-notes", "access": "read-write" }
+  ],
+  "skills": [ { "name": "refund-rules", "version": "7f5d4a6b3e2c1d0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f" } ],
+  "guardrails": [
+    { "id": "pii.mask", "hash": "8a6e5b7c4f3d2e1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a", "stage": "input", "settings": { "kinds": ["email", "phone"] }, "onFinding": "change" },
+    { "id": "topic.block", "hash": "9b7f6c8d5a4e3f2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b", "stage": "output", "settings": { "topics": ["legal advice"] }, "onFinding": "escalate", "escalateTo": ["group:support-leads"] }
+  ],
+  "sandbox": {
+    "profile": "default",
+    "hash": "0c8a7d9e6b5f4a3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c",
+    "isolation": "UserSpaceKernel",
+    "codeExecution": true,
+    "limits": { "wallClock": "00:00:30", "memoryBytes": 268435456 },
+    "allowedDestinations": ["pypi.org:443"]
+  },
+  "output": {
+    "mode": "schema",
+    "name": "concierge_answer",
+    "schema": { "type": "object", "properties": { "answer": { "type": "string" }, "escalate": { "type": "boolean" } }, "required": ["answer", "escalate"] },
+    "schemaMode": "Native"
+  },
+  "delegates": [
+    { "agent": "support--billing-p1a2b3c4d5e6f", "version": "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b", "description": "Answers questions about invoices.", "risk": "ReadOnly", "passConversation": true, "failureEndsRun": false, "maxResultBytes": 16384 }
+  ],
+  "handoffs": [
+    { "agent": "support--human-desk-p2b3c4d5e6f7a", "version": "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c", "description": "A person of the support team." }
+  ],
+  "handoffHistory": "KeepAll",
+  "compaction": { "strategy": "summarise", "keepTurns": 8, "targetTokens": 4000 },
+  "outputRelease": "AfterGuardrails"
+}
