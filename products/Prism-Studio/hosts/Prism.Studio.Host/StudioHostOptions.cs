@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Host;
 
@@ -94,6 +95,9 @@ public sealed class StudioHostSettings
     /// <summary>The connection string of the data source that Studio and the components share.</summary>
     public string? ConnectionString { get; private init; }
 
+    /// <summary>The tenancy: multi, or the single workspace of an evaluation.</summary>
+    public StudioTenancyOptions Tenancy { get; private init; } = new();
+
     /// <summary>Whether this host loads Prism Gateway, Prism AI Workflow and Prism-Agents: for the runtime role, and for any role that
     /// reaches one of them through a plane bound in process. Prism-Agents runs on Prism AI Workflow and Prism Gateway, so the three are
     /// loaded together.</summary>
@@ -124,7 +128,13 @@ public sealed class StudioHostSettings
             Run = ReadPlane(configuration, "Run", errors),
             ContextEnabled = contextEnabled,
             ConnectionString = configuration[ConnectionStringKey] is { Length: > 0 } cs ? cs : null,
+            Tenancy = ReadTenancy(configuration, errors),
         };
+
+        if (settings.Tenancy.Mode == TenancyMode.Single && settings.ConnectionString is null)
+        {
+            errors.Add($"'{ConnectionStringKey}' is required when '{StudioTenancyOptions.Section}:Mode' is Single: the workspace is kept in PostgreSQL.");
+        }
 
         if (settings.Has(HostRoles.Design) && settings.PublicAddress is null)
         {
@@ -147,6 +157,30 @@ public sealed class StudioHostSettings
         }
 
         return settings;
+    }
+
+    private static StudioTenancyOptions ReadTenancy(IConfiguration configuration, List<string> errors)
+    {
+        var (tenancy, problems) = StudioTenancyOptions.Read(configuration, ListenAddresses(configuration));
+        errors.AddRange(problems);
+        return tenancy;
+    }
+
+    /// <summary>The addresses the host listens on: <c>urls</c>, <c>ASPNETCORE_URLS</c>, or every interface at <c>ASPNETCORE_HTTP_PORTS</c>;
+    /// Kestrel's loopback default when none is set.</summary>
+    internal static IReadOnlyList<string> ListenAddresses(IConfiguration configuration)
+    {
+        if ((configuration["urls"] ?? configuration["ASPNETCORE_URLS"]) is { Length: > 0 } urls)
+        {
+            return urls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+
+        if ((configuration["http_ports"] ?? configuration["ASPNETCORE_HTTP_PORTS"]) is { Length: > 0 } ports)
+        {
+            return ports.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => $"http://*:{p}").ToList();
+        }
+
+        return ["http://localhost:5000"];
     }
 
     private static HostRoles ReadRoles(string? value, bool contextEnabled, List<string> errors)

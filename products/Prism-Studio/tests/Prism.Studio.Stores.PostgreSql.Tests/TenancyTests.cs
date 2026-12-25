@@ -191,7 +191,8 @@ public sealed class RowLevelSecurityTests(PostgreSqlFixture postgres)
             }
         }
 
-        string[] allowed = ["users", "user_logins", "user_passkeys", "user_tokens", "user_sessions", "scim_tokens", "groups", "settings",
+        // workspaces: its key is the slug, and its row-level security runs on that key (0003_workspaces.sql).
+        string[] allowed = ["workspaces", "users", "user_logins", "user_passkeys", "user_tokens", "user_sessions", "scim_tokens", "groups", "settings",
             "host_data_protection_keys", "schema_info", "leases", "rate_counters"];
         withoutWorkspace.Should().OnlyContain(t => allowed.Contains(t));
         unprotected.Should().BeEmpty("every table with a workspace column has forced row-level security");

@@ -11,7 +11,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
-| T1 Contracts, Store and Planes | 7 | 6.5 | 5 | 0 | 0 | 2 |
+| T1 Contracts, Store and Planes | 7 | 6.5 | 4 | 0 | 0 | 3 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **79** | **0** | **0** | **8** |
+| **Total** | **87** | **101.5** | **78** | **0** | **0** | **9** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -71,7 +71,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|
 | T1.1 | The abstractions | M | T0.6 | Done | 9da4b9da; PlanSerializationTests, ErrorCatalogueTests, WorkspaceIdTests green; public-API baseline enforced |
 | T1.2 | Canonical JSON and hashing | S | T1.1 | Done | 9da4b9da; CanonicalTests (RFC 8785 vectors, property-based) green; mutation run pending (section 5) |
-| T1.3 | The artefact store and its readers | M | T1.2 | Not started | |
+| T1.3 | The artefact store and its readers | M | T1.2 | Done | f6c1c6f2; ArtifactWriterTests, ArtifactReaderTests, CachingReaderTests, ArtefactNamesTests green |
 | T1.4 | The workspace scope and the bootstrap workspace | S | T0.6 | Not started | |
 | T1.5 | Identity on a call | M | T1.1, T1.4 | Not started | |
 | T1.6 | The model, agent and run planes in process | L | T1.5 | Not started | |
@@ -249,6 +249,9 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-24 | T1.1 | The plane data contracts were written against the components' declared APIs, which differ from L06 in names: Prism-Agents has no public event serialiser, so the agent plane serialises each `RunEvent` by its runtime type with the options of its server; neither Gateway nor Agents has a dedicated exception for a version conflict (both use their code `settings.version_conflict`); Prism AI Workflow's permissions are option defaults, not constants; the gateway's `ITenantFromPrincipal` is in its server package | L06, sections 2 and 3, when the design is next revised; T1.5 and T1.6 follow the declared APIs |
 | 2026-12-24 | T1.1 | The canvas types a flow plan carries (`CanvasEdge`, `CanvasVariables`, `CanvasVariable`, `CanvasEnvironmentVariable`, `LimitSettings`) and the validation `Finding` are in the Abstractions now; T5.1 reconciles them with the moved canvas model | This log; T5.1 |
 | 2026-12-24 | T1.2 | The mutation target of document 00 is not yet set up (Stryker is not installed for Studio), so T1.2's mutation run on `Canonical` is pending; the RFC's test vectors and property-based tests stand in until it is | This log; the mutation target arrives with the first package that needs it to gate |
+| 2026-12-24 | T1.3 | Blobs keep their bytes in PostgreSQL (`blobs.content`), not in a separate blob store, so that Studio needs PostgreSQL and nothing else (STU-PLT-2); L02, section 5, placed the bytes in a blob store | L02, section 5, when the design is next revised |
+| 2026-12-24 | T1.3 | `ArtefactNames` is in the Abstractions, not the canvas library, because the runtime needs `IsPinned` and references no canvas; and a slug may not end with a segment of the pinned form (`p` and 12 hexadecimal digits), which L04, section 2, needed for a pinned name never to meet an ordinary one | L04, section 2, when the design is next revised |
+| 2026-12-24 | T1.3 | The foreign key from `published_artefacts.design_version_id` to `design_versions` is added with that table (T5.6), and an expiry may be cleared on a test artefact, which L04, section 9, needs when a test of an unchanged agent finds the published one | This log |
 
 ## 6. Open items
 

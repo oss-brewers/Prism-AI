@@ -13,3 +13,4 @@ its copy, and a fix in one is carried to the other by hand (Studio's work packag
 | `Ids/DatasetId.cs`, `Ids/DocumentId.cs` removed | Knowledge stays in Prism-RAG |
 | `Ids/RunId.cs` removed | The run identifier is the suite's, opaque: `Prism.Studio.RunId(string)` in the Abstractions; Prism-RAG's run host, which minted GUID run ids, is deleted (Prism-RAG's C3.6) |
 | The tests use `AgentId`, `ConversationId`, `AssistantId` and `UserId` where they used the removed identifiers | The same properties, on identifiers that Studio keeps |
+| `WorkspaceRole.Editor` became `Builder`; its wire name is `builder`, and `editor` is still read | Studio's four roles (L02, section 3; T1.4) |

@@ -69,4 +69,25 @@ public sealed class HostOptionsTests
     [Fact]
     public void The_runtime_role_loads_the_components() =>
         StudioHostSettings.Read(Config(("Prism:Studio:Host:Roles", "runtime"), Connection)).LoadsComponents.Should().BeTrue();
+
+    [Fact]
+    public void Single_tenancy_on_a_public_address_stops_the_host_and_names_the_confirmation() =>
+        Fails(Address, Connection, ("Prism:Studio:Tenancy:Mode", "Single"), ("Prism:Studio:Tenancy:SingleWorkspace", "eval"), ("ASPNETCORE_HTTP_PORTS", "8080"))
+            .Problems.Should().ContainSingle().Which.Should().Contain("Prism:Studio:Tenancy:AllowSingleOutsideLoopback");
+
+    [Fact]
+    public void Single_tenancy_needs_the_database() =>
+        Fails(("Prism:Studio:Host:Roles", "design"), Address, ("Prism:Studio:Tenancy:Mode", "Single"), ("Prism:Studio:Tenancy:SingleWorkspace", "eval"),
+                ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://g"),
+                ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://a"),
+                ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://w"))
+            .Problems.Should().ContainSingle().Which.Should().Contain("Prism:Studio:Stores:PostgreSql:ConnectionString");
+
+    [Fact]
+    public void The_listen_addresses_come_from_urls_or_ports()
+    {
+        StudioHostSettings.ListenAddresses(Config(("urls", "http://localhost:5000;http://0.0.0.0:6000"))).Should().HaveCount(2);
+        StudioHostSettings.ListenAddresses(Config(("ASPNETCORE_HTTP_PORTS", "8080"))).Should().Equal("http://*:8080");
+        StudioHostSettings.ListenAddresses(Config()).Should().Equal("http://localhost:5000");
+    }
 }

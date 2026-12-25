@@ -37,7 +37,8 @@ public class EnumerationTests
 
     [Theory]
     [InlineData("viewer", WorkspaceRole.Viewer)]
-    [InlineData("editor", WorkspaceRole.Editor)]
+    [InlineData("builder", WorkspaceRole.Builder)]
+    [InlineData("editor", WorkspaceRole.Builder)]
     [InlineData("Admin", WorkspaceRole.Admin)]
     [InlineData(" OWNER ", WorkspaceRole.Owner)]
     public void WorkspaceRole__parses_its_names_ignoring_case_and_white_space(string text, WorkspaceRole expected)
@@ -64,8 +65,8 @@ public class EnumerationTests
     {
         default(WorkspaceRole).Should().Be(WorkspaceRole.Viewer);
         WorkspaceRole.Owner.IsAtLeast(WorkspaceRole.Admin).Should().BeTrue();
-        WorkspaceRole.Editor.IsAtLeast(WorkspaceRole.Editor).Should().BeTrue();
-        WorkspaceRole.Viewer.IsAtLeast(WorkspaceRole.Editor).Should().BeFalse();
+        WorkspaceRole.Builder.IsAtLeast(WorkspaceRole.Builder).Should().BeTrue();
+        WorkspaceRole.Viewer.IsAtLeast(WorkspaceRole.Builder).Should().BeFalse();
         FluentActions.Invoking(() => ((WorkspaceRole)99).ToWireName()).Should().Throw<ArgumentOutOfRangeException>();
     }
 

@@ -8,8 +8,8 @@ public enum WorkspaceRole
     /// <summary>Can read and use shared resources. It is the default, so that an unset role grants the least.</summary>
     Viewer = 0,
 
-    /// <summary>Can also create resources and edit shared ones.</summary>
-    Editor = 1,
+    /// <summary>Can also create resources and edit shared ones: designs, catalogue items, apps (Studio's builder; Prism-RAG's editor).</summary>
+    Builder = 1,
 
     /// <summary>Can also manage members, sharing and workspace configuration.</summary>
     Admin = 2,
@@ -25,7 +25,7 @@ public static class WorkspaceRoles
     public static string ToWireName(this WorkspaceRole role) => role switch
     {
         WorkspaceRole.Viewer => "viewer",
-        WorkspaceRole.Editor => "editor",
+        WorkspaceRole.Builder => "builder",
         WorkspaceRole.Admin => "admin",
         WorkspaceRole.Owner => "owner",
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown workspace role."),
@@ -42,8 +42,9 @@ public static class WorkspaceRoles
             case "VIEWER":
                 role = WorkspaceRole.Viewer;
                 return true;
-            case "EDITOR":
-                role = WorkspaceRole.Editor;
+            case "BUILDER":
+            case "EDITOR": // the name of the role in Prism-RAG, which moved data may still carry
+                role = WorkspaceRole.Builder;
                 return true;
             case "ADMIN":
                 role = WorkspaceRole.Admin;

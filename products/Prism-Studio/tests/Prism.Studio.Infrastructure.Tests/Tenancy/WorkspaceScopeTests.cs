@@ -37,14 +37,14 @@ public sealed class WorkspaceScopeTests
     public async Task Scope__open__flows_across_awaits()
     {
         var user = UserId.New();
-        using (WorkspaceScope.Begin(_a, user, WorkspaceRole.Editor))
+        using (WorkspaceScope.Begin(_a, user, WorkspaceRole.Builder))
         {
             await Task.Yield();
             await Task.Delay(1, TestContext.Current.CancellationToken);
 
             _context.Current.Should().Be(_a);
             _context.User.Should().Be(user);
-            _context.Role.Should().Be(WorkspaceRole.Editor);
+            _context.Role.Should().Be(WorkspaceRole.Builder);
         }
     }
 

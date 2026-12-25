@@ -7,6 +7,7 @@ using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Workspaces;
 using Prism.Workflows.Messaging.PostgreSql;
 using Prism.Workflows.Stores.PostgreSql;
 
@@ -43,6 +44,7 @@ public static class StudioHostComposition
             if (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps))
             {
                 services.AddPrismStudioOutboxDispatch();
+                services.AddPrismStudioWorkspaces(settings.Tenancy);
             }
         }
 
@@ -86,6 +88,11 @@ public static class StudioHostComposition
     public static WebApplication MapPrismStudioHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        if (app.Services.GetService<StudioTenancyOptions>() is not null)
+        {
+            app.UsePrismStudioWorkspaces();
+        }
+
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = r => r.Tags.Contains(LiveTag) });
         app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = r => r.Tags.Contains(ReadyTag) || r.Tags.Contains(LiveTag) });
         return app;
