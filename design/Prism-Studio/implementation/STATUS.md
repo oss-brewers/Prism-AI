@@ -13,7 +13,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T3 Apps: Runs and Streams | 6 | 6.5 | 5 | 0 | 0 | 1 |
+| T3 Apps: Runs and Streams | 6 | 6.5 | 4 | 0 | 0 | 2 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **66** | **0** | **0** | **21** |
+| **Total** | **87** | **101.5** | **65** | **0** | **0** | **22** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -94,7 +94,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
 | T3.1 | Apps, sessions and run links | M | T1.4, T1.3 | Done | e687f4e5; AppTests, AppStoreTests (sessions' compare-and-set, the run's record in one transaction, the run lists through their indexes, row-level security on every table and partition), DevPublishPlanTests green |
-| T3.2 | The app runner, for agents | M | T3.1, T2.2, T1.6 | Not started | |
+| T3.2 | The app runner, for agents | M | T3.1, T2.2, T1.6 | Done | 2ff8ebdd; AppRunnerTests (each refusal, the link's run identifier, a repeated key, a busy session, a failed start) and AppPlaneIdentityTests (security tier) green |
 | T3.3 | The event projection from Prism-Agents | M | T3.2 | Not started | |
 | T3.4 | Streams, the run follower and the transcript | L | T3.3 | Not started | |
 | T3.5 | The API app, the run routes and a first inbox | M | T3.4 | Not started | |
@@ -273,6 +273,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T2.6 | Prism-Agents applies a handoff's history rule to the agent that reads the stored conversation: the target of a handoff sees only the user's message on the turn of the handoff, and the session's next turn is read by the agent the request names. The runtime test shows the rule there (`DropHandoffCalls` hides the handoff call, `KeepAll` keeps it) rather than at the target on the first turn; the plan's `handoffHistory` is the rule of the agent whose plan it is | L05, section 3.1, when the design is next revised |
 | 2026-12-25 | T2.7 | The migration is `0005_runtime.sql` (0004 holds the secrets' names of T2.3), and `IRunEffectLedger` with `IdempotencyKeys` sit in the Abstractions so that the store implements them without referencing the runtime; the ledger takes the workspace with each call for its row-level security. The http tools keep the stable `Idempotency-Key` of T2.3 and do not write the ledger: Prism-Agents journals a tool call itself. The phase's exit runs the full fixture without `context` (no context nodes before T10), `skills` (T8.4) and `mcp` (shown in T2.4), and without its cost budget, which Prism-Agents refuses on an unpriced model | L05, section 5, and the phase's exit, when the design is next revised |
 | 2026-12-25 | T3.1 | The migration is `0006_apps.sql` (0005 is the runtime's of T2.7). Each monthly partition gets the parent's forced row-level security, since default privileges would give the application role a partition as a table of its own; a row beyond the made partitions is refused rather than kept in a default partition, so that a missing partition job is seen. The module's stores are Npgsql code over `StudioDataSource` (the EF Core base waits for T4.1). `IRunLinkStore.BeginAsync` takes the session, appends the user's message and writes the link in one transaction, which L07's runner (T3.2) needs. The publish command is part of the operator tool `prism-studio` (the migrator host), with an empty owner until users exist (T4.1) | L02, section 6, and L07, section 1, when the design is next revised |
+| 2026-12-25 | T3.2 | `StartedRun` carries the run, its session, its component and its principal; its event stream comes with the projection (T3.3) and the stream (T3.4). Rate limits arrive with T4.8 and named grants with T4.2 (a member is refused by an app of named access until then); a member's session party is the user when the subject is `user:<uuid>`, otherwise a visitor of that subject, until identity arrives (T4.1). A request repeated under its key with a different body is refused with `studio.idempotency.mismatch`, a code L09 does not list. Only the live version can be named until design versions exist (T5.6) | L07, section 1, and L09, when the design is next revised |
 
 ## 6. Open items
 
