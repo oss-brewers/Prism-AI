@@ -250,6 +250,17 @@ public sealed class CallerGroupTests
         caller.IsInRole("ops").Should().BeTrue();
         caller.FindAll("role").Select(c => c.Value).Should().Equal("ops");
     }
+
+    [Fact]
+    public void A_principal_that_may_decide_approvals_is_one_of_the_deciders_in_prism_agents_only()
+    {
+        var decider = new Principal(new WorkspaceId("acme"), "user:ana", PrincipalKind.User).WithPermissions(["approvals.decide"]);
+        ComponentCallers.For(decider, ComponentPermissions.Agents).IsInRole(ComponentCallers.DecidersGroup).Should().BeTrue();
+        ComponentCallers.For(decider, ComponentPermissions.Agents).FindAll("role").Select(c => c.Value).Should().Contain(ComponentCallers.DecidersGroup);
+        ComponentCallers.For(decider, ComponentPermissions.Workflow).IsInRole(ComponentCallers.DecidersGroup).Should().BeFalse();
+        ComponentCallers.For(new Principal(new WorkspaceId("acme"), "user:vic", PrincipalKind.User), ComponentPermissions.Agents)
+            .IsInRole(ComponentCallers.DecidersGroup).Should().BeFalse();
+    }
 }
 
 /// <summary>A pending request of Prism-Agents, as Studio's pending item.</summary>

@@ -17,6 +17,7 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new StudioDataSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IJobQueue, PostgreSqlJobQueue>();
+        services.TryAddSingleton<PostgreSqlSecretNames>();
         services.TryAddSingleton<ILeaseStore, PostgreSqlLeaseStore>();
         services.TryAddSingleton<IInbox, PostgreSqlInbox>();
         services.TryAddSingleton<OutboxWriter>();

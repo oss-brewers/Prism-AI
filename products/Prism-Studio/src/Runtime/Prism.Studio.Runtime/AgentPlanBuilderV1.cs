@@ -14,8 +14,16 @@ namespace Prism.Studio.Runtime;
 /// <see cref="AgentBuilder"/>, in the plan's order, with nothing from the clock, the machine or the request, so that two builds of one artefact
 /// give definitions that Prism-Agents hashes alike. The parts of later work packages (tools, MCP, guardrails, the sandbox, delegates, handoffs,
 /// skills) are refused until they arrive; context layers go to a contributor.</summary>
-public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, IInstructionValues? values = null) : IAgentPlanBuilder
+public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, Tools.ToolSourceRegistry? tools = null,
+    Secrets.ISecretReader? secrets = null, IInstructionValues? values = null) : IAgentPlanBuilder
 {
+    /// <summary>The group that decides a tool marked "always": every principal that holds <c>approvals.decide</c> in the workspace, which is how
+    /// Studio's component caller names it (L06, section 2.1). A plan carries no approvers of its own.</summary>
+    public const string DecidersGroup = "studio-deciders";
+
+    /// <summary>The code of a plan whose tool has a source this runtime does not have.</summary>
+    public const string UnknownToolSource = "studio.runtime.unknown_tool_source";
+
     /// <summary>The code of a plan that uses a part this runtime does not build yet.</summary>
     public const string UnsupportedPart = "studio.runtime.unsupported_part";
 
@@ -36,6 +44,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         Model(builder, plan.Model);
         Limits(builder, plan.Limits);
         Unsupported(plan);
+        Tools(builder, plan, artefact.Workspace);
         if (plan.Output.Mode == "schema")
         {
             builder.WithOutput(plan.Output.Name!, plan.Output.Schema!.Value, Enum.Parse<OutputMode>(plan.Output.SchemaMode));
@@ -169,11 +178,36 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         var t => ModelRef.Parse(t),
     };
 
+    // The planned tools as one provider of Prism-Agents, made for each run through their sources; a tool marked "always" waits for a person
+    // beyond what the tenant's policy asks for its risk.
+    private void Tools(AgentBuilder builder, AgentPlan plan, WorkspaceId workspace)
+    {
+        if (plan.Tools.Count == 0)
+        {
+            return;
+        }
+
+        var planned = new List<(ToolPlan, Extensions.IToolSource)>(plan.Tools.Count);
+        foreach (var tool in plan.Tools)
+        {
+            var source = tools?.For(tool.Source.Kind)
+                         ?? throw new AgentBuildException(new Error(UnknownToolSource, $"The tool '{tool.Ref}' of the agent '{plan.Name}' has the source '{tool.Source.Kind}', which this runtime does not have.", ErrorKind.Unprocessable));
+            planned.Add((tool, source));
+        }
+
+        builder.AddTools(new Tools.PlannedToolProvider(workspace, planned, secrets));
+        var always = plan.Tools.Where(t => t.Approval == ToolApproval.Always).Select(t => t.Descriptor.Name).ToArray();
+        if (always.Length > 0)
+        {
+            builder.RequireApproval(rule => rule.ForTool(always).AssignTo("group:" + DecidersGroup));
+        }
+    }
+
     private static void Unsupported(AgentPlan plan)
     {
         var parts = new (string Part, int Count, string Arrives)[]
         {
-            ("tools", plan.Tools.Count, "T2.3"), ("mcp", plan.Mcp.Count, "T2.4"), ("guardrails", plan.Guardrails.Count, "T2.5"),
+            ("mcp", plan.Mcp.Count, "T2.4"), ("guardrails", plan.Guardrails.Count, "T2.5"),
             ("delegates", plan.Delegates.Count, "T2.6"), ("handoffs", plan.Handoffs.Count, "T2.6"), ("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
             ("skills", plan.Skills.Count, "T8.4"),
         };

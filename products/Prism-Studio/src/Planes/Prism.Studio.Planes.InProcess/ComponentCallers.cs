@@ -20,6 +20,9 @@ public static class ComponentCallers
     /// <summary>The claim of a group, which is also the role claim of the identity.</summary>
     public const string GroupsClaim = "groups";
 
+    /// <summary>The group of the principals that may decide approvals in a workspace (the runtime's <c>AgentPlanBuilderV1.DecidersGroup</c>).</summary>
+    public const string DecidersGroup = "studio-deciders";
+
     /// <summary>The claim of a group as Prism-Agents reads it.</summary>
     public const string AgentsRoleClaim = "role";
 
@@ -43,6 +46,13 @@ public static class ComponentCallers
         // Prism-Agents reads a decider's groups from claims of the literal type "role" (its ApprovalQueue.Groups), not from the identity's role
         // claim type, which Prism AI Workflow's IsInRole reads.
         claims.AddRange(principal.Groups.Select(g => new Claim(AgentsRoleClaim, g)));
+
+        // Whoever may decide approvals in the workspace is one of the deciders of a tool marked "always", which the runtime assigns to this group.
+        if (component == ComponentPermissions.Agents && principal.Permissions.Contains("approvals.decide"))
+        {
+            claims.Add(new Claim(GroupsClaim, DecidersGroup));
+            claims.Add(new Claim(AgentsRoleClaim, DecidersGroup));
+        }
         claims.AddRange(permissions.Select(p => new Claim(PermissionClaim, p)));
         if (component == ComponentPermissions.Workflow)
         {

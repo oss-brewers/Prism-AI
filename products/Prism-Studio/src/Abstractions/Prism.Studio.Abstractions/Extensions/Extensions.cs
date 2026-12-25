@@ -28,6 +28,9 @@ public sealed record ToolActivation(WorkspaceId Workspace, IServiceProvider Serv
     /// <summary>The run, when there is one.</summary>
     public RunId? Run { get; init; }
 
+    /// <summary>The agent whose run it is, when there is one.</summary>
+    public string? Agent { get; init; }
+
     /// <summary>Reads a credential by name at the moment of use.</summary>
     public Func<string, CancellationToken, ValueTask<string>>? ReadCredential { get; init; }
 }

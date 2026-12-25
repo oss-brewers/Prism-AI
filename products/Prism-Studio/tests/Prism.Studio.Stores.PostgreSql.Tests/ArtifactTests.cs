@@ -177,3 +177,26 @@ public sealed class ArtifactReaderTests(PostgreSqlFixture postgres)
             .Should().NotBeNull();
     }
 }
+
+/// <summary>T2.3: the names of a workspace's secrets, never their values, under its row-level security.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class SecretNamesTests(PostgreSqlFixture postgres)
+{
+    [Fact]
+    public async Task A_name_is_recorded_once_and_seen_by_its_workspace_alone()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var names = new PostgreSqlSecretNames(db.Source, TimeProvider.System);
+        (await names.AddAsync(new WorkspaceId("acme"), "orders-api", "user:ana", "The orders service.", ct)).Should().BeTrue();
+        (await names.AddAsync(new WorkspaceId("acme"), "orders-api", "user:ana", null, ct)).Should().BeFalse();
+        (await names.AddAsync(new WorkspaceId("acme"), "billing", "user:ana", null, ct)).Should().BeTrue();
+        var listed = await names.ListAsync(new WorkspaceId("acme"), ct);
+        listed.Select(n => n.Name).Should().Equal("billing", "orders-api");
+        listed[1].Description.Should().Be("The orders service.");
+        listed[0].Description.Should().BeNull();
+        (await names.ListAsync(new WorkspaceId("globex"), ct)).Should().BeEmpty();
+        await FluentActions.Awaiting(async () => await names.AddAsync(new WorkspaceId("acme"), "Bad Name", "user:ana", null, ct)).Should().ThrowAsync<Npgsql.PostgresException>();
+    }
+}

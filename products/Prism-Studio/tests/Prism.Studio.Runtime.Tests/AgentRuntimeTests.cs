@@ -232,7 +232,6 @@ public sealed class AgentPlanBuilderTests
     }
 
     [Theory]
-    [InlineData("tools")]
     [InlineData("full")]
     public async Task A_part_of_a_later_work_package_is_refused_by_name(string fixture) =>
         await FluentActions.Awaiting(async () => await Build(Plans.Fixture(fixture)))

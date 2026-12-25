@@ -82,7 +82,7 @@
             "risk": { "$ref": "#/$defs/risk" },
             "timeoutSeconds": { "type": "integer", "minimum": 1 },
             "maxResultBytes": { "type": "integer", "minimum": 1 },
-            "onOverflow": { "enum": ["Truncate", "Fail"] },
+            "onOverflow": { "enum": ["Truncate", "Store"] },
             "errorsEndRun": { "type": "boolean" },
             "parallelSafe": { "type": "boolean" },
             "requiresSandbox": { "type": "boolean" },

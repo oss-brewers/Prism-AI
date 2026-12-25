@@ -235,6 +235,8 @@ Prism.Studio.Extensions.StudioPluginBuilder.Services.get -> Microsoft.Extensions
 Prism.Studio.Extensions.StudioPluginBuilder.StudioPluginBuilder(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Prism.Studio.Extensions.ToolActivation
 Prism.Studio.Extensions.ToolActivation.<Clone>$() -> Prism.Studio.Extensions.ToolActivation!
+Prism.Studio.Extensions.ToolActivation.Agent.get -> string?
+Prism.Studio.Extensions.ToolActivation.Agent.init -> void
 Prism.Studio.Extensions.ToolActivation.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out System.IServiceProvider! Services) -> void
 Prism.Studio.Extensions.ToolActivation.Equals(Prism.Studio.Extensions.ToolActivation? other) -> bool
 Prism.Studio.Extensions.ToolActivation.ReadCredential.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string!>>?

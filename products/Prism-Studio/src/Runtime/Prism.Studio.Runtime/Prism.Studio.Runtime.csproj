@@ -8,8 +8,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
     <ProjectReference Include="..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PrismAI.Agents" />
+    <PackageReference Include="PrismAI.Agents.Tools" />
   </ItemGroup>
 </Project>

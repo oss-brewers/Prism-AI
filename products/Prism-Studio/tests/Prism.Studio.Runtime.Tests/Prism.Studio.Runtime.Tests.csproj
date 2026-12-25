@@ -9,4 +9,7 @@
   <ItemGroup>
     <None Include="..\fixtures\plans\**\*.json" Link="fixtures\plans\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 </Project>

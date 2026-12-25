@@ -18,6 +18,16 @@ public sealed class StudioRuntimeBuilder
 
     internal bool HasReader { get; private set; }
 
+    internal Infrastructure.Http.OutboundHttpOptions Outbound { get; } = new();
+
+    /// <summary>Changes the limits of the tools' outbound calls (STU-SEC-3): the private hosts allowed, the time, the redirects, the answer's size.</summary>
+    public StudioRuntimeBuilder ConfigureOutbound(Action<Infrastructure.Http.OutboundHttpOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(Outbound);
+        return this;
+    }
+
     /// <summary>Reads published artefacts from Studio's schema, on the host's data source, through the cache.</summary>
     public StudioRuntimeBuilder UsePostgreSqlArtefacts(Action<ArtefactCacheOptions>? configure = null)
     {
@@ -61,12 +71,35 @@ public static class StudioRuntimeServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new BuiltDefinitionCache(sp.GetRequiredService<TimeProvider>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAgentPlanBuilder, AgentPlanBuilderV1>());
+        services.TryAddSingleton(new Infrastructure.Http.GuardedHttpClientFactory(builder.Outbound));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IToolSource, Tools.BuiltinToolSource>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IToolSource, Tools.HttpToolSource>(sp => new Tools.HttpToolSource(sp.GetRequiredService<Infrastructure.Http.GuardedHttpClientFactory>())));
+        services.TryAddSingleton<Tools.ToolSourceRegistry>();
+        services.TryAddSingleton<Secrets.ResolvedSecrets>();
+        services.TryAddSingleton<Secrets.ISecretReader>(sp => sp.GetService<Prism.Gateway.Hosting.ISecretProvider>() is { } provider
+            ? new Secrets.SecretReader(provider, sp.GetRequiredService<Secrets.ResolvedSecrets>())
+            : new Secrets.MissingSecretReader());
+        AddRedactor(services);
         services.TryAddSingleton<AgentPlanBuilders>();
         services.TryAddSingleton<StudioAgentSource>();
         services.AddSingleton<IAgentDefinitionSource>(sp => sp.GetRequiredService<StudioAgentSource>());
         services.AddSingleton(new StudioRuntimeComposition(builder.HasReader));
         services.AddHostedService<StudioRuntimeValidation>();
         return services;
+    }
+
+    // Prism-Agents redacts stored content with its IRedactor: Studio's goes first, and the host's, when it registered one before, after it.
+    private static void AddRedactor(IServiceCollection services)
+    {
+        var existing = services.LastOrDefault(d => d.ServiceType == typeof(Prism.Agents.Security.IRedactor));
+        if (existing is not null)
+        {
+            services.Remove(existing);
+        }
+
+        services.AddSingleton<Prism.Agents.Security.IRedactor>(sp => new Secrets.StudioSecretRedactor(sp.GetRequiredService<Secrets.ResolvedSecrets>(),
+            existing is null ? null : (Prism.Agents.Security.IRedactor)(existing.ImplementationInstance ?? existing.ImplementationFactory?.Invoke(sp)
+                ?? ActivatorUtilities.CreateInstance(sp, existing.ImplementationType!))));
     }
 }
 
