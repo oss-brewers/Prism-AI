@@ -10,7 +10,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
-| T0 Foundations | 6 | 5 | 6 | 0 | 0 | 0 |
+| T0 Foundations | 6 | 5 | 3 | 0 | 0 | 3 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **87** | **0** | **0** | **0** |
+| **Total** | **87** | **101.5** | **84** | **0** | **0** | **3** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -58,9 +58,9 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T0.1 | The solution, the build files and the commands | S | — | Not started | |
-| T0.2 | The pipeline and its gates | S | T0.1 | Not started | |
-| T0.3 | The architecture rules | S | T0.1 | Not started | |
+| T0.1 | The solution, the build files and the commands | S | — | Done | 25c20e66; tests/build/Build.Tests.ps1, verify green |
+| T0.2 | The pipeline and its gates | S | T0.1 | Done | 25c20e66; tests/build/Gates.Tests.ps1 green; GitHub run pending (section 5) |
+| T0.3 | The architecture rules | S | T0.1 | Done | 25c20e66; Prism.Studio.ArchitectureTests 29 green |
 | T0.4 | The host composes the components | M | T0.1; `GW`, `PW`, `AG` | Not started | |
 | T0.5 | The receiving projects | S | T0.1 | Not started | |
 | T0.6 | Building blocks: the kernel, the infrastructure and the store | L | T0.4; `RAG-TAG` | Not started | |
@@ -233,6 +233,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-24 | Plan | Thirteen phases ordered from the run-time end, where design 11, section 3, sketched ten that began with identity and the canvas | This plan's README; design 11, section 3 |
 | 2026-12-24 | Plan | 87 work packages and 101.5 engineer-weeks, where design 11 estimated 64 weeks before the low-level design existed | This plan's README; design 11, section 3 |
 | 2026-12-24 | T0.6 | Two projects the design did not list: `Prism.Studio.Kernel` and `Prism.Studio.Infrastructure`, forked from Prism-RAG's building blocks, which Prism-RAG keeps | Design 01, section 2; design 02 |
+| 2026-12-24 | T0.1 | Analyzers run at `latest-recommended`, with code style left to `dotnet format` in `verify`, as Prism-Agents and Prism Gateway do; document 00, section 5, asked for `All` mode. `All` mode in a code base of this size costs more suppressions than it finds faults | This log; document 00, section 5, when the owner agrees |
+| 2026-12-24 | T0.1 | No lock files: the three local feeds are re-packed at the same pre-release versions, and a re-pack changes the content hash that locked mode checks. Prism-Agents has none for the same reason. Restore is from central versions with transitive pinning | This log |
+| 2026-12-24 | T0.2 | The pipeline cannot be shown green on GitHub: the organisation's Actions runs are refused for billing since 2026-12-24 (every workflow, not only Studio's). Each gate's local run is the evidence until runs resume | This log; re-run when billing is restored |
+| 2026-12-24 | T0.2 | The plan tool takes `--root <copy>`, so that the stale-matrix gate test checks a copy and never touches the plan | tools/prism-studio-plan.py |
 
 ## 6. Open items
 

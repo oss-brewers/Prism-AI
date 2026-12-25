@@ -1,0 +1,39 @@
+# The development environment of Prism AI Studio (document 00, section 7): PostgreSQL, the migrator, and the host with every role.
+#   docker compose -f deploy/dev/compose.yaml up --build     (from products/Prism-Studio, after ./build.ps1 feeds)
+# The images are built from the repository until T12.4 publishes them. Credentials here are for a local database only.
+name: prism-studio-dev
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: prism_owner
+      POSTGRES_PASSWORD: prism-owner-dev
+      POSTGRES_DB: prism
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "prism_owner", "-d", "prism"]
+      interval: 2s
+      retries: 30
+  migrate:
+    image: mcr.microsoft.com/dotnet/sdk:11.0
+    working_dir: /src/products/Prism-Studio
+    volumes: ["../../../..:/src"]
+    command: ["dotnet", "run", "--project", "hosts/Prism.Studio.Migrator", "--", "migrate", "--all", "--allow-insecure-transport", "--app-login", "prism_app"]
+    environment:
+      Prism__Studio__Stores__PostgreSql__OwnerConnectionString: Host=db;Database=prism;Username=prism_owner;Password=prism-owner-dev
+      Prism__Studio__Stores__PostgreSql__AppPassword: prism-app-dev
+    depends_on: { db: { condition: service_healthy } }
+  studio:
+    image: mcr.microsoft.com/dotnet/sdk:11.0
+    working_dir: /src/products/Prism-Studio
+    volumes: ["../../../..:/src"]
+    command: ["dotnet", "run", "--project", "hosts/Prism.Studio.Host", "--urls", "http://0.0.0.0:8080"]
+    ports: ["8080:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Prism__Studio__Host__Roles: all
+      Prism__Studio__Host__PublicAddress: http://localhost:8080
+      Prism__Studio__Stores__PostgreSql__ConnectionString: Host=db;Database=prism;Username=prism_app;Password=prism-app-dev
+      Prism__Gateway__Stores__PostgreSql__AllowInsecureTransport: "true"
+      Prism__Agents__Stores__PostgreSql__AllowInsecureTransport: "true"
+    depends_on: { migrate: { condition: service_completed_successfully } }

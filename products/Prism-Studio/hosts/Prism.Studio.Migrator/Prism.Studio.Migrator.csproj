@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The migrator (T0.4; L11, section 6): `migrate` with the option all applies Prism Gateway's, Prism AI Workflow's and Prism-Agents' migrations by their own
+       migrators, in that order, then Studio's. Run with the owner's connection, before the hosts start. Not a package. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Migrator</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <Description>Applies the schemas of Prism AI Studio and of the suite's components to a PostgreSQL database.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prism.Studio.Host.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Agents.Stores.PostgreSql" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+  </ItemGroup>
+</Project>

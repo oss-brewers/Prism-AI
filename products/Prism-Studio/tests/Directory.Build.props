@@ -2,13 +2,17 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <!-- Every test project runs on xUnit v3 and Microsoft.Testing.Platform (design 09, section 5.1). A test class is a unit test unless it
        carries the trait Category with another tier: Component, Runtime, Contract, E2E, Security (document 00, section 4). -->
-  <PropertyGroup>
+  <!-- tests/Prism.Studio.TestSupport is a library of fixtures that test projects share: not a test project itself. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Prism.Studio.TestSupport'">
+    <PrismStudioTestSupport>true</PrismStudioTestSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PrismStudioTestSupport)' != 'true'">
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
   </PropertyGroup>
-  <ItemGroup Condition="'$(PrismStudioReceiving)' != 'true'">
+  <ItemGroup Condition="'$(PrismStudioReceiving)' != 'true' and '$(PrismStudioTestSupport)' != 'true'">
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="NSubstitute" />

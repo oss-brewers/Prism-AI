@@ -1,0 +1,6 @@
+using Prism.Studio.TestSupport;
+
+namespace Prism.Studio.E2E.Tests;
+
+[CollectionDefinition(PostgreSqlCollection.Name)]
+public sealed class PostgreSqlDefinition : ICollectionFixture<PostgreSqlFixture>;

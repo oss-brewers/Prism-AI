@@ -4,8 +4,15 @@
       <Project Path="src/Abstractions/Prism.Studio.Abstractions/Prism.Studio.Abstractions.csproj" />
     </Folder>
   </Folder>
+  <Folder Name="/hosts/">
+    <Project Path="hosts/Prism.Studio.Host/Prism.Studio.Host.csproj" />
+    <Project Path="hosts/Prism.Studio.Migrator/Prism.Studio.Migrator.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Prism.Studio.Abstractions.Tests/Prism.Studio.Abstractions.Tests.csproj" />
     <Project Path="tests/Prism.Studio.ArchitectureTests/Prism.Studio.ArchitectureTests.csproj" />
+    <Project Path="tests/Prism.Studio.E2E.Tests/Prism.Studio.E2E.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
   </Folder>
 </Solution>
