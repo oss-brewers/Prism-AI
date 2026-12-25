@@ -13,9 +13,11 @@ using Prism.Studio.Operate;
 using Prism.Studio.Planes;
 using Prism.Studio.Planes.InProcess;
 using Prism.Studio.Runtime;
+using Prism.Studio.Runtime.Secrets;
 using Prism.Studio.Server;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
+using Prism.Studio.Workspaces.Credentials;
 using Prism.Studio.Workspaces.Policy;
 using Prism.Workflows.Messaging.PostgreSql;
 using Prism.Workflows.Stores.PostgreSql;
@@ -55,6 +57,10 @@ public static class StudioHostComposition
         {
             services.AddSingleton(_ => new NpgsqlDataSourceBuilder(settings.ConnectionString) { Name = "prism-studio" }.Build());
             services.AddPrismStudioStores();
+
+            // Service tokens prove to a component, over HTTP, who Studio acts for, and stand for a run's user (T4.7). The issuer is the design
+            // part's public address.
+            services.AddPrismStudioServiceTokens(new ServiceTokenOptions { Issuer = settings.PublicAddress?.ToString().TrimEnd('/') ?? "https://studio.invalid" });
             health.AddCheck<StudioStoreHealthCheck>(StudioStoreHealthCheck.Name, HealthStatus.Unhealthy, [ReadyTag]);
             if (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps))
             {
@@ -116,6 +122,10 @@ public static class StudioHostComposition
             .AddOllama();
         health.AddPrismGatewayStore();
 
+        // The host's secret provider, which every component reads, with Studio's own in front: a workspace's secret that Studio wrote is read
+        // from it, and every other reference from the provider the operator fills (L08, section 5; T4.7).
+        StudioSecrets.PutInFront(services);
+
         // Prism-Agents, on Prism AI Workflow's durable run host, both on PostgreSQL. Its retention pass, which also carries out a tenant's
         // deletion once its grace period has passed, runs in this process every hour unless the deployment sets its own interval: without it,
         // a workspace's deletion would wait for Prism-Agents for ever (T4.5). The pass reads across tenants, which needs Prism-Agents' management
@@ -144,17 +154,20 @@ public static class StudioHostComposition
                 .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o)));
 
             // The runtime's redactor needs content encrypted at rest under Prism-Agents' durable host, so that a waiting call's arguments survive a
-            // restart exactly (Prism-Agents' ADR-017). Until a key provider over a key service arrives (T4.7), the content key is Prism-Agents'
-            // development provider over the configured master key; without one, outside production, a key of this process alone, so that waiting
-            // runs do not survive a restart. Production refuses the development provider.
+            // restart exactly (Prism-Agents' ADR-017). The content keys are Studio's (T4.7): a data key for each workspace, wrapped by the host's
+            // Data Protection key ring in PostgreSQL. A configured master key chooses Prism-Agents' development provider instead, which
+            // production refuses.
             if (settings.ContentKey is { } key)
             {
                 agents.UseDevelopmentKeyProvider(key);
             }
-            else if (!builder.Environment.IsProduction())
+            else
             {
-                agents.UseDevelopmentKeyProvider();
+                agents.UseKeyProvider<StudioContentKeyProvider>();
             }
+
+            // A run that resumes elsewhere retrieves as its user with a service token of Studio's.
+            services.Replace(ServiceDescriptor.Singleton<Prism.Agents.Security.IUserTokenProvider, StudioUserTokenProvider>());
         }
 
         // The planes over them: every module reaches a component only through these (L06, section 2.1). Each is a readiness check of the

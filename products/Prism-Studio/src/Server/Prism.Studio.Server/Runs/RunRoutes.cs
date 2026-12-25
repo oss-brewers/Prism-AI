@@ -205,7 +205,9 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
     private Caller CallerOf()
     {
         var principal = workspace.RequirePrincipal();
-        return workspace.IsKey ? new Caller(CallerKind.ApiKey, principal) { KeyScope = workspace.KeyApps } : new Caller(CallerKind.Member, principal);
+        return workspace.IsKey ? new Caller(CallerKind.ApiKey, principal) { KeyScope = workspace.KeyApps }
+            : workspace.IsEmbed ? new Caller(CallerKind.Embed, principal) { KeyScope = workspace.KeyApps }
+            : new Caller(CallerKind.Member, principal);
     }
 
     private async Task<Result<(RunLink Link, App App, Principal Principal)>> ResolveAsync(string run, CancellationToken ct)

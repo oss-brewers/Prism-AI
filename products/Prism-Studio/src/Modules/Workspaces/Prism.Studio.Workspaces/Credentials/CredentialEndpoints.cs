@@ -1,0 +1,409 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Audit;
+using Prism.Studio.Infrastructure.Security;
+using Prism.Studio.Kernel;
+using Prism.Studio.Planes;
+using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Stores.PostgreSql.Security;
+
+namespace Prism.Studio.Workspaces.Credentials;
+
+/// <summary>A secret as the API shows it: its name and kind, never its value.</summary>
+public sealed record SecretView(string Name, string Kind, int Version, DateTimeOffset CreatedAt, string CreatedBy)
+{
+    /// <summary>What it is for.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>When its value last changed.</summary>
+    public DateTimeOffset? UpdatedAt { get; init; }
+}
+
+/// <summary>The body of <c>PUT /secrets/{name}</c>.</summary>
+public sealed record SecretBody
+{
+    /// <summary>The value. Never echoed, logged or audited.</summary>
+    public string? Value { get; init; }
+
+    /// <summary>What kind of value it is.</summary>
+    public string? Kind { get; init; }
+
+    /// <summary>What it is for.</summary>
+    public string? Description { get; init; }
+}
+
+/// <summary>Keys, embed tokens and secrets (L08, sections 1.2 and 5). Until permissions arrive (T4.3), <c>ManageKeys</c> and <c>ManageCatalogue</c>
+/// are the role administrator or owner, and an embed token is made by a builder.</summary>
+public sealed partial class CredentialService(CredentialStore store, StudioDataSource source, IEnumerable<ISecretWriter> writers, IStudioAuditor audit,
+    IWorkspaceContext workspace, TimeProvider time)
+{
+    /// <summary>The kinds of secret.</summary>
+    public static IReadOnlyList<string> SecretKinds { get; } = ["opaque", "api-key", "password", "token", "certificate", "connection-string"];
+
+    /// <summary>The longest value of a secret.</summary>
+    public const int MaxSecretBytes = 64 * 1024;
+
+    /// <summary>Makes a key.</summary>
+    public async Task<Result<MadeCredential<ApiKeyView>>> CreateKeyAsync(ApiKeyBody? body, CancellationToken ct)
+    {
+        if (Admin() is { } refused)
+        {
+            return refused;
+        }
+
+        if (body?.Name is not { Length: > 0 and <= 100 } name)
+        {
+            return Invalid("name", "A key has a name of 1 to 100 characters.");
+        }
+
+        if (body.ExpiresAt is { } expires && expires <= time.GetUtcNow())
+        {
+            return Invalid("expiresAt", "A key expires in the future.");
+        }
+
+        var principal = workspace.RequirePrincipal();
+        var made = await store.CreateKeyAsync(principal.Workspace, name, body.Permissions ?? [], body.Apps ?? [], body.ExpiresAt, principal.Subject, ct);
+        await AuditAsync("studio.key.created", "api_key", made.Credential.Prefix, new() { ["prefix"] = made.Credential.Prefix, ["scope"] = string.Join(' ', made.Credential.Permissions) }, ct);
+        return made;
+    }
+
+    /// <summary>The keys.</summary>
+    public async Task<Result<IReadOnlyList<ApiKeyView>>> ListKeysAsync(CancellationToken ct) =>
+        Admin() is { } refused ? refused : Result.Success(await store.ListKeysAsync(workspace.RequireWorkspace(), ct));
+
+    /// <summary>Revokes a key.</summary>
+    public async Task<Result<bool>> RevokeKeyAsync(Guid id, CancellationToken ct)
+    {
+        if (Admin() is { } refused)
+        {
+            return refused;
+        }
+
+        if (await store.RevokeAsync(workspace.RequireWorkspace(), id, embed: false, ct) is not { } prefix)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such key.");
+        }
+
+        await AuditAsync("studio.key.revoked", "api_key", prefix, new() { ["prefix"] = prefix }, ct);
+        return true;
+    }
+
+    /// <summary>Makes an embed token for one app.</summary>
+    public async Task<Result<MadeCredential<EmbedTokenView>>> CreateEmbedTokenAsync(EmbedTokenBody? body, CancellationToken ct)
+    {
+        if (Builder() is { } refused)
+        {
+            return refused;
+        }
+
+        if (body?.App is not { } app)
+        {
+            return Invalid("app", "An embed token opens one app.");
+        }
+
+        if (body.Name is not { Length: > 0 and <= 100 } name)
+        {
+            return Invalid("name", "A token has a name of 1 to 100 characters.");
+        }
+
+        if (body.Origins is not { Count: > 0 and <= 20 } origins || origins.Any(o => !IsOrigin(o)))
+        {
+            return Invalid("origins", "A token names 1 to 20 origins, each a scheme and a host, such as https://shop.example.");
+        }
+
+        var principal = workspace.RequirePrincipal();
+        var made = await store.CreateEmbedTokenAsync(principal.Workspace, app, name, [.. origins.Select(o => o.TrimEnd('/'))], body.ExpiresAt, principal.Subject, ct);
+        if (made is null)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such app.");
+        }
+
+        await AuditAsync("studio.key.created", "embed_token", made.Credential.Prefix, new() { ["prefix"] = made.Credential.Prefix, ["scope"] = $"app:{app}" }, ct);
+        return made;
+    }
+
+    /// <summary>The embed tokens.</summary>
+    public async Task<Result<IReadOnlyList<EmbedTokenView>>> ListEmbedTokensAsync(CancellationToken ct) =>
+        Builder() is { } refused ? refused : Result.Success(await store.ListEmbedTokensAsync(workspace.RequireWorkspace(), ct));
+
+    /// <summary>Revokes an embed token.</summary>
+    public async Task<Result<bool>> RevokeEmbedTokenAsync(Guid id, CancellationToken ct)
+    {
+        if (Builder() is { } refused)
+        {
+            return refused;
+        }
+
+        if (await store.RevokeAsync(workspace.RequireWorkspace(), id, embed: true, ct) is not { } prefix)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such token.");
+        }
+
+        await AuditAsync("studio.key.revoked", "embed_token", prefix, new() { ["prefix"] = prefix }, ct);
+        return true;
+    }
+
+    /// <summary>Writes a secret's value, the first or a new one: the value is never echoed, logged or audited, only the name.</summary>
+    public async Task<Result<SecretView>> PutSecretAsync(string name, SecretBody? body, CancellationToken ct)
+    {
+        if (Admin() is { } refused)
+        {
+            return refused;
+        }
+
+        if (!SecretName().IsMatch(name))
+        {
+            return Invalid("name", "A secret's name is lower-case letters, digits and hyphens, starting with a letter, at most 63 characters.");
+        }
+
+        if (body?.Value is not { Length: > 0 } value || Encoding.UTF8.GetByteCount(value) > MaxSecretBytes)
+        {
+            return Invalid("value", $"A secret has a value of 1 byte to {MaxSecretBytes / 1024} KiB.");
+        }
+
+        var kind = body.Kind ?? "opaque";
+        if (!SecretKinds.Contains(kind))
+        {
+            return Invalid("kind", $"A secret's kind is one of {string.Join(", ", SecretKinds)}.");
+        }
+
+        if (writers.FirstOrDefault(w => w.CanWrite) is not { } writer)
+        {
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "The host's secret provider cannot be written by Studio: the operator fills it.");
+        }
+
+        var principal = workspace.RequirePrincipal();
+        var now = time.GetUtcNow();
+        bool created;
+        await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
+        {
+            await using var upsert = tx.Command("""
+                INSERT INTO prism_studio.secrets (workspace_id, name, description, kind, created_by, created_at, updated_at) VALUES (@w, @n, @d, @k, @by, @now, @now)
+                ON CONFLICT (workspace_id, name) DO UPDATE SET kind = EXCLUDED.kind, description = coalesce(EXCLUDED.description, secrets.description),
+                       version = secrets.version + 1, updated_at = EXCLUDED.updated_at
+                RETURNING (xmax = 0)
+                """);
+            upsert.Parameters.AddWithValue("w", principal.Workspace.Value);
+            upsert.Parameters.AddWithValue("n", name);
+            upsert.Parameters.AddWithValue("d", (object?)body.Description ?? DBNull.Value);
+            upsert.Parameters.AddWithValue("k", kind);
+            upsert.Parameters.AddWithValue("by", principal.Subject);
+            upsert.Parameters.AddWithValue("now", now);
+            created = (bool)(await upsert.ExecuteScalarAsync(ct))!;
+            await tx.CommitAsync(ct);
+        }
+
+        await writer.WriteAsync(principal.Workspace, name, value, ct);
+        await AuditAsync(created ? "studio.secret.set" : "studio.secret.rotated", "secret", name, new() { ["name"] = name }, ct);
+        return (await ListSecretsCoreAsync(principal.Workspace, ct)).Single(s => s.Name == name);
+    }
+
+    /// <summary>The secrets' names and kinds.</summary>
+    public async Task<Result<IReadOnlyList<SecretView>>> ListSecretsAsync(CancellationToken ct) =>
+        Builder() is { } refused ? refused : Result.Success(await ListSecretsCoreAsync(workspace.RequireWorkspace(), ct));
+
+    /// <summary>Deletes a secret; a tool credential that names it stops it.</summary>
+    public async Task<Result<bool>> DeleteSecretAsync(string name, CancellationToken ct)
+    {
+        if (Admin() is { } refused)
+        {
+            return refused;
+        }
+
+        var ws = workspace.RequireWorkspace();
+        foreach (var writer in writers.Where(w => w.CanWrite))
+        {
+            await writer.DeleteAsync(ws, name, ct);
+        }
+
+        await using var tx = await source.BeginForAsync(ws, ct);
+        await using var delete = tx.Command("DELETE FROM prism_studio.secrets WHERE workspace_id = @w AND name = @n");
+        delete.Parameters.AddWithValue("w", ws.Value);
+        delete.Parameters.AddWithValue("n", name);
+        try
+        {
+            if (await delete.ExecuteNonQueryAsync(ct) == 0)
+            {
+                return StudioErrors.Create(StudioErrors.NotFound, "There is no such secret.");
+            }
+
+            await tx.CommitAsync(ct);
+        }
+        catch (Npgsql.PostgresException exception) when (exception.SqlState == Npgsql.PostgresErrorCodes.ForeignKeyViolation)
+        {
+            return StudioErrors.Create(StudioErrors.CatalogueInUse, "A tool credential names the secret: remove it first.");
+        }
+
+        await AuditAsync("studio.secret.deleted", "secret", name, new() { ["name"] = name }, ct);
+        return true;
+    }
+
+    private async Task<IReadOnlyList<SecretView>> ListSecretsCoreAsync(WorkspaceId ws, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(ws, ct);
+        await using var read = tx.Command("SELECT name, kind, version, created_at, created_by, description, updated_at FROM prism_studio.secrets WHERE workspace_id = @w ORDER BY name");
+        read.Parameters.AddWithValue("w", ws.Value);
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        var secrets = new List<SecretView>();
+        while (await reader.ReadAsync(ct))
+        {
+            secrets.Add(new SecretView(reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetFieldValue<DateTimeOffset>(3), reader.GetString(4))
+            {
+                Description = reader.IsDBNull(5) ? null : reader.GetString(5),
+                UpdatedAt = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6),
+            });
+        }
+
+        return secrets;
+    }
+
+    private async Task AuditAsync(string action, string targetKind, string target, Dictionary<string, string> details, CancellationToken ct)
+    {
+        var principal = workspace.RequirePrincipal();
+        var (kind, id) = AuditActors.Of(principal);
+        await audit.RecordAsync(principal.Workspace, new AuditEntry(kind, id, action, targetKind, target, "success", time.GetUtcNow())
+        {
+            Details = details,
+            TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
+        }, ct);
+    }
+
+    private Error? Admin() => workspace.Principal is null || workspace.IsKey || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Admin)
+        ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner does this.")
+        : null;
+
+    private Error? Builder() => workspace.Principal is null || workspace.IsKey || workspace.Role is not { } role || !role.IsAtLeast(WorkspaceRole.Builder)
+        ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder, an administrator or the owner does this.")
+        : null;
+
+    private static bool IsOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" && uri.AbsolutePath is "/" or "" && string.IsNullOrEmpty(uri.Query);
+
+    private static Error Invalid(string field, string message) => new("studio.validation", message, ErrorKind.Validation) { Fields = [new FieldError(field, "invalid", message)] };
+
+    [GeneratedRegex("^[a-z][a-z0-9-]{0,62}$")]
+    private static partial Regex SecretName();
+}
+
+/// <summary>Mints service tokens (L06, section 2.2): ES256 by the host's key ring, the claims of the design, a lifetime of five minutes, kept for a
+/// principal and audience for half of it.</summary>
+public sealed class ServiceTokenSource(SigningKeyRing keys, ServiceTokenOptions options, TimeProvider time) : IServiceTokenSource
+{
+    /// <summary>The longest life of a token.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
+
+    /// <summary>The audiences.</summary>
+    public static IReadOnlyList<string> Audiences { get; } = [PermissionMap.Gateway, PermissionMap.Agents, PermissionMap.Workflow, PermissionMap.Rag];
+
+    private readonly ConcurrentDictionary<string, (string Token, DateTimeOffset Until)> _cache = new(StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    public async ValueTask<string> MintAsync(Principal principal, string audience, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        if (!Audiences.Contains(audience))
+        {
+            throw new ArgumentException($"'{audience}' is not an audience of a service token.", nameof(audience));
+        }
+
+        var now = time.GetUtcNow();
+        var permissions = principal.Permissions.Where(PermissionsOf(audience).Contains).Order(StringComparer.Ordinal).ToArray();
+        var key = $"{principal.Workspace.Value}\n{principal.Subject}\n{principal.Kind}\n{audience}\n{string.Join(',', permissions)}\n{string.Join(',', principal.Groups)}";
+        if (_cache.TryGetValue(key, out var cached) && cached.Until > now)
+        {
+            return cached.Token;
+        }
+
+        var (kid, signer) = await keys.CurrentAsync(ct);
+        var header = new JsonObject { ["alg"] = "ES256", ["typ"] = "JWT", ["kid"] = kid };
+        var payload = new JsonObject
+        {
+            ["iss"] = options.Issuer,
+            ["aud"] = audience,
+            ["sub"] = principal.Subject,
+            ["tenant_id"] = principal.Workspace.Value,
+            ["groups"] = new JsonArray([.. principal.Groups.Select(g => (JsonNode)g)]),
+            ["prism_permission"] = new JsonArray([.. permissions.Select(p => (JsonNode)p)]),
+            ["prism_principal_kind"] = principal.Kind.ToString().ToLowerInvariant(),
+            ["iat"] = now.ToUnixTimeSeconds(),
+            ["exp"] = (now + Lifetime).ToUnixTimeSeconds(),
+            ["jti"] = Guid.CreateVersion7(now).ToString("N"),
+        };
+        if (principal.Kind == PrincipalKind.App && principal.Subject.StartsWith("app:", StringComparison.Ordinal))
+        {
+            payload["prism_app"] = principal.Subject[4..];
+        }
+
+        var signingInput = $"{SigningKeyRing.Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString()))}.{SigningKeyRing.Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()))}";
+        var signature = signer.SignData(Encoding.ASCII.GetBytes(signingInput), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        var token = $"{signingInput}.{SigningKeyRing.Base64Url(signature)}";
+        _cache[key] = (token, now + (Lifetime / 2));
+        return token;
+    }
+
+    private static HashSet<string> PermissionsOf(string audience) => Enum.GetValues<WorkspaceRole>().SelectMany(r => PermissionMap.For(r, audience))
+        .Concat(PermissionMap.ForApp(audience)).Concat(PermissionMap.SystemReasons.SelectMany(s => PermissionMap.ForSystem(s, audience))).ToHashSet(StringComparer.Ordinal);
+}
+
+/// <summary>The settings of service tokens.</summary>
+public sealed class ServiceTokenOptions
+{
+    /// <summary>The issuer: the design part's public address.</summary>
+    public string Issuer { get; init; } = "https://studio.invalid";
+}
+
+/// <summary>The routes of keys, embed tokens and secrets (L09, section 3.8), and the public keys of service tokens.</summary>
+public sealed class CredentialEndpoints : IEndpointModule
+{
+    /// <summary>Where the public keys are published.</summary>
+    public const string JwksPath = "/.well-known/jwks.json";
+
+    /// <inheritdoc />
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        var keys = endpoints.MapWorkspaceGroup("keys", "Keys");
+        keys.MapPost("/", async (CredentialService service, [FromBody] ApiKeyBody? body, CancellationToken ct) => Created(await service.CreateKeyAsync(body, ct)))
+            .WithName("CreateApiKey").WithSummary("Makes an API key; its value is in this answer and nowhere else.")
+            .Produces<MadeCredential<ApiKeyView>>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden);
+        keys.MapGet("/", async (CredentialService service, CancellationToken ct) => (await service.ListKeysAsync(ct)).ToHttpResult())
+            .WithName("ListApiKeys").WithSummary("The workspace's API keys, without their values.").Produces<IReadOnlyList<ApiKeyView>>().ProducesProblem(StatusCodes.Status403Forbidden);
+        keys.MapDelete("/{id:guid}", async (CredentialService service, Guid id, CancellationToken ct) => NoContent(await service.RevokeKeyAsync(id, ct)))
+            .WithName("RevokeApiKey").WithSummary("Revokes an API key.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        var embeds = endpoints.MapWorkspaceGroup("embed-tokens", "Keys");
+        embeds.MapPost("/", async (CredentialService service, [FromBody] EmbedTokenBody? body, CancellationToken ct) => Created(await service.CreateEmbedTokenAsync(body, ct)))
+            .WithName("CreateEmbedToken").WithSummary("Makes a token that opens one app from the pages of its origins; its value is in this answer and nowhere else.")
+            .Produces<MadeCredential<EmbedTokenView>>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
+        embeds.MapGet("/", async (CredentialService service, CancellationToken ct) => (await service.ListEmbedTokensAsync(ct)).ToHttpResult())
+            .WithName("ListEmbedTokens").WithSummary("The workspace's embed tokens, without their values.").Produces<IReadOnlyList<EmbedTokenView>>();
+        embeds.MapDelete("/{id:guid}", async (CredentialService service, Guid id, CancellationToken ct) => NoContent(await service.RevokeEmbedTokenAsync(id, ct)))
+            .WithName("RevokeEmbedToken").WithSummary("Revokes an embed token.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        var secrets = endpoints.MapWorkspaceGroup("secrets", "Secrets");
+        secrets.MapPut("/{name}", async (CredentialService service, string name, [FromBody] SecretBody? body, CancellationToken ct) => (await service.PutSecretAsync(name, body, ct)).ToHttpResult())
+            .WithName("PutSecret").WithSummary("Writes a secret's value, which is never read back.")
+            .Produces<SecretView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status501NotImplemented);
+        secrets.MapGet("/", async (CredentialService service, CancellationToken ct) => (await service.ListSecretsAsync(ct)).ToHttpResult())
+            .WithName("ListSecrets").WithSummary("The workspace's secrets: names and kinds, never values.").Produces<IReadOnlyList<SecretView>>();
+        secrets.MapDelete("/{name}", async (CredentialService service, string name, CancellationToken ct) => NoContent(await service.DeleteSecretAsync(name, ct)))
+            .WithName("DeleteSecret").WithSummary("Deletes a secret.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+
+        endpoints.MapGet(JwksPath, async (SigningKeyRing ring, CancellationToken ct) =>
+                Results.Text(Jwks.Document(await ring.PublishedAsync(ct)).ToJsonString(), "application/json"))
+            .WithName("GetJwks").WithTags("Keys").WithSummary("The public keys that verify Studio's service tokens.").AllowAnonymous();
+    }
+
+    private static IResult Created<T>(Result<T> result) => result.IsSuccess ? Results.Json(result.Value, statusCode: StatusCodes.Status201Created) : result.Error!.ToProblem();
+
+    private static IResult NoContent(Result<bool> result) => result.IsSuccess ? Results.NoContent() : result.Error!.ToProblem();
+}

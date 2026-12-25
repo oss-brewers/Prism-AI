@@ -17,6 +17,16 @@ public sealed class PlaneAuditor(IAgentPlane agents) : IStudioAuditor
     public ValueTask RecordAsync(WorkspaceId? workspace, AuditEntry entry, CancellationToken ct) => agents.WriteAuditAsync(workspace, entry, ct);
 }
 
+/// <summary>The auditor of a process that has neither the agent plane nor, until T4.8, the audit outbox: records are dropped.</summary>
+public sealed class NullStudioAuditor : IStudioAuditor
+{
+    /// <summary>The one instance.</summary>
+    public static NullStudioAuditor Instance { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask RecordAsync(WorkspaceId? workspace, AuditEntry entry, CancellationToken ct) => ValueTask.CompletedTask;
+}
+
 /// <summary>The kinds of actor of Studio's records.</summary>
 public static class AuditActors
 {

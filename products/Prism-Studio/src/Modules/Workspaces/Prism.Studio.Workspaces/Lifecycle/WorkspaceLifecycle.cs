@@ -261,7 +261,7 @@ public sealed class WorkspaceLifecycle(StudioDataSource source, IJobQueue jobs, 
     {
         await using var read = tx.Command("""
             SELECT id, kind, state, steps, created_at, completed_at FROM prism_studio.workspace_operations
-             WHERE workspace_id = @w AND (@kind::text IS NULL OR kind = @kind) ORDER BY created_at DESC, id DESC LIMIT 1
+             WHERE workspace_id = @w AND (@kind::text IS NULL OR kind = @kind) ORDER BY seq DESC LIMIT 1
             """);
         read.Parameters.AddWithValue("w", workspace.Value);
         read.Parameters.Add(new NpgsqlParameter("kind", NpgsqlDbType.Text) { Value = (object?)kind ?? DBNull.Value });

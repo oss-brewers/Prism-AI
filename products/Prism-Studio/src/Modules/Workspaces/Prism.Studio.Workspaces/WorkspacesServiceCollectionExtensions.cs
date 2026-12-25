@@ -3,6 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Infrastructure.Audit;
+using Prism.Studio.Infrastructure.Security;
+using Prism.Studio.Planes;
+using Prism.Studio.Workspaces.Credentials;
 using Prism.Studio.Workspaces.Lifecycle;
 using Prism.Studio.Workspaces.Policy;
 
@@ -14,16 +17,26 @@ public static class WorkspacesServiceCollectionExtensions
     /// <summary>Adds the workspace context, the tenancy options, the development keys (T3.5, until T4.7), the policy (T4.4) and, in single mode,
     /// the bootstrap workspace.</summary>
     public static IServiceCollection AddPrismStudioWorkspaces(this IServiceCollection services, StudioTenancyOptions tenancy, DevelopmentKeys? development = null,
-        DeploymentPolicy? policy = null)
+        DeploymentPolicy? policy = null, ServiceTokenOptions? tokens = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(tenancy);
         services.TryAddSingleton(tenancy);
         services.TryAddSingleton(development ?? DevelopmentKeys.None);
         services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
+
+        // Studio's records go through the agent plane where it is in process, and nowhere until the audit outbox arrives (T4.8) where it is not.
+        services.TryAddSingleton<IStudioAuditor>(sp => sp.GetService<IAgentPlane>() is { } agents ? new PlaneAuditor(agents) : NullStudioAuditor.Instance);
         services.AddPrismStudioPolicy(policy);
         services.TryAddSingleton<WorkspaceLifecycle>();
         services.AddEndpointModule<LifecycleEndpoints>();
+
+        // Keys, embed tokens, secrets and service tokens (T4.7).
+        services.AddPrismStudioServiceTokens(tokens);
+        services.TryAddSingleton<CredentialStore>();
+        services.TryAddSingleton<CredentialService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkspaceErasure, SecretErasure>());
+        services.AddEndpointModule<CredentialEndpoints>();
         if (tenancy.Mode == TenancyMode.Single)
         {
             services.AddHostedService<SingleWorkspaceBootstrap>();
@@ -64,6 +77,16 @@ public static class WorkspacesServiceCollectionExtensions
 
         // With the planes in process, a change is applied in the request (L06, section 5).
         services.Replace(ServiceDescriptor.Singleton<IProjectionTrigger, InProcessProjectionTrigger>());
+        return services;
+    }
+
+    /// <summary>Adds the source of service tokens (T4.7; L06, section 2.2), for every process that calls a component over HTTP or retrieves as a
+    /// run's user.</summary>
+    public static IServiceCollection AddPrismStudioServiceTokens(this IServiceCollection services, ServiceTokenOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(options ?? new ServiceTokenOptions());
+        services.TryAddSingleton<IServiceTokenSource, ServiceTokenSource>();
         return services;
     }
 

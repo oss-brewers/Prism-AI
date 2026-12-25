@@ -39,6 +39,25 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
 
         if (BearerOf(context.Request) is { } bearer)
         {
+            // An API key or an embed token (T4.7): found by its prefix in the workspace the path names, so that one of another workspace is not
+            // valid here, and an embed token only from a page of its origins.
+            if (Infrastructure.Security.CredentialFormat.Parse(bearer) is not null && context.RequestServices.GetService(typeof(Credentials.CredentialStore)) is Credentials.CredentialStore store)
+            {
+                var resolved = await store.ResolveAsync(workspace, bearer, context.Request.Headers.Origin.ToString() is { Length: > 0 } origin ? origin : null, context.RequestAborted);
+                if (resolved.IsFailure)
+                {
+                    await RefuseAsync(context, resolved.Error!);
+                    return;
+                }
+
+                using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps))
+                {
+                    await next(context);
+                }
+
+                return;
+            }
+
             if (keys.Find(bearer) is not { } caller)
             {
                 await RefuseAsync(context, StudioErrors.Create(StudioErrors.AuthRequired, "The credential is not valid."));

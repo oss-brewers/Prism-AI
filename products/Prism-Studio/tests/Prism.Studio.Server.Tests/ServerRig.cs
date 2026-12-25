@@ -52,11 +52,20 @@ public sealed class ServerRig : IAsyncDisposable
 
     public FakeAgentPlane Agents => (FakeAgentPlane)App.Services.GetRequiredService<IAgentPlane>();
 
+    /// <summary>Everything the host logged.</summary>
+    public string Logs => App.Services.GetRequiredService<LogCapture>().Text;
+
+    /// <summary>The identifier of an app of acme, by its slug.</summary>
+    public async Task<Guid> AppIdAsync(string slug) => (await App.Services.GetRequiredService<IAppStore>().FindBySlugAsync(Acme, slug, CancellationToken.None))!.Id;
+
     public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
+        var capture = new LogCapture();
+        builder.Logging.AddProvider(capture).SetMinimumLevel(LogLevel.Trace);
+        builder.Services.AddSingleton(capture);
         var config = new Dictionary<string, string?>
         {
             ["Prism:Studio:Development:Keys:0:Key"] = Builder,
@@ -178,5 +187,44 @@ public sealed class ServerRig : IAsyncDisposable
     {
         await App.StopAsync();
         await App.DisposeAsync();
+    }
+}
+
+/// <summary>Keeps every line the host logs, with its exception.</summary>
+public sealed class LogCapture : ILoggerProvider
+{
+    private readonly System.Text.StringBuilder _text = new();
+
+    public string Text
+    {
+        get
+        {
+            lock (_text)
+            {
+                return _text.ToString();
+            }
+        }
+    }
+
+    public ILogger CreateLogger(string categoryName) => new Logger(this);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Logger(LogCapture owner) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (owner._text)
+            {
+                owner._text.AppendLine(formatter(state, exception)).AppendLine(exception?.ToString());
+            }
+        }
     }
 }

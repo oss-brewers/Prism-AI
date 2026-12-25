@@ -21,6 +21,9 @@ public enum CallerKind
 
     /// <summary>A builder running a test of a design.</summary>
     Builder,
+
+    /// <summary>An embed token, which opens one app from the pages of its origins (T4.7).</summary>
+    Embed,
 }
 
 /// <summary>Who asks for a run, as the request's authentication found them.</summary>
@@ -277,6 +280,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             case CallerKind.Member:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' is not open to every member.");
             case CallerKind.ApiKey when app.Access == AppAccess.Key || caller.KeyScope.Contains(app.Id):
+            case CallerKind.Embed when caller.KeyScope.Contains(app.Id):
                 return AppPrincipal(app);
             default:
                 return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' cannot be used with this key.");

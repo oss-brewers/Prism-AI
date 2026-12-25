@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Prism.Studio.Infrastructure.Jobs;
 using Prism.Studio.Infrastructure.Messaging;
+using Prism.Studio.Infrastructure.Security;
 using Prism.Studio.Infrastructure.Tenancy;
+using Prism.Studio.Stores.PostgreSql.Security;
 
 namespace Prism.Studio.Stores.PostgreSql;
 
@@ -24,6 +28,15 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton<OutboxWriter>();
         services.TryAddSingleton<ISystemScopeAuditor, LoggingSystemScopeAuditor>();
         services.TryAddSingleton<SystemScope>();
+
+        // The host's Data Protection, its key ring in PostgreSQL so that every instance reads what another protected (T4.7), unless the host
+        // keeps it elsewhere; and the stores it protects: secrets' values, the signing keys of service tokens, the content keys.
+        services.AddDataProtection().SetApplicationName("prism-studio");
+        services.AddOptions<KeyManagementOptions>().Configure<StudioDataSource>((o, source) => o.XmlRepository ??= new PostgreSqlXmlRepository(source));
+        services.TryAddSingleton<ProtectedSecretStore>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretWriter, ProtectedSecretStore>(sp => sp.GetRequiredService<ProtectedSecretStore>()));
+        services.TryAddSingleton<SigningKeyRing>();
+        services.TryAddSingleton<ContentKeyStore>();
         return services;
     }
 

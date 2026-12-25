@@ -21,6 +21,9 @@ public interface IWorkspaceContext
     /// <summary>Whether the work acts for a key rather than a person.</summary>
     bool IsKey => Principal is { Kind: PrincipalKind.Service } p && p.Subject.StartsWith("key:", StringComparison.Ordinal);
 
+    /// <summary>Whether the work acts for an embed token, which opens one app (<see cref="KeyApps"/>) and nothing else (T4.7).</summary>
+    bool IsEmbed => Principal is { Kind: PrincipalKind.Service } p && p.Subject.StartsWith("embed:", StringComparison.Ordinal);
+
     /// <summary>The workspace.</summary>
     /// <exception cref="InvalidOperationException">No workspace scope is open.</exception>
     WorkspaceId RequireWorkspace() => Current ?? throw new InvalidOperationException("No workspace scope is open: the work has no workspace to act for.");

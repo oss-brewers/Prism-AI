@@ -508,7 +508,7 @@ public sealed partial class WorkspaceSaga(
         var running = new List<WorkspaceOperationView>();
         await using (var read = tx.Command("""
             SELECT id, kind, state, steps, created_at, completed_at FROM prism_studio.workspace_operations
-             WHERE workspace_id = @w AND state = 'running' AND kind <> 'create' ORDER BY created_at
+             WHERE workspace_id = @w AND state = 'running' AND kind <> 'create' ORDER BY seq
             """))
         {
             read.Parameters.AddWithValue("w", workspace.Value);
