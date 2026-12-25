@@ -31,6 +31,12 @@ public static class StudioHostComposition
     /// <summary>The tag of the checks that <c>/health/ready</c> runs.</summary>
     public const string ReadyTag = "ready";
 
+    /// <summary>Prism-Agents' setting of how often its retention pass runs in a host process.</summary>
+    public const string AgentsRetentionInterval = "Prism:Agents:Retention:Interval";
+
+    /// <summary>Prism-Agents' login of the role that reads across tenants, which its retention pass and tenant deletions need.</summary>
+    public const string AgentsManagementConnection = "Prism:Agents:Stores:PostgreSql:ManagementConnectionString";
+
     /// <summary>Composes the host for the roles that configuration names. Throws <see cref="StudioConfigurationException"/>, naming each key,
     /// when the configuration is wrong.</summary>
     public static StudioHostSettings AddPrismStudioHost(this WebApplicationBuilder builder)
@@ -79,6 +85,12 @@ public static class StudioHostComposition
         if (settings.LoadsComponents)
         {
             AddComponents(builder, settings, health);
+
+            // The saga of a workspace's life runs where the Workspaces module and the planes are both in process (L06, section 6).
+            if (settings.ConnectionString is not null && (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps)))
+            {
+                services.AddPrismStudioWorkspaceSaga();
+            }
         }
 
         // Prism-RAG is optional (STU-CTX-1): until a deployment binds it (T10.1), the context plane is the null one, and nothing of Prism-RAG
@@ -104,7 +116,15 @@ public static class StudioHostComposition
             .AddOllama();
         health.AddPrismGatewayStore();
 
-        // Prism-Agents, on Prism AI Workflow's durable run host, both on PostgreSQL.
+        // Prism-Agents, on Prism AI Workflow's durable run host, both on PostgreSQL. Its retention pass, which also carries out a tenant's
+        // deletion once its grace period has passed, runs in this process every hour unless the deployment sets its own interval: without it,
+        // a workspace's deletion would wait for Prism-Agents for ever (T4.5). The pass reads across tenants, which needs Prism-Agents' management
+        // login; without one it could only fail, and is left off.
+        if (string.IsNullOrEmpty(configuration[AgentsRetentionInterval]) && !string.IsNullOrEmpty(configuration[AgentsManagementConnection]))
+        {
+            builder.Configuration.AddInMemoryCollection([new(AgentsRetentionInterval, "01:00:00")]);
+        }
+
         var agents = services.AddPrismAgents(configuration);
         agents.AddPostgreSqlStores(configuration, o => o.ConnectionString ??= connection);
         agents.UsePrismWorkflowHost(configuration, host =>

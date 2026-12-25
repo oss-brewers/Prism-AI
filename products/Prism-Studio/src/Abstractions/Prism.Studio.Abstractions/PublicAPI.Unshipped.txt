@@ -2321,3 +2321,6 @@ virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! 
 ~override Prism.Studio.SessionId.Equals(object obj) -> bool
 ~override Prism.Studio.SolutionId.Equals(object obj) -> bool
 ~override Prism.Studio.WorkspaceId.Equals(object obj) -> bool
+Prism.Studio.Planes.IAgentPlane.SuspendTenantAsync(Prism.Studio.Principal! by, string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.ResumeTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>

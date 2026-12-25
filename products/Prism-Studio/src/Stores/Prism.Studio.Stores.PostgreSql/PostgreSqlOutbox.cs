@@ -11,7 +11,7 @@ namespace Prism.Studio.Stores.PostgreSql;
 /// <summary>Writes an integration event in the transaction of the change it announces: it is delivered if and only if that transaction commits.</summary>
 public sealed class OutboxWriter(TimeProvider time)
 {
-    /// <summary>Writes the event into <paramref name="transaction"/>, for the ambient workspace. Returns its identifier.</summary>
+    /// <summary>Writes the event into <paramref name="transaction"/>, for the ambient workspace, or the transaction's own when no scope names one. Returns its identifier.</summary>
     public async ValueTask<Guid> WriteAsync(StudioTransaction transaction, string type, JsonElement payload, string? traceParent, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(transaction);
@@ -20,7 +20,7 @@ public sealed class OutboxWriter(TimeProvider time)
         var now = time.GetUtcNow();
         await using var insert = transaction.Command("""
             INSERT INTO prism_studio.outbox_messages (id, workspace_id, type, payload, occurred_at, trace_parent, available_at)
-            VALUES (@id, @workspace, @type, @payload, @now, @trace, @now)
+            VALUES (@id, coalesce(@workspace::text, prism_studio.current_workspace()), @type, @payload, @now, @trace, @now)
             """);
         insert.Parameters.AddWithValue("id", id);
         insert.Parameters.AddWithValue("workspace", (object?)WorkspaceScope.CurrentWorkspace?.Value ?? DBNull.Value);

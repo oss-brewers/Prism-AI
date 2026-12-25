@@ -160,6 +160,78 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/provisioning": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Where the workspace stands in each component, and its latest operation.",
+        "operationId": "GetProvisioning",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisioningView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}": {
+      "delete": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Deletes the workspace in Studio and in every component, as an operation to follow.",
+        "operationId": "DeleteWorkspace",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOperationView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/apps/{app}/runs": {
       "post": {
         "tags": [
@@ -1349,6 +1421,46 @@
         },
         "description": "The models and connections permitted."
       },
+      "OperationStep": {
+        "required": [
+          "step",
+          "outcome",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "report": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          }
+        }
+      },
       "PolicyVersion": {
         "required": [
           "version",
@@ -1462,6 +1574,92 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "ProvisioningTargetView": {
+        "required": [
+          "target",
+          "state",
+          "wantedVersion",
+          "appliedVersion",
+          "attempts"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "wantedVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "appliedVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "attempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProvisioningView": {
+        "required": [
+          "workspace",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisioningTargetView"
+            }
+          },
+          "operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkspaceOperationView"
+              }
             ]
           }
         }
@@ -1880,6 +2078,49 @@
         },
         "description": "Something a run waits for."
       },
+      "WorkspaceOperationView": {
+        "required": [
+          "id",
+          "workspace",
+          "kind",
+          "state",
+          "steps",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationStep"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "WorkspacePolicy": {
         "type": "object",
         "properties": {
@@ -1937,6 +2178,9 @@
     },
     {
       "name": "Runs"
+    },
+    {
+      "name": "Workspaces"
     }
   ]
 }

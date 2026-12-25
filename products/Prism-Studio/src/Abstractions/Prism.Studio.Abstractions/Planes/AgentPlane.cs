@@ -70,6 +70,15 @@ public interface IAgentPlane : IPlane
     /// <summary>Deletes the tenant, as an operation.</summary>
     ValueTask<OperationRef> DeleteTenantAsync(Principal by, CancellationToken ct);
 
+    /// <summary>Suspends the tenant: new runs are refused, and its runs are suspended at their next step.</summary>
+    ValueTask SuspendTenantAsync(Principal by, string reason, CancellationToken ct);
+
+    /// <summary>Lifts the tenant's suspension and resumes its suspended runs.</summary>
+    ValueTask ResumeTenantAsync(Principal by, CancellationToken ct);
+
+    /// <summary>Where an operation of the tenant stands; null when it has none of that identifier.</summary>
+    ValueTask<OperationRef?> GetOperationAsync(Principal by, string operation, CancellationToken ct);
+
     /// <summary>The isolation the sandbox provider gives; <c>studio.plane.unsupported</c> over HTTP.</summary>
     ValueTask<SandboxProbeResult> ProbeSandboxAsync(Principal by, Plans.SandboxPlan sandbox, CancellationToken ct);
 

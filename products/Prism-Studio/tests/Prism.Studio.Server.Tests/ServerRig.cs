@@ -32,7 +32,8 @@ public sealed class PostgreSqlDefinition : ICollectionFixture<PostgreSqlFixture>
 public sealed class ServerRig : IAsyncDisposable
 {
     public const string Builder = "dev-builder-0123456789abcdef", Viewer = "dev-viewer-0123456789abcdef", Admin = "dev-admin-0123456789abcdef",
-        Key = "dev-key-0123456789abcdefghij", OtherKey = "dev-other-0123456789abcdefgh", Finance = "dev-finance-0123456789abcdef";
+        Key = "dev-key-0123456789abcdefghij", OtherKey = "dev-other-0123456789abcdefgh", Finance = "dev-finance-0123456789abcdef",
+        OwnerKey = "dev-owner-0123456789abcdefgh";
 
     public static readonly WorkspaceId Acme = new("acme");
 
@@ -82,6 +83,10 @@ public sealed class ServerRig : IAsyncDisposable
             ["Prism:Studio:Development:Keys:5:Subject"] = "user:dana",
             ["Prism:Studio:Development:Keys:5:Role"] = "Viewer",
             ["Prism:Studio:Development:Keys:5:Groups"] = "finance",
+            ["Prism:Studio:Development:Keys:6:Key"] = OwnerKey,
+            ["Prism:Studio:Development:Keys:6:Workspace"] = "acme",
+            ["Prism:Studio:Development:Keys:6:Subject"] = "user:olu",
+            ["Prism:Studio:Development:Keys:6:Role"] = "Owner",
         };
         var (keys, problems) = DevelopmentKeys.Read(new ConfigurationBuilder().AddInMemoryCollection(config).Build(), production: false);
         problems.Should().BeEmpty();

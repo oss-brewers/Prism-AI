@@ -55,6 +55,43 @@ public sealed class HostCompositionTests
         FluentActions.Invoking(() => builder.AddPrismStudioHost()).Should().Throw<StudioConfigurationException>().WithMessage("*Prism:Studio:Development:Keys*Production*");
     }
 
+    [Theory]
+    [InlineData("all", true)]
+    [InlineData("design,apps", false)]
+    [InlineData("runtime", false)]
+    public void The_workspace_saga_runs_where_the_workspaces_and_the_planes_both_are(string roles, bool runs)
+    {
+        var builder = Builder(("Prism:Studio:Host:Roles", roles), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=unused"),
+            ("Prism:Studio:Planes:Model:Binding", "Http"), ("Prism:Studio:Planes:Model:Address", "http://gateway"),
+            ("Prism:Studio:Planes:Agent:Binding", "Http"), ("Prism:Studio:Planes:Agent:Address", "http://agents"),
+            ("Prism:Studio:Planes:Run:Binding", "Http"), ("Prism:Studio:Planes:Run:Address", "http://workflow"));
+        if (roles == "all")
+        {
+            builder = Builder(("Prism:Studio:Host:Roles", roles), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
+                ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=unused"));
+        }
+
+        builder.AddPrismStudioHost();
+        builder.Services.Any(d => d.ServiceType == typeof(Workspaces.Lifecycle.WorkspaceSagaService)).Should().Be(runs);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Prism_Agents_retention_is_on_by_default_only_with_its_management_login(bool management)
+    {
+        var builder = Builder(("Prism:Studio:Host:Roles", "all"), ("Prism:Studio:Host:PublicAddress", "https://studio.example"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", "Host=localhost;Database=unused"));
+        if (management)
+        {
+            builder.Configuration[StudioHostComposition.AgentsManagementConnection] = "Host=localhost;Database=unused;Username=m";
+        }
+
+        builder.AddPrismStudioHost();
+        builder.Configuration[StudioHostComposition.AgentsRetentionInterval].Should().Be(management ? "01:00:00" : null);
+    }
+
     [Fact]
     public void An_invalid_configuration_stops_the_host_before_it_starts() =>
         FluentActions.Invoking(() => Builder(("Prism:Studio:Host:Roles", "runtime")).AddPrismStudioHost())

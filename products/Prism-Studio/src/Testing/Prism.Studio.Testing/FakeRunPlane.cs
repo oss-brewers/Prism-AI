@@ -50,6 +50,9 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
     /// <inheritdoc />
     public override string Component => "prism-workflow";
 
+    /// <summary>Whether erasing a tenant is refused while one of its instances has not ended, as Prism AI Workflow refuses it. Off by default.</summary>
+    public bool RefusesRunningErasure { get; set; }
+
     /// <summary>The domain events published.</summary>
     public IReadOnlyList<(WorkspaceId Workspace, string Topic, string? CorrelationKey, JsonElement Payload)> Published
     {
@@ -339,6 +342,11 @@ public sealed class FakeRunPlane(TimeProvider? time = null) : FakePlane, IRunPla
         Enter(by, "prism.workflow.erase-tenant");
         lock (Gate)
         {
+            if (RefusesRunningErasure && _instances.Values.Any(i => i.Workspace == by.Workspace && i.Status is not ("Completed" or "Failed" or "Cancelled" or "DeadStopped")))
+            {
+                throw Refusal("instance.running", "An instance of the tenant has not ended: cancel it before erasing.", ErrorKind.Conflict);
+            }
+
             var mine = _instances.Where(i => i.Value.Workspace == by.Workspace).Select(i => i.Key).ToList();
             foreach (var id in mine)
             {

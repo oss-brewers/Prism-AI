@@ -30,6 +30,8 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
     private readonly Dictionary<(WorkspaceId Workspace, RunId Run), FakeRun> _runs = [];
     private readonly Dictionary<string, List<AuditRecordView>> _audit = new(StringComparer.Ordinal);
     private readonly List<OperationRef> _operations = [];
+    private readonly HashSet<WorkspaceId> _suspended = [];
+    private readonly HashSet<WorkspaceId> _deleting = [];
 
     private sealed class FakeRun(FakeAgent agent, string session)
     {
@@ -456,15 +458,119 @@ public sealed class FakeAgentPlane(TimeProvider? time = null) : FakePlane, IAgen
     });
 
     /// <inheritdoc />
-    public ValueTask<OperationRef> DeleteTenantAsync(Principal by, CancellationToken ct) => Operation(by, "tenants.manage", () =>
+    public ValueTask<OperationRef> DeleteTenantAsync(Principal by, CancellationToken ct)
     {
-        _tenants.Remove(by.Workspace);
-        _audit.Remove(Chain(by.Workspace));
-        foreach (var key in _runs.Keys.Where(k => k.Workspace == by.Workspace).ToList())
+        if (!DeletionsWait)
+        {
+            return Operation(by, "tenants.manage", () => RemoveTenant(by.Workspace));
+        }
+
+        Enter(by, "tenants.manage");
+        lock (Gate)
+        {
+            _deleting.Add(by.Workspace);
+            var operation = new OperationRef(Component, "op_" + Guid.CreateVersion7(_time.GetUtcNow()).ToString("N"));
+            _operations.Add(operation);
+            return ValueTask.FromResult(operation);
+        }
+    }
+
+    private void RemoveTenant(WorkspaceId workspace)
+    {
+        _tenants.Remove(workspace);
+        _suspended.Remove(workspace);
+        _audit.Remove(Chain(workspace));
+        foreach (var key in _runs.Keys.Where(k => k.Workspace == workspace).ToList())
         {
             _runs.Remove(key);
         }
-    });
+    }
+
+    /// <summary>Whether a deletion of a tenant stays <c>Pending</c>, as Prism-Agents' does through its grace period, until
+    /// <see cref="CompleteOperations"/>.</summary>
+    public bool DeletionsWait { get; set; }
+
+    /// <summary>Whether the workspace has a tenant.</summary>
+    public bool HasTenant(WorkspaceId workspace)
+    {
+        lock (Gate)
+        {
+            return _tenants.ContainsKey(workspace);
+        }
+    }
+
+    /// <summary>Whether the workspace's tenant is suspended.</summary>
+    public bool IsSuspended(WorkspaceId workspace)
+    {
+        lock (Gate)
+        {
+            return _suspended.Contains(workspace);
+        }
+    }
+
+    /// <summary>Completes every operation that waits.</summary>
+    public void CompleteOperations()
+    {
+        lock (Gate)
+        {
+            for (var i = 0; i < _operations.Count; i++)
+            {
+                _operations[i] = _operations[i] with { State = "Completed" };
+            }
+
+            foreach (var workspace in _deleting.ToList())
+            {
+                RemoveTenant(workspace);
+            }
+
+            _deleting.Clear();
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask SuspendTenantAsync(Principal by, string reason, CancellationToken ct)
+    {
+        Enter(by, "tenants.manage");
+        lock (Gate)
+        {
+            if (!_tenants.ContainsKey(by.Workspace))
+            {
+                throw NotFound("tenant");
+            }
+
+            if (!_suspended.Add(by.Workspace))
+            {
+                throw Refusal("tenant.suspended", "The tenant is suspended.", ErrorKind.Conflict);
+            }
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public ValueTask ResumeTenantAsync(Principal by, CancellationToken ct)
+    {
+        Enter(by, "tenants.manage");
+        lock (Gate)
+        {
+            if (!_suspended.Remove(by.Workspace))
+            {
+                throw Refusal("tenant.not_suspended", "The tenant is not suspended.", ErrorKind.Conflict);
+            }
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public ValueTask<OperationRef?> GetOperationAsync(Principal by, string operation, CancellationToken ct)
+    {
+        Enter(by, "tenants.manage");
+        lock (Gate)
+        {
+            return ValueTask.FromResult(_operations.FirstOrDefault(o => o.Id == operation));
+        }
+    }
 
     /// <inheritdoc />
     public ValueTask<SandboxProbeResult> ProbeSandboxAsync(Principal by, Plans.SandboxPlan sandbox, CancellationToken ct)

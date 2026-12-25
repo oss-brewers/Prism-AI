@@ -8,7 +8,7 @@ namespace Prism.Studio.Workspaces.Tests;
 [CollectionDefinition(PostgreSqlCollection.Name)]
 public sealed class PostgreSqlDefinition : ICollectionFixture<PostgreSqlFixture>;
 
-/// <summary>T1.4: the database refuses a reserved or malformed slug, and the bootstrap workspace is made once.</summary>
+/// <summary>T1.4: the database refuses a reserved or malformed slug; the bootstrap workspace (T4.5: WorkspaceProvisioningTests).</summary>
 [Collection(PostgreSqlCollection.Name)]
 [Trait("Category", "Component")]
 public sealed class WorkspaceSlugTests(PostgreSqlFixture postgres)
@@ -34,31 +34,9 @@ public sealed class WorkspaceSlugTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
-    public async Task The_bootstrap_workspace_is_made_once_active_with_its_owner()
-    {
-        var (_, app) = await postgres.CreateMigratedDatabaseAsync();
-        await using var data = NpgsqlDataSource.Create(app);
-        var source = new StudioDataSource(data);
-        var tenancy = new StudioTenancyOptions { Mode = TenancyMode.Single, SingleWorkspace = new WorkspaceId("eval") };
-        var bootstrap = new SingleWorkspaceBootstrap(tenancy, source, new SystemScope(new NullAuditor(), TimeProvider.System), TimeProvider.System);
-        await bootstrap.StartAsync(TestContext.Current.CancellationToken);
-        await bootstrap.StartAsync(TestContext.Current.CancellationToken);
-        await bootstrap.StopAsync(TestContext.Current.CancellationToken);
-
-        using var scope = WorkspaceScope.Begin(new WorkspaceId("eval"));
-        await using var tx = await source.BeginAsync(TestContext.Current.CancellationToken);
-        await using var read = tx.Command("SELECT w.state, m.role, (SELECT count(*) FROM prism_studio.workspaces) FROM prism_studio.workspaces w JOIN prism_studio.workspace_members m ON m.workspace_id = w.id");
-        await using var reader = await read.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-        (await reader.ReadAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
-        reader.GetString(0).Should().Be("active");
-        reader.GetString(1).Should().Be("owner");
-        reader.GetInt64(2).Should().Be(1);
-    }
-
-    [Fact]
     public async Task In_multi_mode_the_bootstrap_does_nothing()
     {
-        var bootstrap = new SingleWorkspaceBootstrap(new StudioTenancyOptions(), null!, null!, TimeProvider.System);
+        var bootstrap = new SingleWorkspaceBootstrap(new StudioTenancyOptions(), null!);
         await bootstrap.StartAsync(TestContext.Current.CancellationToken);
     }
 

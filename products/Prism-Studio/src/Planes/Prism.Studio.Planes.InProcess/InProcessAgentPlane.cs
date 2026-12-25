@@ -334,6 +334,20 @@ public sealed class InProcessAgentPlane(AgentServices agents, TimeProvider time,
         new OperationRef(Name, (await agents.Tenants.RequestDeletionAsync(Caller(by), Tenant(by), ct)).Value));
 
     /// <inheritdoc />
+    public ValueTask SuspendTenantAsync(Principal by, string reason, CancellationToken ct) =>
+        PlaneErrors.Call(Name, () => agents.Tenants.SuspendAsync(Caller(by), Tenant(by), reason, ct));
+
+    /// <inheritdoc />
+    public ValueTask ResumeTenantAsync(Principal by, CancellationToken ct) =>
+        PlaneErrors.Call(Name, () => agents.Tenants.ResumeAsync(Caller(by), Tenant(by), ct));
+
+    /// <inheritdoc />
+    public ValueTask<OperationRef?> GetOperationAsync(Principal by, string operation, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
+        OperationId.TryParse(operation, out var id) && await agents.Tenants.GetOperationAsync(Caller(by), Tenant(by), id, ct) is { } record
+            ? new OperationRef(Name, operation) { State = record.State.ToString() }
+            : null);
+
+    /// <inheritdoc />
     public ValueTask<SandboxProbeResult> ProbeSandboxAsync(Principal by, Plans.SandboxPlan sandbox, CancellationToken ct) => PlaneErrors.Call(Name, async () =>
     {
         ArgumentNullException.ThrowIfNull(sandbox);
