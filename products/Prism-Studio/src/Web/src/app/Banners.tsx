@@ -5,6 +5,7 @@ import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
+import { SessionExpiry } from './SessionExpiry';
 import type { CurrentWorkspace } from './session';
 
 export const healthIntervalMs = 60_000;
@@ -68,6 +69,7 @@ function WorkspaceStateBanner({ workspace }: { workspace: CurrentWorkspace }) {
 export function Banners({ workspace }: { workspace: CurrentWorkspace | null }) {
   return (
     <Suspense fallback={null}>
+      <SessionExpiry />
       <OfflineBanner />
       {workspace && <WorkspaceStateBanner workspace={workspace} />}
       {workspace && <HealthBanner workspace={workspace.slug} />}

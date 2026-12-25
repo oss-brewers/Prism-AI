@@ -17,7 +17,7 @@ import { server, testOrigin } from './server';
 expect.extend(axeMatchers);
 initText();
 // The first render of a file loads its lazy areas through the transform; under the whole suite's load that can pass a second.
-configure({ asyncUtilTimeout: 5000 });
+configure({ asyncUtilTimeout: 15_000 });
 
 if (typeof window !== 'undefined') {
   installMedia();

@@ -23,7 +23,19 @@ export function seed(): Record<string, Row[]> {
       ],
       mfa: { enrolled: true, methods: ['passkey'] },
       isOperator: true,
+      canCreateWorkspaces: true,
+      locale: 'en-GB',
     }],
+    userSessions: [
+      { id: 'uss_here', current: true, agent: 'Edge on Windows', address: '203.0.113.10', createdAt: at(60), lastSeenAt: at(0) },
+      { id: 'uss_phone', current: false, agent: 'Safari on iPhone', address: '198.51.100.7', createdAt: at(4_000), lastSeenAt: at(300) },
+    ],
+    passkeys: [
+      { id: 'pk_laptop', name: 'Work laptop', createdAt: at(80_000), lastUsedAt: at(60) },
+    ],
+    invitations: [
+      { id: 'inv_lee', workspace: ws, email: 'lee@example.test', role: 'builder', invitedBy: dana, invitedAt: at(2_000), expiresAt: at(-8_000) },
+    ],
     workspaces: [
       { id: 'wsp_default', slug: ws, name: 'Customer care', state: 'active', role: 'owner', etag: 'W/"1"' },
       { id: 'wsp_finance', slug: 'finance', name: 'Finance operations', state: 'provisioning', role: 'viewer', etag: 'W/"1"' },
@@ -34,8 +46,9 @@ export function seed(): Record<string, Row[]> {
       { id: 'mem_ana', workspace: ws, person: { id: 'usr_ana', name: 'Ana Ferreira', email: 'ana@example.test' }, role: 'admin', groups: ['finance'], joinedAt: at(20_000) },
     ],
     groups: [
-      { id: 'grp_support', workspace: ws, name: 'support', members: ['usr_sam'] },
-      { id: 'grp_finance', workspace: ws, name: 'finance', members: ['usr_ana'] },
+      { id: 'grp_support', workspace: ws, name: 'support', source: 'local', members: ['usr_sam'] },
+      { id: 'grp_finance', workspace: ws, name: 'finance', source: 'local', members: ['usr_ana'] },
+      { id: 'grp_engineering', workspace: ws, name: 'Engineering', source: 'provider', role: 'builder', members: [] },
     ],
     solutions: [
       { id: 'sol_support', slug: 'support', workspace: ws, name: 'Support assistant', description: 'Answers customers and hands refunds to finance.', designs: 3, apps: 2, updatedAt: at(12), updatedBy: dana, etag: 'W/"4"' },

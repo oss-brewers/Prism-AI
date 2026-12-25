@@ -20,6 +20,7 @@ export interface MockOptions {
 /** The status of a problem code (L09, section 6), for failures on demand. */
 const statusOf: Record<string, number> = {
   'studio.auth.required': 401,
+  'studio.auth.sign_in_failed': 401,
   'studio.auth.forbidden': 403,
   'studio.not_found': 404,
   'studio.workspace.not_active': 409,
@@ -125,11 +126,166 @@ export function runStream(text: string, pace = 0): Response {
 
 type Resolver = (request: Request, params: Record<string, string>, url: URL, route: PendingRoute) => Promise<Response> | Response;
 
+// ---- Identity (design 12, sections 6.1 and 6.14) --------------------------------------------------------------------------------------
+
+/** The mock's accounts: this password signs in; mfa@ then asks for a second factor; throttled@ is held back. */
+export const mockPassword = 'correct horse battery';
+export const mockCode = '123456';
+
+function me(): Row {
+  const row = db.list('me')[0]!;
+  const now = Date.now();
+  return { ...row, session: { idleExpiresAt: new Date(now + 8 * 3600_000).toISOString(), absoluteExpiresAt: new Date(now + 7 * 86_400_000).toISOString() } };
+}
+
+function mfaOf(): { enrolled: boolean; methods: string[] } {
+  return db.list('me')[0]!.mfa as { enrolled: boolean; methods: string[] };
+}
+
+const identity: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/me': () => HttpResponse.json(me()),
+  'PATCH /api/v1/me': async (request) => {
+    const changes = await body(request);
+    db.update('me', db.list('me')[0]!.id, {
+      ...(typeof changes.name === 'string' ? { name: changes.name } : {}),
+      ...(typeof changes.locale === 'string' ? { locale: changes.locale } : {}),
+    });
+    return HttpResponse.json(me());
+  },
+  'GET /api/v1/auth/options': () => HttpResponse.json({ tenancy: 'multi', password: true, passkeys: true, providers: [{ id: 'entra', name: 'Contoso Entra ID' }] }),
+  'POST /api/v1/auth/sign-in': async (request) => {
+    const { email, password } = await body(request) as { email?: string; password?: string };
+    if (email === 'throttled@example.test') return problem('studio.rate_limited', 'Too many attempts.', 429);
+    if (password !== mockPassword) return problem('studio.auth.sign_in_failed', 'The email or password is not right.');
+    if (email === 'mfa@example.test') return HttpResponse.json({ mfaRequired: true, methods: ['totp', 'passkey', 'recovery'] });
+    return HttpResponse.json(me());
+  },
+  'POST /api/v1/auth/mfa': async (request) => {
+    const sent = await body(request) as { method?: string; code?: string };
+    if (sent.method === 'passkey' || (sent.method === 'totp' && sent.code === mockCode) || (sent.method === 'recovery' && sent.code === 'abcd-efgh')) {
+      return HttpResponse.json(me());
+    }
+    return problem('studio.auth.sign_in_failed', 'That code is not right.');
+  },
+  'POST /api/v1/auth/passkey/options': () => HttpResponse.json({
+    challenge: 'Y2hhbGxlbmdlLWZyb20tc3R1ZGlv', rpId: 'localhost', timeout: 60_000, userVerification: 'preferred', allowCredentials: [],
+  }),
+  'POST /api/v1/auth/passkey': () => HttpResponse.json(me()),
+  'POST /api/v1/auth/forgot-password': () => HttpResponse.json({ sent: true }, { status: 202 }),
+  'POST /api/v1/auth/sign-out': () => new Response(null, { status: 204 }),
+  'GET /api/v1/me/mfa': () => HttpResponse.json(mfaOf()),
+  'GET /api/v1/me/sessions': () => HttpResponse.json({ items: db.list('userSessions') }),
+  'DELETE /api/v1/me/sessions': () => {
+    for (const s of db.list('userSessions')) db.remove('userSessions', s.id);
+    return new Response(null, { status: 204 });
+  },
+  'DELETE /api/v1/me/sessions/{session}': (_r, p) =>
+    (db.remove('userSessions', p.session!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'There is no such session.')),
+  'GET /api/v1/me/passkeys': () => HttpResponse.json({ items: db.list('passkeys') }),
+  'POST /api/v1/me/passkeys/options': () => HttpResponse.json({
+    challenge: 'cmVnaXN0ZXItY2hhbGxlbmdl', rp: { name: 'Prism AI Studio', id: 'localhost' },
+    user: { id: 'dXNyX2RhbmE', name: 'dana@example.test', displayName: 'Dana Ilić' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+    timeout: 60_000, excludeCredentials: [],
+  }),
+  'POST /api/v1/me/passkeys': async (request) => {
+    const { name } = await body(request) as { name?: string };
+    return HttpResponse.json(db.insert('passkeys', { name: name ?? 'Passkey', createdAt: new Date().toISOString() }), { status: 201 });
+  },
+  'DELETE /api/v1/me/passkeys/{passkey}': (_r, p) =>
+    (db.remove('passkeys', p.passkey!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'There is no such passkey.')),
+  'POST /api/v1/me/mfa/totp': () => HttpResponse.json({
+    secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Prism%20AI%20Studio:dana%40example.test?secret=JBSWY3DPEHPK3PXP&issuer=Prism%20AI%20Studio',
+  }),
+  'POST /api/v1/me/mfa/totp:confirm': async (request) => {
+    const { code } = await body(request) as { code?: string };
+    if (code !== mockCode) {
+      return problem('studio.validation', 'That code is not right.', 422, { errors: [{ field: 'code', code: 'invalid', message: 'That code is not right. Codes change every 30 seconds.' }] });
+    }
+    db.update('me', db.list('me')[0]!.id, { mfa: { enrolled: true, methods: [...new Set([...mfaOf().methods, 'totp'])] } });
+    return HttpResponse.json({ recoveryCodes: ['abcd-efgh', 'ijkl-mnop', 'qrst-uvwx', 'yzab-cdef', 'ghij-klmn', 'opqr-stuv', 'wxyz-abcd', 'efgh-ijkl', 'mnop-qrst', 'uvwx-yzab'] });
+  },
+  'DELETE /api/v1/me/mfa/totp': () => {
+    const methods = mfaOf().methods.filter((m) => m !== 'totp');
+    db.update('me', db.list('me')[0]!.id, { mfa: { enrolled: methods.length > 0, methods } });
+    return new Response(null, { status: 204 });
+  },
+};
+
+// ---- Workspaces (design 12, section 6.1): a creation is followed through GET /provisioning ------------------------------------------------
+
+/** The steps of a workspace's creation, in order. A workspace whose address contains "fail" stops at Prism Gateway until retried. */
+export const provisioningSteps = ['studio', 'agents', 'gateway', 'runs', 'audit', 'active'] as const;
+
+const workspaceRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'POST /api/v1/workspaces': async (request) => {
+    const { name, slug } = await body(request) as { name?: string; slug?: string };
+    if (!name || !slug) {
+      return problem('studio.validation', 'A name and an address are needed.', 422, { errors: [{ field: name ? 'slug' : 'name', code: 'required', message: 'This is needed.' }] });
+    }
+    if (db.find('workspaces', slug)) {
+      return problem('studio.validation', 'That address is taken.', 422, { errors: [{ field: 'slug', code: 'taken', message: 'That address is taken.' }] });
+    }
+    db.insert('workspaces', { slug, name, state: 'provisioning', role: 'owner' });
+    const row = db.list('me')[0]!;
+    db.update('me', row.id, { workspaces: [...(row.workspaces as unknown[]), { id: `wsp_${slug}`, slug, name, role: 'owner' }] });
+    const operation = db.insert('operations', { workspace: slug, kind: 'create', done: 0, failing: slug.includes('fail'), createdAt: new Date().toISOString() });
+    return HttpResponse.json({ id: operation.id, state: 'running' }, { status: 202, headers: { Location: `/api/v1/workspaces/${slug}/provisioning` } });
+  },
+  'POST /api/v1/workspaces/{workspace}/provisioning:retry': (_r, p) => {
+    const operation = db.list('operations', p.workspace).find((o) => o.kind === 'create');
+    if (operation) db.update('operations', operation.id, { failing: false });
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/workspaces/{workspace}/groups': async (request, p) => {
+    const sent = await body(request) as { name?: string; source?: string; role?: string; members?: string[] };
+    const created = db.insert('groups', { workspace: p.workspace, name: sent.name ?? '', source: sent.source ?? 'local', members: sent.members ?? [], ...(sent.role ? { role: sent.role } : {}) });
+    const { workspace: _w, ...rest } = created;
+    return HttpResponse.json(rest, { status: 201 });
+  },
+  'POST /api/v1/workspaces/{workspace}/invitations': async (request, p) => {
+    const { emails, role } = await body(request) as { emails?: string[]; role?: string };
+    const inviter = db.list('me')[0]!;
+    const now = new Date();
+    const created = (emails ?? []).map((email) => db.insert('invitations', {
+      workspace: p.workspace, email, role: role ?? 'viewer', invitedBy: { id: inviter.id, name: inviter.name }, invitedAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + 7 * 86_400_000).toISOString(),
+    }));
+    return HttpResponse.json({ items: created.map(({ workspace: _w, ...rest }) => rest) }, { status: 201 });
+  },
+};
+
+/** One step further on each read, so that a test can follow a creation without waiting. */
+function provisioning(workspace: string): Response {
+  const ws = db.find('workspaces', workspace);
+  if (!ws) return problem('studio.not_found', 'There is no such workspace.');
+  const operation = db.list('operations', workspace).find((o) => o.kind === 'create');
+  if (!operation) return HttpResponse.json({ workspace, state: ws.state, targets: [], operation: null });
+  const at = String(operation.createdAt);
+  let done = Number(operation.done);
+  const blocked = operation.failing === true && done === 2;
+  if (!blocked && done < provisioningSteps.length) {
+    done += 1;
+    db.update('operations', operation.id, { done });
+  }
+  const steps: { step: string; outcome: string; at: string; detail?: string }[] = provisioningSteps.slice(0, done).map((step) => ({ step, outcome: 'done', at }));
+  if (blocked) steps.push({ step: 'gateway', outcome: 'failed', at, detail: 'Prism Gateway refused the tenant: its quota service did not answer.' });
+  const finished = done === provisioningSteps.length;
+  if (finished && ws.state !== 'active') db.update('workspaces', ws.id, { state: 'active' });
+  return HttpResponse.json({
+    workspace,
+    state: finished ? 'active' : 'provisioning',
+    targets: [{
+      target: 'gateway', state: blocked ? 'failed' : done > 2 ? 'applied' : 'pending', wantedVersion: 1, appliedVersion: done > 2 ? 1 : 0, attempts: blocked ? 2 : 1,
+      ...(blocked ? { nextAttemptAt: new Date(Date.now() + 60_000).toISOString(), lastError: 'its quota service did not answer' } : {}),
+    }],
+    operation: { id: operation.id, workspace, kind: 'create', state: finished ? 'completed' : blocked ? 'failed' : 'running', steps, createdAt: at, ...(finished ? { completedAt: at } : {}) },
+  });
+}
+
 /** Routes whose answers have their own form. */
 const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
-  'GET /api/v1/me': () => HttpResponse.json(db.list('me')[0]),
-  'POST /api/v1/auth/sign-in': () => HttpResponse.json(db.list('me')[0]),
-  'POST /api/v1/auth/sign-out': () => new Response(null, { status: 204 }),
+  ...identity,
+  ...workspaceRoutes,
   'GET /api/v1/workspaces': (_r, _p, url) => page(db.list('workspaces'), url),
   'GET /api/v1/workspaces/{workspace}': (_r, p) => {
     const row = db.find('workspaces', p.workspace!);
@@ -190,6 +346,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
  * tests and in dev:mock, where there is no host, and never in `npm run dev`, where the host answers.
  */
 const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (params: Record<string, string>, url: URL) => Response }[] = [
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/provisioning'), resolve: (params) => provisioning(params.workspace!) },
   {
     method: 'GET', ...compile('/api/v1/workspaces/{workspace}/inbox'),
     resolve: (params) => HttpResponse.json({ items: db.list('inbox', params.workspace).map(({ workspace: _w, ...rest }) => rest) }),

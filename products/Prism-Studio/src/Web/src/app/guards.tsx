@@ -2,7 +2,7 @@
 // a wider screen says so and links to the same page (design 12, section 4.2); without the capability `context`, the Context area does not
 // exist, and its chunk is never requested.
 import { useQueryClient } from '@tanstack/react-query';
-import { LockClosedRegular, DesktopRegular, DocumentDismissRegular, PeopleRegular } from '@fluentui/react-icons';
+import { LockClosedRegular, DesktopRegular, DocumentDismissRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router';
@@ -38,14 +38,12 @@ export function RequireSession() {
   );
 }
 
-/** `/`: the last workspace, else the first; none yet says so. */
+/** `/`: the last workspace, else the only one; otherwise the list to choose from or create one (design 12, section 6.1). */
 export function ChooseWorkspace() {
-  const { t } = useTranslation();
   const me = useSignedIn();
   const last = usePreferences((s) => s.lastWorkspace);
-  const target = me.workspaces.find((w) => w.slug === last) ?? me.workspaces[0];
-  if (target) return <Navigate to={`/w/${target.slug}`} replace />;
-  return <EmptyState icon={PeopleRegular} title={t('guard.noWorkspaces')} body={t('guard.noWorkspacesBody')} />;
+  const target = me.workspaces.find((w) => w.slug === last) ?? (me.workspaces.length === 1 ? me.workspaces[0] : undefined);
+  return <Navigate to={target ? `/w/${target.slug}` : '/workspaces'} replace />;
 }
 
 export function RequireWorkspace() {

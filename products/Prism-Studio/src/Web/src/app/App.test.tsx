@@ -12,6 +12,7 @@ const nav = () => screen.getByRole('navigation', { name: 'Main navigation' });
 
 describe('The shell', () => {
   it('goes from / to the last workspace, with the landmarks, the skip links and the page heading', async () => {
+    usePreferences.getState().setLastWorkspace('default');
     const { router } = renderApp('/');
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/w/default');
@@ -34,7 +35,8 @@ describe('The shell', () => {
     ] as const) {
       await user.click(within(nav()).getByRole('link', { name: new RegExp(`^${label}`) }));
       expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe(path);
+      // An area may open on its first section (Settings on Members and groups).
+      await waitFor(() => expect(router.state.location.pathname.startsWith(path)).toBe(true));
       expect(within(nav()).getByRole('link', { current: 'page' })).toHaveAccessibleName(new RegExp(`^${label}`));
     }
   });

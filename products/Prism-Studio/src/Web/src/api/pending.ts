@@ -40,6 +40,65 @@ export interface Me {
   mfa: { enrolled: boolean; methods: string[] };
   /** The deployment's operator, who sees Admin (design 12, section 3). */
   isOperator?: boolean;
+  /** May create workspaces (a deployment setting). */
+  canCreateWorkspaces?: boolean;
+  locale?: string;
+  /** The session's expiry times (L08, section 1.1), for the warning two minutes ahead (design 12, section 9). */
+  session?: { idleExpiresAt: string; absoluteExpiresAt: string };
+}
+
+/** How this deployment signs people in (design 12, section 6.1; L08, section 1.1). */
+export interface AuthOptions {
+  /** `single`: one workspace and an implicit owner, so sign-in is skipped. */
+  tenancy: 'single' | 'multi';
+  password: boolean;
+  passkeys: boolean;
+  providers: { id: string; name: string }[];
+}
+
+/** A password accepted, with the second factor still to give: the session can reach only the second-factor routes. */
+export interface SecondFactorNeeded {
+  mfaRequired: true;
+  methods: ('totp' | 'passkey' | 'recovery')[];
+}
+
+export type SignInResult = Me | SecondFactorNeeded;
+
+/** WebAuthn options as JSON: binary fields in base64url (lib/webauthn.ts converts them). */
+export type PasskeyOptions = Record<string, unknown> & { challenge: string };
+
+export interface UserSession {
+  id: string;
+  current: boolean;
+  agent: string;
+  address: string;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface Passkey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: string;
+  invitedBy: Person;
+  invitedAt: string;
+  expiresAt: string;
+}
+
+/** A group: Studio's own, or one an identity provider sends, mapped to a role (design 12, section 6.12). */
+export interface Group {
+  id: string;
+  name: string;
+  source: 'local' | 'provider';
+  role?: string;
+  members: string[];
 }
 
 export interface Workspace {
@@ -292,8 +351,33 @@ export interface pendingPaths {
   // Identity and workspaces (design 08, section 2.1)
   '/api/v1/auth/sign-in': { parameters: Params<never>; post: Write<Params<never>, { email: string; password: string }, Me> };
   '/api/v1/auth/sign-out': { parameters: Params<never>; post: Act<Params<never>> };
-  '/api/v1/me': { parameters: Params<never>; get: Read<Params<never>, Me> };
   '/api/v1/me/mfa': { parameters: Params<never>; get: Read<Params<never>, Me['mfa']> };
+  '/api/v1/auth/options': { parameters: Params<never>; get: Read<Params<never>, AuthOptions> };
+  '/api/v1/auth/mfa': {
+    parameters: Params<never>;
+    post: Write<Params<never>, { method: 'totp' | 'recovery'; code: string } | { method: 'passkey'; assertion: Record<string, unknown> }, Me>;
+  };
+  '/api/v1/auth/passkey/options': { parameters: Params<never>; post: Write<Params<never>, { email?: string }, PasskeyOptions> };
+  '/api/v1/auth/passkey': { parameters: Params<never>; post: Write<Params<never>, { assertion: Record<string, unknown> }, Me> };
+  '/api/v1/auth/forgot-password': { parameters: Params<never>; post: Write<Params<never>, { email: string }, { sent: true }, 202> };
+  /** A navigation, not a call: the browser goes to the identity provider and comes back signed in. */
+  '/api/v1/auth/oidc/{provider}': { parameters: Params<{ provider: string }, { return?: string }>; get: Read<Params<{ provider: string }, { return?: string }>, never, 302> };
+  '/api/v1/me': { parameters: Params<never>; get: Read<Params<never>, Me>; patch: Write<Params<never>, { name?: string; locale?: string }, Me> };
+  '/api/v1/me/sessions': { parameters: Params<never>; get: Read<Params<never>, Page<UserSession>>; delete: Act<Params<never>> };
+  '/api/v1/me/sessions/{session}': { parameters: Params<{ session: string }>; delete: Act<Params<{ session: string }>> };
+  '/api/v1/me/passkeys': {
+    parameters: Params<never>;
+    get: Read<Params<never>, Page<Passkey>>;
+    post: Write<Params<never>, { name: string; attestation: Record<string, unknown> }, Passkey, 201>;
+  };
+  '/api/v1/me/passkeys/options': { parameters: Params<never>; post: Write<Params<never>, Record<string, never>, PasskeyOptions> };
+  '/api/v1/me/passkeys/{passkey}': { parameters: Params<{ passkey: string }>; delete: Act<Params<{ passkey: string }>> };
+  '/api/v1/me/mfa/totp': {
+    parameters: Params<never>;
+    post: Write<Params<never>, Record<string, never>, { secret: string; uri: string }>;
+    delete: Act<Params<never>>;
+  };
+  '/api/v1/me/mfa/totp:confirm': { parameters: Params<never>; post: Write<Params<never>, { code: string }, { recoveryCodes: string[] }> };
   '/api/v1/workspaces': {
     parameters: Params<never>;
     get: Read<Params<never, PageQuery>, Page<Workspace>>;
@@ -315,8 +399,8 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/invitations': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, { emails: string[]; role: string }, Page<Item>, 201>;
+    get: Read<Params<Ws>, Page<Invitation>>;
+    post: Write<Params<Ws>, { emails: string[]; role: string }, Page<Invitation>, 201>;
   };
   '/api/v1/workspaces/{workspace}/invitations/{invitation}': {
     parameters: Params<Ws & { invitation: string }>;
@@ -324,9 +408,15 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/groups': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, { name: string; members?: string[] }, Item, 201>;
+    get: Read<Params<Ws>, Page<Group>>;
+    post: Write<Params<Ws>, { name: string; source?: 'local' | 'provider'; role?: string; members?: string[] }, Group, 201>;
   };
+  '/api/v1/workspaces/{workspace}/groups/{group}': {
+    parameters: Params<Ws & { group: string }>;
+    patch: Write<Params<Ws & { group: string }>, { role?: string | null; members?: string[] }, Group>;
+    delete: Act<Params<Ws & { group: string }>>;
+  };
+  '/api/v1/workspaces/{workspace}/provisioning:retry': { parameters: Params<Ws>; post: Act<Params<Ws>> };
   '/api/v1/workspaces/{workspace}/grants': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<Item>>;
@@ -629,6 +719,23 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/auth/sign-out', servedBy: 'T4.1' },
   { method: 'GET', path: '/api/v1/me', servedBy: 'T4.1' },
   { method: 'GET', path: '/api/v1/me/mfa', servedBy: 'T4.1' },
+  { method: 'PATCH', path: '/api/v1/me', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/auth/options', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/auth/mfa', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/auth/passkey/options', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/auth/passkey', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/auth/forgot-password', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/auth/oidc/{provider}', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/me/sessions', servedBy: 'T4.1' },
+  { method: 'DELETE', path: '/api/v1/me/sessions', servedBy: 'T4.1' },
+  { method: 'DELETE', path: '/api/v1/me/sessions/{session}', servedBy: 'T4.1' },
+  { method: 'GET', path: '/api/v1/me/passkeys', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/me/passkeys', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/me/passkeys/options', servedBy: 'T4.1' },
+  { method: 'DELETE', path: '/api/v1/me/passkeys/{passkey}', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/me/mfa/totp', servedBy: 'T4.1' },
+  { method: 'DELETE', path: '/api/v1/me/mfa/totp', servedBy: 'T4.1' },
+  { method: 'POST', path: '/api/v1/me/mfa/totp:confirm', servedBy: 'T4.1' },
   { method: 'GET', path: '/api/v1/workspaces', servedBy: 'T4.2' },
   { method: 'POST', path: '/api/v1/workspaces', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}', servedBy: 'T4.2' },
@@ -641,6 +748,9 @@ export const pendingRoutes = [
   { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/invitations/{invitation}', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
+  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/groups/{group}', servedBy: 'T4.3' },
+  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/groups/{group}', servedBy: 'T4.3' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/provisioning:retry', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/grants/{grant}', servedBy: 'T4.3' },

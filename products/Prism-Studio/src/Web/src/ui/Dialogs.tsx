@@ -29,18 +29,61 @@ function track() {
   }, true);
 }
 
-/** Gives focus back to what opened the dialog when it closes (design 12, section 9). */
-export function useReturnFocus(open: boolean): void {
+const dialogSelector = '[role="dialog"],[role="alertdialog"]';
+
+function insideAnotherDialog(element: Element | null): boolean {
+  return element !== null && element !== document.body && element.closest(dialogSelector) !== null;
+}
+
+/**
+ * The focus of a modal dialog (design 12, section 9): while it is open, focus stays inside it, even when what opened it (a closing menu,
+ * another dialog) hands focus back to its own opener a moment later; when it closes, focus returns to what opened it, unless it has
+ * already moved into another dialog. Fluent's focus manager hides from screen readers a modal that focus has left, so this matters.
+ */
+export function useDialogFocus(open: boolean): (surface: HTMLElement | null) => void {
   track();
   const opener = useRef<HTMLElement | null>(null);
+  const surface = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!open) return undefined;
     opener.current = lastOutside;
+    const pullBack = () => {
+      const box = surface.current;
+      if (!box || box.contains(document.activeElement)) return;
+      if (insideAnotherDialog(document.activeElement) && !box.contains(document.activeElement)) return;
+      const first = box.querySelector<HTMLElement>('input:not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled]),[href],[tabindex]:not([tabindex="-1"])');
+      (first ?? box).focus();
+    };
+    const timers = [setTimeout(pullBack, 0), setTimeout(pullBack, 50), setTimeout(pullBack, 150)];
+    const onFocusIn = (e: FocusEvent) => {
+      const box = surface.current;
+      // Only focus that lands in the page behind is pulled back; a menu or list the dialog opens lives in a portal of its own.
+      const target = e.target instanceof Element ? e.target : null;
+      if (box && target && !box.contains(target) && !insideAnotherDialog(target) && target.closest('[data-portal-node]') === null) setTimeout(pullBack, 0);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    // An open modal is never hidden from assistive technology. Fluent's focus manager can leave a stale aria-hidden on a dialog opened while
+    // a menu or another dialog still held it; the attribute is taken off the dialog and its containers whenever it appears.
+    const unhide = () => {
+      for (let element: Element | null = surface.current; element && element !== document.body; element = element.parentElement) {
+        if (element.getAttribute('aria-hidden') === 'true') element.removeAttribute('aria-hidden');
+      }
+    };
+    const observer = new MutationObserver(unhide);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['aria-hidden'], subtree: true });
+    timers.push(setTimeout(unhide, 0));
     return () => {
+      timers.forEach(clearTimeout);
+      observer.disconnect();
+      document.removeEventListener('focusin', onFocusIn);
       const element = opener.current;
-      setTimeout(() => { if (element?.isConnected) element.focus(); }, 0);
+      setTimeout(() => {
+        if (insideAnotherDialog(document.activeElement)) return;
+        if (element?.isConnected) element.focus();
+      }, 0);
     };
   }, [open]);
+  return (element) => { surface.current = element; };
 }
 
 export interface ConfirmDialogProps {
@@ -77,10 +120,10 @@ export function ConfirmDialog({ open, title, children, confirmLabel, danger = fa
   const { t } = useTranslation();
   const styles = useStyles();
   const { busy, error, run } = useConfirm(onConfirm, onClose);
-  useReturnFocus(open);
+  const focusRef = useDialogFocus(open);
   return (
     <Dialog open={open} onOpenChange={(_, d) => { if (!d.open && !busy) onClose(); }} modalType="alert">
-      <DialogSurface>
+      <DialogSurface ref={focusRef}>
         <DialogBody>
           <DialogTitle>{title}</DialogTitle>
           <DialogContent className={styles.content}>
@@ -107,14 +150,14 @@ export function TypeToConfirmDialog({ expected, open, title, children, confirmLa
   const styles = useStyles();
   const [typed, setTyped] = useState('');
   const { busy, error, run } = useConfirm(onConfirm, onClose);
-  useReturnFocus(open);
+  const focusRef = useDialogFocus(open);
   const close = () => {
     setTyped('');
     onClose();
   };
   return (
     <Dialog open={open} onOpenChange={(_, d) => { if (!d.open && !busy) close(); }} modalType="alert">
-      <DialogSurface>
+      <DialogSurface ref={focusRef}>
         <DialogBody>
           <DialogTitle>{title}</DialogTitle>
           <DialogContent className={styles.content}>
@@ -147,7 +190,7 @@ export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecr
   const styles = useStyles();
   const [copied, setCopied] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
-  useReturnFocus(open);
+  const focusRef = useDialogFocus(open);
   const close = () => {
     setCopied(false);
     setAcknowledged(false);
@@ -155,7 +198,7 @@ export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecr
   };
   return (
     <Dialog open={open} modalType="alert">
-      <DialogSurface>
+      <DialogSurface ref={focusRef}>
         <DialogBody>
           <DialogTitle>{title}</DialogTitle>
           <DialogContent className={styles.content}>
@@ -176,6 +219,57 @@ export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecr
             <Button appearance="primary" disabled={!acknowledged} onClick={close}>{t('common.close')}</Button>
           </DialogActions>
         </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  );
+}
+
+export interface FormDialogProps {
+  open: boolean;
+  title: string;
+  children: ReactNode;
+  /** A verb ("Turn on"). */
+  submitLabel: string;
+  submitDisabled?: boolean;
+  /** Resolves true (or nothing) to close; false keeps the dialog open, the caller having shown why on its fields. */
+  onSubmit: () => Promise<boolean | void>;
+  onClose: () => void;
+}
+
+/** A short form in a dialog: a code to confirm, a name to give. A refusal the caller does not place on a field shows in words. */
+export function FormDialog({ open, title, children, submitLabel, submitDisabled = false, onSubmit, onClose }: FormDialogProps) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const focusRef = useDialogFocus(open);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      if ((await onSubmit()) !== false) onClose();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={(_, d) => { if (!d.open && !busy) onClose(); }}>
+      <DialogSurface ref={focusRef}>
+        <form onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+          <DialogBody>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogContent className={styles.content}>
+              {children}
+              {error !== null && <ErrorState error={error} compact />}
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+              <Button appearance="primary" type="submit" disabled={busy || submitDisabled}>{submitLabel}</Button>
+            </DialogActions>
+          </DialogBody>
+        </form>
       </DialogSurface>
     </Dialog>
   );

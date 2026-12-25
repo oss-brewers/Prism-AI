@@ -11,7 +11,7 @@ import { ChooseWorkspace, LastWorkspace, NotFound, RequireArea, RequireSession, 
 import { RouteError } from './RouteError';
 import { Shell } from './Shell';
 
-const modules: Readonly<Record<AreaId | 'auth', LazyExoticComponent<ComponentType>>> = {
+const modules: Readonly<Record<AreaId | 'auth' | 'workspaces', LazyExoticComponent<ComponentType>>> = {
   home: lazy(() => import('@/features/home/HomeArea')),
   solutions: lazy(() => import('@/features/solutions/SolutionsArea')),
   apps: lazy(() => import('@/features/apps/AppsArea')),
@@ -24,6 +24,7 @@ const modules: Readonly<Record<AreaId | 'auth', LazyExoticComponent<ComponentTyp
   admin: lazy(() => import('@/features/admin/AdminArea')),
   account: lazy(() => import('@/features/account/AccountArea')),
   auth: lazy(() => import('@/features/auth/SignInPage')),
+  workspaces: lazy(() => import('@/features/auth/WorkspacesPage')),
 };
 
 function Loading() {
@@ -32,7 +33,7 @@ function Loading() {
   return shown ? <SkeletonBlock lines={6} label={t('app.loading')} /> : null;
 }
 
-function Lazy({ module }: { module: AreaId | 'auth' }) {
+function Lazy({ module }: { module: AreaId | 'auth' | 'workspaces' }) {
   const Module = modules[module];
   return (
     <Suspense fallback={<Loading />}>
@@ -70,6 +71,7 @@ export const routes: RouteObject[] = [
         element: <RequireSession />,
         children: [
           { index: true, element: <ChooseWorkspace /> },
+          { path: 'workspaces/*', element: <Lazy module="workspaces" />, errorElement: <RouteError /> },
           {
             element: <LastWorkspace />,
             children: [{

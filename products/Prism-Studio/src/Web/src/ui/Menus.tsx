@@ -18,12 +18,20 @@ export interface MenuAction {
   shortcut?: string;
 }
 
+/**
+ * Runs a menu's action once the menu has closed. While a menu is open, Fluent's focus manager hides everything outside it from assistive
+ * technology; a dialog the action opens at once is made inside that hold and stays hidden from screen readers after the menu closes.
+ */
+export function afterMenuCloses(action: () => void): () => void {
+  return () => { setTimeout(action, 0); };
+}
+
 function Items({ actions }: { actions: readonly MenuAction[] }) {
   return (
     <MenuList>
       {actions.map((a) => {
         const item = (
-          <MenuItem key={a.id} icon={(a.icon as ReactElement | undefined) ?? null} disabled={a.disabled ?? false} onClick={a.onSelect}
+          <MenuItem key={a.id} icon={(a.icon as ReactElement | undefined) ?? null} disabled={a.disabled ?? false} onClick={afterMenuCloses(a.onSelect)}
             secondaryContent={a.shortcut ?? null} data-danger={a.danger || undefined}>
             {a.label}
           </MenuItem>

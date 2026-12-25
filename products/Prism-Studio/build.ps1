@@ -108,20 +108,7 @@ function Invoke-Web([string[]] $Scripts) {
     Push-Location (Join-Path $PSScriptRoot 'src/Web')
     try {
         if (-not (Test-Path node_modules)) { Invoke-Step 'npm ci' { npm ci --no-audit --no-fund | Out-Host } }
-        foreach ($script in $Scripts) {
-            Invoke-Step "npm run $script" {
-                # Lines npm writes to standard error are output here, not errors that stop the script.
-                $ErrorActionPreference = 'Continue'
-                npm run $script 2>&1 | Tee-Object -Variable seen | Out-Host
-                # Vitest 5 has, intermittently and only on the first run after the workspace's files change, started without its runner
-                # ("Vitest failed to find the runner") and failed every file before any test ran. That failure, and only that one, is run
-                # again up to twice, saying so; a test that fails fails the step. STATUS.md keeps the open item until its cause is found.
-                for ($again = 1; $again -le 2 -and $LASTEXITCODE -ne 0 -and ($seen | Out-String) -match 'Vitest failed to find the runner'; $again++) {
-                    Write-Warning "npm run ${script}: Vitest started without its runner; running it again ($again of 2)."
-                    npm run $script 2>&1 | Tee-Object -Variable seen | Out-Host
-                }
-            }
-        }
+        foreach ($script in $Scripts) { Invoke-Step "npm run $script" { npm run $script | Out-Host } }
     }
     finally { Pop-Location }
 }

@@ -39,22 +39,86 @@
     }
   },
   "area": {
-    "home": { "title": "Home", "firstUse": "Welcome to Prism AI Studio", "intro": "Your recent designs, what waits for you and your apps will appear here." },
-    "solutions": { "title": "Build", "firstUse": "Build your first solution", "intro": "A solution holds the agents, teams, flows and context layers you design, and the apps you publish from them." },
-    "apps": { "title": "Apps", "firstUse": "No apps yet", "intro": "Apps are what people use: a chat, an API or a flow published from a design." },
-    "inbox": { "title": "Inbox", "firstUse": "Nothing waits for you", "intro": "Approvals and questions that runs ask of you will appear here." },
-    "runs": { "title": "Runs", "firstUse": "No runs yet", "intro": "Every run of the workspace's apps, with its trace, will appear here." },
-    "catalogue": { "title": "Catalogue", "firstUse": "The workspace's catalogue", "intro": "Models, tools, MCP servers, skills, guardrails, sandboxes, prompts and secrets that designs can use." },
-    "context": { "title": "Context", "firstUse": "Context layers", "intro": "Datasets, documents and retrieval tests for the context layers of your designs." },
-    "operate": { "title": "Operate", "firstUse": "How the workspace runs", "intro": "Usage and cost, the audit trail, evaluation and health." },
-    "settings": { "title": "Settings", "firstUse": "The workspace's settings", "intro": "Members and groups, keys and embed tokens, the policy and retention." },
-    "admin": { "title": "Admin", "firstUse": "The deployment", "intro": "Workspaces, the deployment's policy and usage across workspaces." },
-    "account": { "title": "Account", "firstUse": "Your account", "intro": "Your profile, second factors, sessions, language and theme." }
+    "home": {
+      "title": "Home",
+      "firstUse": "Welcome to Prism AI Studio",
+      "intro": "Your recent designs, what waits for you and your apps will appear here."
+    },
+    "solutions": {
+      "title": "Build",
+      "firstUse": "Build your first solution",
+      "intro": "A solution holds the agents, teams, flows and context layers you design, and the apps you publish from them."
+    },
+    "apps": {
+      "title": "Apps",
+      "firstUse": "No apps yet",
+      "intro": "Apps are what people use: a chat, an API or a flow published from a design."
+    },
+    "inbox": {
+      "title": "Inbox",
+      "firstUse": "Nothing waits for you",
+      "intro": "Approvals and questions that runs ask of you will appear here."
+    },
+    "runs": {
+      "title": "Runs",
+      "firstUse": "No runs yet",
+      "intro": "Every run of the workspace's apps, with its trace, will appear here."
+    },
+    "catalogue": {
+      "title": "Catalogue",
+      "firstUse": "The workspace's catalogue",
+      "intro": "Models, tools, MCP servers, skills, guardrails, sandboxes, prompts and secrets that designs can use."
+    },
+    "context": {
+      "title": "Context",
+      "firstUse": "Context layers",
+      "intro": "Datasets, documents and retrieval tests for the context layers of your designs."
+    },
+    "operate": {
+      "title": "Operate",
+      "firstUse": "How the workspace runs",
+      "intro": "Usage and cost, the audit trail, evaluation and health."
+    },
+    "settings": {
+      "title": "Settings"
+    },
+    "admin": {
+      "title": "Admin",
+      "firstUse": "The deployment",
+      "intro": "Workspaces, the deployment's policy and usage across workspaces."
+    },
+    "account": {
+      "title": "Account"
+    }
   },
   "signIn": {
     "title": "Sign in to Prism AI Studio",
-    "intro": "Sign-in with a password, a passkey or your organisation's identity provider is on its way. In development, the development credential signs you in.",
-    "continue": "Continue to Studio"
+    "email": "Email",
+    "password": "Password",
+    "show": "Show",
+    "hide": "Hide",
+    "submit": "Sign in",
+    "failed": "That email and password don't match an account. Check them and try again.",
+    "wait": "Too many attempts. Try again in {{n}} seconds.",
+    "forgot": "Forgot password?",
+    "or": "or",
+    "passkey": "Sign in with a passkey",
+    "provider": "Continue with {{name}}",
+    "secondTitle": "Confirm it's you",
+    "secondIntro": "Enter the 6-digit code from your authenticator app.",
+    "recoveryIntro": "Enter one of the recovery codes you saved when you set up your second factor. Each works once.",
+    "code": "Code",
+    "recoveryCode": "Recovery code",
+    "verify": "Continue",
+    "usePasskey": "Use a passkey instead",
+    "useRecovery": "Use a recovery code",
+    "useCode": "Use the authenticator app",
+    "forgotTitle": "Reset your password",
+    "forgotIntro": "Enter your email and we'll send a link to set a new password.",
+    "sendLink": "Send the link",
+    "sentTitle": "Check your email",
+    "sent": "If {{email}} has an account, a link to reset its password is on its way. It works for one hour.",
+    "back": "Back to sign-in"
   },
   "page": {
     "breadcrumbs": "Breadcrumbs",
@@ -149,7 +213,8 @@
       "askAdmin": "Ask an administrator of this workspace.",
       "openPolicy": "An administrator can change the workspace's policy.",
       "contactBuilder": "Ask whoever built this app."
-    }
+    },
+    "signInFailed": "That email and password don't match an account."
   },
   "table": {
     "loading": "Loading {{label}}",
@@ -310,5 +375,162 @@
   "embed": {
     "loading": "Loading the chat…",
     "noToken": "This chat has no address. Ask whoever gave you the page for a new link."
+  },
+  "role": {
+    "owner": "Owner",
+    "admin": "Administrator",
+    "builder": "Builder",
+    "viewer": "Viewer"
+  },
+  "workspaces": {
+    "title": "Your workspaces",
+    "noneCreate": "Create one to start building.",
+    "create": "Create workspace",
+    "createTitle": "Create a workspace",
+    "createIntro": "A workspace holds its own designs, apps, catalogue, members and policy.",
+    "name": "Name",
+    "nameNeeded": "A workspace needs a name.",
+    "slug": "Address",
+    "slugHelp": "Used in links, such as /w/customer-care. Lower-case letters, numbers and hyphens.",
+    "slugRule": "Use 2 to 40 lower-case letters, numbers or hyphens, starting with a letter or number.",
+    "createSubmit": "Create workspace",
+    "setupTitle": "Setting up {{name}}",
+    "settingUp": "Studio is creating the workspace in each part of the suite. You can leave this page and come back.",
+    "ready": "{{name}} is ready.",
+    "operation": "Creating the workspace",
+    "stepFailed": "A step failed.",
+    "nextAttempt": "Studio tries again at {{time}}.",
+    "backToList": "All workspaces",
+    "open": "Open {{name}}",
+    "step": {
+      "studio": "Studio",
+      "agents": "Prism-Agents",
+      "gateway": "Prism Gateway",
+      "runs": "Prism AI Workflow",
+      "context": "Prism-RAG",
+      "audit": "Audit trail",
+      "active": "Ready to use"
+    }
+  },
+  "settings": {
+    "sections": "Settings sections",
+    "workspace": "Workspace",
+    "members": "Members and groups",
+    "keys": "Keys and embed tokens",
+    "policy": "Policy",
+    "retention": "Retention",
+    "workspaceIntro": "The workspace's name, its state in each component, and deleting it.",
+    "keysIntro": "Keys for calling apps over the API, and tokens for embedding a chat in another site.",
+    "policyIntro": "What designs in this workspace may use and do, within the deployment's bounds.",
+    "retentionIntro": "How long runs, sessions and transcripts are kept."
+  },
+  "members": {
+    "title": "Members",
+    "name": "Name",
+    "role": "Role",
+    "roleOf": "Role of {{name}}",
+    "groups": "Groups",
+    "joined": "Joined",
+    "empty": "No members yet",
+    "emptyBody": "Invite people to work in this workspace.",
+    "remove": "Remove from workspace",
+    "ownerStays": "The owner can't be removed. Transfer ownership first.",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "{{name}} loses access to this workspace's designs and apps at once. Their designs stay.",
+    "removeConfirm": "Remove member",
+    "removed": "Removed {{name}}",
+    "invitations": "Invitations",
+    "invite": "Invite people",
+    "sendInvitations": "Send invitations",
+    "emails": "Email addresses",
+    "emailsHelp": "Separate several with commas or new lines.",
+    "emailsNeeded": "Enter at least one email address.",
+    "emailsInvalid": "One of these isn't an email address.",
+    "invited_one": "Invited {{count}} person",
+    "invited_other": "Invited {{count}} people",
+    "email": "Email",
+    "invitedBy": "Invited by",
+    "expires": "Expires",
+    "noInvitations": "No open invitations",
+    "revoke": "Revoke invitation",
+    "revoked": "Revoked the invitation to {{email}}",
+    "groupsTitle": "Groups and roles",
+    "groupsIntro": "People in a group your identity provider sends get the group's role here, unless they have a higher one of their own.",
+    "group": "Group",
+    "source": "From",
+    "fromProvider": "Identity provider",
+    "local": "Studio",
+    "mappedRole": "Role",
+    "roleOfGroup": "Role of group {{name}}",
+    "noRole": "No role",
+    "memberCount": "Members",
+    "noGroups": "No groups yet",
+    "mapGroup": "Map a group",
+    "mapSubmit": "Map group",
+    "groupName": "Group name",
+    "groupNameHelp": "Exactly as your identity provider sends it.",
+    "groupNeeded": "Enter the group's name.",
+    "unmap": "Remove mapping",
+    "unmapped": "Removed the mapping of {{name}}"
+  },
+  "account": {
+    "profile": "Profile",
+    "name": "Name",
+    "nameNeeded": "Your name can't be empty.",
+    "email": "Email",
+    "language": "Language",
+    "languageHint": "More languages arrive as translations.",
+    "englishUk": "English (United Kingdom)",
+    "themeSystem": "Follow the system",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeHighContrast": "High contrast",
+    "densityComfortable": "Comfortable",
+    "densityCompact": "Compact",
+    "secondFactors": "Second factors",
+    "authenticator": "Authenticator app",
+    "authenticatorHint": "A 6-digit code from an app on your phone, asked for after your password.",
+    "on": "On",
+    "setUp": "Set up",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "setUpTitle": "Set up an authenticator app",
+    "setUpIntro": "Add Studio to your authenticator app, then enter the code it shows.",
+    "openApp": "Open in your authenticator app",
+    "secret": "Or enter this key",
+    "code": "Code from the app",
+    "recoveryTitle": "Your recovery codes",
+    "turnOffTitle": "Turn off the authenticator app?",
+    "turnOffBody": "You'll sign in with your password alone, unless you have a passkey. Your recovery codes stop working.",
+    "passkeys": "Passkeys",
+    "addPasskey": "Add a passkey",
+    "makePasskey": "Make passkey",
+    "passkeyName": "Name",
+    "passkeyNameHint": "So you can tell it apart, such as the device it's on.",
+    "passkeyDefault": "Passkey on this device",
+    "passkeyAdded": "Added the passkey {{name}}",
+    "passkeysUnsupported": "This browser can't make passkeys.",
+    "noPasskeys": "No passkeys yet",
+    "added": "Added",
+    "lastUsed": "Last used",
+    "never": "Never",
+    "removePasskey": "Remove passkey",
+    "removePasskeyTitle": "Remove the passkey {{name}}?",
+    "removePasskeyBody": "You won't be able to sign in with it any more.",
+    "sessions": "Where you're signed in",
+    "device": "Device",
+    "address": "Address",
+    "lastSeen": "Last active",
+    "thisDevice": "This device",
+    "signOutHere": "Sign out this device",
+    "signedOutOne": "Signed out {{device}}",
+    "signOutEverywhere": "Sign out everywhere",
+    "signOutEverywhereTitle": "Sign out everywhere?",
+    "signOutEverywhereBody": "Every device signed in to your account is signed out, this one too. You'll need to sign in again."
+  },
+  "session": {
+    "ending": "Your session ends in 2 minutes",
+    "endingBody": "You've been inactive for a while. Stay signed in to keep your place.",
+    "stay": "Stay signed in"
   }
 }

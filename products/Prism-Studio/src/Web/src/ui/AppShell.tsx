@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { usePreferences } from '@/lib/preferences';
 import { breakpoints, useMinWidth } from './media';
-import type { MenuAction } from './Menus';
+import { afterMenuCloses, type MenuAction } from './Menus';
 import { formatShortcut } from './shortcuts';
 import { StatusBadge, type Status } from './StatusBadge';
 
@@ -234,7 +234,7 @@ function AccountButton({ account }: { account: AccountMenu }) {
             <MenuGroup key={section.label ?? i}>
               {i > 0 && <MenuDivider />}
               {section.label !== undefined && <MenuGroupHeader>{section.label}</MenuGroupHeader>}
-              {section.actions.map((a) => <MenuItem key={a.id} icon={(a.icon as ReactElement | undefined) ?? null} onClick={a.onSelect} disabled={a.disabled ?? false}>{a.label}</MenuItem>)}
+              {section.actions.map((a) => <MenuItem key={a.id} icon={(a.icon as ReactElement | undefined) ?? null} onClick={afterMenuCloses(a.onSelect)} disabled={a.disabled ?? false}>{a.label}</MenuItem>)}
             </MenuGroup>
           ))}
           {(account.choices ?? []).map((c) => (
@@ -288,7 +288,7 @@ export function TopBar({ workspaces, workspace, onSwitchWorkspace, onOpenPalette
           </MenuTrigger>
           <MenuPopover>
             <MenuList>
-              {help.map((a) => <MenuItem key={a.id} onClick={a.onSelect} secondaryContent={a.shortcut === undefined ? null : formatShortcut(a.shortcut)}>{a.label}</MenuItem>)}
+              {help.map((a) => <MenuItem key={a.id} onClick={afterMenuCloses(a.onSelect)} secondaryContent={a.shortcut === undefined ? null : formatShortcut(a.shortcut)}>{a.label}</MenuItem>)}
             </MenuList>
           </MenuPopover>
         </Menu>

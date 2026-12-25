@@ -16,8 +16,8 @@
     "prelint": "npm run api:types",
     "lint": "eslint . --max-warnings 0 && tsc --noEmit",
     "pretest": "npm run api:types",
-    "test": "vitest run --coverage",
-    "test:watch": "vitest",
+    "test": "node scripts/vitest.mjs run --coverage",
+    "test:watch": "node scripts/vitest.mjs",
     "e2e": "playwright test",
     "size": "node scripts/size.mjs"
   },

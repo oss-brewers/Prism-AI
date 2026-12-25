@@ -279,6 +279,7 @@ A draft's test run uses the same stream. The overlay needs nothing else.
 | Code | Status | When |
 |---|---|---|
 | `studio.auth.required`, `studio.auth.mfa_required` | 401 | No credential, or the second factor is pending |
+| `studio.auth.sign_in_failed` | 401 | The email and password, or the code, do not match. The same for an account that does not exist (L08, section 1.1) |
 | `studio.auth.forbidden` | 403 | The caller lacks the permission. The body names the permission, never the resource's existence |
 | `studio.auth.component_refused` | 403 | A component refused what Studio's role map allowed. A defect |
 | `studio.workspace.not_active` | 409 | Provisioning, suspended or being deleted |

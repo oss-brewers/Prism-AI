@@ -26,6 +26,7 @@ export interface ProblemMessage {
 export const problemMessages: Readonly<Record<string, ProblemMessage>> = {
   'studio.auth.required': { text: 'problem.authRequired', step: 'signIn' },
   'studio.auth.mfa_required': { text: 'problem.mfaRequired', step: 'signIn' },
+  'studio.auth.sign_in_failed': { text: 'problem.signInFailed', step: 'none' },
   'studio.auth.forbidden': { text: 'problem.forbidden', step: 'askAdmin' },
   'studio.auth.component_refused': { text: 'problem.componentRefused', step: 'askAdmin' },
   'studio.workspace.not_active': { text: 'problem.workspaceNotActive', step: 'none' },
