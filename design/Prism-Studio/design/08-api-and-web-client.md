@@ -1,6 +1,8 @@
 # 08 — API and Web Client
 
-The HTTP interface of Studio and the structure of its client. The client is the web client of Prism-RAG, moved, and it uses only this API.
+The HTTP interface of Studio and the structure of its client. The client uses only this API.
+
+**Owner's decision, 2026-12-25.** The client is Studio's own, written to [document 12](12-user-interface.md) and [L10](../low-level-design/L10-web-client.md); it is not Prism-RAG's moved. Section 3 below is the earlier sketch of its structure, kept for its routes and navigation; where it and document 12 differ, document 12 holds.
 
 ## 1. API conventions
 

@@ -2,21 +2,22 @@
 
 **Goal:** a solution may have a context layer. A builder draws ingestion and retrieval as templates of Prism-RAG, tries them on a sample, publishes and activates them, gives an agent knowledge, and gets answers that cite their sources. Everything here is behind the context plane and in three packages (`Prism.Studio.Planes.Context`, `Prism.Studio.Nodes.Context`, and the client's lazy Context chunk), so that every earlier milestone still holds without them. Written against [L06](../low-level-design/L06-planes.md), section 7, [L04](../low-level-design/L04-compilers-and-publication.md), sections 6 and 10, [L03](../low-level-design/L03-canvas-engine.md), pass 7, and [L07](../low-level-design/L07-apps.md), section 11.
 
-**Work packages:** 7 · **Engineer-weeks:** 10 · **Needs:** `RAG-CTX` (Prism-RAG's phases C4 to C6, as a running host and a published API description); `AG-RAG` for T10.5
+**Work packages:** 6 · **Engineer-weeks:** 8 · **Needs:** `RAG-CTX` (Prism-RAG's phases C4 to C6, as a running host and a published API description); `AG-RAG` for T10.5
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
 | T10.1 | The context plane and forwarding | L | T4.7, T4.5; `RAG-CTX` |
-| T10.2 | The context catalogue, the context canvas and pass 7 | M | T10.1, T5.8 |
+| T10.2 | The context catalogue, the context canvas and pass 7 | M | T10.1, T5.5 |
 | T10.3 | The context compiler and the importer | L | T10.2, T8.4 |
 | T10.4 | Publication and activation of a context layer | M | T10.3, T6.5 |
 | T10.5 | Knowledge and memory on an agent; citations | M | T10.4, T9.2; `AG-RAG` |
 | T10.6 | Context nodes of a flow; the search app | M | T10.4, T7.5 |
-| T10.7 | The Context area of the client | L | T10.1, T10.4 |
 
 **Exit:** milestone *A solution with one*: a builder with Prism-RAG connected draws a context layer over uploaded documents, tries an extraction template on a sample, publishes and activates it, attaches it to an agent, and the chat answer cites a passage that opens at its place in the document. With the context role removed from the same deployment, `test-without-context` still passes.
 
 T10.1 can start against Prism-RAG's API description as soon as its phase C6 has fixed it, with a recorded host; the later packages need the running host.
+
+The client packages of this phase are phase T13's since the owner's decision of 2026-12-25 (the client is Studio's own, not moved): the Context area of the client (was T10.7) is T13.12.
 
 ---
 
@@ -34,14 +35,14 @@ T10.1 can start against Prism-RAG's API description as soon as its phase C6 has 
 
 ### T10.2 — The context catalogue, the context canvas and pass 7
 
-**Requirements:** STU-CTX-3, STU-CTX-6, STU-CTX-10, STU-CNV-3 · **Design:** L03, sections 3.1 (pass 2 for context, pass 7) and 3.2; L10, sections 5 and 7; design 03, section 6 · **Depends on:** T10.1, T5.8 · **Size:** M
+**Requirements:** STU-CTX-3, STU-CTX-6, STU-CTX-10, STU-CNV-3 · **Design:** L03, sections 3.1 (pass 2 for context, pass 7) and 3.2; L10, sections 5 and 7; design 03, section 6 · **Depends on:** T10.1, T5.5 · **Size:** M
 
 | | |
 |---|---|
 | Starts from | New. Prism-RAG's catalogue routes for parsers, chunkers, enrichers, compilers, functions and strategies, each with a settings schema |
-| Code | `ContextNodeCatalogueProvider : INodeCatalogueProvider`, in `Prism.Studio.Planes.Context`: the node types of the context canvas made from the bound deployment's catalogue: `dataset`, `source`, `route`, the stages `parse`, `chunk`, `enrich`, `extract`, `compile`, `embed`, `index`, `function` as an attachment of a stage, `strategy`, `answer-settings`, `memory`. A stage's configuration schema is assembled from the catalogue's: choosing a chunker shows that chunker's settings, by `x-options-from` and `x-visible-when`. A plugin added to Prism-RAG therefore appears with no change to Studio. The descriptors carry the lane and the column as `uiHints`. Pass 2 for the kind `context` (`CNV-230` to `CNV-233`) was written in T5.5; here it meets real descriptors. Pass 7 in the Publishing module: the templates the canvas compiles to (from T10.3; until then a stub that validates nothing) are sent to `ValidateTemplatesAsync`, and each `TPL-` finding is mapped to the node and the pointer its template path came from (`CNV-701`); `CNV-702` for datasets of one strategy with different embedding models; `CNV-703` for a strategy the bound deployment does not have. In the client: the two-lane layout of L10, section 7, with a missing stage as a visible gap; the connection verdict for `context`; the kind offered only with the capability |
-| Tests | `ContextCatalogueTests`: against a recorded catalogue, every parser, chunker, enricher, compiler, function and strategy becomes a choice with its settings; a catalogue with one more chunker gives one more choice with no code change · `ContextStructureTests`: a document for each of `CNV-230` to `CNV-233` · `PassSevenMappingTests`: a table of Prism-RAG findings by template path and the node and pointer each lands on; a finding with no mapping lands on the document, never nowhere · client: the lanes' layout; the stage order refused at connection time · `WebKnowsNoNodeKindTests` still passes: no stage's name is in the client |
-| Verify | `test-unit`, `test-component`, `test-web`, `test-without-context` |
+| Code | `ContextNodeCatalogueProvider : INodeCatalogueProvider`, in `Prism.Studio.Planes.Context`: the node types of the context canvas made from the bound deployment's catalogue: `dataset`, `source`, `route`, the stages `parse`, `chunk`, `enrich`, `extract`, `compile`, `embed`, `index`, `function` as an attachment of a stage, `strategy`, `answer-settings`, `memory`. A stage's configuration schema is assembled from the catalogue's: choosing a chunker shows that chunker's settings, by `x-options-from` and `x-visible-when`. A plugin added to Prism-RAG therefore appears with no change to Studio. The descriptors carry the lane and the column as `uiHints`. Pass 2 for the kind `context` (`CNV-230` to `CNV-233`) was written in T5.5; here it meets real descriptors. Pass 7 in the Publishing module: the templates the canvas compiles to (from T10.3; until then a stub that validates nothing) are sent to `ValidateTemplatesAsync`, and each `TPL-` finding is mapped to the node and the pointer its template path came from (`CNV-701`); `CNV-702` for datasets of one strategy with different embedding models; `CNV-703` for a strategy the bound deployment does not have. The client's two lanes and their connection rules are T13.12's |
+| Tests | `ContextCatalogueTests`: against a recorded catalogue, every parser, chunker, enricher, compiler, function and strategy becomes a choice with its settings; a catalogue with one more chunker gives one more choice with no code change · `ContextStructureTests`: a document for each of `CNV-230` to `CNV-233` · `PassSevenMappingTests`: a table of Prism-RAG findings by template path and the node and pointer each lands on; a finding with no mapping lands on the document, never nowhere |
+| Verify | `test-unit`, `test-component`, `test-without-context` |
 | Done when | The context canvas offers exactly what the connected Prism-RAG offers, and what Prism-RAG would refuse is shown on the node that caused it |
 
 ### T10.3 — The context compiler and the importer
@@ -92,14 +93,3 @@ T10.1 can start against Prism-RAG's API description as soon as its phase C6 has 
 | Verify | `test-unit`, `test-runtime`, `test-contract`, `test-web`, `test-without-context` |
 | Done when | Retrieval, a cited answer and memory are steps of a flow, and a context layer has a search page, only where a context layer exists |
 
-### T10.7 — The Context area of the client
-
-**Requirements:** STU-CTX-5, STU-CTX-6, STU-CTX-7, STU-CTX-8, STU-CTX-9, STU-UX-2 · **Design:** L10, sections 1, 5 and 10; design 08, section 3 · **Depends on:** T10.1, T10.4 · **Size:** L
-
-| | |
-|---|---|
-| Starts from | The moved knowledge screens, parked in `features/context/` since T5.7: datasets, files and uploads, documents and their parsing state, chunks, sources and synchronisation, compiled artifacts, the graph, memories, retrieval testing |
-| Code | The screens switched on behind the capability, each on the forwarded routes of T10.1 with types generated from Prism-RAG's description, and on Prism-RAG's own event stream for ingestion progress. What changes from the moved screens: a dataset is reached through a context layer of a solution; a dataset's parsing settings are its pinned templates, opened on the context canvas, in place of the moved settings form and pipeline editor; the retrieval test screen is the "try" pane of a strategy node, with the trace of each step and a comparison of two templates on one question and on an evaluation set of Prism-RAG. The sample pane on the context canvas: upload or choose a document, run the draft's template, and step through the stages' results. Activation with its preview. Bindings under Settings, with their state. Everything in the lazy chunk that is never requested without the capability |
-| Tests | The moved screens' tests, adapted to the forwarded routes · component tests for the sample pane, the try pane and the activation dialog · `capabilities.test.ts`, extended: with the capability the area appears; a binding that is unreachable shows its banner and leaves the rest of the client working · `WebUsesPublicApi.test.ts`, extended to Prism-RAG's description for the forwarded paths · axe on each screen · browser: `KnowledgeAssistantJourney`: from an empty workspace with a model connection and Prism-RAG, a scripted builder uploads documents, publishes and activates a layer from a gallery template's canvas, attaches it to an agent, publishes a chat app and gets a cited answer; the baseline for the timed study of STU-UX-2 |
-| Verify | `test-web`, `web-build`, `test-browser`, `test-e2e`, `test-without-context` |
-| Done when | Milestone *A solution with one* holds, and the same build without the context role shows no trace of this phase |

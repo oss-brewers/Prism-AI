@@ -7,7 +7,7 @@
 | WP | Title | Size | Depends on |
 |---|---|---|---|
 | T9.1 | The chat app's back end | L | T7.6, T6.5; `RAG-C3.3` |
-| T9.2 | The chat page and the embedded chat | M | T9.1, T5.8, T4.7 |
+| T9.2 | The public routes of shared and embedded apps | M | T9.1, T4.7 |
 | T9.3 | The live version | M | T6.5, T3.1 |
 | T9.4 | Schedules, webhooks and events | M | T9.3; `RAG-C3.3` |
 | T9.5 | The OpenAI form | M | T9.1 |
@@ -29,18 +29,17 @@
 | Verify | `test-unit`, `test-component`, `test-runtime`, `test-security`, `openapi-check` |
 | Done when | A conversation is a session of an app whose every turn is a governed run, and nothing of Prism-RAG's own answer loop remains |
 
-### T9.2 — The chat page and the embedded chat
+### T9.2 — The public routes of shared and embedded apps
 
-**Requirements:** STU-PUB-4, STU-PUB-5, STU-SEC-4, STU-SEC-6, STU-TST-3, STU-UX-1 · **Design:** L10, sections 8, 9 and 11; design 06, section 2 · **Depends on:** T9.1, T5.8, T4.7 · **Size:** M
+**Requirements:** STU-PUB-4, STU-PUB-5, STU-SEC-4 · **Design:** L07, section 8; L08, section 1.2; design 06, section 2 · **Depends on:** T9.1, T4.7 · **Size:** M
 
 | | |
 |---|---|
-| Starts from | The moved chat screens and `lib/runState.ts`; the moved embedded page; the moved browser journeys |
-| Code | `applyRunEvent` as the pure reducer over the events of L09, section 4, in place of the moved reducer over Prism-RAG's events. The chat view from it: streamed text flushed once a frame, reasoning collapsed, tool calls with arguments and results for those who may see content, guardrail verdicts, attachments, usage; an approval or a question raised by the run as a card in the conversation with its form, and a link to the inbox. Citations render as chips whose source opens in T10.5; without a context layer no citation arrives and none is drawn. The test pane on the canvas is the same view over a test run, with the timeline of events. The embedded pages as a second bundle that imports nothing of the shell and talks only to `/public/apps/{token}`: the page itself, and a script that places a launcher on a host site. The public routes under the embed scheme of T4.7, with the origin check and the app's own rate limits. The target `test-browser`: a browser driver against the end-to-end host |
-| Tests | `applyRunEvent.test.ts`: tables of event sequences and expected states, among them a reconnection in mid-answer and a run that parks · component tests for the chat view and the request cards · `EmbedIsolationTests`: the embedded bundle's requests go nowhere but its token's routes; a token for one app opens no other app, no session of another visitor and no route of the workspace · `HostileContentTests`, extended to tool results and attachment names in the chat · browser: `FirstAgentJourney`: from an empty workspace with a model connection, a scripted builder publishes a chat app over an agent with one tool and gets an answer; the script's own steps are the baseline for the timed study of STU-UX-1 |
-| Verify | `test-web`, `web-build`, `test-browser`, `test-security` |
-| Done when | A person talks to a published design in a page, on Studio's site or on another, and sees everything the run did that they are allowed to see |
-
+| Starts from | The embed tokens of T4.7; the chat back end of T9.1. The chat page and the embedded page are T13.7's |
+| Code | `/public/apps/{token}/*`: the routes an embedded or shared chat calls, under the embed scheme of T4.7, with the origin check, the visitor's identity in a cookie of the embed page's own origin, the app's own rate limits, and nothing of the workspace beyond the app. The launcher script a host site loads, served with its integrity hash. The target `test-browser`: a browser driver against the end-to-end host, which T13.13 fills with the client's journeys |
+| Tests | `EmbedIsolationTests`: a token for one app opens no other app, no session of another visitor and no route of the workspace; a request from an origin not on the token's list is refused · `PublicRouteTests`: a run started, streamed and answered through the public routes; a visitor's sessions are theirs alone · `HostileContentTests`, extended to what the public routes return |
+| Verify | `test-component`, `test-security` |
+| Done when | A shared or embedded app is served to its visitors through routes that reach nothing else |
 ### T9.3 — The live version
 
 **Requirements:** STU-PUB-2, STU-PUB-3, STU-GOV-3, STU-GOV-4, STU-TST-7 · **Design:** L09, section 3.5; L07, section 1; L02, section 6 · **Depends on:** T6.5, T3.1 · **Size:** M

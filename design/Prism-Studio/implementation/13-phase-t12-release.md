@@ -6,11 +6,11 @@
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
-| T12.1 | Packages, the client library and the command line | M | T6.6, T8.6 |
+| T12.1 | Packages, the client library and the command line | M | T6.6, T13.1 |
 | T12.2 | The gallery and the extension kit | M | T12.1, T10.4 |
 | T12.3 | The HTTP bindings; the parts run apart | L | T11.4 |
 | T12.4 | Deployment | M | T12.3 |
-| T12.5 | The requirement suites | L | T12.4, T10.7, T11.6 |
+| T12.5 | The requirement suites | L | T12.4, T13.13, T11.6 |
 | T12.6 | Documents | M | T12.2, T12.4 |
 | T12.7 | The release | M | T12.5, T12.6 |
 
@@ -22,7 +22,7 @@ T12.1 and T12.3 can start as soon as their dependencies are met, beside T10 and 
 
 ### T12.1 — Packages, the client library and the command line
 
-**Requirements:** STU-API-2, STU-SOL-7, STU-FLW-9, STU-PLT-7, STU-SEC-3, STU-DEP-3 · **Design:** design 01, sections 2 and 6; design 08, section 5; L09, section 6 · **Depends on:** T6.6, T8.6 · **Size:** M
+**Requirements:** STU-API-2, STU-SOL-7, STU-FLW-9, STU-PLT-7, STU-SEC-3, STU-DEP-3 · **Design:** design 01, sections 2 and 6; design 08, section 5; L09, section 6 · **Depends on:** T6.6, T13.1 · **Size:** M
 
 | | |
 |---|---|
@@ -70,7 +70,7 @@ T12.1 and T12.3 can start as soon as their dependencies are met, beside T10 and 
 
 ### T12.5 — The requirement suites
 
-**Requirements:** STU-PERF-1, STU-PERF-2, STU-PERF-3, STU-PERF-4, STU-PERF-5, STU-PERF-6, STU-REL-1, STU-REL-2, STU-REL-3, STU-REL-4, STU-REL-5, STU-SEC-1, STU-SEC-2, STU-SEC-3, STU-SEC-4, STU-SEC-5, STU-SEC-6, STU-SEC-7, STU-UX-1, STU-UX-2, STU-UX-3, STU-OBS-1, STU-PLT-1, STU-PLT-4 · **Design:** design 09, section 5; requirements, section 8 · **Depends on:** T12.4, T10.7, T11.6 · **Size:** L
+**Requirements:** STU-PERF-1, STU-PERF-2, STU-PERF-3, STU-PERF-4, STU-PERF-5, STU-PERF-6, STU-REL-1, STU-REL-2, STU-REL-3, STU-REL-4, STU-REL-5, STU-SEC-1, STU-SEC-2, STU-SEC-3, STU-SEC-4, STU-SEC-5, STU-SEC-6, STU-SEC-7, STU-UX-1, STU-UX-2, STU-UX-3, STU-OBS-1, STU-PLT-1, STU-PLT-4 · **Design:** design 09, section 5; requirements, section 8 · **Depends on:** T12.4, T13.13, T11.6 · **Size:** L
 
 | | |
 |---|---|

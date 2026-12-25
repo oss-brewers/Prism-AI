@@ -2,7 +2,7 @@
 
 **Goal:** a workspace sets up what its designs may use: models, tools, MCP servers, skills, guardrails, sandboxes, prompts and secrets. Each item is a row that a design refers to by name, that a publication pins, and that the workspace's policy can allow or withhold. Model settings are Prism Gateway's, edited through the model plane; MCP registrations and sandbox ceilings are projected into Prism-Agents. Written against [L02](../low-level-design/L02-database.md), section 5, [L05](../low-level-design/L05-runtime-pack.md), sections 7 and 8, and [design 08](../design/08-api-and-web-client.md).
 
-**Work packages:** 6 · **Engineer-weeks:** 7 · **Needs:** `RAG-C3.3` for the moved model, tool and MCP code
+**Work packages:** 5 · **Engineer-weeks:** 5 · **Needs:** `RAG-C3.3` for the moved model, tool and MCP code
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
@@ -11,11 +11,12 @@
 | T8.3 | MCP servers | M | T8.2, T4.6 |
 | T8.4 | Skills | M | T4.3, T2.2 |
 | T8.5 | Guardrail choices, sandbox profiles and prompts | M | T4.6, T2.5, T2.7 |
-| T8.6 | The catalogue's screens | L | T8.1 to T8.5, T5.8 |
 
 **Exit:** an administrator connects a model with the workspace's own key, registers an MCP server and accepts its tools, imports a skill, requires a guardrail of every agent and withholds a tool; a builder's canvas offers exactly what is allowed, and a publication pins what it used.
 
 Each package completes one part of `ICatalogueReader`, which the resolver of T6.4 already reads. T8.1 to T8.5 are independent of each other apart from T8.3 on T8.2.
+
+The client packages of this phase are phase T13's since the owner's decision of 2026-12-25 (the client is Studio's own, not moved): the catalogue's screens (was T8.6) are T13.9.
 
 ---
 
@@ -79,14 +80,3 @@ Each package completes one part of `ICatalogueReader`, which the resolver of T6.
 | Verify | `test-unit`, `test-component`, `test-runtime` |
 | Done when | Guardrails, sandboxes and prompts are named choices of a workspace, and the first two are enforced by Prism-Agents from what Studio projects |
 
-### T8.6 — The catalogue's screens
-
-**Requirements:** STU-CAT-1, STU-CAT-2, STU-CAT-3, STU-CAT-4, STU-CAT-6, STU-CAT-8, STU-CAT-9, STU-CAT-10, STU-AGT-4, STU-CNV-8, STU-UX-5 · **Design:** design 08, section 3; L10, sections 5 and 10 · **Depends on:** T8.1 to T8.5, T5.8 · **Size:** L
-
-| | |
-|---|---|
-| Starts from | The moved client's screens for models, the playground, tools, credentials, MCP servers and skills, hidden since T5.7 |
-| Code | `features/catalogue/`: Models (connections, defaults, routes with fallbacks, quotas, the connection check); the playground with up to four columns; Tools (the list with risk and whether a call needs approval under the workspace's policy, the OpenAPI import, the request builder, the test pane); Credentials and Secrets (write-only fields); MCP servers (the tool list, risks by tool, the difference to accept); Skills (import, a file tree, an editor, versions); Guardrails (choices, the required switch); Sandboxes (profiles, the try pane, hidden where the plane does not support it); Prompts. Policy, under Settings: what builders may use, with the deployment's bounds shown and anything beyond them disabled. On the canvas: the `catalogue:<kind>` selects of L10, section 5.1, now filled; a tool attachment shows its risk and approval; an item that policy withholds is shown disabled with the rule; the settings projection's flag "not yet in effect" beside what it concerns. The screens' entries in the feature list of T5.7 are removed |
-| Tests | Component tests for each screen against the mock server · `SecretFieldTests`: a secret's value is in no store, no query cache and no rendered node after submission · `PolicyScreenTests`: a value outside the deployment's bound cannot be chosen · `CatalogueOnCanvasTests`: a withheld tool is disabled with its rule; a changed MCP server shows on the attachment · axe on every screen · browser (the tier of T9.2): an administrator's journey through the phase's exit |
-| Verify | `test-web`, `web-lint`, `web-build` |
-| Done when | The exit condition of the phase holds in the client |

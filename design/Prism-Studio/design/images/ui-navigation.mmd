@@ -1,0 +1,24 @@
+flowchart LR
+    signin([Sign-in]) --> pick[Choose a workspace]
+    pick --> home[Home]
+    home --> build[Build: solutions]
+    home --> apps[Apps]
+    home --> inbox[Inbox]
+    build --> solution[A solution]
+    solution --> canvas[Canvas editor]
+    canvas -->|Test| run[A run]
+    canvas -->|Publish| version[A version]
+    version -->|Set live| app[An app]
+    apps --> app
+    app --> chat[Chat]
+    app --> run
+    inbox -->|Decide| run
+    home --> runs[Runs] --> run
+    home --> catalogue[Catalogue]
+    catalogue -.->|offers to| canvas
+    home --> context[Context, with the capability]
+    context -.->|offers to| canvas
+    home --> operate[Operate: usage, audit, health]
+    home --> settings[Settings: members, keys, policy]
+    settings -.->|governs| catalogue
+    settings -.->|governs| canvas

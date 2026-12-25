@@ -22,7 +22,7 @@ The design documents say what Studio is made of and why. These documents say exa
 | L07 | [Apps](L07-apps.md) | The run start, sessions, the event projection, streams, citations, schedules, webhooks, the OpenAI form, channels |
 | L08 | [Identity and policy](L08-identity-and-policy.md) | Authentication flows, the permission check, the policy model and its evaluation, secrets, rate limits, audit records |
 | L09 | [API contracts](L09-api-contracts.md) | Request and response shapes of the main routes, event payloads, the error catalogue |
-| L10 | [Web client](L10-web-client.md) | The canvas store and its commands, draft synchronisation, catalogue-driven rendering, streams, the run overlay |
+| L10 | [Web client](L10-web-client.md) | Studio's own client to design 12: stack and structure, the API client and mock server, the design-system layer, forms, the canvas, direct manipulation, streams, run state, security, build and tests |
 | L11 | [Hosting and operations](L11-hosting-and-operations.md) | Options, composition, background jobs, health, telemetry, migrations, deployment |
 
 ## Conventions

@@ -15,15 +15,16 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
 | T4 Identity and Workspaces | 8 | 10 | 3 | 0 | 0 | 5 |
-| T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
+| T5 The Canvas and Design | 6 | 7 | 6 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
-| T8 The Catalogue | 6 | 7 | 6 | 0 | 0 | 0 |
+| T8 The Catalogue | 5 | 5 | 5 | 0 | 0 | 0 |
 | T9 Apps: Delivery | 6 | 7 | 6 | 0 | 0 | 0 |
-| T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
+| T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **56** | **0** | **0** | **31** |
+| T13 The Web Client | 13 | 19 | 13 | 0 | 0 | 0 |
+| **Total** | **96** | **112.5** | **65** | **0** | **0** | **31** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -43,7 +44,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | `PW` | T0.4 | Built for 1.0.0, not released |
 | `AG` | T0.4 | Built, in review |
 | `RAG-TAG` | T0.6 | Not started |
-| `RAG-C3.1` | T5.7 | Not started |
+| `RAG-C3.1` | No longer needed: the client is Studio's own (phase T13, owner's decision of 2026-12-25) | Not needed |
 | `RAG-C3.2` | T5.1, T7.1 | Not started. Blocks T5 and T7 |
 | `RAG-C3.3` | T7.5, T8.1 to T8.3, T9.1, T9.4 to T9.6 | Not started |
 | `RAG-C3.4` | T4.1 | Not started. Blocks T4.1 to T4.3, and through them the rest of T4, T5.5 onwards, T6, T8 to T12 |
@@ -123,8 +124,6 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T5.4 | References: reach, types, rules and templates | M | T5.3 | Not started | |
 | T5.5 | The validator, passes 1 to 6 | L | T5.4, T4.4 | Not started | |
 | T5.6 | Solutions, designs and drafts | M | T5.5, T1.4 | Not started | |
-| T5.7 | The web client arrives | L | T5.6, T3.5; `RAG-C3.1` | Not started | |
-| T5.8 | The editor for four kinds | L | T5.7 | Not started | |
 
 ### Phase T6 — Compilers and Publication
 
@@ -158,14 +157,13 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T8.3 | MCP servers | M | T8.2, T4.6 | Not started | |
 | T8.4 | Skills | M | T4.3, T2.2 | Not started | |
 | T8.5 | Guardrail choices, sandbox profiles and prompts | M | T4.6, T2.5, T2.7 | Not started | |
-| T8.6 | The catalogue's screens | L | T8.1 to T8.5, T5.8 | Not started | |
 
 ### Phase T9 — Apps: Delivery
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
 | T9.1 | The chat app's back end | L | T7.6, T6.5; `RAG-C3.3` | Not started | |
-| T9.2 | The chat page and the embedded chat | M | T9.1, T5.8, T4.7 | Not started | |
+| T9.2 | The public routes of shared and embedded apps | M | T9.1, T4.7 | Not started | |
 | T9.3 | The live version | M | T6.5, T3.1 | Not started | |
 | T9.4 | Schedules, webhooks and events | M | T9.3; `RAG-C3.3` | Not started | |
 | T9.5 | The OpenAI form | M | T9.1 | Not started | |
@@ -176,18 +174,17 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
 | T10.1 | The context plane and forwarding | L | T4.7, T4.5; `RAG-CTX` | Not started | |
-| T10.2 | The context catalogue, the context canvas and pass 7 | M | T10.1, T5.8 | Not started | |
+| T10.2 | The context catalogue, the context canvas and pass 7 | M | T10.1, T5.5 | Not started | |
 | T10.3 | The context compiler and the importer | L | T10.2, T8.4 | Not started | |
 | T10.4 | Publication and activation of a context layer | M | T10.3, T6.5 | Not started | |
 | T10.5 | Knowledge and memory on an agent; citations | M | T10.4, T9.2; `AG-RAG` | Not started | |
 | T10.6 | Context nodes of a flow; the search app | M | T10.4, T7.5 | Not started | |
-| T10.7 | The Context area of the client | L | T10.1, T10.4 | Not started | |
 
 ### Phase T11 — Operate and Evaluate
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T11.1 | Runs, the trace and the overlay | M | T7.6, T5.8 | Not started | |
+| T11.1 | Runs, the trace and the overlay | M | T7.6, T5.6 | Not started | |
 | T11.2 | The inbox | M | T7.4, T9.3 | Not started | |
 | T11.3 | Usage and cost | M | T8.1, T3.1 | Not started | |
 | T11.4 | Audit, health and the operator's view | M | T4.8, T1.7 | Not started | |
@@ -198,13 +195,31 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T12.1 | Packages, the client library and the command line | M | T6.6, T8.6 | Not started | |
+| T12.1 | Packages, the client library and the command line | M | T6.6, T13.1 | Not started | |
 | T12.2 | The gallery and the extension kit | M | T12.1, T10.4 | Not started | |
 | T12.3 | The HTTP bindings; the parts run apart | L | T11.4 | Not started | |
 | T12.4 | Deployment | M | T12.3 | Not started | |
-| T12.5 | The requirement suites | L | T12.4, T10.7, T11.6 | Not started | |
+| T12.5 | The requirement suites | L | T12.4, T13.13, T11.6 | Not started | |
 | T12.6 | Documents | M | T12.2, T12.4 | Not started | |
 | T12.7 | The release | M | T12.5, T12.6 | Not started | |
+
+### Phase T13 — The Web Client
+
+| WP | Title | Size | Depends on | Status | Evidence |
+|---|---|---|---|---|---|
+| T13.1 | The workspace, the toolchain and the API client | M | T3.5 | Not started | |
+| T13.2 | The design system and the shell | L | T13.1 | Not started | |
+| T13.3 | Sign-in, workspaces, members and account | M | T13.2, T4.8 | Not started | |
+| T13.4 | Home, solutions and the gallery | M | T13.2 | Not started | |
+| T13.5 | The canvas editor | L | T13.4 | Not started | |
+| T13.6 | The four kinds, testing and publishing | L | T13.5 | Not started | |
+| T13.7 | Apps, chat and the embedded chat | L | T13.2 | Not started | |
+| T13.8 | The inbox and runs | M | T13.5 | Not started | |
+| T13.9 | The catalogue | L | T13.2 | Not started | |
+| T13.10 | Settings and policy | M | T13.3 | Not started | |
+| T13.11 | Operate and the operator | M | T13.10 | Not started | |
+| T13.12 | The Context area | L | T13.5 | Not started | |
+| T13.13 | Accessibility, performance and the journeys | M | T13.6 to T13.12 | Not started | |
 
 ## 4. Interim measures
 
@@ -302,6 +317,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T4.8 | Built without RAG-C3.5: the moved audit views and export and Platform's workspace export and deletion-completeness code are not here; Studio's audit records, the outbox, its delivery and the rate limits are. The sign-in, member and grant records arrive with T4.1 to T4.3 | RAG-C3.5, T4.1 to T4.3 |
 | 2026-12-25 | T4.8 | The table is asked in batches: an instance takes about a second's share of the limit (the limit over the window's seconds, at least 1) and admits from its bucket until it runs out, so that the count of grants in a window never passes the limit across instances. The limits applied now are an app's and a caller's of an app, in the runner's admission after authorisation, and a key's, in the workspace middleware; publications, tests and sign-in join with their routes (T6.5, T5.8, T4.1). Old windows are purged by the limiter itself | T4.1, T5.8, T6.5 |
 | 2026-12-25 | T4.8 | A process without the agent plane writes its audit records to audit_outbox (OutboxAuditor); the runtime host delivers them under the lease audit-delivery, one chain stopping at a record that failed until it succeeds. DELETE of a workspace records studio.workspace.deleted with the outcome requested at once, and the saga's closing record with success; studio.policy.changed carries the version and a JSON Patch of the policy. A system scope is still recorded in the log only: auditing each would flood the trail with the saga's and the delivery's own passes | Design L08, section 7, to follow |
+| 2026-12-25 | T13 | Owner's decision: the web client is Studio's own, written in React and TypeScript to the new design 12 (user interface) and the rewritten L10, not Prism-RAG's moved (STU-ORG-1 no longer covers the client, and RAG-C3.1 is no longer needed). A new phase T13 (13 packages, 19 engineer-weeks) builds every screen end to end, against a mock server for routes not yet served; T5.7, T5.8, T8.6 and T10.7 are removed and their requirements carried by T13; T9.2, T10.2 and T11.1 to T11.5 keep their server parts only; T12.1 and T12.5 now depend on T13. The plan has 96 packages and 112.5 engineer-weeks | Design 12, L10, implementation phase T13 |
 
 ## 6. Open items
 
