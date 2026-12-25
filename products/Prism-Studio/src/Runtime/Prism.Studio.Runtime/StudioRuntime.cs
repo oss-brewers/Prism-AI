@@ -75,6 +75,13 @@ public static class StudioRuntimeServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IToolSource, Tools.BuiltinToolSource>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IToolSource, Tools.HttpToolSource>(sp => new Tools.HttpToolSource(sp.GetRequiredService<Infrastructure.Http.GuardedHttpClientFactory>())));
         services.TryAddSingleton<Tools.ToolSourceRegistry>();
+        foreach (var factory in new IGuardrailFactory[] { new Guardrails.PiiMaskFactory(), new Guardrails.PatternBlockFactory(), new Guardrails.LengthLimitFactory(),
+                     new Guardrails.OutputSchemaFactory(), new Guardrails.TopicAllowFactory(), new Guardrails.InjectionDetectFactory() })
+        {
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuardrailFactory>(factory));
+        }
+
+        services.TryAddSingleton<Guardrails.GuardrailRegistry>();
         services.TryAddSingleton<Secrets.ResolvedSecrets>();
         services.TryAddSingleton<Secrets.ISecretReader>(sp => sp.GetService<Prism.Gateway.Hosting.ISecretProvider>() is { } provider
             ? new Secrets.SecretReader(provider, sp.GetRequiredService<Secrets.ResolvedSecrets>())

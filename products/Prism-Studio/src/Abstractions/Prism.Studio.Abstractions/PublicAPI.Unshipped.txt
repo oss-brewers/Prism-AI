@@ -190,6 +190,12 @@ Prism.Studio.Extensions.GuardrailActivation.<Clone>$() -> Prism.Studio.Extension
 Prism.Studio.Extensions.GuardrailActivation.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out System.IServiceProvider! Services) -> void
 Prism.Studio.Extensions.GuardrailActivation.Equals(Prism.Studio.Extensions.GuardrailActivation? other) -> bool
 Prism.Studio.Extensions.GuardrailActivation.GuardrailActivation(Prism.Studio.WorkspaceId Workspace, System.IServiceProvider! Services) -> void
+Prism.Studio.Extensions.GuardrailActivation.Id.get -> string?
+Prism.Studio.Extensions.GuardrailActivation.Id.init -> void
+Prism.Studio.Extensions.GuardrailActivation.OnFinding.get -> string!
+Prism.Studio.Extensions.GuardrailActivation.OnFinding.init -> void
+Prism.Studio.Extensions.GuardrailActivation.OutputSchema.get -> System.Text.Json.JsonElement?
+Prism.Studio.Extensions.GuardrailActivation.OutputSchema.init -> void
 Prism.Studio.Extensions.GuardrailActivation.Run.get -> Prism.Studio.RunId?
 Prism.Studio.Extensions.GuardrailActivation.Run.init -> void
 Prism.Studio.Extensions.GuardrailActivation.Services.get -> System.IServiceProvider!

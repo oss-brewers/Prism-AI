@@ -66,6 +66,16 @@ public sealed record GuardrailActivation(WorkspaceId Workspace, IServiceProvider
 {
     /// <summary>The run, when there is one.</summary>
     public RunId? Run { get; init; }
+
+    /// <summary>The identifier the guardrail answers to: <c>&lt;id&gt;@&lt;hash prefix&gt;</c>, so that an audit record names the exact settings
+    /// (L05, section 8); the factory's identifier when null.</summary>
+    public string? Id { get; init; }
+
+    /// <summary>What the guardrail does on a finding that it may either change or block: <c>block</c>, <c>change</c> or <c>escalate</c>.</summary>
+    public string OnFinding { get; init; } = "block";
+
+    /// <summary>The JSON Schema of the agent's declared output, for a guardrail that checks the answer against it.</summary>
+    public System.Text.Json.JsonElement? OutputSchema { get; init; }
 }
 
 /// <summary>A source of solution templates for the gallery (STU-EXT-3).</summary>

@@ -140,3 +140,71 @@ public sealed class ExtensionAndPlaneGuardTests
         name.Should().NotBe(Prism.Studio.Artefacts.ArtefactNames.Inline("support", "triage", nodeId + "x"));
     }
 }
+
+/// <summary>The rest of the extension points' registrations and defaults, and the corners of the schema validator and the canonical form.</summary>
+public sealed class ExtensionDefaultsTests
+{
+    private sealed class Guard : Prism.Studio.Extensions.IGuardrailFactory
+    {
+        public string Id => "x";
+
+        public string DisplayName => "X";
+
+        public System.Text.Json.JsonElement SettingsSchema => default;
+
+        public IReadOnlyList<string> Stages => ["input"];
+
+        public object Create(System.Text.Json.JsonElement settings, Prism.Studio.Extensions.GuardrailActivation activation) => new();
+    }
+
+    private sealed class NoServices : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
+    }
+
+    private sealed class TemplateSource : Prism.Studio.Extensions.ISolutionTemplateSource
+    {
+        public IReadOnlyList<Prism.Studio.Extensions.SolutionTemplate> Templates => [];
+    }
+
+    [Fact]
+    public void A_plugin_adds_guardrails_and_templates()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        new Prism.Studio.Extensions.StudioPluginBuilder(services).AddGuardrail<Guard>().AddTemplates<TemplateSource>();
+        services.Select(d => d.ServiceType).Should().Contain([typeof(Prism.Studio.Extensions.IGuardrailFactory), typeof(Prism.Studio.Extensions.ISolutionTemplateSource)]);
+    }
+
+    [Fact]
+    public void An_activation_has_its_defaults()
+    {
+        var services = new NoServices();
+        var guardrail = new Prism.Studio.Extensions.GuardrailActivation(new WorkspaceId("acme"), services);
+        guardrail.OnFinding.Should().Be("block");
+        guardrail.Id.Should().BeNull();
+        guardrail.OutputSchema.Should().BeNull();
+        (guardrail with { Id = "pii.mask@1", OutputSchema = System.Text.Json.JsonElement.Parse("{}") }).Id.Should().Be("pii.mask@1");
+        new Prism.Studio.Extensions.ToolActivation(new WorkspaceId("acme"), services) { Agent = "a" }.Agent.Should().Be("a");
+    }
+
+    [Fact]
+    public void The_validator_names_a_constant_a_maximum_and_every_kind()
+    {
+        var root = System.Text.Json.JsonElement.Parse("""{ "type": "object", "properties": { "c": { "const": "x" }, "m": { "type": "number", "maximum": 1 }, "s": { "type": "string" } } }""");
+        var errors = Plans.PlanSchema.Validate(root, System.Text.Json.JsonElement.Parse("""{ "c": "y", "m": 2, "s": true }"""));
+        errors.Select(e => e.Message).Should().Equal("must be \"x\"", "must be at most 1", "must be string; it is a boolean");
+        foreach (var (value, kind) in new[] { ("1", "a number"), ("{}", "an object"), ("\"t\"", "a string") })
+        {
+            Plans.PlanSchema.Validate(System.Text.Json.JsonElement.Parse("""{ "type": "boolean" }"""), System.Text.Json.JsonElement.Parse(value)).Single().Message.Should().EndWith(kind);
+        }
+
+        Plans.PlanSchema.Validate(System.Text.Json.JsonElement.Parse("""{ "type": "array" }"""), System.Text.Json.JsonElement.Parse("null")).Single().Message.Should().EndWith("null");
+    }
+
+    [Fact]
+    public void A_null_value_and_a_document_without_arrays_are_canonical()
+    {
+        Canvas.Canonical.Text(new System.Text.Json.Nodes.JsonArray(System.Text.Json.Nodes.JsonValue.Create(System.Text.Json.JsonElement.Parse("null")))).Should().Be("[null]");
+        Canvas.Canonical.Text(System.Text.Json.Nodes.JsonNode.Parse("""{ "nodes": "none", "edges": 1 }"""), Canvas.CanonicalForm.CanvasDocument).Should().Be("""{"edges":1,"nodes":"none"}""");
+    }
+}

@@ -16,7 +16,8 @@ namespace Prism.Studio.Runtime;
 /// give definitions that Prism-Agents hashes alike. The parts of later work packages (tools, MCP, guardrails, the sandbox, delegates, handoffs,
 /// skills) are refused until they arrive; context layers go to a contributor.</summary>
 public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, Tools.ToolSourceRegistry? tools = null,
-    Secrets.ISecretReader? secrets = null, IInstructionValues? values = null, IServiceProvider? services = null) : IAgentPlanBuilder
+    Secrets.ISecretReader? secrets = null, IInstructionValues? values = null, IServiceProvider? services = null,
+    Guardrails.GuardrailRegistry? guardrails = null) : IAgentPlanBuilder
 {
     /// <summary>The group that decides a tool marked "always": every principal that holds <c>approvals.decide</c> in the workspace, which is how
     /// Studio's component caller names it (L06, section 2.1). A plan carries no approvers of its own.</summary>
@@ -53,6 +54,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         Unsupported(plan);
         Tools(builder, plan, artefact.Workspace);
         await McpAsync(builder, plan, artefact.Workspace, ct);
+        Guardrails(builder, plan, artefact.Workspace);
         if (plan.Output.Mode == "schema")
         {
             builder.WithOutput(plan.Output.Name!, plan.Output.Schema!.Value, Enum.Parse<OutputMode>(plan.Output.SchemaMode));
@@ -237,12 +239,51 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         }
     }
 
+    // Each planned guardrail at its stage, answering to <id>@<hash prefix>; an escalation of a tool-call guardrail goes to the approvers the plan
+    // names, or to the workspace's deciders.
+    private void Guardrails(AgentBuilder builder, AgentPlan plan, WorkspaceId workspace)
+    {
+        if (plan.Guardrails.Count == 0)
+        {
+            return;
+        }
+
+        if (guardrails is null)
+        {
+            throw new AgentBuildException(new Error(Runtime.Guardrails.GuardrailRegistry.UnknownGuardrail, $"The agent '{plan.Name}' uses guardrails, and this runtime has none.", ErrorKind.Unprocessable));
+        }
+
+        foreach (var guardrail in plan.Guardrails)
+        {
+            var made = guardrails.Create(guardrail, new Extensions.GuardrailActivation(workspace, services ?? EmptyServices.Instance) { OutputSchema = plan.Output.Schema });
+            switch (guardrail.Stage)
+            {
+                case "input":
+                    builder.AddGuardrail((Prism.Agents.Guardrails.IInputGuardrail)made);
+                    break;
+                case "toolCall":
+                    var approvers = guardrail.EscalateTo.Count > 0 ? guardrail.EscalateTo.ToArray() : ["group:" + DecidersGroup];
+                    builder.AddGuardrail((Prism.Agents.Guardrails.IToolCallGuardrail)made, guardrail.OnFinding == "escalate" ? rule => rule.AssignTo(approvers) : null);
+                    break;
+                default:
+                    builder.AddGuardrail((Prism.Agents.Guardrails.IOutputGuardrail)made);
+                    break;
+            }
+        }
+    }
+
+    private sealed class EmptyServices : IServiceProvider
+    {
+        public static readonly EmptyServices Instance = new();
+
+        public object? GetService(Type serviceType) => null;
+    }
+
     private static void Unsupported(AgentPlan plan)
     {
         var parts = new (string Part, int Count, string Arrives)[]
         {
-("guardrails", plan.Guardrails.Count, "T2.5"),
-            ("delegates", plan.Delegates.Count, "T2.6"), ("handoffs", plan.Handoffs.Count, "T2.6"), ("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
+("delegates", plan.Delegates.Count, "T2.6"), ("handoffs", plan.Handoffs.Count, "T2.6"), ("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
             ("skills", plan.Skills.Count, "T8.4"),
         };
         if (parts.FirstOrDefault(p => p.Count > 0) is { Part: not null } part)
