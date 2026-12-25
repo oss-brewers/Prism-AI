@@ -6,6 +6,7 @@ using Prism.Agents.Diagnostics;
 using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
+using Prism.Studio.Planes.InProcess;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
 using Prism.Workflows.Messaging.PostgreSql;
@@ -81,6 +82,7 @@ public static class StudioHostComposition
             host.ConfigureServices(s => s.AddPostgreSqlStores(connection).AddPostgreSqlMessaging());
             host.MigrateSchemaWith(async (owner, ct) => (await new WorkflowMigrator(owner).MigrateAsync(ct)).Applied);
         });
+        agents.UseStudioComponentIdentity();
         health.AddPrismAgentsHealthChecks();
     }
 

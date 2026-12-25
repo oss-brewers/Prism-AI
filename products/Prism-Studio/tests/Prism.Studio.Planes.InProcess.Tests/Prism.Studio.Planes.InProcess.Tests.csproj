@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.InProcess\Prism.Studio.Planes.InProcess.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+  </ItemGroup>
+</Project>

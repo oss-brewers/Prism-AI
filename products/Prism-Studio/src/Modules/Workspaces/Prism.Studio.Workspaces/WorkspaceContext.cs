@@ -22,11 +22,17 @@ public sealed class WorkspaceContext : IWorkspaceContext
     /// <inheritdoc />
     public WorkspaceRole? Role => _current.Value?.Role;
 
-    /// <summary>Opens the scope. Dispose it to close it; scopes close in the reverse order of opening.</summary>
+    /// <summary>Opens the scope. Dispose it to close it; scopes close in the reverse order of opening. A principal given without
+    /// permissions takes its role's, in every component (<see cref="PermissionMap"/>).</summary>
     /// <exception cref="InvalidOperationException">A scope of another workspace is open and no system scope is.</exception>
     public static IDisposable Begin(Principal principal, WorkspaceRole? role = null)
     {
         ArgumentNullException.ThrowIfNull(principal);
+        if (principal.Permissions.Count == 0 && role is { } r && principal.Kind == PrincipalKind.User)
+        {
+            principal = principal.WithPermissions(PermissionMap.For(r));
+        }
+
         var store = WorkspaceScope.Begin(principal.Workspace, role: role);
         var parent = _current.Value;
         var frame = new Frame(principal, role, parent);

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The in-process bindings of the model, agent and run planes (L06, sections 2.1 and 3): the components' services in this process, each
+       called as a principal of a workspace. One of the three projects that reference the components (design 01, section 3, rule 5). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Planes.InProcess</RootNamespace>
+    <Description>The in-process planes of Prism AI Studio: Prism Gateway, Prism-Agents and Prism AI Workflow in the same process.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Agents" />
+    <PackageReference Include="PrismAI.Workflow" />
+  </ItemGroup>
+</Project>

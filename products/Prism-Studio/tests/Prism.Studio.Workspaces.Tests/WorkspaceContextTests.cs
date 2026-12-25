@@ -29,7 +29,8 @@ public sealed class WorkspaceContextTests
         {
             await Task.Yield();
             _context.RequireWorkspace().Should().Be(Acme);
-            _context.Principal.Should().Be(principal);
+            _context.Principal!.Subject.Should().Be(principal.Subject);
+            _context.Principal.Permissions.Should().BeEquivalentTo(PermissionMap.For(WorkspaceRole.Builder));
             _context.Role.Should().Be(WorkspaceRole.Builder);
             WorkspaceScope.CurrentWorkspace.Should().Be(Acme);
         }
@@ -177,4 +178,22 @@ public sealed class SingleWorkspaceTests
     [Fact]
     public async Task In_multi_mode_before_sign_in_exists_a_workspace_route_is_unauthenticated() =>
         (await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/acme/solutions")).Status.Should().Be(401);
+}
+
+public sealed class RolePermissionTests
+{
+    [Fact]
+    public void A_user_principal_opened_with_a_role_takes_the_roles_permissions()
+    {
+        var context = new WorkspaceContext();
+        using (WorkspaceContext.Begin(new Principal(new WorkspaceId("acme"), "user:1", PrincipalKind.User), WorkspaceRole.Viewer))
+        {
+            context.Principal!.Permissions.Should().BeEquivalentTo(PermissionMap.For(WorkspaceRole.Viewer));
+        }
+
+        using (WorkspaceContext.Begin(new Principal(new WorkspaceId("acme"), "app:1", PrincipalKind.App), WorkspaceRole.Owner))
+        {
+            context.Principal!.Permissions.Should().BeEmpty("an app's permissions are its own (L07, section 8), never a role's");
+        }
+    }
 }

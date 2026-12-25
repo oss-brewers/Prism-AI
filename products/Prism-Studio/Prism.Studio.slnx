@@ -11,6 +11,9 @@
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces.Contracts/Prism.Studio.Workspaces.Contracts.csproj" />
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces/Prism.Studio.Workspaces.csproj" />
     </Folder>
+    <Folder Name="/src/Planes/">
+      <Project Path="src/Planes/Prism.Studio.Planes.InProcess/Prism.Studio.Planes.InProcess.csproj" />
+    </Folder>
     <Folder Name="/src/Runtime/">
       <Project Path="src/Runtime/Prism.Studio.Runtime/Prism.Studio.Runtime.csproj" />
     </Folder>
@@ -33,6 +36,7 @@
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Infrastructure.Tests/Prism.Studio.Infrastructure.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Kernel.Tests/Prism.Studio.Kernel.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Planes.InProcess.Tests/Prism.Studio.Planes.InProcess.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Runtime.Tests/Prism.Studio.Runtime.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Stores.PostgreSql.Tests/Prism.Studio.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
