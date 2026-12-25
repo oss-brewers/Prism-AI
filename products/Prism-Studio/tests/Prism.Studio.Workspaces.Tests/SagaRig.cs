@@ -8,13 +8,14 @@ using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Testing;
 using Prism.Studio.TestSupport;
 using Prism.Studio.Workspaces.Lifecycle;
+using Prism.Studio.Workspaces.Policy;
 
 namespace Prism.Studio.Workspaces.Tests;
 
 /// <summary>The saga of a workspace's life on a migrated database, with the fake planes and a clock a test moves.</summary>
 internal sealed class SagaRig : IAsyncDisposable
 {
-    private SagaRig(string owner, NpgsqlDataSource data)
+    private SagaRig(string owner, NpgsqlDataSource data, bool projecting)
     {
         Owner = owner;
         Data = data;
@@ -22,9 +23,16 @@ internal sealed class SagaRig : IAsyncDisposable
         System = new SystemScope(new NullScopeAuditor(), Time);
         Jobs = new PostgreSqlJobQueue(Source, Time);
         Lifecycle = new WorkspaceLifecycle(Source, Jobs, System, Time);
-        Saga = new WorkspaceSaga(Source, System, new ComponentProvisioningApplier(Agents, Models), Agents, Models, Runs, Audit, new OutboxWriter(Time), Erasures, Time,
+        Policies = new PostgreSqlPolicyStore(Source, new DeploymentPolicy(), [new ProjectionVersions(Time)]);
+        IProvisioningApplier applier = projecting ? new SettingsProjector(Agents, Models, Policies) : new ComponentProvisioningApplier(Agents, Models);
+        Saga = new WorkspaceSaga(Source, System, new HookedApplier(applier, this), Agents, Models, Runs, Audit, new OutboxWriter(Time), Erasures, Time,
             NullLogger<WorkspaceSaga>.Instance);
     }
+
+    /// <summary>Called with the target before each apply.</summary>
+    public Action<string>? BeforeApply { get; set; }
+
+    public PostgreSqlPolicyStore Policies { get; }
 
     public static readonly WorkspaceId Acme = new("acme"), Globex = new("globex");
 
@@ -56,10 +64,10 @@ internal sealed class SagaRig : IAsyncDisposable
 
     public WorkspaceSaga Saga { get; }
 
-    public static async Task<SagaRig> CreateAsync(PostgreSqlFixture postgres)
+    public static async Task<SagaRig> CreateAsync(PostgreSqlFixture postgres, bool projecting = false)
     {
         var (owner, app) = await postgres.CreateMigratedDatabaseAsync();
-        return new SagaRig(owner, NpgsqlDataSource.Create(app));
+        return new SagaRig(owner, NpgsqlDataSource.Create(app), projecting);
     }
 
     public static PlaneException Down(string component) =>
@@ -106,6 +114,15 @@ internal sealed class SagaRig : IAsyncDisposable
         await ScalarAsync<object>($"SELECT coalesce((SELECT state FROM prism_studio.workspaces WHERE id = '{workspace.Value}'), '')") is string { Length: > 0 } s ? s : null;
 
     public async ValueTask DisposeAsync() => await Data.DisposeAsync();
+
+    private sealed class HookedApplier(IProvisioningApplier inner, SagaRig rig) : IProvisioningApplier
+    {
+        public ValueTask<int?> ApplyAsync(WorkspaceId workspace, string target, CancellationToken ct)
+        {
+            rig.BeforeApply?.Invoke(target);
+            return inner.ApplyAsync(workspace, target, ct);
+        }
+    }
 
     private sealed class NullScopeAuditor : ISystemScopeAuditor
     {

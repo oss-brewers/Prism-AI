@@ -41,6 +41,13 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton<IPolicyReader>(sp => sp.GetRequiredService<PostgreSqlPolicyStore>());
         services.TryAddSingleton<PolicyService>();
         services.AddEndpointModule<PolicyEndpoints>();
+
+        // The projection of the policy into the components (T4.6): the wanted versions rise in the transaction of a change, the screens read
+        // where each component stands, and a process without the planes asks the saga's job to apply.
+        services.TryAddSingleton<ProjectionVersions>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPolicyChangeParticipant, ProjectionVersions>(sp => sp.GetRequiredService<ProjectionVersions>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IProjectionStateReader, ProjectionStateReader>());
+        services.TryAddSingleton<IProjectionTrigger, JobProjectionTrigger>();
         return services;
     }
 
@@ -49,11 +56,14 @@ public static class WorkspacesServiceCollectionExtensions
     public static IServiceCollection AddPrismStudioWorkspaceSaga(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IProvisioningApplier, ComponentProvisioningApplier>();
+        services.TryAddSingleton<IProvisioningApplier, SettingsProjector>();
         services.TryAddSingleton<IStudioAuditor, PlaneAuditor>();
         services.TryAddSingleton<WorkspaceSaga>();
         services.TryAddSingleton<WorkspaceSagaService>();
         services.AddHostedService(sp => sp.GetRequiredService<WorkspaceSagaService>());
+
+        // With the planes in process, a change is applied in the request (L06, section 5).
+        services.Replace(ServiceDescriptor.Singleton<IProjectionTrigger, InProcessProjectionTrigger>());
         return services;
     }
 

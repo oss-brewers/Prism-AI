@@ -1,0 +1,147 @@
+using Prism.Studio.Canvas;
+using Prism.Studio.Planes;
+using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Workspaces.Policy;
+
+namespace Prism.Studio.Workspaces.Lifecycle;
+
+/// <summary>What a workspace's tables say a component must have (L06, section 5): a pure function of Studio's own data, so that it can be applied
+/// again to a newer document of the component and tested by a table of policies.</summary>
+public static class Desired
+{
+    /// <summary>The approval subjects of Prism-Agents, by Studio's risk class.</summary>
+    public static IReadOnlyDictionary<string, string> RiskSubjects { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [Risks.ReadOnly] = "risk:read_only",
+        [Risks.StateChanging] = "risk:state_changing",
+        [Risks.Destructive] = "risk:destructive",
+    };
+
+    /// <summary>The group a rule assigns to when the policy names nobody: every member who may decide (T3.5).</summary>
+    public const string DefaultAssignee = "group:studio-deciders";
+
+    /// <summary>The fields of Prism-Agents' tenant settings that the policy decides (target <c>agents</c>): the tools allowed, the risk ceiling and
+    /// the hosts of <c>http_fetch</c>; the sandbox's least isolation and widest limits; the ceiling of every run's limits; content capture. The
+    /// least isolation is left unset where the policy does not raise it above the lowest, so that the deployment's applies; so is a ceiling with
+    /// no limit. MCP servers (T8.3), the sandbox profiles (T8.5) and the context binding (T10) join with their tables.</summary>
+    public static AgentsProjection Agents(EffectivePolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        var ceiling = policy.LimitCeiling;
+        return new AgentsProjection
+        {
+            AllowedTools = policy.AllowedTools,
+            MaxRisk = policy.MaxRisk,
+            HttpFetchHosts = policy.AllowedHosts,
+            MinimumIsolation = Isolations.Rank(policy.MinimumIsolation) > 0 ? policy.MinimumIsolation : null,
+            SandboxLimits = policy.WidestLimits,
+            LimitCeiling = ceiling is { MaxSteps: null, MaxTokens: null, MaxCost: null, MaxActiveTime: null, MaxDepth: null, MaxAgents: null } ? null : ceiling,
+            CaptureContent = policy.CaptureContent,
+        };
+    }
+
+    /// <summary>The tenant's approval policy (target <c>agents-approvals</c>): a rule for each risk class whose calls the policy says wait for a
+    /// person, assigned as the policy says or to the workspace's deciders, with its quorum and expiry. A class without a rule is left to the
+    /// agent's own rules.</summary>
+    public static AgentApprovalPolicy Approvals(EffectivePolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        return new AgentApprovalPolicy
+        {
+            Rules = [.. Risks.All
+                .Select(risk => (Risk: risk, Rule: policy.Approvals.FirstOrDefault(r => string.Equals(r.Key, risk, StringComparison.OrdinalIgnoreCase)).Value))
+                .Where(r => r.Rule is { Required: true })
+                .Select(r => new AgentApprovalRule(RiskSubjects[r.Risk])
+                {
+                    Mode = "RequireApproval",
+                    Assignees = r.Rule!.AssignTo.Count > 0 ? r.Rule.AssignTo : [DefaultAssignee],
+                    RequiredApprovers = r.Rule.RequireApprovers,
+                    ExpiresAfter = r.Rule.ExpiresAfter,
+                })],
+        };
+    }
+
+    /// <summary>The component's document with the projected fields replaced and every other field kept as the component has it.</summary>
+    public static AgentTenantSettings Merge(AgentTenantSettings current, AgentsProjection desired)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(desired);
+        return current with
+        {
+            Tools = current.Tools with { Allowed = desired.AllowedTools, MaxRisk = desired.MaxRisk, HttpFetchHosts = desired.HttpFetchHosts },
+            Sandbox = current.Sandbox with
+            {
+                MinimumIsolation = desired.MinimumIsolation,
+                Processors = desired.SandboxLimits.Processors,
+                MemoryBytes = desired.SandboxLimits.MemoryBytes,
+                WallClock = desired.SandboxLimits.WallClock,
+                OutputBytes = desired.SandboxLimits.OutputBytes,
+            },
+            LimitCeiling = desired.LimitCeiling,
+            CaptureContent = desired.CaptureContent,
+        };
+    }
+}
+
+/// <summary>The fields of Prism-Agents' tenant settings that Studio's policy decides.</summary>
+public sealed record AgentsProjection
+{
+    /// <summary>The tools allowed by name; null for all.</summary>
+    public IReadOnlyList<string>? AllowedTools { get; init; }
+
+    /// <summary>The highest risk.</summary>
+    public string MaxRisk { get; init; } = Risks.Destructive;
+
+    /// <summary>The hosts of <c>http_fetch</c>; null for any public one.</summary>
+    public IReadOnlyList<string>? HttpFetchHosts { get; init; }
+
+    /// <summary>The least isolation; null for the deployment's.</summary>
+    public string? MinimumIsolation { get; init; }
+
+    /// <summary>The widest limits of a sandbox.</summary>
+    public SandboxLimitSettings SandboxLimits { get; init; } = new();
+
+    /// <summary>The ceiling of every run's limits; null for the deployment's.</summary>
+    public LimitSettings? LimitCeiling { get; init; }
+
+    /// <summary>Whether content is kept.</summary>
+    public bool CaptureContent { get; init; }
+}
+
+/// <summary>Projects a workspace's settings into the components (L06, section 5), target by target, and creates them in the first place (L06,
+/// section 6): the gateway's document; Prism-Agents' tenant and then its projected fields, by an edit of the versioned document that keeps every
+/// field Studio does not project; the tenant's approval policy, replaced; and Prism AI Workflow's gate overrides, which have nothing to carry until
+/// flows are live (T7). Each read of what is desired is in its own transaction of Studio's tables.</summary>
+public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies) : IProvisioningApplier
+{
+    private readonly ComponentProvisioningApplier _creation = new(agents, models);
+
+    /// <inheritdoc />
+    public async ValueTask<int?> ApplyAsync(WorkspaceId workspace, string target, CancellationToken ct)
+    {
+        var by = WorkspaceSaga.SystemPrincipal(workspace, "provisioning");
+        switch (target)
+        {
+            case ProvisioningTargets.Agents:
+                {
+                    await agents.EnsureTenantAsync(by, ct);
+                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct));
+                    var edited = await SettingsEdit.EditAsync(
+                        async c => (Versioned<AgentTenantSettings>?)await agents.GetTenantSettingsAsync(by, c),
+                        async (settings, version, c) => await agents.UpdateTenantSettingsAsync(by, settings, version, c),
+                        current => Result.Success(Desired.Merge(current, desired)),
+                        new AgentTenantSettings(),
+                        ct);
+                    return edited.IsSuccess ? edited.Value.Version : throw new PlaneException(edited.Error!);
+                }
+
+            case ProvisioningTargets.AgentsApprovals:
+                await agents.EnsureTenantAsync(by, ct);
+                await agents.UpdateApprovalPolicyAsync(by, Desired.Approvals(await policies.GetEffectiveAsync(workspace, ct)), ct);
+                return (await agents.GetTenantSettingsAsync(by, ct)).Version;
+
+            default:
+                return await _creation.ApplyAsync(workspace, target, ct);
+        }
+    }
+}

@@ -42,7 +42,8 @@ public interface IProjectionStateReader
 
 /// <summary>Reads and changes a workspace's policy (L08, section 4.2): a change is stored only when it fits the deployment's, and each one rises
 /// the version and joins the history. Until permissions arrive (T4.3), <c>ManagePolicy</c> is the role administrator or owner.</summary>
-public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext workspace, TimeProvider time, IEnumerable<IProjectionStateReader> projection)
+public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext workspace, TimeProvider time, IEnumerable<IProjectionStateReader> projection,
+    IEnumerable<Lifecycle.IProjectionTrigger> triggers)
 {
     /// <summary>The policy, its version, the policy in force and the projection's state.</summary>
     public async Task<Result<PolicyView>> GetAsync(CancellationToken ct)
@@ -92,7 +93,18 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
         }
 
         var saved = await store.SaveAsync(principal.Workspace, policy, expectedVersion, principal.Subject, time.GetUtcNow(), ct);
-        return saved.IsFailure ? saved.Error! : await GetAsync(ct);
+        if (saved.IsFailure)
+        {
+            return saved.Error!;
+        }
+
+        // The components are told after the commit; one that fails is left to the retry, and the view says it is not yet in effect (T4.6).
+        foreach (var trigger in triggers)
+        {
+            await trigger.ApplyAsync(principal.Workspace, Lifecycle.ProjectionVersions.PolicyTargets, ct);
+        }
+
+        return await GetAsync(ct);
     }
 
     /// <summary>Every version, newest first; administrators and the owner only.</summary>
