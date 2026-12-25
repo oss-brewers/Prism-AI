@@ -25,6 +25,7 @@ public static class StudioErrors
     public const string CatalogueInUse = "studio.catalogue.in_use";
     public const string McpToolsChanged = "studio.mcp.tools_changed";
     public const string PolicyExceedsDeployment = "studio.policy.exceeds_deployment";
+    public const string PolicyVersionChanged = "studio.policy.version_changed";
     public const string ModelBadTarget = "studio.model.bad_target";
     public const string AppNotLive = "studio.app.not_live";
     public const string AppDisabled = "studio.app.disabled";
@@ -66,6 +67,7 @@ public static class StudioErrors
         [CatalogueInUse] = (ErrorKind.Conflict, false),
         [McpToolsChanged] = (ErrorKind.Conflict, false),
         [PolicyExceedsDeployment] = (ErrorKind.Unprocessable, false),
+        [PolicyVersionChanged] = (ErrorKind.PreconditionFailed, false),
         [ModelBadTarget] = (ErrorKind.Unprocessable, false),
         [AppNotLive] = (ErrorKind.Conflict, false),
         [AppDisabled] = (ErrorKind.Conflict, false),

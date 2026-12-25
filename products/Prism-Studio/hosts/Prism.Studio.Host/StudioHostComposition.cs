@@ -16,6 +16,7 @@ using Prism.Studio.Runtime;
 using Prism.Studio.Server;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
+using Prism.Studio.Workspaces.Policy;
 using Prism.Workflows.Messaging.PostgreSql;
 using Prism.Workflows.Stores.PostgreSql;
 
@@ -53,13 +54,16 @@ public static class StudioHostComposition
             {
                 // Development keys stand in for sign-in and API keys until T4.7; the environment Production refuses them.
                 var (keys, problems) = DevelopmentKeys.Read(builder.Configuration, builder.Environment.IsProduction());
-                if (problems.Count > 0)
+
+                // The deployment's policy, which every workspace's can only narrow (L08, section 4.1), is validated at start-up.
+                var (policy, policyProblems) = PolicyValidation.Read(builder.Configuration);
+                if (problems.Count + policyProblems.Count > 0)
                 {
-                    throw new StudioConfigurationException(problems);
+                    throw new StudioConfigurationException([.. problems, .. policyProblems]);
                 }
 
                 services.AddPrismStudioOutboxDispatch();
-                services.AddPrismStudioWorkspaces(settings.Tenancy, keys);
+                services.AddPrismStudioWorkspaces(settings.Tenancy, keys, policy);
                 services.AddPrismStudioServer();
                 services.AddPrismStudioOperate();
             }

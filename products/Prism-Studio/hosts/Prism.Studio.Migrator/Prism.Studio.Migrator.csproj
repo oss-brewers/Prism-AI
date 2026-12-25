@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
     <ProjectReference Include="..\..\src\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />

@@ -78,6 +78,36 @@ public sealed class DevPublishPlanTests(PostgreSqlFixture postgres)
         }
     }
 
+    [Fact]
+    public async Task A_plan_that_breaks_the_policy_in_force_is_not_published()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (owner, _) = await postgres.CreateMigratedDatabaseAsync();
+        var file = Path.Combine(Path.GetTempPath(), $"plan-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, """
+            { "plan": "prism.studio/agent/1", "name": "support--refunds", "instructions": "Refund.", "model": { "target": "local/llama" }, "limits": { "maxSteps": 90 } }
+            """, ct);
+        try
+        {
+            var deployment = new Workspaces.Policy.DeploymentPolicy
+            {
+                Models = new Workspaces.Policy.ModelPolicy { PermittedConnections = ["openai"] },
+                LimitCeiling = new Canvas.LimitSettings { MaxSteps = 50 },
+            };
+            var refused = await FluentActions.Awaiting(() => DevPublisher.PublishPlanAsync(owner, new WorkspaceId("acme"), file, null, TimeProvider.System, ct, deployment))
+                .Should().ThrowAsync<PolicyCheckException>();
+            refused.Which.Findings.Select(f => f.Code).Should().BeEquivalentTo(
+                Workspaces.Policy.PolicyCheck.ConnectionNotPermitted, Workspaces.Policy.PolicyCheck.LimitExceedsCeiling);
+            DevPublisher.Describe(refused.Which.Findings[0]).Should().Contain("models.permittedConnections");
+
+            (await DevPublisher.PublishPlanAsync(owner, new WorkspaceId("acme"), file, null, TimeProvider.System, ct)).NewApp.Should().BeTrue("the default policy narrows nothing");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Theory]
     [InlineData("support--triage", "support-triage")]
     [InlineData("a--very-long-solution-name--with-a-long-design-name", "a-very-long-solution-name-with-a-long-de")]

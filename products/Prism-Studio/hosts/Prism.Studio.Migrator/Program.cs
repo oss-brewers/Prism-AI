@@ -41,11 +41,28 @@ if (args is ["dev", "publish-plan", var file, ..])
         return 2;
     }
 
+    // The plan is checked against the policy in force: the deployment's (Prism:Studio:Policy, as the hosts read it) and the workspace's (T4.4).
+    var (deployment, problems) = Prism.Studio.Workspaces.Policy.PolicyValidation.Read(configuration);
+    if (problems.Count > 0)
+    {
+        await Console.Error.WriteLineAsync(string.Join(Environment.NewLine, problems));
+        return 2;
+    }
+
     try
     {
-        var published = await DevPublisher.PublishPlanAsync(connection, workspace, file, Option("--app"), TimeProvider.System, cancellation.Token);
+        var published = await DevPublisher.PublishPlanAsync(connection, workspace, file, Option("--app"), TimeProvider.System, cancellation.Token, deployment);
         await Console.Out.WriteLineAsync($"{published.Artefact.Name}@{published.Artefact.Version}: live as version {published.App.LiveVersion} of the API app '{published.App.Slug}' ({published.App.Id})");
         return 0;
+    }
+    catch (PolicyCheckException exception)
+    {
+        foreach (var finding in exception.Findings)
+        {
+            await Console.Error.WriteLineAsync(DevPublisher.Describe(finding));
+        }
+
+        return 1;
     }
     catch (Prism.Studio.Plans.PlanFormatException exception)
     {

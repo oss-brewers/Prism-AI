@@ -5,10 +5,20 @@ using Prism.Studio.Apps.Domain;
 using Prism.Studio.Apps.Stores;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Canvas;
+using Prism.Studio.Canvas.Validation;
 using Prism.Studio.Plans;
 using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Workspaces.Policy;
 
 namespace Prism.Studio.Migrator;
+
+/// <summary>A plan breaks rules of the policy in force.</summary>
+public sealed class PolicyCheckException(IReadOnlyList<Finding> findings)
+    : Exception($"The plan breaks {findings.Count} rule(s) of the workspace's policy.")
+{
+    /// <summary>The breaches.</summary>
+    public IReadOnlyList<Finding> Findings { get; } = findings;
+}
 
 /// <summary><c>prism-studio dev publish-plan</c> (T3.1): validates a hand-written agent plan, writes it to the store as an artefact of the workspace
 /// and makes it the live entry of an API app, for tests and the first milestone, before designs and the compiler exist (T5, T6).</summary>
@@ -17,13 +27,25 @@ public static class DevPublisher
     /// <summary>What was published.</summary>
     public sealed record Published(App App, ArtefactRef Artefact, bool NewApp);
 
-    /// <summary>Publishes a plan file.</summary>
+    /// <summary>Publishes a plan file, once it passes the policy in force in the workspace (T4.4): the deployment's, from
+    /// <paramref name="deployment"/>, combined with the workspace's stored one.</summary>
     /// <exception cref="PlanFormatException">The file is not a valid agent plan.</exception>
-    public static async Task<Published> PublishPlanAsync(string connection, WorkspaceId workspace, string file, string? appSlug, TimeProvider time, CancellationToken ct)
+    /// <exception cref="PolicyCheckException">The plan breaks a rule of the policy.</exception>
+    public static async Task<Published> PublishPlanAsync(string connection, WorkspaceId workspace, string file, string? appSlug, TimeProvider time, CancellationToken ct,
+        DeploymentPolicy? deployment = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connection);
         ArgumentNullException.ThrowIfNull(time);
         var plan = AgentPlanReader.Read(await File.ReadAllBytesAsync(file, ct));
+        await using (var check = NpgsqlDataSource.Create(connection))
+        {
+            var policy = await new PostgreSqlPolicyStore(new StudioDataSource(check), deployment ?? new DeploymentPolicy(), []).GetEffectiveAsync(workspace, ct);
+            if (PolicyCheck.Check(plan, policy).Where(f => f.Severity == FindingSeverity.Error).ToList() is { Count: > 0 } breaches)
+            {
+                throw new PolicyCheckException(breaches);
+            }
+        }
+
         var content = AgentPlanWriter.Write(plan);
         var artefact = new PublishedArtefact(workspace, new ArtefactRef(ArtefactKind.Agent, plan.Name, AgentPlanVersion.Of(workspace, plan)))
         {
@@ -74,6 +96,13 @@ public static class DevPublisher
         command.Parameters.AddWithValue("at", time.GetUtcNow());
         await command.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);
+    }
+
+    /// <summary>The text of a finding of the policy check: its code and its arguments.</summary>
+    public static string Describe(Finding finding)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        return $"{finding.Pointer}: {finding.Code} ({string.Join(", ", finding.Arguments.Select(a => $"{a.Key}={a.Value}"))})";
     }
 
     /// <summary>The app's slug from an artefact name: its hyphens kept single, at most 40 characters.</summary>

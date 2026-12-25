@@ -1719,6 +1719,7 @@ const Prism.Studio.StudioErrors.PlaneUnavailable = "studio.plane.unavailable" ->
 const Prism.Studio.StudioErrors.PlaneUnsupported = "studio.plane.unsupported" -> string!
 const Prism.Studio.StudioErrors.PlaneVersionConflict = "studio.plane.version_conflict" -> string!
 const Prism.Studio.StudioErrors.PolicyExceedsDeployment = "studio.policy.exceeds_deployment" -> string!
+const Prism.Studio.StudioErrors.PolicyVersionChanged = "studio.policy.version_changed" -> string!
 const Prism.Studio.StudioErrors.PublishArtefactCollision = "studio.publish.artefact_collision" -> string!
 const Prism.Studio.StudioErrors.PublishConflict = "studio.publish.conflict" -> string!
 const Prism.Studio.StudioErrors.PublishUnresolved = "studio.publish.unresolved" -> string!

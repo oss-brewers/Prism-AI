@@ -51,7 +51,7 @@ public sealed class ServerRig : IAsyncDisposable
 
     public FakeAgentPlane Agents => (FakeAgentPlane)App.Services.GetRequiredService<IAgentPlane>();
 
-    public static WebApplication Build(string connection, StreamLimits? limits = null)
+    public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -88,7 +88,7 @@ public sealed class ServerRig : IAsyncDisposable
         var services = builder.Services;
         services.AddSingleton(NpgsqlDataSource.Create(connection));
         services.AddPrismStudioStores();
-        services.AddPrismStudioWorkspaces(new StudioTenancyOptions(), keys);
+        services.AddPrismStudioWorkspaces(new StudioTenancyOptions(), keys, policy);
         services.AddSingleton<IAgentPlane>(new FakeAgentPlane()
             .AddAgent(new FakeAgent("support--plain", "v1") { Output = "It shipped." })
             .AddAgent(new FakeAgent("support--triage", "v1") { Question = "Which order?", Output = "Found it." })
@@ -108,10 +108,10 @@ public sealed class ServerRig : IAsyncDisposable
         return app;
     }
 
-    public static async Task<ServerRig> CreateAsync(PostgreSqlFixture postgres, StreamLimits? limits = null)
+    public static async Task<ServerRig> CreateAsync(PostgreSqlFixture postgres, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null)
     {
         var (owner, connection) = await postgres.CreateMigratedDatabaseAsync();
-        var app = Build(connection, limits);
+        var app = Build(connection, limits, policy);
         await app.StartAsync();
         var rig = new ServerRig(app, owner);
         await rig.WorkspaceAsync("active");

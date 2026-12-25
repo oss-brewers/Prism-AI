@@ -6,6 +6,160 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/workspaces/{workspace}/policy": {
+      "get": {
+        "tags": [
+          "Policy"
+        ],
+        "summary": "The workspace\u0027s policy, the policy in force, and whether each component has it yet.",
+        "operationId": "GetPolicy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Policy"
+        ],
+        "summary": "Changes the workspace\u0027s policy, which can only narrow the deployment\u0027s.",
+        "operationId": "PutPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WorkspacePolicy"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/policy/history": {
+      "get": {
+        "tags": [
+          "Policy"
+        ],
+        "summary": "Every version of the workspace\u0027s policy, newest first.",
+        "operationId": "GetPolicyHistory",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyVersion"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/apps/{app}/runs": {
       "post": {
         "tags": [
@@ -783,6 +937,80 @@
         },
         "description": "An app, as a run names it."
       },
+      "ApprovalRule": {
+        "required": [
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "Whether a call waits for a person."
+          },
+          "assignTo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who may decide: \u0060user:\u0026lt;id\u0026gt;\u0060, \u0060group:\u0026lt;name\u0026gt;\u0060 or \u0060role:\u0026lt;role\u0026gt;\u0060. Empty for the workspace\u0027s deciders."
+          },
+          "requireApprovers": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many must approve.",
+            "format": "int32"
+          },
+          "expiresAfter": {
+            "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string",
+            "description": "When an undecided request expires."
+          },
+          "onExpiry": {
+            "type": "string",
+            "description": "What an expiry means: \u0060reject\u0060 or \u0060approve\u0060."
+          }
+        },
+        "description": "The approval of the calls of one risk class."
+      },
+      "ApprovalRules": {
+        "type": "object",
+        "properties": {
+          "byRisk": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ApprovalRule"
+            },
+            "description": "The rules, by risk: \u0060ReadOnly\u0060, \u0060StateChanging\u0060, \u0060Destructive\u0060. A risk without a rule needs no approval at this\r\n            level."
+          }
+        },
+        "description": "Approval by risk class."
+      },
+      "ContextPolicy": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether context layers may be used; null for no narrowing."
+          },
+          "allowedBindings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The bindings; null for every one."
+          }
+        },
+        "description": "Context layers."
+      },
       "ControlBody": {
         "type": "object",
         "properties": {
@@ -822,6 +1050,139 @@
             ]
           }
         }
+      },
+      "EffectivePolicy": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The workspace policy\u0027s version; 0 for a workspace that has never saved one.",
+            "format": "int32"
+          },
+          "permittedConnections": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The connections; null for every one."
+          },
+          "permittedModels": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The models; null for every one."
+          },
+          "maxRisk": {
+            "type": "string",
+            "description": "The highest tool risk."
+          },
+          "allowedTools": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The tools; null for every one."
+          },
+          "allowedHosts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The hosts; null for any public one."
+          },
+          "mcpHosts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The hosts of MCP servers; null for any."
+          },
+          "sandboxAllowed": {
+            "type": "boolean",
+            "description": "Whether sandboxes may be used."
+          },
+          "minimumIsolation": {
+            "type": "string",
+            "description": "The least isolation."
+          },
+          "widestLimits": {
+            "description": "The widest limits of one sandbox.",
+            "$ref": "#/components/schemas/SandboxLimitSettings"
+          },
+          "limitCeiling": {
+            "description": "The ceiling of every run\u0027s limits.",
+            "$ref": "#/components/schemas/LimitSettings"
+          },
+          "approvals": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ApprovalRule"
+            },
+            "description": "Approval by risk."
+          },
+          "contextAllowed": {
+            "type": "boolean",
+            "description": "Whether context layers may be used."
+          },
+          "allowedBindings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The bindings; null for every one."
+          },
+          "publishing": {
+            "description": "How a design goes live.",
+            "$ref": "#/components/schemas/PublishingRules"
+          },
+          "captureContent": {
+            "type": "boolean",
+            "description": "Whether the content of runs is kept."
+          },
+          "allowAnonymousApps": {
+            "type": "boolean",
+            "description": "Whether an app may be open to anyone."
+          },
+          "allowUnsignedWebhooks": {
+            "type": "boolean",
+            "description": "Whether a webhook may be unsigned."
+          },
+          "testsObeyPolicy": {
+            "type": "boolean",
+            "description": "Whether a builder\u0027s tests obey the policy."
+          },
+          "buildersMayDecideOwnTests": {
+            "type": "boolean",
+            "description": "Whether a builder may decide the approvals of their own tests."
+          }
+        },
+        "description": "The policy in force in a workspace: the deployment\u0027s and the workspace\u0027s combined (L08, section 4.2). No value is left to a level:\r\n            a list is null only where neither level narrows it, which means \u0022every one\u0022."
       },
       "InboxAnswerBody": {
         "type": "object",
@@ -898,6 +1259,154 @@
         }
       },
       "JsonElement": {},
+      "LimitSettings": {
+        "type": "object",
+        "properties": {
+          "maxSteps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Steps of an agent, or node activations of a flow.",
+            "format": "int32"
+          },
+          "maxTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Input and output tokens together.",
+            "format": "int64"
+          },
+          "maxCost": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Cost, in the deployment\u0027s currency.",
+            "format": "double"
+          },
+          "maxActiveTime": {
+            "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Time spent running, not waiting."
+          },
+          "maxDepth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Depth of the tree of child runs.",
+            "format": "int32"
+          },
+          "maxAgents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Agents in the tree of runs.",
+            "format": "int32"
+          }
+        },
+        "description": "The limits of an agent, a team or a flow (L01, section 2.1). Null is \u0022no limit of its own\u0022; the workspace\u0027s ceiling still applies."
+      },
+      "ModelPolicy": {
+        "type": "object",
+        "properties": {
+          "permittedConnections": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The connections, by name; null for every one."
+          },
+          "permittedModels": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The models, \u0060connection/model\u0060 or \u0060connection/*\u0060; null for every one."
+          }
+        },
+        "description": "The models and connections permitted."
+      },
+      "PolicyVersion": {
+        "required": [
+          "version",
+          "policy",
+          "changedBy",
+          "changedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/WorkspacePolicy"
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PolicyView": {
+        "required": [
+          "policy",
+          "effective"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/WorkspacePolicy"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/EffectivePolicy"
+          },
+          "projection": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectionStateView"
+            }
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -935,6 +1444,44 @@
             ]
           }
         }
+      },
+      "ProjectionStateView": {
+        "required": [
+          "target",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PublishingRules": {
+        "type": "object",
+        "properties": {
+          "secondApprover": {
+            "type": "boolean",
+            "description": "Whether setting a version live needs a second person."
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who may be that person."
+          }
+        },
+        "description": "How a design goes live."
       },
       "RunInputBody": {
         "type": "object",
@@ -1130,6 +1677,74 @@
         },
         "description": "A run, as \u0060GET /runs/{run}\u0060 answers it (L09, section 3.3)."
       },
+      "SandboxLimitSettings": {
+        "type": "object",
+        "properties": {
+          "processors": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Processors.",
+            "format": "double"
+          },
+          "memoryBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Memory, in bytes.",
+            "format": "int64"
+          },
+          "wallClock": {
+            "pattern": "^-?(\\d\u002B\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wall-clock time of one execution."
+          },
+          "outputBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Output, in bytes.",
+            "format": "int64"
+          }
+        },
+        "description": "The limits of one sandbox; a null is \u0022no limit at this level\u0022."
+      },
+      "SandboxPolicyRules": {
+        "type": "object",
+        "properties": {
+          "minimumIsolation": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The least isolation: \u0060SharedKernel\u0060, \u0060UserSpaceKernel\u0060 or \u0060VirtualMachine\u0060; null for no narrowing."
+          },
+          "widestLimits": {
+            "description": "The widest limits of one sandbox.",
+            "$ref": "#/components/schemas/SandboxLimitSettings"
+          },
+          "allowed": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether sandboxes may be used; null for no narrowing."
+          }
+        },
+        "description": "Sandboxes."
+      },
       "StartRunBody": {
         "type": "object",
         "properties": {
@@ -1186,6 +1801,49 @@
         },
         "description": "Who started a run."
       },
+      "ToolPolicyRules": {
+        "type": "object",
+        "properties": {
+          "maxRisk": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The highest risk: \u0060ReadOnly\u0060, \u0060StateChanging\u0060 or \u0060Destructive\u0060; null for no narrowing."
+          },
+          "allowedTools": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The tools, by the name the model calls; null for every one."
+          },
+          "allowedHosts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The hosts a tool may reach, exact or \u0060*.domain\u0060; null for any public one."
+          },
+          "mcpHosts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The hosts of MCP servers; null for any."
+          }
+        },
+        "description": "The tools permitted."
+      },
       "UsageView": {
         "required": [
           "cost",
@@ -1221,12 +1879,61 @@
           }
         },
         "description": "Something a run waits for."
+      },
+      "WorkspacePolicy": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "description": "The models and connections.",
+            "$ref": "#/components/schemas/ModelPolicy"
+          },
+          "tools": {
+            "description": "The tools.",
+            "$ref": "#/components/schemas/ToolPolicyRules"
+          },
+          "sandbox": {
+            "description": "Sandboxes.",
+            "$ref": "#/components/schemas/SandboxPolicyRules"
+          },
+          "limitCeiling": {
+            "description": "The ceiling of every run\u0027s limits.",
+            "$ref": "#/components/schemas/LimitSettings"
+          },
+          "approvals": {
+            "description": "Approval by risk.",
+            "$ref": "#/components/schemas/ApprovalRules"
+          },
+          "context": {
+            "description": "Context layers.",
+            "$ref": "#/components/schemas/ContextPolicy"
+          },
+          "publishing": {
+            "description": "How a design goes live.",
+            "$ref": "#/components/schemas/PublishingRules"
+          },
+          "captureContent": {
+            "type": "boolean",
+            "description": "Whether the content of runs is kept."
+          },
+          "testsObeyPolicy": {
+            "type": "boolean",
+            "description": "Whether a builder\u0027s tests obey the policy."
+          },
+          "buildersMayDecideOwnTests": {
+            "type": "boolean",
+            "description": "Whether a builder may decide the approvals of their own tests."
+          }
+        },
+        "description": "A workspace\u0027s policy (L08, section 4.1), stored in \u0060workspace_policies\u0060."
       }
     }
   },
   "tags": [
     {
       "name": "Inbox"
+    },
+    {
+      "name": "Policy"
     },
     {
       "name": "Runs"
