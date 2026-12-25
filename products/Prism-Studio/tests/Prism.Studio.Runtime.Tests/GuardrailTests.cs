@@ -4,11 +4,14 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Prism.Agents;
+using Prism.Agents.Definition;
 using Prism.Agents.Guardrails;
 using Prism.Agents.Tenancy;
+using Prism.Agents.Testing;
 using Prism.Agents.Tools;
 using Prism.Gateway;
 using Prism.Gateway.Testing;
+using Prism.Studio.Artefacts;
 using Prism.Studio.Extensions;
 using Prism.Studio.Plans;
 using Prism.Studio.Runtime.Guardrails;
@@ -295,5 +298,98 @@ public sealed class GuardrailRuntimeTests
         refused.Which.Error.Code.Should().Be("guardrail.blocked");
         host.Model("chat").Calls.Should().Be(0);
         host.Model("judge").Requests.Single().Messages[0].Text.Should().Contain("orders");
+    }
+}
+
+/// <summary>T2.7: the plan's sandbox reaches Prism-Agents' policy, and the code tool comes with it.</summary>
+public sealed class SandboxPlanTests
+{
+    [Fact]
+    public async Task The_isolation_limits_and_destinations_reach_the_policy()
+    {
+        var definition = await new AgentPlanBuilderV1([]).BuildAsync(Plans.Artefact(Plans.Minimal(p => p["sandbox"] = new JsonObject
+        {
+            ["profile"] = "default",
+            ["hash"] = "h",
+            ["isolation"] = "VirtualMachine",
+            ["codeExecution"] = true,
+            ["limits"] = new JsonObject { ["wallClock"] = "00:00:20", ["memoryBytes"] = 1048576 },
+            ["allowedDestinations"] = new JsonArray("pypi.org:443"),
+        })), CancellationToken.None);
+        definition.Sandbox!.MinimumIsolation.Should().Be(Prism.Agents.Sandbox.SandboxIsolation.VirtualMachine);
+        definition.Sandbox.Limits!.WallClock.Should().Be(TimeSpan.FromSeconds(20));
+        definition.Sandbox.Limits.MemoryBytes.Should().Be(1048576);
+        definition.Sandbox.NetworkDestinations!.Single().Host.Should().Be("pypi.org");
+        definition.Tools.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_a_sandbox_there_is_no_code_tool_and_without_code_execution_neither()
+    {
+        (await new AgentPlanBuilderV1([]).BuildAsync(Plans.Artefact(Plans.Minimal()), CancellationToken.None)).Tools.Should().BeEmpty();
+        var plain = await new AgentPlanBuilderV1([]).BuildAsync(Plans.Artefact(Plans.Minimal(p => p["sandbox"] = new JsonObject
+        {
+            ["profile"] = "default",
+            ["hash"] = "h",
+            ["isolation"] = "SharedKernel",
+        })), CancellationToken.None);
+        plain.Tools.Should().BeEmpty();
+        plain.Sandbox!.Limits.Should().BeNull();
+        plain.Sandbox.NetworkDestinations.Should().BeNull();
+    }
+}
+
+/// <summary>T2.7 and the phase's exit: a plan with tools, guardrails, a delegate, a handoff, a sandbox with its code tool and an output schema is put
+/// into the store, started, and Prism-Agents runs it with a scripted model.</summary>
+[Trait("Category", "Runtime")]
+public sealed class PhaseExitRuntimeTests
+{
+    [Fact]
+    public async Task The_plan_that_uses_every_part_of_this_phase_runs()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var childPlan = Plans.Minimal(p => { p["name"] = "support--billing"; p["model"] = new JsonObject { ["target"] = "scripted/child" }; });
+        var pinned = ArtefactNames.Pinned("support--billing", AgentPlanVersion.Of(Plans.Acme, AgentPlanReader.Read(System.Text.Encoding.UTF8.GetBytes(childPlan.ToJsonString()))));
+        childPlan["name"] = pinned;
+        var child = Plans.Artefact(childPlan);
+        var full = Plans.Fixture("full");
+        full.Remove("context");
+        full.Remove("skills");
+        full.Remove("mcp");
+        full["model"] = new JsonObject { ["target"] = "scripted/chat" };
+        full["limits"]!.AsObject().Remove("maxCost"); // The scripted model has no price, and Prism-Agents refuses a cost budget on an unpriced model.
+        full["delegates"]![0]!["agent"] = pinned;
+        full["handoffs"]![0]!["agent"] = pinned;
+        full["tools"]![0]!["source"] = new JsonObject { ["kind"] = "builtin", ["settings"] = new JsonObject { ["tool"] = "file_list" } };
+        full["guardrails"] = new JsonArray(
+            new JsonObject { ["id"] = "pii.mask", ["hash"] = "aaaaaaaa", ["stage"] = "input", ["onFinding"] = "change" },
+            new JsonObject { ["id"] = "output.schema", ["hash"] = "bbbbbbbb", ["stage"] = "output" });
+        var parent = Plans.Artefact(full);
+
+        await using var host = await AgentTestHost.Create().WithTenant("acme")
+            .WithModel("chat", ScriptedResponse.WithToolCall(DelegateBinding.ToolPrefix + pinned, new Dictionary<string, object?> { ["task"] = "Is invoice 7 paid?" }),
+                ScriptedResponse.WithText("""{"answer": "Invoice 7 is paid.", "escalate": false}"""))
+            .WithModel("child", ScriptedResponse.WithText("Yes, paid."))
+            .WithServices(s =>
+            {
+                s.AddSingleton<Prism.Agents.Sandbox.ISandboxProvider>(new Prism.Agents.Testing.Sandbox.FakeSandboxProvider());
+                s.AddPrismStudioRuntime(r => r.UseArtefacts(_ => new MemoryReader(parent, child)));
+            })
+            .BuildAsync(ct);
+
+        var run = await host.RunAsync(new RunRequest
+        {
+            Agent = parent.Ref.Name,
+            AgentVersion = parent.Ref.Version,
+            Input = [new ChatMessage(ChatRole.User, "I am ana@example.com; is invoice 7 paid?")],
+        }, ct);
+
+        run.Status.Should().Be(Prism.Agents.Runs.RunStatus.Completed, run.Result.Error?.Message);
+        run.Result.StructuredOutput!.Value.GetProperty("answer").GetString().Should().Be("Invoice 7 is paid.");
+        run.ShouldHaveEmitted<Prism.Agents.Events.DelegationCompletedEvent>();
+        var offered = host.Model("chat").Requests[0].Options!.Tools!.Select(t => t.Name).ToList();
+        offered.Should().Contain(["fetch_page", "execute_code", DelegateBinding.ToolPrefix + pinned, "handoff_to_" + pinned]);
+        host.Model("chat").Requests[0].Messages.Select(m => m.Text).Should().Contain(t => t.Contains("[email]", StringComparison.Ordinal))
+            .And.NotContain(t => t.Contains("ana@example.com", StringComparison.Ordinal));
     }
 }

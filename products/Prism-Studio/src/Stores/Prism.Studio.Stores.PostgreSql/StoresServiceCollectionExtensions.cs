@@ -18,6 +18,7 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton(sp => new StudioDataSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IJobQueue, PostgreSqlJobQueue>();
         services.TryAddSingleton<PostgreSqlSecretNames>();
+        services.TryAddSingleton<Prism.Studio.Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
         services.TryAddSingleton<ILeaseStore, PostgreSqlLeaseStore>();
         services.TryAddSingleton<IInbox, PostgreSqlInbox>();
         services.TryAddSingleton<OutboxWriter>();

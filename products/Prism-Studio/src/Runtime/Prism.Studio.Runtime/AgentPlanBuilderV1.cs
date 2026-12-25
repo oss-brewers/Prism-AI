@@ -56,6 +56,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         await McpAsync(builder, plan, artefact.Workspace, ct);
         Guardrails(builder, plan, artefact.Workspace);
         Orchestration(builder, plan);
+        Sandbox(builder, plan);
         if (plan.Output.Mode == "schema")
         {
             builder.WithOutput(plan.Output.Name!, plan.Output.Schema!.Value, Enum.Parse<OutputMode>(plan.Output.SchemaMode));
@@ -297,6 +298,32 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         }
     }
 
+    // The sandbox's isolation, limits and destinations as Prism-Agents' policy, and its code tool when the plan asks for it; without a sandbox in
+    // the plan no code tool is offered.
+    private static void Sandbox(AgentBuilder builder, AgentPlan plan)
+    {
+        if (plan.Sandbox is not { } sandbox)
+        {
+            return;
+        }
+
+        var limits = sandbox.Limits.ValueKind == System.Text.Json.JsonValueKind.Object && sandbox.Limits.EnumerateObject().Any()
+            ? System.Text.Json.JsonSerializer.Deserialize<Prism.Agents.Sandbox.SandboxLimits>(sandbox.Limits.GetRawText(), PlanJson.Options)
+            : null;
+        builder.WithSandbox(new Prism.Agents.Sandbox.SandboxPolicy
+        {
+            MinimumIsolation = Enum.Parse<Prism.Agents.Sandbox.SandboxIsolation>(sandbox.Isolation),
+            Limits = limits,
+            NetworkDestinations = sandbox.AllowedDestinations.Count == 0 ? null
+                : [.. sandbox.AllowedDestinations.Select(d => Prism.Agents.Sandbox.SandboxDestination.TryParse(d, out var parsed) ? parsed
+                    : throw new AgentBuildException(new Error(UnsupportedPart, $"'{d}' is not a sandbox destination: host:port.", ErrorKind.Unprocessable)))],
+        });
+        if (sandbox.CodeExecution)
+        {
+            Prism.Agents.Sandbox.CodeExecution.AddCodeExecution(builder);
+        }
+    }
+
     private sealed class EmptyServices : IServiceProvider
     {
         public static readonly EmptyServices Instance = new();
@@ -308,8 +335,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
     {
         var parts = new (string Part, int Count, string Arrives)[]
         {
-("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
-            ("skills", plan.Skills.Count, "T8.4"),
+("skills", plan.Skills.Count, "T8.4"),
         };
         if (parts.FirstOrDefault(p => p.Count > 0) is { Part: not null } part)
         {

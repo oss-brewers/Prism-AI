@@ -154,6 +154,14 @@ Prism.Studio.DesignVersionId.DesignVersionId(System.Guid Value) -> void
 Prism.Studio.DesignVersionId.Equals(Prism.Studio.DesignVersionId other) -> bool
 Prism.Studio.DesignVersionId.Value.get -> System.Guid
 Prism.Studio.DesignVersionId.Value.init -> void
+Prism.Studio.Effects.EffectState
+Prism.Studio.Effects.EffectState.Begun = 0 -> Prism.Studio.Effects.EffectState
+Prism.Studio.Effects.EffectState.Completed = 1 -> Prism.Studio.Effects.EffectState
+Prism.Studio.Effects.IRunEffectLedger
+Prism.Studio.Effects.IRunEffectLedger.BeginAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Effects.IRunEffectLedger.CompleteAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Effects.IRunEffectLedger.FindAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Effects.EffectState?>
+Prism.Studio.Effects.IdempotencyKeys
 Prism.Studio.Error
 Prism.Studio.Error.<Clone>$() -> Prism.Studio.Error!
 Prism.Studio.Error.Code.get -> string!
@@ -2073,6 +2081,7 @@ static Prism.Studio.DesignId.operator ==(Prism.Studio.DesignId left, Prism.Studi
 static Prism.Studio.DesignVersionId.New(System.TimeProvider! time) -> Prism.Studio.DesignVersionId
 static Prism.Studio.DesignVersionId.operator !=(Prism.Studio.DesignVersionId left, Prism.Studio.DesignVersionId right) -> bool
 static Prism.Studio.DesignVersionId.operator ==(Prism.Studio.DesignVersionId left, Prism.Studio.DesignVersionId right) -> bool
+static Prism.Studio.Effects.IdempotencyKeys.For(Prism.Studio.RunId run, string! node, int step, int call) -> string!
 static Prism.Studio.Error.operator !=(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
 static Prism.Studio.Error.operator ==(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
 static Prism.Studio.Extensions.GuardrailActivation.operator !=(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool

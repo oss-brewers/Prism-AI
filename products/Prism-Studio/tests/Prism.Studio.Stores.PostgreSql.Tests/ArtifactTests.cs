@@ -200,3 +200,32 @@ public sealed class SecretNamesTests(PostgreSqlFixture postgres)
         await FluentActions.Awaiting(async () => await names.AddAsync(new WorkspaceId("acme"), "Bad Name", "user:ana", null, ct)).Should().ThrowAsync<Npgsql.PostgresException>();
     }
 }
+
+/// <summary>T2.7: the effect ledger.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class RunEffectLedgerTests(PostgreSqlFixture postgres)
+{
+    [Fact]
+    public async Task A_key_is_begun_once_found_after_a_restart_and_kept_to_its_workspace()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var ledger = new PostgreSqlRunEffectLedger(db.Source, TimeProvider.System);
+        var run = new RunId("run_1");
+        var key = Prism.Studio.Effects.IdempotencyKeys.For(run, "send", 3, 0);
+        key.Should().Be("run_1/send/3/0");
+        (await ledger.BeginAsync(new WorkspaceId("acme"), run, key, ct)).Should().BeTrue();
+        (await ledger.BeginAsync(new WorkspaceId("acme"), run, key, ct)).Should().BeFalse();
+        (await ledger.FindAsync(new WorkspaceId("acme"), run, key, ct)).Should().Be(Prism.Studio.Effects.EffectState.Begun);
+        await ledger.CompleteAsync(new WorkspaceId("acme"), run, key, ct);
+
+        await using var restarted = Npgsql.NpgsqlDataSource.Create(db.AppConnectionString);
+        var again = new PostgreSqlRunEffectLedger(new StudioDataSource(restarted), TimeProvider.System);
+        (await again.FindAsync(new WorkspaceId("acme"), run, key, ct)).Should().Be(Prism.Studio.Effects.EffectState.Completed);
+        (await again.FindAsync(new WorkspaceId("globex"), run, key, ct)).Should().BeNull();
+        (await again.BeginAsync(new WorkspaceId("globex"), run, key, ct)).Should().BeTrue();
+        (await again.FindAsync(new WorkspaceId("acme"), run, "other", ct)).Should().BeNull();
+        FluentActions.Invoking(() => Prism.Studio.Effects.IdempotencyKeys.For(run, "", 0, 0)).Should().Throw<ArgumentException>();
+    }
+}

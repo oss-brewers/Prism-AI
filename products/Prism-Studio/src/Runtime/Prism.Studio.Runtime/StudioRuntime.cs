@@ -35,6 +35,7 @@ public sealed class StudioRuntimeBuilder
         configure?.Invoke(options);
         Services.TryAddSingleton<StudioDataSource>();
         Services.TryAddSingleton<PostgreSqlArtifactReader>();
+        Services.TryAddSingleton<Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
         return UseArtefacts(sp => sp.GetRequiredService<PostgreSqlArtifactReader>(), options);
     }
 

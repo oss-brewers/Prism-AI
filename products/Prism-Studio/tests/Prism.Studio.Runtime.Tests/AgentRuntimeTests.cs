@@ -235,7 +235,7 @@ public sealed class AgentPlanBuilderTests
     [InlineData("full")]
     public async Task A_part_of_a_later_work_package_is_refused_by_name(string fixture) =>
         await FluentActions.Awaiting(async () => await Build(Plans.Fixture(fixture)))
-            .Should().ThrowAsync<AgentBuildException>().Where(e => e.Error.Code == AgentPlanBuilderV1.UnsupportedPart && e.Message.Contains("T2.", StringComparison.Ordinal));
+            .Should().ThrowAsync<AgentBuildException>().Where(e => e.Error.Code == AgentPlanBuilderV1.UnsupportedPart && e.Message.Contains("skills", StringComparison.Ordinal));
 
     [Fact]
     public async Task A_context_layer_needs_a_contributor()
