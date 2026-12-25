@@ -13,7 +13,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T3 Apps: Runs and Streams | 6 | 6.5 | 1 | 0 | 0 | 5 |
+| T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
@@ -23,11 +23,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **62** | **0** | **0** | **25** |
+| **Total** | **87** | **101.5** | **61** | **0** | **0** | **26** |
 
 | Milestone | After | State |
 |---|---|---|
-| A hand-published agent | T3 | Not reached (T0 and T1 done 2026-12-25) |
+| A hand-published agent | T3 | Reached 2026-12-25 (T3.6, [records/t3.6-milestone.md](records/t3.6-milestone.md)) |
 | A drawn agent | T6, with T4 | Not reached |
 | A solution without a context layer | T9 | Not reached |
 | A solution with one | T10 | Not reached |
@@ -37,16 +37,16 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 [Document 00](00-solution-structure-and-bootstrap.md), section 3, says what each is.
 
-| Name | Needed by | State on 2026-12-24 |
+| Name | Needed by | State on 2026-12-25 |
 |---|---|---|
 | `GW` | T0.4 | Built as 1.0.0-alpha.1 |
 | `PW` | T0.4 | Built for 1.0.0, not released |
 | `AG` | T0.4 | Built, in review |
 | `RAG-TAG` | T0.6 | Not started |
 | `RAG-C3.1` | T5.7 | Not started |
-| `RAG-C3.2` | T5.1, T7.1 | Not started |
+| `RAG-C3.2` | T5.1, T7.1 | Not started. Blocks T5 and T7 |
 | `RAG-C3.3` | T7.5, T8.1 to T8.3, T9.1, T9.4 to T9.6 | Not started |
-| `RAG-C3.4` | T4.1 | Not started |
+| `RAG-C3.4` | T4.1 | Not started. Blocks T4.1 to T4.3, and through them the rest of T4, T5.5 onwards, T6, T8 to T12 |
 | `RAG-C3.5` | T4.8 | Not started |
 | `RAG-CTX` | T10.1 | Not started |
 | `AG-RAG` | T10.5 | Not started |
@@ -98,7 +98,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T3.3 | The event projection from Prism-Agents | M | T3.2 | Done | 1333292a; AgentsProjectorTests, ProjectorResumeTests (every cut point of every table), ProjectorContentTests green |
 | T3.4 | Streams, the run follower and the transcript | L | T3.3 | Done | d780b397 |
 | T3.5 | The API app, the run routes and a first inbox | M | T3.4 | Done | 53255f99 |
-| T3.6 | The first milestone, end to end | S | T3.5, T2.7 | Not started | |
+| T3.6 | The first milestone, end to end | S | T3.5, T2.7 | Done | e14eaf2f; records/t3.6-milestone.md |
 
 ### Phase T4 — Identity and Workspaces
 
@@ -280,6 +280,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T3.5 | Until sign-in (T4.1) and API keys (T4.7), a caller is named by a development key: `Prism:Studio:Development:Keys`, each a bearer value of at least 24 characters naming a workspace and either a member (subject, role, groups) or a key (subject, apps), compared by SHA-256 in constant time, refused by a host in the environment Production. `IWorkspaceContext` carries the key's apps (`KeyApps`, `IsKey`). A viewer reads only the runs they started and a builder or above every run of the workspace's apps, until ownership and grants arrive (T4.2); a key reads the runs of the apps it may use; the starter of a run may cancel it, which the component is asked as the app | L08, sections 1 and 3, when the design is next revised; ended by T4.1 and T4.7 |
 | 2026-12-25 | T3.5 | The wire as built: a refused body is `400 studio.validation` with `errors` by field, and an error nobody foresaw is `500 studio.internal`, two codes L09, section 6, does not list; a component's refusal passes through with its code and `retryable`, and `Retry-After` when it names one. `wait` is at most `PT2M`. A start's `202` and `200` both carry `{ run, events }`, the `200` with `output`; `usage` carries the cost in USD alone until usage by model arrives (T11), and `links` the events alone until the trace (T11) and the canvas (T5). An inbox identifier is `ag:` and the base64url of the run and the component's request, so that it is one path segment; an item carries no app, design, title, policy or expiry until T9 and T11. `POST /runs/{run}/inputs/{requestId}` takes `{ values }` and refuses a second answer with `studio.inbox.already_decided`. The description is OpenAPI 3.1, pinned since .NET 11 writes 3.2 by default, at `/openapi/v1.json` | L09, sections 3, 3.4 and 6, when the design is next revised |
 | 2026-12-25 | T3.5 | The API conventions taken from Prism-RAG are the endpoint modules and the problem mapping (`Prism.Studio.Infrastructure/Api`, ORIGIN.md); paging, entity tags, request protection and web security wait for the packages that first need them. The run routes are in the new project `Prism.Studio.Server`; Operate is switched on with the inbox, its contracts project still receiving. The host maps the API and the inbox for the roles design and apps, and the apps role's follower and maintenance; composing the runtime in the host is left to T3.6 | Document 00, section 2, when the design is next revised |
+| 2026-12-25 | T3.6 | The host runs as a process on the developer's machine with PostgreSQL in a container, not in a container itself, until the images arrive (T12.4); the scripted model is an endpoint of the test that speaks OpenAI's chat completions, behind Prism Gateway's `openai` connection. `RuntimeAloneTests` is a component test of the host's composition, which shows the plan resolved; `AppsAloneTests` is an end-to-end test. The host composes the runtime pack for the role runtime (`AddPrismStudioRuntime` with the PostgreSQL artefact reader and `Prism:Studio:Http:Outbound`), and, since Prism-Agents' durable host then needs a key provider, Prism-Agents' development key provider over `Prism:Studio:Runtime:ContentKey` (base64, at least 32 bytes), or over a key of the process outside production. A member reads a run by role, whatever the app's access; the app's principal holds `runs.read_content` in Prism-Agents, beyond L07, section 8, so that an API app returns the answer of the run it started | L07, section 8, and L11, section 2, when the design is next revised |
 
 ## 6. Open items
 
@@ -290,3 +291,4 @@ What Studio builds in place of something a component does not have yet (requirem
 | Whether the two timed studies of STU-UX-1 and STU-UX-2 are run with people outside the team, and by whom | T12.5 | The owner | Open |
 | The run plane polls Prism AI Workflow's event log to follow an instance; a live in-process reader would remove the delay of up to 250 ms | T1.6 | Prism AI Workflow | Open |
 | STU-PERF-4 is not met on a developer's container at the 95th percentile: three transactions precede the component's call (the app, the workspace's state and the link; a fourth, the idempotency claim, when a key is sent). Setting the tenant in the same round trip as the first statement, or caching the workspace's state for a few seconds, would halve it; measured on the reference environment at T12.5 | T3.4 | T12.5 | Open |
+| A key provider for content at rest over a key service or the Data Protection key ring, so that a production host can run the runtime role: Prism-Agents refuses its development provider in production, and Studio's redactor needs one under the durable host | T3.6 | T4.7 | Open |
