@@ -62,6 +62,16 @@ export function seed(): Record<string, Row[]> {
       { id: 'dsg_invoice', slug: 'invoice-flow', workspace: ws, solution: 'sol_invoices', name: 'Invoice flow', kind: 'flow', latestVersion: 2, draftRevision: 12, updatedAt: at(1_500), updatedBy: sam, document: emptyDocument('flow'), documentHash: 'h-invoice-12' },
       { id: 'dsg_policies', slug: 'policies', workspace: ws, solution: 'sol_handbook', name: 'Policies', kind: 'context', latestVersion: 1, draftRevision: 3, updatedAt: at(9_000), updatedBy: dana, document: emptyDocument('context'), documentHash: 'h-policies-3' },
     ],
+    models: [
+      { id: 'openai/gpt-5-mini', workspace: ws, name: 'GPT-5 mini', connection: 'openai' },
+      { id: 'openai/gpt-5', workspace: ws, name: 'GPT-5', connection: 'openai' },
+    ],
+    gallery: [
+      { id: 'tpl_support', name: 'Support agent', kind: 'agent', description: 'Answers customers from your help articles and hands over to a person.', document: emptyDocument('agent') },
+      { id: 'tpl_research', name: 'Research team', kind: 'team', description: 'A planner, a researcher and a writer working on one question.', document: emptyDocument('team') },
+      { id: 'tpl_qa', name: 'Document Q&A', kind: 'context', description: 'Answers questions over a set of documents, with citations.', document: emptyDocument('context') },
+      { id: 'tpl_approval', name: 'Approval flow', kind: 'flow', description: 'Routes a request to a person for approval and acts on the answer.', document: emptyDocument('flow') },
+    ],
     versions: [
       { id: 'ver_intake_8', design: 'dsg_intake', number: 8, documentHash: 'h-intake-60', publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.' },
       { id: 'ver_intake_7', design: 'dsg_intake', number: 7, documentHash: 'h-intake-51', publishedAt: at(3_000), publishedBy: sam },

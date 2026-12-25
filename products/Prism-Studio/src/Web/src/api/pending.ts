@@ -145,6 +145,22 @@ export interface Design {
   etag?: string;
 }
 
+/** A template of the gallery (design 12, section 6.2): a solution with one design of its kind, ready to adapt. */
+export interface GalleryTemplate {
+  id: string;
+  name: string;
+  kind: DesignKind;
+  description: string;
+  document: DesignDocument;
+}
+
+/** A model a connection offers (design 12, section 6.9). */
+export interface ModelEntry {
+  id: string;
+  name: string;
+  connection: string;
+}
+
 /** A design's document, version 2.0 (L03). The canvas package types it fully. */
 export interface DesignDocument {
   schemaVersion: string;
@@ -447,7 +463,7 @@ export interface pendingPaths {
     parameters: Params<Ws>;
     post: Write<Params<Ws>, { template: string; name: string }, Solution, 201>;
   };
-  '/api/v1/workspaces/{workspace}/gallery': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/gallery': { parameters: Params<Ws, { kind?: DesignKind }>; get: Read<Params<Ws, { kind?: DesignKind }>, Page<GalleryTemplate>> };
   '/api/v1/workspaces/{workspace}/solutions/{solution}:export': {
     parameters: Params<Ws & { solution: string }>;
     post: Write<Params<Ws & { solution: string }>, { designs?: string[] }, Operation, 202>;
@@ -532,7 +548,7 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/catalog/capabilities': { parameters: Params<Ws>; get: Read<Params<Ws>, Capabilities> };
   '/api/v1/workspaces/{workspace}/models/settings': { parameters: Params<Ws>; get: Read<Params<Ws>, Record<string, unknown>> };
-  '/api/v1/workspaces/{workspace}/models/catalogue': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/models/catalogue': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<ModelEntry>> };
   '/api/v1/workspaces/{workspace}/models/routes': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
   '/api/v1/workspaces/{workspace}/models/connections/{name}:check': {
     parameters: Params<Ws & { name: string }>;

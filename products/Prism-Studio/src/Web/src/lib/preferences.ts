@@ -29,6 +29,9 @@ export interface PreferencesState {
   columns: Record<string, ColumnPreference>;
   lastWorkspace: string | null;
   recent: RecentItem[];
+  /** Hints and checklists the person dismissed, by key ("getting-started:default"). */
+  dismissed: Record<string, true>;
+  dismiss(key: string): void;
   setTheme(theme: ThemeChoice): void;
   setDensity(density: Density): void;
   setNavExpanded(expanded: boolean | null): void;
@@ -50,6 +53,7 @@ const initial = {
   columns: {},
   lastWorkspace: null,
   recent: [],
+  dismissed: {},
 };
 
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
@@ -68,14 +72,15 @@ export const usePreferences = create<PreferencesState>()(
       setColumns: (key, columns) => set((s) => ({ columns: columns === null ? without(s.columns, key) : { ...s.columns, [key]: columns } })),
       setLastWorkspace: (lastWorkspace) => set({ lastWorkspace }),
       addRecent: (item) => set((s) => ({ recent: [item, ...s.recent.filter((r) => r.id !== item.id)].slice(0, maxRecent) })),
+      dismiss: (key) => set((s) => ({ dismissed: { ...s.dismissed, [key]: true } })),
       reset: () => set(initial),
     }),
     {
       name: preferencesKey,
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ theme, density, navExpanded, panelSizes, columns, lastWorkspace, recent }) =>
-        ({ theme, density, navExpanded, panelSizes, columns, lastWorkspace, recent }),
+      partialize: ({ theme, density, navExpanded, panelSizes, columns, lastWorkspace, recent, dismissed }) =>
+        ({ theme, density, navExpanded, panelSizes, columns, lastWorkspace, recent, dismissed }),
     },
   ),
 );

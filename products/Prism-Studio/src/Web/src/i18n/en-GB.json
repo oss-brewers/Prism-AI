@@ -40,9 +40,7 @@
   },
   "area": {
     "home": {
-      "title": "Home",
-      "firstUse": "Welcome to Prism AI Studio",
-      "intro": "Your recent designs, what waits for you and your apps will appear here."
+      "title": "Home"
     },
     "solutions": {
       "title": "Build",
@@ -532,5 +530,161 @@
     "ending": "Your session ends in 2 minutes",
     "endingBody": "You've been inactive for a while. Stay signed in to keep your place.",
     "stay": "Stay signed in"
+  },
+  "home": {
+    "greeting": "Good to see you, {{name}}",
+    "start": {
+      "title": "Getting started",
+      "progress": "{{count}} of {{total}} done",
+      "dismiss": "Dismiss getting started",
+      "done": "Done",
+      "go": "Start",
+      "model": "Connect a model",
+      "agent": "Create an agent from a template",
+      "app": "Publish it as an app"
+    },
+    "waiting": {
+      "title": "Waiting for you",
+      "all": "Open the inbox",
+      "none": "Nothing waits for you",
+      "untitled": "A request",
+      "raised": "Asked {{when}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveItem": "Approve: {{title}}",
+      "rejectItem": "Reject: {{title}}",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "recent": {
+      "title": "Recent",
+      "none": "Nothing opened yet",
+      "noneBody": "Designs, solutions and apps you open appear here.",
+      "app": "App",
+      "design": "Design",
+      "solution": "Solution"
+    },
+    "apps": {
+      "title": "Your apps",
+      "all": "All apps",
+      "none": "No apps yet",
+      "noneBody": "Apps published from designs appear here.",
+      "live": "Live: version {{version}}",
+      "kind": {
+        "chat": "Chat",
+        "api": "API",
+        "search": "Search",
+        "flow": "Flow"
+      }
+    },
+    "gallery": {
+      "title": "Start from a template",
+      "use": "Use template",
+      "useNamed": "Use the {{name}} template",
+      "dialogTitle": "Use {{name}}",
+      "name": "Name of the new solution",
+      "create": "Create solution"
+    }
+  },
+  "solutions": {
+    "title": "Solutions",
+    "loading": "Loading solutions",
+    "search": "Search solutions",
+    "view": "View",
+    "cards": "Show as cards",
+    "list": "Show as a list",
+    "new": "New solution",
+    "fromTemplate": "From template",
+    "import": "Import",
+    "name": "Name",
+    "nameNeeded": "A solution needs a name.",
+    "description": "Description",
+    "designs": "Designs",
+    "apps": "Apps",
+    "updated": "Changed",
+    "changed": "Changed {{when}} by {{name}}",
+    "noDesigns": "No designs yet",
+    "count": {
+      "agent_one": "{{count}} agent",
+      "agent_other": "{{count}} agents",
+      "team_one": "{{count}} team",
+      "team_other": "{{count}} teams",
+      "flow_one": "{{count}} flow",
+      "flow_other": "{{count}} flows",
+      "context_one": "{{count}} context layer",
+      "context_other": "{{count}} context layers"
+    },
+    "newTitle": "New solution",
+    "create": "Create solution",
+    "templateTitle": "New solution from a template",
+    "template": "Template",
+    "importTitle": "Import a solution",
+    "importIntro": "Choose or drop a solution package exported from Studio (.json or .zip, up to 20 MB).",
+    "dropToImport": "Drop to import this package",
+    "choosePackage": "Choose a package",
+    "chosen": "Ready to import {{name}}",
+    "imported": "Imported {{name}}"
+  },
+  "solution": {
+    "sections": "Solution sections",
+    "designs": "Designs",
+    "apps": "Apps",
+    "releases": "Releases",
+    "settings": "Settings",
+    "newDesign": "New design",
+    "publishSeveral": "Publish several",
+    "export": "Export",
+    "exported": "Exported {{name}}",
+    "exportQueued": "The export is being prepared.",
+    "delete": "Delete solution",
+    "deleteIntro": "Deletes the solution, its designs and their versions. Apps published from them stop answering.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody_one": "Its {{count}} design and every version go, and its {{apps}} apps stop answering. This can't be undone.",
+    "deleteBody_other": "Its {{count}} designs and every version go, and its {{apps}} apps stop answering. This can't be undone.",
+    "deleted": "Deleted {{name}}",
+    "liveIn_one": "Live in {{count}} app",
+    "liveIn_other": "Live in {{count}} apps",
+    "published": "Published: version {{version}}",
+    "designChanged": "Changed {{when}} by {{name}}",
+    "noDesigns": "No designs yet",
+    "noDesignsBody": "Start with the kind of design you need.",
+    "new": {
+      "agent": "New agent",
+      "team": "New team",
+      "flow": "New flow",
+      "context": "New context layer"
+    },
+    "noApps": "No apps yet",
+    "noAppsBody": "Publish a design, then make an app from it.",
+    "appOf": "From {{design}}",
+    "releasesIntro": "A release publishes several designs of this solution together, each as its draft stands, so that they go out as one.",
+    "newDesignTitle": "New design",
+    "createDesign": "Create design",
+    "kind": "Kind",
+    "designName": "Name",
+    "kindHint": {
+      "agent": "one model with instructions and tools",
+      "team": "several agents working together",
+      "flow": "steps, branches and people in order",
+      "context": "documents your designs can search"
+    },
+    "releaseTitle": "Publish several designs",
+    "releaseIntro": "Each chosen design is published as its draft stands now.",
+    "releaseDesigns": "Designs to publish",
+    "notes": "Release notes",
+    "publish_one": "Publish {{count}} design",
+    "publish_other": "Publish {{count}} designs",
+    "released_one": "Published {{count}} design",
+    "released_other": "Published {{count}} designs"
+  },
+  "design": {
+    "summary_one": "{{count}} step · draft revision {{revision}}",
+    "summary_other": "{{count}} steps · draft revision {{revision}}",
+    "startTitle": "Start from a template",
+    "startIntro": "A template gives the design its first steps. You can change everything after.",
+    "templates": "Templates for this kind",
+    "use": "Use this template",
+    "useNamed": "Use the {{name}} template",
+    "applied": "Started from {{name}}"
   }
 }

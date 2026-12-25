@@ -1,0 +1,78 @@
+// Solutions, designs, the gallery, apps and models (L10, section 3.3): one place for their queries and mutations, so that Home and Build ask
+// for the same data under the same keys and a change invalidates both.
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import { areaKey, key } from '@/api/keys';
+import type { Design, DesignKind, Solution } from '@/api/pending';
+
+export function useSolutions(workspace: string) {
+  return useQuery({
+    queryKey: key(workspace, 'solutions', 'list'),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions', { signal, params: { path: { workspace }, query: { limit: 200 } } })).data!,
+  });
+}
+
+export function useSolution(workspace: string, solution: string) {
+  return useQuery({
+    queryKey: key(workspace, 'solutions', 'item', solution),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}', { signal, params: { path: { workspace, solution } } })).data!,
+  });
+}
+
+export function useDesigns(workspace: string, solution: string) {
+  return useQuery({
+    queryKey: key(workspace, 'designs', 'list', solution),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution }, query: { limit: 200 } } })).data!,
+  });
+}
+
+/** Every design of the workspace, read solution by solution (there is no route across solutions). */
+export function useAllDesigns(workspace: string, solutions: readonly Solution[] | undefined) {
+  return useQueries({
+    queries: (solutions ?? []).slice(0, 50).map((s) => ({
+      queryKey: key(workspace, 'designs', 'list', s.slug),
+      queryFn: async ({ signal }: { signal: AbortSignal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution: s.slug }, query: { limit: 200 } } })).data!,
+    })),
+    combine: (results) => ({
+      designs: results.flatMap((r) => r.data?.items ?? []) as Design[],
+      pending: results.some((r) => r.isPending),
+    }),
+  });
+}
+
+export function useGallery(workspace: string, kind?: DesignKind) {
+  return useQuery({
+    queryKey: key(workspace, 'gallery', kind ?? 'all'),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/gallery', { signal, params: { path: { workspace }, query: kind ? { kind } : {} } })).data!,
+    staleTime: 10 * 60_000,
+  });
+}
+
+export function useApps(workspace: string) {
+  return useQuery({
+    queryKey: key(workspace, 'apps', 'list'),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/apps', { signal, params: { path: { workspace } } })).data!,
+  });
+}
+
+export function useModels(workspace: string) {
+  return useQuery({
+    queryKey: key(workspace, 'models', 'catalogue'),
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/models/catalogue', { signal, params: { path: { workspace } } })).data!,
+  });
+}
+
+/** A solution made from a template of the gallery; the solutions are read again. */
+export function useCreateFromTemplate(workspace: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ template, name, idempotencyKey }: { template: string; name: string; idempotencyKey?: string }) =>
+      (await api.POST('/api/v1/workspaces/{workspace}/solutions:from-template', {
+        params: { path: { workspace } }, body: { template, name }, ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+      })).data!,
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey: areaKey(workspace, 'solutions') }),
+      client.invalidateQueries({ queryKey: areaKey(workspace, 'designs') }),
+    ]),
+  });
+}

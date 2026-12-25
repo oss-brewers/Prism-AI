@@ -282,10 +282,104 @@ function provisioning(workspace: string): Response {
   });
 }
 
+// ---- Solutions (design 12, sections 6.2 and 6.3) ---------------------------------------------------------------------------------------
+
+function slugOf(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'solution';
+}
+
+function freshSlug(collection: string, base: string, workspace?: string): string {
+  let slug = base;
+  for (let n = 2; db.find(collection, slug, workspace); n += 1) slug = `${base}-${n}`;
+  return slug;
+}
+
+function person(): { id: string; name: string } {
+  const row = db.list('me')[0]!;
+  return { id: row.id, name: String(row.name) };
+}
+
+const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/workspaces/{workspace}/models/catalogue': (_r, p) => HttpResponse.json({ items: db.list('models', p.workspace).map(({ workspace: _w, ...rest }) => rest) }),
+  'GET /api/v1/workspaces/{workspace}/gallery': (_r, _p, url) => {
+    const kind = url.searchParams.get('kind');
+    return HttpResponse.json({ items: db.list('gallery').filter((t) => !kind || t.kind === kind) });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions:from-template': async (request, p) => {
+    const { template, name } = await body(request) as { template?: string; name?: string };
+    const found = db.find('gallery', template ?? '');
+    if (!found) return problem('studio.not_found', 'There is no such template.');
+    const now = new Date().toISOString();
+    const title = name || String(found.name);
+    const solution = db.insert('solutions', { workspace: p.workspace, slug: freshSlug('solutions', slugOf(title), p.workspace), name: title, description: found.description, designs: 1, apps: 0, updatedAt: now, updatedBy: person() });
+    db.insert('designs', { workspace: p.workspace, solution: solution.id, slug: slugOf(String(found.name)), name: found.name, kind: found.kind, draftRevision: 1, updatedAt: now, updatedBy: person(), document: found.document, documentHash: `h-${solution.id}-1` });
+    const { workspace: _w, ...rest } = solution;
+    return HttpResponse.json(rest, { status: 201 });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs': async (request, p) => {
+    const sent = await body(request) as { name?: string; kind?: string; slug?: string };
+    const solution = db.find('solutions', p.solution!, p.workspace);
+    if (!solution) return problem('studio.not_found', 'There is no such solution.');
+    if (!sent.name || !sent.kind) return problem('studio.validation', 'A name and a kind are needed.', 422, { errors: [{ field: sent.name ? 'kind' : 'name', code: 'required', message: 'This is needed.' }] });
+    const now = new Date().toISOString();
+    const design = db.insert('designs', {
+      workspace: p.workspace, solution: solution.id, slug: freshSlug('designs', sent.slug || slugOf(sent.name), p.workspace), name: sent.name, kind: sent.kind,
+      draftRevision: 1, updatedAt: now, updatedBy: person(),
+      document: { schemaVersion: '2.0', kind: sent.kind, settings: {}, variables: {}, nodes: [], edges: [], layout: {} }, documentHash: `h-new-${Date.now()}`,
+    });
+    db.update('solutions', solution.id, { designs: Number(solution.designs ?? 0) + 1, updatedAt: now });
+    const { workspace: _w, document: _d, documentHash: _h, ...rest } = design;
+    return HttpResponse.json(rest, { status: 201 });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}:export': (_r, p) => {
+    const solution = db.find('solutions', p.solution!, p.workspace);
+    if (!solution) return problem('studio.not_found', 'There is no such solution.');
+    const designs = db.list('designs', p.workspace, { solution: solution.id }).map(({ workspace: _w, ...d }) => d);
+    const file = JSON.stringify({ format: 'prism-solution', version: 1, solution: { name: solution.name, description: solution.description }, designs }, null, 2);
+    return HttpResponse.json({ id: `op_${Date.now()}`, state: 'succeeded', result: { fileName: `${solution.slug}.prism.json`, contentType: 'application/json', blob: btoa(unescape(encodeURIComponent(file))) } }, { status: 202 });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions:import': async (request, p) => {
+    const { blob } = await body(request) as { blob?: string };
+    let parsed: { format?: string; solution?: { name?: string; description?: string }; designs?: Row[] } = {};
+    try {
+      parsed = JSON.parse(decodeURIComponent(escape(atob(blob ?? '')))) as typeof parsed;
+    } catch {
+      return problem('studio.design.unreadable', 'This file is not a solution package.', 422);
+    }
+    if (parsed.format !== 'prism-solution' || !parsed.solution?.name) return problem('studio.design.unreadable', 'This file is not a solution package.', 422);
+    const now = new Date().toISOString();
+    const designs = parsed.designs ?? [];
+    const solution = db.insert('solutions', { workspace: p.workspace, slug: freshSlug('solutions', slugOf(parsed.solution.name), p.workspace), name: parsed.solution.name, description: parsed.solution.description, designs: designs.length, apps: 0, updatedAt: now, updatedBy: person() });
+    for (const d of designs) {
+      const { id: _id, ...rest } = d;
+      db.insert('designs', {
+        draftRevision: 1, documentHash: `h-import-${Date.now()}`,
+        document: { schemaVersion: '2.0', kind: rest.kind, settings: {}, variables: {}, nodes: [], edges: [], layout: {} },
+        ...rest, workspace: p.workspace, solution: solution.id, updatedAt: now, updatedBy: person(),
+      });
+    }
+    return HttpResponse.json({ id: `op_${Date.now()}`, state: 'succeeded', result: { solution: solution.slug } }, { status: 202 });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/releases': async (request, p) => {
+    const { designs, notes } = await body(request) as { designs?: { design: string; draftHash: string }[]; notes?: string };
+    const now = new Date().toISOString();
+    const publications = (designs ?? []).map(({ design, draftHash }) => {
+      const row = db.find('designs', design, p.workspace);
+      if (!row) return null;
+      const number = Number(row.latestVersion ?? 0) + 1;
+      db.update('designs', row.id, { latestVersion: number, updatedAt: now });
+      const version = db.insert('versions', { design: row.id, number, documentHash: draftHash, publishedAt: now, publishedBy: person(), ...(notes ? { notes } : {}) });
+      return { version, unchanged: false, entry: { kind: String(row.kind), name: String(row.slug), version: String(number) }, artefacts: [], pins: {}, warnings: [], liveIn: [] };
+    }).filter(Boolean);
+    return HttpResponse.json({ publications }, { status: 201 });
+  },
+};
+
 /** Routes whose answers have their own form. */
 const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   ...identity,
   ...workspaceRoutes,
+  ...solutionRoutes,
   'GET /api/v1/workspaces': (_r, _p, url) => page(db.list('workspaces'), url),
   'GET /api/v1/workspaces/{workspace}': (_r, p) => {
     const row = db.find('workspaces', p.workspace!);
@@ -347,6 +441,16 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
  */
 const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (params: Record<string, string>, url: URL) => Response }[] = [
   { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/provisioning'), resolve: (params) => provisioning(params.workspace!) },
+  {
+    method: 'POST', ...compile('/api/v1/workspaces/{workspace}/inbox/{id}/decision'),
+    resolve: (params) => {
+      const item = db.find('inbox', params.id!, params.workspace);
+      if (!item) return problem('studio.inbox.already_decided', 'Someone already decided this.', 409, { details: { person: 'Someone' } });
+      db.remove('inbox', item.id);
+      const { workspace: _w, ...view } = item;
+      return HttpResponse.json(view);
+    },
+  },
   {
     method: 'GET', ...compile('/api/v1/workspaces/{workspace}/inbox'),
     resolve: (params) => HttpResponse.json({ items: db.list('inbox', params.workspace).map(({ workspace: _w, ...rest }) => rest) }),
