@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Apps module (T3.1; L07; L02, section 6): apps, their sessions and transcripts, and the links of runs; from T3.2 the app runner. Switched
+       on as new code in T3.1; the moved code waits in Received/ until T9 adapts it (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Apps</RootNamespace>
+    <Description>The Apps module of Prism AI Studio.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+  </ItemGroup>
 </Project>

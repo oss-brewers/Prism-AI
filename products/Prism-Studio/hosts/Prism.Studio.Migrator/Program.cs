@@ -7,9 +7,12 @@ using Prism.Studio.Migrator;
 // The owner's connection string comes from --connection, or Prism:Studio:Stores:PostgreSql:OwnerConnectionString, or
 // Prism:Studio:Stores:PostgreSql:ConnectionString (appsettings.json beside the tool, then the environment, e.g.
 // Prism__Studio__Stores__PostgreSql__OwnerConnectionString).
-if (args is not ["migrate", "--all", ..])
+// prism-studio dev publish-plan <file> --workspace <slug> [--app <slug>] [--connection <connection string>]
+// writes a hand-written agent plan to the store and makes it the live entry of an API app (T3.1), for tests and the first milestone.
+if (args is not ["migrate", "--all", ..] and not ["dev", "publish-plan", _, ..])
 {
     await Console.Error.WriteLineAsync("usage: prism-studio migrate --all [--connection <owner connection string>] [--allow-insecure-transport] [--app-login <name>]");
+    await Console.Error.WriteLineAsync("       prism-studio dev publish-plan <file> --workspace <slug> [--app <slug>] [--connection <connection string>]");
     return 2;
 }
 
@@ -17,6 +20,7 @@ var configuration = new ConfigurationBuilder()
     .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true)
     .AddEnvironmentVariables()
     .Build();
+string? Option(string name) => Array.IndexOf(args, name) is var at and >= 0 && at + 1 < args.Length ? args[at + 1] : null;
 var index = Array.IndexOf(args, "--connection");
 var connection = index >= 0 && index + 1 < args.Length
     ? args[index + 1]
@@ -29,6 +33,31 @@ if (string.IsNullOrWhiteSpace(connection))
 
 using var cancellation = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancellation.Cancel(); };
+if (args is ["dev", "publish-plan", var file, ..])
+{
+    if (!Prism.Studio.WorkspaceId.TryParse(Option("--workspace"), out var workspace))
+    {
+        await Console.Error.WriteLineAsync("dev publish-plan needs --workspace <slug>.");
+        return 2;
+    }
+
+    try
+    {
+        var published = await DevPublisher.PublishPlanAsync(connection, workspace, file, Option("--app"), TimeProvider.System, cancellation.Token);
+        await Console.Out.WriteLineAsync($"{published.Artefact.Name}@{published.Artefact.Version}: live as version {published.App.LiveVersion} of the API app '{published.App.Slug}' ({published.App.Id})");
+        return 0;
+    }
+    catch (Prism.Studio.Plans.PlanFormatException exception)
+    {
+        foreach (var error in exception.Errors)
+        {
+            await Console.Error.WriteLineAsync($"{error.Path}: {error.Message}");
+        }
+
+        return 1;
+    }
+}
+
 var migrator = new SuiteMigrator(TimeProvider.System) { AllowInsecureTransport = args.Contains("--allow-insecure-transport") };
 var results = await migrator.MigrateAllAsync(connection, cancellation.Token);
 foreach (var result in results)

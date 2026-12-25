@@ -36,3 +36,50 @@ public sealed class MigratorTests(PostgreSqlFixture postgres)
         second.Should().OnlyContain(r => r.Applied.Count == 0);
     }
 }
+
+/// <summary>T3.1: <c>prism-studio dev publish-plan</c> writes a hand-written plan as an artefact and makes it the live entry of an API app.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class DevPublishPlanTests(PostgreSqlFixture postgres)
+{
+    [Fact]
+    public async Task A_plan_file_becomes_the_live_entry_of_an_api_app_and_a_second_publish_moves_it_on()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (owner, _) = await postgres.CreateMigratedDatabaseAsync();
+        var file = Path.Combine(Path.GetTempPath(), $"plan-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, """{ "plan": "prism.studio/agent/1", "name": "support--triage", "instructions": "Answer.", "model": { "target": "default:chat" } }""", ct);
+        try
+        {
+            var first = await DevPublisher.PublishPlanAsync(owner, new WorkspaceId("acme"), file, null, TimeProvider.System, ct);
+            first.NewApp.Should().BeTrue();
+            first.App.Slug.Should().Be("support-triage");
+            first.App.Kind.Should().Be(Prism.Studio.Apps.AppKind.Api);
+            first.App.Access.Should().Be(Prism.Studio.Apps.AppAccess.Key);
+            first.App.Entry().Value.Version.Should().Be(first.Artefact.Version);
+
+            await using var data = NpgsqlDataSource.Create(owner);
+            var reader = new Prism.Studio.Stores.PostgreSql.PostgreSqlArtifactReader(new Prism.Studio.Stores.PostgreSql.StudioDataSource(data));
+            (await reader.FindAsync(new WorkspaceId("acme"), first.Artefact, ct)).Should().NotBeNull();
+
+            await File.WriteAllTextAsync(file, """{ "plan": "prism.studio/agent/1", "name": "support--triage", "instructions": "Answer kindly.", "model": { "target": "default:chat" } }""", ct);
+            var second = await DevPublisher.PublishPlanAsync(owner, new WorkspaceId("acme"), file, null, TimeProvider.System, ct);
+            second.NewApp.Should().BeFalse();
+            second.App.LiveVersion.Should().Be(2);
+            second.Artefact.Version.Should().NotBe(first.Artefact.Version);
+
+            await File.WriteAllTextAsync(file, """{ "plan": "prism.studio/agent/1", "name": "Bad" }""", ct);
+            await FluentActions.Awaiting(() => DevPublisher.PublishPlanAsync(owner, new WorkspaceId("acme"), file, "x", TimeProvider.System, ct))
+                .Should().ThrowAsync<Prism.Studio.Plans.PlanFormatException>();
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Theory]
+    [InlineData("support--triage", "support-triage")]
+    [InlineData("a--very-long-solution-name--with-a-long-design-name", "a-very-long-solution-name-with-a-long-de")]
+    public void An_apps_slug_is_made_from_the_artefact_name(string name, string slug) => DevPublisher.SlugOf(name).Should().Be(slug);
+}

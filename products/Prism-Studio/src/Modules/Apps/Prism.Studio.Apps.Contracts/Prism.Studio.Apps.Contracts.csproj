@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Apps module's contracts (design 01, section 5): what every other module may use of it. Switched on as new code in T3.1; the moved code
+       of Prism-RAG's Conversations module waits in Received/ until T9 adapts it (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Apps</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Apps module: the kinds of app, and the links of runs.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+  </ItemGroup>
 </Project>
