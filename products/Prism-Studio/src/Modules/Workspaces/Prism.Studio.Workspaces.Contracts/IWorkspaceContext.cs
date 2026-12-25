@@ -15,6 +15,12 @@ public interface IWorkspaceContext
     /// <summary>The principal's role in the workspace, when it is a member.</summary>
     WorkspaceRole? Role { get; }
 
+    /// <summary>The apps a key is scoped to, beyond those open to keys; empty for a member.</summary>
+    IReadOnlyList<Guid> KeyApps => [];
+
+    /// <summary>Whether the work acts for a key rather than a person.</summary>
+    bool IsKey => Principal is { Kind: PrincipalKind.Service } p && p.Subject.StartsWith("key:", StringComparison.Ordinal);
+
     /// <summary>The workspace.</summary>
     /// <exception cref="InvalidOperationException">No workspace scope is open.</exception>
     WorkspaceId RequireWorkspace() => Current ?? throw new InvalidOperationException("No workspace scope is open: the work has no workspace to act for.");

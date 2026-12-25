@@ -10,6 +10,7 @@
     <Folder Name="/src/Modules/">
       <Project Path="src/Modules/Apps/Prism.Studio.Apps.Contracts/Prism.Studio.Apps.Contracts.csproj" />
       <Project Path="src/Modules/Apps/Prism.Studio.Apps/Prism.Studio.Apps.csproj" />
+      <Project Path="src/Modules/Operate/Prism.Studio.Operate/Prism.Studio.Operate.csproj" />
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces.Contracts/Prism.Studio.Workspaces.Contracts.csproj" />
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces/Prism.Studio.Workspaces.csproj" />
     </Folder>
@@ -18,6 +19,9 @@
     </Folder>
     <Folder Name="/src/Runtime/">
       <Project Path="src/Runtime/Prism.Studio.Runtime/Prism.Studio.Runtime.csproj" />
+    </Folder>
+    <Folder Name="/src/Server/">
+      <Project Path="src/Server/Prism.Studio.Server/Prism.Studio.Server.csproj" />
     </Folder>
     <Folder Name="/src/Stores/">
       <Project Path="src/Stores/Prism.Studio.Stores.PostgreSql/Prism.Studio.Stores.PostgreSql.csproj" />
@@ -43,8 +47,10 @@
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Infrastructure.Tests/Prism.Studio.Infrastructure.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Kernel.Tests/Prism.Studio.Kernel.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Operate.Tests/Prism.Studio.Operate.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Planes.InProcess.Tests/Prism.Studio.Planes.InProcess.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Runtime.Tests/Prism.Studio.Runtime.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Server.Tests/Prism.Studio.Server.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Stores.PostgreSql.Tests/Prism.Studio.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
     <Project Path="tests/Prism.Studio.Testing.Tests/Prism.Studio.Testing.Tests.csproj" />
@@ -60,13 +66,11 @@
     <Project Path="src/Modules/Identity/Prism.Studio.Identity.Contracts/Prism.Studio.Identity.Contracts.csproj" />
     <Project Path="src/Modules/Identity/Prism.Studio.Identity/Prism.Studio.Identity.csproj" />
     <Project Path="src/Modules/Operate/Prism.Studio.Operate.Contracts/Prism.Studio.Operate.Contracts.csproj" />
-    <Project Path="src/Modules/Operate/Prism.Studio.Operate/Prism.Studio.Operate.csproj" />
     <Project Path="src/Runtime/Prism.Studio.Nodes/Prism.Studio.Nodes.csproj" />
     <Project Path="tests/Prism.Studio.Catalogue.Tests/Prism.Studio.Catalogue.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Channels.Tests/Prism.Studio.Channels.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Design.Tests/Prism.Studio.Design.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Identity.Tests/Prism.Studio.Identity.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Nodes.Tests/Prism.Studio.Nodes.Tests.csproj" />
-    <Project Path="tests/Prism.Studio.Operate.Tests/Prism.Studio.Operate.Tests.csproj" />
   </Folder>
 </Solution>

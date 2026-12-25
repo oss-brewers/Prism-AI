@@ -7,8 +7,11 @@ using Prism.Agents.Diagnostics;
 using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
+using Prism.Studio.Apps;
+using Prism.Studio.Operate;
 using Prism.Studio.Planes;
 using Prism.Studio.Planes.InProcess;
+using Prism.Studio.Server;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
 using Prism.Workflows.Messaging.PostgreSql;
@@ -46,8 +49,23 @@ public static class StudioHostComposition
             health.AddCheck<StudioStoreHealthCheck>(StudioStoreHealthCheck.Name, HealthStatus.Unhealthy, [ReadyTag]);
             if (settings.Has(HostRoles.Design) || settings.Has(HostRoles.Apps))
             {
+                // Development keys stand in for sign-in and API keys until T4.7; the environment Production refuses them.
+                var (keys, problems) = DevelopmentKeys.Read(builder.Configuration, builder.Environment.IsProduction());
+                if (problems.Count > 0)
+                {
+                    throw new StudioConfigurationException(problems);
+                }
+
                 services.AddPrismStudioOutboxDispatch();
-                services.AddPrismStudioWorkspaces(settings.Tenancy);
+                services.AddPrismStudioWorkspaces(settings.Tenancy, keys);
+                services.AddPrismStudioServer();
+                services.AddPrismStudioOperate();
+            }
+
+            if (settings.Has(HostRoles.Apps))
+            {
+                // The apps role serves apps and follows their runs (L07); its runs reach the components through the agent plane.
+                services.AddPrismStudioAppsRole();
             }
         }
 
@@ -100,13 +118,17 @@ public static class StudioHostComposition
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("run"), sp => new PlaneHealthCheck(sp.GetRequiredService<IRunPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
     }
 
-    /// <summary>Maps what every host serves: <c>/health/live</c> and <c>/health/ready</c>.</summary>
+    /// <summary>Maps what every host serves, <c>/health/live</c> and <c>/health/ready</c>, and with the roles <c>design</c> or <c>apps</c> Studio's API
+    /// and its description.</summary>
     public static WebApplication MapPrismStudioHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        if (app.Services.GetService<StudioTenancyOptions>() is not null)
+        var serves = app.Services.GetService<StudioTenancyOptions>() is not null;
+        if (serves)
         {
+            app.UsePrismStudioProblems();
             app.UsePrismStudioWorkspaces();
+            app.MapPrismStudioServer();
         }
 
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = r => r.Tags.Contains(LiveTag) });

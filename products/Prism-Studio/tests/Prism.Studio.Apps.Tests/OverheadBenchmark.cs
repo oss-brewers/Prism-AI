@@ -6,7 +6,7 @@ using Prism.Studio.TestSupport;
 namespace Prism.Studio.Apps.Tests;
 
 /// <summary>T3.4, STU-PERF-4: Studio's own time from a run request to the component's call, on a warm instance. It is recorded with the time of a
-/// bare transaction on the same database, since four transactions come before the call. Its median, counted in bare transactions, must stay within half
+/// bare transaction on the same database, since the transactions before the call are most of it. Its median, counted in bare transactions, must stay within half
 /// as much again as the recorded baseline in <c>tests/fixtures/benchmarks/stu-perf-4.json</c>, and its tail within three times; the 50 ms at the 95th percentile is held on the reference environment
 /// (<c>PRISM_STUDIO_REFERENCE_ENV=1</c>, T12.5), not on a developer's container.</summary>
 [Collection(PostgreSqlCollection.Name)]

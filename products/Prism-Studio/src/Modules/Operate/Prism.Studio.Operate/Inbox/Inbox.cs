@@ -1,0 +1,246 @@
+using System.Text.Json;
+using Prism.Studio.Apps;
+using Prism.Studio.Planes;
+using Prism.Studio.Workspaces;
+
+namespace Prism.Studio.Operate.Inbox;
+
+/// <summary>An item of the inbox (L09, section 3.4).</summary>
+public sealed record InboxItemView
+{
+    /// <summary>The inbox identifier: its queue's prefix and the component's request.</summary>
+    public required string Id { get; init; }
+
+    /// <summary><c>toolApproval</c> or <c>question</c>.</summary>
+    public required string Kind { get; init; }
+
+    /// <summary>The run that waits.</summary>
+    public required string RunId { get; init; }
+
+    /// <summary>The component's request identifier.</summary>
+    public required string RequestId { get; init; }
+
+    /// <summary>The node of a flow that waits.</summary>
+    public string? NodeId { get; init; }
+
+    /// <summary>What is asked: a tool and its arguments, or a question.</summary>
+    public JsonElement? Request { get; init; }
+
+    /// <summary>Who may decide.</summary>
+    public IReadOnlyList<string> Assignees { get; init; } = [];
+
+    /// <summary>When it was raised.</summary>
+    public DateTimeOffset RaisedAt { get; init; }
+
+    /// <summary>Whether the caller may decide or answer it.</summary>
+    public bool CanDecide { get; init; }
+}
+
+/// <summary>A page of the inbox.</summary>
+public sealed record InboxPage(IReadOnlyList<InboxItemView> Items);
+
+/// <summary>The body of <c>POST /inbox/{id}/decision</c>.</summary>
+public sealed record DecisionBody
+{
+    /// <summary><c>approve</c>, <c>reject</c> or <c>approve_with_modification</c>.</summary>
+    public string? Decision { get; init; }
+
+    /// <summary>Why.</summary>
+    public string? Comment { get; init; }
+
+    /// <summary>The changed arguments, for <c>approve_with_modification</c>.</summary>
+    public JsonElement? Modified { get; init; }
+}
+
+/// <summary>The body of <c>POST /inbox/{id}/answer</c>.</summary>
+public sealed record InboxAnswerBody
+{
+    /// <summary>The answer.</summary>
+    public JsonElement Values { get; init; }
+}
+
+/// <summary>The first inbox (T3.5): Prism-Agents' pending approvals and questions in the caller's workspace, through the agent plane, decided or
+/// answered once. Prism AI Workflow's items (<c>wf:</c>) join with T7, Studio's own (<c>st:</c>) with T11.</summary>
+public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace)
+{
+    /// <summary>The group that every member who may decide approvals is in, as the approval rules name it.</summary>
+    public const string DecidersGroup = "studio-deciders";
+
+    /// <summary>The waiting items of the workspace that the caller may see.</summary>
+    public async Task<Result<InboxPage>> ListAsync(int limit, CancellationToken ct)
+    {
+        var principal = Member();
+        if (principal.IsFailure)
+        {
+            return principal.Error!;
+        }
+
+        var items = await agents.ListApprovalsAsync(principal.Value, new ApprovalQuery { Limit = Math.Clamp(limit, 1, 200) }, ct);
+        return new InboxPage([.. items.OrderBy(i => i.RaisedAt).Select(i => View(i, principal.Value))]);
+    }
+
+    /// <summary>Decides a tool approval, once.</summary>
+    public async Task<Result<InboxItemView>> DecideAsync(string id, DecisionBody? body, CancellationToken ct)
+    {
+        var verdict = body?.Decision switch
+        {
+            "approve" => ApprovalVerdict.Approve,
+            "reject" => ApprovalVerdict.Reject,
+            "approve_with_modification" => ApprovalVerdict.ApproveWithModification,
+            _ => (ApprovalVerdict?)null,
+        };
+        if (verdict is null)
+        {
+            return Invalid("decision", "decision is approve, reject or approve_with_modification.");
+        }
+
+        if (verdict == ApprovalVerdict.ApproveWithModification && body!.Modified is not { ValueKind: JsonValueKind.Object })
+        {
+            return Invalid("modified", "An approval with modification carries the modified arguments as an object.");
+        }
+
+        var found = await FindAsync(id, PendingKind.ToolApproval, ct);
+        if (found.IsFailure)
+        {
+            return found.Error!;
+        }
+
+        var (principal, item) = found.Value;
+        try
+        {
+            await agents.DecideAsync(principal, item.Run, item.Id, new ApprovalDecision(verdict.Value, principal.Subject)
+            {
+                Reason = body!.Comment,
+                Modified = body.Modified?.Clone(),
+                DeciderGroups = principal.Groups,
+            }, ct);
+        }
+        catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict)
+        {
+            return AlreadyDecided();
+        }
+
+        return View(item, principal) with { CanDecide = false };
+    }
+
+    /// <summary>Answers a question, once.</summary>
+    public async Task<Result<InboxItemView>> AnswerAsync(string id, InboxAnswerBody? body, CancellationToken ct)
+    {
+        if (body is null || body.Values.ValueKind == JsonValueKind.Undefined)
+        {
+            return Invalid("values", "The answer needs values.");
+        }
+
+        var found = await FindAsync(id, PendingKind.Question, ct);
+        if (found.IsFailure)
+        {
+            return found.Error!;
+        }
+
+        var (principal, item) = found.Value;
+        try
+        {
+            await agents.AnswerAsync(principal, item.Run, item.Id, body.Values.Clone(), ct);
+        }
+        catch (PlaneException exception) when (exception.Error.Kind is ErrorKind.NotFound or ErrorKind.Conflict)
+        {
+            return AlreadyDecided();
+        }
+
+        return View(item, principal) with { CanDecide = false };
+    }
+
+    /// <summary>Whether a principal may decide an item: it holds the permission, and the item names no one or names the principal or one of its
+    /// groups.</summary>
+    public static bool MayDecide(Principal principal, PendingItem item)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(item);
+        if (!principal.Permissions.Contains(item.Kind == PendingKind.Question ? "runs.answer" : "approvals.decide"))
+        {
+            return false;
+        }
+
+        if (item.Assignees.Count == 0)
+        {
+            return true;
+        }
+
+        var groups = principal.Groups.Append(DecidersGroup).ToHashSet(StringComparer.Ordinal);
+        return item.Assignees.Any(a => a == principal.Subject || a == "user:" + principal.Subject || groups.Contains(a)
+            || (a.StartsWith("group:", StringComparison.Ordinal) && groups.Contains(a[6..])));
+    }
+
+    private async Task<Result<(Principal Principal, PendingItem Item)>> FindAsync(string id, PendingKind kind, CancellationToken ct)
+    {
+        var principal = Member();
+        if (principal.IsFailure)
+        {
+            return principal.Error!;
+        }
+
+        if (!InboxIds.TryRead(id, out var queue, out var run, out var requestId) || queue != InboxIds.Agents)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such item in the inbox.");
+        }
+
+        AgentRunInfo? info;
+        try
+        {
+            info = await agents.GetRunAsync(principal.Value, run, ct);
+        }
+        catch (PlaneException exception) when (exception.Error.Kind == ErrorKind.NotFound)
+        {
+            info = null;
+        }
+
+        if (info is null)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such item in the inbox.");
+        }
+
+        var item = (await agents.GetPendingAsync(principal.Value, run, ct)).FirstOrDefault(p => p.Id == requestId);
+        if (item is null)
+        {
+            return AlreadyDecided();
+        }
+
+        if (item.Kind != kind)
+        {
+            return Invalid("id", kind == PendingKind.Question ? "The item is an approval: decide it." : "The item is a question: answer it.");
+        }
+
+        if (!MayDecide(principal.Value, item))
+        {
+            return StudioErrors.Create(StudioErrors.InboxNotAssigned, "The item is assigned to others.");
+        }
+
+        return (principal.Value, item);
+    }
+
+    private Result<Principal> Member()
+    {
+        var principal = workspace.RequirePrincipal();
+        return workspace.IsKey || principal.Kind != PrincipalKind.User
+            ? StudioErrors.Create(StudioErrors.AuthForbidden, "The inbox is for people: a key cannot read or decide it.")
+            : principal;
+    }
+
+    private static InboxItemView View(PendingItem item, Principal principal) => new()
+    {
+        Id = InboxIds.For(InboxIds.Agents, item.Run, item.Id),
+        Kind = item.Kind == PendingKind.Question ? "question" : "toolApproval",
+        RunId = item.Run.Value,
+        RequestId = item.Id,
+        NodeId = item.NodeId,
+        Request = item.Request.ValueKind == JsonValueKind.Undefined ? null : item.Request,
+        Assignees = item.Assignees,
+        RaisedAt = item.RaisedAt,
+        CanDecide = MayDecide(principal, item),
+    };
+
+    private static Error AlreadyDecided() => StudioErrors.Create(StudioErrors.InboxAlreadyDecided, "The item was decided already.");
+
+    private static Error Invalid(string field, string message) =>
+        new("studio.validation", message, ErrorKind.Validation) { Fields = [new FieldError(field, "invalid", message)] };
+}

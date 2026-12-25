@@ -22,11 +22,18 @@ public sealed class WorkspaceContext : IWorkspaceContext
     /// <inheritdoc />
     public WorkspaceRole? Role => _current.Value?.Role;
 
+    /// <inheritdoc />
+    public IReadOnlyList<Guid> KeyApps => _current.Value?.KeyApps ?? [];
+
     /// <summary>Opens the scope. Dispose it to close it; scopes close in the reverse order of opening. A principal given without
     /// permissions takes its role's, in every component (<see cref="PermissionMap"/>).</summary>
     /// <exception cref="InvalidOperationException">A scope of another workspace is open and no system scope is.</exception>
-    public static IDisposable Begin(Principal principal, WorkspaceRole? role = null)
+    public static IDisposable Begin(Principal principal, WorkspaceRole? role = null) => Begin(principal, role, []);
+
+    /// <summary>Opens the scope of a key, with the apps it is scoped to.</summary>
+    public static IDisposable Begin(Principal principal, WorkspaceRole? role, IReadOnlyList<Guid> keyApps)
     {
+        ArgumentNullException.ThrowIfNull(keyApps);
         ArgumentNullException.ThrowIfNull(principal);
         if (principal.Permissions.Count == 0 && role is { } r && principal.Kind == PrincipalKind.User)
         {
@@ -35,13 +42,13 @@ public sealed class WorkspaceContext : IWorkspaceContext
 
         var store = WorkspaceScope.Begin(principal.Workspace, role: role);
         var parent = _current.Value;
-        var frame = new Frame(principal, role, parent);
+        var frame = new Frame(principal, role, keyApps, parent);
         _current.Value = frame;
         Activity.Current?.SetTag(TenantAttribute, principal.Workspace.Value);
         return new Scope(frame, store);
     }
 
-    private sealed record Frame(Principal Principal, WorkspaceRole? Role, Frame? Parent);
+    private sealed record Frame(Principal Principal, WorkspaceRole? Role, IReadOnlyList<Guid> KeyApps, Frame? Parent);
 
     private sealed class Scope(Frame frame, IDisposable store) : IDisposable
     {

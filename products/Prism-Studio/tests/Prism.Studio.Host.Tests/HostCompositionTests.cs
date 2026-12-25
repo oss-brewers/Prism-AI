@@ -44,6 +44,18 @@ public sealed class HostCompositionTests
     }
 
     [Fact]
+    public void Development_keys_stop_a_host_in_production()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.WebHost.UseTestServer();
+        builder.Configuration["Prism:Studio:Host:Roles"] = "apps";
+        builder.Configuration["Prism:Studio:Stores:PostgreSql:ConnectionString"] = "Host=localhost;Database=unused";
+        builder.Configuration["Prism:Studio:Development:Keys:0:Key"] = "dev-builder-0123456789abcdef";
+        builder.Configuration["Prism:Studio:Development:Keys:0:Workspace"] = "acme";
+        FluentActions.Invoking(() => builder.AddPrismStudioHost()).Should().Throw<StudioConfigurationException>().WithMessage("*Prism:Studio:Development:Keys*Production*");
+    }
+
+    [Fact]
     public void An_invalid_configuration_stops_the_host_before_it_starts() =>
         FluentActions.Invoking(() => Builder(("Prism:Studio:Host:Roles", "runtime")).AddPrismStudioHost())
             .Should().Throw<StudioConfigurationException>().WithMessage("*Prism:Studio:Stores:PostgreSql:ConnectionString*");
@@ -76,6 +88,33 @@ public sealed class HostCompositionComponentTests(PostgreSqlFixture postgres)
         var body = await ready.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         ready.StatusCode.Should().Be(HttpStatusCode.OK, body);
         (await client.GetAsync(new Uri("/health/live", UriKind.Relative), TestContext.Current.CancellationToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await host.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task The_apps_role_serves_the_api_and_its_description()
+    {
+        var (_, app) = await postgres.CreateMigratedDatabaseAsync();
+        var builder = HostCompositionTests.Builder(
+            ("Prism:Studio:Host:Roles", "apps"),
+            ("Prism:Studio:Stores:PostgreSql:ConnectionString", app),
+            ("Prism:Gateway:Stores:PostgreSql:AllowInsecureTransport", "true"),
+            ("Prism:Agents:Stores:PostgreSql:AllowInsecureTransport", "true"),
+            ("Prism:Studio:Development:Keys:0:Key", "dev-builder-0123456789abcdef"),
+            ("Prism:Studio:Development:Keys:0:Workspace", "acme"));
+        builder.AddPrismStudioHost();
+        await using var host = builder.Build();
+        host.MapPrismStudioHost();
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        var client = host.GetTestClient();
+
+        (await client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var refused = await client.GetAsync(new Uri("/api/v1/workspaces/acme/inbox", UriKind.Relative), TestContext.Current.CancellationToken);
+        refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain("studio.auth.required");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/workspaces/acme/runs/run_none");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "dev-builder-0123456789abcdef");
+        (await client.SendAsync(request, TestContext.Current.CancellationToken)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await host.StopAsync(TestContext.Current.CancellationToken);
     }
 }

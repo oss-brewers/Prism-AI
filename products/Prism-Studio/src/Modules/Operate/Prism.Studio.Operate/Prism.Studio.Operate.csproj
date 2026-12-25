@@ -1,6 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Operate module (T3.5; design 08, section 2.5; L09, section 3.4): from T3.5 the inbox, over the planes' pending items. Switched on as
+       new code in T3.5; the moved code of Prism-RAG's Platform module waits in Received/ until T4.8, T8.5 and T11 adapt it (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Operate</RootNamespace>
+    <Description>The Operate module of Prism AI Studio: the inbox.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Apps\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
 </Project>

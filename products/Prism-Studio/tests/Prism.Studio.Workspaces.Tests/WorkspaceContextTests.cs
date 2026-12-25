@@ -137,14 +137,20 @@ public sealed class SingleWorkspaceTests
             .Should().ContainSingle().Which.Should().Contain("not a workspace identifier");
     }
 
-    private static async Task<(int Status, Principal? Seen, WorkspaceRole? Role)> SendAsync(StudioTenancyOptions tenancy, string path)
+    private static async Task<(int Status, Principal? Seen, WorkspaceRole? Role)> SendAsync(StudioTenancyOptions tenancy, string path, DevelopmentKeys? keys = null,
+        string? bearer = null)
     {
         Principal? seen = null;
         WorkspaceRole? role = null;
         var context = new WorkspaceContext();
-        var middleware = new WorkspaceRequestMiddleware(_ => { seen = context.Principal; role = context.Role; return Task.CompletedTask; }, tenancy);
+        var middleware = new WorkspaceRequestMiddleware(_ => { seen = context.Principal; role = context.Role; return Task.CompletedTask; }, tenancy, keys ?? DevelopmentKeys.None);
         var http = new DefaultHttpContext();
         http.Request.Path = path;
+        if (bearer is not null)
+        {
+            http.Request.Headers.Authorization = "Bearer " + bearer;
+        }
+
         http.Response.Body = new MemoryStream();
         await middleware.InvokeAsync(http);
         return (http.Response.StatusCode, seen, role);
@@ -178,6 +184,65 @@ public sealed class SingleWorkspaceTests
     [Fact]
     public async Task In_multi_mode_before_sign_in_exists_a_workspace_route_is_unauthenticated() =>
         (await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/acme/solutions")).Status.Should().Be(401);
+
+    private const string BuilderKey = "dev-builder-0123456789abcdef", KeyValue = "dev-key-0123456789abcdefghij";
+
+    private static DevelopmentKeys Keys() => DevelopmentKeys.Read(Config(
+        ("Prism:Studio:Development:Keys:ana:Key", BuilderKey), ("Prism:Studio:Development:Keys:ana:Workspace", "acme"),
+        ("Prism:Studio:Development:Keys:ana:Subject", "user:ana"), ("Prism:Studio:Development:Keys:ana:Groups", "finance, ops"),
+        ("Prism:Studio:Development:Keys:k:Key", KeyValue), ("Prism:Studio:Development:Keys:k:Workspace", "eval"), ("Prism:Studio:Development:Keys:k:Kind", "key"),
+        ("Prism:Studio:Development:Keys:k:Apps", "0195f0a0-0000-7000-8000-000000000009")), production: false).Keys;
+
+    [Fact]
+    public async Task A_development_key_names_its_caller_in_its_own_workspace_only()
+    {
+        var (status, seen, role) = await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/acme/runs", Keys(), BuilderKey);
+        status.Should().Be(200);
+        seen!.Subject.Should().Be("user:ana");
+        seen.Groups.Should().Equal("finance", "ops");
+        seen.Permissions.Should().Contain("runs.cancel", "a builder's permissions in every component");
+        role.Should().Be(WorkspaceRole.Builder);
+        (await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/globex/runs", Keys(), BuilderKey)).Status.Should().Be(404);
+        (await SendAsync(new StudioTenancyOptions(), "/api/v1/workspaces/acme/runs", Keys(), "dev-unknown-0123456789abcdef")).Status.Should().Be(401);
+
+        var (_, keySeen, keyRole) = await SendAsync(Single, "/api/v1/workspaces/eval/runs", Keys(), KeyValue);
+        keySeen!.Subject.Should().Be("key:k");
+        keySeen.Kind.Should().Be(PrincipalKind.Service);
+        keyRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void A_keys_scope_is_on_the_context()
+    {
+        var caller = Keys().Find(KeyValue)!;
+        caller.Apps.Should().ContainSingle();
+        var context = new WorkspaceContext();
+        IWorkspaceContext view = context;
+        using (WorkspaceContext.Begin(caller.Principal, caller.Role, caller.Apps))
+        {
+            view.IsKey.Should().BeTrue();
+            view.KeyApps.Should().Equal(caller.Apps);
+        }
+
+        view.KeyApps.Should().BeEmpty();
+        view.IsKey.Should().BeFalse();
+        Keys().Count.Should().Be(2);
+        DevelopmentKeys.None.Find(KeyValue).Should().BeNull();
+    }
+
+    [Fact]
+    public void Development_keys_that_are_wrong_or_in_production_are_problems()
+    {
+        var (_, problems) = DevelopmentKeys.Read(Config(
+            ("Prism:Studio:Development:Keys:0:Key", "short"), ("Prism:Studio:Development:Keys:0:Workspace", "acme"), ("Prism:Studio:Development:Keys:0:Role", "Chief"),
+            ("Prism:Studio:Development:Keys:1:Key", BuilderKey), ("Prism:Studio:Development:Keys:1:Workspace", "Not_A_Slug"),
+            ("Prism:Studio:Development:Keys:2:Key", KeyValue), ("Prism:Studio:Development:Keys:2:Workspace", "acme"), ("Prism:Studio:Development:Keys:2:Kind", "Key"),
+            ("Prism:Studio:Development:Keys:2:Apps", "not-a-guid")), production: true);
+        problems.Should().HaveCount(5);
+        problems.Should().Contain(p => p.Contains("Keys:0:Key")).And.Contain(p => p.Contains("Keys:0:Role")).And.Contain(p => p.Contains("Keys:1:Workspace"))
+            .And.Contain(p => p.Contains("Keys:2:Apps")).And.Contain(p => p.Contains("Production"));
+        DevelopmentKeys.Read(Config(), production: true).Problems.Should().BeEmpty("no key, nothing to refuse");
+    }
 }
 
 public sealed class RolePermissionTests

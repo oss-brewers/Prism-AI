@@ -8,6 +8,8 @@ namespace Prism.Studio.Apps.Tests;
 internal static class Runs
 {
     private static readonly RunId Run = new("run_1");
+    // Tables() is synchronous and test classes run in parallel: each thread numbers its own tables.
+    [ThreadStatic]
     private static long _sequence;
 
     private static ComponentEvent E(string type, object payload) =>

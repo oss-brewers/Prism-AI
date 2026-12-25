@@ -1,0 +1,177 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+using Prism.Studio.Apps;
+using Prism.Studio.Apps.Domain;
+using Prism.Studio.Apps.Stores;
+using Prism.Studio.Apps.Streams;
+using Prism.Studio.Artefacts;
+using Prism.Studio.Kernel;
+using Prism.Studio.Operate;
+using Prism.Studio.Planes;
+using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Testing;
+using Prism.Studio.TestSupport;
+using Prism.Studio.Workspaces;
+using StudioApp = Prism.Studio.Apps.Domain.App;
+
+namespace Prism.Studio.Server.Tests;
+
+[CollectionDefinition(PostgreSqlCollection.Name)]
+public sealed class PostgreSqlDefinition : ICollectionFixture<PostgreSqlFixture>;
+
+/// <summary>Studio's server in a test host: Studio's stores on a migrated database, the fake agent plane, the Apps, Workspaces and Operate
+/// modules, and development keys for a builder, a viewer, an admin, a key and a key of another workspace.</summary>
+public sealed class ServerRig : IAsyncDisposable
+{
+    public const string Builder = "dev-builder-0123456789abcdef", Viewer = "dev-viewer-0123456789abcdef", Admin = "dev-admin-0123456789abcdef",
+        Key = "dev-key-0123456789abcdefghij", OtherKey = "dev-other-0123456789abcdefgh", Finance = "dev-finance-0123456789abcdef";
+
+    public static readonly WorkspaceId Acme = new("acme");
+
+    private ServerRig(WebApplication app, string owner)
+    {
+        App = app;
+        Owner = owner;
+        Client = app.GetTestClient();
+    }
+
+    public WebApplication App { get; }
+
+    public string Owner { get; }
+
+    public HttpClient Client { get; }
+
+    public FakeAgentPlane Agents => (FakeAgentPlane)App.Services.GetRequiredService<IAgentPlane>();
+
+    public static WebApplication Build(string connection, StreamLimits? limits = null)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        var config = new Dictionary<string, string?>
+        {
+            ["Prism:Studio:Development:Keys:0:Key"] = Builder,
+            ["Prism:Studio:Development:Keys:0:Workspace"] = "acme",
+            ["Prism:Studio:Development:Keys:0:Subject"] = "user:ana",
+            ["Prism:Studio:Development:Keys:0:Role"] = "Builder",
+            ["Prism:Studio:Development:Keys:1:Key"] = Viewer,
+            ["Prism:Studio:Development:Keys:1:Workspace"] = "acme",
+            ["Prism:Studio:Development:Keys:1:Subject"] = "user:vic",
+            ["Prism:Studio:Development:Keys:1:Role"] = "Viewer",
+            ["Prism:Studio:Development:Keys:2:Key"] = Admin,
+            ["Prism:Studio:Development:Keys:2:Workspace"] = "acme",
+            ["Prism:Studio:Development:Keys:2:Subject"] = "user:ada",
+            ["Prism:Studio:Development:Keys:2:Role"] = "Admin",
+            ["Prism:Studio:Development:Keys:3:Key"] = Key,
+            ["Prism:Studio:Development:Keys:3:Workspace"] = "acme",
+            ["Prism:Studio:Development:Keys:3:Kind"] = "Key",
+            ["Prism:Studio:Development:Keys:3:Subject"] = "dev-1",
+            ["Prism:Studio:Development:Keys:4:Key"] = OtherKey,
+            ["Prism:Studio:Development:Keys:4:Workspace"] = "globex",
+            ["Prism:Studio:Development:Keys:4:Kind"] = "Key",
+            ["Prism:Studio:Development:Keys:5:Key"] = Finance,
+            ["Prism:Studio:Development:Keys:5:Workspace"] = "acme",
+            ["Prism:Studio:Development:Keys:5:Subject"] = "user:dana",
+            ["Prism:Studio:Development:Keys:5:Role"] = "Viewer",
+            ["Prism:Studio:Development:Keys:5:Groups"] = "finance",
+        };
+        var (keys, problems) = DevelopmentKeys.Read(new ConfigurationBuilder().AddInMemoryCollection(config).Build(), production: false);
+        problems.Should().BeEmpty();
+        var services = builder.Services;
+        services.AddSingleton(NpgsqlDataSource.Create(connection));
+        services.AddPrismStudioStores();
+        services.AddPrismStudioWorkspaces(new StudioTenancyOptions(), keys);
+        services.AddSingleton<IAgentPlane>(new FakeAgentPlane()
+            .AddAgent(new FakeAgent("support--plain", "v1") { Output = "It shipped." })
+            .AddAgent(new FakeAgent("support--triage", "v1") { Question = "Which order?", Output = "Found it." })
+            .AddAgent(new FakeAgent("support--refunds", "v1") { ApprovalAssignees = ["group:finance"], Output = "Refunded." }));
+        if (limits is not null)
+        {
+            services.AddSingleton(limits);
+        }
+
+        services.AddPrismStudioApps();
+        services.AddPrismStudioServer();
+        services.AddPrismStudioOperate();
+        var app = builder.Build();
+        app.UsePrismStudioProblems();
+        app.UsePrismStudioWorkspaces();
+        app.MapPrismStudioServer();
+        return app;
+    }
+
+    public static async Task<ServerRig> CreateAsync(PostgreSqlFixture postgres, StreamLimits? limits = null)
+    {
+        var (owner, connection) = await postgres.CreateMigratedDatabaseAsync();
+        var app = Build(connection, limits);
+        await app.StartAsync();
+        var rig = new ServerRig(app, owner);
+        await rig.WorkspaceAsync("active");
+        foreach (var (slug, agent, access) in new[] { ("plain", "support--plain", AppAccess.Members), ("triage", "support--triage", AppAccess.Members),
+                     ("refunds", "support--refunds", AppAccess.Members), ("keyed", "support--plain", AppAccess.Key) })
+        {
+            var made = StudioApp.Create(Guid.CreateVersion7(), Acme, Guid.CreateVersion7(), Guid.CreateVersion7(), DesignKind.Agent, slug, slug, AppKind.Api, Guid.CreateVersion7(), DateTimeOffset.UtcNow).Value;
+            made.SetAccess(access, DateTimeOffset.UtcNow);
+            made.PublishEntry(new AppEntry(ArtefactKind.Agent, agent, "v1"), DateTimeOffset.UtcNow);
+            await app.Services.GetRequiredService<IAppStore>().AddAsync(made, CancellationToken.None);
+        }
+
+        return rig;
+    }
+
+    public async Task WorkspaceAsync(string state)
+    {
+        await using var connection = new NpgsqlConnection(Owner);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("INSERT INTO prism_studio.workspaces (id, name, state, created_by, created_at, state_changed_at) VALUES ('acme', 'acme', @s, gen_random_uuid(), now(), now()) ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state", connection);
+        command.Parameters.AddWithValue("s", state);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public HttpRequestMessage Request(HttpMethod method, string path, string? key = Builder, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, path.StartsWith('/') ? path : "/api/v1/workspaces/acme/" + path);
+        if (key is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        }
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        return request;
+    }
+
+    public async Task<(HttpResponseMessage Response, JsonElement Body)> SendAsync(HttpMethod method, string path, string? key = Builder, object? body = null)
+    {
+        var response = await Client.SendAsync(Request(method, path, key, body), TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        return (response, text.Length > 0 && text[0] is '{' or '[' ? JsonElement.Parse(text) : default);
+    }
+
+    /// <summary>A run with a link, started while the plane works.</summary>
+    public async Task<string> LinkedRunAsync()
+    {
+        var failure = Agents.Failure;
+        Agents.Failure = null;
+        var (_, body) = await SendAsync(HttpMethod.Post, "apps/plain/runs", body: new { input = new { text = "x" } });
+        Agents.Failure = failure;
+        return body.GetProperty("run").GetProperty("id").GetString()!;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await App.StopAsync();
+        await App.DisposeAsync();
+    }
+}

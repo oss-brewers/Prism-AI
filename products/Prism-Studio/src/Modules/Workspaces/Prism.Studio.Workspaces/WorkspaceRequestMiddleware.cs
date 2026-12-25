@@ -4,10 +4,11 @@ using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Workspaces;
 
-/// <summary>The workspace of a request (L08, section 2): the path <c>/api/v1/workspaces/{workspace}/…</c> names it, never a header. In single
-/// mode the principal is the implicit owner of the one workspace; in multi mode it comes from sign-in (T4.1), and until then a request is
-/// refused as unauthenticated. The scope is open for the rest of the request.</summary>
-public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenancyOptions tenancy)
+/// <summary>The workspace of a request (L08, section 2): the path <c>/api/v1/workspaces/{workspace}/…</c> names it, never a header. A development
+/// key (T3.5, until T4.7) names its caller, whose workspace must be the path's. Otherwise, in single mode the principal is the implicit owner of
+/// the one workspace; in multi mode it comes from sign-in (T4.1), and until then a request is refused as unauthenticated. The scope is open for
+/// the rest of the request.</summary>
+public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenancyOptions tenancy, DevelopmentKeys keys)
 {
     /// <summary>The prefix of the routes that belong to a workspace.</summary>
     public const string Prefix = "/api/v1/workspaces/";
@@ -30,14 +31,37 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
             return;
         }
 
-        if (tenancy.Mode == TenancyMode.Single)
+        if (tenancy.Mode == TenancyMode.Single && workspace != tenancy.SingleWorkspace)
         {
-            if (workspace != tenancy.SingleWorkspace)
+            await RefuseAsync(context, StudioErrors.Create(StudioErrors.NotFound, "There is no such workspace."));
+            return;
+        }
+
+        if (BearerOf(context.Request) is { } bearer)
+        {
+            if (keys.Find(bearer) is not { } caller)
+            {
+                await RefuseAsync(context, StudioErrors.Create(StudioErrors.AuthRequired, "The credential is not valid."));
+                return;
+            }
+
+            // A key of another workspace learns nothing of this one.
+            if (caller.Workspace != workspace)
             {
                 await RefuseAsync(context, StudioErrors.Create(StudioErrors.NotFound, "There is no such workspace."));
                 return;
             }
 
+            using (WorkspaceContext.Begin(caller.Principal, caller.Role, caller.Apps))
+            {
+                await next(context);
+            }
+
+            return;
+        }
+
+        if (tenancy.Mode == TenancyMode.Single)
+        {
             using (WorkspaceContext.Begin(new Principal(workspace, StudioTenancyOptions.ImplicitOwner, PrincipalKind.User), WorkspaceRole.Owner))
             {
                 await next(context);
@@ -49,6 +73,9 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
         await RefuseAsync(context, StudioErrors.Create(StudioErrors.AuthRequired, "Sign in to use a workspace."));
     }
 
+    private static string? BearerOf(HttpRequest request) =>
+        request.Headers.Authorization.ToString() is { Length: > 7 } value && value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? value[7..].Trim() : null;
+
     /// <summary>Writes an error as problem details (L09, section 6).</summary>
     public static async Task RefuseAsync(HttpContext context, Error error)
     {
@@ -59,10 +86,12 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
         await JsonSerializer.SerializeAsync(context.Response.Body, new
         {
             type = $"https://prism.example/errors/{error.Code}",
-            title = error.Message,
+            title = error.Kind == ErrorKind.NotFound ? "The resource was not found." : error.Kind == ErrorKind.Unauthenticated ? "Authentication is required." : error.Message,
             status = context.Response.StatusCode,
             code = error.Code,
+            detail = error.Message,
             retryable = error.Retryable,
+            traceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
         }, cancellationToken: context.RequestAborted);
     }
 }
