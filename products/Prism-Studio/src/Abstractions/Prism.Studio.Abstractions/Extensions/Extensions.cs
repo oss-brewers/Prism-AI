@@ -1,0 +1,124 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Prism.Studio.Plans;
+
+namespace Prism.Studio.Extensions;
+
+/// <summary>A source of tools for the runtime pack (L01, section 8; L05, section 7): makes the function a tool plan describes. The
+/// function's name, description and schema are always the plan's.</summary>
+public interface IToolSource
+{
+    /// <summary>The source's kind, as a tool plan names it: <c>http</c>, <c>builtin</c>, or an extension's.</summary>
+    string Kind { get; }
+
+    /// <summary>The JSON Schema of the source's settings.</summary>
+    JsonElement SettingsSchema { get; }
+
+    /// <summary>Makes the function for one run.</summary>
+    ValueTask<AIFunction> CreateAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct);
+
+    /// <summary>Tries the tool with its test arguments; never returns a secret or more than 2,000 characters of a body.</summary>
+    ValueTask<ToolTestResult> TestAsync(ToolPlan tool, ToolActivation activation, CancellationToken ct);
+}
+
+/// <summary>What a tool source is given for one run.</summary>
+public sealed record ToolActivation(WorkspaceId Workspace, IServiceProvider Services)
+{
+    /// <summary>The run, when there is one.</summary>
+    public RunId? Run { get; init; }
+
+    /// <summary>Reads a credential by name at the moment of use.</summary>
+    public Func<string, CancellationToken, ValueTask<string>>? ReadCredential { get; init; }
+}
+
+/// <summary>The outcome of trying a tool.</summary>
+public sealed record ToolTestResult(bool Succeeded, string Message)
+{
+    /// <summary>The HTTP status, for a tool that calls one.</summary>
+    public int? Status { get; init; }
+}
+
+/// <summary>A guardrail of the pack, made from its settings (L05, section 8).</summary>
+public interface IGuardrailFactory
+{
+    /// <summary>The guardrail's identifier, such as <c>pii.mask</c>.</summary>
+    string Id { get; }
+
+    /// <summary>The name people see.</summary>
+    string DisplayName { get; }
+
+    /// <summary>The JSON Schema of its settings.</summary>
+    JsonElement SettingsSchema { get; }
+
+    /// <summary>The stages it can guard: <c>input</c>, <c>toolCall</c>, <c>output</c>.</summary>
+    IReadOnlyList<string> Stages { get; }
+
+    /// <summary>Makes the guardrail: an input, tool-call or output guardrail of Prism-Agents.</summary>
+    object Create(JsonElement settings, GuardrailActivation activation);
+}
+
+/// <summary>What a guardrail factory is given.</summary>
+public sealed record GuardrailActivation(WorkspaceId Workspace, IServiceProvider Services)
+{
+    /// <summary>The run, when there is one.</summary>
+    public RunId? Run { get; init; }
+}
+
+/// <summary>A source of solution templates for the gallery (STU-EXT-3).</summary>
+public interface ISolutionTemplateSource
+{
+    /// <summary>The templates.</summary>
+    IReadOnlyList<SolutionTemplate> Templates { get; }
+}
+
+/// <summary>A solution template: a solution package with what it requires of a deployment.</summary>
+public sealed record SolutionTemplate(string Id, string Name, string Description)
+{
+    /// <summary>The capabilities it needs, such as <c>context</c>.</summary>
+    public IReadOnlyList<string> Requires { get; init; } = [];
+
+    /// <summary>Opens the package.</summary>
+    public required Func<Stream> OpenPackage { get; init; }
+}
+
+/// <summary>One entry point for an extension package (L01, section 8).</summary>
+public interface IStudioPlugin
+{
+    /// <summary>The package's identifier.</summary>
+    string Id { get; }
+
+    /// <summary>Registers what the package adds.</summary>
+    void Register(StudioPluginBuilder builder);
+}
+
+/// <summary>What a plugin can add. Node types, containers and channels join when their contracts arrive (T7.1, T9.6).</summary>
+public sealed class StudioPluginBuilder(IServiceCollection services)
+{
+    /// <summary>The host's services.</summary>
+    public IServiceCollection Services { get; } = services ?? throw new ArgumentNullException(nameof(services));
+
+    /// <summary>Adds a tool source.</summary>
+    public StudioPluginBuilder AddToolSource<T>()
+        where T : class, IToolSource
+    {
+        Services.AddSingleton<IToolSource, T>();
+        return this;
+    }
+
+    /// <summary>Adds a guardrail.</summary>
+    public StudioPluginBuilder AddGuardrail<T>()
+        where T : class, IGuardrailFactory
+    {
+        Services.AddSingleton<IGuardrailFactory, T>();
+        return this;
+    }
+
+    /// <summary>Adds solution templates.</summary>
+    public StudioPluginBuilder AddTemplates<T>()
+        where T : class, ISolutionTemplateSource
+    {
+        Services.AddSingleton<ISolutionTemplateSource, T>();
+        return this;
+    }
+}

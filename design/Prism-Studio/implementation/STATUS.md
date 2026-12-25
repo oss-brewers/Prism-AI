@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Date:** 2026-12-24 · Nothing has started.
+**Date:** 2026-12-25 · Phase T0 is done; T1 is next.
 
-**Where things are.** This plan, with the requirements, the architecture, the design and the low-level design, is in `design/Prism-Studio`. The folder `products/Prism-Studio` does not exist yet. The code that moves is still in `products/Prism-RAG`, whose own plan (`design/Prism-RAG/implementation`) has not started either. No work package has been taken.
+**Where things are.** The code is in `products/Prism-Studio`, on the branch `prism-studio/implementation` (not pushed). The solution builds with `./build.ps1 feeds`, `restore`, `verify`; the unit, component and end-to-end tiers pass against PostgreSQL in a container, and the coverage gate holds. The pipeline (`.github/workflows/prism-studio.yml`) has not run on GitHub: the organisation's Actions runs are refused for billing (section 5). The code that moves from Prism-RAG is still in `products/Prism-RAG`, whose own plan has not started; the receiving projects of T0.5 wait for it.
 
 This file says where every work package of the [plan](README.md) stands. A work package is *Not started*, *In progress*, *In review* or *Done*. Whoever takes one sets its row, and names the commit when it is done. A deviation from the plan or from the design is logged in section 5, and the plan or the design is corrected in the same change. `tools/prism-studio-plan.py --check` fails when a row here does not have the plan's title, size and dependencies.
 
@@ -10,7 +10,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
-| T0 Foundations | 6 | 5 | 1 | 0 | 0 | 5 |
+| T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
@@ -23,11 +23,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **82** | **0** | **0** | **5** |
+| **Total** | **87** | **101.5** | **81** | **0** | **0** | **6** |
 
 | Milestone | After | State |
 |---|---|---|
-| A hand-published agent | T3 | Not reached |
+| A hand-published agent | T3 | Not reached (T0 done 2026-12-25) |
 | A drawn agent | T6, with T4 | Not reached |
 | A solution without a context layer | T9 | Not reached |
 | A solution with one | T10 | Not reached |
@@ -63,7 +63,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T0.3 | The architecture rules | S | T0.1 | Done | 25c20e66; Prism.Studio.ArchitectureTests 29 green |
 | T0.4 | The host composes the components | M | T0.1; `GW`, `PW`, `AG` | Done | 574f1783; HostOptionsTests, HostCompositionTests, MigratorTests, E2E HostStartsTests green |
 | T0.5 | The receiving projects | S | T0.1 | Done | 20e534a9; ReceivingProjectsTests green |
-| T0.6 | Building blocks: the kernel, the infrastructure and the store | L | T0.4; `RAG-TAG` | Not started | |
+| T0.6 | Building blocks: the kernel, the infrastructure and the store | L | T0.4; `RAG-TAG` | Done | 28ba2e86; Kernel 171, Infrastructure 11, Stores 27 tests green; coverage gate passes |
 
 ### Phase T1 — Contracts, Store and Planes
 
@@ -241,6 +241,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-24 | T0.4 | The three components load together: Prism-Agents runs on Prism AI Workflow and Prism Gateway, so a host that needs any one in process composes all three (`StudioHostSettings.LoadsComponents`) | L11, section 2, when the design is next revised |
 | 2026-12-24 | T0.4 | The migrator has two options L11 did not name: `--allow-insecure-transport` (Prism-Agents' migrator refuses an owner connection without verified TLS otherwise) and `--app-login`, which creates the hosts' login and grants it the components' application roles, since every component's start-up guard refuses an owner or a superuser | L11, section 6, when the design is next revised |
 | 2026-12-24 | T0.5 | A project that is live before its code arrives (Canvas from T1.2, Apps from T3.1, Catalogue from T2.3, Operate from T3.5, Abstractions) takes the moved code into a `Received/` folder that is never compiled, instead of leaving the whole project out of the build: document 00, section 6, assumed every receiving project was empty until its move | Document 00, section 6, when the plan is next revised; each RECEIVING.md |
+| 2026-12-24 | T0.6 | Forked from the head of `master` (`401861c2`), not Prism-RAG's fixed-point tag, which does not exist yet (`RAG-TAG`). Each forked project's `ORIGIN.md` names the commit, so that the files can be compared with the tag when it exists | ORIGIN.md; section 6 (the open item closes when the tag exists) |
+| 2026-12-24 | T0.6 | The fork of `PrismRag.Infrastructure` is partial: the parts that Studio's new code uses now (the workspace and system scopes; the job queue, leases, outbox and inbox as contracts, implemented on Npgsql in `Prism.Studio.Stores.PostgreSql`). The EF Core persistence base is forked with the first moved module (T4.1), the API conventions with the server (T3.5), the guarded HTTP client, its SSRF guard and the redaction with the HTTP tools (T2.3). Nothing of Studio uses EF Core before T4.1 | Prism.Studio.Infrastructure/ORIGIN.md; the packages named |
+| 2026-12-24 | T0.6 | `WorkspaceId` and `RunId` of L01, section 1, arrive in the Abstractions with T0.6 instead of T1.1, because the kernel and the scope need them; the kernel drops Prism-RAG's GUID workspace and run identifiers and those of datasets and documents | This log; T1.1 completes the Abstractions |
+| 2026-12-24 | T0.6 | The store's own lease polls and outbox deliveries see every workspace through an internal system transaction that is not an audited system scope: opening an audited scope every second would flood the audit trail. Only `Prism.Studio.Stores.PostgreSql` can open one (`StudioDataSource.BeginInfrastructureAsync`, internal) | L02, section 2, when the design is next revised |
 
 ## 6. Open items
 

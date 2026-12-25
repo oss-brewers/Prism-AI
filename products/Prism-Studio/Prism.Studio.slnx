@@ -4,6 +4,9 @@
       <Project Path="src/BuildingBlocks/Prism.Studio.Infrastructure/Prism.Studio.Infrastructure.csproj" />
       <Project Path="src/BuildingBlocks/Prism.Studio.Kernel/Prism.Studio.Kernel.csproj" />
     </Folder>
+    <Folder Name="/src/Canvas/">
+      <Project Path="src/Canvas/Prism.Studio.Canvas/Prism.Studio.Canvas.csproj" />
+    </Folder>
     <Folder Name="/src/Stores/">
       <Project Path="src/Stores/Prism.Studio.Stores.PostgreSql/Prism.Studio.Stores.PostgreSql.csproj" />
     </Folder>
@@ -18,6 +21,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Prism.Studio.Abstractions.Tests/Prism.Studio.Abstractions.Tests.csproj" />
     <Project Path="tests/Prism.Studio.ArchitectureTests/Prism.Studio.ArchitectureTests.csproj" />
+    <Project Path="tests/Prism.Studio.Canvas.Tests/Prism.Studio.Canvas.Tests.csproj" />
     <Project Path="tests/Prism.Studio.E2E.Tests/Prism.Studio.E2E.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Infrastructure.Tests/Prism.Studio.Infrastructure.Tests.csproj" />
@@ -26,7 +30,6 @@
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
   </Folder>
   <Folder Name="/receiving/">
-    <Project Path="src/Canvas/Prism.Studio.Canvas/Prism.Studio.Canvas.csproj" />
     <Project Path="src/Modules/Apps/Prism.Studio.Apps.Contracts/Prism.Studio.Apps.Contracts.csproj" />
     <Project Path="src/Modules/Apps/Prism.Studio.Apps/Prism.Studio.Apps.csproj" />
     <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue.Contracts/Prism.Studio.Catalogue.Contracts.csproj" />
@@ -41,7 +44,6 @@
     <Project Path="src/Modules/Operate/Prism.Studio.Operate/Prism.Studio.Operate.csproj" />
     <Project Path="src/Runtime/Prism.Studio.Nodes/Prism.Studio.Nodes.csproj" />
     <Project Path="tests/Prism.Studio.Apps.Tests/Prism.Studio.Apps.Tests.csproj" />
-    <Project Path="tests/Prism.Studio.Canvas.Tests/Prism.Studio.Canvas.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Catalogue.Tests/Prism.Studio.Catalogue.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Channels.Tests/Prism.Studio.Channels.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Design.Tests/Prism.Studio.Design.Tests.csproj" />

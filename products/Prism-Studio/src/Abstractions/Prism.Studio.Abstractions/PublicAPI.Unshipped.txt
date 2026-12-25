@@ -1,0 +1,2233 @@
+#nullable enable
+const Prism.Studio.Canvas.CanvasEdge.DefaultPort = "default" -> string!
+const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
+const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
+const Prism.Studio.StudioErrors.AppDisabled = "studio.app.disabled" -> string!
+const Prism.Studio.StudioErrors.AppGateFailed = "studio.app.gate_failed" -> string!
+const Prism.Studio.StudioErrors.AppNotLive = "studio.app.not_live" -> string!
+const Prism.Studio.StudioErrors.AppVersionUnknown = "studio.app.version_unknown" -> string!
+const Prism.Studio.StudioErrors.AuthComponentRefused = "studio.auth.component_refused" -> string!
+const Prism.Studio.StudioErrors.AuthForbidden = "studio.auth.forbidden" -> string!
+const Prism.Studio.StudioErrors.AuthMfaRequired = "studio.auth.mfa_required" -> string!
+const Prism.Studio.StudioErrors.AuthRequired = "studio.auth.required" -> string!
+const Prism.Studio.StudioErrors.CatalogueInUse = "studio.catalogue.in_use" -> string!
+const Prism.Studio.StudioErrors.ContextNotInstalled = "studio.context.not_installed" -> string!
+const Prism.Studio.StudioErrors.ContextRejected = "studio.context.rejected" -> string!
+const Prism.Studio.StudioErrors.ContextUnavailable = "studio.context.unavailable" -> string!
+const Prism.Studio.StudioErrors.DesignDraftChanged = "studio.design.draft_changed" -> string!
+const Prism.Studio.StudioErrors.DesignInvalid = "studio.design.invalid" -> string!
+const Prism.Studio.StudioErrors.DesignLocked = "studio.design.locked" -> string!
+const Prism.Studio.StudioErrors.DesignTooLarge = "studio.design.too_large" -> string!
+const Prism.Studio.StudioErrors.DesignUnreadable = "studio.design.unreadable" -> string!
+const Prism.Studio.StudioErrors.ImportUnmapped = "studio.import.unmapped" -> string!
+const Prism.Studio.StudioErrors.InboxAlreadyDecided = "studio.inbox.already_decided" -> string!
+const Prism.Studio.StudioErrors.InboxNotAssigned = "studio.inbox.not_assigned" -> string!
+const Prism.Studio.StudioErrors.McpToolsChanged = "studio.mcp.tools_changed" -> string!
+const Prism.Studio.StudioErrors.ModelBadTarget = "studio.model.bad_target" -> string!
+const Prism.Studio.StudioErrors.NotFound = "studio.not_found" -> string!
+const Prism.Studio.StudioErrors.PlaneUnavailable = "studio.plane.unavailable" -> string!
+const Prism.Studio.StudioErrors.PlaneUnsupported = "studio.plane.unsupported" -> string!
+const Prism.Studio.StudioErrors.PlaneVersionConflict = "studio.plane.version_conflict" -> string!
+const Prism.Studio.StudioErrors.PolicyExceedsDeployment = "studio.policy.exceeds_deployment" -> string!
+const Prism.Studio.StudioErrors.PublishArtefactCollision = "studio.publish.artefact_collision" -> string!
+const Prism.Studio.StudioErrors.PublishConflict = "studio.publish.conflict" -> string!
+const Prism.Studio.StudioErrors.PublishUnresolved = "studio.publish.unresolved" -> string!
+const Prism.Studio.StudioErrors.RateLimited = "studio.rate_limited" -> string!
+const Prism.Studio.StudioErrors.SessionBusy = "studio.session.busy" -> string!
+const Prism.Studio.StudioErrors.SessionWaiting = "studio.session.waiting" -> string!
+const Prism.Studio.StudioErrors.WebhookReplay = "studio.webhook.replay" -> string!
+const Prism.Studio.StudioErrors.WebhookSignature = "studio.webhook.signature" -> string!
+const Prism.Studio.StudioErrors.WorkspaceNotActive = "studio.workspace.not_active" -> string!
+override Prism.Studio.AppId.GetHashCode() -> int
+override Prism.Studio.AppId.ToString() -> string!
+override Prism.Studio.Artefacts.ArtefactRef.Equals(object? obj) -> bool
+override Prism.Studio.Artefacts.ArtefactRef.GetHashCode() -> int
+override Prism.Studio.Artefacts.ArtefactRef.ToString() -> string!
+override Prism.Studio.Artefacts.PublishedArtefact.Equals(object? obj) -> bool
+override Prism.Studio.Artefacts.PublishedArtefact.GetHashCode() -> int
+override Prism.Studio.Artefacts.PublishedArtefact.ToString() -> string!
+override Prism.Studio.Canvas.CanvasEdge.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasEdge.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasEdge.ToString() -> string!
+override Prism.Studio.Canvas.CanvasEnvironmentVariable.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasEnvironmentVariable.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasEnvironmentVariable.ToString() -> string!
+override Prism.Studio.Canvas.CanvasVariable.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasVariable.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasVariable.ToString() -> string!
+override Prism.Studio.Canvas.CanvasVariables.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasVariables.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasVariables.ToString() -> string!
+override Prism.Studio.Canvas.LimitSettings.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.LimitSettings.GetHashCode() -> int
+override Prism.Studio.Canvas.LimitSettings.ToString() -> string!
+override Prism.Studio.Canvas.Validation.Finding.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.Finding.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.Finding.ToString() -> string!
+override Prism.Studio.DesignId.GetHashCode() -> int
+override Prism.Studio.DesignId.ToString() -> string!
+override Prism.Studio.DesignVersionId.GetHashCode() -> int
+override Prism.Studio.DesignVersionId.ToString() -> string!
+override Prism.Studio.Error.Equals(object? obj) -> bool
+override Prism.Studio.Error.GetHashCode() -> int
+override Prism.Studio.Error.ToString() -> string!
+override Prism.Studio.Extensions.GuardrailActivation.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.GuardrailActivation.GetHashCode() -> int
+override Prism.Studio.Extensions.GuardrailActivation.ToString() -> string!
+override Prism.Studio.Extensions.SolutionTemplate.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.SolutionTemplate.GetHashCode() -> int
+override Prism.Studio.Extensions.SolutionTemplate.ToString() -> string!
+override Prism.Studio.Extensions.ToolActivation.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ToolActivation.GetHashCode() -> int
+override Prism.Studio.Extensions.ToolActivation.ToString() -> string!
+override Prism.Studio.Extensions.ToolTestResult.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ToolTestResult.GetHashCode() -> int
+override Prism.Studio.Extensions.ToolTestResult.ToString() -> string!
+override Prism.Studio.FieldError.Equals(object? obj) -> bool
+override Prism.Studio.FieldError.GetHashCode() -> int
+override Prism.Studio.FieldError.ToString() -> string!
+override Prism.Studio.Planes.AgentApprovalPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentApprovalPolicy.GetHashCode() -> int
+override Prism.Studio.Planes.AgentApprovalPolicy.ToString() -> string!
+override Prism.Studio.Planes.AgentApprovalRule.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentApprovalRule.GetHashCode() -> int
+override Prism.Studio.Planes.AgentApprovalRule.ToString() -> string!
+override Prism.Studio.Planes.AgentMcpServer.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentMcpServer.GetHashCode() -> int
+override Prism.Studio.Planes.AgentMcpServer.ToString() -> string!
+override Prism.Studio.Planes.AgentPrismRagSettings.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentPrismRagSettings.GetHashCode() -> int
+override Prism.Studio.Planes.AgentPrismRagSettings.ToString() -> string!
+override Prism.Studio.Planes.AgentRetention.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRetention.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRetention.ToString() -> string!
+override Prism.Studio.Planes.AgentRunInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunInfo.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunInfo.ToString() -> string!
+override Prism.Studio.Planes.AgentRunStart.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunStart.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunStart.ToString() -> string!
+override Prism.Studio.Planes.AgentRunStarted.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunStarted.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunStarted.ToString() -> string!
+override Prism.Studio.Planes.AgentSandboxPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentSandboxPolicy.GetHashCode() -> int
+override Prism.Studio.Planes.AgentSandboxPolicy.ToString() -> string!
+override Prism.Studio.Planes.AgentTenantSettings.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentTenantSettings.GetHashCode() -> int
+override Prism.Studio.Planes.AgentTenantSettings.ToString() -> string!
+override Prism.Studio.Planes.AgentToolPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentToolPolicy.GetHashCode() -> int
+override Prism.Studio.Planes.AgentToolPolicy.ToString() -> string!
+override Prism.Studio.Planes.ApprovalDecision.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ApprovalDecision.GetHashCode() -> int
+override Prism.Studio.Planes.ApprovalDecision.ToString() -> string!
+override Prism.Studio.Planes.ApprovalQuery.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ApprovalQuery.GetHashCode() -> int
+override Prism.Studio.Planes.ApprovalQuery.ToString() -> string!
+override Prism.Studio.Planes.AuditEntry.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditEntry.GetHashCode() -> int
+override Prism.Studio.Planes.AuditEntry.ToString() -> string!
+override Prism.Studio.Planes.AuditPage.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditPage.GetHashCode() -> int
+override Prism.Studio.Planes.AuditPage.ToString() -> string!
+override Prism.Studio.Planes.AuditQuery.<Clone>$() -> Prism.Studio.Planes.AuditQuery!
+override Prism.Studio.Planes.AuditQuery.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditQuery.GetHashCode() -> int
+override Prism.Studio.Planes.AuditQuery.ToString() -> string!
+override Prism.Studio.Planes.AuditRange.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditRange.GetHashCode() -> int
+override Prism.Studio.Planes.AuditRange.ToString() -> string!
+override Prism.Studio.Planes.AuditRecordView.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditRecordView.GetHashCode() -> int
+override Prism.Studio.Planes.AuditRecordView.ToString() -> string!
+override Prism.Studio.Planes.AuditVerification.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditVerification.GetHashCode() -> int
+override Prism.Studio.Planes.AuditVerification.ToString() -> string!
+override Prism.Studio.Planes.CitationRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.CitationRequest.GetHashCode() -> int
+override Prism.Studio.Planes.CitationRequest.ToString() -> string!
+override Prism.Studio.Planes.CitationResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.CitationResult.GetHashCode() -> int
+override Prism.Studio.Planes.CitationResult.ToString() -> string!
+override Prism.Studio.Planes.ComponentEvent.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ComponentEvent.GetHashCode() -> int
+override Prism.Studio.Planes.ComponentEvent.ToString() -> string!
+override Prism.Studio.Planes.ConnectionCheckResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ConnectionCheckResult.GetHashCode() -> int
+override Prism.Studio.Planes.ConnectionCheckResult.ToString() -> string!
+override Prism.Studio.Planes.ContextCatalogue.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextCatalogue.GetHashCode() -> int
+override Prism.Studio.Planes.ContextCatalogue.ToString() -> string!
+override Prism.Studio.Planes.ContextComponent.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextComponent.GetHashCode() -> int
+override Prism.Studio.Planes.ContextComponent.ToString() -> string!
+override Prism.Studio.Planes.ContextLimits.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextLimits.GetHashCode() -> int
+override Prism.Studio.Planes.ContextLimits.ToString() -> string!
+override Prism.Studio.Planes.ErasureReport.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ErasureReport.GetHashCode() -> int
+override Prism.Studio.Planes.ErasureReport.ToString() -> string!
+override Prism.Studio.Planes.FlowRunInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowRunInfo.GetHashCode() -> int
+override Prism.Studio.Planes.FlowRunInfo.ToString() -> string!
+override Prism.Studio.Planes.FlowRunStart.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowRunStart.GetHashCode() -> int
+override Prism.Studio.Planes.FlowRunStart.ToString() -> string!
+override Prism.Studio.Planes.FlowRunStarted.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowRunStarted.GetHashCode() -> int
+override Prism.Studio.Planes.FlowRunStarted.ToString() -> string!
+override Prism.Studio.Planes.ForwardedRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ForwardedRequest.GetHashCode() -> int
+override Prism.Studio.Planes.ForwardedRequest.ToString() -> string!
+override Prism.Studio.Planes.ForwardedResponse.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ForwardedResponse.GetHashCode() -> int
+override Prism.Studio.Planes.ForwardedResponse.ToString() -> string!
+override Prism.Studio.Planes.ModelConnection.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelConnection.GetHashCode() -> int
+override Prism.Studio.Planes.ModelConnection.ToString() -> string!
+override Prism.Studio.Planes.ModelInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelInfo.GetHashCode() -> int
+override Prism.Studio.Planes.ModelInfo.ToString() -> string!
+override Prism.Studio.Planes.ModelQuotas.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelQuotas.GetHashCode() -> int
+override Prism.Studio.Planes.ModelQuotas.ToString() -> string!
+override Prism.Studio.Planes.ModelRateLimit.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelRateLimit.GetHashCode() -> int
+override Prism.Studio.Planes.ModelRateLimit.ToString() -> string!
+override Prism.Studio.Planes.ModelSettings.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelSettings.GetHashCode() -> int
+override Prism.Studio.Planes.ModelSettings.ToString() -> string!
+override Prism.Studio.Planes.ModelTags.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelTags.GetHashCode() -> int
+override Prism.Studio.Planes.ModelTags.ToString() -> string!
+override Prism.Studio.Planes.OperationRef.Equals(object? obj) -> bool
+override Prism.Studio.Planes.OperationRef.GetHashCode() -> int
+override Prism.Studio.Planes.OperationRef.ToString() -> string!
+override Prism.Studio.Planes.PendingItem.Equals(object? obj) -> bool
+override Prism.Studio.Planes.PendingItem.GetHashCode() -> int
+override Prism.Studio.Planes.PendingItem.ToString() -> string!
+override Prism.Studio.Planes.PlaneHealth.Equals(object? obj) -> bool
+override Prism.Studio.Planes.PlaneHealth.GetHashCode() -> int
+override Prism.Studio.Planes.PlaneHealth.ToString() -> string!
+override Prism.Studio.Planes.QuotaUsage.Equals(object? obj) -> bool
+override Prism.Studio.Planes.QuotaUsage.GetHashCode() -> int
+override Prism.Studio.Planes.QuotaUsage.ToString() -> string!
+override Prism.Studio.Planes.RouteInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.RouteInfo.GetHashCode() -> int
+override Prism.Studio.Planes.RouteInfo.ToString() -> string!
+override Prism.Studio.Planes.SandboxProbeResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.SandboxProbeResult.GetHashCode() -> int
+override Prism.Studio.Planes.SandboxProbeResult.ToString() -> string!
+override Prism.Studio.Planes.SandboxRunRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.SandboxRunRequest.GetHashCode() -> int
+override Prism.Studio.Planes.SandboxRunRequest.ToString() -> string!
+override Prism.Studio.Planes.SandboxRunResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.SandboxRunResult.GetHashCode() -> int
+override Prism.Studio.Planes.SandboxRunResult.ToString() -> string!
+override Prism.Studio.Planes.StageResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.StageResult.GetHashCode() -> int
+override Prism.Studio.Planes.StageResult.ToString() -> string!
+override Prism.Studio.Planes.TemplateIdentity.Equals(object? obj) -> bool
+override Prism.Studio.Planes.TemplateIdentity.GetHashCode() -> int
+override Prism.Studio.Planes.TemplateIdentity.ToString() -> string!
+override Prism.Studio.Planes.TemplateTestRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.TemplateTestRequest.GetHashCode() -> int
+override Prism.Studio.Planes.TemplateTestRequest.ToString() -> string!
+override Prism.Studio.Planes.TemplateTestResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.TemplateTestResult.GetHashCode() -> int
+override Prism.Studio.Planes.TemplateTestResult.ToString() -> string!
+override Prism.Studio.Planes.UsageFilter.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageFilter.GetHashCode() -> int
+override Prism.Studio.Planes.UsageFilter.ToString() -> string!
+override Prism.Studio.Planes.UsagePageResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsagePageResult.GetHashCode() -> int
+override Prism.Studio.Planes.UsagePageResult.ToString() -> string!
+override Prism.Studio.Planes.UsageQueryRequest.<Clone>$() -> Prism.Studio.Planes.UsageQueryRequest!
+override Prism.Studio.Planes.UsageQueryRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageQueryRequest.GetHashCode() -> int
+override Prism.Studio.Planes.UsageQueryRequest.ToString() -> string!
+override Prism.Studio.Planes.UsageRecordView.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageRecordView.GetHashCode() -> int
+override Prism.Studio.Planes.UsageRecordView.ToString() -> string!
+override Prism.Studio.Planes.UsageSumRequest.<Clone>$() -> Prism.Studio.Planes.UsageSumRequest!
+override Prism.Studio.Planes.UsageSumRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageSumRequest.GetHashCode() -> int
+override Prism.Studio.Planes.UsageSumRequest.ToString() -> string!
+override Prism.Studio.Planes.UsageSumRow.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageSumRow.GetHashCode() -> int
+override Prism.Studio.Planes.UsageSumRow.ToString() -> string!
+override Prism.Studio.Planes.Versioned<T>.Equals(object? obj) -> bool
+override Prism.Studio.Planes.Versioned<T>.GetHashCode() -> int
+override Prism.Studio.Planes.Versioned<T>.ToString() -> string!
+override Prism.Studio.Plans.AgentPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.AgentPlan.GetHashCode() -> int
+override Prism.Studio.Plans.AgentPlan.ToString() -> string!
+override Prism.Studio.Plans.CompactionPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.CompactionPlan.GetHashCode() -> int
+override Prism.Studio.Plans.CompactionPlan.ToString() -> string!
+override Prism.Studio.Plans.ContextBindingPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ContextBindingPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ContextBindingPlan.ToString() -> string!
+override Prism.Studio.Plans.ContextPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ContextPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ContextPlan.ToString() -> string!
+override Prism.Studio.Plans.DatasetPin.Equals(object? obj) -> bool
+override Prism.Studio.Plans.DatasetPin.GetHashCode() -> int
+override Prism.Studio.Plans.DatasetPin.ToString() -> string!
+override Prism.Studio.Plans.DatasetRequest.Equals(object? obj) -> bool
+override Prism.Studio.Plans.DatasetRequest.GetHashCode() -> int
+override Prism.Studio.Plans.DatasetRequest.ToString() -> string!
+override Prism.Studio.Plans.DelegatePlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.DelegatePlan.GetHashCode() -> int
+override Prism.Studio.Plans.DelegatePlan.ToString() -> string!
+override Prism.Studio.Plans.FlowPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.FlowPlan.GetHashCode() -> int
+override Prism.Studio.Plans.FlowPlan.ToString() -> string!
+override Prism.Studio.Plans.FlowPlanGraph.Equals(object? obj) -> bool
+override Prism.Studio.Plans.FlowPlanGraph.GetHashCode() -> int
+override Prism.Studio.Plans.FlowPlanGraph.ToString() -> string!
+override Prism.Studio.Plans.FlowPlanNode.Equals(object? obj) -> bool
+override Prism.Studio.Plans.FlowPlanNode.GetHashCode() -> int
+override Prism.Studio.Plans.FlowPlanNode.ToString() -> string!
+override Prism.Studio.Plans.GuardrailPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.GuardrailPlan.GetHashCode() -> int
+override Prism.Studio.Plans.GuardrailPlan.ToString() -> string!
+override Prism.Studio.Plans.HandoffPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.HandoffPlan.GetHashCode() -> int
+override Prism.Studio.Plans.HandoffPlan.ToString() -> string!
+override Prism.Studio.Plans.McpPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.McpPlan.GetHashCode() -> int
+override Prism.Studio.Plans.McpPlan.ToString() -> string!
+override Prism.Studio.Plans.MemoryRequest.Equals(object? obj) -> bool
+override Prism.Studio.Plans.MemoryRequest.GetHashCode() -> int
+override Prism.Studio.Plans.MemoryRequest.ToString() -> string!
+override Prism.Studio.Plans.ModelParametersPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ModelParametersPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ModelParametersPlan.ToString() -> string!
+override Prism.Studio.Plans.ModelPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ModelPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ModelPlan.ToString() -> string!
+override Prism.Studio.Plans.OutputPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.OutputPlan.GetHashCode() -> int
+override Prism.Studio.Plans.OutputPlan.ToString() -> string!
+override Prism.Studio.Plans.ResolvedRef.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ResolvedRef.GetHashCode() -> int
+override Prism.Studio.Plans.ResolvedRef.ToString() -> string!
+override Prism.Studio.Plans.SandboxPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SandboxPlan.GetHashCode() -> int
+override Prism.Studio.Plans.SandboxPlan.ToString() -> string!
+override Prism.Studio.Plans.SkillFile.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillFile.GetHashCode() -> int
+override Prism.Studio.Plans.SkillFile.ToString() -> string!
+override Prism.Studio.Plans.SkillPackage.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillPackage.GetHashCode() -> int
+override Prism.Studio.Plans.SkillPackage.ToString() -> string!
+override Prism.Studio.Plans.SkillPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillPlan.GetHashCode() -> int
+override Prism.Studio.Plans.SkillPlan.ToString() -> string!
+override Prism.Studio.Plans.SourceRequest.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SourceRequest.GetHashCode() -> int
+override Prism.Studio.Plans.SourceRequest.ToString() -> string!
+override Prism.Studio.Plans.TemplateDocument.Equals(object? obj) -> bool
+override Prism.Studio.Plans.TemplateDocument.GetHashCode() -> int
+override Prism.Studio.Plans.TemplateDocument.ToString() -> string!
+override Prism.Studio.Plans.ToolDescriptorPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ToolDescriptorPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ToolDescriptorPlan.ToString() -> string!
+override Prism.Studio.Plans.ToolPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ToolPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ToolPlan.ToString() -> string!
+override Prism.Studio.Plans.ToolSourcePlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ToolSourcePlan.GetHashCode() -> int
+override Prism.Studio.Plans.ToolSourcePlan.ToString() -> string!
+override Prism.Studio.Principal.Equals(object? obj) -> bool
+override Prism.Studio.Principal.GetHashCode() -> int
+override Prism.Studio.Principal.ToString() -> string!
+override Prism.Studio.Result<T>.Equals(object? obj) -> bool
+override Prism.Studio.Result<T>.GetHashCode() -> int
+override Prism.Studio.RunId.GetHashCode() -> int
+override Prism.Studio.RunId.ToString() -> string!
+override Prism.Studio.SessionId.GetHashCode() -> int
+override Prism.Studio.SessionId.ToString() -> string!
+override Prism.Studio.SolutionId.GetHashCode() -> int
+override Prism.Studio.SolutionId.ToString() -> string!
+override Prism.Studio.WorkspaceId.GetHashCode() -> int
+override Prism.Studio.WorkspaceId.ToString() -> string!
+override Prism.Studio.WorkspaceIdJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Prism.Studio.WorkspaceId
+override Prism.Studio.WorkspaceIdJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Prism.Studio.WorkspaceId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override sealed Prism.Studio.Planes.AuditQuery.Equals(Prism.Studio.Planes.AuditRange? other) -> bool
+override sealed Prism.Studio.Planes.UsageQueryRequest.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
+override sealed Prism.Studio.Planes.UsageSumRequest.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
+Prism.Studio.AppId
+Prism.Studio.AppId.AppId() -> void
+Prism.Studio.AppId.AppId(System.Guid Value) -> void
+Prism.Studio.AppId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.AppId.Equals(Prism.Studio.AppId other) -> bool
+Prism.Studio.AppId.Value.get -> System.Guid
+Prism.Studio.AppId.Value.init -> void
+Prism.Studio.Artefacts.ArtefactCollisionException
+Prism.Studio.Artefacts.ArtefactCollisionException.ArtefactCollisionException(Prism.Studio.Artefacts.ArtefactRef! reference, string! storedHash, string! newHash) -> void
+Prism.Studio.Artefacts.ArtefactCollisionException.Reference.get -> Prism.Studio.Artefacts.ArtefactRef!
+Prism.Studio.Artefacts.ArtefactKind
+Prism.Studio.Artefacts.ArtefactKind.Agent = 0 -> Prism.Studio.Artefacts.ArtefactKind
+Prism.Studio.Artefacts.ArtefactKind.Workflow = 1 -> Prism.Studio.Artefacts.ArtefactKind
+Prism.Studio.Artefacts.ArtefactRef
+Prism.Studio.Artefacts.ArtefactRef.<Clone>$() -> Prism.Studio.Artefacts.ArtefactRef!
+Prism.Studio.Artefacts.ArtefactRef.ArtefactRef(Prism.Studio.Artefacts.ArtefactKind Kind, string! Name, string! Version) -> void
+Prism.Studio.Artefacts.ArtefactRef.Deconstruct(out Prism.Studio.Artefacts.ArtefactKind Kind, out string! Name, out string! Version) -> void
+Prism.Studio.Artefacts.ArtefactRef.Equals(Prism.Studio.Artefacts.ArtefactRef? other) -> bool
+Prism.Studio.Artefacts.ArtefactRef.Kind.get -> Prism.Studio.Artefacts.ArtefactKind
+Prism.Studio.Artefacts.ArtefactRef.Kind.init -> void
+Prism.Studio.Artefacts.ArtefactRef.Name.get -> string!
+Prism.Studio.Artefacts.ArtefactRef.Name.init -> void
+Prism.Studio.Artefacts.ArtefactRef.Version.get -> string!
+Prism.Studio.Artefacts.ArtefactRef.Version.init -> void
+Prism.Studio.Artefacts.ArtefactStoreUnavailableException
+Prism.Studio.Artefacts.ArtefactStoreUnavailableException.ArtefactStoreUnavailableException(string! message, System.Exception? inner = null) -> void
+Prism.Studio.Artefacts.IPublishedArtifactReader
+Prism.Studio.Artefacts.IPublishedArtifactReader.FindAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.Artefacts.ArtefactRef! reference, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Artefacts.PublishedArtefact?>
+Prism.Studio.Artefacts.IPublishedArtifactReader.FindOnlyVersionAsync(Prism.Studio.WorkspaceId workspace, string! pinnedName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Artefacts.PublishedArtefact?>
+Prism.Studio.Artefacts.IPublishedArtifactReader.OpenBlobAsync(Prism.Studio.WorkspaceId workspace, string! hash, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IO.Stream?>
+Prism.Studio.Artefacts.IPublishedArtifactWriter
+Prism.Studio.Artefacts.IPublishedArtifactWriter.AddAsync(Prism.Studio.Artefacts.PublishedArtefact! artefact, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Artefacts.PublishedArtefact
+Prism.Studio.Artefacts.PublishedArtefact.<Clone>$() -> Prism.Studio.Artefacts.PublishedArtefact!
+Prism.Studio.Artefacts.PublishedArtefact.Content.get -> System.ReadOnlyMemory<byte>
+Prism.Studio.Artefacts.PublishedArtefact.Content.init -> void
+Prism.Studio.Artefacts.PublishedArtefact.ContentHash.get -> string!
+Prism.Studio.Artefacts.PublishedArtefact.ContentHash.init -> void
+Prism.Studio.Artefacts.PublishedArtefact.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out Prism.Studio.Artefacts.ArtefactRef! Ref) -> void
+Prism.Studio.Artefacts.PublishedArtefact.DesignVersion.get -> Prism.Studio.DesignVersionId?
+Prism.Studio.Artefacts.PublishedArtefact.DesignVersion.init -> void
+Prism.Studio.Artefacts.PublishedArtefact.Equals(Prism.Studio.Artefacts.PublishedArtefact? other) -> bool
+Prism.Studio.Artefacts.PublishedArtefact.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Studio.Artefacts.PublishedArtefact.ExpiresAt.init -> void
+Prism.Studio.Artefacts.PublishedArtefact.PublishedArtefact(Prism.Studio.WorkspaceId Workspace, Prism.Studio.Artefacts.ArtefactRef! Ref) -> void
+Prism.Studio.Artefacts.PublishedArtefact.Ref.get -> Prism.Studio.Artefacts.ArtefactRef!
+Prism.Studio.Artefacts.PublishedArtefact.Ref.init -> void
+Prism.Studio.Artefacts.PublishedArtefact.Schema.get -> string!
+Prism.Studio.Artefacts.PublishedArtefact.Schema.init -> void
+Prism.Studio.Artefacts.PublishedArtefact.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Artefacts.PublishedArtefact.Workspace.init -> void
+Prism.Studio.Canvas.CanvasEdge
+Prism.Studio.Canvas.CanvasEdge.<Clone>$() -> Prism.Studio.Canvas.CanvasEdge!
+Prism.Studio.Canvas.CanvasEdge.CanvasEdge(string! From, string! To) -> void
+Prism.Studio.Canvas.CanvasEdge.Deconstruct(out string! From, out string! To) -> void
+Prism.Studio.Canvas.CanvasEdge.Equals(Prism.Studio.Canvas.CanvasEdge? other) -> bool
+Prism.Studio.Canvas.CanvasEdge.From.get -> string!
+Prism.Studio.Canvas.CanvasEdge.From.init -> void
+Prism.Studio.Canvas.CanvasEdge.Port.get -> string?
+Prism.Studio.Canvas.CanvasEdge.Port.init -> void
+Prism.Studio.Canvas.CanvasEdge.SourcePort.get -> string!
+Prism.Studio.Canvas.CanvasEdge.To.get -> string!
+Prism.Studio.Canvas.CanvasEdge.To.init -> void
+Prism.Studio.Canvas.CanvasEnvironmentVariable
+Prism.Studio.Canvas.CanvasEnvironmentVariable.<Clone>$() -> Prism.Studio.Canvas.CanvasEnvironmentVariable!
+Prism.Studio.Canvas.CanvasEnvironmentVariable.CanvasEnvironmentVariable(string! Key, bool Secret = false) -> void
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Credential.get -> string?
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Credential.init -> void
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Deconstruct(out string! Key, out bool Secret) -> void
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Equals(Prism.Studio.Canvas.CanvasEnvironmentVariable? other) -> bool
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Key.get -> string!
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Key.init -> void
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Secret.get -> bool
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Secret.init -> void
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Value.get -> string?
+Prism.Studio.Canvas.CanvasEnvironmentVariable.Value.init -> void
+Prism.Studio.Canvas.CanvasVariable
+Prism.Studio.Canvas.CanvasVariable.<Clone>$() -> Prism.Studio.Canvas.CanvasVariable!
+Prism.Studio.Canvas.CanvasVariable.CanvasVariable(string! Key, string! Type = "string", System.Text.Json.JsonElement? Default = null) -> void
+Prism.Studio.Canvas.CanvasVariable.Deconstruct(out string! Key, out string! Type, out System.Text.Json.JsonElement? Default) -> void
+Prism.Studio.Canvas.CanvasVariable.Default.get -> System.Text.Json.JsonElement?
+Prism.Studio.Canvas.CanvasVariable.Default.init -> void
+Prism.Studio.Canvas.CanvasVariable.Equals(Prism.Studio.Canvas.CanvasVariable? other) -> bool
+Prism.Studio.Canvas.CanvasVariable.Key.get -> string!
+Prism.Studio.Canvas.CanvasVariable.Key.init -> void
+Prism.Studio.Canvas.CanvasVariable.Type.get -> string!
+Prism.Studio.Canvas.CanvasVariable.Type.init -> void
+Prism.Studio.Canvas.CanvasVariables
+Prism.Studio.Canvas.CanvasVariables.<Clone>$() -> Prism.Studio.Canvas.CanvasVariables!
+Prism.Studio.Canvas.CanvasVariables.CanvasVariables() -> void
+Prism.Studio.Canvas.CanvasVariables.Conversation.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasVariable!>!
+Prism.Studio.Canvas.CanvasVariables.Conversation.init -> void
+Prism.Studio.Canvas.CanvasVariables.Environment.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEnvironmentVariable!>!
+Prism.Studio.Canvas.CanvasVariables.Environment.init -> void
+Prism.Studio.Canvas.CanvasVariables.Equals(Prism.Studio.Canvas.CanvasVariables? other) -> bool
+Prism.Studio.Canvas.LimitSettings
+Prism.Studio.Canvas.LimitSettings.<Clone>$() -> Prism.Studio.Canvas.LimitSettings!
+Prism.Studio.Canvas.LimitSettings.Equals(Prism.Studio.Canvas.LimitSettings? other) -> bool
+Prism.Studio.Canvas.LimitSettings.LimitSettings() -> void
+Prism.Studio.Canvas.LimitSettings.MaxActiveTime.get -> System.TimeSpan?
+Prism.Studio.Canvas.LimitSettings.MaxActiveTime.init -> void
+Prism.Studio.Canvas.LimitSettings.MaxAgents.get -> int?
+Prism.Studio.Canvas.LimitSettings.MaxAgents.init -> void
+Prism.Studio.Canvas.LimitSettings.MaxCost.get -> decimal?
+Prism.Studio.Canvas.LimitSettings.MaxCost.init -> void
+Prism.Studio.Canvas.LimitSettings.MaxDepth.get -> int?
+Prism.Studio.Canvas.LimitSettings.MaxDepth.init -> void
+Prism.Studio.Canvas.LimitSettings.MaxSteps.get -> int?
+Prism.Studio.Canvas.LimitSettings.MaxSteps.init -> void
+Prism.Studio.Canvas.LimitSettings.MaxTokens.get -> long?
+Prism.Studio.Canvas.LimitSettings.MaxTokens.init -> void
+Prism.Studio.Canvas.Validation.Finding
+Prism.Studio.Canvas.Validation.Finding.<Clone>$() -> Prism.Studio.Canvas.Validation.Finding!
+Prism.Studio.Canvas.Validation.Finding.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Canvas.Validation.Finding.Arguments.init -> void
+Prism.Studio.Canvas.Validation.Finding.Code.get -> string!
+Prism.Studio.Canvas.Validation.Finding.Code.init -> void
+Prism.Studio.Canvas.Validation.Finding.Deconstruct(out string! Code, out Prism.Studio.Canvas.Validation.FindingSeverity Severity, out string? NodeId, out string! Pointer, out string! MessageKey) -> void
+Prism.Studio.Canvas.Validation.Finding.Equals(Prism.Studio.Canvas.Validation.Finding? other) -> bool
+Prism.Studio.Canvas.Validation.Finding.Finding(string! Code, Prism.Studio.Canvas.Validation.FindingSeverity Severity, string? NodeId, string! Pointer, string! MessageKey) -> void
+Prism.Studio.Canvas.Validation.Finding.FixKey.get -> string?
+Prism.Studio.Canvas.Validation.Finding.FixKey.init -> void
+Prism.Studio.Canvas.Validation.Finding.MessageKey.get -> string!
+Prism.Studio.Canvas.Validation.Finding.MessageKey.init -> void
+Prism.Studio.Canvas.Validation.Finding.NodeId.get -> string?
+Prism.Studio.Canvas.Validation.Finding.NodeId.init -> void
+Prism.Studio.Canvas.Validation.Finding.Pointer.get -> string!
+Prism.Studio.Canvas.Validation.Finding.Pointer.init -> void
+Prism.Studio.Canvas.Validation.Finding.RelatedNodeId.get -> string?
+Prism.Studio.Canvas.Validation.Finding.RelatedNodeId.init -> void
+Prism.Studio.Canvas.Validation.Finding.Severity.get -> Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.Canvas.Validation.Finding.Severity.init -> void
+Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.Canvas.Validation.FindingSeverity.Error = 0 -> Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.Canvas.Validation.FindingSeverity.Info = 2 -> Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.Canvas.Validation.FindingSeverity.Warning = 1 -> Prism.Studio.Canvas.Validation.FindingSeverity
+Prism.Studio.DesignId
+Prism.Studio.DesignId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.DesignId.DesignId() -> void
+Prism.Studio.DesignId.DesignId(System.Guid Value) -> void
+Prism.Studio.DesignId.Equals(Prism.Studio.DesignId other) -> bool
+Prism.Studio.DesignId.Value.get -> System.Guid
+Prism.Studio.DesignId.Value.init -> void
+Prism.Studio.DesignVersionId
+Prism.Studio.DesignVersionId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.DesignVersionId.DesignVersionId() -> void
+Prism.Studio.DesignVersionId.DesignVersionId(System.Guid Value) -> void
+Prism.Studio.DesignVersionId.Equals(Prism.Studio.DesignVersionId other) -> bool
+Prism.Studio.DesignVersionId.Value.get -> System.Guid
+Prism.Studio.DesignVersionId.Value.init -> void
+Prism.Studio.Error
+Prism.Studio.Error.<Clone>$() -> Prism.Studio.Error!
+Prism.Studio.Error.Code.get -> string!
+Prism.Studio.Error.Code.init -> void
+Prism.Studio.Error.Deconstruct(out string! Code, out string! Message, out Prism.Studio.ErrorKind Kind) -> void
+Prism.Studio.Error.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Error.Details.init -> void
+Prism.Studio.Error.Equals(Prism.Studio.Error? other) -> bool
+Prism.Studio.Error.Error(string! Code, string! Message, Prism.Studio.ErrorKind Kind) -> void
+Prism.Studio.Error.Fields.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.FieldError!>!
+Prism.Studio.Error.Fields.init -> void
+Prism.Studio.Error.Kind.get -> Prism.Studio.ErrorKind
+Prism.Studio.Error.Kind.init -> void
+Prism.Studio.Error.Message.get -> string!
+Prism.Studio.Error.Message.init -> void
+Prism.Studio.Error.Retryable.get -> bool
+Prism.Studio.Error.Retryable.init -> void
+Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Conflict = 5 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Forbidden = 3 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Limit = 10 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Locked = 9 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.NotFound = 4 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.NotSupported = 11 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.PreconditionFailed = 6 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.TooLarge = 7 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Unauthenticated = 2 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Unavailable = 12 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Unexpected = 0 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Unprocessable = 8 -> Prism.Studio.ErrorKind
+Prism.Studio.ErrorKind.Validation = 1 -> Prism.Studio.ErrorKind
+Prism.Studio.Extensions.GuardrailActivation
+Prism.Studio.Extensions.GuardrailActivation.<Clone>$() -> Prism.Studio.Extensions.GuardrailActivation!
+Prism.Studio.Extensions.GuardrailActivation.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out System.IServiceProvider! Services) -> void
+Prism.Studio.Extensions.GuardrailActivation.Equals(Prism.Studio.Extensions.GuardrailActivation? other) -> bool
+Prism.Studio.Extensions.GuardrailActivation.GuardrailActivation(Prism.Studio.WorkspaceId Workspace, System.IServiceProvider! Services) -> void
+Prism.Studio.Extensions.GuardrailActivation.Run.get -> Prism.Studio.RunId?
+Prism.Studio.Extensions.GuardrailActivation.Run.init -> void
+Prism.Studio.Extensions.GuardrailActivation.Services.get -> System.IServiceProvider!
+Prism.Studio.Extensions.GuardrailActivation.Services.init -> void
+Prism.Studio.Extensions.GuardrailActivation.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Extensions.GuardrailActivation.Workspace.init -> void
+Prism.Studio.Extensions.IGuardrailFactory
+Prism.Studio.Extensions.IGuardrailFactory.Create(System.Text.Json.JsonElement settings, Prism.Studio.Extensions.GuardrailActivation! activation) -> object!
+Prism.Studio.Extensions.IGuardrailFactory.DisplayName.get -> string!
+Prism.Studio.Extensions.IGuardrailFactory.Id.get -> string!
+Prism.Studio.Extensions.IGuardrailFactory.SettingsSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Extensions.IGuardrailFactory.Stages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Extensions.ISolutionTemplateSource
+Prism.Studio.Extensions.ISolutionTemplateSource.Templates.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Extensions.SolutionTemplate!>!
+Prism.Studio.Extensions.IStudioPlugin
+Prism.Studio.Extensions.IStudioPlugin.Id.get -> string!
+Prism.Studio.Extensions.IStudioPlugin.Register(Prism.Studio.Extensions.StudioPluginBuilder! builder) -> void
+Prism.Studio.Extensions.IToolSource
+Prism.Studio.Extensions.IToolSource.CreateAsync(Prism.Studio.Plans.ToolPlan! tool, Prism.Studio.Extensions.ToolActivation! activation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.AIFunction!>
+Prism.Studio.Extensions.IToolSource.Kind.get -> string!
+Prism.Studio.Extensions.IToolSource.SettingsSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Extensions.IToolSource.TestAsync(Prism.Studio.Plans.ToolPlan! tool, Prism.Studio.Extensions.ToolActivation! activation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Extensions.ToolTestResult!>
+Prism.Studio.Extensions.SolutionTemplate
+Prism.Studio.Extensions.SolutionTemplate.<Clone>$() -> Prism.Studio.Extensions.SolutionTemplate!
+Prism.Studio.Extensions.SolutionTemplate.Deconstruct(out string! Id, out string! Name, out string! Description) -> void
+Prism.Studio.Extensions.SolutionTemplate.Description.get -> string!
+Prism.Studio.Extensions.SolutionTemplate.Description.init -> void
+Prism.Studio.Extensions.SolutionTemplate.Equals(Prism.Studio.Extensions.SolutionTemplate? other) -> bool
+Prism.Studio.Extensions.SolutionTemplate.Id.get -> string!
+Prism.Studio.Extensions.SolutionTemplate.Id.init -> void
+Prism.Studio.Extensions.SolutionTemplate.Name.get -> string!
+Prism.Studio.Extensions.SolutionTemplate.Name.init -> void
+Prism.Studio.Extensions.SolutionTemplate.OpenPackage.get -> System.Func<System.IO.Stream!>!
+Prism.Studio.Extensions.SolutionTemplate.OpenPackage.init -> void
+Prism.Studio.Extensions.SolutionTemplate.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Extensions.SolutionTemplate.Requires.init -> void
+Prism.Studio.Extensions.SolutionTemplate.SolutionTemplate(string! Id, string! Name, string! Description) -> void
+Prism.Studio.Extensions.StudioPluginBuilder
+Prism.Studio.Extensions.StudioPluginBuilder.AddGuardrail<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
+Prism.Studio.Extensions.StudioPluginBuilder.AddTemplates<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
+Prism.Studio.Extensions.StudioPluginBuilder.AddToolSource<T>() -> Prism.Studio.Extensions.StudioPluginBuilder!
+Prism.Studio.Extensions.StudioPluginBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Prism.Studio.Extensions.StudioPluginBuilder.StudioPluginBuilder(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Prism.Studio.Extensions.ToolActivation
+Prism.Studio.Extensions.ToolActivation.<Clone>$() -> Prism.Studio.Extensions.ToolActivation!
+Prism.Studio.Extensions.ToolActivation.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out System.IServiceProvider! Services) -> void
+Prism.Studio.Extensions.ToolActivation.Equals(Prism.Studio.Extensions.ToolActivation? other) -> bool
+Prism.Studio.Extensions.ToolActivation.ReadCredential.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string!>>?
+Prism.Studio.Extensions.ToolActivation.ReadCredential.init -> void
+Prism.Studio.Extensions.ToolActivation.Run.get -> Prism.Studio.RunId?
+Prism.Studio.Extensions.ToolActivation.Run.init -> void
+Prism.Studio.Extensions.ToolActivation.Services.get -> System.IServiceProvider!
+Prism.Studio.Extensions.ToolActivation.Services.init -> void
+Prism.Studio.Extensions.ToolActivation.ToolActivation(Prism.Studio.WorkspaceId Workspace, System.IServiceProvider! Services) -> void
+Prism.Studio.Extensions.ToolActivation.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Extensions.ToolActivation.Workspace.init -> void
+Prism.Studio.Extensions.ToolTestResult
+Prism.Studio.Extensions.ToolTestResult.<Clone>$() -> Prism.Studio.Extensions.ToolTestResult!
+Prism.Studio.Extensions.ToolTestResult.Deconstruct(out bool Succeeded, out string! Message) -> void
+Prism.Studio.Extensions.ToolTestResult.Equals(Prism.Studio.Extensions.ToolTestResult? other) -> bool
+Prism.Studio.Extensions.ToolTestResult.Message.get -> string!
+Prism.Studio.Extensions.ToolTestResult.Message.init -> void
+Prism.Studio.Extensions.ToolTestResult.Status.get -> int?
+Prism.Studio.Extensions.ToolTestResult.Status.init -> void
+Prism.Studio.Extensions.ToolTestResult.Succeeded.get -> bool
+Prism.Studio.Extensions.ToolTestResult.Succeeded.init -> void
+Prism.Studio.Extensions.ToolTestResult.ToolTestResult(bool Succeeded, string! Message) -> void
+Prism.Studio.FieldError
+Prism.Studio.FieldError.<Clone>$() -> Prism.Studio.FieldError!
+Prism.Studio.FieldError.Code.get -> string!
+Prism.Studio.FieldError.Code.init -> void
+Prism.Studio.FieldError.Deconstruct(out string! Field, out string! Code, out string! Message) -> void
+Prism.Studio.FieldError.Equals(Prism.Studio.FieldError? other) -> bool
+Prism.Studio.FieldError.Field.get -> string!
+Prism.Studio.FieldError.Field.init -> void
+Prism.Studio.FieldError.FieldError(string! Field, string! Code, string! Message) -> void
+Prism.Studio.FieldError.Message.get -> string!
+Prism.Studio.FieldError.Message.init -> void
+Prism.Studio.Planes.AgentApprovalPolicy
+Prism.Studio.Planes.AgentApprovalPolicy.<Clone>$() -> Prism.Studio.Planes.AgentApprovalPolicy!
+Prism.Studio.Planes.AgentApprovalPolicy.AgentApprovalPolicy() -> void
+Prism.Studio.Planes.AgentApprovalPolicy.Equals(Prism.Studio.Planes.AgentApprovalPolicy? other) -> bool
+Prism.Studio.Planes.AgentApprovalPolicy.Rules.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AgentApprovalRule!>!
+Prism.Studio.Planes.AgentApprovalPolicy.Rules.init -> void
+Prism.Studio.Planes.AgentApprovalRule
+Prism.Studio.Planes.AgentApprovalRule.<Clone>$() -> Prism.Studio.Planes.AgentApprovalRule!
+Prism.Studio.Planes.AgentApprovalRule.AgentApprovalRule(string! Subject) -> void
+Prism.Studio.Planes.AgentApprovalRule.Assignees.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.AgentApprovalRule.Assignees.init -> void
+Prism.Studio.Planes.AgentApprovalRule.Deconstruct(out string! Subject) -> void
+Prism.Studio.Planes.AgentApprovalRule.Equals(Prism.Studio.Planes.AgentApprovalRule? other) -> bool
+Prism.Studio.Planes.AgentApprovalRule.ExpiresAfter.get -> System.TimeSpan?
+Prism.Studio.Planes.AgentApprovalRule.ExpiresAfter.init -> void
+Prism.Studio.Planes.AgentApprovalRule.Mode.get -> string!
+Prism.Studio.Planes.AgentApprovalRule.Mode.init -> void
+Prism.Studio.Planes.AgentApprovalRule.RequiredApprovers.get -> int?
+Prism.Studio.Planes.AgentApprovalRule.RequiredApprovers.init -> void
+Prism.Studio.Planes.AgentApprovalRule.Subject.get -> string!
+Prism.Studio.Planes.AgentApprovalRule.Subject.init -> void
+Prism.Studio.Planes.AgentMcpServer
+Prism.Studio.Planes.AgentMcpServer.<Clone>$() -> Prism.Studio.Planes.AgentMcpServer!
+Prism.Studio.Planes.AgentMcpServer.AgentMcpServer(string! Name, System.Uri! Url) -> void
+Prism.Studio.Planes.AgentMcpServer.AllowedTools.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.AgentMcpServer.AllowedTools.init -> void
+Prism.Studio.Planes.AgentMcpServer.Deconstruct(out string! Name, out System.Uri! Url) -> void
+Prism.Studio.Planes.AgentMcpServer.DefaultRisk.get -> string!
+Prism.Studio.Planes.AgentMcpServer.DefaultRisk.init -> void
+Prism.Studio.Planes.AgentMcpServer.Equals(Prism.Studio.Planes.AgentMcpServer? other) -> bool
+Prism.Studio.Planes.AgentMcpServer.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.AgentMcpServer.Headers.init -> void
+Prism.Studio.Planes.AgentMcpServer.Name.get -> string!
+Prism.Studio.Planes.AgentMcpServer.Name.init -> void
+Prism.Studio.Planes.AgentMcpServer.PinnedToolsHash.get -> string?
+Prism.Studio.Planes.AgentMcpServer.PinnedToolsHash.init -> void
+Prism.Studio.Planes.AgentMcpServer.Url.get -> System.Uri!
+Prism.Studio.Planes.AgentMcpServer.Url.init -> void
+Prism.Studio.Planes.AgentPrismRagSettings
+Prism.Studio.Planes.AgentPrismRagSettings.<Clone>$() -> Prism.Studio.Planes.AgentPrismRagSettings!
+Prism.Studio.Planes.AgentPrismRagSettings.AgentPrismRagSettings() -> void
+Prism.Studio.Planes.AgentPrismRagSettings.AllowServiceIdentity.get -> bool
+Prism.Studio.Planes.AgentPrismRagSettings.AllowServiceIdentity.init -> void
+Prism.Studio.Planes.AgentPrismRagSettings.Credential.get -> string?
+Prism.Studio.Planes.AgentPrismRagSettings.Credential.init -> void
+Prism.Studio.Planes.AgentPrismRagSettings.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.AgentPrismRagSettings.Datasets.init -> void
+Prism.Studio.Planes.AgentPrismRagSettings.Endpoint.get -> System.Uri?
+Prism.Studio.Planes.AgentPrismRagSettings.Endpoint.init -> void
+Prism.Studio.Planes.AgentPrismRagSettings.Equals(Prism.Studio.Planes.AgentPrismRagSettings? other) -> bool
+Prism.Studio.Planes.AgentPrismRagSettings.Timeout.get -> System.TimeSpan?
+Prism.Studio.Planes.AgentPrismRagSettings.Timeout.init -> void
+Prism.Studio.Planes.AgentPrismRagSettings.Workspace.get -> string?
+Prism.Studio.Planes.AgentPrismRagSettings.Workspace.init -> void
+Prism.Studio.Planes.AgentRetention
+Prism.Studio.Planes.AgentRetention.<Clone>$() -> Prism.Studio.Planes.AgentRetention!
+Prism.Studio.Planes.AgentRetention.AgentRetention(System.TimeSpan? Runs = null, System.TimeSpan? Sessions = null) -> void
+Prism.Studio.Planes.AgentRetention.Deconstruct(out System.TimeSpan? Runs, out System.TimeSpan? Sessions) -> void
+Prism.Studio.Planes.AgentRetention.Equals(Prism.Studio.Planes.AgentRetention? other) -> bool
+Prism.Studio.Planes.AgentRetention.Runs.get -> System.TimeSpan?
+Prism.Studio.Planes.AgentRetention.Runs.init -> void
+Prism.Studio.Planes.AgentRetention.Sessions.get -> System.TimeSpan?
+Prism.Studio.Planes.AgentRetention.Sessions.init -> void
+Prism.Studio.Planes.AgentRunInfo
+Prism.Studio.Planes.AgentRunInfo.<Clone>$() -> Prism.Studio.Planes.AgentRunInfo!
+Prism.Studio.Planes.AgentRunInfo.AgentRunInfo(Prism.Studio.RunId Run, string! Status, System.DateTimeOffset StatusAt, long LastSequence) -> void
+Prism.Studio.Planes.AgentRunInfo.Deconstruct(out Prism.Studio.RunId Run, out string! Status, out System.DateTimeOffset StatusAt, out long LastSequence) -> void
+Prism.Studio.Planes.AgentRunInfo.Equals(Prism.Studio.Planes.AgentRunInfo? other) -> bool
+Prism.Studio.Planes.AgentRunInfo.LastSequence.get -> long
+Prism.Studio.Planes.AgentRunInfo.LastSequence.init -> void
+Prism.Studio.Planes.AgentRunInfo.Pending.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!
+Prism.Studio.Planes.AgentRunInfo.Pending.init -> void
+Prism.Studio.Planes.AgentRunInfo.Run.get -> Prism.Studio.RunId
+Prism.Studio.Planes.AgentRunInfo.Run.init -> void
+Prism.Studio.Planes.AgentRunInfo.Status.get -> string!
+Prism.Studio.Planes.AgentRunInfo.Status.init -> void
+Prism.Studio.Planes.AgentRunInfo.StatusAt.get -> System.DateTimeOffset
+Prism.Studio.Planes.AgentRunInfo.StatusAt.init -> void
+Prism.Studio.Planes.AgentRunStart
+Prism.Studio.Planes.AgentRunStart.<Clone>$() -> Prism.Studio.Planes.AgentRunStart!
+Prism.Studio.Planes.AgentRunStart.Agent.get -> string!
+Prism.Studio.Planes.AgentRunStart.Agent.init -> void
+Prism.Studio.Planes.AgentRunStart.AgentRunStart(string! Agent, string! Version, Prism.Studio.RunId Run) -> void
+Prism.Studio.Planes.AgentRunStart.Deconstruct(out string! Agent, out string! Version, out Prism.Studio.RunId Run) -> void
+Prism.Studio.Planes.AgentRunStart.Detached.get -> bool
+Prism.Studio.Planes.AgentRunStart.Detached.init -> void
+Prism.Studio.Planes.AgentRunStart.DryRun.get -> bool
+Prism.Studio.Planes.AgentRunStart.DryRun.init -> void
+Prism.Studio.Planes.AgentRunStart.Equals(Prism.Studio.Planes.AgentRunStart? other) -> bool
+Prism.Studio.Planes.AgentRunStart.IdempotencyKey.get -> string?
+Prism.Studio.Planes.AgentRunStart.IdempotencyKey.init -> void
+Prism.Studio.Planes.AgentRunStart.Input.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.ChatMessage!>!
+Prism.Studio.Planes.AgentRunStart.Input.init -> void
+Prism.Studio.Planes.AgentRunStart.Limits.get -> Prism.Studio.Canvas.LimitSettings?
+Prism.Studio.Planes.AgentRunStart.Limits.init -> void
+Prism.Studio.Planes.AgentRunStart.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.AgentRunStart.Metadata.init -> void
+Prism.Studio.Planes.AgentRunStart.Run.get -> Prism.Studio.RunId
+Prism.Studio.Planes.AgentRunStart.Run.init -> void
+Prism.Studio.Planes.AgentRunStart.Session.get -> string?
+Prism.Studio.Planes.AgentRunStart.Session.init -> void
+Prism.Studio.Planes.AgentRunStart.User.get -> string?
+Prism.Studio.Planes.AgentRunStart.User.init -> void
+Prism.Studio.Planes.AgentRunStart.UserTokens.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.AgentRunStart.UserTokens.init -> void
+Prism.Studio.Planes.AgentRunStart.Version.get -> string!
+Prism.Studio.Planes.AgentRunStart.Version.init -> void
+Prism.Studio.Planes.AgentRunStarted
+Prism.Studio.Planes.AgentRunStarted.<Clone>$() -> Prism.Studio.Planes.AgentRunStarted!
+Prism.Studio.Planes.AgentRunStarted.AgentRunStarted(Prism.Studio.RunId Run, string! Session) -> void
+Prism.Studio.Planes.AgentRunStarted.Deconstruct(out Prism.Studio.RunId Run, out string! Session) -> void
+Prism.Studio.Planes.AgentRunStarted.Equals(Prism.Studio.Planes.AgentRunStarted? other) -> bool
+Prism.Studio.Planes.AgentRunStarted.Run.get -> Prism.Studio.RunId
+Prism.Studio.Planes.AgentRunStarted.Run.init -> void
+Prism.Studio.Planes.AgentRunStarted.Session.get -> string!
+Prism.Studio.Planes.AgentRunStarted.Session.init -> void
+Prism.Studio.Planes.AgentSandboxPolicy
+Prism.Studio.Planes.AgentSandboxPolicy.<Clone>$() -> Prism.Studio.Planes.AgentSandboxPolicy!
+Prism.Studio.Planes.AgentSandboxPolicy.AgentSandboxPolicy() -> void
+Prism.Studio.Planes.AgentSandboxPolicy.Equals(Prism.Studio.Planes.AgentSandboxPolicy? other) -> bool
+Prism.Studio.Planes.AgentSandboxPolicy.MemoryBytes.get -> long?
+Prism.Studio.Planes.AgentSandboxPolicy.MemoryBytes.init -> void
+Prism.Studio.Planes.AgentSandboxPolicy.MinimumIsolation.get -> string?
+Prism.Studio.Planes.AgentSandboxPolicy.MinimumIsolation.init -> void
+Prism.Studio.Planes.AgentSandboxPolicy.NetworkDestinations.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.AgentSandboxPolicy.NetworkDestinations.init -> void
+Prism.Studio.Planes.AgentSandboxPolicy.OutputBytes.get -> long?
+Prism.Studio.Planes.AgentSandboxPolicy.OutputBytes.init -> void
+Prism.Studio.Planes.AgentSandboxPolicy.Processors.get -> double?
+Prism.Studio.Planes.AgentSandboxPolicy.Processors.init -> void
+Prism.Studio.Planes.AgentSandboxPolicy.WallClock.get -> System.TimeSpan?
+Prism.Studio.Planes.AgentSandboxPolicy.WallClock.init -> void
+Prism.Studio.Planes.AgentTenantSettings
+Prism.Studio.Planes.AgentTenantSettings.<Clone>$() -> Prism.Studio.Planes.AgentTenantSettings!
+Prism.Studio.Planes.AgentTenantSettings.AgentTenantSettings() -> void
+Prism.Studio.Planes.AgentTenantSettings.AllowUriInput.get -> bool
+Prism.Studio.Planes.AgentTenantSettings.AllowUriInput.init -> void
+Prism.Studio.Planes.AgentTenantSettings.Approvals.get -> Prism.Studio.Planes.AgentApprovalPolicy!
+Prism.Studio.Planes.AgentTenantSettings.Approvals.init -> void
+Prism.Studio.Planes.AgentTenantSettings.CaptureContent.get -> bool
+Prism.Studio.Planes.AgentTenantSettings.CaptureContent.init -> void
+Prism.Studio.Planes.AgentTenantSettings.Equals(Prism.Studio.Planes.AgentTenantSettings? other) -> bool
+Prism.Studio.Planes.AgentTenantSettings.LimitCeiling.get -> Prism.Studio.Canvas.LimitSettings?
+Prism.Studio.Planes.AgentTenantSettings.LimitCeiling.init -> void
+Prism.Studio.Planes.AgentTenantSettings.PrismRag.get -> Prism.Studio.Planes.AgentPrismRagSettings!
+Prism.Studio.Planes.AgentTenantSettings.PrismRag.init -> void
+Prism.Studio.Planes.AgentTenantSettings.Retention.get -> Prism.Studio.Planes.AgentRetention!
+Prism.Studio.Planes.AgentTenantSettings.Retention.init -> void
+Prism.Studio.Planes.AgentTenantSettings.Sandbox.get -> Prism.Studio.Planes.AgentSandboxPolicy!
+Prism.Studio.Planes.AgentTenantSettings.Sandbox.init -> void
+Prism.Studio.Planes.AgentTenantSettings.Tools.get -> Prism.Studio.Planes.AgentToolPolicy!
+Prism.Studio.Planes.AgentTenantSettings.Tools.init -> void
+Prism.Studio.Planes.AgentToolPolicy
+Prism.Studio.Planes.AgentToolPolicy.<Clone>$() -> Prism.Studio.Planes.AgentToolPolicy!
+Prism.Studio.Planes.AgentToolPolicy.AgentToolPolicy() -> void
+Prism.Studio.Planes.AgentToolPolicy.Allowed.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.AgentToolPolicy.Allowed.init -> void
+Prism.Studio.Planes.AgentToolPolicy.Equals(Prism.Studio.Planes.AgentToolPolicy? other) -> bool
+Prism.Studio.Planes.AgentToolPolicy.HostedTools.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.AgentToolPolicy.HostedTools.init -> void
+Prism.Studio.Planes.AgentToolPolicy.HttpFetchHosts.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.AgentToolPolicy.HttpFetchHosts.init -> void
+Prism.Studio.Planes.AgentToolPolicy.MaxRisk.get -> string!
+Prism.Studio.Planes.AgentToolPolicy.MaxRisk.init -> void
+Prism.Studio.Planes.AgentToolPolicy.McpServers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AgentMcpServer!>!
+Prism.Studio.Planes.AgentToolPolicy.McpServers.init -> void
+Prism.Studio.Planes.ApprovalDecision
+Prism.Studio.Planes.ApprovalDecision.<Clone>$() -> Prism.Studio.Planes.ApprovalDecision!
+Prism.Studio.Planes.ApprovalDecision.ApprovalDecision(Prism.Studio.Planes.ApprovalVerdict Verdict, string! DecidedBy) -> void
+Prism.Studio.Planes.ApprovalDecision.DecidedBy.get -> string!
+Prism.Studio.Planes.ApprovalDecision.DecidedBy.init -> void
+Prism.Studio.Planes.ApprovalDecision.DeciderGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.ApprovalDecision.DeciderGroups.init -> void
+Prism.Studio.Planes.ApprovalDecision.Deconstruct(out Prism.Studio.Planes.ApprovalVerdict Verdict, out string! DecidedBy) -> void
+Prism.Studio.Planes.ApprovalDecision.Equals(Prism.Studio.Planes.ApprovalDecision? other) -> bool
+Prism.Studio.Planes.ApprovalDecision.Modified.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.ApprovalDecision.Modified.init -> void
+Prism.Studio.Planes.ApprovalDecision.Reason.get -> string?
+Prism.Studio.Planes.ApprovalDecision.Reason.init -> void
+Prism.Studio.Planes.ApprovalDecision.Verdict.get -> Prism.Studio.Planes.ApprovalVerdict
+Prism.Studio.Planes.ApprovalDecision.Verdict.init -> void
+Prism.Studio.Planes.ApprovalQuery
+Prism.Studio.Planes.ApprovalQuery.<Clone>$() -> Prism.Studio.Planes.ApprovalQuery!
+Prism.Studio.Planes.ApprovalQuery.ApprovalQuery() -> void
+Prism.Studio.Planes.ApprovalQuery.Assignees.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.ApprovalQuery.Assignees.init -> void
+Prism.Studio.Planes.ApprovalQuery.Equals(Prism.Studio.Planes.ApprovalQuery? other) -> bool
+Prism.Studio.Planes.ApprovalQuery.Limit.get -> int
+Prism.Studio.Planes.ApprovalQuery.Limit.init -> void
+Prism.Studio.Planes.ApprovalQuery.Run.get -> Prism.Studio.RunId?
+Prism.Studio.Planes.ApprovalQuery.Run.init -> void
+Prism.Studio.Planes.ApprovalVerdict
+Prism.Studio.Planes.ApprovalVerdict.Approve = 0 -> Prism.Studio.Planes.ApprovalVerdict
+Prism.Studio.Planes.ApprovalVerdict.ApproveWithModification = 2 -> Prism.Studio.Planes.ApprovalVerdict
+Prism.Studio.Planes.ApprovalVerdict.Reject = 1 -> Prism.Studio.Planes.ApprovalVerdict
+Prism.Studio.Planes.AuditEntry
+Prism.Studio.Planes.AuditEntry.<Clone>$() -> Prism.Studio.Planes.AuditEntry!
+Prism.Studio.Planes.AuditEntry.Action.get -> string!
+Prism.Studio.Planes.AuditEntry.Action.init -> void
+Prism.Studio.Planes.AuditEntry.ActorId.get -> string!
+Prism.Studio.Planes.AuditEntry.ActorId.init -> void
+Prism.Studio.Planes.AuditEntry.ActorKind.get -> string!
+Prism.Studio.Planes.AuditEntry.ActorKind.init -> void
+Prism.Studio.Planes.AuditEntry.At.get -> System.DateTimeOffset
+Prism.Studio.Planes.AuditEntry.At.init -> void
+Prism.Studio.Planes.AuditEntry.AuditEntry(string! ActorKind, string! ActorId, string! Action, string! TargetKind, string! TargetId, string! Outcome, System.DateTimeOffset At) -> void
+Prism.Studio.Planes.AuditEntry.Deconstruct(out string! ActorKind, out string! ActorId, out string! Action, out string! TargetKind, out string! TargetId, out string! Outcome, out System.DateTimeOffset At) -> void
+Prism.Studio.Planes.AuditEntry.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.AuditEntry.Details.init -> void
+Prism.Studio.Planes.AuditEntry.Equals(Prism.Studio.Planes.AuditEntry? other) -> bool
+Prism.Studio.Planes.AuditEntry.Outcome.get -> string!
+Prism.Studio.Planes.AuditEntry.Outcome.init -> void
+Prism.Studio.Planes.AuditEntry.Run.get -> Prism.Studio.RunId?
+Prism.Studio.Planes.AuditEntry.Run.init -> void
+Prism.Studio.Planes.AuditEntry.TargetId.get -> string!
+Prism.Studio.Planes.AuditEntry.TargetId.init -> void
+Prism.Studio.Planes.AuditEntry.TargetKind.get -> string!
+Prism.Studio.Planes.AuditEntry.TargetKind.init -> void
+Prism.Studio.Planes.AuditEntry.TraceId.get -> string?
+Prism.Studio.Planes.AuditEntry.TraceId.init -> void
+Prism.Studio.Planes.AuditPage
+Prism.Studio.Planes.AuditPage.<Clone>$() -> Prism.Studio.Planes.AuditPage!
+Prism.Studio.Planes.AuditPage.AuditPage(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AuditRecordView!>! Records, long? NextSequence) -> void
+Prism.Studio.Planes.AuditPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AuditRecordView!>! Records, out long? NextSequence) -> void
+Prism.Studio.Planes.AuditPage.Equals(Prism.Studio.Planes.AuditPage? other) -> bool
+Prism.Studio.Planes.AuditPage.NextSequence.get -> long?
+Prism.Studio.Planes.AuditPage.NextSequence.init -> void
+Prism.Studio.Planes.AuditPage.Records.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.AuditRecordView!>!
+Prism.Studio.Planes.AuditPage.Records.init -> void
+Prism.Studio.Planes.AuditQuery
+Prism.Studio.Planes.AuditQuery.AuditQuery() -> void
+Prism.Studio.Planes.AuditQuery.Equals(Prism.Studio.Planes.AuditQuery? other) -> bool
+Prism.Studio.Planes.AuditQuery.Limit.get -> int
+Prism.Studio.Planes.AuditQuery.Limit.init -> void
+Prism.Studio.Planes.AuditRange
+Prism.Studio.Planes.AuditRange.Action.get -> string?
+Prism.Studio.Planes.AuditRange.Action.init -> void
+Prism.Studio.Planes.AuditRange.AuditRange() -> void
+Prism.Studio.Planes.AuditRange.AuditRange(Prism.Studio.Planes.AuditRange! original) -> void
+Prism.Studio.Planes.AuditRange.FromSequence.get -> long
+Prism.Studio.Planes.AuditRange.FromSequence.init -> void
+Prism.Studio.Planes.AuditRange.Run.get -> Prism.Studio.RunId?
+Prism.Studio.Planes.AuditRange.Run.init -> void
+Prism.Studio.Planes.AuditRange.System.get -> bool
+Prism.Studio.Planes.AuditRange.System.init -> void
+Prism.Studio.Planes.AuditRange.ToSequence.get -> long?
+Prism.Studio.Planes.AuditRange.ToSequence.init -> void
+Prism.Studio.Planes.AuditRecordView
+Prism.Studio.Planes.AuditRecordView.<Clone>$() -> Prism.Studio.Planes.AuditRecordView!
+Prism.Studio.Planes.AuditRecordView.AuditRecordView(Prism.Studio.Planes.AuditEntry! Entry, long Sequence, string! Id, string! Hash) -> void
+Prism.Studio.Planes.AuditRecordView.Deconstruct(out Prism.Studio.Planes.AuditEntry! Entry, out long Sequence, out string! Id, out string! Hash) -> void
+Prism.Studio.Planes.AuditRecordView.Entry.get -> Prism.Studio.Planes.AuditEntry!
+Prism.Studio.Planes.AuditRecordView.Entry.init -> void
+Prism.Studio.Planes.AuditRecordView.Equals(Prism.Studio.Planes.AuditRecordView? other) -> bool
+Prism.Studio.Planes.AuditRecordView.Hash.get -> string!
+Prism.Studio.Planes.AuditRecordView.Hash.init -> void
+Prism.Studio.Planes.AuditRecordView.Id.get -> string!
+Prism.Studio.Planes.AuditRecordView.Id.init -> void
+Prism.Studio.Planes.AuditRecordView.Sequence.get -> long
+Prism.Studio.Planes.AuditRecordView.Sequence.init -> void
+Prism.Studio.Planes.AuditVerification
+Prism.Studio.Planes.AuditVerification.<Clone>$() -> Prism.Studio.Planes.AuditVerification!
+Prism.Studio.Planes.AuditVerification.AuditVerification(bool Intact, long Checked) -> void
+Prism.Studio.Planes.AuditVerification.Checked.get -> long
+Prism.Studio.Planes.AuditVerification.Checked.init -> void
+Prism.Studio.Planes.AuditVerification.Deconstruct(out bool Intact, out long Checked) -> void
+Prism.Studio.Planes.AuditVerification.Equals(Prism.Studio.Planes.AuditVerification? other) -> bool
+Prism.Studio.Planes.AuditVerification.FirstBrokenSequence.get -> long?
+Prism.Studio.Planes.AuditVerification.FirstBrokenSequence.init -> void
+Prism.Studio.Planes.AuditVerification.Intact.get -> bool
+Prism.Studio.Planes.AuditVerification.Intact.init -> void
+Prism.Studio.Planes.AuditVerification.Reason.get -> string?
+Prism.Studio.Planes.AuditVerification.Reason.init -> void
+Prism.Studio.Planes.CitationRequest
+Prism.Studio.Planes.CitationRequest.<Clone>$() -> Prism.Studio.Planes.CitationRequest!
+Prism.Studio.Planes.CitationRequest.CitationRequest(string! Text, System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>! Passages) -> void
+Prism.Studio.Planes.CitationRequest.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>! Passages) -> void
+Prism.Studio.Planes.CitationRequest.Equals(Prism.Studio.Planes.CitationRequest? other) -> bool
+Prism.Studio.Planes.CitationRequest.Passages.get -> System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>!
+Prism.Studio.Planes.CitationRequest.Passages.init -> void
+Prism.Studio.Planes.CitationRequest.Text.get -> string!
+Prism.Studio.Planes.CitationRequest.Text.init -> void
+Prism.Studio.Planes.CitationResult
+Prism.Studio.Planes.CitationResult.<Clone>$() -> Prism.Studio.Planes.CitationResult!
+Prism.Studio.Planes.CitationResult.CitationResult(System.Text.Json.JsonElement Citations, System.Text.Json.JsonElement Sources) -> void
+Prism.Studio.Planes.CitationResult.Citations.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.CitationResult.Citations.init -> void
+Prism.Studio.Planes.CitationResult.Deconstruct(out System.Text.Json.JsonElement Citations, out System.Text.Json.JsonElement Sources) -> void
+Prism.Studio.Planes.CitationResult.Equals(Prism.Studio.Planes.CitationResult? other) -> bool
+Prism.Studio.Planes.CitationResult.Sources.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.CitationResult.Sources.init -> void
+Prism.Studio.Planes.CitationResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.CitationResult.Warnings.init -> void
+Prism.Studio.Planes.ComponentEvent
+Prism.Studio.Planes.ComponentEvent.<Clone>$() -> Prism.Studio.Planes.ComponentEvent!
+Prism.Studio.Planes.ComponentEvent.At.get -> System.DateTimeOffset
+Prism.Studio.Planes.ComponentEvent.At.init -> void
+Prism.Studio.Planes.ComponentEvent.ComponentEvent(long? Sequence, string! Type, System.DateTimeOffset At, System.Text.Json.JsonElement Payload) -> void
+Prism.Studio.Planes.ComponentEvent.Deconstruct(out long? Sequence, out string! Type, out System.DateTimeOffset At, out System.Text.Json.JsonElement Payload) -> void
+Prism.Studio.Planes.ComponentEvent.Equals(Prism.Studio.Planes.ComponentEvent? other) -> bool
+Prism.Studio.Planes.ComponentEvent.Payload.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.ComponentEvent.Payload.init -> void
+Prism.Studio.Planes.ComponentEvent.Run.get -> Prism.Studio.RunId?
+Prism.Studio.Planes.ComponentEvent.Run.init -> void
+Prism.Studio.Planes.ComponentEvent.Sequence.get -> long?
+Prism.Studio.Planes.ComponentEvent.Sequence.init -> void
+Prism.Studio.Planes.ComponentEvent.Type.get -> string!
+Prism.Studio.Planes.ComponentEvent.Type.init -> void
+Prism.Studio.Planes.ConnectionCheckResult
+Prism.Studio.Planes.ConnectionCheckResult.<Clone>$() -> Prism.Studio.Planes.ConnectionCheckResult!
+Prism.Studio.Planes.ConnectionCheckResult.Authenticated.get -> bool
+Prism.Studio.Planes.ConnectionCheckResult.Authenticated.init -> void
+Prism.Studio.Planes.ConnectionCheckResult.Connection.get -> string!
+Prism.Studio.Planes.ConnectionCheckResult.Connection.init -> void
+Prism.Studio.Planes.ConnectionCheckResult.ConnectionCheckResult(string! Connection, bool Reachable, bool Authenticated) -> void
+Prism.Studio.Planes.ConnectionCheckResult.Deconstruct(out string! Connection, out bool Reachable, out bool Authenticated) -> void
+Prism.Studio.Planes.ConnectionCheckResult.Detail.get -> string?
+Prism.Studio.Planes.ConnectionCheckResult.Detail.init -> void
+Prism.Studio.Planes.ConnectionCheckResult.Duration.get -> System.TimeSpan
+Prism.Studio.Planes.ConnectionCheckResult.Duration.init -> void
+Prism.Studio.Planes.ConnectionCheckResult.Equals(Prism.Studio.Planes.ConnectionCheckResult? other) -> bool
+Prism.Studio.Planes.ConnectionCheckResult.ErrorCode.get -> string?
+Prism.Studio.Planes.ConnectionCheckResult.ErrorCode.init -> void
+Prism.Studio.Planes.ConnectionCheckResult.ModelsFound.get -> int?
+Prism.Studio.Planes.ConnectionCheckResult.ModelsFound.init -> void
+Prism.Studio.Planes.ConnectionCheckResult.Reachable.get -> bool
+Prism.Studio.Planes.ConnectionCheckResult.Reachable.init -> void
+Prism.Studio.Planes.ContextCatalogue
+Prism.Studio.Planes.ContextCatalogue.<Clone>$() -> Prism.Studio.Planes.ContextCatalogue!
+Prism.Studio.Planes.ContextCatalogue.Chunkers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
+Prism.Studio.Planes.ContextCatalogue.Chunkers.init -> void
+Prism.Studio.Planes.ContextCatalogue.Compilers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
+Prism.Studio.Planes.ContextCatalogue.Compilers.init -> void
+Prism.Studio.Planes.ContextCatalogue.ContextCatalogue() -> void
+Prism.Studio.Planes.ContextCatalogue.Enrichers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
+Prism.Studio.Planes.ContextCatalogue.Enrichers.init -> void
+Prism.Studio.Planes.ContextCatalogue.Equals(Prism.Studio.Planes.ContextCatalogue? other) -> bool
+Prism.Studio.Planes.ContextCatalogue.ETag.get -> string?
+Prism.Studio.Planes.ContextCatalogue.ETag.init -> void
+Prism.Studio.Planes.ContextCatalogue.Functions.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
+Prism.Studio.Planes.ContextCatalogue.Functions.init -> void
+Prism.Studio.Planes.ContextCatalogue.Parsers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
+Prism.Studio.Planes.ContextCatalogue.Parsers.init -> void
+Prism.Studio.Planes.ContextCatalogue.Strategies.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
+Prism.Studio.Planes.ContextCatalogue.Strategies.init -> void
+Prism.Studio.Planes.ContextComponent
+Prism.Studio.Planes.ContextComponent.<Clone>$() -> Prism.Studio.Planes.ContextComponent!
+Prism.Studio.Planes.ContextComponent.ContextComponent(string! Id, string! Name) -> void
+Prism.Studio.Planes.ContextComponent.Deconstruct(out string! Id, out string! Name) -> void
+Prism.Studio.Planes.ContextComponent.Equals(Prism.Studio.Planes.ContextComponent? other) -> bool
+Prism.Studio.Planes.ContextComponent.Id.get -> string!
+Prism.Studio.Planes.ContextComponent.Id.init -> void
+Prism.Studio.Planes.ContextComponent.Name.get -> string!
+Prism.Studio.Planes.ContextComponent.Name.init -> void
+Prism.Studio.Planes.ContextComponent.SettingsSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.ContextComponent.SettingsSchema.init -> void
+Prism.Studio.Planes.ContextLimits
+Prism.Studio.Planes.ContextLimits.<Clone>$() -> Prism.Studio.Planes.ContextLimits!
+Prism.Studio.Planes.ContextLimits.ConcurrentIngestion.get -> int?
+Prism.Studio.Planes.ContextLimits.ConcurrentIngestion.init -> void
+Prism.Studio.Planes.ContextLimits.ContextLimits() -> void
+Prism.Studio.Planes.ContextLimits.Datasets.get -> int?
+Prism.Studio.Planes.ContextLimits.Datasets.init -> void
+Prism.Studio.Planes.ContextLimits.Documents.get -> long?
+Prism.Studio.Planes.ContextLimits.Documents.init -> void
+Prism.Studio.Planes.ContextLimits.Equals(Prism.Studio.Planes.ContextLimits? other) -> bool
+Prism.Studio.Planes.ContextLimits.Memories.get -> int?
+Prism.Studio.Planes.ContextLimits.Memories.init -> void
+Prism.Studio.Planes.ContextLimits.StorageBytes.get -> long?
+Prism.Studio.Planes.ContextLimits.StorageBytes.init -> void
+Prism.Studio.Planes.ErasureReport
+Prism.Studio.Planes.ErasureReport.<Clone>$() -> Prism.Studio.Planes.ErasureReport!
+Prism.Studio.Planes.ErasureReport.Completed.get -> bool
+Prism.Studio.Planes.ErasureReport.Completed.init -> void
+Prism.Studio.Planes.ErasureReport.Component.get -> string!
+Prism.Studio.Planes.ErasureReport.Component.init -> void
+Prism.Studio.Planes.ErasureReport.Deconstruct(out string! Component) -> void
+Prism.Studio.Planes.ErasureReport.Detail.get -> string?
+Prism.Studio.Planes.ErasureReport.Detail.init -> void
+Prism.Studio.Planes.ErasureReport.Equals(Prism.Studio.Planes.ErasureReport? other) -> bool
+Prism.Studio.Planes.ErasureReport.ErasureReport(string! Component) -> void
+Prism.Studio.Planes.ErasureReport.Operation.get -> string?
+Prism.Studio.Planes.ErasureReport.Operation.init -> void
+Prism.Studio.Planes.ErasureReport.Removed.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+Prism.Studio.Planes.ErasureReport.Removed.init -> void
+Prism.Studio.Planes.FlowRunInfo
+Prism.Studio.Planes.FlowRunInfo.<Clone>$() -> Prism.Studio.Planes.FlowRunInfo!
+Prism.Studio.Planes.FlowRunInfo.CompletedAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.FlowRunInfo.CompletedAt.init -> void
+Prism.Studio.Planes.FlowRunInfo.CreatedAt.get -> System.DateTimeOffset
+Prism.Studio.Planes.FlowRunInfo.CreatedAt.init -> void
+Prism.Studio.Planes.FlowRunInfo.Deconstruct(out string! InstanceId, out string! Workflow, out string! Version, out string! Status) -> void
+Prism.Studio.Planes.FlowRunInfo.Equals(Prism.Studio.Planes.FlowRunInfo? other) -> bool
+Prism.Studio.Planes.FlowRunInfo.FlowRunInfo(string! InstanceId, string! Workflow, string! Version, string! Status) -> void
+Prism.Studio.Planes.FlowRunInfo.InstanceId.get -> string!
+Prism.Studio.Planes.FlowRunInfo.InstanceId.init -> void
+Prism.Studio.Planes.FlowRunInfo.Result.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.FlowRunInfo.Result.init -> void
+Prism.Studio.Planes.FlowRunInfo.Status.get -> string!
+Prism.Studio.Planes.FlowRunInfo.Status.init -> void
+Prism.Studio.Planes.FlowRunInfo.TerminalReason.get -> string?
+Prism.Studio.Planes.FlowRunInfo.TerminalReason.init -> void
+Prism.Studio.Planes.FlowRunInfo.Version.get -> string!
+Prism.Studio.Planes.FlowRunInfo.Version.init -> void
+Prism.Studio.Planes.FlowRunInfo.Workflow.get -> string!
+Prism.Studio.Planes.FlowRunInfo.Workflow.init -> void
+Prism.Studio.Planes.FlowRunStart
+Prism.Studio.Planes.FlowRunStart.<Clone>$() -> Prism.Studio.Planes.FlowRunStart!
+Prism.Studio.Planes.FlowRunStart.Context.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.FlowRunStart.Context.init -> void
+Prism.Studio.Planes.FlowRunStart.CorrelationId.get -> string?
+Prism.Studio.Planes.FlowRunStart.CorrelationId.init -> void
+Prism.Studio.Planes.FlowRunStart.Deconstruct(out string! Workflow, out string! Version, out Prism.Studio.RunId Run) -> void
+Prism.Studio.Planes.FlowRunStart.Equals(Prism.Studio.Planes.FlowRunStart? other) -> bool
+Prism.Studio.Planes.FlowRunStart.FlowRunStart(string! Workflow, string! Version, Prism.Studio.RunId Run) -> void
+Prism.Studio.Planes.FlowRunStart.Initiator.get -> string?
+Prism.Studio.Planes.FlowRunStart.Initiator.init -> void
+Prism.Studio.Planes.FlowRunStart.Interactive.get -> bool
+Prism.Studio.Planes.FlowRunStart.Interactive.init -> void
+Prism.Studio.Planes.FlowRunStart.MaxLifetime.get -> System.TimeSpan?
+Prism.Studio.Planes.FlowRunStart.MaxLifetime.init -> void
+Prism.Studio.Planes.FlowRunStart.Run.get -> Prism.Studio.RunId
+Prism.Studio.Planes.FlowRunStart.Run.init -> void
+Prism.Studio.Planes.FlowRunStart.Version.get -> string!
+Prism.Studio.Planes.FlowRunStart.Version.init -> void
+Prism.Studio.Planes.FlowRunStart.Workflow.get -> string!
+Prism.Studio.Planes.FlowRunStart.Workflow.init -> void
+Prism.Studio.Planes.FlowRunStarted
+Prism.Studio.Planes.FlowRunStarted.<Clone>$() -> Prism.Studio.Planes.FlowRunStarted!
+Prism.Studio.Planes.FlowRunStarted.Deconstruct(out string! InstanceId, out bool Duplicate) -> void
+Prism.Studio.Planes.FlowRunStarted.Duplicate.get -> bool
+Prism.Studio.Planes.FlowRunStarted.Duplicate.init -> void
+Prism.Studio.Planes.FlowRunStarted.Equals(Prism.Studio.Planes.FlowRunStarted? other) -> bool
+Prism.Studio.Planes.FlowRunStarted.FlowRunStarted(string! InstanceId, bool Duplicate) -> void
+Prism.Studio.Planes.FlowRunStarted.InstanceId.get -> string!
+Prism.Studio.Planes.FlowRunStarted.InstanceId.init -> void
+Prism.Studio.Planes.ForwardedRequest
+Prism.Studio.Planes.ForwardedRequest.<Clone>$() -> Prism.Studio.Planes.ForwardedRequest!
+Prism.Studio.Planes.ForwardedRequest.Body.get -> System.IO.Stream?
+Prism.Studio.Planes.ForwardedRequest.Body.init -> void
+Prism.Studio.Planes.ForwardedRequest.Deconstruct(out string! Method, out string! Path) -> void
+Prism.Studio.Planes.ForwardedRequest.Equals(Prism.Studio.Planes.ForwardedRequest? other) -> bool
+Prism.Studio.Planes.ForwardedRequest.ForwardedRequest(string! Method, string! Path) -> void
+Prism.Studio.Planes.ForwardedRequest.Headers.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+Prism.Studio.Planes.ForwardedRequest.Headers.init -> void
+Prism.Studio.Planes.ForwardedRequest.Method.get -> string!
+Prism.Studio.Planes.ForwardedRequest.Method.init -> void
+Prism.Studio.Planes.ForwardedRequest.Path.get -> string!
+Prism.Studio.Planes.ForwardedRequest.Path.init -> void
+Prism.Studio.Planes.ForwardedRequest.Query.get -> string?
+Prism.Studio.Planes.ForwardedRequest.Query.init -> void
+Prism.Studio.Planes.ForwardedResponse
+Prism.Studio.Planes.ForwardedResponse.<Clone>$() -> Prism.Studio.Planes.ForwardedResponse!
+Prism.Studio.Planes.ForwardedResponse.Body.get -> System.IO.Stream?
+Prism.Studio.Planes.ForwardedResponse.Body.init -> void
+Prism.Studio.Planes.ForwardedResponse.Deconstruct(out int Status) -> void
+Prism.Studio.Planes.ForwardedResponse.Equals(Prism.Studio.Planes.ForwardedResponse? other) -> bool
+Prism.Studio.Planes.ForwardedResponse.ForwardedResponse(int Status) -> void
+Prism.Studio.Planes.ForwardedResponse.Headers.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+Prism.Studio.Planes.ForwardedResponse.Headers.init -> void
+Prism.Studio.Planes.ForwardedResponse.Status.get -> int
+Prism.Studio.Planes.ForwardedResponse.Status.init -> void
+Prism.Studio.Planes.IAgentPlane
+Prism.Studio.Planes.IAgentPlane.AnswerAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string! requestId, System.Text.Json.JsonElement answer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.CancelAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.DecideAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string! requestId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.DeleteSessionAsync(Prism.Studio.Principal! by, string! agentSession, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Planes.IAgentPlane.DeleteTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Planes.IAgentPlane.DeleteUserDataAsync(Prism.Studio.Principal! by, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Planes.IAgentPlane.EnsureTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.ExportAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.GetPendingAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.IAgentPlane.GetRunAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunInfo?>
+Prism.Studio.Planes.IAgentPlane.GetTenantSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
+Prism.Studio.Planes.IAgentPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.IAgentPlane.ProbeSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxProbeResult!>
+Prism.Studio.Planes.IAgentPlane.QueryAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditPage!>
+Prism.Studio.Planes.IAgentPlane.ReadEventsAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, long afterSequence, bool follow, bool includeTree, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
+Prism.Studio.Planes.IAgentPlane.ResumeAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.RunInSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, Prism.Studio.Planes.SandboxRunRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxRunResult!>
+Prism.Studio.Planes.IAgentPlane.StartRunAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunStarted!>
+Prism.Studio.Planes.IAgentPlane.SuspendAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.UpdateApprovalPolicyAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentApprovalPolicy! policy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IAgentPlane.UpdateTenantSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentTenantSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
+Prism.Studio.Planes.IAgentPlane.VerifyAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditVerification!>
+Prism.Studio.Planes.IAgentPlane.WriteAuditAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IContextPlane
+Prism.Studio.Planes.IContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
+Prism.Studio.Planes.IContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.IContextPlane.EnsureTenantAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextLimits! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.IContextPlane.ForgetUserAsync(Prism.Studio.Principal! by, string! binding, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.IContextPlane.ForwardAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ForwardedRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ForwardedResponse!>
+Prism.Studio.Planes.IContextPlane.GetCatalogueAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextCatalogue!>
+Prism.Studio.Planes.IContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.TemplateIdentity!>!>
+Prism.Studio.Planes.IContextPlane.TestTemplateAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.TemplateTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.TemplateTestResult!>
+Prism.Studio.Planes.IContextPlane.ValidateTemplatesAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! templates, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
+Prism.Studio.Planes.IModelPlane
+Prism.Studio.Planes.IModelPlane.CheckConnectionAsync(Prism.Studio.Principal! by, string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ConnectionCheckResult!>
+Prism.Studio.Planes.IModelPlane.DeleteTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.IModelPlane.DescribeAsync(Prism.Studio.Principal! by, string! modelRef, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ModelInfo?>
+Prism.Studio.Planes.IModelPlane.EstimateCostAsync(Prism.Studio.Principal! by, string! modelRef, long inputTokens, long outputTokens, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<decimal?>
+Prism.Studio.Planes.IModelPlane.ExportTenantAsync(Prism.Studio.Principal! by, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IModelPlane.GetChatClientAsync(Prism.Studio.Principal! by, string! target, string! feature, Prism.Studio.Planes.ModelTags! tags, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+Prism.Studio.Planes.IModelPlane.GetQuotasAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ModelQuotas!>
+Prism.Studio.Planes.IModelPlane.GetSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.ModelSettings!>?>
+Prism.Studio.Planes.IModelPlane.ListModelsAsync(Prism.Studio.Principal! by, string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ModelInfo!>!>
+Prism.Studio.Planes.IModelPlane.QueryUsageAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.UsageQueryRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.UsagePageResult!>
+Prism.Studio.Planes.IModelPlane.ResolveAsync(Prism.Studio.Principal! by, string! target, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.RouteInfo?>
+Prism.Studio.Planes.IModelPlane.SumUsageAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.UsageSumRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.UsageSumRow!>!>
+Prism.Studio.Planes.IModelPlane.UpdateQuotasAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ModelQuotas! quotas, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IModelPlane.UpdateSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ModelSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.ModelSettings!>!>
+Prism.Studio.Planes.IPlane
+Prism.Studio.Planes.IPlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Planes.IPlane.Component.get -> string!
+Prism.Studio.Planes.IPlane.IsAvailable.get -> bool
+Prism.Studio.Planes.IRunPlane
+Prism.Studio.Planes.IRunPlane.CancelAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IRunPlane.DecideAsync(Prism.Studio.Principal! by, string! approvalId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IRunPlane.EraseInstanceAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.IRunPlane.EraseTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Planes.IRunPlane.GetAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunInfo?>
+Prism.Studio.Planes.IRunPlane.GetRequestsAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.IRunPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Planes.IRunPlane.PublishEventAsync(Prism.Studio.Principal! by, string! topic, string? correlationKey, System.Text.Json.JsonElement payload, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IRunPlane.ReadEventsAsync(Prism.Studio.Principal! by, string! instanceId, long afterSequence, bool follow, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
+Prism.Studio.Planes.IRunPlane.RerunAsync(Prism.Studio.Principal! by, string! instanceId, bool fromLastCheckpoint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
+Prism.Studio.Planes.IRunPlane.RespondAsync(Prism.Studio.Principal! by, string! instanceId, string! requestId, System.Text.Json.JsonElement response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IRunPlane.ResumeAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.IRunPlane.StartAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.FlowRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
+Prism.Studio.Planes.IRunPlane.SuspendAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Planes.ModelConnection
+Prism.Studio.Planes.ModelConnection.<Clone>$() -> Prism.Studio.Planes.ModelConnection!
+Prism.Studio.Planes.ModelConnection.AllowInsecureTransport.get -> bool
+Prism.Studio.Planes.ModelConnection.AllowInsecureTransport.init -> void
+Prism.Studio.Planes.ModelConnection.Endpoint.get -> System.Uri?
+Prism.Studio.Planes.ModelConnection.Endpoint.init -> void
+Prism.Studio.Planes.ModelConnection.Equals(Prism.Studio.Planes.ModelConnection? other) -> bool
+Prism.Studio.Planes.ModelConnection.ModelConnection() -> void
+Prism.Studio.Planes.ModelConnection.Provider.get -> string?
+Prism.Studio.Planes.ModelConnection.Provider.init -> void
+Prism.Studio.Planes.ModelConnection.Secret.get -> string?
+Prism.Studio.Planes.ModelConnection.Secret.init -> void
+Prism.Studio.Planes.ModelConnection.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.ModelConnection.Settings.init -> void
+Prism.Studio.Planes.ModelInfo
+Prism.Studio.Planes.ModelInfo.<Clone>$() -> Prism.Studio.Planes.ModelInfo!
+Prism.Studio.Planes.ModelInfo.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.ModelInfo.Capabilities.init -> void
+Prism.Studio.Planes.ModelInfo.ContextWindow.get -> int?
+Prism.Studio.Planes.ModelInfo.ContextWindow.init -> void
+Prism.Studio.Planes.ModelInfo.Deconstruct(out string! Reference, out string! Kind) -> void
+Prism.Studio.Planes.ModelInfo.EmbeddingDimensions.get -> int?
+Prism.Studio.Planes.ModelInfo.EmbeddingDimensions.init -> void
+Prism.Studio.Planes.ModelInfo.Equals(Prism.Studio.Planes.ModelInfo? other) -> bool
+Prism.Studio.Planes.ModelInfo.Kind.get -> string!
+Prism.Studio.Planes.ModelInfo.Kind.init -> void
+Prism.Studio.Planes.ModelInfo.MaxOutputTokens.get -> int?
+Prism.Studio.Planes.ModelInfo.MaxOutputTokens.init -> void
+Prism.Studio.Planes.ModelInfo.ModelInfo(string! Reference, string! Kind) -> void
+Prism.Studio.Planes.ModelInfo.Reference.get -> string!
+Prism.Studio.Planes.ModelInfo.Reference.init -> void
+Prism.Studio.Planes.ModelQuotas
+Prism.Studio.Planes.ModelQuotas.<Clone>$() -> Prism.Studio.Planes.ModelQuotas!
+Prism.Studio.Planes.ModelQuotas.CostPerDay.get -> decimal?
+Prism.Studio.Planes.ModelQuotas.CostPerDay.init -> void
+Prism.Studio.Planes.ModelQuotas.CostPerMonth.get -> decimal?
+Prism.Studio.Planes.ModelQuotas.CostPerMonth.init -> void
+Prism.Studio.Planes.ModelQuotas.Equals(Prism.Studio.Planes.ModelQuotas? other) -> bool
+Prism.Studio.Planes.ModelQuotas.ModelQuotas() -> void
+Prism.Studio.Planes.ModelQuotas.TokensPerDay.get -> long?
+Prism.Studio.Planes.ModelQuotas.TokensPerDay.init -> void
+Prism.Studio.Planes.ModelQuotas.TokensPerMonth.get -> long?
+Prism.Studio.Planes.ModelQuotas.TokensPerMonth.init -> void
+Prism.Studio.Planes.ModelQuotas.Used.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.QuotaUsage!>!
+Prism.Studio.Planes.ModelQuotas.Used.init -> void
+Prism.Studio.Planes.ModelRateLimit
+Prism.Studio.Planes.ModelRateLimit.<Clone>$() -> Prism.Studio.Planes.ModelRateLimit!
+Prism.Studio.Planes.ModelRateLimit.Deconstruct(out int? RequestsPerMinute, out long? TokensPerMinute) -> void
+Prism.Studio.Planes.ModelRateLimit.Equals(Prism.Studio.Planes.ModelRateLimit? other) -> bool
+Prism.Studio.Planes.ModelRateLimit.ModelRateLimit(int? RequestsPerMinute, long? TokensPerMinute) -> void
+Prism.Studio.Planes.ModelRateLimit.RequestsPerMinute.get -> int?
+Prism.Studio.Planes.ModelRateLimit.RequestsPerMinute.init -> void
+Prism.Studio.Planes.ModelRateLimit.TokensPerMinute.get -> long?
+Prism.Studio.Planes.ModelRateLimit.TokensPerMinute.init -> void
+Prism.Studio.Planes.ModelSettings
+Prism.Studio.Planes.ModelSettings.<Clone>$() -> Prism.Studio.Planes.ModelSettings!
+Prism.Studio.Planes.ModelSettings.CaptureContent.get -> bool
+Prism.Studio.Planes.ModelSettings.CaptureContent.init -> void
+Prism.Studio.Planes.ModelSettings.Connections.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Planes.ModelConnection!>!
+Prism.Studio.Planes.ModelSettings.Connections.init -> void
+Prism.Studio.Planes.ModelSettings.Defaults.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.ModelSettings.Defaults.init -> void
+Prism.Studio.Planes.ModelSettings.Equals(Prism.Studio.Planes.ModelSettings? other) -> bool
+Prism.Studio.Planes.ModelSettings.ModelSettings() -> void
+Prism.Studio.Planes.ModelSettings.PermittedConnections.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.ModelSettings.PermittedConnections.init -> void
+Prism.Studio.Planes.ModelSettings.PermittedModels.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Planes.ModelSettings.PermittedModels.init -> void
+Prism.Studio.Planes.ModelSettings.RateLimits.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Prism.Studio.Planes.ModelRateLimit!>!
+Prism.Studio.Planes.ModelSettings.RateLimits.init -> void
+Prism.Studio.Planes.ModelSettings.RetentionDays.get -> int?
+Prism.Studio.Planes.ModelSettings.RetentionDays.init -> void
+Prism.Studio.Planes.ModelSettings.Routes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+Prism.Studio.Planes.ModelSettings.Routes.init -> void
+Prism.Studio.Planes.ModelTags
+Prism.Studio.Planes.ModelTags.<Clone>$() -> Prism.Studio.Planes.ModelTags!
+Prism.Studio.Planes.ModelTags.Agent.get -> string?
+Prism.Studio.Planes.ModelTags.Agent.init -> void
+Prism.Studio.Planes.ModelTags.Background.get -> bool
+Prism.Studio.Planes.ModelTags.Background.init -> void
+Prism.Studio.Planes.ModelTags.Equals(Prism.Studio.Planes.ModelTags? other) -> bool
+Prism.Studio.Planes.ModelTags.Extra.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.ModelTags.Extra.init -> void
+Prism.Studio.Planes.ModelTags.ModelTags() -> void
+Prism.Studio.Planes.ModelTags.ResourceId.get -> string?
+Prism.Studio.Planes.ModelTags.ResourceId.init -> void
+Prism.Studio.Planes.ModelTags.RunId.get -> string?
+Prism.Studio.Planes.ModelTags.RunId.init -> void
+Prism.Studio.Planes.ModelTags.SessionId.get -> string?
+Prism.Studio.Planes.ModelTags.SessionId.init -> void
+Prism.Studio.Planes.ModelTags.UserId.get -> string?
+Prism.Studio.Planes.ModelTags.UserId.init -> void
+Prism.Studio.Planes.OperationRef
+Prism.Studio.Planes.OperationRef.<Clone>$() -> Prism.Studio.Planes.OperationRef!
+Prism.Studio.Planes.OperationRef.Component.get -> string!
+Prism.Studio.Planes.OperationRef.Component.init -> void
+Prism.Studio.Planes.OperationRef.Deconstruct(out string! Component, out string! Id) -> void
+Prism.Studio.Planes.OperationRef.Equals(Prism.Studio.Planes.OperationRef? other) -> bool
+Prism.Studio.Planes.OperationRef.Id.get -> string!
+Prism.Studio.Planes.OperationRef.Id.init -> void
+Prism.Studio.Planes.OperationRef.OperationRef(string! Component, string! Id) -> void
+Prism.Studio.Planes.OperationRef.State.get -> string!
+Prism.Studio.Planes.OperationRef.State.init -> void
+Prism.Studio.Planes.PendingItem
+Prism.Studio.Planes.PendingItem.<Clone>$() -> Prism.Studio.Planes.PendingItem!
+Prism.Studio.Planes.PendingItem.Assignees.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.PendingItem.Assignees.init -> void
+Prism.Studio.Planes.PendingItem.Component.get -> string!
+Prism.Studio.Planes.PendingItem.Component.init -> void
+Prism.Studio.Planes.PendingItem.Deconstruct(out string! Id, out Prism.Studio.Planes.PendingKind Kind, out Prism.Studio.RunId Run, out string! Component) -> void
+Prism.Studio.Planes.PendingItem.Equals(Prism.Studio.Planes.PendingItem? other) -> bool
+Prism.Studio.Planes.PendingItem.ExpiresAt.get -> System.DateTimeOffset?
+Prism.Studio.Planes.PendingItem.ExpiresAt.init -> void
+Prism.Studio.Planes.PendingItem.Id.get -> string!
+Prism.Studio.Planes.PendingItem.Id.init -> void
+Prism.Studio.Planes.PendingItem.Kind.get -> Prism.Studio.Planes.PendingKind
+Prism.Studio.Planes.PendingItem.Kind.init -> void
+Prism.Studio.Planes.PendingItem.NodeId.get -> string?
+Prism.Studio.Planes.PendingItem.NodeId.init -> void
+Prism.Studio.Planes.PendingItem.OnExpiry.get -> string?
+Prism.Studio.Planes.PendingItem.OnExpiry.init -> void
+Prism.Studio.Planes.PendingItem.PendingItem(string! Id, Prism.Studio.Planes.PendingKind Kind, Prism.Studio.RunId Run, string! Component) -> void
+Prism.Studio.Planes.PendingItem.Policy.get -> string?
+Prism.Studio.Planes.PendingItem.Policy.init -> void
+Prism.Studio.Planes.PendingItem.RaisedAt.get -> System.DateTimeOffset
+Prism.Studio.Planes.PendingItem.RaisedAt.init -> void
+Prism.Studio.Planes.PendingItem.Request.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.PendingItem.Request.init -> void
+Prism.Studio.Planes.PendingItem.Run.get -> Prism.Studio.RunId
+Prism.Studio.Planes.PendingItem.Run.init -> void
+Prism.Studio.Planes.PendingKind
+Prism.Studio.Planes.PendingKind.Question = 2 -> Prism.Studio.Planes.PendingKind
+Prism.Studio.Planes.PendingKind.StepApproval = 1 -> Prism.Studio.Planes.PendingKind
+Prism.Studio.Planes.PendingKind.ToolApproval = 0 -> Prism.Studio.Planes.PendingKind
+Prism.Studio.Planes.PlaneConflictException
+Prism.Studio.Planes.PlaneConflictException.PlaneConflictException(Prism.Studio.Error! error, System.Exception? inner = null) -> void
+Prism.Studio.Planes.PlaneException
+Prism.Studio.Planes.PlaneException.Error.get -> Prism.Studio.Error!
+Prism.Studio.Planes.PlaneException.PlaneException(Prism.Studio.Error! error, System.Exception? inner = null) -> void
+Prism.Studio.Planes.PlaneHealth
+Prism.Studio.Planes.PlaneHealth.<Clone>$() -> Prism.Studio.Planes.PlaneHealth!
+Prism.Studio.Planes.PlaneHealth.Deconstruct(out bool Reachable, out string? Version, out bool Supported) -> void
+Prism.Studio.Planes.PlaneHealth.Detail.get -> string?
+Prism.Studio.Planes.PlaneHealth.Detail.init -> void
+Prism.Studio.Planes.PlaneHealth.Equals(Prism.Studio.Planes.PlaneHealth? other) -> bool
+Prism.Studio.Planes.PlaneHealth.PlaneHealth(bool Reachable, string? Version, bool Supported) -> void
+Prism.Studio.Planes.PlaneHealth.Reachable.get -> bool
+Prism.Studio.Planes.PlaneHealth.Reachable.init -> void
+Prism.Studio.Planes.PlaneHealth.Supported.get -> bool
+Prism.Studio.Planes.PlaneHealth.Supported.init -> void
+Prism.Studio.Planes.PlaneHealth.Version.get -> string?
+Prism.Studio.Planes.PlaneHealth.Version.init -> void
+Prism.Studio.Planes.QuotaUsage
+Prism.Studio.Planes.QuotaUsage.<Clone>$() -> Prism.Studio.Planes.QuotaUsage!
+Prism.Studio.Planes.QuotaUsage.Deconstruct(out string! Kind, out System.DateOnly PeriodStart, out decimal Used) -> void
+Prism.Studio.Planes.QuotaUsage.Equals(Prism.Studio.Planes.QuotaUsage? other) -> bool
+Prism.Studio.Planes.QuotaUsage.Kind.get -> string!
+Prism.Studio.Planes.QuotaUsage.Kind.init -> void
+Prism.Studio.Planes.QuotaUsage.PeriodStart.get -> System.DateOnly
+Prism.Studio.Planes.QuotaUsage.PeriodStart.init -> void
+Prism.Studio.Planes.QuotaUsage.QuotaUsage(string! Kind, System.DateOnly PeriodStart, decimal Used) -> void
+Prism.Studio.Planes.QuotaUsage.Used.get -> decimal
+Prism.Studio.Planes.QuotaUsage.Used.init -> void
+Prism.Studio.Planes.ReapplyMode
+Prism.Studio.Planes.ReapplyMode.AllDocuments = 1 -> Prism.Studio.Planes.ReapplyMode
+Prism.Studio.Planes.ReapplyMode.NewDocuments = 0 -> Prism.Studio.Planes.ReapplyMode
+Prism.Studio.Planes.RouteInfo
+Prism.Studio.Planes.RouteInfo.<Clone>$() -> Prism.Studio.Planes.RouteInfo!
+Prism.Studio.Planes.RouteInfo.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ModelInfo!>! Models) -> void
+Prism.Studio.Planes.RouteInfo.Equals(Prism.Studio.Planes.RouteInfo? other) -> bool
+Prism.Studio.Planes.RouteInfo.Models.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ModelInfo!>!
+Prism.Studio.Planes.RouteInfo.Models.init -> void
+Prism.Studio.Planes.RouteInfo.RouteInfo(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ModelInfo!>! Models) -> void
+Prism.Studio.Planes.SandboxProbeResult
+Prism.Studio.Planes.SandboxProbeResult.<Clone>$() -> Prism.Studio.Planes.SandboxProbeResult!
+Prism.Studio.Planes.SandboxProbeResult.Deconstruct(out string! Isolation, out bool Healthy) -> void
+Prism.Studio.Planes.SandboxProbeResult.Detail.get -> string?
+Prism.Studio.Planes.SandboxProbeResult.Detail.init -> void
+Prism.Studio.Planes.SandboxProbeResult.Equals(Prism.Studio.Planes.SandboxProbeResult? other) -> bool
+Prism.Studio.Planes.SandboxProbeResult.Healthy.get -> bool
+Prism.Studio.Planes.SandboxProbeResult.Healthy.init -> void
+Prism.Studio.Planes.SandboxProbeResult.Isolation.get -> string!
+Prism.Studio.Planes.SandboxProbeResult.Isolation.init -> void
+Prism.Studio.Planes.SandboxProbeResult.SandboxProbeResult(string! Isolation, bool Healthy) -> void
+Prism.Studio.Planes.SandboxRunRequest
+Prism.Studio.Planes.SandboxRunRequest.<Clone>$() -> Prism.Studio.Planes.SandboxRunRequest!
+Prism.Studio.Planes.SandboxRunRequest.Code.get -> string!
+Prism.Studio.Planes.SandboxRunRequest.Code.init -> void
+Prism.Studio.Planes.SandboxRunRequest.Deconstruct(out string! Language, out string! Code) -> void
+Prism.Studio.Planes.SandboxRunRequest.Equals(Prism.Studio.Planes.SandboxRunRequest? other) -> bool
+Prism.Studio.Planes.SandboxRunRequest.Inputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+Prism.Studio.Planes.SandboxRunRequest.Inputs.init -> void
+Prism.Studio.Planes.SandboxRunRequest.Language.get -> string!
+Prism.Studio.Planes.SandboxRunRequest.Language.init -> void
+Prism.Studio.Planes.SandboxRunRequest.SandboxRunRequest(string! Language, string! Code) -> void
+Prism.Studio.Planes.SandboxRunRequest.TimeLimit.get -> System.TimeSpan?
+Prism.Studio.Planes.SandboxRunRequest.TimeLimit.init -> void
+Prism.Studio.Planes.SandboxRunResult
+Prism.Studio.Planes.SandboxRunResult.<Clone>$() -> Prism.Studio.Planes.SandboxRunResult!
+Prism.Studio.Planes.SandboxRunResult.Deconstruct(out int ExitCode, out string! StandardOutput, out string! StandardError) -> void
+Prism.Studio.Planes.SandboxRunResult.Duration.get -> System.TimeSpan
+Prism.Studio.Planes.SandboxRunResult.Duration.init -> void
+Prism.Studio.Planes.SandboxRunResult.Equals(Prism.Studio.Planes.SandboxRunResult? other) -> bool
+Prism.Studio.Planes.SandboxRunResult.ExitCode.get -> int
+Prism.Studio.Planes.SandboxRunResult.ExitCode.init -> void
+Prism.Studio.Planes.SandboxRunResult.OutputTruncated.get -> bool
+Prism.Studio.Planes.SandboxRunResult.OutputTruncated.init -> void
+Prism.Studio.Planes.SandboxRunResult.Result.get -> System.Text.Json.JsonElement?
+Prism.Studio.Planes.SandboxRunResult.Result.init -> void
+Prism.Studio.Planes.SandboxRunResult.SandboxRunResult(int ExitCode, string! StandardOutput, string! StandardError) -> void
+Prism.Studio.Planes.SandboxRunResult.StandardError.get -> string!
+Prism.Studio.Planes.SandboxRunResult.StandardError.init -> void
+Prism.Studio.Planes.SandboxRunResult.StandardOutput.get -> string!
+Prism.Studio.Planes.SandboxRunResult.StandardOutput.init -> void
+Prism.Studio.Planes.SandboxRunResult.TimedOut.get -> bool
+Prism.Studio.Planes.SandboxRunResult.TimedOut.init -> void
+Prism.Studio.Planes.StageResult
+Prism.Studio.Planes.StageResult.<Clone>$() -> Prism.Studio.Planes.StageResult!
+Prism.Studio.Planes.StageResult.Deconstruct(out string! Stage, out System.Text.Json.JsonElement Output) -> void
+Prism.Studio.Planes.StageResult.Equals(Prism.Studio.Planes.StageResult? other) -> bool
+Prism.Studio.Planes.StageResult.Error.get -> string?
+Prism.Studio.Planes.StageResult.Error.init -> void
+Prism.Studio.Planes.StageResult.Output.get -> System.Text.Json.JsonElement
+Prism.Studio.Planes.StageResult.Output.init -> void
+Prism.Studio.Planes.StageResult.Stage.get -> string!
+Prism.Studio.Planes.StageResult.Stage.init -> void
+Prism.Studio.Planes.StageResult.StageResult(string! Stage, System.Text.Json.JsonElement Output) -> void
+Prism.Studio.Planes.TemplateIdentity
+Prism.Studio.Planes.TemplateIdentity.<Clone>$() -> Prism.Studio.Planes.TemplateIdentity!
+Prism.Studio.Planes.TemplateIdentity.Deconstruct(out string! Kind, out string! Name, out string! Identity) -> void
+Prism.Studio.Planes.TemplateIdentity.Equals(Prism.Studio.Planes.TemplateIdentity? other) -> bool
+Prism.Studio.Planes.TemplateIdentity.Identity.get -> string!
+Prism.Studio.Planes.TemplateIdentity.Identity.init -> void
+Prism.Studio.Planes.TemplateIdentity.Kind.get -> string!
+Prism.Studio.Planes.TemplateIdentity.Kind.init -> void
+Prism.Studio.Planes.TemplateIdentity.Name.get -> string!
+Prism.Studio.Planes.TemplateIdentity.Name.init -> void
+Prism.Studio.Planes.TemplateIdentity.TemplateIdentity(string! Kind, string! Name, string! Identity) -> void
+Prism.Studio.Planes.TemplateTestRequest
+Prism.Studio.Planes.TemplateTestRequest.<Clone>$() -> Prism.Studio.Planes.TemplateTestRequest!
+Prism.Studio.Planes.TemplateTestRequest.Deconstruct(out Prism.Studio.Plans.TemplateDocument! Template, out string! SampleBlob) -> void
+Prism.Studio.Planes.TemplateTestRequest.Equals(Prism.Studio.Planes.TemplateTestRequest? other) -> bool
+Prism.Studio.Planes.TemplateTestRequest.SampleBlob.get -> string!
+Prism.Studio.Planes.TemplateTestRequest.SampleBlob.init -> void
+Prism.Studio.Planes.TemplateTestRequest.Template.get -> Prism.Studio.Plans.TemplateDocument!
+Prism.Studio.Planes.TemplateTestRequest.Template.init -> void
+Prism.Studio.Planes.TemplateTestRequest.TemplateTestRequest(Prism.Studio.Plans.TemplateDocument! Template, string! SampleBlob) -> void
+Prism.Studio.Planes.TemplateTestResult
+Prism.Studio.Planes.TemplateTestResult.<Clone>$() -> Prism.Studio.Planes.TemplateTestResult!
+Prism.Studio.Planes.TemplateTestResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.StageResult!>! Stages) -> void
+Prism.Studio.Planes.TemplateTestResult.Equals(Prism.Studio.Planes.TemplateTestResult? other) -> bool
+Prism.Studio.Planes.TemplateTestResult.Findings.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Planes.TemplateTestResult.Findings.init -> void
+Prism.Studio.Planes.TemplateTestResult.Stages.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.StageResult!>!
+Prism.Studio.Planes.TemplateTestResult.Stages.init -> void
+Prism.Studio.Planes.TemplateTestResult.TemplateTestResult(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.StageResult!>! Stages) -> void
+Prism.Studio.Planes.UsageFilter
+Prism.Studio.Planes.UsageFilter.Connection.get -> string?
+Prism.Studio.Planes.UsageFilter.Connection.init -> void
+Prism.Studio.Planes.UsageFilter.Feature.get -> string?
+Prism.Studio.Planes.UsageFilter.Feature.init -> void
+Prism.Studio.Planes.UsageFilter.From.get -> System.DateTimeOffset
+Prism.Studio.Planes.UsageFilter.From.init -> void
+Prism.Studio.Planes.UsageFilter.Model.get -> string?
+Prism.Studio.Planes.UsageFilter.Model.init -> void
+Prism.Studio.Planes.UsageFilter.RunId.get -> string?
+Prism.Studio.Planes.UsageFilter.RunId.init -> void
+Prism.Studio.Planes.UsageFilter.SessionId.get -> string?
+Prism.Studio.Planes.UsageFilter.SessionId.init -> void
+Prism.Studio.Planes.UsageFilter.To.get -> System.DateTimeOffset
+Prism.Studio.Planes.UsageFilter.To.init -> void
+Prism.Studio.Planes.UsageFilter.UsageFilter() -> void
+Prism.Studio.Planes.UsageFilter.UsageFilter(Prism.Studio.Planes.UsageFilter! original) -> void
+Prism.Studio.Planes.UsageFilter.UserId.get -> string?
+Prism.Studio.Planes.UsageFilter.UserId.init -> void
+Prism.Studio.Planes.UsagePageResult
+Prism.Studio.Planes.UsagePageResult.<Clone>$() -> Prism.Studio.Planes.UsagePageResult!
+Prism.Studio.Planes.UsagePageResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.UsageRecordView!>! Records, out string? NextCursor) -> void
+Prism.Studio.Planes.UsagePageResult.Equals(Prism.Studio.Planes.UsagePageResult? other) -> bool
+Prism.Studio.Planes.UsagePageResult.NextCursor.get -> string?
+Prism.Studio.Planes.UsagePageResult.NextCursor.init -> void
+Prism.Studio.Planes.UsagePageResult.Records.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.UsageRecordView!>!
+Prism.Studio.Planes.UsagePageResult.Records.init -> void
+Prism.Studio.Planes.UsagePageResult.UsagePageResult(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.UsageRecordView!>! Records, string? NextCursor) -> void
+Prism.Studio.Planes.UsageQueryRequest
+Prism.Studio.Planes.UsageQueryRequest.Cursor.get -> string?
+Prism.Studio.Planes.UsageQueryRequest.Cursor.init -> void
+Prism.Studio.Planes.UsageQueryRequest.Equals(Prism.Studio.Planes.UsageQueryRequest? other) -> bool
+Prism.Studio.Planes.UsageQueryRequest.PageSize.get -> int
+Prism.Studio.Planes.UsageQueryRequest.PageSize.init -> void
+Prism.Studio.Planes.UsageQueryRequest.UsageQueryRequest() -> void
+Prism.Studio.Planes.UsageRecordView
+Prism.Studio.Planes.UsageRecordView.<Clone>$() -> Prism.Studio.Planes.UsageRecordView!
+Prism.Studio.Planes.UsageRecordView.Connection.get -> string!
+Prism.Studio.Planes.UsageRecordView.Connection.init -> void
+Prism.Studio.Planes.UsageRecordView.Cost.get -> decimal?
+Prism.Studio.Planes.UsageRecordView.Cost.init -> void
+Prism.Studio.Planes.UsageRecordView.Currency.get -> string?
+Prism.Studio.Planes.UsageRecordView.Currency.init -> void
+Prism.Studio.Planes.UsageRecordView.Deconstruct(out string! Id, out string! Kind, out string! Connection, out string! Model) -> void
+Prism.Studio.Planes.UsageRecordView.Duration.get -> System.TimeSpan
+Prism.Studio.Planes.UsageRecordView.Duration.init -> void
+Prism.Studio.Planes.UsageRecordView.Equals(Prism.Studio.Planes.UsageRecordView? other) -> bool
+Prism.Studio.Planes.UsageRecordView.Feature.get -> string!
+Prism.Studio.Planes.UsageRecordView.Feature.init -> void
+Prism.Studio.Planes.UsageRecordView.Id.get -> string!
+Prism.Studio.Planes.UsageRecordView.Id.init -> void
+Prism.Studio.Planes.UsageRecordView.InputTokens.get -> long
+Prism.Studio.Planes.UsageRecordView.InputTokens.init -> void
+Prism.Studio.Planes.UsageRecordView.Kind.get -> string!
+Prism.Studio.Planes.UsageRecordView.Kind.init -> void
+Prism.Studio.Planes.UsageRecordView.Model.get -> string!
+Prism.Studio.Planes.UsageRecordView.Model.init -> void
+Prism.Studio.Planes.UsageRecordView.OccurredAt.get -> System.DateTimeOffset
+Prism.Studio.Planes.UsageRecordView.OccurredAt.init -> void
+Prism.Studio.Planes.UsageRecordView.Outcome.get -> string!
+Prism.Studio.Planes.UsageRecordView.Outcome.init -> void
+Prism.Studio.Planes.UsageRecordView.OutputTokens.get -> long
+Prism.Studio.Planes.UsageRecordView.OutputTokens.init -> void
+Prism.Studio.Planes.UsageRecordView.RunId.get -> string?
+Prism.Studio.Planes.UsageRecordView.RunId.init -> void
+Prism.Studio.Planes.UsageRecordView.UsageRecordView(string! Id, string! Kind, string! Connection, string! Model) -> void
+Prism.Studio.Planes.UsageSumRequest
+Prism.Studio.Planes.UsageSumRequest.AllWorkspaces.get -> bool
+Prism.Studio.Planes.UsageSumRequest.AllWorkspaces.init -> void
+Prism.Studio.Planes.UsageSumRequest.Equals(Prism.Studio.Planes.UsageSumRequest? other) -> bool
+Prism.Studio.Planes.UsageSumRequest.GroupBy.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Planes.UsageSumRequest.GroupBy.init -> void
+Prism.Studio.Planes.UsageSumRequest.UsageSumRequest() -> void
+Prism.Studio.Planes.UsageSumRow
+Prism.Studio.Planes.UsageSumRow.<Clone>$() -> Prism.Studio.Planes.UsageSumRow!
+Prism.Studio.Planes.UsageSumRow.Calls.get -> long
+Prism.Studio.Planes.UsageSumRow.Calls.init -> void
+Prism.Studio.Planes.UsageSumRow.Cost.get -> decimal?
+Prism.Studio.Planes.UsageSumRow.Cost.init -> void
+Prism.Studio.Planes.UsageSumRow.Currency.get -> string?
+Prism.Studio.Planes.UsageSumRow.Currency.init -> void
+Prism.Studio.Planes.UsageSumRow.Duration.get -> System.TimeSpan
+Prism.Studio.Planes.UsageSumRow.Duration.init -> void
+Prism.Studio.Planes.UsageSumRow.Equals(Prism.Studio.Planes.UsageSumRow? other) -> bool
+Prism.Studio.Planes.UsageSumRow.Group.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Prism.Studio.Planes.UsageSumRow.Group.init -> void
+Prism.Studio.Planes.UsageSumRow.InputTokens.get -> long
+Prism.Studio.Planes.UsageSumRow.InputTokens.init -> void
+Prism.Studio.Planes.UsageSumRow.OutputTokens.get -> long
+Prism.Studio.Planes.UsageSumRow.OutputTokens.init -> void
+Prism.Studio.Planes.UsageSumRow.UnpricedCalls.get -> long
+Prism.Studio.Planes.UsageSumRow.UnpricedCalls.init -> void
+Prism.Studio.Planes.UsageSumRow.UsageSumRow() -> void
+Prism.Studio.Planes.Versioned<T>
+Prism.Studio.Planes.Versioned<T>.<Clone>$() -> Prism.Studio.Planes.Versioned<T>!
+Prism.Studio.Planes.Versioned<T>.Deconstruct(out T Value, out int Version) -> void
+Prism.Studio.Planes.Versioned<T>.Equals(Prism.Studio.Planes.Versioned<T>? other) -> bool
+Prism.Studio.Planes.Versioned<T>.Value.get -> T
+Prism.Studio.Planes.Versioned<T>.Value.init -> void
+Prism.Studio.Planes.Versioned<T>.Version.get -> int
+Prism.Studio.Planes.Versioned<T>.Version.init -> void
+Prism.Studio.Planes.Versioned<T>.Versioned(T Value, int Version) -> void
+Prism.Studio.Plans.AgentPlan
+Prism.Studio.Plans.AgentPlan.<Clone>$() -> Prism.Studio.Plans.AgentPlan!
+Prism.Studio.Plans.AgentPlan.AgentPlan() -> void
+Prism.Studio.Plans.AgentPlan.Compaction.get -> Prism.Studio.Plans.CompactionPlan?
+Prism.Studio.Plans.AgentPlan.Compaction.init -> void
+Prism.Studio.Plans.AgentPlan.Context.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.ContextBindingPlan!>!
+Prism.Studio.Plans.AgentPlan.Context.init -> void
+Prism.Studio.Plans.AgentPlan.Delegates.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DelegatePlan!>!
+Prism.Studio.Plans.AgentPlan.Delegates.init -> void
+Prism.Studio.Plans.AgentPlan.Description.get -> string?
+Prism.Studio.Plans.AgentPlan.Description.init -> void
+Prism.Studio.Plans.AgentPlan.Equals(Prism.Studio.Plans.AgentPlan? other) -> bool
+Prism.Studio.Plans.AgentPlan.Extensions.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Plans.AgentPlan.Extensions.init -> void
+Prism.Studio.Plans.AgentPlan.Guardrails.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.GuardrailPlan!>!
+Prism.Studio.Plans.AgentPlan.Guardrails.init -> void
+Prism.Studio.Plans.AgentPlan.HandoffHistory.get -> string!
+Prism.Studio.Plans.AgentPlan.HandoffHistory.init -> void
+Prism.Studio.Plans.AgentPlan.Handoffs.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.HandoffPlan!>!
+Prism.Studio.Plans.AgentPlan.Handoffs.init -> void
+Prism.Studio.Plans.AgentPlan.Instructions.get -> string!
+Prism.Studio.Plans.AgentPlan.Instructions.init -> void
+Prism.Studio.Plans.AgentPlan.Limits.get -> Prism.Studio.Canvas.LimitSettings!
+Prism.Studio.Plans.AgentPlan.Limits.init -> void
+Prism.Studio.Plans.AgentPlan.Mcp.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.McpPlan!>!
+Prism.Studio.Plans.AgentPlan.Mcp.init -> void
+Prism.Studio.Plans.AgentPlan.Model.get -> Prism.Studio.Plans.ModelPlan!
+Prism.Studio.Plans.AgentPlan.Model.init -> void
+Prism.Studio.Plans.AgentPlan.Name.get -> string!
+Prism.Studio.Plans.AgentPlan.Name.init -> void
+Prism.Studio.Plans.AgentPlan.Output.get -> Prism.Studio.Plans.OutputPlan!
+Prism.Studio.Plans.AgentPlan.Output.init -> void
+Prism.Studio.Plans.AgentPlan.OutputRelease.get -> string!
+Prism.Studio.Plans.AgentPlan.OutputRelease.init -> void
+Prism.Studio.Plans.AgentPlan.Plan.get -> string!
+Prism.Studio.Plans.AgentPlan.Plan.init -> void
+Prism.Studio.Plans.AgentPlan.Sandbox.get -> Prism.Studio.Plans.SandboxPlan?
+Prism.Studio.Plans.AgentPlan.Sandbox.init -> void
+Prism.Studio.Plans.AgentPlan.Skills.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SkillPlan!>!
+Prism.Studio.Plans.AgentPlan.Skills.init -> void
+Prism.Studio.Plans.AgentPlan.Tools.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.ToolPlan!>!
+Prism.Studio.Plans.AgentPlan.Tools.init -> void
+Prism.Studio.Plans.CompactionPlan
+Prism.Studio.Plans.CompactionPlan.<Clone>$() -> Prism.Studio.Plans.CompactionPlan!
+Prism.Studio.Plans.CompactionPlan.CompactionPlan(string! Strategy) -> void
+Prism.Studio.Plans.CompactionPlan.Deconstruct(out string! Strategy) -> void
+Prism.Studio.Plans.CompactionPlan.Equals(Prism.Studio.Plans.CompactionPlan? other) -> bool
+Prism.Studio.Plans.CompactionPlan.KeepTurns.get -> int
+Prism.Studio.Plans.CompactionPlan.KeepTurns.init -> void
+Prism.Studio.Plans.CompactionPlan.Strategy.get -> string!
+Prism.Studio.Plans.CompactionPlan.Strategy.init -> void
+Prism.Studio.Plans.CompactionPlan.TargetTokens.get -> int?
+Prism.Studio.Plans.CompactionPlan.TargetTokens.init -> void
+Prism.Studio.Plans.ContextBindingPlan
+Prism.Studio.Plans.ContextBindingPlan.<Clone>$() -> Prism.Studio.Plans.ContextBindingPlan!
+Prism.Studio.Plans.ContextBindingPlan.Access.get -> string!
+Prism.Studio.Plans.ContextBindingPlan.Access.init -> void
+Prism.Studio.Plans.ContextBindingPlan.Binding.get -> string!
+Prism.Studio.Plans.ContextBindingPlan.Binding.init -> void
+Prism.Studio.Plans.ContextBindingPlan.ContextBindingPlan(string! Kind, string! Binding) -> void
+Prism.Studio.Plans.ContextBindingPlan.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.ContextBindingPlan.Datasets.init -> void
+Prism.Studio.Plans.ContextBindingPlan.Deconstruct(out string! Kind, out string! Binding) -> void
+Prism.Studio.Plans.ContextBindingPlan.Equals(Prism.Studio.Plans.ContextBindingPlan? other) -> bool
+Prism.Studio.Plans.ContextBindingPlan.Kind.get -> string!
+Prism.Studio.Plans.ContextBindingPlan.Kind.init -> void
+Prism.Studio.Plans.ContextBindingPlan.Memory.get -> string?
+Prism.Studio.Plans.ContextBindingPlan.Memory.init -> void
+Prism.Studio.Plans.ContextBindingPlan.Mode.get -> string!
+Prism.Studio.Plans.ContextBindingPlan.Mode.init -> void
+Prism.Studio.Plans.ContextBindingPlan.OnFailure.get -> string!
+Prism.Studio.Plans.ContextBindingPlan.OnFailure.init -> void
+Prism.Studio.Plans.ContextBindingPlan.Retrieval.get -> string?
+Prism.Studio.Plans.ContextBindingPlan.Retrieval.init -> void
+Prism.Studio.Plans.ContextPlan
+Prism.Studio.Plans.ContextPlan.<Clone>$() -> Prism.Studio.Plans.ContextPlan!
+Prism.Studio.Plans.ContextPlan.Binding.get -> string!
+Prism.Studio.Plans.ContextPlan.Binding.init -> void
+Prism.Studio.Plans.ContextPlan.ContextPlan() -> void
+Prism.Studio.Plans.ContextPlan.Datasets.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetRequest!>!
+Prism.Studio.Plans.ContextPlan.Datasets.init -> void
+Prism.Studio.Plans.ContextPlan.Equals(Prism.Studio.Plans.ContextPlan? other) -> bool
+Prism.Studio.Plans.ContextPlan.Memories.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.MemoryRequest!>!
+Prism.Studio.Plans.ContextPlan.Memories.init -> void
+Prism.Studio.Plans.ContextPlan.Pins.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>!
+Prism.Studio.Plans.ContextPlan.Pins.init -> void
+Prism.Studio.Plans.ContextPlan.Skills.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SkillPackage!>!
+Prism.Studio.Plans.ContextPlan.Skills.init -> void
+Prism.Studio.Plans.ContextPlan.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SourceRequest!>!
+Prism.Studio.Plans.ContextPlan.Sources.init -> void
+Prism.Studio.Plans.ContextPlan.Templates.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>!
+Prism.Studio.Plans.ContextPlan.Templates.init -> void
+Prism.Studio.Plans.DatasetPin
+Prism.Studio.Plans.DatasetPin.<Clone>$() -> Prism.Studio.Plans.DatasetPin!
+Prism.Studio.Plans.DatasetPin.Dataset.get -> string!
+Prism.Studio.Plans.DatasetPin.Dataset.init -> void
+Prism.Studio.Plans.DatasetPin.DatasetPin(string! Dataset) -> void
+Prism.Studio.Plans.DatasetPin.Deconstruct(out string! Dataset) -> void
+Prism.Studio.Plans.DatasetPin.Equals(Prism.Studio.Plans.DatasetPin? other) -> bool
+Prism.Studio.Plans.DatasetPin.Templates.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.DatasetPin.Templates.init -> void
+Prism.Studio.Plans.DatasetRequest
+Prism.Studio.Plans.DatasetRequest.<Clone>$() -> Prism.Studio.Plans.DatasetRequest!
+Prism.Studio.Plans.DatasetRequest.DatasetRequest(string! Name) -> void
+Prism.Studio.Plans.DatasetRequest.Deconstruct(out string! Name) -> void
+Prism.Studio.Plans.DatasetRequest.EmbeddingModel.get -> string?
+Prism.Studio.Plans.DatasetRequest.EmbeddingModel.init -> void
+Prism.Studio.Plans.DatasetRequest.Equals(Prism.Studio.Plans.DatasetRequest? other) -> bool
+Prism.Studio.Plans.DatasetRequest.Existing.get -> string?
+Prism.Studio.Plans.DatasetRequest.Existing.init -> void
+Prism.Studio.Plans.DatasetRequest.Name.get -> string!
+Prism.Studio.Plans.DatasetRequest.Name.init -> void
+Prism.Studio.Plans.DelegatePlan
+Prism.Studio.Plans.DelegatePlan.<Clone>$() -> Prism.Studio.Plans.DelegatePlan!
+Prism.Studio.Plans.DelegatePlan.Agent.get -> string!
+Prism.Studio.Plans.DelegatePlan.Agent.init -> void
+Prism.Studio.Plans.DelegatePlan.Deconstruct(out string! Agent, out string! Version, out string! Description, out string! Risk) -> void
+Prism.Studio.Plans.DelegatePlan.DelegatePlan(string! Agent, string! Version, string! Description, string! Risk) -> void
+Prism.Studio.Plans.DelegatePlan.Description.get -> string!
+Prism.Studio.Plans.DelegatePlan.Description.init -> void
+Prism.Studio.Plans.DelegatePlan.Equals(Prism.Studio.Plans.DelegatePlan? other) -> bool
+Prism.Studio.Plans.DelegatePlan.FailureEndsRun.get -> bool
+Prism.Studio.Plans.DelegatePlan.FailureEndsRun.init -> void
+Prism.Studio.Plans.DelegatePlan.MaxResultBytes.get -> int
+Prism.Studio.Plans.DelegatePlan.MaxResultBytes.init -> void
+Prism.Studio.Plans.DelegatePlan.PassConversation.get -> bool
+Prism.Studio.Plans.DelegatePlan.PassConversation.init -> void
+Prism.Studio.Plans.DelegatePlan.Risk.get -> string!
+Prism.Studio.Plans.DelegatePlan.Risk.init -> void
+Prism.Studio.Plans.DelegatePlan.Version.get -> string!
+Prism.Studio.Plans.DelegatePlan.Version.init -> void
+Prism.Studio.Plans.FlowMode
+Prism.Studio.Plans.FlowMode.Conversational = 0 -> Prism.Studio.Plans.FlowMode
+Prism.Studio.Plans.FlowMode.Task = 1 -> Prism.Studio.Plans.FlowMode
+Prism.Studio.Plans.FlowMode.Webhook = 2 -> Prism.Studio.Plans.FlowMode
+Prism.Studio.Plans.FlowPlan
+Prism.Studio.Plans.FlowPlan.<Clone>$() -> Prism.Studio.Plans.FlowPlan!
+Prism.Studio.Plans.FlowPlan.DocumentHash.get -> string!
+Prism.Studio.Plans.FlowPlan.DocumentHash.init -> void
+Prism.Studio.Plans.FlowPlan.Equals(Prism.Studio.Plans.FlowPlan? other) -> bool
+Prism.Studio.Plans.FlowPlan.Extensions.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+Prism.Studio.Plans.FlowPlan.Extensions.init -> void
+Prism.Studio.Plans.FlowPlan.FlowPlan() -> void
+Prism.Studio.Plans.FlowPlan.Graph.get -> Prism.Studio.Plans.FlowPlanGraph!
+Prism.Studio.Plans.FlowPlan.Graph.init -> void
+Prism.Studio.Plans.FlowPlan.Limits.get -> Prism.Studio.Canvas.LimitSettings!
+Prism.Studio.Plans.FlowPlan.Limits.init -> void
+Prism.Studio.Plans.FlowPlan.Mode.get -> Prism.Studio.Plans.FlowMode
+Prism.Studio.Plans.FlowPlan.Mode.init -> void
+Prism.Studio.Plans.FlowPlan.Name.get -> string!
+Prism.Studio.Plans.FlowPlan.Name.init -> void
+Prism.Studio.Plans.FlowPlan.Plan.get -> string!
+Prism.Studio.Plans.FlowPlan.Plan.init -> void
+Prism.Studio.Plans.FlowPlan.Variables.get -> Prism.Studio.Canvas.CanvasVariables!
+Prism.Studio.Plans.FlowPlan.Variables.init -> void
+Prism.Studio.Plans.FlowPlan.Version.get -> string!
+Prism.Studio.Plans.FlowPlan.Version.init -> void
+Prism.Studio.Plans.FlowPlanGraph
+Prism.Studio.Plans.FlowPlanGraph.<Clone>$() -> Prism.Studio.Plans.FlowPlanGraph!
+Prism.Studio.Plans.FlowPlanGraph.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.FlowPlanNode!>! Nodes, out System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>! Edges) -> void
+Prism.Studio.Plans.FlowPlanGraph.Edges.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>!
+Prism.Studio.Plans.FlowPlanGraph.Edges.init -> void
+Prism.Studio.Plans.FlowPlanGraph.Equals(Prism.Studio.Plans.FlowPlanGraph? other) -> bool
+Prism.Studio.Plans.FlowPlanGraph.FlowPlanGraph(System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.FlowPlanNode!>! Nodes, System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.CanvasEdge!>! Edges) -> void
+Prism.Studio.Plans.FlowPlanGraph.Nodes.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.FlowPlanNode!>!
+Prism.Studio.Plans.FlowPlanGraph.Nodes.init -> void
+Prism.Studio.Plans.FlowPlanNode
+Prism.Studio.Plans.FlowPlanNode.<Clone>$() -> Prism.Studio.Plans.FlowPlanNode!
+Prism.Studio.Plans.FlowPlanNode.Body.get -> Prism.Studio.Plans.FlowPlanGraph?
+Prism.Studio.Plans.FlowPlanNode.Body.init -> void
+Prism.Studio.Plans.FlowPlanNode.Config.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.FlowPlanNode.Config.init -> void
+Prism.Studio.Plans.FlowPlanNode.Deconstruct(out string! Id, out string! Type, out string! TypeVersion) -> void
+Prism.Studio.Plans.FlowPlanNode.Equals(Prism.Studio.Plans.FlowPlanNode? other) -> bool
+Prism.Studio.Plans.FlowPlanNode.FlowPlanNode(string! Id, string! Type, string! TypeVersion) -> void
+Prism.Studio.Plans.FlowPlanNode.Id.get -> string!
+Prism.Studio.Plans.FlowPlanNode.Id.init -> void
+Prism.Studio.Plans.FlowPlanNode.References.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.ResolvedRef!>!
+Prism.Studio.Plans.FlowPlanNode.References.init -> void
+Prism.Studio.Plans.FlowPlanNode.Type.get -> string!
+Prism.Studio.Plans.FlowPlanNode.Type.init -> void
+Prism.Studio.Plans.FlowPlanNode.TypeVersion.get -> string!
+Prism.Studio.Plans.FlowPlanNode.TypeVersion.init -> void
+Prism.Studio.Plans.GuardrailPlan
+Prism.Studio.Plans.GuardrailPlan.<Clone>$() -> Prism.Studio.Plans.GuardrailPlan!
+Prism.Studio.Plans.GuardrailPlan.Deconstruct(out string! Id, out string! Hash, out string! Stage) -> void
+Prism.Studio.Plans.GuardrailPlan.Equals(Prism.Studio.Plans.GuardrailPlan? other) -> bool
+Prism.Studio.Plans.GuardrailPlan.EscalateTo.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.GuardrailPlan.EscalateTo.init -> void
+Prism.Studio.Plans.GuardrailPlan.GuardrailPlan(string! Id, string! Hash, string! Stage) -> void
+Prism.Studio.Plans.GuardrailPlan.Hash.get -> string!
+Prism.Studio.Plans.GuardrailPlan.Hash.init -> void
+Prism.Studio.Plans.GuardrailPlan.Id.get -> string!
+Prism.Studio.Plans.GuardrailPlan.Id.init -> void
+Prism.Studio.Plans.GuardrailPlan.OnFinding.get -> string!
+Prism.Studio.Plans.GuardrailPlan.OnFinding.init -> void
+Prism.Studio.Plans.GuardrailPlan.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.GuardrailPlan.Settings.init -> void
+Prism.Studio.Plans.GuardrailPlan.Stage.get -> string!
+Prism.Studio.Plans.GuardrailPlan.Stage.init -> void
+Prism.Studio.Plans.HandoffPlan
+Prism.Studio.Plans.HandoffPlan.<Clone>$() -> Prism.Studio.Plans.HandoffPlan!
+Prism.Studio.Plans.HandoffPlan.Agent.get -> string!
+Prism.Studio.Plans.HandoffPlan.Agent.init -> void
+Prism.Studio.Plans.HandoffPlan.Deconstruct(out string! Agent, out string! Version, out string! Description) -> void
+Prism.Studio.Plans.HandoffPlan.Description.get -> string!
+Prism.Studio.Plans.HandoffPlan.Description.init -> void
+Prism.Studio.Plans.HandoffPlan.Equals(Prism.Studio.Plans.HandoffPlan? other) -> bool
+Prism.Studio.Plans.HandoffPlan.HandoffPlan(string! Agent, string! Version, string! Description) -> void
+Prism.Studio.Plans.HandoffPlan.Version.get -> string!
+Prism.Studio.Plans.HandoffPlan.Version.init -> void
+Prism.Studio.Plans.McpPlan
+Prism.Studio.Plans.McpPlan.<Clone>$() -> Prism.Studio.Plans.McpPlan!
+Prism.Studio.Plans.McpPlan.Deconstruct(out string! Server, out string! PinnedToolsHash) -> void
+Prism.Studio.Plans.McpPlan.Equals(Prism.Studio.Plans.McpPlan? other) -> bool
+Prism.Studio.Plans.McpPlan.McpPlan(string! Server, string! PinnedToolsHash) -> void
+Prism.Studio.Plans.McpPlan.PinnedToolsHash.get -> string!
+Prism.Studio.Plans.McpPlan.PinnedToolsHash.init -> void
+Prism.Studio.Plans.McpPlan.Server.get -> string!
+Prism.Studio.Plans.McpPlan.Server.init -> void
+Prism.Studio.Plans.McpPlan.Tools.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.McpPlan.Tools.init -> void
+Prism.Studio.Plans.MemoryRequest
+Prism.Studio.Plans.MemoryRequest.<Clone>$() -> Prism.Studio.Plans.MemoryRequest!
+Prism.Studio.Plans.MemoryRequest.Deconstruct(out string! Name) -> void
+Prism.Studio.Plans.MemoryRequest.Equals(Prism.Studio.Plans.MemoryRequest? other) -> bool
+Prism.Studio.Plans.MemoryRequest.Extraction.get -> string?
+Prism.Studio.Plans.MemoryRequest.Extraction.init -> void
+Prism.Studio.Plans.MemoryRequest.MemoryRequest(string! Name) -> void
+Prism.Studio.Plans.MemoryRequest.Name.get -> string!
+Prism.Studio.Plans.MemoryRequest.Name.init -> void
+Prism.Studio.Plans.ModelParametersPlan
+Prism.Studio.Plans.ModelParametersPlan.<Clone>$() -> Prism.Studio.Plans.ModelParametersPlan!
+Prism.Studio.Plans.ModelParametersPlan.Equals(Prism.Studio.Plans.ModelParametersPlan? other) -> bool
+Prism.Studio.Plans.ModelParametersPlan.FrequencyPenalty.get -> double?
+Prism.Studio.Plans.ModelParametersPlan.FrequencyPenalty.init -> void
+Prism.Studio.Plans.ModelParametersPlan.MaxOutputTokens.get -> int?
+Prism.Studio.Plans.ModelParametersPlan.MaxOutputTokens.init -> void
+Prism.Studio.Plans.ModelParametersPlan.ModelParametersPlan() -> void
+Prism.Studio.Plans.ModelParametersPlan.PresencePenalty.get -> double?
+Prism.Studio.Plans.ModelParametersPlan.PresencePenalty.init -> void
+Prism.Studio.Plans.ModelParametersPlan.ReasoningEffort.get -> string?
+Prism.Studio.Plans.ModelParametersPlan.ReasoningEffort.init -> void
+Prism.Studio.Plans.ModelParametersPlan.Temperature.get -> double?
+Prism.Studio.Plans.ModelParametersPlan.Temperature.init -> void
+Prism.Studio.Plans.ModelParametersPlan.TopP.get -> double?
+Prism.Studio.Plans.ModelParametersPlan.TopP.init -> void
+Prism.Studio.Plans.ModelPlan
+Prism.Studio.Plans.ModelPlan.<Clone>$() -> Prism.Studio.Plans.ModelPlan!
+Prism.Studio.Plans.ModelPlan.Deconstruct(out string! Target) -> void
+Prism.Studio.Plans.ModelPlan.Equals(Prism.Studio.Plans.ModelPlan? other) -> bool
+Prism.Studio.Plans.ModelPlan.Fallbacks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.ModelPlan.Fallbacks.init -> void
+Prism.Studio.Plans.ModelPlan.ModelPlan(string! Target) -> void
+Prism.Studio.Plans.ModelPlan.Parameters.get -> Prism.Studio.Plans.ModelParametersPlan!
+Prism.Studio.Plans.ModelPlan.Parameters.init -> void
+Prism.Studio.Plans.ModelPlan.Target.get -> string!
+Prism.Studio.Plans.ModelPlan.Target.init -> void
+Prism.Studio.Plans.OutputPlan
+Prism.Studio.Plans.OutputPlan.<Clone>$() -> Prism.Studio.Plans.OutputPlan!
+Prism.Studio.Plans.OutputPlan.Deconstruct(out string! Mode) -> void
+Prism.Studio.Plans.OutputPlan.Equals(Prism.Studio.Plans.OutputPlan? other) -> bool
+Prism.Studio.Plans.OutputPlan.Mode.get -> string!
+Prism.Studio.Plans.OutputPlan.Mode.init -> void
+Prism.Studio.Plans.OutputPlan.Name.get -> string?
+Prism.Studio.Plans.OutputPlan.Name.init -> void
+Prism.Studio.Plans.OutputPlan.OutputPlan(string! Mode) -> void
+Prism.Studio.Plans.OutputPlan.Schema.get -> System.Text.Json.JsonElement?
+Prism.Studio.Plans.OutputPlan.Schema.init -> void
+Prism.Studio.Plans.OutputPlan.SchemaMode.get -> string!
+Prism.Studio.Plans.OutputPlan.SchemaMode.init -> void
+Prism.Studio.Plans.PlanJson
+Prism.Studio.Plans.ResolvedRef
+Prism.Studio.Plans.ResolvedRef.<Clone>$() -> Prism.Studio.Plans.ResolvedRef!
+Prism.Studio.Plans.ResolvedRef.Deconstruct(out string! Kind, out string! Name) -> void
+Prism.Studio.Plans.ResolvedRef.Equals(Prism.Studio.Plans.ResolvedRef? other) -> bool
+Prism.Studio.Plans.ResolvedRef.Inline.get -> System.Text.Json.JsonElement?
+Prism.Studio.Plans.ResolvedRef.Inline.init -> void
+Prism.Studio.Plans.ResolvedRef.Kind.get -> string!
+Prism.Studio.Plans.ResolvedRef.Kind.init -> void
+Prism.Studio.Plans.ResolvedRef.Name.get -> string!
+Prism.Studio.Plans.ResolvedRef.Name.init -> void
+Prism.Studio.Plans.ResolvedRef.ResolvedRef(string! Kind, string! Name) -> void
+Prism.Studio.Plans.ResolvedRef.Version.get -> string?
+Prism.Studio.Plans.ResolvedRef.Version.init -> void
+Prism.Studio.Plans.SandboxPlan
+Prism.Studio.Plans.SandboxPlan.<Clone>$() -> Prism.Studio.Plans.SandboxPlan!
+Prism.Studio.Plans.SandboxPlan.AllowedDestinations.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.SandboxPlan.AllowedDestinations.init -> void
+Prism.Studio.Plans.SandboxPlan.CodeExecution.get -> bool
+Prism.Studio.Plans.SandboxPlan.CodeExecution.init -> void
+Prism.Studio.Plans.SandboxPlan.Deconstruct(out string! Profile, out string! Hash) -> void
+Prism.Studio.Plans.SandboxPlan.Equals(Prism.Studio.Plans.SandboxPlan? other) -> bool
+Prism.Studio.Plans.SandboxPlan.Hash.get -> string!
+Prism.Studio.Plans.SandboxPlan.Hash.init -> void
+Prism.Studio.Plans.SandboxPlan.Isolation.get -> string!
+Prism.Studio.Plans.SandboxPlan.Isolation.init -> void
+Prism.Studio.Plans.SandboxPlan.Limits.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.SandboxPlan.Limits.init -> void
+Prism.Studio.Plans.SandboxPlan.Profile.get -> string!
+Prism.Studio.Plans.SandboxPlan.Profile.init -> void
+Prism.Studio.Plans.SandboxPlan.SandboxPlan(string! Profile, string! Hash) -> void
+Prism.Studio.Plans.SkillFile
+Prism.Studio.Plans.SkillFile.<Clone>$() -> Prism.Studio.Plans.SkillFile!
+Prism.Studio.Plans.SkillFile.Deconstruct(out string! Path, out string! Hash, out string! Role) -> void
+Prism.Studio.Plans.SkillFile.Equals(Prism.Studio.Plans.SkillFile? other) -> bool
+Prism.Studio.Plans.SkillFile.Hash.get -> string!
+Prism.Studio.Plans.SkillFile.Hash.init -> void
+Prism.Studio.Plans.SkillFile.Path.get -> string!
+Prism.Studio.Plans.SkillFile.Path.init -> void
+Prism.Studio.Plans.SkillFile.Role.get -> string!
+Prism.Studio.Plans.SkillFile.Role.init -> void
+Prism.Studio.Plans.SkillFile.SkillFile(string! Path, string! Hash, string! Role) -> void
+Prism.Studio.Plans.SkillPackage
+Prism.Studio.Plans.SkillPackage.<Clone>$() -> Prism.Studio.Plans.SkillPackage!
+Prism.Studio.Plans.SkillPackage.Deconstruct(out string! Name, out string! Version) -> void
+Prism.Studio.Plans.SkillPackage.Equals(Prism.Studio.Plans.SkillPackage? other) -> bool
+Prism.Studio.Plans.SkillPackage.Files.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.SkillFile!>!
+Prism.Studio.Plans.SkillPackage.Files.init -> void
+Prism.Studio.Plans.SkillPackage.Name.get -> string!
+Prism.Studio.Plans.SkillPackage.Name.init -> void
+Prism.Studio.Plans.SkillPackage.SkillPackage(string! Name, string! Version) -> void
+Prism.Studio.Plans.SkillPackage.Version.get -> string!
+Prism.Studio.Plans.SkillPackage.Version.init -> void
+Prism.Studio.Plans.SkillPlan
+Prism.Studio.Plans.SkillPlan.<Clone>$() -> Prism.Studio.Plans.SkillPlan!
+Prism.Studio.Plans.SkillPlan.Deconstruct(out string! Name, out string! Version) -> void
+Prism.Studio.Plans.SkillPlan.Equals(Prism.Studio.Plans.SkillPlan? other) -> bool
+Prism.Studio.Plans.SkillPlan.Name.get -> string!
+Prism.Studio.Plans.SkillPlan.Name.init -> void
+Prism.Studio.Plans.SkillPlan.SkillPlan(string! Name, string! Version) -> void
+Prism.Studio.Plans.SkillPlan.Version.get -> string!
+Prism.Studio.Plans.SkillPlan.Version.init -> void
+Prism.Studio.Plans.SourceRequest
+Prism.Studio.Plans.SourceRequest.<Clone>$() -> Prism.Studio.Plans.SourceRequest!
+Prism.Studio.Plans.SourceRequest.Connector.get -> string!
+Prism.Studio.Plans.SourceRequest.Connector.init -> void
+Prism.Studio.Plans.SourceRequest.Dataset.get -> string!
+Prism.Studio.Plans.SourceRequest.Dataset.init -> void
+Prism.Studio.Plans.SourceRequest.Deconstruct(out string! Dataset, out string! Connector) -> void
+Prism.Studio.Plans.SourceRequest.Equals(Prism.Studio.Plans.SourceRequest? other) -> bool
+Prism.Studio.Plans.SourceRequest.Schedule.get -> string?
+Prism.Studio.Plans.SourceRequest.Schedule.init -> void
+Prism.Studio.Plans.SourceRequest.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.SourceRequest.Settings.init -> void
+Prism.Studio.Plans.SourceRequest.SourceRequest(string! Dataset, string! Connector) -> void
+Prism.Studio.Plans.TemplateDocument
+Prism.Studio.Plans.TemplateDocument.<Clone>$() -> Prism.Studio.Plans.TemplateDocument!
+Prism.Studio.Plans.TemplateDocument.Body.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.TemplateDocument.Body.init -> void
+Prism.Studio.Plans.TemplateDocument.Deconstruct(out string! Kind, out string! Name, out System.Text.Json.JsonElement Body) -> void
+Prism.Studio.Plans.TemplateDocument.Equals(Prism.Studio.Plans.TemplateDocument? other) -> bool
+Prism.Studio.Plans.TemplateDocument.Identity.get -> string?
+Prism.Studio.Plans.TemplateDocument.Identity.init -> void
+Prism.Studio.Plans.TemplateDocument.Kind.get -> string!
+Prism.Studio.Plans.TemplateDocument.Kind.init -> void
+Prism.Studio.Plans.TemplateDocument.Name.get -> string!
+Prism.Studio.Plans.TemplateDocument.Name.init -> void
+Prism.Studio.Plans.TemplateDocument.TemplateDocument(string! Kind, string! Name, System.Text.Json.JsonElement Body) -> void
+Prism.Studio.Plans.ToolApproval
+Prism.Studio.Plans.ToolApproval.Always = 1 -> Prism.Studio.Plans.ToolApproval
+Prism.Studio.Plans.ToolApproval.Policy = 0 -> Prism.Studio.Plans.ToolApproval
+Prism.Studio.Plans.ToolDescriptorPlan
+Prism.Studio.Plans.ToolDescriptorPlan.<Clone>$() -> Prism.Studio.Plans.ToolDescriptorPlan!
+Prism.Studio.Plans.ToolDescriptorPlan.CredentialKinds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Plans.ToolDescriptorPlan.CredentialKinds.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.Description.get -> string!
+Prism.Studio.Plans.ToolDescriptorPlan.Description.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.Equals(Prism.Studio.Plans.ToolDescriptorPlan? other) -> bool
+Prism.Studio.Plans.ToolDescriptorPlan.ErrorsEndRun.get -> bool
+Prism.Studio.Plans.ToolDescriptorPlan.ErrorsEndRun.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.MaxResultBytes.get -> int
+Prism.Studio.Plans.ToolDescriptorPlan.MaxResultBytes.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.Name.get -> string!
+Prism.Studio.Plans.ToolDescriptorPlan.Name.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.OnOverflow.get -> string!
+Prism.Studio.Plans.ToolDescriptorPlan.OnOverflow.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.ParallelSafe.get -> bool?
+Prism.Studio.Plans.ToolDescriptorPlan.ParallelSafe.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.ParameterSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.ToolDescriptorPlan.ParameterSchema.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.RequiresSandbox.get -> bool
+Prism.Studio.Plans.ToolDescriptorPlan.RequiresSandbox.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.Risk.get -> string!
+Prism.Studio.Plans.ToolDescriptorPlan.Risk.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.TimeoutSeconds.get -> int
+Prism.Studio.Plans.ToolDescriptorPlan.TimeoutSeconds.init -> void
+Prism.Studio.Plans.ToolDescriptorPlan.ToolDescriptorPlan() -> void
+Prism.Studio.Plans.ToolPlan
+Prism.Studio.Plans.ToolPlan.<Clone>$() -> Prism.Studio.Plans.ToolPlan!
+Prism.Studio.Plans.ToolPlan.Approval.get -> Prism.Studio.Plans.ToolApproval
+Prism.Studio.Plans.ToolPlan.Approval.init -> void
+Prism.Studio.Plans.ToolPlan.Credential.get -> string?
+Prism.Studio.Plans.ToolPlan.Credential.init -> void
+Prism.Studio.Plans.ToolPlan.Deconstruct(out string! Ref, out string! Hash) -> void
+Prism.Studio.Plans.ToolPlan.Descriptor.get -> Prism.Studio.Plans.ToolDescriptorPlan!
+Prism.Studio.Plans.ToolPlan.Descriptor.init -> void
+Prism.Studio.Plans.ToolPlan.Equals(Prism.Studio.Plans.ToolPlan? other) -> bool
+Prism.Studio.Plans.ToolPlan.Hash.get -> string!
+Prism.Studio.Plans.ToolPlan.Hash.init -> void
+Prism.Studio.Plans.ToolPlan.Ref.get -> string!
+Prism.Studio.Plans.ToolPlan.Ref.init -> void
+Prism.Studio.Plans.ToolPlan.Source.get -> Prism.Studio.Plans.ToolSourcePlan!
+Prism.Studio.Plans.ToolPlan.Source.init -> void
+Prism.Studio.Plans.ToolPlan.ToolPlan(string! Ref, string! Hash) -> void
+Prism.Studio.Plans.ToolSourcePlan
+Prism.Studio.Plans.ToolSourcePlan.<Clone>$() -> Prism.Studio.Plans.ToolSourcePlan!
+Prism.Studio.Plans.ToolSourcePlan.Deconstruct(out string! Kind) -> void
+Prism.Studio.Plans.ToolSourcePlan.Equals(Prism.Studio.Plans.ToolSourcePlan? other) -> bool
+Prism.Studio.Plans.ToolSourcePlan.Kind.get -> string!
+Prism.Studio.Plans.ToolSourcePlan.Kind.init -> void
+Prism.Studio.Plans.ToolSourcePlan.Settings.get -> System.Text.Json.JsonElement
+Prism.Studio.Plans.ToolSourcePlan.Settings.init -> void
+Prism.Studio.Plans.ToolSourcePlan.ToolSourcePlan(string! Kind) -> void
+Prism.Studio.Principal
+Prism.Studio.Principal.<Clone>$() -> Prism.Studio.Principal!
+Prism.Studio.Principal.Deconstruct(out Prism.Studio.WorkspaceId Workspace, out string! Subject, out Prism.Studio.PrincipalKind Kind) -> void
+Prism.Studio.Principal.Equals(Prism.Studio.Principal? other) -> bool
+Prism.Studio.Principal.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Principal.Groups.init -> void
+Prism.Studio.Principal.Kind.get -> Prism.Studio.PrincipalKind
+Prism.Studio.Principal.Kind.init -> void
+Prism.Studio.Principal.Permissions.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Prism.Studio.Principal.Permissions.init -> void
+Prism.Studio.Principal.Principal(Prism.Studio.WorkspaceId Workspace, string! Subject, Prism.Studio.PrincipalKind Kind) -> void
+Prism.Studio.Principal.Subject.get -> string!
+Prism.Studio.Principal.Subject.init -> void
+Prism.Studio.Principal.WithPermissions(System.Collections.Generic.IEnumerable<string!>! permissions) -> Prism.Studio.Principal!
+Prism.Studio.Principal.Workspace.get -> Prism.Studio.WorkspaceId
+Prism.Studio.Principal.Workspace.init -> void
+Prism.Studio.PrincipalKind
+Prism.Studio.PrincipalKind.App = 1 -> Prism.Studio.PrincipalKind
+Prism.Studio.PrincipalKind.Service = 2 -> Prism.Studio.PrincipalKind
+Prism.Studio.PrincipalKind.System = 3 -> Prism.Studio.PrincipalKind
+Prism.Studio.PrincipalKind.User = 0 -> Prism.Studio.PrincipalKind
+Prism.Studio.Result
+Prism.Studio.Result<T>
+Prism.Studio.Result<T>.Equals(Prism.Studio.Result<T> other) -> bool
+Prism.Studio.Result<T>.Error.get -> Prism.Studio.Error?
+Prism.Studio.Result<T>.IsFailure.get -> bool
+Prism.Studio.Result<T>.IsSuccess.get -> bool
+Prism.Studio.Result<T>.Result() -> void
+Prism.Studio.Result<T>.Value.get -> T
+Prism.Studio.RunId
+Prism.Studio.RunId.Equals(Prism.Studio.RunId other) -> bool
+Prism.Studio.RunId.RunId() -> void
+Prism.Studio.RunId.RunId(string! value) -> void
+Prism.Studio.RunId.Value.get -> string!
+Prism.Studio.SessionId
+Prism.Studio.SessionId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.SessionId.Equals(Prism.Studio.SessionId other) -> bool
+Prism.Studio.SessionId.SessionId() -> void
+Prism.Studio.SessionId.SessionId(System.Guid Value) -> void
+Prism.Studio.SessionId.Value.get -> System.Guid
+Prism.Studio.SessionId.Value.init -> void
+Prism.Studio.SolutionId
+Prism.Studio.SolutionId.Deconstruct(out System.Guid Value) -> void
+Prism.Studio.SolutionId.Equals(Prism.Studio.SolutionId other) -> bool
+Prism.Studio.SolutionId.SolutionId() -> void
+Prism.Studio.SolutionId.SolutionId(System.Guid Value) -> void
+Prism.Studio.SolutionId.Value.get -> System.Guid
+Prism.Studio.SolutionId.Value.init -> void
+Prism.Studio.StudioErrors
+Prism.Studio.WorkspaceId
+Prism.Studio.WorkspaceId.Equals(Prism.Studio.WorkspaceId other) -> bool
+Prism.Studio.WorkspaceId.IsEmpty.get -> bool
+Prism.Studio.WorkspaceId.Value.get -> string!
+Prism.Studio.WorkspaceId.WorkspaceId() -> void
+Prism.Studio.WorkspaceId.WorkspaceId(string! value) -> void
+Prism.Studio.WorkspaceIdJsonConverter
+Prism.Studio.WorkspaceIdJsonConverter.WorkspaceIdJsonConverter() -> void
+static Prism.Studio.AppId.New(System.TimeProvider! time) -> Prism.Studio.AppId
+static Prism.Studio.AppId.operator !=(Prism.Studio.AppId left, Prism.Studio.AppId right) -> bool
+static Prism.Studio.AppId.operator ==(Prism.Studio.AppId left, Prism.Studio.AppId right) -> bool
+static Prism.Studio.Artefacts.ArtefactRef.operator !=(Prism.Studio.Artefacts.ArtefactRef? left, Prism.Studio.Artefacts.ArtefactRef? right) -> bool
+static Prism.Studio.Artefacts.ArtefactRef.operator ==(Prism.Studio.Artefacts.ArtefactRef? left, Prism.Studio.Artefacts.ArtefactRef? right) -> bool
+static Prism.Studio.Artefacts.PublishedArtefact.operator !=(Prism.Studio.Artefacts.PublishedArtefact? left, Prism.Studio.Artefacts.PublishedArtefact? right) -> bool
+static Prism.Studio.Artefacts.PublishedArtefact.operator ==(Prism.Studio.Artefacts.PublishedArtefact? left, Prism.Studio.Artefacts.PublishedArtefact? right) -> bool
+static Prism.Studio.Canvas.CanvasEdge.operator !=(Prism.Studio.Canvas.CanvasEdge? left, Prism.Studio.Canvas.CanvasEdge? right) -> bool
+static Prism.Studio.Canvas.CanvasEdge.operator ==(Prism.Studio.Canvas.CanvasEdge? left, Prism.Studio.Canvas.CanvasEdge? right) -> bool
+static Prism.Studio.Canvas.CanvasEnvironmentVariable.operator !=(Prism.Studio.Canvas.CanvasEnvironmentVariable? left, Prism.Studio.Canvas.CanvasEnvironmentVariable? right) -> bool
+static Prism.Studio.Canvas.CanvasEnvironmentVariable.operator ==(Prism.Studio.Canvas.CanvasEnvironmentVariable? left, Prism.Studio.Canvas.CanvasEnvironmentVariable? right) -> bool
+static Prism.Studio.Canvas.CanvasVariable.operator !=(Prism.Studio.Canvas.CanvasVariable? left, Prism.Studio.Canvas.CanvasVariable? right) -> bool
+static Prism.Studio.Canvas.CanvasVariable.operator ==(Prism.Studio.Canvas.CanvasVariable? left, Prism.Studio.Canvas.CanvasVariable? right) -> bool
+static Prism.Studio.Canvas.CanvasVariables.operator !=(Prism.Studio.Canvas.CanvasVariables? left, Prism.Studio.Canvas.CanvasVariables? right) -> bool
+static Prism.Studio.Canvas.CanvasVariables.operator ==(Prism.Studio.Canvas.CanvasVariables? left, Prism.Studio.Canvas.CanvasVariables? right) -> bool
+static Prism.Studio.Canvas.LimitSettings.operator !=(Prism.Studio.Canvas.LimitSettings? left, Prism.Studio.Canvas.LimitSettings? right) -> bool
+static Prism.Studio.Canvas.LimitSettings.operator ==(Prism.Studio.Canvas.LimitSettings? left, Prism.Studio.Canvas.LimitSettings? right) -> bool
+static Prism.Studio.Canvas.Validation.Finding.operator !=(Prism.Studio.Canvas.Validation.Finding? left, Prism.Studio.Canvas.Validation.Finding? right) -> bool
+static Prism.Studio.Canvas.Validation.Finding.operator ==(Prism.Studio.Canvas.Validation.Finding? left, Prism.Studio.Canvas.Validation.Finding? right) -> bool
+static Prism.Studio.DesignId.New(System.TimeProvider! time) -> Prism.Studio.DesignId
+static Prism.Studio.DesignId.operator !=(Prism.Studio.DesignId left, Prism.Studio.DesignId right) -> bool
+static Prism.Studio.DesignId.operator ==(Prism.Studio.DesignId left, Prism.Studio.DesignId right) -> bool
+static Prism.Studio.DesignVersionId.New(System.TimeProvider! time) -> Prism.Studio.DesignVersionId
+static Prism.Studio.DesignVersionId.operator !=(Prism.Studio.DesignVersionId left, Prism.Studio.DesignVersionId right) -> bool
+static Prism.Studio.DesignVersionId.operator ==(Prism.Studio.DesignVersionId left, Prism.Studio.DesignVersionId right) -> bool
+static Prism.Studio.Error.operator !=(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
+static Prism.Studio.Error.operator ==(Prism.Studio.Error? left, Prism.Studio.Error? right) -> bool
+static Prism.Studio.Extensions.GuardrailActivation.operator !=(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool
+static Prism.Studio.Extensions.GuardrailActivation.operator ==(Prism.Studio.Extensions.GuardrailActivation? left, Prism.Studio.Extensions.GuardrailActivation? right) -> bool
+static Prism.Studio.Extensions.SolutionTemplate.operator !=(Prism.Studio.Extensions.SolutionTemplate? left, Prism.Studio.Extensions.SolutionTemplate? right) -> bool
+static Prism.Studio.Extensions.SolutionTemplate.operator ==(Prism.Studio.Extensions.SolutionTemplate? left, Prism.Studio.Extensions.SolutionTemplate? right) -> bool
+static Prism.Studio.Extensions.ToolActivation.operator !=(Prism.Studio.Extensions.ToolActivation? left, Prism.Studio.Extensions.ToolActivation? right) -> bool
+static Prism.Studio.Extensions.ToolActivation.operator ==(Prism.Studio.Extensions.ToolActivation? left, Prism.Studio.Extensions.ToolActivation? right) -> bool
+static Prism.Studio.Extensions.ToolTestResult.operator !=(Prism.Studio.Extensions.ToolTestResult? left, Prism.Studio.Extensions.ToolTestResult? right) -> bool
+static Prism.Studio.Extensions.ToolTestResult.operator ==(Prism.Studio.Extensions.ToolTestResult? left, Prism.Studio.Extensions.ToolTestResult? right) -> bool
+static Prism.Studio.FieldError.operator !=(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
+static Prism.Studio.FieldError.operator ==(Prism.Studio.FieldError? left, Prism.Studio.FieldError? right) -> bool
+static Prism.Studio.Planes.AgentApprovalPolicy.operator !=(Prism.Studio.Planes.AgentApprovalPolicy? left, Prism.Studio.Planes.AgentApprovalPolicy? right) -> bool
+static Prism.Studio.Planes.AgentApprovalPolicy.operator ==(Prism.Studio.Planes.AgentApprovalPolicy? left, Prism.Studio.Planes.AgentApprovalPolicy? right) -> bool
+static Prism.Studio.Planes.AgentApprovalRule.operator !=(Prism.Studio.Planes.AgentApprovalRule? left, Prism.Studio.Planes.AgentApprovalRule? right) -> bool
+static Prism.Studio.Planes.AgentApprovalRule.operator ==(Prism.Studio.Planes.AgentApprovalRule? left, Prism.Studio.Planes.AgentApprovalRule? right) -> bool
+static Prism.Studio.Planes.AgentMcpServer.operator !=(Prism.Studio.Planes.AgentMcpServer? left, Prism.Studio.Planes.AgentMcpServer? right) -> bool
+static Prism.Studio.Planes.AgentMcpServer.operator ==(Prism.Studio.Planes.AgentMcpServer? left, Prism.Studio.Planes.AgentMcpServer? right) -> bool
+static Prism.Studio.Planes.AgentPrismRagSettings.operator !=(Prism.Studio.Planes.AgentPrismRagSettings? left, Prism.Studio.Planes.AgentPrismRagSettings? right) -> bool
+static Prism.Studio.Planes.AgentPrismRagSettings.operator ==(Prism.Studio.Planes.AgentPrismRagSettings? left, Prism.Studio.Planes.AgentPrismRagSettings? right) -> bool
+static Prism.Studio.Planes.AgentRetention.operator !=(Prism.Studio.Planes.AgentRetention? left, Prism.Studio.Planes.AgentRetention? right) -> bool
+static Prism.Studio.Planes.AgentRetention.operator ==(Prism.Studio.Planes.AgentRetention? left, Prism.Studio.Planes.AgentRetention? right) -> bool
+static Prism.Studio.Planes.AgentRunInfo.operator !=(Prism.Studio.Planes.AgentRunInfo? left, Prism.Studio.Planes.AgentRunInfo? right) -> bool
+static Prism.Studio.Planes.AgentRunInfo.operator ==(Prism.Studio.Planes.AgentRunInfo? left, Prism.Studio.Planes.AgentRunInfo? right) -> bool
+static Prism.Studio.Planes.AgentRunStart.operator !=(Prism.Studio.Planes.AgentRunStart? left, Prism.Studio.Planes.AgentRunStart? right) -> bool
+static Prism.Studio.Planes.AgentRunStart.operator ==(Prism.Studio.Planes.AgentRunStart? left, Prism.Studio.Planes.AgentRunStart? right) -> bool
+static Prism.Studio.Planes.AgentRunStarted.operator !=(Prism.Studio.Planes.AgentRunStarted? left, Prism.Studio.Planes.AgentRunStarted? right) -> bool
+static Prism.Studio.Planes.AgentRunStarted.operator ==(Prism.Studio.Planes.AgentRunStarted? left, Prism.Studio.Planes.AgentRunStarted? right) -> bool
+static Prism.Studio.Planes.AgentSandboxPolicy.operator !=(Prism.Studio.Planes.AgentSandboxPolicy? left, Prism.Studio.Planes.AgentSandboxPolicy? right) -> bool
+static Prism.Studio.Planes.AgentSandboxPolicy.operator ==(Prism.Studio.Planes.AgentSandboxPolicy? left, Prism.Studio.Planes.AgentSandboxPolicy? right) -> bool
+static Prism.Studio.Planes.AgentTenantSettings.operator !=(Prism.Studio.Planes.AgentTenantSettings? left, Prism.Studio.Planes.AgentTenantSettings? right) -> bool
+static Prism.Studio.Planes.AgentTenantSettings.operator ==(Prism.Studio.Planes.AgentTenantSettings? left, Prism.Studio.Planes.AgentTenantSettings? right) -> bool
+static Prism.Studio.Planes.AgentToolPolicy.operator !=(Prism.Studio.Planes.AgentToolPolicy? left, Prism.Studio.Planes.AgentToolPolicy? right) -> bool
+static Prism.Studio.Planes.AgentToolPolicy.operator ==(Prism.Studio.Planes.AgentToolPolicy? left, Prism.Studio.Planes.AgentToolPolicy? right) -> bool
+static Prism.Studio.Planes.ApprovalDecision.operator !=(Prism.Studio.Planes.ApprovalDecision? left, Prism.Studio.Planes.ApprovalDecision? right) -> bool
+static Prism.Studio.Planes.ApprovalDecision.operator ==(Prism.Studio.Planes.ApprovalDecision? left, Prism.Studio.Planes.ApprovalDecision? right) -> bool
+static Prism.Studio.Planes.ApprovalQuery.operator !=(Prism.Studio.Planes.ApprovalQuery? left, Prism.Studio.Planes.ApprovalQuery? right) -> bool
+static Prism.Studio.Planes.ApprovalQuery.operator ==(Prism.Studio.Planes.ApprovalQuery? left, Prism.Studio.Planes.ApprovalQuery? right) -> bool
+static Prism.Studio.Planes.AuditEntry.operator !=(Prism.Studio.Planes.AuditEntry? left, Prism.Studio.Planes.AuditEntry? right) -> bool
+static Prism.Studio.Planes.AuditEntry.operator ==(Prism.Studio.Planes.AuditEntry? left, Prism.Studio.Planes.AuditEntry? right) -> bool
+static Prism.Studio.Planes.AuditPage.operator !=(Prism.Studio.Planes.AuditPage? left, Prism.Studio.Planes.AuditPage? right) -> bool
+static Prism.Studio.Planes.AuditPage.operator ==(Prism.Studio.Planes.AuditPage? left, Prism.Studio.Planes.AuditPage? right) -> bool
+static Prism.Studio.Planes.AuditQuery.operator !=(Prism.Studio.Planes.AuditQuery? left, Prism.Studio.Planes.AuditQuery? right) -> bool
+static Prism.Studio.Planes.AuditQuery.operator ==(Prism.Studio.Planes.AuditQuery? left, Prism.Studio.Planes.AuditQuery? right) -> bool
+static Prism.Studio.Planes.AuditRange.operator !=(Prism.Studio.Planes.AuditRange? left, Prism.Studio.Planes.AuditRange? right) -> bool
+static Prism.Studio.Planes.AuditRange.operator ==(Prism.Studio.Planes.AuditRange? left, Prism.Studio.Planes.AuditRange? right) -> bool
+static Prism.Studio.Planes.AuditRecordView.operator !=(Prism.Studio.Planes.AuditRecordView? left, Prism.Studio.Planes.AuditRecordView? right) -> bool
+static Prism.Studio.Planes.AuditRecordView.operator ==(Prism.Studio.Planes.AuditRecordView? left, Prism.Studio.Planes.AuditRecordView? right) -> bool
+static Prism.Studio.Planes.AuditVerification.operator !=(Prism.Studio.Planes.AuditVerification? left, Prism.Studio.Planes.AuditVerification? right) -> bool
+static Prism.Studio.Planes.AuditVerification.operator ==(Prism.Studio.Planes.AuditVerification? left, Prism.Studio.Planes.AuditVerification? right) -> bool
+static Prism.Studio.Planes.CitationRequest.operator !=(Prism.Studio.Planes.CitationRequest? left, Prism.Studio.Planes.CitationRequest? right) -> bool
+static Prism.Studio.Planes.CitationRequest.operator ==(Prism.Studio.Planes.CitationRequest? left, Prism.Studio.Planes.CitationRequest? right) -> bool
+static Prism.Studio.Planes.CitationResult.operator !=(Prism.Studio.Planes.CitationResult? left, Prism.Studio.Planes.CitationResult? right) -> bool
+static Prism.Studio.Planes.CitationResult.operator ==(Prism.Studio.Planes.CitationResult? left, Prism.Studio.Planes.CitationResult? right) -> bool
+static Prism.Studio.Planes.ComponentEvent.operator !=(Prism.Studio.Planes.ComponentEvent? left, Prism.Studio.Planes.ComponentEvent? right) -> bool
+static Prism.Studio.Planes.ComponentEvent.operator ==(Prism.Studio.Planes.ComponentEvent? left, Prism.Studio.Planes.ComponentEvent? right) -> bool
+static Prism.Studio.Planes.ConnectionCheckResult.operator !=(Prism.Studio.Planes.ConnectionCheckResult? left, Prism.Studio.Planes.ConnectionCheckResult? right) -> bool
+static Prism.Studio.Planes.ConnectionCheckResult.operator ==(Prism.Studio.Planes.ConnectionCheckResult? left, Prism.Studio.Planes.ConnectionCheckResult? right) -> bool
+static Prism.Studio.Planes.ContextCatalogue.operator !=(Prism.Studio.Planes.ContextCatalogue? left, Prism.Studio.Planes.ContextCatalogue? right) -> bool
+static Prism.Studio.Planes.ContextCatalogue.operator ==(Prism.Studio.Planes.ContextCatalogue? left, Prism.Studio.Planes.ContextCatalogue? right) -> bool
+static Prism.Studio.Planes.ContextComponent.operator !=(Prism.Studio.Planes.ContextComponent? left, Prism.Studio.Planes.ContextComponent? right) -> bool
+static Prism.Studio.Planes.ContextComponent.operator ==(Prism.Studio.Planes.ContextComponent? left, Prism.Studio.Planes.ContextComponent? right) -> bool
+static Prism.Studio.Planes.ContextLimits.operator !=(Prism.Studio.Planes.ContextLimits? left, Prism.Studio.Planes.ContextLimits? right) -> bool
+static Prism.Studio.Planes.ContextLimits.operator ==(Prism.Studio.Planes.ContextLimits? left, Prism.Studio.Planes.ContextLimits? right) -> bool
+static Prism.Studio.Planes.ErasureReport.operator !=(Prism.Studio.Planes.ErasureReport? left, Prism.Studio.Planes.ErasureReport? right) -> bool
+static Prism.Studio.Planes.ErasureReport.operator ==(Prism.Studio.Planes.ErasureReport? left, Prism.Studio.Planes.ErasureReport? right) -> bool
+static Prism.Studio.Planes.FlowRunInfo.operator !=(Prism.Studio.Planes.FlowRunInfo? left, Prism.Studio.Planes.FlowRunInfo? right) -> bool
+static Prism.Studio.Planes.FlowRunInfo.operator ==(Prism.Studio.Planes.FlowRunInfo? left, Prism.Studio.Planes.FlowRunInfo? right) -> bool
+static Prism.Studio.Planes.FlowRunStart.operator !=(Prism.Studio.Planes.FlowRunStart? left, Prism.Studio.Planes.FlowRunStart? right) -> bool
+static Prism.Studio.Planes.FlowRunStart.operator ==(Prism.Studio.Planes.FlowRunStart? left, Prism.Studio.Planes.FlowRunStart? right) -> bool
+static Prism.Studio.Planes.FlowRunStarted.operator !=(Prism.Studio.Planes.FlowRunStarted? left, Prism.Studio.Planes.FlowRunStarted? right) -> bool
+static Prism.Studio.Planes.FlowRunStarted.operator ==(Prism.Studio.Planes.FlowRunStarted? left, Prism.Studio.Planes.FlowRunStarted? right) -> bool
+static Prism.Studio.Planes.ForwardedRequest.operator !=(Prism.Studio.Planes.ForwardedRequest? left, Prism.Studio.Planes.ForwardedRequest? right) -> bool
+static Prism.Studio.Planes.ForwardedRequest.operator ==(Prism.Studio.Planes.ForwardedRequest? left, Prism.Studio.Planes.ForwardedRequest? right) -> bool
+static Prism.Studio.Planes.ForwardedResponse.operator !=(Prism.Studio.Planes.ForwardedResponse? left, Prism.Studio.Planes.ForwardedResponse? right) -> bool
+static Prism.Studio.Planes.ForwardedResponse.operator ==(Prism.Studio.Planes.ForwardedResponse? left, Prism.Studio.Planes.ForwardedResponse? right) -> bool
+static Prism.Studio.Planes.ModelConnection.operator !=(Prism.Studio.Planes.ModelConnection? left, Prism.Studio.Planes.ModelConnection? right) -> bool
+static Prism.Studio.Planes.ModelConnection.operator ==(Prism.Studio.Planes.ModelConnection? left, Prism.Studio.Planes.ModelConnection? right) -> bool
+static Prism.Studio.Planes.ModelInfo.operator !=(Prism.Studio.Planes.ModelInfo? left, Prism.Studio.Planes.ModelInfo? right) -> bool
+static Prism.Studio.Planes.ModelInfo.operator ==(Prism.Studio.Planes.ModelInfo? left, Prism.Studio.Planes.ModelInfo? right) -> bool
+static Prism.Studio.Planes.ModelQuotas.operator !=(Prism.Studio.Planes.ModelQuotas? left, Prism.Studio.Planes.ModelQuotas? right) -> bool
+static Prism.Studio.Planes.ModelQuotas.operator ==(Prism.Studio.Planes.ModelQuotas? left, Prism.Studio.Planes.ModelQuotas? right) -> bool
+static Prism.Studio.Planes.ModelRateLimit.operator !=(Prism.Studio.Planes.ModelRateLimit? left, Prism.Studio.Planes.ModelRateLimit? right) -> bool
+static Prism.Studio.Planes.ModelRateLimit.operator ==(Prism.Studio.Planes.ModelRateLimit? left, Prism.Studio.Planes.ModelRateLimit? right) -> bool
+static Prism.Studio.Planes.ModelSettings.operator !=(Prism.Studio.Planes.ModelSettings? left, Prism.Studio.Planes.ModelSettings? right) -> bool
+static Prism.Studio.Planes.ModelSettings.operator ==(Prism.Studio.Planes.ModelSettings? left, Prism.Studio.Planes.ModelSettings? right) -> bool
+static Prism.Studio.Planes.ModelTags.operator !=(Prism.Studio.Planes.ModelTags? left, Prism.Studio.Planes.ModelTags? right) -> bool
+static Prism.Studio.Planes.ModelTags.operator ==(Prism.Studio.Planes.ModelTags? left, Prism.Studio.Planes.ModelTags? right) -> bool
+static Prism.Studio.Planes.OperationRef.operator !=(Prism.Studio.Planes.OperationRef? left, Prism.Studio.Planes.OperationRef? right) -> bool
+static Prism.Studio.Planes.OperationRef.operator ==(Prism.Studio.Planes.OperationRef? left, Prism.Studio.Planes.OperationRef? right) -> bool
+static Prism.Studio.Planes.PendingItem.operator !=(Prism.Studio.Planes.PendingItem? left, Prism.Studio.Planes.PendingItem? right) -> bool
+static Prism.Studio.Planes.PendingItem.operator ==(Prism.Studio.Planes.PendingItem? left, Prism.Studio.Planes.PendingItem? right) -> bool
+static Prism.Studio.Planes.PlaneHealth.operator !=(Prism.Studio.Planes.PlaneHealth? left, Prism.Studio.Planes.PlaneHealth? right) -> bool
+static Prism.Studio.Planes.PlaneHealth.operator ==(Prism.Studio.Planes.PlaneHealth? left, Prism.Studio.Planes.PlaneHealth? right) -> bool
+static Prism.Studio.Planes.QuotaUsage.operator !=(Prism.Studio.Planes.QuotaUsage? left, Prism.Studio.Planes.QuotaUsage? right) -> bool
+static Prism.Studio.Planes.QuotaUsage.operator ==(Prism.Studio.Planes.QuotaUsage? left, Prism.Studio.Planes.QuotaUsage? right) -> bool
+static Prism.Studio.Planes.RouteInfo.operator !=(Prism.Studio.Planes.RouteInfo? left, Prism.Studio.Planes.RouteInfo? right) -> bool
+static Prism.Studio.Planes.RouteInfo.operator ==(Prism.Studio.Planes.RouteInfo? left, Prism.Studio.Planes.RouteInfo? right) -> bool
+static Prism.Studio.Planes.SandboxProbeResult.operator !=(Prism.Studio.Planes.SandboxProbeResult? left, Prism.Studio.Planes.SandboxProbeResult? right) -> bool
+static Prism.Studio.Planes.SandboxProbeResult.operator ==(Prism.Studio.Planes.SandboxProbeResult? left, Prism.Studio.Planes.SandboxProbeResult? right) -> bool
+static Prism.Studio.Planes.SandboxRunRequest.operator !=(Prism.Studio.Planes.SandboxRunRequest? left, Prism.Studio.Planes.SandboxRunRequest? right) -> bool
+static Prism.Studio.Planes.SandboxRunRequest.operator ==(Prism.Studio.Planes.SandboxRunRequest? left, Prism.Studio.Planes.SandboxRunRequest? right) -> bool
+static Prism.Studio.Planes.SandboxRunResult.operator !=(Prism.Studio.Planes.SandboxRunResult? left, Prism.Studio.Planes.SandboxRunResult? right) -> bool
+static Prism.Studio.Planes.SandboxRunResult.operator ==(Prism.Studio.Planes.SandboxRunResult? left, Prism.Studio.Planes.SandboxRunResult? right) -> bool
+static Prism.Studio.Planes.StageResult.operator !=(Prism.Studio.Planes.StageResult? left, Prism.Studio.Planes.StageResult? right) -> bool
+static Prism.Studio.Planes.StageResult.operator ==(Prism.Studio.Planes.StageResult? left, Prism.Studio.Planes.StageResult? right) -> bool
+static Prism.Studio.Planes.TemplateIdentity.operator !=(Prism.Studio.Planes.TemplateIdentity? left, Prism.Studio.Planes.TemplateIdentity? right) -> bool
+static Prism.Studio.Planes.TemplateIdentity.operator ==(Prism.Studio.Planes.TemplateIdentity? left, Prism.Studio.Planes.TemplateIdentity? right) -> bool
+static Prism.Studio.Planes.TemplateTestRequest.operator !=(Prism.Studio.Planes.TemplateTestRequest? left, Prism.Studio.Planes.TemplateTestRequest? right) -> bool
+static Prism.Studio.Planes.TemplateTestRequest.operator ==(Prism.Studio.Planes.TemplateTestRequest? left, Prism.Studio.Planes.TemplateTestRequest? right) -> bool
+static Prism.Studio.Planes.TemplateTestResult.operator !=(Prism.Studio.Planes.TemplateTestResult? left, Prism.Studio.Planes.TemplateTestResult? right) -> bool
+static Prism.Studio.Planes.TemplateTestResult.operator ==(Prism.Studio.Planes.TemplateTestResult? left, Prism.Studio.Planes.TemplateTestResult? right) -> bool
+static Prism.Studio.Planes.UsageFilter.operator !=(Prism.Studio.Planes.UsageFilter? left, Prism.Studio.Planes.UsageFilter? right) -> bool
+static Prism.Studio.Planes.UsageFilter.operator ==(Prism.Studio.Planes.UsageFilter? left, Prism.Studio.Planes.UsageFilter? right) -> bool
+static Prism.Studio.Planes.UsagePageResult.operator !=(Prism.Studio.Planes.UsagePageResult? left, Prism.Studio.Planes.UsagePageResult? right) -> bool
+static Prism.Studio.Planes.UsagePageResult.operator ==(Prism.Studio.Planes.UsagePageResult? left, Prism.Studio.Planes.UsagePageResult? right) -> bool
+static Prism.Studio.Planes.UsageQueryRequest.operator !=(Prism.Studio.Planes.UsageQueryRequest? left, Prism.Studio.Planes.UsageQueryRequest? right) -> bool
+static Prism.Studio.Planes.UsageQueryRequest.operator ==(Prism.Studio.Planes.UsageQueryRequest? left, Prism.Studio.Planes.UsageQueryRequest? right) -> bool
+static Prism.Studio.Planes.UsageRecordView.operator !=(Prism.Studio.Planes.UsageRecordView? left, Prism.Studio.Planes.UsageRecordView? right) -> bool
+static Prism.Studio.Planes.UsageRecordView.operator ==(Prism.Studio.Planes.UsageRecordView? left, Prism.Studio.Planes.UsageRecordView? right) -> bool
+static Prism.Studio.Planes.UsageSumRequest.operator !=(Prism.Studio.Planes.UsageSumRequest? left, Prism.Studio.Planes.UsageSumRequest? right) -> bool
+static Prism.Studio.Planes.UsageSumRequest.operator ==(Prism.Studio.Planes.UsageSumRequest? left, Prism.Studio.Planes.UsageSumRequest? right) -> bool
+static Prism.Studio.Planes.UsageSumRow.operator !=(Prism.Studio.Planes.UsageSumRow? left, Prism.Studio.Planes.UsageSumRow? right) -> bool
+static Prism.Studio.Planes.UsageSumRow.operator ==(Prism.Studio.Planes.UsageSumRow? left, Prism.Studio.Planes.UsageSumRow? right) -> bool
+static Prism.Studio.Planes.Versioned<T>.operator !=(Prism.Studio.Planes.Versioned<T>? left, Prism.Studio.Planes.Versioned<T>? right) -> bool
+static Prism.Studio.Planes.Versioned<T>.operator ==(Prism.Studio.Planes.Versioned<T>? left, Prism.Studio.Planes.Versioned<T>? right) -> bool
+static Prism.Studio.Plans.AgentPlan.operator !=(Prism.Studio.Plans.AgentPlan? left, Prism.Studio.Plans.AgentPlan? right) -> bool
+static Prism.Studio.Plans.AgentPlan.operator ==(Prism.Studio.Plans.AgentPlan? left, Prism.Studio.Plans.AgentPlan? right) -> bool
+static Prism.Studio.Plans.CompactionPlan.operator !=(Prism.Studio.Plans.CompactionPlan? left, Prism.Studio.Plans.CompactionPlan? right) -> bool
+static Prism.Studio.Plans.CompactionPlan.operator ==(Prism.Studio.Plans.CompactionPlan? left, Prism.Studio.Plans.CompactionPlan? right) -> bool
+static Prism.Studio.Plans.ContextBindingPlan.operator !=(Prism.Studio.Plans.ContextBindingPlan? left, Prism.Studio.Plans.ContextBindingPlan? right) -> bool
+static Prism.Studio.Plans.ContextBindingPlan.operator ==(Prism.Studio.Plans.ContextBindingPlan? left, Prism.Studio.Plans.ContextBindingPlan? right) -> bool
+static Prism.Studio.Plans.ContextPlan.operator !=(Prism.Studio.Plans.ContextPlan? left, Prism.Studio.Plans.ContextPlan? right) -> bool
+static Prism.Studio.Plans.ContextPlan.operator ==(Prism.Studio.Plans.ContextPlan? left, Prism.Studio.Plans.ContextPlan? right) -> bool
+static Prism.Studio.Plans.DatasetPin.operator !=(Prism.Studio.Plans.DatasetPin? left, Prism.Studio.Plans.DatasetPin? right) -> bool
+static Prism.Studio.Plans.DatasetPin.operator ==(Prism.Studio.Plans.DatasetPin? left, Prism.Studio.Plans.DatasetPin? right) -> bool
+static Prism.Studio.Plans.DatasetRequest.operator !=(Prism.Studio.Plans.DatasetRequest? left, Prism.Studio.Plans.DatasetRequest? right) -> bool
+static Prism.Studio.Plans.DatasetRequest.operator ==(Prism.Studio.Plans.DatasetRequest? left, Prism.Studio.Plans.DatasetRequest? right) -> bool
+static Prism.Studio.Plans.DelegatePlan.operator !=(Prism.Studio.Plans.DelegatePlan? left, Prism.Studio.Plans.DelegatePlan? right) -> bool
+static Prism.Studio.Plans.DelegatePlan.operator ==(Prism.Studio.Plans.DelegatePlan? left, Prism.Studio.Plans.DelegatePlan? right) -> bool
+static Prism.Studio.Plans.FlowPlan.operator !=(Prism.Studio.Plans.FlowPlan? left, Prism.Studio.Plans.FlowPlan? right) -> bool
+static Prism.Studio.Plans.FlowPlan.operator ==(Prism.Studio.Plans.FlowPlan? left, Prism.Studio.Plans.FlowPlan? right) -> bool
+static Prism.Studio.Plans.FlowPlanGraph.operator !=(Prism.Studio.Plans.FlowPlanGraph? left, Prism.Studio.Plans.FlowPlanGraph? right) -> bool
+static Prism.Studio.Plans.FlowPlanGraph.operator ==(Prism.Studio.Plans.FlowPlanGraph? left, Prism.Studio.Plans.FlowPlanGraph? right) -> bool
+static Prism.Studio.Plans.FlowPlanNode.operator !=(Prism.Studio.Plans.FlowPlanNode? left, Prism.Studio.Plans.FlowPlanNode? right) -> bool
+static Prism.Studio.Plans.FlowPlanNode.operator ==(Prism.Studio.Plans.FlowPlanNode? left, Prism.Studio.Plans.FlowPlanNode? right) -> bool
+static Prism.Studio.Plans.GuardrailPlan.operator !=(Prism.Studio.Plans.GuardrailPlan? left, Prism.Studio.Plans.GuardrailPlan? right) -> bool
+static Prism.Studio.Plans.GuardrailPlan.operator ==(Prism.Studio.Plans.GuardrailPlan? left, Prism.Studio.Plans.GuardrailPlan? right) -> bool
+static Prism.Studio.Plans.HandoffPlan.operator !=(Prism.Studio.Plans.HandoffPlan? left, Prism.Studio.Plans.HandoffPlan? right) -> bool
+static Prism.Studio.Plans.HandoffPlan.operator ==(Prism.Studio.Plans.HandoffPlan? left, Prism.Studio.Plans.HandoffPlan? right) -> bool
+static Prism.Studio.Plans.McpPlan.operator !=(Prism.Studio.Plans.McpPlan? left, Prism.Studio.Plans.McpPlan? right) -> bool
+static Prism.Studio.Plans.McpPlan.operator ==(Prism.Studio.Plans.McpPlan? left, Prism.Studio.Plans.McpPlan? right) -> bool
+static Prism.Studio.Plans.MemoryRequest.operator !=(Prism.Studio.Plans.MemoryRequest? left, Prism.Studio.Plans.MemoryRequest? right) -> bool
+static Prism.Studio.Plans.MemoryRequest.operator ==(Prism.Studio.Plans.MemoryRequest? left, Prism.Studio.Plans.MemoryRequest? right) -> bool
+static Prism.Studio.Plans.ModelParametersPlan.operator !=(Prism.Studio.Plans.ModelParametersPlan? left, Prism.Studio.Plans.ModelParametersPlan? right) -> bool
+static Prism.Studio.Plans.ModelParametersPlan.operator ==(Prism.Studio.Plans.ModelParametersPlan? left, Prism.Studio.Plans.ModelParametersPlan? right) -> bool
+static Prism.Studio.Plans.ModelPlan.operator !=(Prism.Studio.Plans.ModelPlan? left, Prism.Studio.Plans.ModelPlan? right) -> bool
+static Prism.Studio.Plans.ModelPlan.operator ==(Prism.Studio.Plans.ModelPlan? left, Prism.Studio.Plans.ModelPlan? right) -> bool
+static Prism.Studio.Plans.OutputPlan.operator !=(Prism.Studio.Plans.OutputPlan? left, Prism.Studio.Plans.OutputPlan? right) -> bool
+static Prism.Studio.Plans.OutputPlan.operator ==(Prism.Studio.Plans.OutputPlan? left, Prism.Studio.Plans.OutputPlan? right) -> bool
+static Prism.Studio.Plans.OutputPlan.Text.get -> Prism.Studio.Plans.OutputPlan!
+static Prism.Studio.Plans.PlanJson.EmptyObject.get -> System.Text.Json.JsonElement
+static Prism.Studio.Plans.PlanJson.Options.get -> System.Text.Json.JsonSerializerOptions!
+static Prism.Studio.Plans.ResolvedRef.operator !=(Prism.Studio.Plans.ResolvedRef? left, Prism.Studio.Plans.ResolvedRef? right) -> bool
+static Prism.Studio.Plans.ResolvedRef.operator ==(Prism.Studio.Plans.ResolvedRef? left, Prism.Studio.Plans.ResolvedRef? right) -> bool
+static Prism.Studio.Plans.SandboxPlan.operator !=(Prism.Studio.Plans.SandboxPlan? left, Prism.Studio.Plans.SandboxPlan? right) -> bool
+static Prism.Studio.Plans.SandboxPlan.operator ==(Prism.Studio.Plans.SandboxPlan? left, Prism.Studio.Plans.SandboxPlan? right) -> bool
+static Prism.Studio.Plans.SkillFile.operator !=(Prism.Studio.Plans.SkillFile? left, Prism.Studio.Plans.SkillFile? right) -> bool
+static Prism.Studio.Plans.SkillFile.operator ==(Prism.Studio.Plans.SkillFile? left, Prism.Studio.Plans.SkillFile? right) -> bool
+static Prism.Studio.Plans.SkillPackage.operator !=(Prism.Studio.Plans.SkillPackage? left, Prism.Studio.Plans.SkillPackage? right) -> bool
+static Prism.Studio.Plans.SkillPackage.operator ==(Prism.Studio.Plans.SkillPackage? left, Prism.Studio.Plans.SkillPackage? right) -> bool
+static Prism.Studio.Plans.SkillPlan.operator !=(Prism.Studio.Plans.SkillPlan? left, Prism.Studio.Plans.SkillPlan? right) -> bool
+static Prism.Studio.Plans.SkillPlan.operator ==(Prism.Studio.Plans.SkillPlan? left, Prism.Studio.Plans.SkillPlan? right) -> bool
+static Prism.Studio.Plans.SourceRequest.operator !=(Prism.Studio.Plans.SourceRequest? left, Prism.Studio.Plans.SourceRequest? right) -> bool
+static Prism.Studio.Plans.SourceRequest.operator ==(Prism.Studio.Plans.SourceRequest? left, Prism.Studio.Plans.SourceRequest? right) -> bool
+static Prism.Studio.Plans.TemplateDocument.operator !=(Prism.Studio.Plans.TemplateDocument? left, Prism.Studio.Plans.TemplateDocument? right) -> bool
+static Prism.Studio.Plans.TemplateDocument.operator ==(Prism.Studio.Plans.TemplateDocument? left, Prism.Studio.Plans.TemplateDocument? right) -> bool
+static Prism.Studio.Plans.ToolDescriptorPlan.operator !=(Prism.Studio.Plans.ToolDescriptorPlan? left, Prism.Studio.Plans.ToolDescriptorPlan? right) -> bool
+static Prism.Studio.Plans.ToolDescriptorPlan.operator ==(Prism.Studio.Plans.ToolDescriptorPlan? left, Prism.Studio.Plans.ToolDescriptorPlan? right) -> bool
+static Prism.Studio.Plans.ToolPlan.operator !=(Prism.Studio.Plans.ToolPlan? left, Prism.Studio.Plans.ToolPlan? right) -> bool
+static Prism.Studio.Plans.ToolPlan.operator ==(Prism.Studio.Plans.ToolPlan? left, Prism.Studio.Plans.ToolPlan? right) -> bool
+static Prism.Studio.Plans.ToolSourcePlan.operator !=(Prism.Studio.Plans.ToolSourcePlan? left, Prism.Studio.Plans.ToolSourcePlan? right) -> bool
+static Prism.Studio.Plans.ToolSourcePlan.operator ==(Prism.Studio.Plans.ToolSourcePlan? left, Prism.Studio.Plans.ToolSourcePlan? right) -> bool
+static Prism.Studio.Principal.operator !=(Prism.Studio.Principal? left, Prism.Studio.Principal? right) -> bool
+static Prism.Studio.Principal.operator ==(Prism.Studio.Principal? left, Prism.Studio.Principal? right) -> bool
+static Prism.Studio.Result.Failure<T>(Prism.Studio.Error! error) -> Prism.Studio.Result<T>
+static Prism.Studio.Result.Success<T>(T value) -> Prism.Studio.Result<T>
+static Prism.Studio.Result<T>.implicit operator Prism.Studio.Result<T>(Prism.Studio.Error! error) -> Prism.Studio.Result<T>
+static Prism.Studio.Result<T>.implicit operator Prism.Studio.Result<T>(T value) -> Prism.Studio.Result<T>
+static Prism.Studio.Result<T>.operator !=(Prism.Studio.Result<T> left, Prism.Studio.Result<T> right) -> bool
+static Prism.Studio.Result<T>.operator ==(Prism.Studio.Result<T> left, Prism.Studio.Result<T> right) -> bool
+static Prism.Studio.RunId.New(System.TimeProvider! time) -> Prism.Studio.RunId
+static Prism.Studio.RunId.operator !=(Prism.Studio.RunId left, Prism.Studio.RunId right) -> bool
+static Prism.Studio.RunId.operator ==(Prism.Studio.RunId left, Prism.Studio.RunId right) -> bool
+static Prism.Studio.SessionId.New(System.TimeProvider! time) -> Prism.Studio.SessionId
+static Prism.Studio.SessionId.operator !=(Prism.Studio.SessionId left, Prism.Studio.SessionId right) -> bool
+static Prism.Studio.SessionId.operator ==(Prism.Studio.SessionId left, Prism.Studio.SessionId right) -> bool
+static Prism.Studio.SolutionId.New(System.TimeProvider! time) -> Prism.Studio.SolutionId
+static Prism.Studio.SolutionId.operator !=(Prism.Studio.SolutionId left, Prism.Studio.SolutionId right) -> bool
+static Prism.Studio.SolutionId.operator ==(Prism.Studio.SolutionId left, Prism.Studio.SolutionId right) -> bool
+static Prism.Studio.StudioErrors.Catalogue.get -> System.Collections.Generic.IReadOnlyDictionary<string!, (Prism.Studio.ErrorKind Kind, bool Retryable)>!
+static Prism.Studio.StudioErrors.Create(string! code, string! message) -> Prism.Studio.Error!
+static Prism.Studio.StudioErrors.StatusOf(Prism.Studio.ErrorKind kind) -> int
+static Prism.Studio.WorkspaceId.IsValid(string? value) -> bool
+static Prism.Studio.WorkspaceId.operator !=(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
+static Prism.Studio.WorkspaceId.operator ==(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
+static Prism.Studio.WorkspaceId.TryParse(string? text, out Prism.Studio.WorkspaceId id) -> bool
+virtual Prism.Studio.Planes.AuditRange.<Clone>$() -> Prism.Studio.Planes.AuditRange!
+virtual Prism.Studio.Planes.AuditRange.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Planes.AuditRange.Equals(Prism.Studio.Planes.AuditRange? other) -> bool
+virtual Prism.Studio.Planes.AuditRange.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Prism.Studio.Planes.UsageFilter.<Clone>$() -> Prism.Studio.Planes.UsageFilter!
+virtual Prism.Studio.Planes.UsageFilter.EqualityContract.get -> System.Type!
+virtual Prism.Studio.Planes.UsageFilter.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
+virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Prism.Studio.AppId.Equals(object obj) -> bool
+~override Prism.Studio.DesignId.Equals(object obj) -> bool
+~override Prism.Studio.DesignVersionId.Equals(object obj) -> bool
+~override Prism.Studio.RunId.Equals(object obj) -> bool
+~override Prism.Studio.SessionId.Equals(object obj) -> bool
+~override Prism.Studio.SolutionId.Equals(object obj) -> bool
+~override Prism.Studio.WorkspaceId.Equals(object obj) -> bool

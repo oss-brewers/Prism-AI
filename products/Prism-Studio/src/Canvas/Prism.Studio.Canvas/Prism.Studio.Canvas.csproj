@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The canvas library (L03): no I/O, no reference but the Abstractions (design 01, section 3, rule 3). Switched on by T1.2 for Canonical;
+       the library moved from Prism-RAG waits in Received/ until T5.1 adapts it (RECEIVING.md). -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Canvas</RootNamespace>
+    <Description>The canvas library of Prism AI Studio: canonical JSON and hashing, the canvas document, references, validation and the compilers.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
 </Project>
