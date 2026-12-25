@@ -156,7 +156,7 @@ public sealed class LifecycleEndpoints : IEndpointModule
             .Produces<ProvisioningView>().ProducesProblem(StatusCodes.Status404NotFound);
 
         var workspace = endpoints.MapWorkspaceGroup(string.Empty, "Workspaces");
-        workspace.MapDelete("/", async (WorkspaceLifecycle lifecycle, IWorkspaceContext context, CancellationToken ct) =>
+        workspace.MapDelete("/", async (WorkspaceLifecycle lifecycle, IWorkspaceContext context, Infrastructure.Audit.IStudioAuditor audit, TimeProvider time, CancellationToken ct) =>
             {
                 if (context.Principal is not { } principal || context.IsKey || context.Role != WorkspaceRole.Owner)
                 {
@@ -164,6 +164,16 @@ public sealed class LifecycleEndpoints : IEndpointModule
                 }
 
                 var deleted = await lifecycle.DeleteAsync(principal.Workspace, principal.Subject, ct);
+                if (deleted.IsSuccess)
+                {
+                    // The request is recorded at once; the saga's closing record says what each component reported (T4.8).
+                    var (kind, id) = Infrastructure.Audit.AuditActors.Of(principal);
+                    await audit.RecordAsync(principal.Workspace, new AuditEntry(kind, id, "studio.workspace.deleted", "workspace", principal.Workspace.Value, "requested", time.GetUtcNow())
+                    {
+                        Details = new Dictionary<string, string> { ["operation"] = deleted.Value.Id.ToString() },
+                    }, ct);
+                }
+
                 return deleted.IsSuccess
                     ? Results.Accepted($"/api/v1/workspaces/{principal.Workspace.Value}/provisioning", deleted.Value)
                     : deleted.Error!.ToProblem();

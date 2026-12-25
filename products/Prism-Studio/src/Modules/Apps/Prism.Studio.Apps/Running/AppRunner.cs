@@ -105,7 +105,7 @@ public interface IWorkspaceStates
 /// <summary>The app runner for agents (T3.2; L07, sections 1, 2 and 8): load, authorise, admit, choose the entry, take the session, write the link
 /// and the user's message, start through the agent plane, and on a failed start mark the link and release the session. Flows arrive with T7.</summary>
 public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
-    IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null) : IAppRunner
+    IAgentPlane agents, TimeProvider time, Following.IRunFollowing? following = null, Infrastructure.Limits.IRateLimiter? limiter = null) : IAppRunner
 {
     /// <summary>The status of a link whose run did not start.</summary>
     public const string FailedToStart = "failed_to_start";
@@ -139,6 +139,22 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         if (principal.IsFailure)
         {
             return principal.Error!;
+        }
+
+        // 3. Admit: the app's limit, and one caller's of the app, across the instances (L08, section 6; T4.8).
+        if (limiter is not null)
+        {
+            var whole = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.App, app.Id.ToString("N"), ct);
+            if (!whole.Admitted)
+            {
+                return whole.ToError("of the app");
+            }
+
+            var one = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.AppCaller, $"{app.Id:N}:{request.Caller.Principal.Subject}", ct);
+            if (!one.Admitted)
+            {
+                return one.ToError("of the app by one caller");
+            }
         }
 
         // 4. The version and its entry: only a builder names one, and until design versions exist (T5.6) only the live one is known.

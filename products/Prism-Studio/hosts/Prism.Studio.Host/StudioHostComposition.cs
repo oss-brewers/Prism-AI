@@ -173,6 +173,9 @@ public static class StudioHostComposition
         // The planes over them: every module reaches a component only through these (L06, section 2.1). Each is a readiness check of the
         // roles that load the components, run by the components' own checks (L06, section 8).
         services.AddStudioInProcessPlanes();
+
+        // The audit records that a design part running apart wrote to the outbox are delivered here, where the agent plane is in process (T4.8).
+        services.AddHostedService<AuditDeliveryService>();
         services.AddSingleton<ComponentHealth>();
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("model"), sp => new PlaneHealthCheck(sp.GetRequiredService<IModelPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
         health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("agent"), sp => new PlaneHealthCheck(sp.GetRequiredService<IAgentPlane>()), HealthStatus.Unhealthy, [ReadyTag]));

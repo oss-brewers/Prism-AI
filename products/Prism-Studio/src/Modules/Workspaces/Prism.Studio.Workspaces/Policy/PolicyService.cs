@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Kernel;
+using Prism.Studio.Planes;
 
 namespace Prism.Studio.Workspaces.Policy;
 
@@ -43,7 +44,7 @@ public interface IProjectionStateReader
 /// <summary>Reads and changes a workspace's policy (L08, section 4.2): a change is stored only when it fits the deployment's, and each one rises
 /// the version and joins the history. Until permissions arrive (T4.3), <c>ManagePolicy</c> is the role administrator or owner.</summary>
 public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext workspace, TimeProvider time, IEnumerable<IProjectionStateReader> projection,
-    IEnumerable<Lifecycle.IProjectionTrigger> triggers)
+    IEnumerable<Lifecycle.IProjectionTrigger> triggers, Infrastructure.Audit.IStudioAuditor audit)
 {
     /// <summary>The policy, its version, the policy in force and the projection's state.</summary>
     public async Task<Result<PolicyView>> GetAsync(CancellationToken ct)
@@ -92,11 +93,20 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
             };
         }
 
+        var (before, _) = await store.GetWorkspacePolicyAsync(ct);
         var saved = await store.SaveAsync(principal.Workspace, policy, expectedVersion, principal.Subject, time.GetUtcNow(), ct);
         if (saved.IsFailure)
         {
             return saved.Error!;
         }
+
+        // The record of the change: the version and a JSON Patch of the policy, which holds no secret (L08, section 7; T4.8).
+        var (actorKind, actorId) = Infrastructure.Audit.AuditActors.Of(principal);
+        var patch = PolicyPatch.Diff(System.Text.Json.JsonSerializer.SerializeToNode(before, PolicyJson.Options), System.Text.Json.JsonSerializer.SerializeToNode(policy, PolicyJson.Options));
+        await audit.RecordAsync(principal.Workspace, new AuditEntry(actorKind, actorId, "studio.policy.changed", "workspace", principal.Workspace.Value, "success", time.GetUtcNow())
+        {
+            Details = new Dictionary<string, string> { ["version"] = saved.Value.ToString(CultureInfo.InvariantCulture), ["patch"] = patch.ToJsonString() },
+        }, ct);
 
         // The components are told after the commit; one that fails is left to the retry, and the view says it is not yet in effect (T4.6).
         foreach (var trigger in triggers)

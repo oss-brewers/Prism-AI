@@ -1,0 +1,93 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Prism.Studio.Planes;
+using Prism.Studio.TestSupport;
+
+namespace Prism.Studio.Server.Tests;
+
+/// <summary>T4.8: every route that changes state either writes the record the table of L08, section 7, names, or is one whose record a component's
+/// own trail holds; a new state-changing route without a case here fails the first test. No record holds a secret's value or a document's
+/// content.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Security")]
+public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
+{
+    private const string Marker = "s3cr3t-audit-marker-41";
+
+    private const string Ws = "/api/v1/workspaces/{workspace}";
+
+    /// <summary>Each state-changing route: the action it records, or why it records none of Studio's.</summary>
+    private static readonly Dictionary<string, (string? Action, string? Reason)> Cases = new(StringComparer.Ordinal)
+    {
+        [$"PUT {Ws}/policy"] = ("studio.policy.changed", null),
+        [$"DELETE {Ws}"] = ("studio.workspace.deleted", null),
+        [$"POST {Ws}/keys"] = ("studio.key.created", null),
+        [$"DELETE {Ws}/keys/{{id:guid}}"] = ("studio.key.revoked", null),
+        [$"POST {Ws}/embed-tokens"] = ("studio.key.created", null),
+        [$"DELETE {Ws}/embed-tokens/{{id:guid}}"] = ("studio.key.revoked", null),
+        [$"PUT {Ws}/secrets/{{name}}"] = ("studio.secret.set", null),
+        [$"DELETE {Ws}/secrets/{{name}}"] = ("studio.secret.deleted", null),
+        [$"POST {Ws}/apps/{{app}}/runs"] = (null, "Prism-Agents records the run and each of its steps in the workspace's chain"),
+        [$"POST {Ws}/runs/{{run}}/cancel"] = (null, "Prism-Agents records run.cancel with the caller"),
+        [$"POST {Ws}/runs/{{run}}/suspend"] = (null, "Prism-Agents records run.suspend with the caller"),
+        [$"POST {Ws}/runs/{{run}}/resume"] = (null, "Prism-Agents records run.resume with the caller"),
+        [$"POST {Ws}/runs/{{run}}/inputs/{{requestId}}"] = (null, "Prism-Agents records the answer with the person who gave it"),
+        [$"POST {Ws}/inbox/{{id}}/decision"] = (null, "Prism-Agents records approval.decide with the decider"),
+        [$"POST {Ws}/inbox/{{id}}/answer"] = (null, "Prism-Agents records the answer with the person who gave it"),
+    };
+
+    [Fact]
+    public async Task Every_state_changing_route_has_a_case()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var routes = rig.App.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(m => $"{m} {e.RoutePattern.RawText!.TrimEnd('/')}"))
+            .Where(r => r.Split(' ')[0] is "POST" or "PUT" or "DELETE" or "PATCH")
+            .Distinct()
+            .ToList();
+
+        routes.Should().NotBeEmpty();
+        routes.Where(r => !Cases.ContainsKey(r)).Should().BeEmpty("a route that changes state needs a case: the action it records, or why it records none");
+        Cases.Keys.Where(c => !routes.Contains(c)).Should().BeEmpty("a case names a route that exists");
+    }
+
+    [Fact]
+    public async Task Each_route_with_an_action_writes_its_record_and_no_record_holds_a_secret()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var plain = await rig.AppIdAsync("plain");
+
+        await Expect(rig, "studio.policy.changed", HttpMethod.Put, "policy", ServerRig.Admin, new { tools = new { maxRisk = "StateChanging" } });
+        var key = await Expect(rig, "studio.key.created", HttpMethod.Post, "keys", ServerRig.Admin, new { name = "ci" });
+        await Expect(rig, "studio.key.revoked", HttpMethod.Delete, $"keys/{key.GetProperty("credential").GetProperty("id").GetString()}", ServerRig.Admin);
+        var token = await Expect(rig, "studio.key.created", HttpMethod.Post, "embed-tokens", ServerRig.Builder, new { app = plain, name = "shop", origins = new[] { "https://shop.example" } });
+        await Expect(rig, "studio.key.revoked", HttpMethod.Delete, $"embed-tokens/{token.GetProperty("credential").GetProperty("id").GetString()}", ServerRig.Builder);
+        await Expect(rig, "studio.secret.set", HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker });
+        await Expect(rig, "studio.secret.rotated", HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker + "-2" });
+        await Expect(rig, "studio.secret.deleted", HttpMethod.Delete, "secrets/orders-api", ServerRig.Admin);
+        await Expect(rig, "studio.workspace.deleted", HttpMethod.Delete, "/api/v1/workspaces/acme", ServerRig.OwnerKey);
+
+        var records = await rig.Agents.QueryAuditAsync(Reader(), new AuditQuery { Limit = 500 }, TestContext.Current.CancellationToken);
+        var text = JsonSerializer.Serialize(records);
+        text.Should().NotContain(Marker, "a record never holds a secret's value");
+        text.Should().NotContain(key.GetProperty("value").GetString()!, "nor a key's");
+        var policy = records.Records.Single(r => r.Entry.Action == "studio.policy.changed").Entry;
+        policy.Details.Should().ContainKeys("version", "patch");
+        policy.Details["patch"].Should().Contain("/tools/maxRisk");
+        records.Records.Should().OnlyContain(r => r.Entry.ActorId.Length > 0 && r.Entry.TargetId.Length > 0);
+    }
+
+    private static async Task<JsonElement> Expect(ServerRig rig, string action, HttpMethod method, string path, string key, object? body = null)
+    {
+        var before = (await rig.Agents.QueryAuditAsync(Reader(), new AuditQuery { Limit = 500 }, TestContext.Current.CancellationToken)).Records.Count(r => r.Entry.Action == action);
+        var (response, json) = await rig.SendAsync(method, path, key, body);
+        ((int)response.StatusCode).Should().BeLessThan(300, $"{method} {path}");
+        (await rig.Agents.QueryAuditAsync(Reader(), new AuditQuery { Limit = 500 }, TestContext.Current.CancellationToken)).Records.Count(r => r.Entry.Action == action)
+            .Should().Be(before + 1, $"{method} {path} records {action}");
+        return json;
+    }
+
+    private static Principal Reader() => new Principal(ServerRig.Acme, "user:ada", PrincipalKind.User).WithPermissions(["audit.read"]);
+}

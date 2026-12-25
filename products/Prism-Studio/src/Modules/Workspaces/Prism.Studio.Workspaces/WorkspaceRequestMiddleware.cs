@@ -50,6 +50,18 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
                     return;
                 }
 
+                // A key's requests are limited across the instances (L08, section 6; T4.8).
+                if (resolved.Value.Principal.Subject.StartsWith("key:", StringComparison.Ordinal)
+                    && context.RequestServices.GetService(typeof(Infrastructure.Limits.IRateLimiter)) is Infrastructure.Limits.IRateLimiter limiter)
+                {
+                    var decision = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.Key, resolved.Value.Principal.Subject[4..], context.RequestAborted);
+                    if (!decision.Admitted)
+                    {
+                        await RefuseAsync(context, decision.ToError("with this key"));
+                        return;
+                    }
+                }
+
                 using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps))
                 {
                     await next(context);
@@ -101,6 +113,11 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(error);
         context.Response.StatusCode = StudioErrors.StatusOf(error.Kind);
+        if (error.Details.TryGetValue("retryAfter", out var retryAfter))
+        {
+            context.Response.Headers.RetryAfter = retryAfter;
+        }
+
         context.Response.ContentType = "application/problem+json";
         await JsonSerializer.SerializeAsync(context.Response.Body, new
         {

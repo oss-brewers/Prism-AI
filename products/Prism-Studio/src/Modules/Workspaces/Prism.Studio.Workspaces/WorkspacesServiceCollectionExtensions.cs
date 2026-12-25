@@ -5,6 +5,7 @@ using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Infrastructure.Audit;
 using Prism.Studio.Infrastructure.Security;
 using Prism.Studio.Planes;
+using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces.Credentials;
 using Prism.Studio.Workspaces.Lifecycle;
 using Prism.Studio.Workspaces.Policy;
@@ -25,8 +26,8 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton(development ?? DevelopmentKeys.None);
         services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
 
-        // Studio's records go through the agent plane where it is in process, and nowhere until the audit outbox arrives (T4.8) where it is not.
-        services.TryAddSingleton<IStudioAuditor>(sp => sp.GetService<IAgentPlane>() is { } agents ? new PlaneAuditor(agents) : NullStudioAuditor.Instance);
+        // Studio's records go through the agent plane where it is in process, and into the audit outbox where it is not (T4.8; L06, section 9).
+        services.TryAddSingleton<IStudioAuditor>(sp => sp.GetService<IAgentPlane>() is { } agents ? new PlaneAuditor(agents) : sp.GetRequiredService<OutboxAuditor>());
         services.AddPrismStudioPolicy(policy);
         services.TryAddSingleton<WorkspaceLifecycle>();
         services.AddEndpointModule<LifecycleEndpoints>();
