@@ -1,205 +1,380 @@
 # L10 — Web Client
 
-The structure and behaviour of `prism-studio-web`: the canvas store and its commands, how a draft is kept in step with the server, how the catalogue drives what is drawn, the stream reader, and the run overlay. The client is Prism-RAG's `prismrag-web`, moved; file and symbol names are its own.
+The low-level design of `prism-studio-web`, the client that [design 12](../design/12-user-interface.md) specifies: its stack and structure, how it talks to Studio, its design-system layer, forms, the canvas, direct manipulation, streams, run state, its mock server, security, and how it is built, served and tested.
 
-## 1. Stack and structure
+**Owner's decision, 2026-12-25.** The client is written for Studio in React and TypeScript. It is not Prism-RAG's client moved; this document replaces the earlier version of L10 that described that move. The engineering of the canvas store, draft synchronisation, the stream reader and the run-state reducer is kept from that version, now as Studio's own design.
+
+## 1. Stack
 
 | Concern | Library | Use |
 |---|---|---|
-| View | React 19, TypeScript in strict mode | Function components only |
-| Build | Vite; Vitest for tests | One entry for the application, one for the embedded pages |
-| Components | Fluent UI 9 | Tokens for light, dark and high-contrast themes |
-| Canvas | `@xyflow/react` 13; `@dagrejs/dagre` for layout | Two visual node types |
-| Server state | TanStack Query 5 | One hook file for each route group |
-| Client state | Zustand 5 | A store for each open canvas, and one for each conversation in progress |
-| Routing | React Router 8 | Routes are lazy, by area |
-| Forms | `@rjsf/core` with Studio's own widgets | A node's panel, from its schema |
-| Text | i18next; react-markdown with a sanitising schema; Shiki for code | — |
-| Documents | pdf.js | The source viewer |
+| Language | TypeScript 5.9, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | No `any` outside generated code; a lint rule holds it. Version 5.9 because `openapi-typescript` 7 and `typescript-eslint` 8 do not yet accept a later one; the move to 7 waits for them |
+| View | React 19 | Function components; Suspense for route and data boundaries |
+| Build | Vite 8 with `@vitejs/plugin-react` | Two entries: the application (`index.html`) and the embedded chat (`embed.html`) |
+| Components | Fluent UI 9 (`@fluentui/react-components`, `@fluentui/react-icons`) | Behind Studio's own layer, `src/ui` (section 4) |
+| Routing | React Router 8, data routers | Lazy routes, by area |
+| Server state | TanStack Query 5 | Query keys carry the workspace (section 3.4) |
+| Client state | Zustand 5 | A store for each open canvas, one for the command palette, one for preferences; nothing else is global |
+| API types | `openapi-typescript` 7 over `openapi/v1.json`; `openapi-fetch` | Generated at build; a request to an undescribed path does not compile |
+| Forms | `react-hook-form` 7 with `zod` 4 schemas | Ordinary forms (section 5) |
+| Schema forms | `@rjsf/core` 6 with Studio's Fluent widgets | A node's panel, from its configuration schema (section 6.6) |
+| Canvas | `@xyflow/react` 13; `@dagrejs/dagre` 3 in a web worker | Section 6 |
+| Drag and drop beyond the canvas | `@dnd-kit/core` and `@dnd-kit/sortable` | Reordering, with its keyboard sensor (section 7) |
+| Long lists | `@tanstack/react-virtual` 3 | Grids over 200 rows; the run timeline |
+| Text | i18next 27 with `react-i18next`; `react-markdown` 10 with `rehype-sanitize`; Shiki 4, loaded on demand | Section 11 |
+| Charts | Recharts 3, themed from the tokens | Usage |
+| Shortcuts | `tinykeys` 4 | Section 8 |
+| Mock server | MSW 3 | Section 10 |
+| Tests | Vitest 5, Testing Library, `vitest-axe`, Playwright 1.66 | Section 14 |
+
+Versions are pinned in `package.json` and locked by `package-lock.json`; `npm ci` is the only install a build runs. Each dependency's licence is checked by the product's `scan` target, as the .NET packages are.
+
+## 2. Structure
 
 ```
-src/
-  api/            client.ts (fetch, problem parsing, the forgery token), generated/ (OpenAPI types of Studio and of Prism-RAG), hooks per area, sse.ts
-  app/            App, AppShell, router, providers, theme, capabilities
-  canvas/         document.ts, catalogue.ts, canvasStore.ts, commands/, FlowCanvas, NodeCard, NodePalette, NodeConfigPanel,
-                  VariablePicker, ChecklistPanel, VersionsPanel, RunOverlay, layout/ (per kind), validation/ (passes 1 to 4), useDraftSync.ts
-  components/     SchemaForm and its widgets, ModelPicker, ReferenceInput, RuleBuilder, TemplateEditor, CitationChip, SourceViewer, StreamingText, …
-  features/       one folder for each area of design 08
-  lib/            runState.ts, webauthn.ts, format.ts
+src/Web/
+  package.json  tsconfig.json  vite.config.ts (Vitest's settings too)  playwright.config.ts  eslint.config.js
+  index.html  embed.html
+  public/                      icons, the manifest
+  src/
+    main.tsx                   the application's entry
+    embed.tsx                  the embedded chat's entry: imports nothing from app/ or features/
+    app/                       App, providers, router, the shell with its data, guards, capabilities, commands
+    api/                       client.ts, problems.ts, keys.ts, schema.gen.ts (generated), pending.ts, hooks/ (one file per area), sse.ts
+    ui/                        Studio's design-system layer over Fluent UI (section 4)
+    forms/                     useStudioForm, field components, server-error mapping
+    canvas/                    document, store, commands, catalogue, connect, layout/, validation/, sync/, overlay, FlowCanvas, NodeCard,
+                               Palette, ConfigPanel, widgets/, Outline
+    features/                  home, auth, solutions, designs, apps, chat, inbox, runs, catalogue, context, operate, settings, admin, account
+    lib/                       runState.ts, format.ts, time.ts, announce.ts, storage.ts, preferences.ts, urlState.ts, match.ts,
+                               problemMessages.ts, webauthn.ts
+    i18n/                      en-GB.json (the catalogue), i18n.ts
+    mocks/                     MSW handlers and their in-memory database (section 10)
+    test/                      render helpers, fixtures, the hostile corpus
+  e2e/                         Playwright journeys
 ```
 
-A feature imports from `api`, `components`, `canvas` and `lib`, and never from another feature. An ESLint rule holds it.
+| Rule | How it is held |
+|---|---|
+| A feature imports from `api`, `ui`, `forms`, `canvas` and `lib`, never from another feature | An ESLint `no-restricted-imports` zone for each feature folder |
+| Only `api/client.ts` calls `fetch` | A lint rule over the rest of `src` |
+| Only `ui/` imports from `@fluentui/react-components` | A lint rule; `ui/` re-exports the primitives features may use as they are |
+| The embedded entry stays apart | A test over the build's module graph: nothing under `embed` reaches `app/` or `features/` other than `features/chat/conversation` |
 
-## 2. The canvas document in the client
+## 3. Talking to Studio
 
-*Moved*: `canvas/document.ts`.
+### 3.1 The client
+
+`api/client.ts` wraps `openapi-fetch` over the generated `paths` type.
 
 ```ts
-export type CanvasKind = 'agent' | 'team' | 'flow' | 'context';          // was 'agent' | 'pipeline'
+export interface ApiErrorShape { status: number; code: string; title: string; detail?: string; retryable: boolean;
+  traceId?: string; errors?: { field: string; code: string; message: string }[]; details?: Record<string, string>;
+  retryAfterSeconds?: number; }
+export class ApiError extends Error { constructor(readonly problem: ApiErrorShape) { super(problem.detail ?? problem.title); } }
 
+export const api: Client<paths & pendingPaths>;      // the only caller of fetch
+export function configureClient(options: { baseUrl?: string; workspace: () => string | undefined;
+  credential?: () => string | undefined }): void;
+```
+
+| Topic | Design |
+|---|---|
+| Credentials | The session cookie (`credentials: 'same-origin'`). The forgery token is read from its readable cookie and sent as `X-CSRF-Token` on every method that is not safe. In development, before sign-in exists (T4.1), `credential()` may give a development key from the environment or the developer's local settings, sent as a bearer; a production build strips the option |
+| Problems | Any non-2xx with `application/problem+json` becomes an `ApiError`; `Retry-After` is parsed into `retryAfterSeconds`; a response that is not a problem becomes `studio.internal` with the status |
+| Idempotency | A create sends `Idempotency-Key`, generated once per form submission and kept across its retries |
+| Versions | A read keeps the response's `ETag`; an update sends `If-Match`; `412` and `409` reach the caller as their codes |
+| Cancellation | Every query passes TanStack Query's `signal` |
+| Base | Same origin in production; in development Vite proxies `/api`, `/.well-known` and `/openapi` to the host (`VITE_STUDIO_HOST`, default `http://localhost:5080`) |
+
+### 3.2 Types
+
+`npm run api:types` runs `openapi-typescript ../../openapi/v1.json -o src/api/schema.gen.ts`, and `prebuild` runs it, so that a build always uses the committed description. Routes that design 08 lists (L09 fixes their shapes) and Studio does not serve yet are typed by hand in `api/pending.ts` in the same `paths` form, each with the work package that will serve it, and listed again as data for the mock server; the compiler holds the two in step. `PendingRoutes.test.ts` fails when a pending route appears in `v1.json` (it is then moved out of `pending.ts`), when `pending.ts` names one that design 08 does not, or when the package that serves one is done.
+
+### 3.3 Hooks
+
+One file for each area in `api/hooks/`: `useRuns`, `useRun`, `useStartRun`, `usePolicy`, `useSavePolicy`, `useKeys`, `useCreateKey`, …, each typed from the paths. A hook decides its cache time, its invalidations and, for a mutation that people expect to see at once, its optimistic update with rollback.
+
+| Mutation | Optimistic | Invalidates |
+|---|---|---|
+| Rename, reorder, toggle | Yes | The object, its list |
+| Decide or answer an inbox item | Yes: the item leaves the list | Inbox, the run |
+| Save the policy | No (the server may refuse) | Policy, provisioning |
+| Start a run | No | Runs of the app |
+| Make a key or token | No | Keys |
+
+### 3.4 Keys and the workspace
+
+`api/keys.ts` builds every query key as `[workspace, area, ...parts]`. Switching workspace clears the cache of the previous one. The workspace comes from the route (`/w/:workspace/...`) through `useWorkspace()`, never from storage.
+
+## 4. The design-system layer
+
+`src/ui/` composes Fluent UI into the patterns of design 12, section 5. A feature uses these and not Fluent's primitives directly, so that a pattern changes in one place.
+
+| Component | Built on | Pattern |
+|---|---|---|
+| `AppShell`, `TopBar`, `NavRail`, `WorkspaceSwitcher` | `Nav`, `Toolbar`, `Menu`, `Avatar` | 4.1 |
+| `Page`, `PageHeader`, `Breadcrumbs` | `Breadcrumb`, `Title1` | One primary action; overflow |
+| `DataTable` | `DataGrid`, `@tanstack/react-virtual` | Sorting, selection, row menu, skeleton rows, empty and error states; columns resizable and reorderable (section 7) |
+| `FilterBar`, `FilterChip`, `SearchBox` | `SearchBox`, `Tag` | Filters in the address through `useUrlState` |
+| `BulkBar` | `Toolbar` | Replaces the filter bar while rows are selected |
+| `SidePanel` | `InlineDrawer` / `OverlayDrawer` by width | Resizable, closed with Escape |
+| `SplitView` | CSS grid and `ResizeHandle` | List and detail; sizes kept per person |
+| `StatusBadge` | `Badge` with an icon | One map from a state to icon, word and colour |
+| `EmptyState`, `ErrorState`, `Skeletons` | `Text`, `Button`, `Skeleton` | 5.1 |
+| `ConfirmDialog`, `TypeToConfirmDialog`, `OneTimeSecretDialog` | `Dialog` | 5.4 |
+| `Toaster`, `useNotify` | `Toaster` | One at a time; Undo |
+| `InlineEdit` | `Input` | Enter saves, Escape cancels |
+| `SortableList` | `@dnd-kit/sortable` | Drag handle, keyboard sensor, announcements |
+| `DropZone`, `useWindowFileDrag` | native drag events | Appears only while files are dragged over the window; refuses wrong types before release |
+| `HoverCard` | `Popover` with delay | Summaries of references |
+| `ContextMenu` | `Menu` with `positioning: target` | Right-click, Shift+F10 and the overflow button open the same menu |
+| `CommandPalette` | `Dialog`, `Combobox` | Section 8 |
+| `CodeBlock`, `MarkdownView` | Shiki, `react-markdown`, `rehype-sanitize` | Section 12 |
+| `OperationCard` | `ProgressBar`, a step list | Followed operations (provisioning, deletion) |
+| `Stat`, `Sparkline`, `Chart` | Recharts | Usage |
+
+Theme: `ui/theme.ts` builds light, dark and high-contrast themes from Studio's brand ramp with `createLightTheme` and `createDarkTheme`; the high-contrast theme maps to forced colours. A preference (`light`, `dark`, `high-contrast`, `system`) is kept in local storage and follows `prefers-color-scheme` when `system`. Spacing, radii and typography come from the tokens only; a lint rule refuses colour literals in `features/` and `canvas/`.
+
+## 5. Forms
+
+`forms/useStudioForm(schema, options)` wraps `react-hook-form` with a `zod` resolver.
+
+| Topic | Design |
+|---|---|
+| When it validates | On blur, then on change once a field has been left; on submit |
+| Server errors | An `ApiError` with `errors[]` sets each field's error by its path (the server's `field` is a dotted path, mapped to the form's names); errors without a field show in the form's summary; the first field with an error is focused |
+| Dirty state | The submit button is enabled when the form is dirty and valid; leaving a dirty form asks (`useBlocker`) |
+| Recovery | The values of an unsubmitted form are kept in session storage under the route and restored on reload; a secret field is never kept |
+| Secrets | `SecretField` is uncontrolled: its value is read at submit, sent, and the input cleared; it never enters the form's state |
+| Submission | One `Idempotency-Key` per submission, reused by its retries |
+
+## 6. The canvas
+
+### 6.1 The document
+
+```ts
+export type CanvasKind = 'agent' | 'team' | 'flow' | 'context';
 export interface CanvasNodeDocument { id: string; type: string; name?: string; config?: Record<string, unknown>; body?: CanvasGraphDocument; }
 export interface CanvasEdgeDocument { from: string; to: string; port?: string; }
 export interface CanvasGraphDocument { nodes: CanvasNodeDocument[]; edges: CanvasEdgeDocument[]; }
 export interface CanvasDocument extends CanvasGraphDocument {
   schemaVersion: string; kind: CanvasKind; settings?: Record<string, unknown>;
   variables?: CanvasVariables; layout?: Record<string, LayoutEntry>;
-  [extra: string]: unknown;                                               // unknown properties are kept and written back
+  [extra: string]: unknown;                                   // unknown properties are kept and written back
 }
-
-export type StepNode = Node<StepData, 'step' | 'container'>;              // the two visual types
+export type StepNode = Node<StepData, 'step' | 'container' | 'hub'>;
 export type LinkEdge = Edge<LinkData>;
 export const defaultPort = 'default', errorPort = 'error', defaultInput = 'in';
 export const reservedIds = new Set(['sys', 'conv', 'env', 'loop', 'item']);
 ```
 
-The store does not hold the document. It holds React Flow's nodes and edges and derives the document on demand, with `document()`, so that there is one source for what is drawn. `canvasSerializer.ts` converts both ways and is tested with round-trip fixtures: a document read and written back is equal in canonical form, unknown properties included.
+The store holds React Flow's nodes and edges and derives the document on demand with `document()`, so that what is drawn has one source. `canvas/serializer.ts` converts both ways, tested by round-trip fixtures: a document read and written back is equal in canonical form, unknown properties included.
 
-## 3. The store
+### 6.2 The store
 
-*Moved*: `canvas/canvasStore.ts`. One store for each open canvas, created by `createCanvasStore(content, catalogue)` and provided by context.
+One store for each open canvas, `createCanvasStore(content, catalogue)`, provided by context.
 
 ```ts
 export interface CanvasState extends CanvasContent {
-  // content: kind, schemaVersion, settings, variables, extra, nodes: StepNode[], edges: LinkEdge[]
   catalogue: ReadonlyMap<string, NodeType>;
   selection: ReadonlySet<string>; focused: string | null; configOpen: string | null; connecting: ConnectionDraft | null;
-  past: Patch[]; future: Patch[];                       // undo and redo
-  revision: number; savedRevision: number; dirty: boolean;
+  dragging: PaletteDrag | null;                                    // a palette item over the canvas
+  past: Patch[]; future: Patch[];
+  revision: number; savedRevision: number;
   issues: readonly ChecklistItem[]; serverIssues: { forHash: string; items: readonly ChecklistItem[] } | null;
-  runStates: Readonly<Record<string, NodeRunState>>;    // the overlay
-  announcement: Announcement | null;                    // for a screen reader
-
-  load, setCatalogue, onNodesChange, onEdgesChange, connect, addNode, removeNodes, removeEdges, deleteSelection,
-  duplicate, copy, paste, updateConfig, rename, moveBy, setPositions, focus, startConnecting, completeConnecting,
-  cancelConnecting, openConfig, undo, redo, markSaved, markDirty, setIssues, setRunStates, announce, document,
-  updateSettings, updateVariables;                      // new in Studio
+  runStates: Readonly<Record<string, NodeRunState>>;
+  readOnly: false | 'locked' | 'running' | 'narrow' | 'version';
+  // commands
+  addNode, insertOnEdge, attach, removeNodes, removeEdges, connect, duplicate, copy, paste, updateConfig, rename,
+  moveBy, setPositions, tidy, updateSettings, updateVariables, undo, redo;
+  // view
+  select, focus, openConfig, startConnecting, completeConnecting, cancelConnecting, setRunStates, markSaved, setIssues;
 }
 ```
 
-### 3.1 Commands and undo
-
-Every change of the document is a command that produces a `Patch`: the inverse and forward changes of nodes, edges, settings and variables.
-
 | Rule | Detail |
 |---|---|
-| What is undoable | Anything that changes the document's hash, and moves of nodes. Selection, focus, the open panel and the overlay are not |
-| Coalescing | Consecutive `updateConfig` on one node and one field within 800 ms are one patch; so is a drag |
-| Bound | 200 patches. Loading a document, or accepting the server's version after a conflict, clears both stacks |
-| A compound change | Deleting a node removes its edges, and removing a `switch` case removes that port's edges, in one patch |
-| Ids | `newNodeId(typeId, taken)`: the type's id and the lowest free number. A pasted node gets a new id, and references among the pasted nodes are rewritten to the new ids; references to nodes outside the paste are kept and may show as findings |
+| Undoable | Anything that changes the document's hash, and moves of nodes; selection, focus, the panel and the overlay are not |
+| Coalescing | Consecutive `updateConfig` on one field of one node within 800 ms are one patch; so is a drag |
+| Bound | 200 patches; loading a document, or taking the server's version after a conflict, clears both stacks |
+| Compound changes | Deleting a node removes its edges in the same patch; removing a `switch` case removes that port's edges |
+| Ids | `newNodeId(typeId, taken)`: the type's id and the lowest free number. A pasted node gets a new id and references among the pasted nodes are rewritten |
+| Read-only | A store in any read-only mode refuses commands, and the toolbar says why |
 
-### 3.2 Connecting
+### 6.3 Connecting
 
-`connect(request)` answers a `ConnectionVerdict` before React Flow draws the edge.
+`connect(request)` answers a `ConnectionVerdict` before an edge is drawn, for the pointer and the keyboard alike.
 
 ```
 allowed(source, sourcePort, target, kind):
   source != target, and no edge with the same (source, port, target)
-  the source has that port:   outputPorts(type, config) from catalogue.ts (static ports, configured ports, the error port when onError.action is 'branch')
-  the target accepts an input: hasInput(type); and not a second edge into an input that does not allow several
-  the port's data type is compatible with the target's input:   compatible(from, to)
+  the source has the port: outputPorts(type, config) from catalogue.ts (static, configured, and error when onError.action is 'branch')
+  the target accepts an input: hasInput(type); not a second edge into an input that does not allow several
+  the port's data type is compatible with the input's: compatible(from, to)
   by kind:
     flow    : no edge that closes a cycle outside a loop body; not across a container's boundary
-    agent   : one end is the agent node; the other is an attachment; the port is the one the attachment's type belongs to
-    team    : what settings.pattern allows (a tree from the lead, a chain, …)
-    context : within one lane; the stage order
+    agent   : one end is the hub; the other an attachment on the port of its type
+    team    : what settings.pattern allows
+    context : within one lane, in the stage order
 ```
 
-A refusal carries a message key, announced and shown beside the pointer. The keyboard path is the same function: `startConnecting` on a focused node's port, arrow keys or a searchable list to choose the target, `completeConnecting`.
+While a connection is drawn, every handle is classed by the verdict it would get: fitting handles enlarge, others dim and carry the refusal's message key as their title.
 
-## 4. Keeping a draft in step
+### 6.4 The catalogue drives the canvas
 
-*Moved*: `canvas/useDraftSync.ts`, `canvas/draftSource.ts`.
+`canvas/catalogue.ts` holds no list of node kinds.
+
+| Function | From the catalogue item | Gives |
+|---|---|---|
+| `outputPorts(type, config)` | `outputs`, `configuredOutputs`, `onError` | Handles on the right |
+| `inputPort(type)`, `hasInput(type)` | `inputs` | The handle on the left |
+| `outputValues(type, config)` | `outputValues`, `configuredValues` | What the reference picker offers |
+| `defaultConfig(type)` | The schema's defaults | A new node's configuration |
+| `visualType(type)` | `role` | `step`, `container` or `hub` |
+| `exhaustedTypes(kind, present)` | `repeatable` | Spent palette entries |
+| `uiHints(type)` | `uiHints` | Width, icon, a context node's lane, an attachment's side |
+
+`WebKnowsNoNodeKind.test.ts` fails on a node type's identifier in the source outside fixtures, apart from `begin` and `agent`, on which two kinds' layouts anchor.
+
+### 6.5 Layout
+
+| Kind | Rule |
+|---|---|
+| `flow` | Free. "Tidy" runs dagre left to right in a web worker and is one undoable command |
+| `agent` | The hub in the centre; attachments on the side of their port: tools right, context left, guardrails above, skills and sandbox below, delegates and handoffs far right. Positions are computed, and a builder may still move a node |
+| `team` | By pattern: a tree, a row, a fan, a ring |
+| `context` | Two lanes: ingestion (datasets left, stages in their fixed columns, so that a missing stage is a visible gap) and retrieval beneath |
+
+Rendering is bounded: `onlyRenderVisibleElements`, node cards memoised on (data, selected, run state), the minimap drawn from positions alone. STU-PERF-1's benchmark runs in the browser tier.
+
+### 6.6 The panel
+
+`ConfigPanel` renders the node's `configSchema` with `@rjsf/core` and Studio's widgets, chosen by annotation.
+
+| Annotation | Widget |
+|---|---|
+| `x-accepts: template` | `TemplateEditor`: text with reference chips; the picker on `{{` or a button; a preview against the last test run's values |
+| `x-accepts: reference` | `ReferenceInput`: a literal of the field's type, or one reference |
+| `x-accepts: rule` | `RuleBuilder`: rows of left, operator and right, grouped by all and any; rows reorderable by drag |
+| `x-accepts: credential` | A select of credentials of the accepted kinds, and "New" for an administrator |
+| `x-accepts: design:<kinds>` | A select of the solution's designs of those kinds, with "Create" |
+| `x-accepts: catalogue:<kind>` | A select over the catalogue route for that kind, withheld items disabled with their rule |
+| `x-accepts: model:<kind>` | `ModelPicker`: routes and defaults first, then models by connection, with capabilities and a typical call's price |
+| `x-editor: fields` | The field list editor (a structured output, an extraction), reorderable by drag |
+| `x-editor: cron`, `duration`, `code`, `json`, `secret` | Their editors; `secret` is write-only |
+| `x-visible-when` | Hides the field unless the rule over its siblings holds |
+| `x-advanced` | Places the field in the collapsed "Advanced" section |
+
+A panel edit calls `updateConfig(id, config)`, and validation of that node runs at once.
+
+### 6.7 The reference picker
+
+`VariablePicker` offers the system variables, the declared conversation and environment entries, and the outputs of each node that can reach the current one, marked "always" where it dominates and "sometimes" where it does not. Entries the field cannot accept are shown disabled with the reason. Reach is the server's dominator analysis, in `validation/reach.ts`, recomputed when edges change.
+
+### 6.8 Validation in the client
+
+`canvas/validation/` holds passes 1 to 4 under the codes of `rules.generated.ts`.
+
+| Trigger | Runs |
+|---|---|
+| One node's configuration changes | Passes 3 and 4 for that node |
+| Edges change, or a node is added or removed | Pass 2, and pass 4 for every node whose reach changed |
+| Loading | All four |
+| After each accepted save | `POST …/draft:validate` for passes 5 to 7, kept as `serverIssues` with the hash they are for |
+
+The checklist shows the union: the client's findings, and the server's while their hash is the saved one ("checking" otherwise). Publish is enabled when there is no error and the server's findings are for the current hash.
+
+### 6.9 Keeping a draft in step
 
 ```ts
 export type SyncStatus = 'saved' | 'pending' | 'saving' | 'conflict' | 'offline' | 'failed';
-export const autosaveDelayMs = 1500;
-export const offlineRetryMs = 10_000;
+export const autosaveDelayMs = 1500, offlineRetryMs = 10_000;
 ```
 
 ![The states of a draft's synchronisation with the server](images/draft-sync.svg)
 
 | Topic | Design |
 |---|---|
-| The base | The hash the server gave for the last accepted save. Every `PUT` sends it as `baseHash` |
-| One save at a time | A save in flight is never overtaken. Edits made meanwhile are sent in the next |
-| Local safety | The current document and its base hash are written to IndexedDB, keyed by design, on every change that is pending, and removed when saved. On opening a design, a local copy whose base equals the server's current hash is offered as "unsaved changes from last time"; one whose base differs is offered as a conflict |
-| Conflict | The answer carries the server's draft. The panel shows `diffCanvases(mine, theirs)` by node, and offers: keep mine (save again with the new base), take theirs (load it; my version goes to the clipboard as JSON), or choose node by node where the two changed different nodes. Two changes to one node cannot be merged automatically |
-| The lock | Taken on open, renewed every 60 seconds, released on close and on `pagehide`. A canvas opened while another person holds it is read-only, with their name, and listens to the draft's event stream to follow their saves |
-| Leaving | With a pending save, the route change waits for it; closing the tab asks |
-| The hash | The client does not compute it. It only stores what the server answers |
+| The base | The hash the server gave for the last accepted save; every `PUT` sends it as `baseHash` |
+| One save at a time | A save in flight is never overtaken; edits made meanwhile go in the next |
+| Local safety | The document and its base hash are written to IndexedDB on every pending change and removed when saved. On opening, a local copy whose base is the server's current hash is offered as "Unsaved changes from last time"; one whose base differs is offered as a conflict |
+| Conflict | The answer carries the server's draft. The conflict panel shows `diffCanvases(mine, theirs)` by node and offers: keep mine, take theirs (mine to the clipboard as JSON), or choose node by node where we changed different nodes |
+| The lock | Taken on open, renewed every 60 s, released on close and `pagehide`. A canvas another person holds opens read-only with their name and follows their saves through the draft's event stream |
+| Leaving | A pending save is waited for on a route change; closing the tab asks |
+| The hash | Never computed in the client; only stored from the server's answers |
 
-## 5. The catalogue drives the canvas
+### 6.10 The outline
 
-*Moved*: `canvas/catalogue.ts`. The client has no list of node kinds.
+`canvas/Outline` renders the graph as a tree: each node with its connections as children, each editable (rename, open, connect to…, delete) from the keyboard. It is the canvas for a screen reader, and the same commands drive it (STU-CNV-7).
 
-| Function | From the catalogue item | Gives |
-|---|---|---|
-| `outputPorts(type, config)` | `outputs`, `configuredOutputs` (a pointer into `config` whose items each add a port), and `onError` | The handles on the right of a node |
-| `inputPort(type)`, `hasInput(typeId)` | `inputs` | The handle on the left |
-| `outputValues(type, config)` | `outputValues`, `configuredValues` | What the reference picker offers for this node |
-| `defaultConfig(type)` | The schema's defaults | A new node's configuration |
-| `isContainer(type)` | `role` | Which visual type |
-| `exhaustedTypes(kind, present)` | `repeatable` | Which palette entries are spent |
-| `layoutHint(type)` | `uiHints` | Width, icon, the lane of a context node, the port side of an attachment |
+## 7. Direct manipulation
 
-The moved file special-cases four pipeline types by name (`begin`, `parser`, `chunker.*`, `indexer`). Those cases become `uiHints` of the catalogue, and the constant `pipelineTypes` is deleted. `WebKnowsNoNodeKindTests` fails on a node type's id in the client's source outside test fixtures, apart from `begin` and `agent`, which the layouts of two kinds anchor on.
-
-### 5.1 The panel
-
-`NodeConfigPanel` renders `configSchema` with `SchemaForm`. A field's widget is chosen by annotation.
-
-| Annotation | Widget |
+| Interaction | Implementation |
 |---|---|
-| `x-accepts: template` | `TemplateEditor`: text with reference chips, the picker on `{{` or a button, a preview against the last test run's values |
-| `x-accepts: reference` | `ReferenceInput`: a literal of the field's type, or one reference |
-| `x-accepts: rule` | `RuleBuilder`: rows of left, operator and right, grouped by all and any |
-| `x-accepts: credential` | A select of credentials of the accepted kinds, and "new" for an administrator |
-| `x-accepts: design:<kinds>` | A select of the solution's designs of those kinds, with "create" |
-| `x-accepts: catalogue:<kind>` | A select over the catalogue route for that kind |
-| `x-accepts: model:<kind>` | `ModelPicker`: routes and defaults first, then models by connection, with price and capabilities |
-| `x-editor: fields` | The field list editor that an `extract` node and a structured output share: name, type, required, description, choices |
-| `x-editor: cron`, `duration`, `code`, `json`, `secret` | Their editors. `secret` is write-only |
-| `x-visible-when` | Hides the field unless the rule over its siblings holds |
-| `x-options-from` | Loads choices from a catalogue route, for instance the chunkers of the bound Prism-RAG |
+| Palette to canvas | Palette items are HTML5 drag sources carrying `application/x-prism-node-type`. `FlowCanvas` handles `dragover` to set `dragging` (a ghost card at the projected position, the drop target computed by hit-testing: empty space, an edge, the hub) and `drop` to call `addNode`, `insertOnEdge` or `attach`. Enter on a focused palette item calls the same command at the focused place |
+| Insert on an edge | While dragging, the edge under the pointer is highlighted when the type has an input and a fitting output; dropping splits it in one patch |
+| Connect | React Flow's connection line, with `isValidConnection` bound to `connect`'s verdict; the keyboard path opens a `Combobox` of targets classed by verdict |
+| Move and select | React Flow's drag and marquee; alignment guides computed against the nodes in view (centre and edges within 6 px); snap to an 8 px grid; Alt-drag duplicates; Shift constrains |
+| Reorder lists | `SortableList` over `@dnd-kit/sortable` with the pointer and keyboard sensors; on drop, an optimistic reorder and the mutation; Alt+↑/↓ and the menu's Move up/down call the same `move(from, to)` |
+| Grid columns | Drag to reorder and resize; kept per person and grid |
+| Files | `useWindowFileDrag` counts `dragenter`/`dragleave` on the window to show drop zones only while files are dragged; each `DropZone` declares accepted types and a size limit, and says what will happen; a wrong type shows "Can't drop here" before release. Every zone has a Browse button |
+| Paste | `Ctrl V` on the canvas reads `text/plain` and accepts a design document or the client's own copy format (`application/x-prism-nodes+json` mirrored as JSON text) |
+| Announcements | `lib/announce.ts` writes to a polite live region: "Moved Lookup order", "Connected Agent to Lookup order", "Moved item 3 to position 1" |
 
-A panel edit calls `updateConfig(id, config)`. Validation of the changed node runs at once (section 6).
+## 8. Commands and shortcuts
 
-### 5.2 The reference picker
+A registry, `app/commands.ts`: a feature registers commands with `useCommand({ id, title, keywords, shortcut, when, run })` while it is mounted; global commands (navigation, create, switch workspace, theme) are always there. The palette (`Ctrl K`) lists them with objects found by `GET /search`† (and, until it exists, the client-side search over cached lists), filtered by `when` (permission, capability, context). `tinykeys` binds shortcuts from the same registry, so that `?` shows exactly what works on the screen. A shortcut is ignored while focus is in a text field, except Escape and the palette's.
 
-`VariablePicker` offers, for the field being edited: the system variables; the declared conversation and environment entries; and the outputs of each node that can reach the current one, marked "always" where it dominates and "sometimes" where it does not (L03, section 2.3). Entries whose type the field does not accept are shown disabled with the reason, not hidden, so that a builder learns why. The reach computation is the same dominator analysis as the server's, in `validation/reach.ts`, recomputed when edges change.
+## 9. The shell, routes and guards
 
-## 6. Validation in the client
-
-`canvas/validation/` holds passes 1 to 4 under the codes of `rules.generated.ts`.
-
-| Trigger | Runs |
+| Piece | Design |
 |---|---|
-| A change of one node's configuration | Passes 3 and 4 for that node |
-| A change of edges, or adding or removing a node | Pass 2, and pass 4 for every node whose reach changed |
-| Loading | All four |
-| After each accepted save | `POST …/draft:validate` for passes 5 to 7; the answer is kept as `serverIssues`, with the hash it is for |
+| Routes | A data router with lazy route modules by area: `/sign-in`, `/me`, `/admin/*`, and `/w/:workspace/*` with Home, Build, Apps, Inbox, Runs, Catalogue, Context, Operate, Settings |
+| Guards | `RequireSession` (to `/sign-in?return=`), `RequireWorkspace` (the workspace exists and the person is a member), `RequireRole`, `RequireCapability`. A guard that fails for permission renders "You don't have access to this", never a blank |
+| Capabilities | `GET /catalog/capabilities`† once per workspace; without `context` the Context routes are not registered and their chunk is never requested |
+| The person | `GET /me`† gives the user, their workspaces and roles; in single tenancy mode the implicit owner |
+| Preferences | Theme, density, navigation collapsed, panel sizes, grid columns, the last workspace and recent objects: a Zustand store persisted to local storage, in `lib/preferences.ts` so that `ui/` can keep a panel's size or a grid's columns without reaching up into `app/` |
+| Errors | An error boundary per route renders `ErrorState` with Retry; an unexpected one reports its trace identifier |
+| Health | `GET /system/health`† every 60 s; a degraded component shows the banner of design 12, section 4.1 |
 
-`ChecklistPanel` shows the union: the client's findings for passes 1 to 4, and the server's for 5 to 7 while their hash is the saved one, greyed out as "checking" otherwise. Publish is enabled when there is no error and the server's findings are for the current hash.
+## 10. The mock server
 
-## 7. Layout
+`src/mocks/` serves, with MSW, every pending route of `api/pending.ts` from an in-memory database seeded with a believable workspace (solutions, designs of each kind, apps, runs with events, inbox items, catalogue items, members). Handlers follow L09's shapes and problem codes, and simulate streams (server-sent events with a run's events at a typing pace), latency (200–800 ms) and failures on demand (`?mock-fail=<code>`).
 
-| Kind | Rule |
+| Mode | Command | Real routes | Pending routes |
+|---|---|---|---|
+| Against the host | `npm run dev` | Proxied to the host | Mocked |
+| Without a host | `npm run dev:mock` | Mocked, from the same handlers | Mocked |
+| Tests | Vitest and Playwright's mock project | Mocked | Mocked |
+| The browser tier | Playwright against the end-to-end host | Real | Mocked in the page, until served |
+
+When a route is served (its work package done), its type moves from `pending.ts` to the generated schema and its mock becomes a test double only; `PendingRoutes.test.ts` holds the two lists in step.
+
+## 11. Text and languages
+
+Every text is a key in `i18n/en-GB.json`, looked up with `t()`; a lint rule refuses a string literal in JSX outside tests. Numbers, dates, durations, currency and relative times are formatted by `lib/format.ts` with `Intl` in the person's locale. `TranslationCompleteness.test.ts` checks that every key used exists and every key in a catalogue is used. Layout uses logical properties so that a right-to-left language needs no code change.
+
+## 12. Security in the client
+
+| Rule | How it is held |
 |---|---|
-| `flow` | Free. "Tidy" runs dagre left to right in a web worker, and is one undoable command |
-| `agent` | The agent node in the centre. Attachments are placed on the side of their port: tools right, context left, guardrails above, skills and sandbox below, delegates and handoffs far right. Positions are computed, and a builder may still move a node |
-| `team` | By pattern: a tree from the lead, a row for a sequence, a fan for concurrent members, a ring around the manager for a group |
-| `context` | Two horizontal lanes. Ingestion: datasets at the left, each route a row, stages in columns in their fixed order, so that a missing stage is a visible gap. Retrieval: strategies in a row beneath |
+| No credential in script | The session is an `HttpOnly` cookie; the forgery token is read from its cookie by `api/client.ts` alone. The development bearer of section 3.1 is removed from production builds by a build-time flag, and a test of the built bundle fails if its code is present |
+| Content is inert | `MarkdownView` allows a fixed list of elements and attributes, drops raw HTML, and rewrites links to open in a new tab without opener or referrer; nothing sets inner HTML from data. `HostileContent.test.tsx` renders a corpus of injection strings and asserts no element outside the list, no event handler attribute and no `javascript:` address (STU-SEC-6, STU-GOV-5) |
+| Secrets | `SecretField` is uncontrolled and write-only; a one-time value (a new key) lives only in its dialog's state and is dropped on close |
+| The embedded page | A separate bundle with its own entry that talks only to the public app routes, without the workspace's session |
+| Policy | The host sends a content security policy with script and style from self only, no inline script, `frame-ancestors` from the embed token's origins for the embed page and `'none'` for the application; the build emits no inline script |
 
-Rendering is bounded: React Flow's `onlyRenderVisibleElements`, node cards memoised on (data, selected, run state), and the minimap drawn from positions alone. The benchmark of STU-PERF-1 runs in the browser tier.
+## 13. Performance
 
-## 8. Streams
+Code splitting by route and by heavy library (the canvas, Shiki, Recharts); the shell's chunk is kept under 250 KB compressed and each area's under 150 KB by `npm run size`, which fails the build. Lists over 200 rows are virtualised. Streaming deltas are buffered and flushed once per animation frame. React's compiler is on; components that render often (node cards, grid rows, messages) are pure functions of their props. Parts of the shell that are not needed at first paint load on demand: the command palette and the shortcuts dialog when first opened, the toaster just after the shell (toasts asked for earlier wait for it), the banners when one is shown, the navigation drawer on a narrow screen and the workspace switcher's search when it opens.
 
-`api/sse.ts`: one reader over `fetch`, since the native event source cannot send a `POST` body or headers.
+## 14. Streams and run state
+
+`api/sse.ts` reads server-sent events over `fetch`, since the native event source cannot send a body or headers.
 
 ```ts
 export interface ServerEvent<T = unknown> { id?: string; event: string; data: T; }
-
 export function openStream<T>(request: () => Request, handlers: {
   onEvent(e: ServerEvent<T>): void; onOpen?(): void; onClose?(reason: 'done' | 'reconnect' | 'error'): void;
 }, options?: { signal?: AbortSignal; maxRetries?: number }): { close(): void };
@@ -207,15 +382,13 @@ export function openStream<T>(request: () => Request, handlers: {
 
 | Topic | Design |
 |---|---|
-| Parsing | By line, over a streamed UTF-8 decoder, tolerant of a chunk that splits a line or a character |
-| Resumption | The last non-empty `id` is kept. On a dropped connection, or the `reconnect` event, the request is made again as a `GET` of the run's events with `Last-Event-ID`; after 0.5, 1, 2, 4 and then 8 seconds, with jitter, up to `maxRetries` |
-| A `POST` that streams | Is never repeated. The first event, `run.started`, gives the run's identifier; a reconnection goes to `GET /runs/{run}/events` |
-| Ending | The stream is done at `run.completed`, `run.failed` or `run.cancelled`, and at `run.suspended` for a run that waits on someone else. A run that waits on this user stays attached |
-| Back-pressure | Deltas are appended to a buffer and flushed to state once per animation frame, so that a fast model does not render once per token |
+| Parsing | By line over a streamed UTF-8 decoder, tolerant of a chunk that splits a line or a character |
+| Resumption | The last non-empty `id` is kept; on a dropped connection or the `reconnect` event, `GET /runs/{run}/events` with `Last-Event-ID` after 0.5, 1, 2, 4 and then 8 s with jitter, up to `maxRetries` |
+| A `POST` that streams | Is never repeated; the first event gives the run's identifier and a reconnection goes to the run's events |
+| Ending | At `run.completed`, `run.failed`, `run.cancelled`, and `run.suspended` for a run that waits on someone else; one that waits on this person stays attached |
+| Back-pressure | Deltas appended to a buffer and flushed to state once per animation frame |
 
-## 9. Run state and the overlay
-
-*Moved*: `lib/runState.ts`.
+`lib/runState.ts`:
 
 ```ts
 export type RunStatus = 'idle' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'expired';
@@ -223,51 +396,34 @@ export interface RunState {
   status: RunStatus; runId?: string; content: string; reasoning?: string;
   nodes: Record<string, NodeRunState>; tools: ToolCall[]; pending: PendingRequest[];
   citations?: Citations; usage?: Usage; error?: { code: string; message: string; retryable: boolean };
-  events: ServerEvent<RunEvent>[];                      // kept for the timeline, bounded to the last 2,000
+  events: ServerEvent<RunEvent>[];                              // the last 2,000, for the timeline
 }
 export function applyRunEvent(state: RunState, event: ServerEvent<RunEvent>): RunState;      // pure
 ```
 
-`applyRunEvent` is a pure reducer over the events of L09, section 4. The same function builds the chat view, the test pane and the overlay, and the same function replays a finished run from `GET /runs/{run}/events?follow=false`. Its tests are tables of event sequences and expected states, including a reconnection in mid-answer (`message.snapshot` replaces `content`).
+One reducer builds the chat view, the test pane, the run page and the canvas overlay, and replays a finished run from its events. Its tests are tables of event sequences and expected states, including a reconnection in mid-answer.
 
-| `NodeRunState` | Drawn as |
+## 15. Build and serving
+
+| Command | Does |
 |---|---|
-| `status`: `pending`, `running`, `waiting`, `succeeded`, `failed`, `skipped` | The node card's border and a status icon; a spinner while running |
-| `port` | The edge of that port is drawn as taken |
-| `durationMs`, `usage`, `retries` | A footer on the card |
-| `activations` | A count, for a node inside a loop; the panel lists each |
+| `npm ci` | Installs from the lock file |
+| `npm run api:types` | Regenerates `schema.gen.ts` from `openapi/v1.json` |
+| `npm run lint` | ESLint and `tsc --noEmit` |
+| `npm test` | Vitest: unit and component tiers, with coverage |
+| `npm run build` | Types, then Vite's build into `dist/`, then the size budget |
+| `npm run e2e` | Playwright: the mock project, and with `STUDIO_E2E_HOST` the host project |
 
-`RunOverlay` sets `runStates` in the canvas store from the reducer's `nodes`. Opening a node during or after a run shows its record from `GET /runs/{run}/trace`, fetched for that node on demand: inputs, outputs, and for an agent node its steps.
+`build.ps1` gains `test-web`, `web-lint` and `web-build`, which run these; the pipeline runs them on every change under `src/Web` or `openapi/`. `Prism.Studio.Host` serves `dist/` under the role `design`: static files with long-lived caching for hashed assets, `index.html` for any other path under `/` that is not an API route (a fallback that never shadows `/api`, `/health`, `/.well-known` or `/openapi`), and the content security policy of section 12.
 
-A run is always shown on the canvas of the version it ran, loaded read-only from `GET …/versions/{n}`; a test run of a draft is shown on the draft, which is locked against edits while the run is in progress.
-
-## 10. Capabilities and absence
-
-`app/capabilities.ts` reads `GET /catalog/capabilities` once for a workspace and provides it by context.
-
-| Without | The client |
-|---|---|
-| `context` | Has no Context area in the navigation and registers none of its routes (they are in a lazy chunk that is never requested); offers no context kind of design, no search app, no gallery template that requires it |
-| `sandbox` | Shows `code` nodes and code tools disabled, with the reason and, for an administrator, a link to the sandbox settings |
-| A plane that is down | Shows a banner from the health route; the screens that need it show their error state with a retry, and the canvas stays editable |
-
-## 11. Security in the client
-
-| Rule | How it is held |
-|---|---|
-| No credential in script | The session is an `HttpOnly` cookie. The forgery token is read from a cookie and sent as a header by `api/client.ts`, the only place that calls `fetch` |
-| Content is inert | `MarkdownView` uses a schema that allows a fixed list of elements and attributes, drops raw HTML, and rewrites links to open without opener or referrer. Nothing sets inner HTML from data. `HostileContentTests` renders a corpus of injection strings and asserts no element outside the list, no event handler attribute and no `javascript:` address |
-| A secret field | Uncontrolled and write-only: its value goes into the request and is not put in any store or query cache |
-| The embedded pages | A separate bundle that imports nothing from the application shell, and talks only to `/public/apps/{token}` |
-| Policy | The host sends a content security policy with script from self only and no inline script; the build emits no inline script |
-
-## 12. Tests
+## 16. Tests
 
 | Tier | Covers | With |
 |---|---|---|
-| Unit | `canvasSerializer`, `catalogue`, the store's commands and undo, `reach`, the validation passes, `applyRunEvent`, the stream parser | Vitest |
-| Component | Palette, panel, pickers, checklist, conflict panel, chat, inbox | Testing Library, with a mock server generated from the OpenAPI description |
-| Parity | The client's findings equal the server's on the golden documents | The fixtures of `ValidatorParityTests`, shared as JSON |
-| Accessibility | Every screen and the canvas's keyboard paths | axe, and scripted keyboard journeys |
-| Contract | The client requests only described paths, with described shapes | `WebUsesPublicApi.test.ts`, moved |
-| Browser | The two timed journeys; a 500-node canvas; hostile content | A browser driver, against the end-to-end host |
+| Unit | Serializer, catalogue, store commands and undo, connect verdicts, reach and validation passes, draft sync transitions, `applyRunEvent`, the stream parser, formatting, problem mapping | Vitest |
+| Component | Every screen's states (design 12, section 7) against the mock server; the patterns of `ui/`; forms with server errors; drag and drop by pointer and keyboard | Testing Library, `user-event`, MSW |
+| Accessibility | Every screen and dialog; the canvas's keyboard journeys | `vitest-axe`; scripted keyboard tests |
+| Contract | The client requests only described or pending paths, with their shapes | `WebUsesPublicApi.test.ts`, `PendingRoutes.test.ts` |
+| Security | Hostile content; secrets never in state; no development bearer in a production bundle | `HostileContent.test.tsx`, `Secrets.test.tsx`, a bundle scan |
+| Parity | The client's findings equal the server's on the golden documents | The fixtures of `ValidatorParityTests` |
+| Browser | The journeys of STU-UX-1 and STU-UX-2 timed; a 500-node canvas; streaming; the layout at each breakpoint | Playwright, against the mock server and against the end-to-end host |

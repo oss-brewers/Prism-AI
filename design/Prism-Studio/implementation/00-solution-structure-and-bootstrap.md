@@ -42,9 +42,9 @@ products/Prism-Studio/
 | `Prism.Studio.Identity` + `.Contracts` | Moved (module Identity) | T4.1 | T4.7 |
 | `Prism.Studio.Workspaces` + `.Contracts` | New, around moved workspace code | T1.4 | T4.8 |
 | `Prism.Studio.Design`, `.Publishing` + contracts | New, around the authoring parts of the moved Agents module | T5.6 | T6.6 |
-| `prism-studio-web`, `prism-studio-client-ts` | Moved (`prismrag-web`) | T5.7 | T11.5 |
+| `prism-studio-web`, `prism-studio-client-ts` | New, to design 12 and L10 (owner's decision of 2026-12-25) | T13.1 | T13.13 |
 | `Prism.Studio.Nodes` | Moved (`PrismRag.Plugins.Nodes`, the executor base of `PrismRag.AI/Canvas`) | T7.1 | T7.7 |
-| `Prism.Studio.Catalogue` + `.Contracts` | New in T2 for what the runtime needs; the moved tool, MCP and credential parts join in T8 | T2.3 | T8.6 |
+| `Prism.Studio.Catalogue` + `.Contracts` | New in T2 for what the runtime needs; the moved tool, MCP and credential parts join in T8 | T2.3 | T8.5 |
 | `Prism.Studio.Channels` + `.Contracts`, `Plugins/Channels.*` | Moved | T9.6 | T9.6 |
 | `Prism.Studio.Planes.Context`, `Prism.Studio.Nodes.Context` | New; the retrieval and memory nodes are moved | T10.1 | T10.6 |
 | `Prism.Studio.Operate` + `.Contracts` | New, with parts of the moved Platform module | T3.5 | T11.6 |
@@ -61,7 +61,7 @@ The reference rules of [design 01](../design/01-solution-structure-and-conventio
 | `PW` | Prism AI Workflow's packages in a local feed, with its PostgreSQL stores and messaging | T0.4 | Built for 1.0.0, not released |
 | `AG` | Prism-Agents' packages in a local feed: abstractions, runtime, PostgreSQL stores, `PrismAI.Agents.PrismWorkflow`, `.Tools`, `.Mcp`, `.Testing` | T0.4 | Built, in review |
 | `RAG-TAG` | Prism-RAG's fixed-point tag (its work package C0.2) | T0.6 | Not started |
-| `RAG-C3.1` | The web client moved into `src/Web` | T5.7 | Not started |
+| `RAG-C3.1` | The web client moved into `src/Web` | No longer needed: the client is Studio's own (phase T13) | Not needed |
 | `RAG-C3.2` | The canvas library, the node pack and the node contracts moved | T5.1, T7.1 | Not started |
 | `RAG-C3.3` | The modules Agents, Conversations and Channels, the tool and channel plugins, the OpenAI-compatible endpoints and the rest of Models moved | T7.5, T8, T9 | Not started |
 | `RAG-C3.4` | The Identity module moved | T4.1 | Not started |
@@ -86,7 +86,7 @@ From `products/Prism-Studio`. `./build.ps1` with no arguments lists every target
 | `test-contract` | Each plane binding against the real component | T1.7 |
 | `test-without-context` | The unit, component and runtime tiers with the context plane absent and the three context packages not loaded | T1.7 |
 | `test-e2e` | The whole host in a container, with a scripted model | T3.6 |
-| `test-web`, `web-lint`, `web-build` | The client's tests, lint and build | T5.7 |
+| `test-web`, `web-lint`, `web-build` | The client's tests, lint and build | T13.1 |
 | `test-browser` | Browser journeys against the end-to-end host | T9.2 |
 | `test-security` | Isolation, plane identity, secrets, hostile content | T1.5 |
 | `test-load` | The performance requirements | T12.5 |
@@ -144,6 +144,6 @@ Moved code is the exception. Prism-RAG's plan works on a long-lived branch, `pri
 | Package | Branches from | Merges to |
 |---|---|---|
 | One with nothing moved (all of T0 to T3, T6, and the new parts of the other phases) | `master` | `master` |
-| One that receives a move (T4.1, T4.8, T5.1, T5.7, T7.1, T7.5, and those of T8 and T9 that name `RAG-C3.3`) | `prism-rag/context-layer`, at the commit of the Prism-RAG package that made the move, after `master` was merged into that branch | That branch, until Prism-RAG's milestone merges it to `master`; `master` afterwards |
+| One that receives a move (T4.1, T4.8, T5.1, T7.1, T7.5, and those of T8 and T9 that name `RAG-C3.3`) | `prism-rag/context-layer`, at the commit of the Prism-RAG package that made the move, after `master` was merged into that branch | That branch, until Prism-RAG's milestone merges it to `master`; `master` afterwards |
 
 So the move and its reception reach `master` together, and `master` never holds code that is in neither product or in both. `master` is merged into `prism-rag/context-layer` at least weekly, so that Studio's new code is there for the moved code to be adapted to. The pipeline runs on both branches.

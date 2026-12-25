@@ -33,6 +33,7 @@ So the plan builds from the run-time end backwards. The hand-over between design
 | 11 | [Phase T10 — Context layers](11-phase-t10-context-layers.md) | The context plane, the context canvas and compiler, activation, knowledge on agents, citations, the search app |
 | 12 | [Phase T11 — Operate and evaluate](12-phase-t11-operate-and-evaluate.md) | Runs and the overlay, the inbox, usage, audit, health, evaluation, privacy |
 | 13 | [Phase T12 — Release](13-phase-t12-release.md) | Packages and the command line, the gallery, the HTTP bindings, deployment, the requirement suites, documents, the release |
+| 15 | [Phase T13 — The web client](15-phase-t13-web-client.md) | Studio's own client, every screen end to end against the API and a mock server for routes not yet served (owner's decision of 2026-12-25; replaces T5.7, T5.8, T8.6 and T10.7) |
 | 14 | [Traceability matrix](14-traceability-matrix.md) | Requirement → work package → proving tests (generated) |
 | — | [Implementation status](STATUS.md) | Where every work package stands, and the log of deviations |
 
@@ -45,15 +46,16 @@ So the plan builds from the run-time end backwards. The hand-over between design
 | T2 | An agent plan becomes a governed agent in Prism-Agents | 7 | 6.5 | — |
 | T3 | A published agent is served as an app, with events and approvals | 6 | 6.5 | — |
 | T4 | People, workspaces, roles, policy; a workspace is a tenant everywhere | 8 | 10 | `RAG-C3.4`, `RAG-C3.5` |
-| T5 | The canvas: four kinds drawn, validated and saved | 8 | 11 | `RAG-C3.1`, `RAG-C3.2` |
+| T5 | The canvas: four kinds drawn, validated and saved | 6 | 7 | `RAG-C3.2` |
 | T6 | A drawing becomes published plans | 6 | 7 | — |
 | T7 | Flows and teams run on Prism AI Workflow | 7 | 9 | `RAG-C3.2`, `RAG-C3.3` |
-| T8 | What a workspace sets up for its designs | 6 | 7 | `RAG-C3.3` |
+| T8 | What a workspace sets up for its designs | 5 | 5 | `RAG-C3.3` |
 | T9 | Chat, schedules, webhooks, the OpenAI form, channels | 6 | 7 | `RAG-C3.3` |
-| T10 | Context layers | 7 | 10 | `RAG-CTX`, `AG-RAG` |
+| T10 | Context layers | 6 | 8 | `RAG-CTX`, `AG-RAG` |
 | T11 | Operate and evaluate | 6 | 7 | — |
 | T12 | Release | 7 | 9 | — |
-| **Total** | | **87** | **101.5** | |
+| T13 | The web client, Studio's own, every screen end to end | 13 | 19 | — |
+| **Total** | | **96** | **112.5** | |
 
 Sizes are for one engineer who knows the moved code: S up to 3 days (0.5 week), M up to 1 week, L up to 2 weeks.
 
@@ -76,7 +78,7 @@ Three tracks can run at once: the run-time track (T1, T2, T3, then T7), the desi
 | Difference | Why |
 |---|---|
 | **Thirteen phases, ordered from the run-time end** | The sketch began with identity and the canvas, both of which are moved code that arrives late. Starting from the plan format lets a third of the product be built and proven before anything moves |
-| **87 packages and 101.5 weeks** in place of 64 weeks | Added by the low-level design: the building blocks Studio needs of its own (T0.6), identity on a call and the role map (T1.5), pinned names (T2.6), the run follower and stream resumption (T3.4), projection and the workspace saga (T4.5, T4.6), validator parity in the client (T5.8), the effect ledger and composite nodes (T7), and the requirement suites of the release (T12.5). Nothing was added to the product's scope |
+| **87 packages and 101.5 weeks** in place of 64 weeks | Added by the low-level design: the building blocks Studio needs of its own (T0.6), identity on a call and the role map (T1.5), pinned names (T2.6), the run follower and stream resumption (T3.4), projection and the workspace saga (T4.5, T4.6), validator parity in the client (T13.5), the effect ledger and composite nodes (T7), and the requirement suites of the release (T12.5). Nothing was added to the product's scope |
 | **A fork, not a move, for the building blocks** | Prism-RAG keeps its shared kernel and infrastructure. The moved modules depend on them. Studio therefore takes a copy of the kernel and of the parts of the infrastructure it needs, at Prism-RAG's fixed-point tag, and owns it from then on (T0.6) |
 
 | Design 11's phase | This plan |

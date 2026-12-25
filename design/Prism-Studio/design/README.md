@@ -36,10 +36,11 @@ Read these before changing the design. Each is recorded in [document 10](10-arch
 | 05 | [Runtime integration](05-runtime-integration.md) | How the components get those artefacts, and how Studio reaches each component |
 | 06 | [Apps and delivery](06-apps-and-delivery.md) | How a published design is used: chat, API, triggers, channels |
 | 07 | [Identity, tenancy and security](07-identity-tenancy-and-security.md) | Who may do what, and how that reaches the components |
-| 08 | [API and web client](08-api-and-web-client.md) | The routes, the events, and the client's structure |
+| 08 | [API and web client](08-api-and-web-client.md) | The routes, the events, and the client's structure (its section 3 is replaced by document 12) |
 | 09 | [Operations, testing and observability](09-operations-testing-and-observability.md) | Test runs, evaluation, the operate area, hosting, telemetry, the test strategy |
 | 10 | [Architecture decision records](10-architecture-decision-records.md) | Why |
 | 11 | [Traceability and plan](11-traceability-and-plan.md) | Which design satisfies which requirement, where each moved part comes from, and in what order the product is built |
+| 12 | [User interface](12-user-interface.md) | The web client's principles, layout, patterns and controls, every screen, and its qualities: Studio's own client (owner's decision of 2026-12-25) |
 
 ## Conventions of these documents
 

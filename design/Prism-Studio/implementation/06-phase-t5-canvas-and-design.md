@@ -2,7 +2,7 @@
 
 **Goal:** a builder draws an agent, a team, a flow and (from T10) a context layer on one canvas, sees every problem of the draft named beside it, and never loses a saved change. The canvas library and the web client are Prism-RAG's, moved, and extended from two kinds of document to four. Written against [L03](../low-level-design/L03-canvas-engine.md), [L10](../low-level-design/L10-web-client.md), [L09](../low-level-design/L09-api-contracts.md), section 2, and [design 03](../design/03-canvas-and-design-documents.md).
 
-**Work packages:** 8 · **Engineer-weeks:** 11 · **Needs:** `RAG-C3.2` for T5.1; `RAG-C3.1` for T5.7
+**Work packages:** 6 · **Engineer-weeks:** 7 · **Needs:** `RAG-C3.2` for T5.1
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
@@ -12,12 +12,12 @@
 | T5.4 | References: reach, types, rules and templates | M | T5.3 |
 | T5.5 | The validator, passes 1 to 6 | L | T5.4, T4.4 |
 | T5.6 | Solutions, designs and drafts | M | T5.5, T1.4 |
-| T5.7 | The web client arrives | L | T5.6, T3.5; `RAG-C3.1` |
-| T5.8 | The editor for four kinds | L | T5.7 |
 
 **Exit:** a signed-in builder creates a solution, draws an agent with a tool and a guardrail, sees a checklist that is empty, closes the browser in mid-edit and finds the change again. Nothing can be published yet: that is T6.
 
 T5.1 to T5.5 are a library with no I/O and need only the move of the canvas. They can be done while T4 is in progress; T5.5 then needs only the policy types of T4.4.
+
+The client packages of this phase are phase T13's since the owner's decision of 2026-12-25 (the client is Studio's own, not moved): the web client's arrival (was T5.7) is T13.1 and T13.2, and the editor for four kinds (was T5.8) is T13.5 and T13.6.
 
 ---
 
@@ -93,26 +93,3 @@ T5.1 to T5.5 are a library with no I/O and need only the move of the canvas. The
 | Verify | `test-unit`, `test-component`, `test-security` |
 | Done when | A draft is saved as it is edited, two people cannot silently overwrite each other, and the server's findings for a draft are known by hash |
 
-### T5.7 — The web client arrives
-
-**Requirements:** STU-ORG-1, STU-API-1, STU-GOV-5, STU-SEC-6, STU-UX-4 · **Design:** L10, sections 1, 8, 10 and 11; design 08, sections 3 and 4 · **Depends on:** T5.6, T3.5; `RAG-C3.1` · **Size:** L
-
-| | |
-|---|---|
-| Starts from | Moved by Prism-RAG's C3.1 into `src/Web/prism-studio-web`: `prismrag-web` (202 source files) with its tests, its bundle budget and its browser journeys; the build targets `web-lint`, `web-test`, `web-build`, `web-client-check` |
-| Code | Received as a workspace of its own: package names, the product's name and its texts renamed; the targets `test-web`, `web-lint`, `web-build` in `build.ps1` and the pipeline. `src/Clients/prism-studio-client-ts` generated from `openapi/v1.json`; `api/generated/` rebuilt from it, and `api/client.ts` as the only caller of `fetch`, with problem parsing and the forgery token. The areas are re-cut to design 08, section 3: Home, Solutions, Catalogue, Apps, Runs, Inbox, Operate, Settings, and Context behind its capability. Screens whose back end left with Prism-RAG's knowledge side (datasets, documents, chunks, the graph, memories, search) are moved into `features/context/`, in a lazy chunk, and switched off until T10.7. Screens whose back end has not arrived yet (chat, channels, models, tools) stay compiled and are hidden behind a feature list that each later package shortens. `app/capabilities.ts`. Sign-in, workspace switch, members and keys, against T4's routes. `api/sse.ts` as L10, section 8, in place of the moved reader. The static files served by `Prism.Studio.Host` under the role `design`, with the content security policy of L10, section 11. The ESLint rule that a feature imports no other feature |
-| Tests | The moved client tests, green, less those of screens switched off, which are listed · `WebUsesPublicApi.test.ts`: the client requests only described paths · `sse.test.ts`: a chunk that splits a line and a character; resumption with `Last-Event-ID`; a `POST` is never repeated; the retry delays · `HostileContentTests`: the corpus of injection strings through `MarkdownView` · `capabilities.test.ts`: without `context`, no route of the Context area is registered and its chunk is not requested · `TranslationCompletenessTests`: every key exists in every language the moved client has · a bundle budget, as moved |
-| Verify | `test-web`, `web-lint`, `web-build`, `test-without-context` |
-| Done when | The moved client builds and signs in against Studio's API, calls nothing that is not described, and shows nothing of Prism-RAG when Prism-RAG is absent |
-
-### T5.8 — The editor for four kinds
-
-**Requirements:** STU-CNV-1, STU-CNV-6, STU-CNV-7, STU-CNV-8, STU-AGT-1, STU-AGT-2, STU-AGT-3, STU-AGT-7, STU-ORC-1, STU-PERF-1, STU-UX-3 · **Design:** L10, sections 2 to 7 and 12; design 03, sections 4 to 6 · **Depends on:** T5.7 · **Size:** L
-
-| | |
-|---|---|
-| Starts from | The moved `canvas/`: `document.ts`, `canvasSerializer.ts`, `catalogue.ts`, `canvasStore.ts`, `useDraftSync.ts`, `draftSource.ts`, `FlowCanvas`, `NodeCard`, `NodePalette`, `NodeConfigPanel`, `VariablePicker`, `ChecklistPanel`, `VersionsPanel`; `components/SchemaForm` |
-| Code | `CanvasKind` of four values; `updateSettings` and `updateVariables` as commands with patches. `catalogue.ts` driven by the descriptor alone: the four pipeline types' special cases become `uiHints`, and `pipelineTypes` is deleted. `connect` with the verdict by kind (L10, section 3.2), and the same function on the keyboard path. Layouts by kind in `canvas/layout/`: free with "Tidy" in a worker for a flow; the hub and its sides for an agent; by pattern for a team; two lanes for a context layer (drawn in T10.2). The panel's widgets by annotation (L10, section 5.1): `TemplateEditor`, `ReferenceInput`, `RuleBuilder`, `ModelPicker` (with a model's price for a typical call, and the workspace's limit ceiling beside a limit's field), the `fields` editor for a structured output, and the editors `cron`, `duration`, `code`, `json`, `secret`. `VariablePicker` with reach from `validation/reach.ts`, marked "always" and "sometimes", and unfitting entries disabled with their reason. `canvas/validation/`: passes 1 to 4 in TypeScript under the codes of `rules.generated.ts`, with the triggers of L10, section 6; `ChecklistPanel` as the union with the server's findings by hash. `useDraftSync` with the states of L10, section 4, the copy in IndexedDB and the conflict panel. Announcements for a screen reader on every command; every pointer action with a keyboard path |
-| Tests | `canvasSerializer.test.ts`: the golden documents round-trip · `canvasStore.test.ts`: each command's patch and its inverse; coalescing; the bound of 200; paste rewrites references among pasted nodes · `connect.test.ts`: the verdict table for each kind · `ValidatorParity.test.ts`: over the golden documents and the per-code pairs of T5.5, the client's findings for passes 1 to 4 equal the server's, code for code and pointer for pointer · `useDraftSync.test.ts`: each transition of the state diagram; the local copy offered after a crash; the conflict choices · `WebKnowsNoNodeKindTests`: no node type's identifier in the source outside fixtures, apart from `begin` and `agent` · axe on the canvas and its panels; scripted keyboard journeys: add, connect, configure, undo, delete · browser (from T9.2's tier, recorded here by a script): a 200-node canvas is interactive within 1.5 s and a drag at 500 nodes holds 50 frames a second |
-| Verify | `test-web`, `web-lint`, `test-component` |
-| Done when | The exit condition of the phase holds, and the client holds no knowledge of any node type |
