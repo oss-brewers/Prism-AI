@@ -83,3 +83,23 @@ public sealed class HealthAndEdgeTests(PostgreSqlFixture postgres)
         await dispatcher.StopAsync(TestContext.Current.CancellationToken);
     }
 }
+
+/// <summary>Registrations and arguments that need no database.</summary>
+public sealed class StoreRegistrationTests
+{
+    [Fact]
+    public void A_delivering_role_adds_the_outbox_dispatcher()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddPrismStudioOutboxDispatch();
+        services.Should().ContainSingle(d => d.ImplementationType == typeof(OutboxDispatcher));
+    }
+
+    [Fact]
+    public async Task A_transaction_for_a_workspace_needs_one()
+    {
+        await using var source = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=x;Password=y");
+        await FluentActions.Awaiting(() => new StudioDataSource(source).BeginForAsync(default, TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<ArgumentException>();
+    }
+}

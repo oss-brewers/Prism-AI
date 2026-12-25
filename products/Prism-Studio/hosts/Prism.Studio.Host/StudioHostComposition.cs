@@ -84,6 +84,9 @@ public static class StudioHostComposition
         });
         agents.UseStudioComponentIdentity();
         health.AddPrismAgentsHealthChecks();
+
+        // The planes over them: every module reaches a component only through these (L06, section 2.1).
+        services.AddStudioInProcessPlanes();
     }
 
     /// <summary>Maps what every host serves: <c>/health/live</c> and <c>/health/ready</c>.</summary>

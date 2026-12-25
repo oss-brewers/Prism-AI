@@ -141,6 +141,29 @@ public sealed class ArtifactReaderTests(PostgreSqlFixture postgres)
             .Should().ThrowAsync<ArtefactStoreUnavailableException>();
         await FluentActions.Awaiting(() => reader.OpenBlobAsync(new WorkspaceId("acme"), "h", TestContext.Current.CancellationToken).AsTask())
             .Should().ThrowAsync<ArtefactStoreUnavailableException>();
+        await FluentActions.Awaiting(() => reader.FindOnlyVersionAsync(new WorkspaceId("acme"), ArtefactNames.Pinned("support--triage", "0123456789abcdef"), TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<ArtefactStoreUnavailableException>();
+    }
+
+    [Fact]
+    public async Task A_database_that_answers_with_an_error_is_that_error_not_unavailability()
+    {
+        // A database without the schema answers: the failure is the query's, and is not mistaken for a store that cannot be reached.
+        var owner = await postgres.CreateDatabaseAsync();
+        await using var source = NpgsqlDataSource.Create(owner);
+        var reader = new PostgreSqlArtifactReader(new StudioDataSource(source));
+        await FluentActions.Awaiting(() => reader.FindAsync(new WorkspaceId("acme"), new ArtefactRef(ArtefactKind.Agent, "a--b", "v"), TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<PostgresException>();
+        await FluentActions.Awaiting(() => reader.OpenBlobAsync(new WorkspaceId("acme"), "h", TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<PostgresException>();
+    }
+
+    [Fact]
+    public void Only_the_kinds_of_artefact_have_a_stored_name()
+    {
+        PostgreSqlArtifactReader.KindName(ArtefactKind.Agent).Should().Be("agent");
+        PostgreSqlArtifactReader.KindName(ArtefactKind.Workflow).Should().Be("workflow");
+        FluentActions.Invoking(() => PostgreSqlArtifactReader.KindName((ArtefactKind)99)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]

@@ -20,6 +20,9 @@ public static class ComponentCallers
     /// <summary>The claim of a group, which is also the role claim of the identity.</summary>
     public const string GroupsClaim = "groups";
 
+    /// <summary>The claim of a group as Prism-Agents reads it.</summary>
+    public const string AgentsRoleClaim = "role";
+
     /// <summary>The authentication type of every caller Studio makes.</summary>
     public const string AuthenticationType = "prism-studio";
 
@@ -36,6 +39,10 @@ public static class ComponentCallers
             new(KindClaim, principal.Kind.ToString().ToLowerInvariant()),
         };
         claims.AddRange(principal.Groups.Select(g => new Claim(GroupsClaim, g)));
+
+        // Prism-Agents reads a decider's groups from claims of the literal type "role" (its ApprovalQueue.Groups), not from the identity's role
+        // claim type, which Prism AI Workflow's IsInRole reads.
+        claims.AddRange(principal.Groups.Select(g => new Claim(AgentsRoleClaim, g)));
         claims.AddRange(permissions.Select(p => new Claim(PermissionClaim, p)));
         if (component == ComponentPermissions.Workflow)
         {

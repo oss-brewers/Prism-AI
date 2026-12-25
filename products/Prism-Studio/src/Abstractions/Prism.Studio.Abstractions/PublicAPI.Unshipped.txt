@@ -1012,6 +1012,7 @@ Prism.Studio.Planes.SandboxRunResult.StandardOutput.get -> string!
 Prism.Studio.Planes.SandboxRunResult.StandardOutput.init -> void
 Prism.Studio.Planes.SandboxRunResult.TimedOut.get -> bool
 Prism.Studio.Planes.SandboxRunResult.TimedOut.init -> void
+Prism.Studio.Planes.SettingsEdit
 Prism.Studio.Planes.StageResult
 Prism.Studio.Planes.StageResult.<Clone>$() -> Prism.Studio.Planes.StageResult!
 Prism.Studio.Planes.StageResult.Deconstruct(out string! Stage, out System.Text.Json.JsonElement Output) -> void
@@ -1629,6 +1630,7 @@ const Prism.Studio.Artefacts.ArtefactNames.MaxDesignSlug = 36 -> int
 const Prism.Studio.Artefacts.ArtefactNames.MaxLength = 64 -> int
 const Prism.Studio.Artefacts.ArtefactNames.MaxSolutionSlug = 24 -> int
 const Prism.Studio.Canvas.CanvasEdge.DefaultPort = "default" -> string!
+const Prism.Studio.Planes.SettingsEdit.Attempts = 3 -> int
 const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
 const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
 const Prism.Studio.StudioErrors.AppDisabled = "studio.app.disabled" -> string!
@@ -2123,6 +2125,7 @@ static Prism.Studio.Planes.SandboxRunRequest.operator !=(Prism.Studio.Planes.San
 static Prism.Studio.Planes.SandboxRunRequest.operator ==(Prism.Studio.Planes.SandboxRunRequest? left, Prism.Studio.Planes.SandboxRunRequest? right) -> bool
 static Prism.Studio.Planes.SandboxRunResult.operator !=(Prism.Studio.Planes.SandboxRunResult? left, Prism.Studio.Planes.SandboxRunResult? right) -> bool
 static Prism.Studio.Planes.SandboxRunResult.operator ==(Prism.Studio.Planes.SandboxRunResult? left, Prism.Studio.Planes.SandboxRunResult? right) -> bool
+static Prism.Studio.Planes.SettingsEdit.EditAsync<T>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<T>?>>! read, System.Func<T, int, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<T>!>>! write, System.Func<T, Prism.Studio.Result<T>>! edit, T initial, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Prism.Studio.Result<Prism.Studio.Planes.Versioned<T>!>>!
 static Prism.Studio.Planes.StageResult.operator !=(Prism.Studio.Planes.StageResult? left, Prism.Studio.Planes.StageResult? right) -> bool
 static Prism.Studio.Planes.StageResult.operator ==(Prism.Studio.Planes.StageResult? left, Prism.Studio.Planes.StageResult? right) -> bool
 static Prism.Studio.Planes.TemplateIdentity.operator !=(Prism.Studio.Planes.TemplateIdentity? left, Prism.Studio.Planes.TemplateIdentity? right) -> bool
