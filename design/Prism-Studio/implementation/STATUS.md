@@ -12,7 +12,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
+| T2 The Runtime Pack: Agents | 7 | 6.5 | 6 | 0 | 0 | 1 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **74** | **0** | **0** | **13** |
+| **Total** | **87** | **101.5** | **73** | **0** | **0** | **14** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -81,7 +81,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T2.1 | The agent plan, version 1 | S | T1.1 | Not started | |
+| T2.1 | The agent plan, version 1 | S | T1.1 | Done | ba650395; AgentPlanReaderTests (every fixture reads and writes back; missing parts, an unknown risk, another schema version refused with their paths), AgentPlanVersionTests green |
 | T2.2 | The agent source and the core of the builder | M | T2.1, T1.3 | Not started | |
 | T2.3 | Tool sources | L | T2.2 | Not started | |
 | T2.4 | MCP tools from the tenant's registrations | S | T2.3 | Not started | |
@@ -263,6 +263,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T1.7 | The supported range is the component version this build was tested against, embedded from `Directory.Build.props` (the suite's release table does not exist yet), and a version of the same major, not older, is supported. In process, a plane runs its component's own health checks by name: Prism Gateway's are `prism-gateway-*`; every other check that is not Studio's (`prism-studio-*`) is Prism-Agents' or the workflow host's beneath it, so the agent and run planes share one set | L06, section 8, when the design is next revised |
 | 2026-12-25 | T1.7 | `Prism.Studio.Testing` is a source project in a new folder `src/Testing`, with its own test project, and architecture rule 11 (only tests reference it; it references Abstractions alone) joins the rules of design 01. `NullContextPlane` is in the Abstractions, so that a host without any context package can register it. The run plane's contract has no workflow of its own until flows arrive (T7); its agent-plane counterpart runs a real agent with a scripted model | Design 01, section 3, when the design is next revised; T7.2 |
 | 2026-12-25 | T1.7 | `build.ps1` puts the tier in `PRISM_STUDIO_TIER`, so that the contract tier's shared host (an assembly fixture, which a trait filter does not reach) starts only for that tier; two defects of the script found here are fixed: a step inherited an earlier native exit code, and a tier whose last project had no test of the tier ended the script with exit code 8, which a pipeline step reads as a failure. The pull-request job runs `test-contract`, as document 00, section 7, says from T1.7 | Corrected in 55d26778 |
+| 2026-12-25 | T2.1 | Plans are validated by `PlanSchema`, an interpreter of the JSON Schema keywords the embedded schema uses, because rule 2 allows the Abstractions no validation package; the canonical form moved from `Prism.Studio.Canvas` to the Abstractions (namespace kept) so that the runtime, which references no canvas, can version plans, and the workspace's hash is `Canonical.HashFor` (the public-API analyser refuses two overloads with optional parameters). The canvas project holds no code until T5 | Design 01, section 3, and L03, section 1, when the design is next revised |
 
 ## 6. Open items
 
