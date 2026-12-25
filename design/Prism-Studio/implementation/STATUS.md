@@ -12,7 +12,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T2 The Runtime Pack: Agents | 7 | 6.5 | 5 | 0 | 0 | 2 |
+| T2 The Runtime Pack: Agents | 7 | 6.5 | 4 | 0 | 0 | 3 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **72** | **0** | **0** | **15** |
+| **Total** | **87** | **101.5** | **71** | **0** | **0** | **16** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -83,7 +83,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|
 | T2.1 | The agent plan, version 1 | S | T1.1 | Done | ba650395; AgentPlanReaderTests (every fixture reads and writes back; missing parts, an unknown risk, another schema version refused with their paths), AgentPlanVersionTests green |
 | T2.2 | The agent source and the core of the builder | M | T2.1, T1.3 | Done | 1299f5e4; StudioAgentSourceTests, AgentPlanBuilderTests, TwoBuildsEqualTests, BuiltDefinitionCacheTests, InstructionsTests green; runtime: CorePlanRuntimeTests and InstructionsRuntimeTests run artefact-only plans in Prism-Agents |
-| T2.3 | Tool sources | L | T2.2 | Not started | |
+| T2.3 | Tool sources | L | T2.2 | Done | c0ac737e; HttpToolSourceTests, HttpBindingTests, PlannedFunctionTests, SecretRedactionTests, RedactorRegistrationTests, OutboundGuardTests, SecretNamesTests green; SecretLeakTests' first case (security tier) and the runtime runs of a planned http tool, an approval and the built-in tools green |
 | T2.4 | MCP tools from the tenant's registrations | S | T2.3 | Not started | |
 | T2.5 | The guardrail pack | M | T2.2 | Not started | |
 | T2.6 | Delegates, handoffs and pinned names | M | T2.2 | Not started | |
@@ -266,6 +266,8 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T2.1 | Plans are validated by `PlanSchema`, an interpreter of the JSON Schema keywords the embedded schema uses, because rule 2 allows the Abstractions no validation package; the canonical form moved from `Prism.Studio.Canvas` to the Abstractions (namespace kept) so that the runtime, which references no canvas, can version plans, and the workspace's hash is `Canonical.HashFor` (the public-API analyser refuses two overloads with optional parameters). The canvas project holds no code until T5 | Design 01, section 3, and L03, section 1, when the design is next revised |
 | 2026-12-25 | T2.2 | Prism-Agents gives a context provider's output to the model as data after the history, never as instructions (its SEC-3), so `InstructionsContextProvider` cannot replace the instructions as L05, section 3.1, says: the instructions keep their references and the provider supplies their values as that data. Only `sys.query` has a value until conversation variables (T3) and the workspace's environment (T6) arrive. Presence and frequency penalties, which Prism-Agents' parameters lack, travel as additional options named as `ChatOptions` names them; the plan's `schemaMode` takes Prism-Agents' output modes (`Native`, `Validated`), and compaction maps `none`, `drop-oldest`/`sliding-window`, `summarise` and `automatic` onto its strategies, the summary written by the agent's own model target | L05, section 3.1, and L01, section 5.1, when the design is next revised |
 | 2026-12-25 | T2.2 | `UseArtefacts(reader)` joins `UsePostgreSqlArtefacts`, for tests and an extension's reader, and the runtime references `Prism.Studio.Stores.PostgreSql` for its reader (L05 placed the reader in the runtime; it was written in T1.3 with the store). The parts of later work packages (tools, MCP, guardrails, delegates, handoffs, the sandbox, skills) are refused by name with `studio.runtime.unsupported_part` until they arrive; the start-up check covers the reader, and the node pack's check comes with it (T7.1) | This log |
+| 2026-12-25 | T2.3 | Planned tools reach Prism-Agents as one tool provider per agent (`PlannedToolProvider`), not one `AddTool` each, so that a source makes its function for each run with the run's activation (the built-in tools need Prism-Agents' per-run services); `ToolActivation` gained `Agent`. A tool marked `always` becomes an approval rule assigned to `group:studio-deciders`, because Prism-Agents refuses a rule without approvers and a plan names none; the component caller grants that group to a principal that holds `approvals.decide`. The plan's `onOverflow` takes Prism-Agents' values (`Truncate`, `Store`) | L05, sections 3.1 and 7, and L06, section 2.1, when the design is next revised |
+| 2026-12-25 | T2.3 | Secret redaction is Studio's own (`ResolvedSecrets`, `StudioSecretRedactor` before the host's redactor), and the http source also takes the credential out of an answer that echoes it; Prism-RAG's pattern redaction is not forked here but with the guardrail pack (T2.5). The catalogue's part of this package is the migration of `secrets` and `tool_credentials` (names only) and `PostgreSqlSecretNames` in the store; the Catalogue module itself is switched on with T8. The outbound guard is the fork of Prism-RAG's (`Prism.Studio.Infrastructure/Http`, ORIGIN.md), with its section `Prism:Studio:Http:Outbound`, configured through `StudioRuntimeBuilder.ConfigureOutbound` | This log; T8.1 |
 
 ## 6. Open items
 
