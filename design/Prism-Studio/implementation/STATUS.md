@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8, T8.5 and T13.1; T13.2 is next.
+**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8, T8.5, T13.1 and T13.2; T13.3 is next.
 
 **Where things are.** The code is in `products/Prism-Studio`, on the branch `prism-studio/implementation` (not pushed). The solution builds with `./build.ps1 feeds`, `restore`, `verify`; the unit, component and end-to-end tiers pass against PostgreSQL in a container, and the coverage gate holds. The pipeline (`.github/workflows/prism-studio.yml`) has not run on GitHub: the organisation's Actions runs are refused for billing (section 5). The code that moves from Prism-RAG is still in `products/Prism-RAG`, whose own plan has not started; the receiving projects of T0.5 wait for it.
 
@@ -23,8 +23,8 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| T13 The Web Client | 13 | 19 | 12 | 0 | 0 | 1 |
-| **Total** | **96** | **112.5** | **63** | **0** | **0** | **33** |
+| T13 The Web Client | 13 | 19 | 11 | 0 | 0 | 2 |
+| **Total** | **96** | **112.5** | **62** | **0** | **0** | **34** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -208,7 +208,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
 | T13.1 | The workspace, the toolchain and the API client | M | T3.5 | Done | 710416ac. Web (Vitest, 36): client.test.ts (a problem becomes an ApiError with its code, fields, details and retry time; a non-problem becomes studio.internal; studio.unreachable; the forgery token on unsafe methods only; the development bearer; If-Match and Idempotency-Key), sse.test.ts (a chunk that splits a line, a CR/LF pair and a character; resumption with Last-Event-ID; the reconnect event; a POST never repeated; the delays 0.5, 1, 2, 4, 8 s with jitter; a refusal stops), PendingRoutes.test.ts (106 routes: none in v1.json, all in design 08, none of a done package), WebUsesPublicApi.test.ts, the mock server's handlers, App.test.tsx; the build's bundle check (no development bearer, mock server, worker or inline script; budgets). Host: SpaFallbackTests (deep links, reserved prefixes never shadowed, caching, both policies), WebClientRoleTests (Component). Server: every path parameter declared in the description. All 16 gates green, with test-web, web-lint and web-build |
-| T13.2 | The design system and the shell | L | T13.1 | Not started | |
+| T13.2 | The design system and the shell | L | T13.1 | Done | 3e6634fb. Web (Vitest, 205, with axe-core through vitest-axe's matcher on every component and screen tested): App.test.tsx (the shell navigates every area by pointer, by the G shortcuts and by Tab; landmarks, skip links, one h1, the tab's title; the inbox count; areas absent without the role and refused in words; no Context area without the capability; sign-in with return; a workspace not a member of; the switcher with search and states; the degraded banner; the rail collapsed, kept and a drawer below 768 px; light, dark and high contrast following the system; ? lists what works), CommandPalette.test.tsx (finds actions and cached objects, keeps recent ones, hides what the person may not do), component tests of every ui/ pattern and their states, SortableList and DropZone by pointer and by keyboard, ProblemMessages.test.ts (every code of L09 section 6 and design 12 section 8 has a sentence and a step), HostileContent (40 hostile strings through MarkdownView), TranslationCompleteness.test.ts, Secrets.test.tsx, useStudioForm.test.tsx, formatting. Coverage 86 % of statements. web-build: the shell 245.2 KB compressed against 250 KB, no development code. verify, arch, web-lint, test-web, web-build, openapi-check and scan green |
 | T13.3 | Sign-in, workspaces, members and account | M | T13.2, T4.8 | Not started | |
 | T13.4 | Home, solutions and the gallery | M | T13.2 | Not started | |
 | T13.5 | The canvas editor | L | T13.4 | Not started | |
@@ -326,6 +326,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T13.1 | PendingRoutes.test.ts checks the pending routes against design 08's route tables, which L09 names as the list of every route, not against L09; it also fails when the package that serves a pending route is done. Vitest's settings are in vite.config.ts, not a vitest.config.ts; ProductionBundleTests is the build's bundle check in scripts/size.mjs, which fails web-build. L10 and the plan corrected | L10, plan T13.1 |
 | 2026-12-25 | T3.5 | The committed description declared no {workspace} path parameter (the middleware resolves it; no handler binds it), so a client generated from it could not name the workspace. Found by T13.1: StudioServer.DeclarePathParameters declares every template parameter, and ApiDescriptionTests holds it | T13.1 |
 | 2026-12-25 | T13.1 | The host serves the client's files from one fallback endpoint, not the static-file middleware, which steps aside once routing has chosen the fallback; a missing asset and an unknown API path are both a studio.not_found problem | - |
+| 2026-12-25 | T13.2 | The preferences store is lib/preferences.ts, not app/: ui/ keeps a panel's size and a grid's columns there without importing app/. The problem-code map, the address-held filters (useUrlState) and the palette's matching are in lib/ too. L10, sections 2 and 9, corrected | L10 |
+| 2026-12-25 | T13.2 | To hold the shell's budget, the command palette, the shortcuts dialog, the toaster (toasts asked for earlier wait for it), the banners, the narrow-screen drawer and the switcher's search load on demand, and the account button shows initials rather than Fluent's Avatar. L10, section 13, corrected | L10 |
+| 2026-12-25 | T13.2 | vitest-axe supplies the matcher; the check itself calls axe-core directly (src/test/a11y.ts), since importing vitest-axe's configureAxe into a test file failed under Vitest 5. Contrast is left to the browser tier, as jsdom computes no colours | - |
+| 2026-12-25 | T13.2 | The mock server gains test doubles for served routes the client uses (the inbox), answering in tests and dev:mock and never against a host; Me gains isOperator, which design 12 section 3 needs for Admin and L09 does not yet name | T4.1 |
 
 ## 6. Open items
 
@@ -351,3 +355,8 @@ What Studio builds in place of something a component does not have yet (requirem
 | The client's build is not yet copied into the host's output or image (StudioWebClient looks for web/ beside the assemblies, or Prism:Studio:Host:WebClient:Path) | T13.1 | T12.4 | Open |
 | The scan target checks the .NET packages' licences only; L10, section 1, has it check the npm dependencies' too | T13.1 | T13.13 | Open |
 | The Playwright journey e2e/start.spec.ts is written and not yet run: browsers are not installed here, and test-browser arrives with T13.13 | T13.1 | T13.13 | Open |
+| Vitest 5 intermittently starts without its runner ('Vitest failed to find the runner', every file failed before any test, a second copy of Vitest's module loaded) for a few minutes after files change; build.ps1 test-web runs that failure, and only that one, again up to twice. Its cause is not yet found | T13.2 | T13.13 | Open |
+| The shell is 245.2 KB compressed against its budget of 250 KB: little headroom for what later packages add to it | T13.2 | T13.13 | Open |
+| MarkdownView renders CommonMark without GitHub's tables and strikethrough (remark-gfm is not a dependency); a model's tables come through as text | T13.2 | T13.7 | Open |
+| Stat, Sparkline and Chart of L10 section 4 (Recharts) are not built: no screen of T13.2 uses them | T13.2 | T13.11 | Open |
+| The command palette searches the lists in the cache until GET /search exists (L10, section 8) | T13.2 | T11.5 | Open |
