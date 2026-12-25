@@ -1,0 +1,294 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Prism.Studio.Apps.Domain;
+using Prism.Studio.Apps.Stores;
+using Prism.Studio.Artefacts;
+using Prism.Studio.Planes;
+using Prism.Studio.Workspaces;
+
+namespace Prism.Studio.Apps.Running;
+
+/// <summary>How a caller was authenticated (L07, section 8).</summary>
+public enum CallerKind
+{
+    /// <summary>A member of the workspace, signed in.</summary>
+    Member,
+
+    /// <summary>An API key; a development key until service tokens arrive (T4.7).</summary>
+    ApiKey,
+
+    /// <summary>A builder running a test of a design.</summary>
+    Builder,
+}
+
+/// <summary>Who asks for a run, as the request's authentication found them.</summary>
+/// <param name="Kind">How they were authenticated.</param>
+/// <param name="Principal">The member or builder; for a key, the workspace it belongs to and its identifier as subject.</param>
+public sealed record Caller(CallerKind Kind, Principal Principal)
+{
+    /// <summary>The apps a key may run, besides apps whose access is by key; empty for every key app.</summary>
+    public IReadOnlyList<Guid> KeyScope { get; init; } = [];
+}
+
+/// <summary>An app by its identifier or its slug.</summary>
+public sealed record AppRef(Guid? Id, string? Slug)
+{
+    /// <summary>By identifier.</summary>
+    public static AppRef ById(Guid id) => new(id, null);
+
+    /// <summary>By slug.</summary>
+    public static AppRef BySlug(string slug) => new(null, slug);
+}
+
+/// <summary>What a caller gives a run.</summary>
+/// <param name="Text">The user's message.</param>
+public sealed record AppInput(string Text)
+{
+    /// <summary>Fields of a form, for a flow.</summary>
+    public JsonElement Fields { get; init; } = Plans.PlanJson.EmptyObject;
+}
+
+/// <summary>A request to run an app (L07, section 1).</summary>
+public sealed record AppRunRequest(AppRef App, Caller Caller, AppInput Input)
+{
+    /// <summary>The session to continue; a new one when null.</summary>
+    public Guid? Session { get; init; }
+
+    /// <summary>A version to run; only a builder may name one.</summary>
+    public int? Version { get; init; }
+
+    /// <summary>Live, test or evaluation.</summary>
+    public RunMode Mode { get; init; } = RunMode.Live;
+
+    /// <summary>What started it.</summary>
+    public RunTrigger Trigger { get; init; } = RunTrigger.Api;
+
+    /// <summary>Tools with an effect replaced by their declared results.</summary>
+    public bool DryRun { get; init; }
+
+    /// <summary>A run nobody follows: a schedule, a webhook that does not wait, a channel.</summary>
+    public bool Detached { get; init; }
+
+    /// <summary>The caller's key for a repeated request: a seen key returns the run it started.</summary>
+    public string? IdempotencyKey { get; init; }
+}
+
+/// <summary>A started run: its identifier, its session and its component; a repeated request is marked.</summary>
+public sealed record StartedRun(RunId Run, Guid? Session, RunComponent Component)
+{
+    /// <summary>Whether the request repeated an earlier one with the same key.</summary>
+    public bool Duplicate { get; init; }
+
+    /// <summary>The principal the run carries.</summary>
+    public Principal Principal { get; init; } = null!;
+}
+
+/// <summary>Starts runs of apps (L07, section 1).</summary>
+public interface IAppRunner
+{
+    /// <summary>Starts a run, or refuses with Studio's error.</summary>
+    Task<Result<StartedRun>> StartAsync(AppRunRequest request, CancellationToken ct);
+}
+
+/// <summary>Whether a workspace is active.</summary>
+public interface IWorkspaceStates
+{
+    /// <summary>True when the workspace exists and is active.</summary>
+    ValueTask<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken ct);
+}
+
+/// <summary>The app runner for agents (T3.2; L07, sections 1, 2 and 8): load, authorise, admit, choose the entry, take the session, write the link
+/// and the user's message, start through the agent plane, and on a failed start mark the link and release the session. Flows arrive with T7.</summary>
+public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IRunIdempotency idempotency, IWorkspaceStates workspaces,
+    IAgentPlane agents, TimeProvider time) : IAppRunner
+{
+    /// <summary>The status of a link whose run did not start.</summary>
+    public const string FailedToStart = "failed_to_start";
+
+    /// <inheritdoc />
+    public async Task<Result<StartedRun>> StartAsync(AppRunRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var workspace = request.Caller.Principal.Workspace;
+
+        // 1. Load.
+        var app = request.App.Id is { } id ? await apps.GetAsync(workspace, id, ct) : await apps.FindBySlugAsync(workspace, request.App.Slug ?? string.Empty, ct);
+        if (app is null)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such app.");
+        }
+
+        if (!await workspaces.IsActiveAsync(workspace, ct))
+        {
+            return StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace '{workspace.Value}' is not active.");
+        }
+
+        var entry = app.Entry();
+        if (entry.IsFailure)
+        {
+            return entry.Error!;
+        }
+
+        // 2. Authorise.
+        var principal = Authorise(request.Caller, app);
+        if (principal.IsFailure)
+        {
+            return principal.Error!;
+        }
+
+        // 4. The version and its entry: only a builder names one, and until design versions exist (T5.6) only the live one is known.
+        if (request.Version is { } version)
+        {
+            if (request.Caller.Kind != CallerKind.Builder)
+            {
+                return StudioErrors.Create(StudioErrors.AuthForbidden, "Only a builder may run a version other than the live one.");
+            }
+
+            if (version != app.LiveVersion)
+            {
+                return StudioErrors.Create(StudioErrors.AppVersionUnknown, $"The app '{app.Slug}' has no version {version} to run.");
+            }
+        }
+
+        if (entry.Value.Kind != ArtefactKind.Agent)
+        {
+            return StudioErrors.Create(StudioErrors.PlaneUnsupported, "A flow's app runs from T7.");
+        }
+
+        // 3. Admit: a seen key returns the run it started.
+        var run = RunId.New(time);
+        if (request.IdempotencyKey is { } key)
+        {
+            var claim = await idempotency.ClaimAsync(workspace, $"apps.run:{app.Id}", key, Hash(request), run, ct);
+            if (claim.Existing is { } existing)
+            {
+                return claim.SameRequest
+                    ? new StartedRun(existing.Run, existing.Session, RunComponent.Agents) { Duplicate = true, Principal = principal.Value }
+                    : new Error("studio.idempotency.mismatch", "The idempotency key was used for a different request.", ErrorKind.Conflict);
+            }
+        }
+
+        // 5. The session: continued, or made for this conversation.
+        Session session;
+        if (request.Session is { } sessionId)
+        {
+            var found = await sessions.GetAsync(workspace, sessionId, ct);
+            if (found is null || found.App != app.Id || !SameParty(found.Party, principal.Value))
+            {
+                await ForgetAsync(request, app, ct);
+                return StudioErrors.Create(StudioErrors.NotFound, "There is no such session.");
+            }
+
+            session = found;
+        }
+        else
+        {
+            session = new Session(Guid.CreateVersion7(time.GetUtcNow()), workspace, app.Id, PartyOf(principal.Value)) { CreatedAt = time.GetUtcNow() };
+            await sessions.AddAsync(session, ct);
+        }
+
+        // 6. The link and the user's message, with the session taken, in one transaction.
+        var link = new RunLink(run, workspace, RunComponent.Agents, run.Value)
+        {
+            App = app.Id,
+            Design = app.DesignId,
+            Artefact = new ArtefactRef(ArtefactKind.Agent, entry.Value.Name, entry.Value.Version),
+            Session = session.Id,
+            Mode = request.Mode,
+            Trigger = request.Trigger,
+            StartedByKind = principal.Value.Kind.ToString().ToLowerInvariant(),
+            StartedBy = principal.Value.Subject,
+            StartedAt = time.GetUtcNow(),
+        };
+        if (!await links.BeginAsync(link, new Message(Guid.CreateVersion7(time.GetUtcNow()), session.Id, "user", request.Input.Text), ct))
+        {
+            await ForgetAsync(request, app, ct);
+            return StudioErrors.Create(StudioErrors.SessionBusy, "The session is busy with another run.");
+        }
+
+        // 7. Start in the component, as the principal, with Studio's run identifier.
+        var componentSession = session.ComponentSession ?? ("ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"));
+        AgentRunStarted started;
+        try
+        {
+            started = await agents.StartRunAsync(principal.Value, new AgentRunStart(entry.Value.Name, entry.Value.Version, run)
+            {
+                Input = [new ChatMessage(ChatRole.User, request.Input.Text)],
+                Session = componentSession,
+                IdempotencyKey = run.Value,
+                User = principal.Value.Kind == PrincipalKind.User ? principal.Value.Subject : null,
+                Detached = request.Detached,
+                DryRun = request.DryRun,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["prism.studio.app"] = app.Id.ToString(),
+                    ["prism.studio.design"] = app.DesignId.ToString(),
+                    ["prism.studio.version"] = (app.LiveVersion ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    ["prism.studio.mode"] = AppKinds.Name(request.Mode),
+                    ["prism.studio.trigger"] = AppKinds.Name(request.Trigger),
+                },
+            }, ct);
+        }
+        catch (PlaneException failure)
+        {
+            await links.FinishAsync(workspace, run, FailedToStart, time.GetUtcNow(), null, ct);
+            await sessions.ReleaseAsync(workspace, session.Id, run, ct);
+            await ForgetAsync(request, app, ct);
+            return failure.Error;
+        }
+
+        if (session.ComponentSession is null)
+        {
+            await sessions.SetComponentSessionAsync(workspace, session.Id, started.Session, ct);
+        }
+
+        return new StartedRun(run, session.Id, RunComponent.Agents) { Principal = principal.Value };
+    }
+
+    private async ValueTask ForgetAsync(AppRunRequest request, App app, CancellationToken ct)
+    {
+        if (request.IdempotencyKey is { } key)
+        {
+            await idempotency.ForgetAsync(request.Caller.Principal.Workspace, $"apps.run:{app.Id}", key, ct);
+        }
+    }
+
+    /// <summary>Who the run carries (L07, section 8): a member as themselves where the app's access allows them; a key as the app's principal; a
+    /// builder as themselves.</summary>
+    public static Result<Principal> Authorise(Caller caller, App app)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(app);
+        switch (caller.Kind)
+        {
+            case CallerKind.Member when app.Access == AppAccess.Members:
+            case CallerKind.Builder:
+                return caller.Principal;
+            case CallerKind.Member:
+                return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' is not open to every member.");
+            case CallerKind.ApiKey when app.Access == AppAccess.Key || caller.KeyScope.Contains(app.Id):
+                return AppPrincipal(app);
+            default:
+                return StudioErrors.Create(StudioErrors.AuthForbidden, $"The app '{app.Slug}' cannot be used with this key.");
+        }
+    }
+
+    /// <summary>An app's own principal: <c>app:&lt;id&gt;</c>, with the least that running needs.</summary>
+    public static Principal AppPrincipal(App app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return new Principal(app.Workspace, $"app:{app.Id}", PrincipalKind.App).WithPermissions(PermissionMap.Components.SelectMany(PermissionMap.ForApp));
+    }
+
+    private static SessionParty PartyOf(Principal principal) =>
+        principal.Kind == PrincipalKind.User && Guid.TryParse(principal.Subject.StartsWith("user:", StringComparison.Ordinal) ? principal.Subject[5..] : principal.Subject, out var user)
+            ? new SessionParty.User(user)
+            : new SessionParty.Visitor(principal.Subject);
+
+    private static bool SameParty(SessionParty party, Principal principal) => party == PartyOf(principal);
+
+    private static string Hash(AppRunRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{request.Input.Text}\n{request.Input.Fields.GetRawText()}\n{request.Session}\n{request.Version}\n{request.Mode}")));
+}

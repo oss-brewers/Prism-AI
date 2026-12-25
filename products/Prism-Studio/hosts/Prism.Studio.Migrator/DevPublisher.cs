@@ -34,6 +34,7 @@ public static class DevPublisher
 
         await using var data = NpgsqlDataSource.Create(connection);
         var source = new StudioDataSource(data);
+        await EnsureWorkspaceAsync(source, workspace, time, ct);
         await new PostgreSqlArtifactWriter(source, time).AddAsync(artefact, ct);
 
         var apps = new PostgreSqlAppStore(source);
@@ -58,6 +59,21 @@ public static class DevPublisher
         app.PublishEntry(entry, time.GetUtcNow());
         await apps.AddAsync(app, ct);
         return new Published(app, artefact.Ref, NewApp: true);
+    }
+
+    // The workspace's row, active, when it has none: the workspaces of the Workspaces module arrive with T4.2.
+    private static async Task EnsureWorkspaceAsync(StudioDataSource source, WorkspaceId workspace, TimeProvider time, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var command = tx.Command("""
+            INSERT INTO prism_studio.workspaces (id, name, state, created_by, created_at, state_changed_at) VALUES (@w, @w, 'active', @by, @at, @at)
+            ON CONFLICT (id) DO NOTHING
+            """);
+        command.Parameters.AddWithValue("w", workspace.Value);
+        command.Parameters.AddWithValue("by", Guid.Empty);
+        command.Parameters.AddWithValue("at", time.GetUtcNow());
+        await command.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     /// <summary>The app's slug from an artefact name: its hyphens kept single, at most 40 characters.</summary>

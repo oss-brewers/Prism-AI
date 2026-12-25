@@ -15,6 +15,9 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<IAppStore, PostgreSqlAppStore>();
         services.TryAddSingleton<ISessionStore, PostgreSqlSessionStore>();
         services.TryAddSingleton<IRunLinkStore, PostgreSqlRunLinkStore>();
+        services.TryAddSingleton<IRunIdempotency, PostgreSqlRunIdempotency>();
+        services.TryAddSingleton<Running.IWorkspaceStates, PostgreSqlWorkspaceStates>();
+        services.TryAddSingleton<Running.IAppRunner, Running.AppRunner>();
         return services;
     }
 }
