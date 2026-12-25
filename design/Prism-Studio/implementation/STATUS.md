@@ -11,7 +11,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
-| T1 Contracts, Store and Planes | 7 | 6.5 | 3 | 0 | 0 | 4 |
+| T1 Contracts, Store and Planes | 7 | 6.5 | 1 | 0 | 0 | 6 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **77** | **0** | **0** | **10** |
+| **Total** | **87** | **101.5** | **75** | **0** | **0** | **12** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -73,8 +73,8 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1.2 | Canonical JSON and hashing | S | T1.1 | Done | 9da4b9da; CanonicalTests (RFC 8785 vectors, property-based) green; mutation run pending (section 5) |
 | T1.3 | The artefact store and its readers | M | T1.2 | Done | f6c1c6f2; ArtifactWriterTests, ArtifactReaderTests, CachingReaderTests, ArtefactNamesTests green |
 | T1.4 | The workspace scope and the bootstrap workspace | S | T0.6 | Done | 490f9ced; WorkspaceContextTests, SingleWorkspaceTests, WorkspaceSlugTests green |
-| T1.5 | Identity on a call | M | T1.1, T1.4 | Not started | |
-| T1.6 | The model, agent and run planes in process | L | T1.5 | Not started | |
+| T1.5 | Identity on a call | M | T1.1, T1.4 | Done | 3e01a992; PermissionMapTests, AuthorizerTests, PlaneIdentityTests (first cases) green |
+| T1.6 | The model, agent and run planes in process | L | T1.5 | Done | 7f1a3fad; PlanesComponentTests (phase exit on PostgreSQL), ModelPlaneTests, AgentPlaneTests, RunPlaneTests, ErrorTranslationTests, SettingsMappingTests, SettingsEditTests green; coverage gate passes |
 | T1.7 | The contract suite, health, and absence of the context plane | S | T1.6 | Not started | |
 
 ### Phase T2 — The Runtime Pack: Agents
@@ -222,7 +222,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | STU-DEP-8 | Skills attached as a context provider | T8.4 | Not started | Skills are part of an agent definition |
 | STU-DEP-9 | The group pattern runs as a Studio flow | T7.7 | Not started | Group conversation is a tested orchestration of Prism-Agents |
 | STU-DEP-10 | As STU-DEP-4, for an agent as a node | T7.3 | Not started | An agent is a node of a workflow document |
-| STU-DEP-11 | Studio's host supplies the gateway's tenant resolver | T1.6, T8.1 | Not started | The gateway's reference host reads `tenant_id` |
+| STU-DEP-11 | Studio's host supplies the gateway's tenant resolver | T1.6, T8.1 | Not needed in process: the planes pass the tenant with each call (T1.5, section 5); over HTTP it comes with T12.3 | The gateway's reference host reads `tenant_id` |
 | STU-DEP-12 | Prices and catalogue corrections shown read-only | T8.1 | Not started | An operator can change them at run time |
 | STU-DEP-13 | Context layers wait for Prism-RAG's phases C4 to C6 | T10.1 | Not started | `RAG-CTX` arrives |
 
@@ -253,6 +253,13 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-24 | T1.3 | `ArtefactNames` is in the Abstractions, not the canvas library, because the runtime needs `IsPinned` and references no canvas; and a slug may not end with a segment of the pinned form (`p` and 12 hexadecimal digits), which L04, section 2, needed for a pinned name never to meet an ordinary one | L04, section 2, when the design is next revised |
 | 2026-12-24 | T1.3 | The foreign key from `published_artefacts.design_version_id` to `design_versions` is added with that table (T5.6), and an expiry may be cleared on a test artefact, which L04, section 9, needs when a test of an unchanged agent finds the published one | This log |
 | 2026-12-24 | T1.4 | `workspaces` has no `workspace_id` column (its key is the slug), so its row-level security runs on `id`, and the convention test lists it with the tables of L02, section 9; the foreign keys from `workspaces.created_by` and `workspace_members.user_id` to `users` wait for that table (T4.1). The kernel's `WorkspaceRole.Editor` became `Builder` here rather than in T4.2 | L02, sections 3 and 9, when the design is next revised |
+| 2026-12-24 | T1.5 | `PermissionMap` is a public table of the Workspaces contracts, and a principal carries its role's permissions in every component at once (they never collide); `ComponentCallers` gives each component only its own. L01 and L08 had the principal carry one component's set, which would make the in-process planes depend on a module to compute it. The gateway's `ITenantFromPrincipal` (STU-DEP-11) is in its server package and needed only over HTTP: it moves to T12.3 | L06, section 2.1, when the design is next revised; T12.3 |
+| 2026-12-24 | T1.5 | Prism AI Workflow checks an approver by assignee (the subject, or `group:<name>` as a role) and by a role, a `permission` claim or a `scope` claim; so a workflow caller carries its groups as roles and its permissions as `permission` claims too. Of Prism AI Workflow's permissions only `prism.workflow.approve`, `.erase` and `.erase-tenant` exist; starting, reading and controlling in process are authorised by the tenant the caller passes, so the map's "start; decide assigned; read instances; control" have no permission strings | L08, section 3.3, when the design is next revised |
+| 2026-12-25 | T1.6 | Prism-Agents reads a decider's groups from claims of the literal type `role`, not from the identity's role claim type (which Prism AI Workflow's `IsInRole` reads), so a component caller carries its groups both as `groups` and as `role` claims | L06, section 2.1, when the design is next revised |
+| 2026-12-25 | T1.6 | The run plane follows an instance by reading its event log again every 250 ms until the instance ends: Prism AI Workflow has no public in-process reader of its live stream. The agent plane reads a run's tree through the run's handle, which follows the tree to its end whatever `follow` says; without the tree it uses the reader, which honours it | Open item; L06, section 3.4 |
+| 2026-12-25 | T1.6 | Both components' `settings.exceeds_deployment` becomes `studio.policy.exceeds_deployment`; a request a plane cannot pass on as it stands (an approval with modification and no arguments, an unknown isolation, a malformed destination) is `studio.plane.invalid_request`, a code L09 does not list; Prism AI Workflow's refusals by state keep the component's terms as `workflow.<kind>` (`workflow.already_terminal`, `workflow.invalid_state`, `workflow.running`) | L09, when the design is next revised |
+| 2026-12-25 | T1.6 | Prism-Agents gives no time at which a request was raised: a pending item's `RaisedAt` is the time the run took its waiting status. Prism AI Workflow's domain events are published through its `IDomainEventBroker`, which the host resolves from the messaging adapter; no `IDomainEventPublisher` is registered on its own | This log |
+| 2026-12-25 | T1.6 | At T1.6's start the coverage gate did not pass: the plane and extension contracts of T1.1 (Abstractions, 80.7% of lines) and the artefact store's branches of T1.3 (Stores, 72.2%) were under their thresholds. `ContractDefaultsTests` (every contract constructed with what it requires has no null collection) and edge tests of the store bring them to 98.0/94.6 and 96.5/78.6; the gate is run with every work package from here | Corrected in 7f1a3fad |
 
 ## 6. Open items
 
@@ -261,3 +268,4 @@ What Studio builds in place of something a component does not have yet (requirem
 | Whether the owner confirms decisions S1 to S10 of the requirements, on which every phase rests | Plan | The owner | Open |
 | Whether Prism-RAG's fixed-point tag exists when T0.6 starts, or T0.6 forks from the head of `master` and re-bases | Plan | T0.6 | Open |
 | Whether the two timed studies of STU-UX-1 and STU-UX-2 are run with people outside the team, and by whom | T12.5 | The owner | Open |
+| The run plane polls Prism AI Workflow's event log to follow an instance; a live in-process reader would remove the delay of up to 250 ms | T1.6 | Prism AI Workflow | Open |
