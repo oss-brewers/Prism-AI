@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8, T8.5 and T13.1 to T13.3; T13.4 is next.
+**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8, T8.5 and T13.1 to T13.4; T13.5 is next.
 
 **Where things are.** The code is in `products/Prism-Studio`, on the branch `prism-studio/implementation` (not pushed). The solution builds with `./build.ps1 feeds`, `restore`, `verify`; the unit, component and end-to-end tiers pass against PostgreSQL in a container, and the coverage gate holds. The pipeline (`.github/workflows/prism-studio.yml`) has not run on GitHub: the organisation's Actions runs are refused for billing (section 5). The code that moves from Prism-RAG is still in `products/Prism-RAG`, whose own plan has not started; the receiving projects of T0.5 wait for it.
 
@@ -23,8 +23,8 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| T13 The Web Client | 13 | 19 | 10 | 0 | 0 | 3 |
-| **Total** | **96** | **112.5** | **61** | **0** | **0** | **35** |
+| T13 The Web Client | 13 | 19 | 9 | 0 | 0 | 4 |
+| **Total** | **96** | **112.5** | **60** | **0** | **0** | **36** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -210,7 +210,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T13.1 | The workspace, the toolchain and the API client | M | T3.5 | Done | 710416ac. Web (Vitest, 36): client.test.ts (a problem becomes an ApiError with its code, fields, details and retry time; a non-problem becomes studio.internal; studio.unreachable; the forgery token on unsafe methods only; the development bearer; If-Match and Idempotency-Key), sse.test.ts (a chunk that splits a line, a CR/LF pair and a character; resumption with Last-Event-ID; the reconnect event; a POST never repeated; the delays 0.5, 1, 2, 4, 8 s with jitter; a refusal stops), PendingRoutes.test.ts (106 routes: none in v1.json, all in design 08, none of a done package), WebUsesPublicApi.test.ts, the mock server's handlers, App.test.tsx; the build's bundle check (no development bearer, mock server, worker or inline script; budgets). Host: SpaFallbackTests (deep links, reserved prefixes never shadowed, caching, both policies), WebClientRoleTests (Component). Server: every path parameter declared in the description. All 16 gates green, with test-web, web-lint and web-build |
 | T13.2 | The design system and the shell | L | T13.1 | Done | 3e6634fb. Web (Vitest, 205, with axe-core through vitest-axe's matcher on every component and screen tested): App.test.tsx (the shell navigates every area by pointer, by the G shortcuts and by Tab; landmarks, skip links, one h1, the tab's title; the inbox count; areas absent without the role and refused in words; no Context area without the capability; sign-in with return; a workspace not a member of; the switcher with search and states; the degraded banner; the rail collapsed, kept and a drawer below 768 px; light, dark and high contrast following the system; ? lists what works), CommandPalette.test.tsx (finds actions and cached objects, keeps recent ones, hides what the person may not do), component tests of every ui/ pattern and their states, SortableList and DropZone by pointer and by keyboard, ProblemMessages.test.ts (every code of L09 section 6 and design 12 section 8 has a sentence and a step), HostileContent (40 hostile strings through MarkdownView), TranslationCompleteness.test.ts, Secrets.test.tsx, useStudioForm.test.tsx, formatting. Coverage 86 % of statements. web-build: the shell 245.2 KB compressed against 250 KB, no development code. verify, arch, web-lint, test-web, web-build, openapi-check and scan green |
 | T13.3 | Sign-in, workspaces, members and account | M | T13.2, T4.8 | Done | 251c7eb4. Web: SignIn.test.tsx (10: return address kept and never off-site; the same message for an unknown account and a wrong password; the countdown after repeated failures; second factor by code and by recovery code; passkey; identity providers; forgot password; single tenancy skips; Show), CreateWorkspace.test.tsx (6: the chooser with roles and states; the last workspace opened; the address derived from the name; the operation followed to active; a failed step with its reason, next attempt and Retry; a taken address on its field), Members.test.tsx (8: a role change optimistic and rolled back on refusal; removal confirmed; invitations checked and revoked with Undo; groups mapped to roles), Account.test.tsx (6: rename in place, theme and density; authenticator with a wrong code on its field and recovery codes once; passkeys; sessions and sign out everywhere; the session's expiry warning), with axe checks. Types and lint clean; the full suite runs at the end of phase T13 (the user's instruction of 2026-12-25) |
-| T13.4 | Home, solutions and the gallery | M | T13.2 | Not started | |
+| T13.4 | Home, solutions and the gallery | M | T13.2 | Done | 8a965416. Web: Home.test.tsx (7: GettingStarted ticks each item from the workspace's state, is gone when all are done, is dismissed and stays so; an inbox item decided from Home; my apps and recent; a solution from a gallery template; no template for a viewer) and Solutions.test.tsx (17: cards with designs by kind and a list kept in the address; search; new solution; the empty start; designs grouped by kind with their state; apps tab; a release of two designs; rename and delete after typing the address; export downloaded; NewDesign for each kind opens with its templates and a template starts the draft; SolutionImport of a dropped package, a wrong file refused before upload, a file that is not a package). Types and lint clean; the full suite runs at the end of phase T13 |
 | T13.5 | The canvas editor | L | T13.4 | Not started | |
 | T13.6 | The four kinds, testing and publishing | L | T13.5 | Not started | |
 | T13.7 | Apps, chat and the embedded chat | L | T13.2 | Not started | |
@@ -333,6 +333,8 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T13.3 | The identity routes design 08 named only as /auth/* and /me are typed as pending (options, the second factor, passkeys, forgotten password, OpenID Connect, profile, sessions, passkeys and the authenticator app of an account), with groups' items and POST /provisioning:retry; design 08 section 2.1 and L09 section 6 (studio.auth.sign_in_failed) corrected | design 08, L09 |
 | 2026-12-25 | T13.3 | Choosing and creating a workspace live at /workspaces (outside the shell, in features/auth); / opens the last workspace, else the only one, else that list. The session's contexts moved to lib/session.ts so that features read the workspace and role without importing app/ | L10 |
 | 2026-12-25 | T13.2 | Found by T13.3: a dialog opened from a menu item, or from another dialog, kept an aria-hidden from Fluent's focus manager and focus could leave it. Menus now run their actions once closed, and the dialogs hold focus and stay visible to assistive technology while open | T13.3 |
+| 2026-12-25 | T13.4 | The gallery's items are typed as templates of one kind with a document (GalleryTemplate) and the gallery takes ?kind=; the models catalogue's items as ModelEntry. Releases have no route to list them (design 08 names only POST), so the Releases tab explains a release and offers Publish several | - |
+| 2026-12-25 | T13.4 | Until the canvas of T13.5, a design's page shows the design, its draft's size and, while the draft is empty, its kind's templates, one of which becomes the draft's first save | T13.5 |
 
 ## 6. Open items
 
@@ -365,3 +367,5 @@ What Studio builds in place of something a component does not have yet (requirem
 | The command palette searches the lists in the cache until GET /search exists (L10, section 8) | T13.2 | T11.5 | Open |
 | The settings sections Workspace, Keys and embed tokens, Policy and Retention introduce themselves until built | T13.3 | T13.10 | Open |
 | Passkey sign-in and registration are tested against a stand-in authenticator; a real one is to be tried in the browser tier | T13.3 | T13.13 | Open |
+| A list of a solution's releases needs a route (GET /solutions/{solution}/releases); design 08 has none | T13.4 | T6.6 | Open |
+| An export arrives as a file in the operation's result; a large export that finishes later is to be fetched from the operation (T12.1 fixes its shape) | T13.4 | T12.1 | Open |
