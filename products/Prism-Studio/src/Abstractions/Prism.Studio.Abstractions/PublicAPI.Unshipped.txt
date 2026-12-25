@@ -1701,6 +1701,7 @@ const Prism.Studio.StudioErrors.AuthForbidden = "studio.auth.forbidden" -> strin
 const Prism.Studio.StudioErrors.AuthMfaRequired = "studio.auth.mfa_required" -> string!
 const Prism.Studio.StudioErrors.AuthRequired = "studio.auth.required" -> string!
 const Prism.Studio.StudioErrors.CatalogueInUse = "studio.catalogue.in_use" -> string!
+const Prism.Studio.StudioErrors.CatalogueOutsidePolicy = "studio.catalogue.outside_policy" -> string!
 const Prism.Studio.StudioErrors.ContextNotInstalled = "studio.context.not_installed" -> string!
 const Prism.Studio.StudioErrors.ContextRejected = "studio.context.rejected" -> string!
 const Prism.Studio.StudioErrors.ContextUnavailable = "studio.context.unavailable" -> string!

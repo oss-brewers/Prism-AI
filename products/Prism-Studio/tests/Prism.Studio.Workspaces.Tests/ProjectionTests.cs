@@ -34,6 +34,24 @@ public sealed class DesiredTests
     }
 
     [Fact]
+    public void The_sandbox_ceiling_is_the_profiles_within_the_policy()
+    {
+        var policy = PolicyCombiner.Combine(new DeploymentPolicy(), new WorkspacePolicy
+        {
+            Sandbox = new SandboxPolicyRules { MinimumIsolation = Isolations.UserSpaceKernel, WidestLimits = new SandboxLimitSettings { MemoryBytes = 1024 } },
+        }, 1);
+
+        var withProfiles = Desired.Agents(policy, new Catalogue.SandboxCeiling(Isolations.VirtualMachine) { MemoryBytes = 2048, Processors = 2 });
+        var withLooseProfiles = Desired.Agents(policy, new Catalogue.SandboxCeiling(Isolations.SharedKernel) { MemoryBytes = 512 });
+
+        withProfiles.MinimumIsolation.Should().Be(Isolations.VirtualMachine, "the profiles ask for more than the policy");
+        withProfiles.SandboxLimits.Should().BeEquivalentTo(new SandboxLimitSettings { MemoryBytes = 1024, Processors = 2 });
+        withLooseProfiles.MinimumIsolation.Should().Be(Isolations.UserSpaceKernel, "the policy's floor holds");
+        withLooseProfiles.SandboxLimits.MemoryBytes.Should().Be(512);
+        Desired.Agents(policy).SandboxLimits.MemoryBytes.Should().Be(1024, "without a profile, the policy's");
+    }
+
+    [Fact]
     public void Each_risk_class_that_needs_approval_is_a_rule_of_the_tenant()
     {
         var policy = PolicyCombiner.Combine(new DeploymentPolicy(), new WorkspacePolicy

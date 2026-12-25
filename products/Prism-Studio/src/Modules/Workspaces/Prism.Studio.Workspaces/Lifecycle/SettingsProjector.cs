@@ -1,4 +1,5 @@
 using Prism.Studio.Canvas;
+using Prism.Studio.Catalogue;
 using Prism.Studio.Planes;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces.Policy;
@@ -24,21 +25,35 @@ public static class Desired
     /// the hosts of <c>http_fetch</c>; the sandbox's least isolation and widest limits; the ceiling of every run's limits; content capture. The
     /// least isolation is left unset where the policy does not raise it above the lowest, so that the deployment's applies; so is a ceiling with
     /// no limit. MCP servers (T8.3), the sandbox profiles (T8.5) and the context binding (T10) join with their tables.</summary>
-    public static AgentsProjection Agents(EffectivePolicy policy)
+    public static AgentsProjection Agents(EffectivePolicy policy, SandboxCeiling? sandboxes = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         var ceiling = policy.LimitCeiling;
+
+        // The sandbox ceiling is the profiles' (T8.5), within the policy's: the higher least isolation, and for each limit the lower, a null being
+        // no limit at that level. Without a profile, the policy's alone.
+        var isolation = sandboxes is null || Isolations.Rank(policy.MinimumIsolation) >= Isolations.Rank(sandboxes.MinimumIsolation) ? policy.MinimumIsolation : sandboxes.MinimumIsolation;
+        var limits = sandboxes is null ? policy.WidestLimits : new SandboxLimitSettings
+        {
+            Processors = Lower(policy.WidestLimits.Processors, sandboxes.Processors),
+            MemoryBytes = Lower(policy.WidestLimits.MemoryBytes, sandboxes.MemoryBytes),
+            WallClock = Lower(policy.WidestLimits.WallClock, sandboxes.WallClock),
+            OutputBytes = Lower(policy.WidestLimits.OutputBytes, sandboxes.OutputBytes),
+        };
         return new AgentsProjection
         {
             AllowedTools = policy.AllowedTools,
             MaxRisk = policy.MaxRisk,
             HttpFetchHosts = policy.AllowedHosts,
-            MinimumIsolation = Isolations.Rank(policy.MinimumIsolation) > 0 ? policy.MinimumIsolation : null,
-            SandboxLimits = policy.WidestLimits,
+            MinimumIsolation = Isolations.Rank(isolation) > 0 ? isolation : null,
+            SandboxLimits = limits,
             LimitCeiling = ceiling is { MaxSteps: null, MaxTokens: null, MaxCost: null, MaxActiveTime: null, MaxDepth: null, MaxAgents: null } ? null : ceiling,
             CaptureContent = policy.CaptureContent,
         };
     }
+
+    private static T? Lower<T>(T? a, T? b)
+        where T : struct, IComparable<T> => a is null ? b : b is null ? a : a.Value.CompareTo(b.Value) <= 0 ? a : b;
 
     /// <summary>The tenant's approval policy (target <c>agents-approvals</c>): a rule for each risk class whose calls the policy says wait for a
     /// person, assigned as the policy says or to the workspace's deciders, with its quorum and expiry. A class without a rule is left to the
@@ -112,7 +127,8 @@ public sealed record AgentsProjection
 /// section 6): the gateway's document; Prism-Agents' tenant and then its projected fields, by an edit of the versioned document that keeps every
 /// field Studio does not project; the tenant's approval policy, replaced; and Prism AI Workflow's gate overrides, which have nothing to carry until
 /// flows are live (T7). Each read of what is desired is in its own transaction of Studio's tables.</summary>
-public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies) : IProvisioningApplier
+public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, PostgreSqlPolicyStore policies, IEnumerable<ISandboxCeilingReader>? sandboxes = null)
+    : IProvisioningApplier
 {
     private readonly ComponentProvisioningApplier _creation = new(agents, models);
 
@@ -125,7 +141,8 @@ public sealed class SettingsProjector(IAgentPlane agents, IModelPlane models, Po
             case ProvisioningTargets.Agents:
                 {
                     await agents.EnsureTenantAsync(by, ct);
-                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct));
+                    var ceiling = sandboxes?.FirstOrDefault() is { } reader ? await reader.ReadAsync(workspace, ct) : null;
+                    var desired = Desired.Agents(await policies.GetEffectiveAsync(workspace, ct), ceiling);
                     var edited = await SettingsEdit.EditAsync(
                         async c => (Versioned<AgentTenantSettings>?)await agents.GetTenantSettingsAsync(by, c),
                         async (settings, version, c) => await agents.UpdateTenantSettingsAsync(by, settings, version, c),

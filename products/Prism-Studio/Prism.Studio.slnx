@@ -10,6 +10,8 @@
     <Folder Name="/src/Modules/">
       <Project Path="src/Modules/Apps/Prism.Studio.Apps.Contracts/Prism.Studio.Apps.Contracts.csproj" />
       <Project Path="src/Modules/Apps/Prism.Studio.Apps/Prism.Studio.Apps.csproj" />
+      <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue.Contracts/Prism.Studio.Catalogue.Contracts.csproj" />
+      <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue/Prism.Studio.Catalogue.csproj" />
       <Project Path="src/Modules/Operate/Prism.Studio.Operate/Prism.Studio.Operate.csproj" />
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces.Contracts/Prism.Studio.Workspaces.Contracts.csproj" />
       <Project Path="src/Modules/Workspaces/Prism.Studio.Workspaces/Prism.Studio.Workspaces.csproj" />
@@ -47,6 +49,7 @@
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Infrastructure.Tests/Prism.Studio.Infrastructure.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Kernel.Tests/Prism.Studio.Kernel.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Catalogue.Tests/Prism.Studio.Catalogue.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Operate.Tests/Prism.Studio.Operate.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Planes.InProcess.Tests/Prism.Studio.Planes.InProcess.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Runtime.Tests/Prism.Studio.Runtime.Tests.csproj" />
@@ -57,8 +60,6 @@
     <Project Path="tests/Prism.Studio.Workspaces.Tests/Prism.Studio.Workspaces.Tests.csproj" />
   </Folder>
   <Folder Name="/receiving/">
-    <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue.Contracts/Prism.Studio.Catalogue.Contracts.csproj" />
-    <Project Path="src/Modules/Catalogue/Prism.Studio.Catalogue/Prism.Studio.Catalogue.csproj" />
     <Project Path="src/Modules/Channels/Prism.Studio.Channels.Contracts/Prism.Studio.Channels.Contracts.csproj" />
     <Project Path="src/Modules/Channels/Prism.Studio.Channels/Prism.Studio.Channels.csproj" />
     <Project Path="src/Modules/Design/Prism.Studio.Design.Contracts/Prism.Studio.Design.Contracts.csproj" />
@@ -67,7 +68,6 @@
     <Project Path="src/Modules/Identity/Prism.Studio.Identity/Prism.Studio.Identity.csproj" />
     <Project Path="src/Modules/Operate/Prism.Studio.Operate.Contracts/Prism.Studio.Operate.Contracts.csproj" />
     <Project Path="src/Runtime/Prism.Studio.Nodes/Prism.Studio.Nodes.csproj" />
-    <Project Path="tests/Prism.Studio.Catalogue.Tests/Prism.Studio.Catalogue.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Channels.Tests/Prism.Studio.Channels.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Design.Tests/Prism.Studio.Design.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Identity.Tests/Prism.Studio.Identity.Tests.csproj" />

@@ -62,6 +62,7 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPolicyChangeParticipant, ProjectionVersions>(sp => sp.GetRequiredService<ProjectionVersions>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IProjectionStateReader, ProjectionStateReader>());
         services.TryAddSingleton<IProjectionTrigger, JobProjectionTrigger>();
+        services.TryAddSingleton<IProjectionNotifier, ProjectionNotifier>();
         return services;
     }
 

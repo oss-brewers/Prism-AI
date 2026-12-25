@@ -23,6 +23,7 @@ public static class StudioErrors
     public const string ContextUnavailable = "studio.context.unavailable";
     public const string ContextRejected = "studio.context.rejected";
     public const string CatalogueInUse = "studio.catalogue.in_use";
+    public const string CatalogueOutsidePolicy = "studio.catalogue.outside_policy";
     public const string McpToolsChanged = "studio.mcp.tools_changed";
     public const string PolicyExceedsDeployment = "studio.policy.exceeds_deployment";
     public const string PolicyVersionChanged = "studio.policy.version_changed";
@@ -65,6 +66,7 @@ public static class StudioErrors
         [ContextUnavailable] = (ErrorKind.Unavailable, true),
         [ContextRejected] = (ErrorKind.Unprocessable, false),
         [CatalogueInUse] = (ErrorKind.Conflict, false),
+        [CatalogueOutsidePolicy] = (ErrorKind.Unprocessable, false),
         [McpToolsChanged] = (ErrorKind.Conflict, false),
         [PolicyExceedsDeployment] = (ErrorKind.Unprocessable, false),
         [PolicyVersionChanged] = (ErrorKind.PreconditionFailed, false),

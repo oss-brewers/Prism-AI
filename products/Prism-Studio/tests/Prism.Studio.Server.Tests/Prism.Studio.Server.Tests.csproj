@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Server\Prism.Studio.Server\Prism.Studio.Server.csproj" />
     <ProjectReference Include="..\..\src\Modules\Operate\Prism.Studio.Operate\Prism.Studio.Operate.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalogue\Prism.Studio.Catalogue\Prism.Studio.Catalogue.csproj" />
     <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
     <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />

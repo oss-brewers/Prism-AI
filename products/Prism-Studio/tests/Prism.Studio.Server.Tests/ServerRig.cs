@@ -13,6 +13,7 @@ using Prism.Studio.Apps.Domain;
 using Prism.Studio.Apps.Stores;
 using Prism.Studio.Apps.Streams;
 using Prism.Studio.Artefacts;
+using Prism.Studio.Catalogue;
 using Prism.Studio.Kernel;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
@@ -115,6 +116,7 @@ public sealed class ServerRig : IAsyncDisposable
         services.AddPrismStudioApps();
         services.AddPrismStudioServer();
         services.AddPrismStudioOperate();
+        services.AddPrismStudioCatalogue();
         var app = builder.Build();
         app.UsePrismStudioProblems();
         app.UsePrismStudioWorkspaces();

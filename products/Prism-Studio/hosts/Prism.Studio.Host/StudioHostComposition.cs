@@ -8,6 +8,7 @@ using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Apps;
+using Prism.Studio.Catalogue;
 using Prism.Studio.Infrastructure.Http;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
@@ -78,6 +79,7 @@ public static class StudioHostComposition
                 services.AddPrismStudioWorkspaces(settings.Tenancy, keys, policy);
                 services.AddPrismStudioServer();
                 services.AddPrismStudioOperate();
+                services.AddPrismStudioCatalogue();
             }
 
             if (settings.Has(HostRoles.Apps))

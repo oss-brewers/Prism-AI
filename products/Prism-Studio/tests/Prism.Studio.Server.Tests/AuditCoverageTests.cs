@@ -36,6 +36,14 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/runs/{{run}}/inputs/{{requestId}}"] = (null, "Prism-Agents records the answer with the person who gave it"),
         [$"POST {Ws}/inbox/{{id}}/decision"] = (null, "Prism-Agents records approval.decide with the decider"),
         [$"POST {Ws}/inbox/{{id}}/answer"] = (null, "Prism-Agents records the answer with the person who gave it"),
+        [$"PUT {Ws}/guardrails/{{slug}}"] = ("studio.catalogue.changed", null),
+        [$"PUT {Ws}/sandboxes/{{slug}}"] = ("studio.catalogue.changed", null),
+        [$"DELETE {Ws}/sandboxes/{{slug}}"] = ("studio.catalogue.changed", null),
+        [$"POST {Ws}/sandboxes/{{slug}}:probe"] = (null, "reads only: what isolation the provider gives"),
+        [$"POST {Ws}/sandboxes/{{slug}}:run"] = (null, "a trial in a sandbox that keeps nothing and changes nothing of the workspace"),
+        [$"POST {Ws}/prompts/{{slug}}/versions"] = (null, "a prompt's versions are their own record, each kept with who wrote it and when"),
+        [$"POST {Ws}/prompts:draft"] = (null, "saves nothing; Prism Gateway's ledger records the call under studio.prompt.assist"),
+        [$"POST {Ws}/prompts:improve"] = (null, "saves nothing; Prism Gateway's ledger records the call under studio.prompt.assist"),
     };
 
     [Fact]
@@ -67,6 +75,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         await Expect(rig, "studio.secret.set", HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker });
         await Expect(rig, "studio.secret.rotated", HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker + "-2" });
         await Expect(rig, "studio.secret.deleted", HttpMethod.Delete, "secrets/orders-api", ServerRig.Admin);
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Put, "sandboxes/py", ServerRig.Admin, new { isolation = "UserSpaceKernel" });
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "sandboxes/py", ServerRig.Admin);
         await Expect(rig, "studio.workspace.deleted", HttpMethod.Delete, "/api/v1/workspaces/acme", ServerRig.OwnerKey);
 
         var records = await rig.Agents.QueryAuditAsync(Reader(), new AuditQuery { Limit = 500 }, TestContext.Current.CancellationToken);
