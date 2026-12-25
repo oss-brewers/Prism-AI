@@ -224,19 +224,15 @@ public sealed class RunRoutes(IWorkspaceContext workspace, IAppRunner runner, IA
             return notFound;
         }
 
+        // A member reads a run as themselves, whatever the app's access, which says who may use it: a viewer the runs they started, a builder and
+        // above every run of the workspace's apps, until ownership arrives (T4.2). A key reads, as the app, the runs of the apps it may use.
+        if (caller.Kind == CallerKind.Member)
+        {
+            return link.StartedBy == caller.Principal.Subject || workspace.Role is not (null or WorkspaceRole.Viewer) ? (link, app, caller.Principal) : notFound;
+        }
+
         var principal = AppRunner.Authorise(caller, app);
-        if (principal.IsFailure)
-        {
-            return notFound;
-        }
-
-        // A viewer sees the runs they started; a builder and above every run of the workspace's apps, until ownership arrives (T4.2).
-        if (caller.Kind == CallerKind.Member && link.StartedBy != caller.Principal.Subject && workspace.Role is null or WorkspaceRole.Viewer)
-        {
-            return notFound;
-        }
-
-        return (link, app, principal.Value);
+        return principal.IsFailure ? notFound : (link, app, principal.Value);
     }
 
     private async Task<IResult> StreamAsync(HttpContext http, App app, Principal principal, RunId run, string? lastEventId, CancellationToken ct)

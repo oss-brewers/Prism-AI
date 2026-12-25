@@ -89,7 +89,8 @@ public static class PermissionMap
     /// <summary>An app's permissions in one component: the least that running needs (L07, section 8).</summary>
     public static IReadOnlySet<string> ForApp(string component) => component switch
     {
-        Agents => Set(["runs.start", "runs.read", "runs.answer"]),
+        // The content of the runs it starts, which an API app returns to its caller (T3.6).
+        Agents => Set(["runs.start", "runs.read", "runs.read_content", "runs.answer"]),
         Rag => Set(["reader"]),
         Gateway or Workflow => Set([]),
         _ => throw new ArgumentException($"'{component}' is not a component of the suite.", nameof(component)),

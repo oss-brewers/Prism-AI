@@ -209,7 +209,7 @@ public sealed class AppPlaneIdentityTests(PostgreSqlFixture postgres)
         var keyed = await rig.LiveAppAsync(AppAccess.Key, slug: "keyed");
         var byKey = (await rig.Runner.StartAsync(new AppRunRequest(AppRef.ById(keyed.Id), RunnerRig.Key(), new AppInput("hi")), ct)).Value;
         byKey.Principal.Should().Match<Principal>(p => p.Subject == $"app:{keyed.Id}" && p.Kind == PrincipalKind.App);
-        byKey.Principal.Permissions.Should().BeEquivalentTo(["runs.start", "runs.read", "runs.answer", "reader"]);
+        byKey.Principal.Permissions.Should().BeEquivalentTo(["runs.start", "runs.read", "runs.read_content", "runs.answer", "reader"]);
         rig.Agents.StartOf(Make.Acme, byKey.Run)!.User.Should().BeNull();
         (await rig.Sessions.GetAsync(Make.Acme, byKey.Session!.Value, ct))!.Party.Should().Be(new SessionParty.Visitor($"app:{keyed.Id}"));
 

@@ -108,6 +108,7 @@ public sealed class RunRoutesTests(PostgreSqlFixture postgres)
         var id = a.GetProperty("run").GetProperty("id").GetString()!;
         (await rig.SendAsync(HttpMethod.Get, $"runs/{id}", ServerRig.Key)).Response.StatusCode.Should().Be(HttpStatusCode.OK, "a key reads the runs of the apps it may use");
         (await rig.SendAsync(HttpMethod.Get, $"runs/{id}", ServerRig.Viewer)).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await rig.SendAsync(HttpMethod.Get, $"runs/{id}", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.OK, "an app's access says who may use it, not who may read its runs");
     }
 
     [Fact]

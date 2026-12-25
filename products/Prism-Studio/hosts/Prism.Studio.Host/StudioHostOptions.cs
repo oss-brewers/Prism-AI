@@ -95,6 +95,13 @@ public sealed class StudioHostSettings
     /// <summary>The connection string of the data source that Studio and the components share.</summary>
     public string? ConnectionString { get; private init; }
 
+    /// <summary>The setting of the master key of content at rest, base64 of at least 32 bytes (T3.6, until a key provider over a key service
+    /// arrives with T4.7).</summary>
+    public const string ContentKeyKey = "Prism:Studio:Runtime:ContentKey";
+
+    /// <summary>The master key of content at rest, when one is configured.</summary>
+    public byte[]? ContentKey { get; private init; }
+
     /// <summary>The tenancy: multi, or the single workspace of an evaluation.</summary>
     public StudioTenancyOptions Tenancy { get; private init; } = new();
 
@@ -129,6 +136,7 @@ public sealed class StudioHostSettings
             ContextEnabled = contextEnabled,
             ConnectionString = configuration[ConnectionStringKey] is { Length: > 0 } cs ? cs : null,
             Tenancy = ReadTenancy(configuration, errors),
+            ContentKey = ReadContentKey(configuration[ContentKeyKey], errors),
         };
 
         if (settings.Tenancy.Mode == TenancyMode.Single && settings.ConnectionString is null)
@@ -157,6 +165,23 @@ public sealed class StudioHostSettings
         }
 
         return settings;
+    }
+
+    private static byte[]? ReadContentKey(string? text, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var bytes = new byte[text.Length];
+        if (!Convert.TryFromBase64String(text, bytes, out var written) || written < 32)
+        {
+            errors.Add($"'{ContentKeyKey}' is not base64 of at least 32 bytes.");
+            return null;
+        }
+
+        return bytes[..written];
     }
 
     private static StudioTenancyOptions ReadTenancy(IConfiguration configuration, List<string> errors)

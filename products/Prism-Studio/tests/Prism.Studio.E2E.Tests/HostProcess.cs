@@ -50,6 +50,26 @@ public sealed class HostProcess : IAsyncDisposable
         return new HostProcess(Process.Start(info)!, new Uri($"http://127.0.0.1:{port}"));
     }
 
+    /// <summary>Runs the built migrator with arguments; its exit code and output.</summary>
+    public static async Task<(int Exit, string Output)> RunMigratorAsync(IReadOnlyList<string> arguments, CancellationToken ct)
+    {
+        var root = FindProductRoot();
+        var configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ? "Release" : "Debug";
+        var dll = Path.Combine(root, "hosts", "Prism.Studio.Migrator", "bin", configuration, "net11.0", "Prism.Studio.Migrator.dll");
+        var info = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(dll)! };
+        info.ArgumentList.Add(dll);
+        foreach (var argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEndAsync(ct);
+        var error = process.StandardError.ReadToEndAsync(ct);
+        await process.WaitForExitAsync(ct);
+        return (process.ExitCode, await output + await error);
+    }
+
     /// <summary>Waits until the route answers 200, the process exits, or the time runs out.</summary>
     public async Task<HttpStatusCode?> WaitForAsync(string path, TimeSpan timeout, CancellationToken ct)
     {

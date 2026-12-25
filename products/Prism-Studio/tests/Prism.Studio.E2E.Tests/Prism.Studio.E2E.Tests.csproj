@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The end-to-end tier (document 00, section 4): the host as a process, with PostgreSQL in a container. -->
+  <!-- The end-to-end tier (document 00, section 4): the host as a process, with PostgreSQL in a container and, from T3.6, a scripted model
+       behind Prism Gateway. -->
   <ItemGroup>
     <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Migrator\Prism.Studio.Migrator.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" />
   </ItemGroup>
 </Project>

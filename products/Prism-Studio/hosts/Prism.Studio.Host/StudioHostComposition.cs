@@ -8,9 +8,11 @@ using Prism.Agents.PrismWorkflow;
 using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Apps;
+using Prism.Studio.Infrastructure.Http;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
 using Prism.Studio.Planes.InProcess;
+using Prism.Studio.Runtime;
 using Prism.Studio.Server;
 using Prism.Studio.Stores.PostgreSql;
 using Prism.Studio.Workspaces;
@@ -108,6 +110,28 @@ public static class StudioHostComposition
         });
         agents.UseStudioComponentIdentity();
         health.AddPrismAgentsHealthChecks();
+
+        // The runtime pack (L05): the role runtime resolves published plans into Prism-Agents' definitions, reading artefacts from Studio's
+        // store; its outbound calls follow Prism:Studio:Http:Outbound.
+        if (settings.Has(HostRoles.Runtime))
+        {
+            services.AddPrismStudioRuntime(r => r
+                .UsePostgreSqlArtefacts()
+                .ConfigureOutbound(o => configuration.GetSection(OutboundHttpOptions.Section).Bind(o)));
+
+            // The runtime's redactor needs content encrypted at rest under Prism-Agents' durable host, so that a waiting call's arguments survive a
+            // restart exactly (Prism-Agents' ADR-017). Until a key provider over a key service arrives (T4.7), the content key is Prism-Agents'
+            // development provider over the configured master key; without one, outside production, a key of this process alone, so that waiting
+            // runs do not survive a restart. Production refuses the development provider.
+            if (settings.ContentKey is { } key)
+            {
+                agents.UseDevelopmentKeyProvider(key);
+            }
+            else if (!builder.Environment.IsProduction())
+            {
+                agents.UseDevelopmentKeyProvider();
+            }
+        }
 
         // The planes over them: every module reaches a component only through these (L06, section 2.1). Each is a readiness check of the
         // roles that load the components, run by the components' own checks (L06, section 8).
