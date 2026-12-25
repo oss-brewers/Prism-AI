@@ -14,7 +14,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
-| T4 Identity and Workspaces | 8 | 10 | 4 | 0 | 0 | 4 |
+| T4 Identity and Workspaces | 8 | 10 | 3 | 0 | 0 | 5 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **57** | **0** | **0** | **30** |
+| **Total** | **87** | **101.5** | **56** | **0** | **0** | **31** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -111,7 +111,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Done | 7e22955f. WorkspaceProvisioningTests, WorkspaceDeletionTests, WorkspaceSuspensionTests, IsolationTests (Security), LifecycleRoutesTests, HostCompositionTests; E2E WorkspaceLifecycleTests: a single-mode host's workspace is created in Prism Gateway and Prism-Agents and deleted from both. Built ahead of T4.2 against the bootstrap workspace |
 | T4.6 | The projection of settings | M | T4.4, T4.5 | Done | 4205d58f. DesiredTests (a table of policies), ProjectorTests (applied once; a change during an apply left pending; unprojected fields kept; a component down left failed and retried), Runtime ProjectionRuntimeTests: after a lowered risk ceiling is projected, the real Prism-Agents refuses the agent with a tool above it |
 | T4.7 | Keys, tokens and secrets | M | T4.3 | Done | d2510afe. CredentialFormatTests, ApiKeyTests, ServiceTokenTests, ProtectedSecretTests (Security), ApiKeyRoutesTests, SecretRouteTests (Security: no response, log line or audit record holds a value; every GET route read after a secret is written), JwksRouteTests, StudioKeysTests. Built ahead of T4.3 against the bootstrap workspace |
-| T4.8 | Rate limits and the audit trail | M | T4.3; `RAG-C3.5` | Not started | |
+| T4.8 | Rate limits and the audit trail | M | T4.3; `RAG-C3.5` | Done | 443e5ff0. RateLimiterTests (a limit holds across two instances; the bucket asks the table once a second for a busy key), AuditOutboxTests (once, in order, marked after the writer returns), AuditCoverageTests (Security: every state-changing route has a case, each records its action, no record holds a secret or a key), RunLimitTests. The moved audit views, export and deletion-completeness code of RAG-C3.5 is not here: open item |
 
 ### Phase T5 — The Canvas and Design
 
@@ -299,6 +299,9 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T4.7 | ISecretWriter takes no transaction, so that a provider outside PostgreSQL can implement it: the secret's row is written first, then the value. The Data Protection provider keeps values in secret_values, protected with a purpose that names the workspace, and the host's key ring in host_data_protection_keys (created here, not by T4.1's 0006_identity, which adapts). StudioSecretProvider sits in front of the host's ISecretProvider and falls back to it | T4.1 adapts its migration |
 | 2026-12-25 | T4.7 | Prism-Agents' content keys are Studio's (StudioContentKeyProvider over content_keys, each a data key for a workspace and purpose wrapped by Data Protection), in place of the development provider unless Prism:Studio:Runtime:ContentKey is set; the system tenant's keys are kept under the name system. Service tokens are built and signed without a JWT library (ES256, P-256); the keys are in signing_keys, which joins L02, section 9's list of tables that are not a workspace's | Design L02 and L06, to follow |
 | 2026-12-25 | T4.7 | Migration 0010 also gives workspace_operations an identity column, seq, by which operations are ordered: two made in one instant had no order (a fix of T4.5, found by a deletion test with a frozen clock) | Code only |
+| 2026-12-25 | T4.8 | Built without RAG-C3.5: the moved audit views and export and Platform's workspace export and deletion-completeness code are not here; Studio's audit records, the outbox, its delivery and the rate limits are. The sign-in, member and grant records arrive with T4.1 to T4.3 | RAG-C3.5, T4.1 to T4.3 |
+| 2026-12-25 | T4.8 | The table is asked in batches: an instance takes about a second's share of the limit (the limit over the window's seconds, at least 1) and admits from its bucket until it runs out, so that the count of grants in a window never passes the limit across instances. The limits applied now are an app's and a caller's of an app, in the runner's admission after authorisation, and a key's, in the workspace middleware; publications, tests and sign-in join with their routes (T6.5, T5.8, T4.1). Old windows are purged by the limiter itself | T4.1, T5.8, T6.5 |
+| 2026-12-25 | T4.8 | A process without the agent plane writes its audit records to audit_outbox (OutboxAuditor); the runtime host delivers them under the lease audit-delivery, one chain stopping at a record that failed until it succeeds. DELETE of a workspace records studio.workspace.deleted with the outcome requested at once, and the saga's closing record with success; studio.policy.changed carries the version and a JSON Patch of the policy. A system scope is still recorded in the log only: auditing each would flood the trail with the saga's and the delivery's own passes | Design L08, section 7, to follow |
 
 ## 6. Open items
 
@@ -316,3 +319,4 @@ What Studio builds in place of something a component does not have yet (requirem
 | The development command (dev publish-plan) still makes its workspace active directly, without the saga, so that the first milestone's test publishes before the host starts | T4.5 | T4.2 | Open |
 | Every visitor of an embed token is one principal (embed:<prefix>) and can read the runs of that app that another visitor of the same token started, until visitors have an identity of their own | T4.7 | T9.2 | Open |
 | A deployment protects the host's Data Protection key ring at rest (a certificate or a key service), since it wraps secrets' values, signing keys and content keys | T4.7 | T12.4 | Open |
+| RAG-C3.5's moved audit views and export, and Platform's workspace export and deletion-completeness code, to be joined to the audit trail and to the saga of T4.5 | T4.8 | T4.8 (after RAG-C3.5) | Open |
