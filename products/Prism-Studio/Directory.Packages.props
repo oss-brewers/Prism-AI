@@ -33,6 +33,7 @@
     <PackageVersion Include="PrismAI.Agents.Stores.PostgreSql" Version="$(PrismAgentsVersion)" />
     <PackageVersion Include="PrismAI.Agents.PrismWorkflow" Version="$(PrismAgentsVersion)" />
     <PackageVersion Include="PrismAI.Agents.Tools" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageVersion Include="PrismAI.Agents.Mcp" Version="$(PrismAgentsVersion)" />
     <PackageVersion Include="PrismAI.Agents.Testing" Version="$(PrismAgentsVersion)" />
     <!-- Hosting -->

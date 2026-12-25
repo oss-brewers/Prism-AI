@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents;
 using Prism.Agents.Contexts;
 using Prism.Agents.Definition;
@@ -15,11 +16,17 @@ namespace Prism.Studio.Runtime;
 /// give definitions that Prism-Agents hashes alike. The parts of later work packages (tools, MCP, guardrails, the sandbox, delegates, handoffs,
 /// skills) are refused until they arrive; context layers go to a contributor.</summary>
 public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contributors, Tools.ToolSourceRegistry? tools = null,
-    Secrets.ISecretReader? secrets = null, IInstructionValues? values = null) : IAgentPlanBuilder
+    Secrets.ISecretReader? secrets = null, IInstructionValues? values = null, IServiceProvider? services = null) : IAgentPlanBuilder
 {
     /// <summary>The group that decides a tool marked "always": every principal that holds <c>approvals.decide</c> in the workspace, which is how
     /// Studio's component caller names it (L06, section 2.1). A plan carries no approvers of its own.</summary>
     public const string DecidersGroup = "studio-deciders";
+
+    /// <summary>The code of a plan that names an MCP server the workspace's tenant has not registered.</summary>
+    public const string McpNotRegistered = "studio.runtime.mcp_not_registered";
+
+    /// <summary>The code of a plan with MCP servers in a runtime without Prism-Agents' MCP tools (<c>AddMcpTools</c>).</summary>
+    public const string McpUnavailable = "studio.runtime.mcp_unavailable";
 
     /// <summary>The code of a plan whose tool has a source this runtime does not have.</summary>
     public const string UnknownToolSource = "studio.runtime.unknown_tool_source";
@@ -45,6 +52,7 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         Limits(builder, plan.Limits);
         Unsupported(plan);
         Tools(builder, plan, artefact.Workspace);
+        await McpAsync(builder, plan, artefact.Workspace, ct);
         if (plan.Output.Mode == "schema")
         {
             builder.WithOutput(plan.Output.Name!, plan.Output.Schema!.Value, Enum.Parse<OutputMode>(plan.Output.SchemaMode));
@@ -203,11 +211,37 @@ public sealed class AgentPlanBuilderV1(IEnumerable<IAgentPlanContributor> contri
         }
     }
 
+    // Each MCP server the plan names is the tenant's registration of that name (Prism-Agents' tenant settings, narrowed to the hosts the
+    // deployment lists), with the plan's accepted tools and its pin: a server whose tool list no longer has that hash offers no tool.
+    private async ValueTask McpAsync(AgentBuilder builder, AgentPlan plan, WorkspaceId workspace, CancellationToken ct)
+    {
+        if (plan.Mcp.Count == 0)
+        {
+            return;
+        }
+
+        var pool = services?.GetService<Prism.Agents.Mcp.McpConnectionPool>()
+                   ?? throw new AgentBuildException(new Error(McpUnavailable, $"The agent '{plan.Name}' uses MCP servers, and this runtime has no MCP tools: call AddMcpTools on Prism-Agents.", ErrorKind.Unprocessable));
+        var tenant = new Prism.Agents.Tenancy.TenantId(workspace.Value);
+        var registrations = await Prism.Agents.Mcp.TenantMcpServers.ListAsync(services, tenant, ct);
+        foreach (var mcp in plan.Mcp)
+        {
+            var registration = registrations.FirstOrDefault(r => r.Name == mcp.Server)
+                               ?? throw new AgentBuildException(new Error(McpNotRegistered, $"The agent '{plan.Name}' uses the MCP server '{mcp.Server}', which the workspace has not registered at a host the deployment lists.", ErrorKind.Unprocessable));
+            var provider = await Prism.Agents.Mcp.McpToolProvider.CreateAsync(registration with
+            {
+                PinnedToolsHash = mcp.PinnedToolsHash,
+                AllowedTools = mcp.Tools.Count > 0 ? mcp.Tools : registration.AllowedTools,
+            }, pool, tenant, ct);
+            builder.AddTools(provider);
+        }
+    }
+
     private static void Unsupported(AgentPlan plan)
     {
         var parts = new (string Part, int Count, string Arrives)[]
         {
-            ("mcp", plan.Mcp.Count, "T2.4"), ("guardrails", plan.Guardrails.Count, "T2.5"),
+("guardrails", plan.Guardrails.Count, "T2.5"),
             ("delegates", plan.Delegates.Count, "T2.6"), ("handoffs", plan.Handoffs.Count, "T2.6"), ("sandbox", plan.Sandbox is null ? 0 : 1, "T2.7"),
             ("skills", plan.Skills.Count, "T8.4"),
         };

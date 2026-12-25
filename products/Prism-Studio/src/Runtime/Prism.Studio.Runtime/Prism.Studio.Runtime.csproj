@@ -13,5 +13,6 @@
   <ItemGroup>
     <PackageReference Include="PrismAI.Agents" />
     <PackageReference Include="PrismAI.Agents.Tools" />
+    <PackageReference Include="PrismAI.Agents.Mcp" />
   </ItemGroup>
 </Project>
