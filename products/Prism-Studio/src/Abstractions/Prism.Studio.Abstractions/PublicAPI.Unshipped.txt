@@ -1,364 +1,4 @@
 #nullable enable
-const Prism.Studio.Canvas.CanvasEdge.DefaultPort = "default" -> string!
-const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
-const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
-const Prism.Studio.StudioErrors.AppDisabled = "studio.app.disabled" -> string!
-const Prism.Studio.StudioErrors.AppGateFailed = "studio.app.gate_failed" -> string!
-const Prism.Studio.StudioErrors.AppNotLive = "studio.app.not_live" -> string!
-const Prism.Studio.StudioErrors.AppVersionUnknown = "studio.app.version_unknown" -> string!
-const Prism.Studio.StudioErrors.AuthComponentRefused = "studio.auth.component_refused" -> string!
-const Prism.Studio.StudioErrors.AuthForbidden = "studio.auth.forbidden" -> string!
-const Prism.Studio.StudioErrors.AuthMfaRequired = "studio.auth.mfa_required" -> string!
-const Prism.Studio.StudioErrors.AuthRequired = "studio.auth.required" -> string!
-const Prism.Studio.StudioErrors.CatalogueInUse = "studio.catalogue.in_use" -> string!
-const Prism.Studio.StudioErrors.ContextNotInstalled = "studio.context.not_installed" -> string!
-const Prism.Studio.StudioErrors.ContextRejected = "studio.context.rejected" -> string!
-const Prism.Studio.StudioErrors.ContextUnavailable = "studio.context.unavailable" -> string!
-const Prism.Studio.StudioErrors.DesignDraftChanged = "studio.design.draft_changed" -> string!
-const Prism.Studio.StudioErrors.DesignInvalid = "studio.design.invalid" -> string!
-const Prism.Studio.StudioErrors.DesignLocked = "studio.design.locked" -> string!
-const Prism.Studio.StudioErrors.DesignTooLarge = "studio.design.too_large" -> string!
-const Prism.Studio.StudioErrors.DesignUnreadable = "studio.design.unreadable" -> string!
-const Prism.Studio.StudioErrors.ImportUnmapped = "studio.import.unmapped" -> string!
-const Prism.Studio.StudioErrors.InboxAlreadyDecided = "studio.inbox.already_decided" -> string!
-const Prism.Studio.StudioErrors.InboxNotAssigned = "studio.inbox.not_assigned" -> string!
-const Prism.Studio.StudioErrors.McpToolsChanged = "studio.mcp.tools_changed" -> string!
-const Prism.Studio.StudioErrors.ModelBadTarget = "studio.model.bad_target" -> string!
-const Prism.Studio.StudioErrors.NotFound = "studio.not_found" -> string!
-const Prism.Studio.StudioErrors.PlaneUnavailable = "studio.plane.unavailable" -> string!
-const Prism.Studio.StudioErrors.PlaneUnsupported = "studio.plane.unsupported" -> string!
-const Prism.Studio.StudioErrors.PlaneVersionConflict = "studio.plane.version_conflict" -> string!
-const Prism.Studio.StudioErrors.PolicyExceedsDeployment = "studio.policy.exceeds_deployment" -> string!
-const Prism.Studio.StudioErrors.PublishArtefactCollision = "studio.publish.artefact_collision" -> string!
-const Prism.Studio.StudioErrors.PublishConflict = "studio.publish.conflict" -> string!
-const Prism.Studio.StudioErrors.PublishUnresolved = "studio.publish.unresolved" -> string!
-const Prism.Studio.StudioErrors.RateLimited = "studio.rate_limited" -> string!
-const Prism.Studio.StudioErrors.SessionBusy = "studio.session.busy" -> string!
-const Prism.Studio.StudioErrors.SessionWaiting = "studio.session.waiting" -> string!
-const Prism.Studio.StudioErrors.WebhookReplay = "studio.webhook.replay" -> string!
-const Prism.Studio.StudioErrors.WebhookSignature = "studio.webhook.signature" -> string!
-const Prism.Studio.StudioErrors.WorkspaceNotActive = "studio.workspace.not_active" -> string!
-override Prism.Studio.AppId.GetHashCode() -> int
-override Prism.Studio.AppId.ToString() -> string!
-override Prism.Studio.Artefacts.ArtefactRef.Equals(object? obj) -> bool
-override Prism.Studio.Artefacts.ArtefactRef.GetHashCode() -> int
-override Prism.Studio.Artefacts.ArtefactRef.ToString() -> string!
-override Prism.Studio.Artefacts.PublishedArtefact.Equals(object? obj) -> bool
-override Prism.Studio.Artefacts.PublishedArtefact.GetHashCode() -> int
-override Prism.Studio.Artefacts.PublishedArtefact.ToString() -> string!
-override Prism.Studio.Canvas.CanvasEdge.Equals(object? obj) -> bool
-override Prism.Studio.Canvas.CanvasEdge.GetHashCode() -> int
-override Prism.Studio.Canvas.CanvasEdge.ToString() -> string!
-override Prism.Studio.Canvas.CanvasEnvironmentVariable.Equals(object? obj) -> bool
-override Prism.Studio.Canvas.CanvasEnvironmentVariable.GetHashCode() -> int
-override Prism.Studio.Canvas.CanvasEnvironmentVariable.ToString() -> string!
-override Prism.Studio.Canvas.CanvasVariable.Equals(object? obj) -> bool
-override Prism.Studio.Canvas.CanvasVariable.GetHashCode() -> int
-override Prism.Studio.Canvas.CanvasVariable.ToString() -> string!
-override Prism.Studio.Canvas.CanvasVariables.Equals(object? obj) -> bool
-override Prism.Studio.Canvas.CanvasVariables.GetHashCode() -> int
-override Prism.Studio.Canvas.CanvasVariables.ToString() -> string!
-override Prism.Studio.Canvas.LimitSettings.Equals(object? obj) -> bool
-override Prism.Studio.Canvas.LimitSettings.GetHashCode() -> int
-override Prism.Studio.Canvas.LimitSettings.ToString() -> string!
-override Prism.Studio.Canvas.Validation.Finding.Equals(object? obj) -> bool
-override Prism.Studio.Canvas.Validation.Finding.GetHashCode() -> int
-override Prism.Studio.Canvas.Validation.Finding.ToString() -> string!
-override Prism.Studio.DesignId.GetHashCode() -> int
-override Prism.Studio.DesignId.ToString() -> string!
-override Prism.Studio.DesignVersionId.GetHashCode() -> int
-override Prism.Studio.DesignVersionId.ToString() -> string!
-override Prism.Studio.Error.Equals(object? obj) -> bool
-override Prism.Studio.Error.GetHashCode() -> int
-override Prism.Studio.Error.ToString() -> string!
-override Prism.Studio.Extensions.GuardrailActivation.Equals(object? obj) -> bool
-override Prism.Studio.Extensions.GuardrailActivation.GetHashCode() -> int
-override Prism.Studio.Extensions.GuardrailActivation.ToString() -> string!
-override Prism.Studio.Extensions.SolutionTemplate.Equals(object? obj) -> bool
-override Prism.Studio.Extensions.SolutionTemplate.GetHashCode() -> int
-override Prism.Studio.Extensions.SolutionTemplate.ToString() -> string!
-override Prism.Studio.Extensions.ToolActivation.Equals(object? obj) -> bool
-override Prism.Studio.Extensions.ToolActivation.GetHashCode() -> int
-override Prism.Studio.Extensions.ToolActivation.ToString() -> string!
-override Prism.Studio.Extensions.ToolTestResult.Equals(object? obj) -> bool
-override Prism.Studio.Extensions.ToolTestResult.GetHashCode() -> int
-override Prism.Studio.Extensions.ToolTestResult.ToString() -> string!
-override Prism.Studio.FieldError.Equals(object? obj) -> bool
-override Prism.Studio.FieldError.GetHashCode() -> int
-override Prism.Studio.FieldError.ToString() -> string!
-override Prism.Studio.Planes.AgentApprovalPolicy.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentApprovalPolicy.GetHashCode() -> int
-override Prism.Studio.Planes.AgentApprovalPolicy.ToString() -> string!
-override Prism.Studio.Planes.AgentApprovalRule.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentApprovalRule.GetHashCode() -> int
-override Prism.Studio.Planes.AgentApprovalRule.ToString() -> string!
-override Prism.Studio.Planes.AgentMcpServer.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentMcpServer.GetHashCode() -> int
-override Prism.Studio.Planes.AgentMcpServer.ToString() -> string!
-override Prism.Studio.Planes.AgentPrismRagSettings.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentPrismRagSettings.GetHashCode() -> int
-override Prism.Studio.Planes.AgentPrismRagSettings.ToString() -> string!
-override Prism.Studio.Planes.AgentRetention.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentRetention.GetHashCode() -> int
-override Prism.Studio.Planes.AgentRetention.ToString() -> string!
-override Prism.Studio.Planes.AgentRunInfo.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentRunInfo.GetHashCode() -> int
-override Prism.Studio.Planes.AgentRunInfo.ToString() -> string!
-override Prism.Studio.Planes.AgentRunStart.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentRunStart.GetHashCode() -> int
-override Prism.Studio.Planes.AgentRunStart.ToString() -> string!
-override Prism.Studio.Planes.AgentRunStarted.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentRunStarted.GetHashCode() -> int
-override Prism.Studio.Planes.AgentRunStarted.ToString() -> string!
-override Prism.Studio.Planes.AgentSandboxPolicy.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentSandboxPolicy.GetHashCode() -> int
-override Prism.Studio.Planes.AgentSandboxPolicy.ToString() -> string!
-override Prism.Studio.Planes.AgentTenantSettings.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentTenantSettings.GetHashCode() -> int
-override Prism.Studio.Planes.AgentTenantSettings.ToString() -> string!
-override Prism.Studio.Planes.AgentToolPolicy.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AgentToolPolicy.GetHashCode() -> int
-override Prism.Studio.Planes.AgentToolPolicy.ToString() -> string!
-override Prism.Studio.Planes.ApprovalDecision.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ApprovalDecision.GetHashCode() -> int
-override Prism.Studio.Planes.ApprovalDecision.ToString() -> string!
-override Prism.Studio.Planes.ApprovalQuery.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ApprovalQuery.GetHashCode() -> int
-override Prism.Studio.Planes.ApprovalQuery.ToString() -> string!
-override Prism.Studio.Planes.AuditEntry.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AuditEntry.GetHashCode() -> int
-override Prism.Studio.Planes.AuditEntry.ToString() -> string!
-override Prism.Studio.Planes.AuditPage.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AuditPage.GetHashCode() -> int
-override Prism.Studio.Planes.AuditPage.ToString() -> string!
-override Prism.Studio.Planes.AuditQuery.<Clone>$() -> Prism.Studio.Planes.AuditQuery!
-override Prism.Studio.Planes.AuditQuery.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AuditQuery.GetHashCode() -> int
-override Prism.Studio.Planes.AuditQuery.ToString() -> string!
-override Prism.Studio.Planes.AuditRange.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AuditRange.GetHashCode() -> int
-override Prism.Studio.Planes.AuditRange.ToString() -> string!
-override Prism.Studio.Planes.AuditRecordView.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AuditRecordView.GetHashCode() -> int
-override Prism.Studio.Planes.AuditRecordView.ToString() -> string!
-override Prism.Studio.Planes.AuditVerification.Equals(object? obj) -> bool
-override Prism.Studio.Planes.AuditVerification.GetHashCode() -> int
-override Prism.Studio.Planes.AuditVerification.ToString() -> string!
-override Prism.Studio.Planes.CitationRequest.Equals(object? obj) -> bool
-override Prism.Studio.Planes.CitationRequest.GetHashCode() -> int
-override Prism.Studio.Planes.CitationRequest.ToString() -> string!
-override Prism.Studio.Planes.CitationResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.CitationResult.GetHashCode() -> int
-override Prism.Studio.Planes.CitationResult.ToString() -> string!
-override Prism.Studio.Planes.ComponentEvent.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ComponentEvent.GetHashCode() -> int
-override Prism.Studio.Planes.ComponentEvent.ToString() -> string!
-override Prism.Studio.Planes.ConnectionCheckResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ConnectionCheckResult.GetHashCode() -> int
-override Prism.Studio.Planes.ConnectionCheckResult.ToString() -> string!
-override Prism.Studio.Planes.ContextCatalogue.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ContextCatalogue.GetHashCode() -> int
-override Prism.Studio.Planes.ContextCatalogue.ToString() -> string!
-override Prism.Studio.Planes.ContextComponent.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ContextComponent.GetHashCode() -> int
-override Prism.Studio.Planes.ContextComponent.ToString() -> string!
-override Prism.Studio.Planes.ContextLimits.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ContextLimits.GetHashCode() -> int
-override Prism.Studio.Planes.ContextLimits.ToString() -> string!
-override Prism.Studio.Planes.ErasureReport.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ErasureReport.GetHashCode() -> int
-override Prism.Studio.Planes.ErasureReport.ToString() -> string!
-override Prism.Studio.Planes.FlowRunInfo.Equals(object? obj) -> bool
-override Prism.Studio.Planes.FlowRunInfo.GetHashCode() -> int
-override Prism.Studio.Planes.FlowRunInfo.ToString() -> string!
-override Prism.Studio.Planes.FlowRunStart.Equals(object? obj) -> bool
-override Prism.Studio.Planes.FlowRunStart.GetHashCode() -> int
-override Prism.Studio.Planes.FlowRunStart.ToString() -> string!
-override Prism.Studio.Planes.FlowRunStarted.Equals(object? obj) -> bool
-override Prism.Studio.Planes.FlowRunStarted.GetHashCode() -> int
-override Prism.Studio.Planes.FlowRunStarted.ToString() -> string!
-override Prism.Studio.Planes.ForwardedRequest.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ForwardedRequest.GetHashCode() -> int
-override Prism.Studio.Planes.ForwardedRequest.ToString() -> string!
-override Prism.Studio.Planes.ForwardedResponse.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ForwardedResponse.GetHashCode() -> int
-override Prism.Studio.Planes.ForwardedResponse.ToString() -> string!
-override Prism.Studio.Planes.ModelConnection.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ModelConnection.GetHashCode() -> int
-override Prism.Studio.Planes.ModelConnection.ToString() -> string!
-override Prism.Studio.Planes.ModelInfo.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ModelInfo.GetHashCode() -> int
-override Prism.Studio.Planes.ModelInfo.ToString() -> string!
-override Prism.Studio.Planes.ModelQuotas.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ModelQuotas.GetHashCode() -> int
-override Prism.Studio.Planes.ModelQuotas.ToString() -> string!
-override Prism.Studio.Planes.ModelRateLimit.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ModelRateLimit.GetHashCode() -> int
-override Prism.Studio.Planes.ModelRateLimit.ToString() -> string!
-override Prism.Studio.Planes.ModelSettings.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ModelSettings.GetHashCode() -> int
-override Prism.Studio.Planes.ModelSettings.ToString() -> string!
-override Prism.Studio.Planes.ModelTags.Equals(object? obj) -> bool
-override Prism.Studio.Planes.ModelTags.GetHashCode() -> int
-override Prism.Studio.Planes.ModelTags.ToString() -> string!
-override Prism.Studio.Planes.OperationRef.Equals(object? obj) -> bool
-override Prism.Studio.Planes.OperationRef.GetHashCode() -> int
-override Prism.Studio.Planes.OperationRef.ToString() -> string!
-override Prism.Studio.Planes.PendingItem.Equals(object? obj) -> bool
-override Prism.Studio.Planes.PendingItem.GetHashCode() -> int
-override Prism.Studio.Planes.PendingItem.ToString() -> string!
-override Prism.Studio.Planes.PlaneHealth.Equals(object? obj) -> bool
-override Prism.Studio.Planes.PlaneHealth.GetHashCode() -> int
-override Prism.Studio.Planes.PlaneHealth.ToString() -> string!
-override Prism.Studio.Planes.QuotaUsage.Equals(object? obj) -> bool
-override Prism.Studio.Planes.QuotaUsage.GetHashCode() -> int
-override Prism.Studio.Planes.QuotaUsage.ToString() -> string!
-override Prism.Studio.Planes.RouteInfo.Equals(object? obj) -> bool
-override Prism.Studio.Planes.RouteInfo.GetHashCode() -> int
-override Prism.Studio.Planes.RouteInfo.ToString() -> string!
-override Prism.Studio.Planes.SandboxProbeResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.SandboxProbeResult.GetHashCode() -> int
-override Prism.Studio.Planes.SandboxProbeResult.ToString() -> string!
-override Prism.Studio.Planes.SandboxRunRequest.Equals(object? obj) -> bool
-override Prism.Studio.Planes.SandboxRunRequest.GetHashCode() -> int
-override Prism.Studio.Planes.SandboxRunRequest.ToString() -> string!
-override Prism.Studio.Planes.SandboxRunResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.SandboxRunResult.GetHashCode() -> int
-override Prism.Studio.Planes.SandboxRunResult.ToString() -> string!
-override Prism.Studio.Planes.StageResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.StageResult.GetHashCode() -> int
-override Prism.Studio.Planes.StageResult.ToString() -> string!
-override Prism.Studio.Planes.TemplateIdentity.Equals(object? obj) -> bool
-override Prism.Studio.Planes.TemplateIdentity.GetHashCode() -> int
-override Prism.Studio.Planes.TemplateIdentity.ToString() -> string!
-override Prism.Studio.Planes.TemplateTestRequest.Equals(object? obj) -> bool
-override Prism.Studio.Planes.TemplateTestRequest.GetHashCode() -> int
-override Prism.Studio.Planes.TemplateTestRequest.ToString() -> string!
-override Prism.Studio.Planes.TemplateTestResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.TemplateTestResult.GetHashCode() -> int
-override Prism.Studio.Planes.TemplateTestResult.ToString() -> string!
-override Prism.Studio.Planes.UsageFilter.Equals(object? obj) -> bool
-override Prism.Studio.Planes.UsageFilter.GetHashCode() -> int
-override Prism.Studio.Planes.UsageFilter.ToString() -> string!
-override Prism.Studio.Planes.UsagePageResult.Equals(object? obj) -> bool
-override Prism.Studio.Planes.UsagePageResult.GetHashCode() -> int
-override Prism.Studio.Planes.UsagePageResult.ToString() -> string!
-override Prism.Studio.Planes.UsageQueryRequest.<Clone>$() -> Prism.Studio.Planes.UsageQueryRequest!
-override Prism.Studio.Planes.UsageQueryRequest.Equals(object? obj) -> bool
-override Prism.Studio.Planes.UsageQueryRequest.GetHashCode() -> int
-override Prism.Studio.Planes.UsageQueryRequest.ToString() -> string!
-override Prism.Studio.Planes.UsageRecordView.Equals(object? obj) -> bool
-override Prism.Studio.Planes.UsageRecordView.GetHashCode() -> int
-override Prism.Studio.Planes.UsageRecordView.ToString() -> string!
-override Prism.Studio.Planes.UsageSumRequest.<Clone>$() -> Prism.Studio.Planes.UsageSumRequest!
-override Prism.Studio.Planes.UsageSumRequest.Equals(object? obj) -> bool
-override Prism.Studio.Planes.UsageSumRequest.GetHashCode() -> int
-override Prism.Studio.Planes.UsageSumRequest.ToString() -> string!
-override Prism.Studio.Planes.UsageSumRow.Equals(object? obj) -> bool
-override Prism.Studio.Planes.UsageSumRow.GetHashCode() -> int
-override Prism.Studio.Planes.UsageSumRow.ToString() -> string!
-override Prism.Studio.Planes.Versioned<T>.Equals(object? obj) -> bool
-override Prism.Studio.Planes.Versioned<T>.GetHashCode() -> int
-override Prism.Studio.Planes.Versioned<T>.ToString() -> string!
-override Prism.Studio.Plans.AgentPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.AgentPlan.GetHashCode() -> int
-override Prism.Studio.Plans.AgentPlan.ToString() -> string!
-override Prism.Studio.Plans.CompactionPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.CompactionPlan.GetHashCode() -> int
-override Prism.Studio.Plans.CompactionPlan.ToString() -> string!
-override Prism.Studio.Plans.ContextBindingPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ContextBindingPlan.GetHashCode() -> int
-override Prism.Studio.Plans.ContextBindingPlan.ToString() -> string!
-override Prism.Studio.Plans.ContextPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ContextPlan.GetHashCode() -> int
-override Prism.Studio.Plans.ContextPlan.ToString() -> string!
-override Prism.Studio.Plans.DatasetPin.Equals(object? obj) -> bool
-override Prism.Studio.Plans.DatasetPin.GetHashCode() -> int
-override Prism.Studio.Plans.DatasetPin.ToString() -> string!
-override Prism.Studio.Plans.DatasetRequest.Equals(object? obj) -> bool
-override Prism.Studio.Plans.DatasetRequest.GetHashCode() -> int
-override Prism.Studio.Plans.DatasetRequest.ToString() -> string!
-override Prism.Studio.Plans.DelegatePlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.DelegatePlan.GetHashCode() -> int
-override Prism.Studio.Plans.DelegatePlan.ToString() -> string!
-override Prism.Studio.Plans.FlowPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.FlowPlan.GetHashCode() -> int
-override Prism.Studio.Plans.FlowPlan.ToString() -> string!
-override Prism.Studio.Plans.FlowPlanGraph.Equals(object? obj) -> bool
-override Prism.Studio.Plans.FlowPlanGraph.GetHashCode() -> int
-override Prism.Studio.Plans.FlowPlanGraph.ToString() -> string!
-override Prism.Studio.Plans.FlowPlanNode.Equals(object? obj) -> bool
-override Prism.Studio.Plans.FlowPlanNode.GetHashCode() -> int
-override Prism.Studio.Plans.FlowPlanNode.ToString() -> string!
-override Prism.Studio.Plans.GuardrailPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.GuardrailPlan.GetHashCode() -> int
-override Prism.Studio.Plans.GuardrailPlan.ToString() -> string!
-override Prism.Studio.Plans.HandoffPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.HandoffPlan.GetHashCode() -> int
-override Prism.Studio.Plans.HandoffPlan.ToString() -> string!
-override Prism.Studio.Plans.McpPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.McpPlan.GetHashCode() -> int
-override Prism.Studio.Plans.McpPlan.ToString() -> string!
-override Prism.Studio.Plans.MemoryRequest.Equals(object? obj) -> bool
-override Prism.Studio.Plans.MemoryRequest.GetHashCode() -> int
-override Prism.Studio.Plans.MemoryRequest.ToString() -> string!
-override Prism.Studio.Plans.ModelParametersPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ModelParametersPlan.GetHashCode() -> int
-override Prism.Studio.Plans.ModelParametersPlan.ToString() -> string!
-override Prism.Studio.Plans.ModelPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ModelPlan.GetHashCode() -> int
-override Prism.Studio.Plans.ModelPlan.ToString() -> string!
-override Prism.Studio.Plans.OutputPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.OutputPlan.GetHashCode() -> int
-override Prism.Studio.Plans.OutputPlan.ToString() -> string!
-override Prism.Studio.Plans.ResolvedRef.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ResolvedRef.GetHashCode() -> int
-override Prism.Studio.Plans.ResolvedRef.ToString() -> string!
-override Prism.Studio.Plans.SandboxPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.SandboxPlan.GetHashCode() -> int
-override Prism.Studio.Plans.SandboxPlan.ToString() -> string!
-override Prism.Studio.Plans.SkillFile.Equals(object? obj) -> bool
-override Prism.Studio.Plans.SkillFile.GetHashCode() -> int
-override Prism.Studio.Plans.SkillFile.ToString() -> string!
-override Prism.Studio.Plans.SkillPackage.Equals(object? obj) -> bool
-override Prism.Studio.Plans.SkillPackage.GetHashCode() -> int
-override Prism.Studio.Plans.SkillPackage.ToString() -> string!
-override Prism.Studio.Plans.SkillPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.SkillPlan.GetHashCode() -> int
-override Prism.Studio.Plans.SkillPlan.ToString() -> string!
-override Prism.Studio.Plans.SourceRequest.Equals(object? obj) -> bool
-override Prism.Studio.Plans.SourceRequest.GetHashCode() -> int
-override Prism.Studio.Plans.SourceRequest.ToString() -> string!
-override Prism.Studio.Plans.TemplateDocument.Equals(object? obj) -> bool
-override Prism.Studio.Plans.TemplateDocument.GetHashCode() -> int
-override Prism.Studio.Plans.TemplateDocument.ToString() -> string!
-override Prism.Studio.Plans.ToolDescriptorPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ToolDescriptorPlan.GetHashCode() -> int
-override Prism.Studio.Plans.ToolDescriptorPlan.ToString() -> string!
-override Prism.Studio.Plans.ToolPlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ToolPlan.GetHashCode() -> int
-override Prism.Studio.Plans.ToolPlan.ToString() -> string!
-override Prism.Studio.Plans.ToolSourcePlan.Equals(object? obj) -> bool
-override Prism.Studio.Plans.ToolSourcePlan.GetHashCode() -> int
-override Prism.Studio.Plans.ToolSourcePlan.ToString() -> string!
-override Prism.Studio.Principal.Equals(object? obj) -> bool
-override Prism.Studio.Principal.GetHashCode() -> int
-override Prism.Studio.Principal.ToString() -> string!
-override Prism.Studio.Result<T>.Equals(object? obj) -> bool
-override Prism.Studio.Result<T>.GetHashCode() -> int
-override Prism.Studio.RunId.GetHashCode() -> int
-override Prism.Studio.RunId.ToString() -> string!
-override Prism.Studio.SessionId.GetHashCode() -> int
-override Prism.Studio.SessionId.ToString() -> string!
-override Prism.Studio.SolutionId.GetHashCode() -> int
-override Prism.Studio.SolutionId.ToString() -> string!
-override Prism.Studio.WorkspaceId.GetHashCode() -> int
-override Prism.Studio.WorkspaceId.ToString() -> string!
-override Prism.Studio.WorkspaceIdJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Prism.Studio.WorkspaceId
-override Prism.Studio.WorkspaceIdJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Prism.Studio.WorkspaceId value, System.Text.Json.JsonSerializerOptions! options) -> void
-override sealed Prism.Studio.Planes.AuditQuery.Equals(Prism.Studio.Planes.AuditRange? other) -> bool
-override sealed Prism.Studio.Planes.UsageQueryRequest.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
-override sealed Prism.Studio.Planes.UsageSumRequest.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
 Prism.Studio.AppId
 Prism.Studio.AppId.AppId() -> void
 Prism.Studio.AppId.AppId(System.Guid Value) -> void
@@ -372,6 +12,7 @@ Prism.Studio.Artefacts.ArtefactCollisionException.Reference.get -> Prism.Studio.
 Prism.Studio.Artefacts.ArtefactKind
 Prism.Studio.Artefacts.ArtefactKind.Agent = 0 -> Prism.Studio.Artefacts.ArtefactKind
 Prism.Studio.Artefacts.ArtefactKind.Workflow = 1 -> Prism.Studio.Artefacts.ArtefactKind
+Prism.Studio.Artefacts.ArtefactNames
 Prism.Studio.Artefacts.ArtefactRef
 Prism.Studio.Artefacts.ArtefactRef.<Clone>$() -> Prism.Studio.Artefacts.ArtefactRef!
 Prism.Studio.Artefacts.ArtefactRef.ArtefactRef(Prism.Studio.Artefacts.ArtefactKind Kind, string! Name, string! Version) -> void
@@ -957,11 +598,11 @@ Prism.Studio.Planes.ContextCatalogue.Chunkers.init -> void
 Prism.Studio.Planes.ContextCatalogue.Compilers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
 Prism.Studio.Planes.ContextCatalogue.Compilers.init -> void
 Prism.Studio.Planes.ContextCatalogue.ContextCatalogue() -> void
+Prism.Studio.Planes.ContextCatalogue.ETag.get -> string?
+Prism.Studio.Planes.ContextCatalogue.ETag.init -> void
 Prism.Studio.Planes.ContextCatalogue.Enrichers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
 Prism.Studio.Planes.ContextCatalogue.Enrichers.init -> void
 Prism.Studio.Planes.ContextCatalogue.Equals(Prism.Studio.Planes.ContextCatalogue? other) -> bool
-Prism.Studio.Planes.ContextCatalogue.ETag.get -> string?
-Prism.Studio.Planes.ContextCatalogue.ETag.init -> void
 Prism.Studio.Planes.ContextCatalogue.Functions.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
 Prism.Studio.Planes.ContextCatalogue.Functions.init -> void
 Prism.Studio.Planes.ContextCatalogue.Parsers.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextComponent!>!
@@ -1984,9 +1625,378 @@ Prism.Studio.WorkspaceId.WorkspaceId() -> void
 Prism.Studio.WorkspaceId.WorkspaceId(string! value) -> void
 Prism.Studio.WorkspaceIdJsonConverter
 Prism.Studio.WorkspaceIdJsonConverter.WorkspaceIdJsonConverter() -> void
+const Prism.Studio.Artefacts.ArtefactNames.MaxDesignSlug = 36 -> int
+const Prism.Studio.Artefacts.ArtefactNames.MaxLength = 64 -> int
+const Prism.Studio.Artefacts.ArtefactNames.MaxSolutionSlug = 24 -> int
+const Prism.Studio.Canvas.CanvasEdge.DefaultPort = "default" -> string!
+const Prism.Studio.Plans.AgentPlan.Schema = "prism.studio/agent/1" -> string!
+const Prism.Studio.Plans.FlowPlan.Schema = "prism.studio/flow/1" -> string!
+const Prism.Studio.StudioErrors.AppDisabled = "studio.app.disabled" -> string!
+const Prism.Studio.StudioErrors.AppGateFailed = "studio.app.gate_failed" -> string!
+const Prism.Studio.StudioErrors.AppNotLive = "studio.app.not_live" -> string!
+const Prism.Studio.StudioErrors.AppVersionUnknown = "studio.app.version_unknown" -> string!
+const Prism.Studio.StudioErrors.AuthComponentRefused = "studio.auth.component_refused" -> string!
+const Prism.Studio.StudioErrors.AuthForbidden = "studio.auth.forbidden" -> string!
+const Prism.Studio.StudioErrors.AuthMfaRequired = "studio.auth.mfa_required" -> string!
+const Prism.Studio.StudioErrors.AuthRequired = "studio.auth.required" -> string!
+const Prism.Studio.StudioErrors.CatalogueInUse = "studio.catalogue.in_use" -> string!
+const Prism.Studio.StudioErrors.ContextNotInstalled = "studio.context.not_installed" -> string!
+const Prism.Studio.StudioErrors.ContextRejected = "studio.context.rejected" -> string!
+const Prism.Studio.StudioErrors.ContextUnavailable = "studio.context.unavailable" -> string!
+const Prism.Studio.StudioErrors.DesignDraftChanged = "studio.design.draft_changed" -> string!
+const Prism.Studio.StudioErrors.DesignInvalid = "studio.design.invalid" -> string!
+const Prism.Studio.StudioErrors.DesignLocked = "studio.design.locked" -> string!
+const Prism.Studio.StudioErrors.DesignTooLarge = "studio.design.too_large" -> string!
+const Prism.Studio.StudioErrors.DesignUnreadable = "studio.design.unreadable" -> string!
+const Prism.Studio.StudioErrors.ImportUnmapped = "studio.import.unmapped" -> string!
+const Prism.Studio.StudioErrors.InboxAlreadyDecided = "studio.inbox.already_decided" -> string!
+const Prism.Studio.StudioErrors.InboxNotAssigned = "studio.inbox.not_assigned" -> string!
+const Prism.Studio.StudioErrors.McpToolsChanged = "studio.mcp.tools_changed" -> string!
+const Prism.Studio.StudioErrors.ModelBadTarget = "studio.model.bad_target" -> string!
+const Prism.Studio.StudioErrors.NotFound = "studio.not_found" -> string!
+const Prism.Studio.StudioErrors.PlaneUnavailable = "studio.plane.unavailable" -> string!
+const Prism.Studio.StudioErrors.PlaneUnsupported = "studio.plane.unsupported" -> string!
+const Prism.Studio.StudioErrors.PlaneVersionConflict = "studio.plane.version_conflict" -> string!
+const Prism.Studio.StudioErrors.PolicyExceedsDeployment = "studio.policy.exceeds_deployment" -> string!
+const Prism.Studio.StudioErrors.PublishArtefactCollision = "studio.publish.artefact_collision" -> string!
+const Prism.Studio.StudioErrors.PublishConflict = "studio.publish.conflict" -> string!
+const Prism.Studio.StudioErrors.PublishUnresolved = "studio.publish.unresolved" -> string!
+const Prism.Studio.StudioErrors.RateLimited = "studio.rate_limited" -> string!
+const Prism.Studio.StudioErrors.SessionBusy = "studio.session.busy" -> string!
+const Prism.Studio.StudioErrors.SessionWaiting = "studio.session.waiting" -> string!
+const Prism.Studio.StudioErrors.WebhookReplay = "studio.webhook.replay" -> string!
+const Prism.Studio.StudioErrors.WebhookSignature = "studio.webhook.signature" -> string!
+const Prism.Studio.StudioErrors.WorkspaceNotActive = "studio.workspace.not_active" -> string!
+override Prism.Studio.AppId.GetHashCode() -> int
+override Prism.Studio.AppId.ToString() -> string!
+override Prism.Studio.Artefacts.ArtefactRef.Equals(object? obj) -> bool
+override Prism.Studio.Artefacts.ArtefactRef.GetHashCode() -> int
+override Prism.Studio.Artefacts.ArtefactRef.ToString() -> string!
+override Prism.Studio.Artefacts.PublishedArtefact.Equals(object? obj) -> bool
+override Prism.Studio.Artefacts.PublishedArtefact.GetHashCode() -> int
+override Prism.Studio.Artefacts.PublishedArtefact.ToString() -> string!
+override Prism.Studio.Canvas.CanvasEdge.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasEdge.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasEdge.ToString() -> string!
+override Prism.Studio.Canvas.CanvasEnvironmentVariable.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasEnvironmentVariable.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasEnvironmentVariable.ToString() -> string!
+override Prism.Studio.Canvas.CanvasVariable.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasVariable.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasVariable.ToString() -> string!
+override Prism.Studio.Canvas.CanvasVariables.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.CanvasVariables.GetHashCode() -> int
+override Prism.Studio.Canvas.CanvasVariables.ToString() -> string!
+override Prism.Studio.Canvas.LimitSettings.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.LimitSettings.GetHashCode() -> int
+override Prism.Studio.Canvas.LimitSettings.ToString() -> string!
+override Prism.Studio.Canvas.Validation.Finding.Equals(object? obj) -> bool
+override Prism.Studio.Canvas.Validation.Finding.GetHashCode() -> int
+override Prism.Studio.Canvas.Validation.Finding.ToString() -> string!
+override Prism.Studio.DesignId.GetHashCode() -> int
+override Prism.Studio.DesignId.ToString() -> string!
+override Prism.Studio.DesignVersionId.GetHashCode() -> int
+override Prism.Studio.DesignVersionId.ToString() -> string!
+override Prism.Studio.Error.Equals(object? obj) -> bool
+override Prism.Studio.Error.GetHashCode() -> int
+override Prism.Studio.Error.ToString() -> string!
+override Prism.Studio.Extensions.GuardrailActivation.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.GuardrailActivation.GetHashCode() -> int
+override Prism.Studio.Extensions.GuardrailActivation.ToString() -> string!
+override Prism.Studio.Extensions.SolutionTemplate.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.SolutionTemplate.GetHashCode() -> int
+override Prism.Studio.Extensions.SolutionTemplate.ToString() -> string!
+override Prism.Studio.Extensions.ToolActivation.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ToolActivation.GetHashCode() -> int
+override Prism.Studio.Extensions.ToolActivation.ToString() -> string!
+override Prism.Studio.Extensions.ToolTestResult.Equals(object? obj) -> bool
+override Prism.Studio.Extensions.ToolTestResult.GetHashCode() -> int
+override Prism.Studio.Extensions.ToolTestResult.ToString() -> string!
+override Prism.Studio.FieldError.Equals(object? obj) -> bool
+override Prism.Studio.FieldError.GetHashCode() -> int
+override Prism.Studio.FieldError.ToString() -> string!
+override Prism.Studio.Planes.AgentApprovalPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentApprovalPolicy.GetHashCode() -> int
+override Prism.Studio.Planes.AgentApprovalPolicy.ToString() -> string!
+override Prism.Studio.Planes.AgentApprovalRule.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentApprovalRule.GetHashCode() -> int
+override Prism.Studio.Planes.AgentApprovalRule.ToString() -> string!
+override Prism.Studio.Planes.AgentMcpServer.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentMcpServer.GetHashCode() -> int
+override Prism.Studio.Planes.AgentMcpServer.ToString() -> string!
+override Prism.Studio.Planes.AgentPrismRagSettings.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentPrismRagSettings.GetHashCode() -> int
+override Prism.Studio.Planes.AgentPrismRagSettings.ToString() -> string!
+override Prism.Studio.Planes.AgentRetention.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRetention.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRetention.ToString() -> string!
+override Prism.Studio.Planes.AgentRunInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunInfo.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunInfo.ToString() -> string!
+override Prism.Studio.Planes.AgentRunStart.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunStart.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunStart.ToString() -> string!
+override Prism.Studio.Planes.AgentRunStarted.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentRunStarted.GetHashCode() -> int
+override Prism.Studio.Planes.AgentRunStarted.ToString() -> string!
+override Prism.Studio.Planes.AgentSandboxPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentSandboxPolicy.GetHashCode() -> int
+override Prism.Studio.Planes.AgentSandboxPolicy.ToString() -> string!
+override Prism.Studio.Planes.AgentTenantSettings.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentTenantSettings.GetHashCode() -> int
+override Prism.Studio.Planes.AgentTenantSettings.ToString() -> string!
+override Prism.Studio.Planes.AgentToolPolicy.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AgentToolPolicy.GetHashCode() -> int
+override Prism.Studio.Planes.AgentToolPolicy.ToString() -> string!
+override Prism.Studio.Planes.ApprovalDecision.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ApprovalDecision.GetHashCode() -> int
+override Prism.Studio.Planes.ApprovalDecision.ToString() -> string!
+override Prism.Studio.Planes.ApprovalQuery.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ApprovalQuery.GetHashCode() -> int
+override Prism.Studio.Planes.ApprovalQuery.ToString() -> string!
+override Prism.Studio.Planes.AuditEntry.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditEntry.GetHashCode() -> int
+override Prism.Studio.Planes.AuditEntry.ToString() -> string!
+override Prism.Studio.Planes.AuditPage.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditPage.GetHashCode() -> int
+override Prism.Studio.Planes.AuditPage.ToString() -> string!
+override Prism.Studio.Planes.AuditQuery.<Clone>$() -> Prism.Studio.Planes.AuditQuery!
+override Prism.Studio.Planes.AuditQuery.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditQuery.GetHashCode() -> int
+override Prism.Studio.Planes.AuditQuery.ToString() -> string!
+override Prism.Studio.Planes.AuditRange.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditRange.GetHashCode() -> int
+override Prism.Studio.Planes.AuditRange.ToString() -> string!
+override Prism.Studio.Planes.AuditRecordView.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditRecordView.GetHashCode() -> int
+override Prism.Studio.Planes.AuditRecordView.ToString() -> string!
+override Prism.Studio.Planes.AuditVerification.Equals(object? obj) -> bool
+override Prism.Studio.Planes.AuditVerification.GetHashCode() -> int
+override Prism.Studio.Planes.AuditVerification.ToString() -> string!
+override Prism.Studio.Planes.CitationRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.CitationRequest.GetHashCode() -> int
+override Prism.Studio.Planes.CitationRequest.ToString() -> string!
+override Prism.Studio.Planes.CitationResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.CitationResult.GetHashCode() -> int
+override Prism.Studio.Planes.CitationResult.ToString() -> string!
+override Prism.Studio.Planes.ComponentEvent.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ComponentEvent.GetHashCode() -> int
+override Prism.Studio.Planes.ComponentEvent.ToString() -> string!
+override Prism.Studio.Planes.ConnectionCheckResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ConnectionCheckResult.GetHashCode() -> int
+override Prism.Studio.Planes.ConnectionCheckResult.ToString() -> string!
+override Prism.Studio.Planes.ContextCatalogue.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextCatalogue.GetHashCode() -> int
+override Prism.Studio.Planes.ContextCatalogue.ToString() -> string!
+override Prism.Studio.Planes.ContextComponent.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextComponent.GetHashCode() -> int
+override Prism.Studio.Planes.ContextComponent.ToString() -> string!
+override Prism.Studio.Planes.ContextLimits.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ContextLimits.GetHashCode() -> int
+override Prism.Studio.Planes.ContextLimits.ToString() -> string!
+override Prism.Studio.Planes.ErasureReport.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ErasureReport.GetHashCode() -> int
+override Prism.Studio.Planes.ErasureReport.ToString() -> string!
+override Prism.Studio.Planes.FlowRunInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowRunInfo.GetHashCode() -> int
+override Prism.Studio.Planes.FlowRunInfo.ToString() -> string!
+override Prism.Studio.Planes.FlowRunStart.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowRunStart.GetHashCode() -> int
+override Prism.Studio.Planes.FlowRunStart.ToString() -> string!
+override Prism.Studio.Planes.FlowRunStarted.Equals(object? obj) -> bool
+override Prism.Studio.Planes.FlowRunStarted.GetHashCode() -> int
+override Prism.Studio.Planes.FlowRunStarted.ToString() -> string!
+override Prism.Studio.Planes.ForwardedRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ForwardedRequest.GetHashCode() -> int
+override Prism.Studio.Planes.ForwardedRequest.ToString() -> string!
+override Prism.Studio.Planes.ForwardedResponse.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ForwardedResponse.GetHashCode() -> int
+override Prism.Studio.Planes.ForwardedResponse.ToString() -> string!
+override Prism.Studio.Planes.ModelConnection.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelConnection.GetHashCode() -> int
+override Prism.Studio.Planes.ModelConnection.ToString() -> string!
+override Prism.Studio.Planes.ModelInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelInfo.GetHashCode() -> int
+override Prism.Studio.Planes.ModelInfo.ToString() -> string!
+override Prism.Studio.Planes.ModelQuotas.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelQuotas.GetHashCode() -> int
+override Prism.Studio.Planes.ModelQuotas.ToString() -> string!
+override Prism.Studio.Planes.ModelRateLimit.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelRateLimit.GetHashCode() -> int
+override Prism.Studio.Planes.ModelRateLimit.ToString() -> string!
+override Prism.Studio.Planes.ModelSettings.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelSettings.GetHashCode() -> int
+override Prism.Studio.Planes.ModelSettings.ToString() -> string!
+override Prism.Studio.Planes.ModelTags.Equals(object? obj) -> bool
+override Prism.Studio.Planes.ModelTags.GetHashCode() -> int
+override Prism.Studio.Planes.ModelTags.ToString() -> string!
+override Prism.Studio.Planes.OperationRef.Equals(object? obj) -> bool
+override Prism.Studio.Planes.OperationRef.GetHashCode() -> int
+override Prism.Studio.Planes.OperationRef.ToString() -> string!
+override Prism.Studio.Planes.PendingItem.Equals(object? obj) -> bool
+override Prism.Studio.Planes.PendingItem.GetHashCode() -> int
+override Prism.Studio.Planes.PendingItem.ToString() -> string!
+override Prism.Studio.Planes.PlaneHealth.Equals(object? obj) -> bool
+override Prism.Studio.Planes.PlaneHealth.GetHashCode() -> int
+override Prism.Studio.Planes.PlaneHealth.ToString() -> string!
+override Prism.Studio.Planes.QuotaUsage.Equals(object? obj) -> bool
+override Prism.Studio.Planes.QuotaUsage.GetHashCode() -> int
+override Prism.Studio.Planes.QuotaUsage.ToString() -> string!
+override Prism.Studio.Planes.RouteInfo.Equals(object? obj) -> bool
+override Prism.Studio.Planes.RouteInfo.GetHashCode() -> int
+override Prism.Studio.Planes.RouteInfo.ToString() -> string!
+override Prism.Studio.Planes.SandboxProbeResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.SandboxProbeResult.GetHashCode() -> int
+override Prism.Studio.Planes.SandboxProbeResult.ToString() -> string!
+override Prism.Studio.Planes.SandboxRunRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.SandboxRunRequest.GetHashCode() -> int
+override Prism.Studio.Planes.SandboxRunRequest.ToString() -> string!
+override Prism.Studio.Planes.SandboxRunResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.SandboxRunResult.GetHashCode() -> int
+override Prism.Studio.Planes.SandboxRunResult.ToString() -> string!
+override Prism.Studio.Planes.StageResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.StageResult.GetHashCode() -> int
+override Prism.Studio.Planes.StageResult.ToString() -> string!
+override Prism.Studio.Planes.TemplateIdentity.Equals(object? obj) -> bool
+override Prism.Studio.Planes.TemplateIdentity.GetHashCode() -> int
+override Prism.Studio.Planes.TemplateIdentity.ToString() -> string!
+override Prism.Studio.Planes.TemplateTestRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.TemplateTestRequest.GetHashCode() -> int
+override Prism.Studio.Planes.TemplateTestRequest.ToString() -> string!
+override Prism.Studio.Planes.TemplateTestResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.TemplateTestResult.GetHashCode() -> int
+override Prism.Studio.Planes.TemplateTestResult.ToString() -> string!
+override Prism.Studio.Planes.UsageFilter.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageFilter.GetHashCode() -> int
+override Prism.Studio.Planes.UsageFilter.ToString() -> string!
+override Prism.Studio.Planes.UsagePageResult.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsagePageResult.GetHashCode() -> int
+override Prism.Studio.Planes.UsagePageResult.ToString() -> string!
+override Prism.Studio.Planes.UsageQueryRequest.<Clone>$() -> Prism.Studio.Planes.UsageQueryRequest!
+override Prism.Studio.Planes.UsageQueryRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageQueryRequest.GetHashCode() -> int
+override Prism.Studio.Planes.UsageQueryRequest.ToString() -> string!
+override Prism.Studio.Planes.UsageRecordView.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageRecordView.GetHashCode() -> int
+override Prism.Studio.Planes.UsageRecordView.ToString() -> string!
+override Prism.Studio.Planes.UsageSumRequest.<Clone>$() -> Prism.Studio.Planes.UsageSumRequest!
+override Prism.Studio.Planes.UsageSumRequest.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageSumRequest.GetHashCode() -> int
+override Prism.Studio.Planes.UsageSumRequest.ToString() -> string!
+override Prism.Studio.Planes.UsageSumRow.Equals(object? obj) -> bool
+override Prism.Studio.Planes.UsageSumRow.GetHashCode() -> int
+override Prism.Studio.Planes.UsageSumRow.ToString() -> string!
+override Prism.Studio.Planes.Versioned<T>.Equals(object? obj) -> bool
+override Prism.Studio.Planes.Versioned<T>.GetHashCode() -> int
+override Prism.Studio.Planes.Versioned<T>.ToString() -> string!
+override Prism.Studio.Plans.AgentPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.AgentPlan.GetHashCode() -> int
+override Prism.Studio.Plans.AgentPlan.ToString() -> string!
+override Prism.Studio.Plans.CompactionPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.CompactionPlan.GetHashCode() -> int
+override Prism.Studio.Plans.CompactionPlan.ToString() -> string!
+override Prism.Studio.Plans.ContextBindingPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ContextBindingPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ContextBindingPlan.ToString() -> string!
+override Prism.Studio.Plans.ContextPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ContextPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ContextPlan.ToString() -> string!
+override Prism.Studio.Plans.DatasetPin.Equals(object? obj) -> bool
+override Prism.Studio.Plans.DatasetPin.GetHashCode() -> int
+override Prism.Studio.Plans.DatasetPin.ToString() -> string!
+override Prism.Studio.Plans.DatasetRequest.Equals(object? obj) -> bool
+override Prism.Studio.Plans.DatasetRequest.GetHashCode() -> int
+override Prism.Studio.Plans.DatasetRequest.ToString() -> string!
+override Prism.Studio.Plans.DelegatePlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.DelegatePlan.GetHashCode() -> int
+override Prism.Studio.Plans.DelegatePlan.ToString() -> string!
+override Prism.Studio.Plans.FlowPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.FlowPlan.GetHashCode() -> int
+override Prism.Studio.Plans.FlowPlan.ToString() -> string!
+override Prism.Studio.Plans.FlowPlanGraph.Equals(object? obj) -> bool
+override Prism.Studio.Plans.FlowPlanGraph.GetHashCode() -> int
+override Prism.Studio.Plans.FlowPlanGraph.ToString() -> string!
+override Prism.Studio.Plans.FlowPlanNode.Equals(object? obj) -> bool
+override Prism.Studio.Plans.FlowPlanNode.GetHashCode() -> int
+override Prism.Studio.Plans.FlowPlanNode.ToString() -> string!
+override Prism.Studio.Plans.GuardrailPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.GuardrailPlan.GetHashCode() -> int
+override Prism.Studio.Plans.GuardrailPlan.ToString() -> string!
+override Prism.Studio.Plans.HandoffPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.HandoffPlan.GetHashCode() -> int
+override Prism.Studio.Plans.HandoffPlan.ToString() -> string!
+override Prism.Studio.Plans.McpPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.McpPlan.GetHashCode() -> int
+override Prism.Studio.Plans.McpPlan.ToString() -> string!
+override Prism.Studio.Plans.MemoryRequest.Equals(object? obj) -> bool
+override Prism.Studio.Plans.MemoryRequest.GetHashCode() -> int
+override Prism.Studio.Plans.MemoryRequest.ToString() -> string!
+override Prism.Studio.Plans.ModelParametersPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ModelParametersPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ModelParametersPlan.ToString() -> string!
+override Prism.Studio.Plans.ModelPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ModelPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ModelPlan.ToString() -> string!
+override Prism.Studio.Plans.OutputPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.OutputPlan.GetHashCode() -> int
+override Prism.Studio.Plans.OutputPlan.ToString() -> string!
+override Prism.Studio.Plans.ResolvedRef.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ResolvedRef.GetHashCode() -> int
+override Prism.Studio.Plans.ResolvedRef.ToString() -> string!
+override Prism.Studio.Plans.SandboxPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SandboxPlan.GetHashCode() -> int
+override Prism.Studio.Plans.SandboxPlan.ToString() -> string!
+override Prism.Studio.Plans.SkillFile.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillFile.GetHashCode() -> int
+override Prism.Studio.Plans.SkillFile.ToString() -> string!
+override Prism.Studio.Plans.SkillPackage.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillPackage.GetHashCode() -> int
+override Prism.Studio.Plans.SkillPackage.ToString() -> string!
+override Prism.Studio.Plans.SkillPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SkillPlan.GetHashCode() -> int
+override Prism.Studio.Plans.SkillPlan.ToString() -> string!
+override Prism.Studio.Plans.SourceRequest.Equals(object? obj) -> bool
+override Prism.Studio.Plans.SourceRequest.GetHashCode() -> int
+override Prism.Studio.Plans.SourceRequest.ToString() -> string!
+override Prism.Studio.Plans.TemplateDocument.Equals(object? obj) -> bool
+override Prism.Studio.Plans.TemplateDocument.GetHashCode() -> int
+override Prism.Studio.Plans.TemplateDocument.ToString() -> string!
+override Prism.Studio.Plans.ToolDescriptorPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ToolDescriptorPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ToolDescriptorPlan.ToString() -> string!
+override Prism.Studio.Plans.ToolPlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ToolPlan.GetHashCode() -> int
+override Prism.Studio.Plans.ToolPlan.ToString() -> string!
+override Prism.Studio.Plans.ToolSourcePlan.Equals(object? obj) -> bool
+override Prism.Studio.Plans.ToolSourcePlan.GetHashCode() -> int
+override Prism.Studio.Plans.ToolSourcePlan.ToString() -> string!
+override Prism.Studio.Principal.Equals(object? obj) -> bool
+override Prism.Studio.Principal.GetHashCode() -> int
+override Prism.Studio.Principal.ToString() -> string!
+override Prism.Studio.Result<T>.Equals(object? obj) -> bool
+override Prism.Studio.Result<T>.GetHashCode() -> int
+override Prism.Studio.RunId.GetHashCode() -> int
+override Prism.Studio.RunId.ToString() -> string!
+override Prism.Studio.SessionId.GetHashCode() -> int
+override Prism.Studio.SessionId.ToString() -> string!
+override Prism.Studio.SolutionId.GetHashCode() -> int
+override Prism.Studio.SolutionId.ToString() -> string!
+override Prism.Studio.WorkspaceId.GetHashCode() -> int
+override Prism.Studio.WorkspaceId.ToString() -> string!
+override Prism.Studio.WorkspaceIdJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Prism.Studio.WorkspaceId
+override Prism.Studio.WorkspaceIdJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Prism.Studio.WorkspaceId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override sealed Prism.Studio.Planes.AuditQuery.Equals(Prism.Studio.Planes.AuditRange? other) -> bool
+override sealed Prism.Studio.Planes.UsageQueryRequest.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
+override sealed Prism.Studio.Planes.UsageSumRequest.Equals(Prism.Studio.Planes.UsageFilter? other) -> bool
 static Prism.Studio.AppId.New(System.TimeProvider! time) -> Prism.Studio.AppId
 static Prism.Studio.AppId.operator !=(Prism.Studio.AppId left, Prism.Studio.AppId right) -> bool
 static Prism.Studio.AppId.operator ==(Prism.Studio.AppId left, Prism.Studio.AppId right) -> bool
+static Prism.Studio.Artefacts.ArtefactNames.For(string! solution, string! design) -> string!
+static Prism.Studio.Artefacts.ArtefactNames.Inline(string! solution, string! design, string! nodeId) -> string!
+static Prism.Studio.Artefacts.ArtefactNames.IsPinned(string? name) -> bool
+static Prism.Studio.Artefacts.ArtefactNames.IsValidName(string? name) -> bool
+static Prism.Studio.Artefacts.ArtefactNames.IsValidSlug(string? slug, int maxLength) -> bool
+static Prism.Studio.Artefacts.ArtefactNames.Pinned(string! name, string! version) -> string!
 static Prism.Studio.Artefacts.ArtefactRef.operator !=(Prism.Studio.Artefacts.ArtefactRef? left, Prism.Studio.Artefacts.ArtefactRef? right) -> bool
 static Prism.Studio.Artefacts.ArtefactRef.operator ==(Prism.Studio.Artefacts.ArtefactRef? left, Prism.Studio.Artefacts.ArtefactRef? right) -> bool
 static Prism.Studio.Artefacts.PublishedArtefact.operator !=(Prism.Studio.Artefacts.PublishedArtefact? left, Prism.Studio.Artefacts.PublishedArtefact? right) -> bool
@@ -2167,9 +2177,9 @@ static Prism.Studio.Plans.ModelParametersPlan.operator !=(Prism.Studio.Plans.Mod
 static Prism.Studio.Plans.ModelParametersPlan.operator ==(Prism.Studio.Plans.ModelParametersPlan? left, Prism.Studio.Plans.ModelParametersPlan? right) -> bool
 static Prism.Studio.Plans.ModelPlan.operator !=(Prism.Studio.Plans.ModelPlan? left, Prism.Studio.Plans.ModelPlan? right) -> bool
 static Prism.Studio.Plans.ModelPlan.operator ==(Prism.Studio.Plans.ModelPlan? left, Prism.Studio.Plans.ModelPlan? right) -> bool
+static Prism.Studio.Plans.OutputPlan.Text.get -> Prism.Studio.Plans.OutputPlan!
 static Prism.Studio.Plans.OutputPlan.operator !=(Prism.Studio.Plans.OutputPlan? left, Prism.Studio.Plans.OutputPlan? right) -> bool
 static Prism.Studio.Plans.OutputPlan.operator ==(Prism.Studio.Plans.OutputPlan? left, Prism.Studio.Plans.OutputPlan? right) -> bool
-static Prism.Studio.Plans.OutputPlan.Text.get -> Prism.Studio.Plans.OutputPlan!
 static Prism.Studio.Plans.PlanJson.EmptyObject.get -> System.Text.Json.JsonElement
 static Prism.Studio.Plans.PlanJson.Options.get -> System.Text.Json.JsonSerializerOptions!
 static Prism.Studio.Plans.ResolvedRef.operator !=(Prism.Studio.Plans.ResolvedRef? left, Prism.Studio.Plans.ResolvedRef? right) -> bool
@@ -2213,9 +2223,9 @@ static Prism.Studio.StudioErrors.Catalogue.get -> System.Collections.Generic.IRe
 static Prism.Studio.StudioErrors.Create(string! code, string! message) -> Prism.Studio.Error!
 static Prism.Studio.StudioErrors.StatusOf(Prism.Studio.ErrorKind kind) -> int
 static Prism.Studio.WorkspaceId.IsValid(string? value) -> bool
+static Prism.Studio.WorkspaceId.TryParse(string? text, out Prism.Studio.WorkspaceId id) -> bool
 static Prism.Studio.WorkspaceId.operator !=(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
 static Prism.Studio.WorkspaceId.operator ==(Prism.Studio.WorkspaceId left, Prism.Studio.WorkspaceId right) -> bool
-static Prism.Studio.WorkspaceId.TryParse(string? text, out Prism.Studio.WorkspaceId id) -> bool
 virtual Prism.Studio.Planes.AuditRange.<Clone>$() -> Prism.Studio.Planes.AuditRange!
 virtual Prism.Studio.Planes.AuditRange.EqualityContract.get -> System.Type!
 virtual Prism.Studio.Planes.AuditRange.Equals(Prism.Studio.Planes.AuditRange? other) -> bool

@@ -7,6 +7,9 @@
     <Folder Name="/src/Canvas/">
       <Project Path="src/Canvas/Prism.Studio.Canvas/Prism.Studio.Canvas.csproj" />
     </Folder>
+    <Folder Name="/src/Runtime/">
+      <Project Path="src/Runtime/Prism.Studio.Runtime/Prism.Studio.Runtime.csproj" />
+    </Folder>
     <Folder Name="/src/Stores/">
       <Project Path="src/Stores/Prism.Studio.Stores.PostgreSql/Prism.Studio.Stores.PostgreSql.csproj" />
     </Folder>
@@ -26,6 +29,7 @@
     <Project Path="tests/Prism.Studio.Host.Tests/Prism.Studio.Host.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Infrastructure.Tests/Prism.Studio.Infrastructure.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Kernel.Tests/Prism.Studio.Kernel.Tests.csproj" />
+    <Project Path="tests/Prism.Studio.Runtime.Tests/Prism.Studio.Runtime.Tests.csproj" />
     <Project Path="tests/Prism.Studio.Stores.PostgreSql.Tests/Prism.Studio.Stores.PostgreSql.Tests.csproj" />
     <Project Path="tests/Prism.Studio.TestSupport/Prism.Studio.TestSupport.csproj" />
   </Folder>

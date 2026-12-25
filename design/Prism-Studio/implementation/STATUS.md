@@ -11,7 +11,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
-| T1 Contracts, Store and Planes | 7 | 6.5 | 7 | 0 | 0 | 0 |
+| T1 Contracts, Store and Planes | 7 | 6.5 | 5 | 0 | 0 | 2 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 7 | 0 | 0 | 0 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **81** | **0** | **0** | **6** |
+| **Total** | **87** | **101.5** | **79** | **0** | **0** | **8** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -69,8 +69,8 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T1.1 | The abstractions | M | T0.6 | Not started | |
-| T1.2 | Canonical JSON and hashing | S | T1.1 | Not started | |
+| T1.1 | The abstractions | M | T0.6 | Done | 9da4b9da; PlanSerializationTests, ErrorCatalogueTests, WorkspaceIdTests green; public-API baseline enforced |
+| T1.2 | Canonical JSON and hashing | S | T1.1 | Done | 9da4b9da; CanonicalTests (RFC 8785 vectors, property-based) green; mutation run pending (section 5) |
 | T1.3 | The artefact store and its readers | M | T1.2 | Not started | |
 | T1.4 | The workspace scope and the bootstrap workspace | S | T0.6 | Not started | |
 | T1.5 | Identity on a call | M | T1.1, T1.4 | Not started | |
@@ -245,6 +245,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-24 | T0.6 | The fork of `PrismRag.Infrastructure` is partial: the parts that Studio's new code uses now (the workspace and system scopes; the job queue, leases, outbox and inbox as contracts, implemented on Npgsql in `Prism.Studio.Stores.PostgreSql`). The EF Core persistence base is forked with the first moved module (T4.1), the API conventions with the server (T3.5), the guarded HTTP client, its SSRF guard and the redaction with the HTTP tools (T2.3). Nothing of Studio uses EF Core before T4.1 | Prism.Studio.Infrastructure/ORIGIN.md; the packages named |
 | 2026-12-24 | T0.6 | `WorkspaceId` and `RunId` of L01, section 1, arrive in the Abstractions with T0.6 instead of T1.1, because the kernel and the scope need them; the kernel drops Prism-RAG's GUID workspace and run identifiers and those of datasets and documents | This log; T1.1 completes the Abstractions |
 | 2026-12-24 | T0.6 | The store's own lease polls and outbox deliveries see every workspace through an internal system transaction that is not an audited system scope: opening an audited scope every second would flood the audit trail. Only `Prism.Studio.Stores.PostgreSql` can open one (`StudioDataSource.BeginInfrastructureAsync`, internal) | L02, section 2, when the design is next revised |
+| 2026-12-24 | T1.1 | `ErrorKind` has the thirteen kinds that the statuses of L09, section 6, need (401, 412, 413, 423, 500 and 501 among them); L01, section 1, listed seven. `UserId` is left out of the Abstractions: the kernel's strongly typed `UserId` serves the moved modules, and `Principal` carries the subject as text | L01, section 1, when the design is next revised |
+| 2026-12-24 | T1.1 | The plane data contracts were written against the components' declared APIs, which differ from L06 in names: Prism-Agents has no public event serialiser, so the agent plane serialises each `RunEvent` by its runtime type with the options of its server; neither Gateway nor Agents has a dedicated exception for a version conflict (both use their code `settings.version_conflict`); Prism AI Workflow's permissions are option defaults, not constants; the gateway's `ITenantFromPrincipal` is in its server package | L06, sections 2 and 3, when the design is next revised; T1.5 and T1.6 follow the declared APIs |
+| 2026-12-24 | T1.1 | The canvas types a flow plan carries (`CanvasEdge`, `CanvasVariables`, `CanvasVariable`, `CanvasEnvironmentVariable`, `LimitSettings`) and the validation `Finding` are in the Abstractions now; T5.1 reconciles them with the moved canvas model | This log; T5.1 |
+| 2026-12-24 | T1.2 | The mutation target of document 00 is not yet set up (Stryker is not installed for Studio), so T1.2's mutation run on `Canonical` is pending; the RFC's test vectors and property-based tests stand in until it is | This log; the mutation target arrives with the first package that needs it to gate |
 
 ## 6. Open items
 

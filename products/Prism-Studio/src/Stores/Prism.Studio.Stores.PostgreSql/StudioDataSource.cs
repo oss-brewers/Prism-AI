@@ -29,6 +29,18 @@ public sealed class StudioDataSource(NpgsqlDataSource dataSource)
     public ValueTask<StudioTransaction> BeginAsync(CancellationToken ct) =>
         BeginCoreAsync(WorkspaceScope.CurrentWorkspace?.Value, WorkspaceScope.IsSystem, ct);
 
+    /// <summary>Opens a transaction for one workspace named by the caller, whatever the ambient scope: for a reader that is handed the
+    /// workspace with each call, as the runtime's artefact reader is by the components.</summary>
+    public ValueTask<StudioTransaction> BeginForAsync(WorkspaceId workspace, CancellationToken ct)
+    {
+        if (workspace.IsEmpty)
+        {
+            throw new ArgumentException("A workspace is required.", nameof(workspace));
+        }
+
+        return BeginCoreAsync(workspace.Value, system: false, ct);
+    }
+
     /// <summary>A transaction that sees every workspace, for the infrastructure's own tables (the job queue's leases, the outbox's delivery),
     /// whose polls would flood the audit trail if each opened an audited system scope. Only this assembly uses it.</summary>
     internal ValueTask<StudioTransaction> BeginInfrastructureAsync(CancellationToken ct) => BeginCoreAsync(null, system: true, ct);

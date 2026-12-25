@@ -1,0 +1,156 @@
+using System.Security.Cryptography;
+using System.Text;
+using Npgsql;
+using Prism.Studio.Artefacts;
+using Prism.Studio.TestSupport;
+
+namespace Prism.Studio.Stores.PostgreSql.Tests;
+
+/// <summary>T1.3: the artefact store writes once, refuses a different content under a key, and is read by its own workspace only.</summary>
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class ArtifactWriterTests(PostgreSqlFixture postgres)
+{
+    internal static PublishedArtefact Artefact(string workspace, string name, string version, string json, DateTimeOffset? expires = null)
+    {
+        var bytes = Encoding.UTF8.GetBytes(json);
+        return new PublishedArtefact(new WorkspaceId(workspace), new ArtefactRef(ArtefactKind.Agent, name, version))
+        {
+            Schema = "prism.studio/agent/1",
+            Content = bytes,
+            ContentHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
+            ExpiresAt = expires,
+        };
+    }
+
+    [Fact]
+    public async Task A_second_write_of_the_same_content_adds_nothing()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var writer = new PostgreSqlArtifactWriter(db.Source, TimeProvider.System);
+        var artefact = Artefact("acme", "support--triage", "v1", """{"name":"support--triage"}""");
+        (await writer.AddAsync(artefact, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await writer.AddAsync(artefact, TestContext.Current.CancellationToken)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_same_key_with_other_content_is_refused()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var writer = new PostgreSqlArtifactWriter(db.Source, TimeProvider.System);
+        await writer.AddAsync(Artefact("acme", "support--triage", "v1", """{"a":1}"""), TestContext.Current.CancellationToken);
+        await FluentActions.Awaiting(() => writer.AddAsync(Artefact("acme", "support--triage", "v1", """{"a":2}"""), TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<ArtefactCollisionException>();
+    }
+
+    [Fact]
+    public async Task An_update_of_an_artefact_is_refused_by_the_database()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        await new PostgreSqlArtifactWriter(db.Source, TimeProvider.System).AddAsync(Artefact("acme", "support--triage", "v1", "{}"), TestContext.Current.CancellationToken);
+        await using var tx = await db.Source.BeginForAsync(new WorkspaceId("acme"), TestContext.Current.CancellationToken);
+        await using var update = tx.Command("UPDATE prism_studio.published_artefacts SET content = '\\x7b7d7d'::bytea");
+        await FluentActions.Awaiting(() => update.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).Should().ThrowAsync<PostgresException>().WithMessage("*never changes*");
+    }
+
+    [Fact]
+    public async Task A_test_artefacts_expiry_may_be_cleared_and_nothing_else()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        await new PostgreSqlArtifactWriter(db.Source, TimeProvider.System)
+            .AddAsync(Artefact("acme", "support--triage", "v1", "{}", DateTimeOffset.UtcNow.AddHours(1)), TestContext.Current.CancellationToken);
+        await using var tx = await db.Source.BeginForAsync(new WorkspaceId("acme"), TestContext.Current.CancellationToken);
+        await using var clear = tx.Command("UPDATE prism_studio.published_artefacts SET test_expires_at = NULL");
+        (await clear.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+    }
+}
+
+[Collection(PostgreSqlCollection.Name)]
+[Trait("Category", "Component")]
+public sealed class ArtifactReaderTests(PostgreSqlFixture postgres)
+{
+    [Fact]
+    public async Task A_workspace_reads_only_its_own()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var artefact = ArtifactWriterTests.Artefact("acme", "support--triage", "v1", """{"name":"support--triage"}""");
+        await new PostgreSqlArtifactWriter(db.Source, TimeProvider.System).AddAsync(artefact, TestContext.Current.CancellationToken);
+        var reader = new PostgreSqlArtifactReader(db.Source);
+
+        var read = await reader.FindAsync(new WorkspaceId("acme"), artefact.Ref, TestContext.Current.CancellationToken);
+        read!.Content.ToArray().Should().Equal(artefact.Content.ToArray());
+        read.ContentHash.Should().Be(artefact.ContentHash);
+        read.Schema.Should().Be("prism.studio/agent/1");
+        (await reader.FindAsync(new WorkspaceId("globex"), artefact.Ref, TestContext.Current.CancellationToken)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_unknown_version_is_null()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        (await new PostgreSqlArtifactReader(db.Source).FindAsync(new WorkspaceId("acme"), new ArtefactRef(ArtefactKind.Workflow, "x--y", "1.0.0"), TestContext.Current.CancellationToken))
+            .Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_pinned_name_resolves_to_its_one_artefact_and_two_resolve_to_none()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var writer = new PostgreSqlArtifactWriter(db.Source, TimeProvider.System);
+        var reader = new PostgreSqlArtifactReader(db.Source);
+        var pinned = ArtefactNames.Pinned("support--billing", "0123456789abcdef");
+        await writer.AddAsync(ArtifactWriterTests.Artefact("acme", pinned, "0123456789abcdef", "{}"), TestContext.Current.CancellationToken);
+        (await reader.FindOnlyVersionAsync(new WorkspaceId("acme"), pinned, TestContext.Current.CancellationToken))!.Ref.Version.Should().Be("0123456789abcdef");
+
+        await writer.AddAsync(ArtifactWriterTests.Artefact("acme", pinned, "fedcba9876543210", "{\"b\":1}"), TestContext.Current.CancellationToken);
+        (await reader.FindOnlyVersionAsync(new WorkspaceId("acme"), pinned, TestContext.Current.CancellationToken)).Should().BeNull("two artefacts under one pinned name is a defect");
+
+        await writer.AddAsync(ArtifactWriterTests.Artefact("acme", "support--other", "v", "{}"), TestContext.Current.CancellationToken);
+        (await reader.FindOnlyVersionAsync(new WorkspaceId("acme"), "support--other", TestContext.Current.CancellationToken)).Should().BeNull("an ordinary name is never looked up without a version");
+    }
+
+    [Fact]
+    public async Task A_blob_is_read_by_its_workspace()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var hash = new string('b', 64);
+        using (Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.Begin(new WorkspaceId("acme")))
+        {
+            await using var tx = await db.Source.BeginAsync(TestContext.Current.CancellationToken);
+            await using var insert = tx.Command("INSERT INTO prism_studio.blobs (workspace_id, hash, size_bytes, media_type, content, created_at) VALUES ('acme', @h, 3, 'text/plain', '\\x616263'::bytea, now())");
+            insert.Parameters.AddWithValue("h", hash);
+            await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            await tx.CommitAsync(TestContext.Current.CancellationToken);
+        }
+
+        var reader = new PostgreSqlArtifactReader(db.Source);
+        await using (var stream = await reader.OpenBlobAsync(new WorkspaceId("acme"), hash, TestContext.Current.CancellationToken))
+        {
+            new StreamReader(stream!).ReadToEnd().Should().Be("abc");
+        }
+
+        (await reader.OpenBlobAsync(new WorkspaceId("globex"), hash, TestContext.Current.CancellationToken)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_database_that_is_down_is_an_exception_not_a_null()
+    {
+        await using var source = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=x;Password=y;Timeout=2");
+        var reader = new PostgreSqlArtifactReader(new StudioDataSource(source));
+        await FluentActions.Awaiting(() => reader.FindAsync(new WorkspaceId("acme"), new ArtefactRef(ArtefactKind.Agent, "a--b", "v"), TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<ArtefactStoreUnavailableException>();
+        await FluentActions.Awaiting(() => reader.OpenBlobAsync(new WorkspaceId("acme"), "h", TestContext.Current.CancellationToken).AsTask())
+            .Should().ThrowAsync<ArtefactStoreUnavailableException>();
+    }
+
+    [Fact]
+    public async Task A_plan_written_by_one_instance_is_read_by_another_after_a_restart()
+    {
+        await using var db = await StoreDatabase.CreateAsync(postgres);
+        var artefact = ArtifactWriterTests.Artefact("acme", "support--triage", "v1", "{}");
+        await new PostgreSqlArtifactWriter(db.Source, TimeProvider.System).AddAsync(artefact, TestContext.Current.CancellationToken);
+        await using var otherInstance = NpgsqlDataSource.Create(db.AppConnectionString);
+        (await new PostgreSqlArtifactReader(new StudioDataSource(otherInstance)).FindAsync(new WorkspaceId("acme"), artefact.Ref, TestContext.Current.CancellationToken))
+            .Should().NotBeNull();
+    }
+}
