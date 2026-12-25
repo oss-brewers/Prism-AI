@@ -13,7 +13,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T3 Apps: Runs and Streams | 6 | 6.5 | 3 | 0 | 0 | 3 |
+| T3 Apps: Runs and Streams | 6 | 6.5 | 2 | 0 | 0 | 4 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **64** | **0** | **0** | **23** |
+| **Total** | **87** | **101.5** | **63** | **0** | **0** | **24** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -96,7 +96,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T3.1 | Apps, sessions and run links | M | T1.4, T1.3 | Done | e687f4e5; AppTests, AppStoreTests (sessions' compare-and-set, the run's record in one transaction, the run lists through their indexes, row-level security on every table and partition), DevPublishPlanTests green |
 | T3.2 | The app runner, for agents | M | T3.1, T2.2, T1.6 | Done | 2ff8ebdd; AppRunnerTests (each refusal, the link's run identifier, a repeated key, a busy session, a failed start) and AppPlaneIdentityTests (security tier) green |
 | T3.3 | The event projection from Prism-Agents | M | T3.2 | Done | 1333292a; AgentsProjectorTests, ProjectorResumeTests (every cut point of every table), ProjectorContentTests green |
-| T3.4 | Streams, the run follower and the transcript | L | T3.3 | Not started | |
+| T3.4 | Streams, the run follower and the transcript | L | T3.3 | Done | d780b397 |
 | T3.5 | The API app, the run routes and a first inbox | M | T3.4 | Not started | |
 | T3.6 | The first milestone, end to end | S | T3.5, T2.7 | Not started | |
 
@@ -275,6 +275,8 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T3.1 | The migration is `0006_apps.sql` (0005 is the runtime's of T2.7). Each monthly partition gets the parent's forced row-level security, since default privileges would give the application role a partition as a table of its own; a row beyond the made partitions is refused rather than kept in a default partition, so that a missing partition job is seen. The module's stores are Npgsql code over `StudioDataSource` (the EF Core base waits for T4.1). `IRunLinkStore.BeginAsync` takes the session, appends the user's message and writes the link in one transaction, which L07's runner (T3.2) needs. The publish command is part of the operator tool `prism-studio` (the migrator host), with an empty owner until users exist (T4.1) | L02, section 6, and L07, section 1, when the design is next revised |
 | 2026-12-25 | T3.2 | `StartedRun` carries the run, its session, its component and its principal; its event stream comes with the projection (T3.3) and the stream (T3.4). Rate limits arrive with T4.8 and named grants with T4.2 (a member is refused by an app of named access until then); a member's session party is the user when the subject is `user:<uuid>`, otherwise a visitor of that subject, until identity arrives (T4.1). A request repeated under its key with a different body is refused with `studio.idempotency.mismatch`, a code L09 does not list. Only the live version can be named until design versions exist (T5.6) | L07, section 1, and L09, when the design is next revised |
 | 2026-12-25 | T3.3 | Prism-Agents keeps a run's final text on its record, not in its events, and does not store transient deltas: the projector reads the outcome through a function of its context (the agent plane's run info gained `Output`, `StructuredOutput` and `Cost`), and the end of a turn's `usage` comes from `run.completed`'s totals rather than a sum of `model.completed`. A snapshot is sent on a reconnection inside a step that has produced text in the events read; Prism-Agents' record has no text of an answer in progress. The coverage merge now leaves out reports older than the newest source change, after a stale report of T1.7 read as a fall in coverage | L07, sections 4.1 and 4.3, when the design is next revised; corrected in 1333292a |
+| 2026-12-25 | T3.4 | The follower's hold on a run is a job of the queue `apps.follow` (kind `run.follow`), leased and renewed, rather than a lease named by the run identifier; a job whose stream closes before the run ends (a run that waits for an answer or an approval) goes back to the queue and is followed again. Each row of a turn is written once by an identifier derived from the run and the component's event identifier (`AppendOnceAsync`), not by session and ordinal. A client's stream shows content unless the user has neither `runs.read_content` nor `runs.start`, until T4.2 brings the content grant. `cancelOnLeave` is an option in the app's settings (`App.SetOption`), counted across instances in a table of its own, `run_watch` (migration 0007), with a sweep in the apps role's maintenance for an instance that stopped within the grace. `IRunLinkStore.BeginAsync` takes a new session, so that a new session costs no transaction of its own before the component's call | L07, sections 3 and 6, and L02, section 6, when the design is next revised |
+| 2026-12-25 | T3.4 | The overhead benchmark (STU-PERF-4) is a test of the `Load` tier in `Prism.Studio.Apps.Tests` (`OverheadBenchmark`), run by hand until `test-load` arrives (T12.5). On the developer machine (PostgreSQL in Docker Desktop on Windows) Studio's time before the call is 23 ms at the median and 42 to 108 ms at the 95th percentile, nearly all of it the database's: three transactions (four with an idempotency key), the last of four or five statements, at 5.4 ms for a bare transaction on that machine. The baseline is recorded in `tests/fixtures/benchmarks/stu-perf-4.json`; the test holds the median, counted in bare transactions, within half as much again, and the 50 ms is asserted only on the reference environment (`PRISM_STUDIO_REFERENCE_ENV=1`) | T12.5 |
 
 ## 6. Open items
 
@@ -284,3 +286,4 @@ What Studio builds in place of something a component does not have yet (requirem
 | Whether Prism-RAG's fixed-point tag exists when T0.6 starts, or T0.6 forks from the head of `master` and re-bases | Plan | T0.6 | Open |
 | Whether the two timed studies of STU-UX-1 and STU-UX-2 are run with people outside the team, and by whom | T12.5 | The owner | Open |
 | The run plane polls Prism AI Workflow's event log to follow an instance; a live in-process reader would remove the delay of up to 250 ms | T1.6 | Prism AI Workflow | Open |
+| STU-PERF-4 is not met on a developer's container at the 95th percentile: three transactions precede the component's call (the app, the workspace's state and the link; a fourth, the idempotency claim, when a key is sent). Setting the tenant in the same round trip as the first statement, or caching the workspace's state for a few seconds, would halve it; measured on the reference environment at T12.5 | T3.4 | T12.5 | Open |
