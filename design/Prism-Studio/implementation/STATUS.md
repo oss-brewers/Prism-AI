@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Date:** 2026-12-25 · Phase T0 is done; T1 is next.
+**Date:** 2026-12-25 · Phases T0 to T3 are done, with T4.4 to T4.8 and T8.5; T13.1 is in progress.
 
 **Where things are.** The code is in `products/Prism-Studio`, on the branch `prism-studio/implementation` (not pushed). The solution builds with `./build.ps1 feeds`, `restore`, `verify`; the unit, component and end-to-end tiers pass against PostgreSQL in a container, and the coverage gate holds. The pipeline (`.github/workflows/prism-studio.yml`) has not run on GitHub: the organisation's Actions runs are refused for billing (section 5). The code that moves from Prism-RAG is still in `products/Prism-RAG`, whose own plan has not started; the receiving projects of T0.5 wait for it.
 
@@ -18,13 +18,13 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T5 The Canvas and Design | 6 | 7 | 6 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
-| T8 The Catalogue | 5 | 5 | 5 | 0 | 0 | 0 |
+| T8 The Catalogue | 5 | 5 | 4 | 0 | 0 | 1 |
 | T9 Apps: Delivery | 6 | 7 | 6 | 0 | 0 | 0 |
 | T10 Context Layers | 6 | 8 | 6 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| T13 The Web Client | 13 | 19 | 13 | 0 | 0 | 0 |
-| **Total** | **96** | **112.5** | **65** | **0** | **0** | **31** |
+| T13 The Web Client | 13 | 19 | 12 | 1 | 0 | 0 |
+| **Total** | **96** | **112.5** | **63** | **1** | **0** | **32** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -156,7 +156,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T8.2 | Tools, credentials and tools without code | M | T4.7, T2.3; `RAG-C3.3` | Not started | |
 | T8.3 | MCP servers | M | T8.2, T4.6 | Not started | |
 | T8.4 | Skills | M | T4.3, T2.2 | Not started | |
-| T8.5 | Guardrail choices, sandbox profiles and prompts | M | T4.6, T2.5, T2.7 | Not started | |
+| T8.5 | Guardrail choices, sandbox profiles and prompts | M | T4.6, T2.5, T2.7 | Done | f019bed1. GuardrailChoiceTests (settings outside the factory's schema refused; the hash and the required choices for the compiler), SandboxProfileTests (a profile above the ceiling refused; a lowered ceiling flags a saved profile; the profiles together are the ceiling; administrators only, field errors), SandboxTryTests (code runs in the fake provider; studio.plane.unsupported without the runtime), PromptTests (versions; an undeclared variable refused; the assistant's suggestion under studio.prompt.assist, nothing saved), DesiredTests (the ceiling in the agents' desired settings), AuditCoverageTests cases for the new routes. All 13 gates green; coverage gate 15 projects |
 
 ### Phase T9 — Apps: Delivery
 
@@ -207,7 +207,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T13.1 | The workspace, the toolchain and the API client | M | T3.5 | Not started | |
+| T13.1 | The workspace, the toolchain and the API client | M | T3.5 | In progress | Scaffold under src/Web, not committed |
 | T13.2 | The design system and the shell | L | T13.1 | Not started | |
 | T13.3 | Sign-in, workspaces, members and account | M | T13.2, T4.8 | Not started | |
 | T13.4 | Home, solutions and the gallery | M | T13.2 | Not started | |
@@ -318,6 +318,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T4.8 | The table is asked in batches: an instance takes about a second's share of the limit (the limit over the window's seconds, at least 1) and admits from its bucket until it runs out, so that the count of grants in a window never passes the limit across instances. The limits applied now are an app's and a caller's of an app, in the runner's admission after authorisation, and a key's, in the workspace middleware; publications, tests and sign-in join with their routes (T6.5, T5.8, T4.1). Old windows are purged by the limiter itself | T4.1, T5.8, T6.5 |
 | 2026-12-25 | T4.8 | A process without the agent plane writes its audit records to audit_outbox (OutboxAuditor); the runtime host delivers them under the lease audit-delivery, one chain stopping at a record that failed until it succeeds. DELETE of a workspace records studio.workspace.deleted with the outcome requested at once, and the saga's closing record with success; studio.policy.changed carries the version and a JSON Patch of the policy. A system scope is still recorded in the log only: auditing each would flood the trail with the saga's and the delivery's own passes | Design L08, section 7, to follow |
 | 2026-12-25 | T13 | Owner's decision: the web client is Studio's own, written in React and TypeScript to the new design 12 (user interface) and the rewritten L10, not Prism-RAG's moved (STU-ORG-1 no longer covers the client, and RAG-C3.1 is no longer needed). A new phase T13 (13 packages, 19 engineer-weeks) builds every screen end to end, against a mock server for routes not yet served; T5.7, T5.8, T8.6 and T10.7 are removed and their requirements carried by T13; T9.2, T10.2 and T11.1 to T11.5 keep their server parts only; T12.1 and T12.5 now depend on T13. The plan has 96 packages and 112.5 engineer-weeks | Design 12, L10, implementation phase T13 |
+| 2026-12-25 | T8.5 | Built before T6.1: a required guardrail choice is listed for the compiler (RequiredAsync), but the test that it appears once in every compiled agent plan, and CNV-606, wait for the agent compiler; CNV-604 (a design naming a profile outside the policy) waits for the validator's references (T5.4, T5.5) | T6.1, T5.5 |
+| 2026-12-25 | T8.5 | The projection notifier raises the wanted versions in a transaction of its own after the catalogue's change commits, not in the change's transaction (L06, section 5): the Catalogue module cannot share the Workspaces module's transaction. A crash between the two leaves the targets as they were until their next change. The notifier resolves its triggers at the call, to break a dependency loop through the saga and the settings projector | T12.5 (review with the requirement suites) |
+| 2026-12-25 | T8.5 | SandboxTryTests do not refuse a destination outside the profile's list in Studio: Studio checks the list's form at save and Prism-Agents enforces it in the sandbox; the end-to-end check belongs with the runtime suites | T12.5 |
+| 2026-12-25 | T8.5 | Migration 0012 is guardrails, sandboxes and prompts, a number the plan gave T8.2; the Catalogue module was switched on here, ahead of T8.1 to T8.4, and those packages take the next numbers. Started new: nothing of Prism-RAG's C3.5 sandbox administration was needed | T8.1 to T8.4 |
 
 ## 6. Open items
 
