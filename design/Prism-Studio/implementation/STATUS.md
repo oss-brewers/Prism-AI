@@ -14,7 +14,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
-| T4 Identity and Workspaces | 8 | 10 | 7 | 0 | 0 | 1 |
+| T4 Identity and Workspaces | 8 | 10 | 6 | 0 | 0 | 2 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **60** | **0** | **0** | **27** |
+| **Total** | **87** | **101.5** | **59** | **0** | **0** | **28** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -108,7 +108,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T4.2 | Workspaces, members and roles | M | T4.1 | Not started | |
 | T4.3 | Permissions and grants | M | T4.2 | Not started | |
 | T4.4 | Policy | M | T4.3 | Done | fd7771df. PolicyCombinerTests, PolicyMonotonicityTests (CsCheck), PolicyCheckTests (one plan per rule), DeploymentPolicyReadTests, PolicyRoutesTests, DevPublishPlanTests. Built ahead of T4.1 to T4.3 against the bootstrap workspace, by the phase's note |
-| T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Not started | |
+| T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Done | 7e22955f. WorkspaceProvisioningTests, WorkspaceDeletionTests, WorkspaceSuspensionTests, IsolationTests (Security), LifecycleRoutesTests, HostCompositionTests; E2E WorkspaceLifecycleTests: a single-mode host's workspace is created in Prism Gateway and Prism-Agents and deleted from both. Built ahead of T4.2 against the bootstrap workspace |
 | T4.6 | The projection of settings | M | T4.4, T4.5 | Not started | |
 | T4.7 | Keys, tokens and secrets | M | T4.3 | Not started | |
 | T4.8 | Rate limits and the audit trail | M | T4.3; `RAG-C3.5` | Not started | |
@@ -285,6 +285,12 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T4.4 | EffectivePolicy is flat (MaxRisk, AllowedTools, SandboxAllowed, …) rather than the shape of WorkspacePolicy. 'Nothing null' cannot hold for a list that neither level narrows, which means 'every one': such a list stays null. Sandbox.WidestLimits is a typed SandboxLimitSettings, not a JsonElement, and the deployment's approval floors use the type ApprovalRules | Design L08, section 4, to follow |
 | 2026-12-25 | T4.4 | List entries are patterns: exact, prefix/* (a connection's models) and *.domain (a domain's hosts). Two lists combine to what each allows that the other allows too. The design does not say how patterns combine | Design L08, section 4.2, to follow |
 | 2026-12-25 | T4.4 | A new error code, studio.policy.version_changed (412), for PUT /policy with a stale If-Match. The version is also the ETag | Design L09, section 6, to follow |
+| 2026-12-25 | T4.5 | Built before T4.2 and T4.3: no route creates a workspace (POST /workspaces and its owner from sign-in arrive with T4.2); the single-mode bootstrap creates through WorkspaceLifecycle and the saga, so that its workspace is provisioning until the components have it. Suspension and resumption are service members without the operator's routes (T4.2). DELETE /workspaces/{workspace} needs the role owner, not the permission DeleteWorkspace (T4.3) | T4.2 and T4.3 |
+| 2026-12-25 | T4.5 | The operation resource is a table, workspace_operations, without a foreign key to workspaces: it is kept after a deletion as its receipt, with each step's outcome and each component's report, and GET /provisioning answers state deleted with it. The deletion's scan of every Studio table excludes it by name (WorkspaceRows.Kept) | Design L06, section 6, to follow |
+| 2026-12-25 | T4.5 | IAgentPlane gains SuspendTenantAsync, ResumeTenantAsync and GetOperationAsync, which suspension and the following of Prism-Agents' deletion need; the fakes gain a deletion that waits and a run plane that refuses to erase a running instance | Design L06, section 3.2, to follow |
+| 2026-12-25 | T4.5 | Studio's rows are deleted in one transaction: the tables with a workspace column are found in the catalogue, so that a table added later is not forgotten, and deleted in passes until the foreign keys allow, then workspaces; the design has a transaction for each table group. Step 4 (context bindings) records that there is none until T10. The targets agents-approvals and workflow are applied without a call until T4.6 and T7 | T4.6, T7, T10 |
+| 2026-12-25 | T4.5 | Prism-Agents carries out a tenant's deletion in its retention pass, which runs only in a process where Prism:Agents:Retention:Interval is set and needs its management login (Prism:Agents:Stores:PostgreSql:ManagementConnectionString). The host sets the interval to an hour when the login is configured and the deployment sets none; without the login, a workspace's deletion waits at Prism-Agents' step and says so | T12.4 documents the login |
+| 2026-12-25 | T4.5 | The outbox writer takes the transaction's own tenant when no ambient scope names one, so that a saga working by BeginForAsync writes its events for the workspace | Code only |
 
 ## 6. Open items
 
@@ -298,3 +304,5 @@ What Studio builds in place of something a component does not have yet (requirem
 | A key provider for content at rest over a key service or the Data Protection key ring, so that a production host can run the runtime role: Prism-Agents refuses its development provider in production, and Studio's redactor needs one under the durable host | T3.6 | T4.7 | Open |
 | POST /policy:preview (L08, section 4.3; STU-GOV-2): the apps a policy about to be saved would affect, read from the plans of live versions | T4.4 | T6.5 | Open |
 | PolicyCheck does not check MCP hosts: an MCP plan names its server, not its address, until the catalogue's MCP servers arrive | T4.4 | T8.3 | Open |
+| A deployment that deletes workspaces needs Prism-Agents' management login (ManagementConnectionString) and a host with its retention pass; without them a deletion waits at Prism-Agents' step | T4.5 | T12.4 | Open |
+| The development command (dev publish-plan) still makes its workspace active directly, without the saga, so that the first milestone's test publishes before the host starts | T4.5 | T4.2 | Open |
