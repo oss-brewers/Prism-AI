@@ -1,24 +1,55 @@
-// Vitest's setup: the DOM matchers, the text catalogue, and the mock server in Node answering every pending route from a fresh database for
-// each test. A request nothing answers fails the test.
+// Vitest's setup: the DOM matchers and the accessibility matcher, the text catalogue, media queries and the browser APIs jsdom lacks, and the
+// mock server in Node answering every pending route from a fresh database for each test. A request nothing answers fails the test. Each test
+// starts with no preferences, no storage and a wide window.
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { cleanup, configure } from '@testing-library/react';
+import * as axeMatchers from 'vitest-axe/matchers';
+import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 import { configureClient } from '@/api/client';
+import { usePaletteState } from '@/app/commands';
 import { initText } from '@/i18n/i18n';
+import { usePreferences } from '@/lib/preferences';
 import { resetDatabase } from '@/mocks/db';
+import { resetWindowFileDrag } from '@/ui/DropZone';
+import { installMedia, resetViewport } from './media';
 import { server, testOrigin } from './server';
 
+expect.extend(axeMatchers);
 initText();
+// The first render of a file loads its lazy areas through the transform; under the whole suite's load that can pass a second.
+configure({ asyncUtilTimeout: 5000 });
+
+if (typeof window !== 'undefined') {
+  installMedia();
+  class NoResizeObserver {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  globalThis.ResizeObserver ??= NoResizeObserver as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => undefined;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+}
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 
 afterEach(() => {
-  cleanup();
   server.resetHandlers();
   resetDatabase();
   configureClient({ baseUrl: testOrigin });
+  if (typeof window === 'undefined') return;
+  cleanup();
+  localStorage.clear();
+  sessionStorage.clear();
+  usePreferences.getState().reset();
+  usePaletteState.setState({ palette: false, shortcuts: false });
+  resetViewport();
+  resetWindowFileDrag();
 });
 
 afterAll(() => {

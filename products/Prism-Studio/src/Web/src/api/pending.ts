@@ -38,6 +38,8 @@ export interface Me {
   email: string;
   workspaces: { id: string; slug: string; name: string; role: string }[];
   mfa: { enrolled: boolean; methods: string[] };
+  /** The deployment's operator, who sees Admin (design 12, section 3). */
+  isOperator?: boolean;
 }
 
 export interface Workspace {

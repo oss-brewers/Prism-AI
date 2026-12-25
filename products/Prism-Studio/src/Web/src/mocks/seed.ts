@@ -17,14 +17,21 @@ export function seed(): Record<string, Row[]> {
   return {
     me: [{
       id: dana.id, name: dana.name, email: 'dana@example.test',
-      workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', role: 'owner' }],
+      workspaces: [
+        { id: 'wsp_default', slug: ws, name: 'Customer care', role: 'owner' },
+        { id: 'wsp_finance', slug: 'finance', name: 'Finance operations', role: 'viewer' },
+      ],
       mfa: { enrolled: true, methods: ['passkey'] },
+      isOperator: true,
     }],
-    workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', state: 'active', role: 'owner', etag: 'W/"1"' }],
+    workspaces: [
+      { id: 'wsp_default', slug: ws, name: 'Customer care', state: 'active', role: 'owner', etag: 'W/"1"' },
+      { id: 'wsp_finance', slug: 'finance', name: 'Finance operations', state: 'provisioning', role: 'viewer', etag: 'W/"1"' },
+    ],
     members: [
       { id: 'mem_dana', workspace: ws, person: { ...dana, email: 'dana@example.test' }, role: 'owner', groups: [], joinedAt: at(90_000) },
       { id: 'mem_sam', workspace: ws, person: { ...sam, email: 'sam@example.test' }, role: 'builder', groups: ['support'], joinedAt: at(40_000) },
-      { id: 'mem_ana', workspace: ws, person: { id: 'usr_ana', name: 'Ana Ferreira', email: 'ana@example.test' }, role: 'operator', groups: ['finance'], joinedAt: at(20_000) },
+      { id: 'mem_ana', workspace: ws, person: { id: 'usr_ana', name: 'Ana Ferreira', email: 'ana@example.test' }, role: 'admin', groups: ['finance'], joinedAt: at(20_000) },
     ],
     groups: [
       { id: 'grp_support', workspace: ws, name: 'support', members: ['usr_sam'] },

@@ -13,6 +13,8 @@ export interface MockOptions {
   described?: boolean;
   /** The page's query, read for mock-fail. */
   pageQuery?: () => string;
+  /** Answer the routes Studio serves that the client uses, from the same database: in tests and in dev:mock, never against a host. */
+  doubles?: boolean;
 }
 
 /** The status of a problem code (L09, section 6), for failures on demand. */
@@ -172,7 +174,36 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': () => runStream('Your refund was issued on 12 December.'),
   'POST /api/v1/workspaces/{workspace}/playground/completions': () => runStream('Hello from the playground.'),
   'POST /api/v1/public/apps/{token}/messages': () => runStream('Hello from the embedded chat.'),
+  'GET /api/v1/workspaces/{workspace}/system/health': () => HttpResponse.json({
+    status: 'healthy',
+    components: [
+      { id: 'agents', name: 'Prism-Agents', status: 'healthy' },
+      { id: 'workflow', name: 'Prism AI Workflow', status: 'healthy' },
+      { id: 'gateway', name: 'Prism Gateway', status: 'healthy' },
+      { id: 'rag', name: 'Prism-RAG', status: 'healthy' },
+    ],
+  }),
 };
+
+/**
+ * Test doubles for routes Studio serves (L10, section 10): what a pending route's mock becomes once its package serves it. They answer in
+ * tests and in dev:mock, where there is no host, and never in `npm run dev`, where the host answers.
+ */
+const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (params: Record<string, string>, url: URL) => Response }[] = [
+  {
+    method: 'GET', ...compile('/api/v1/workspaces/{workspace}/inbox'),
+    resolve: (params) => HttpResponse.json({ items: db.list('inbox', params.workspace).map(({ workspace: _w, ...rest }) => rest) }),
+  },
+];
+
+function double(method: string, url: URL): Response | undefined {
+  for (const d of doubles) {
+    if (d.method !== method) continue;
+    const m = d.pattern.exec(url.pathname);
+    if (m) return d.resolve(Object.fromEntries(d.names.map((n, i) => [n, decodeURIComponent(m[i + 1]!)])), url);
+  }
+  return undefined;
+}
 
 /** The answer by the path's shape: a list, an item, a create, a change, a delete. */
 async function generic(request: Request, params: Record<string, string>, url: URL, route: PendingRoute): Promise<Response> {
@@ -228,13 +259,15 @@ export function createHandlers(options: MockOptions = {}): HttpHandler[] {
     http.all('*', async ({ request }) => {
       const url = new URL(request.url);
       const found = match(request.method, url.pathname);
-      if (!found && !(options.described && url.pathname.startsWith('/api/'))) return undefined;
+      const doubled = !found && options.doubles ? double(request.method, url) : undefined;
+      if (!found && !doubled && !(options.described && url.pathname.startsWith('/api/'))) return undefined;
       if (options.latency) {
         const [min, max] = options.latency;
         await new Promise((r) => setTimeout(r, min + Math.random() * (max - min)));
       }
       const failed = failure(url, options);
       if (failed) return failed;
+      if (doubled) return doubled;
       if (!found) return described(request);
       const { route, params } = found;
       const resolve = special[`${route.method} ${route.path}`] ?? generic;

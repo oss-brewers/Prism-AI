@@ -53,6 +53,8 @@ export default defineConfig(({ mode }) => {
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
+      // Component tests run the accessibility checker and load lazy areas through the transform; under the whole suite's load that takes time.
+      testTimeout: 20_000,
       coverage: { provider: 'v8', reporter: ['text-summary', 'cobertura'], include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/api/schema.gen.ts', 'src/mocks/**', 'src/test/**'] },
     },
   };

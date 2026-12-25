@@ -39,14 +39,15 @@ src/Web/
   src/
     main.tsx                   the application's entry
     embed.tsx                  the embedded chat's entry: imports nothing from app/ or features/
-    app/                       App, providers, router, AppShell, guards, capabilities, preferences
+    app/                       App, providers, router, the shell with its data, guards, capabilities, commands
     api/                       client.ts, problems.ts, keys.ts, schema.gen.ts (generated), pending.ts, hooks/ (one file per area), sse.ts
     ui/                        Studio's design-system layer over Fluent UI (section 4)
     forms/                     useStudioForm, field components, server-error mapping
     canvas/                    document, store, commands, catalogue, connect, layout/, validation/, sync/, overlay, FlowCanvas, NodeCard,
                                Palette, ConfigPanel, widgets/, Outline
     features/                  home, auth, solutions, designs, apps, chat, inbox, runs, catalogue, context, operate, settings, admin, account
-    lib/                       runState.ts, format.ts, time.ts, announce.ts, storage.ts, webauthn.ts
+    lib/                       runState.ts, format.ts, time.ts, announce.ts, storage.ts, preferences.ts, urlState.ts, match.ts,
+                               problemMessages.ts, webauthn.ts
     i18n/                      en-GB.json (the catalogue), i18n.ts
     mocks/                     MSW handlers and their in-memory database (section 10)
     test/                      render helpers, fixtures, the hostile corpus
@@ -333,7 +334,7 @@ A registry, `app/commands.ts`: a feature registers commands with `useCommand({ i
 | Guards | `RequireSession` (to `/sign-in?return=`), `RequireWorkspace` (the workspace exists and the person is a member), `RequireRole`, `RequireCapability`. A guard that fails for permission renders "You don't have access to this", never a blank |
 | Capabilities | `GET /catalog/capabilities`† once per workspace; without `context` the Context routes are not registered and their chunk is never requested |
 | The person | `GET /me`† gives the user, their workspaces and roles; in single tenancy mode the implicit owner |
-| Preferences | Theme, density, navigation collapsed, panel sizes, grid columns: a Zustand store persisted to local storage |
+| Preferences | Theme, density, navigation collapsed, panel sizes, grid columns, the last workspace and recent objects: a Zustand store persisted to local storage, in `lib/preferences.ts` so that `ui/` can keep a panel's size or a grid's columns without reaching up into `app/` |
 | Errors | An error boundary per route renders `ErrorState` with Retry; an unexpected one reports its trace identifier |
 | Health | `GET /system/health`† every 60 s; a degraded component shows the banner of design 12, section 4.1 |
 
@@ -366,7 +367,7 @@ Every text is a key in `i18n/en-GB.json`, looked up with `t()`; a lint rule refu
 
 ## 13. Performance
 
-Code splitting by route and by heavy library (the canvas, Shiki, Recharts); the shell's chunk is kept under 250 KB compressed and each area's under 150 KB by `npm run size`, which fails the build. Lists over 200 rows are virtualised. Streaming deltas are buffered and flushed once per animation frame. React's compiler is on; components that render often (node cards, grid rows, messages) are pure functions of their props.
+Code splitting by route and by heavy library (the canvas, Shiki, Recharts); the shell's chunk is kept under 250 KB compressed and each area's under 150 KB by `npm run size`, which fails the build. Lists over 200 rows are virtualised. Streaming deltas are buffered and flushed once per animation frame. React's compiler is on; components that render often (node cards, grid rows, messages) are pure functions of their props. Parts of the shell that are not needed at first paint load on demand: the command palette and the shortcuts dialog when first opened, the toaster just after the shell (toasts asked for earlier wait for it), the banners when one is shown, the navigation drawer on a narrow screen and the workspace switcher's search when it opens.
 
 ## 14. Streams and run state
 

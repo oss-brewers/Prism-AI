@@ -1,0 +1,100 @@
+// The routes (design 12, section 3; L10, section 9): a data router whose areas are lazy modules, each behind its guards and its own error
+// boundary, so that one area's failure keeps the shell. An area's chunk is requested only when the area is rendered: without the capability
+// `context`, the Context area's never is.
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Outlet, type RouteObject } from 'react-router';
+import { SkeletonBlock, useDelayed } from '@/ui/States';
+import { areaById, areas, type AreaId } from './areas';
+import { useShortcutBindings } from './commands';
+import { ChooseWorkspace, LastWorkspace, NotFound, RequireArea, RequireSession, RequireWorkspace } from './guards';
+import { RouteError } from './RouteError';
+import { Shell } from './Shell';
+
+const modules: Readonly<Record<AreaId | 'auth', LazyExoticComponent<ComponentType>>> = {
+  home: lazy(() => import('@/features/home/HomeArea')),
+  solutions: lazy(() => import('@/features/solutions/SolutionsArea')),
+  apps: lazy(() => import('@/features/apps/AppsArea')),
+  inbox: lazy(() => import('@/features/inbox/InboxArea')),
+  runs: lazy(() => import('@/features/runs/RunsArea')),
+  catalogue: lazy(() => import('@/features/catalogue/CatalogueArea')),
+  context: lazy(() => import('@/features/context/ContextArea')),
+  operate: lazy(() => import('@/features/operate/OperateArea')),
+  settings: lazy(() => import('@/features/settings/SettingsArea')),
+  admin: lazy(() => import('@/features/admin/AdminArea')),
+  account: lazy(() => import('@/features/account/AccountArea')),
+  auth: lazy(() => import('@/features/auth/SignInPage')),
+};
+
+function Loading() {
+  const { t } = useTranslation();
+  const shown = useDelayed(true);
+  return shown ? <SkeletonBlock lines={6} label={t('app.loading')} /> : null;
+}
+
+function Lazy({ module }: { module: AreaId | 'auth' }) {
+  const Module = modules[module];
+  return (
+    <Suspense fallback={<Loading />}>
+      <Module />
+    </Suspense>
+  );
+}
+
+function AreaRoute({ id }: { id: AreaId }) {
+  return (
+    <RequireArea area={areaById(id)}>
+      <Lazy module={id} />
+    </RequireArea>
+  );
+}
+
+/** The root: what every page has, signed in or not. */
+function Root() {
+  useShortcutBindings();
+  return <Outlet />;
+}
+
+const workspaceAreas: RouteObject[] = areas
+  .filter((a) => a.inWorkspace && a.path !== '')
+  .map((a) => ({ path: `${a.path}/*`, element: <AreaRoute id={a.id} />, errorElement: <RouteError /> }));
+
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    element: <Root />,
+    errorElement: <RouteError />,
+    children: [
+      { path: 'sign-in', element: <Lazy module="auth" />, errorElement: <RouteError /> },
+      {
+        element: <RequireSession />,
+        children: [
+          { index: true, element: <ChooseWorkspace /> },
+          {
+            element: <LastWorkspace />,
+            children: [{
+              element: <Shell />,
+              children: [
+                { path: 'me/*', element: <AreaRoute id="account" />, errorElement: <RouteError /> },
+                { path: 'admin/*', element: <AreaRoute id="admin" />, errorElement: <RouteError /> },
+              ],
+            }],
+          },
+          {
+            path: 'w/:workspace',
+            element: <RequireWorkspace />,
+            children: [{
+              element: <Shell />,
+              children: [
+                { index: true, element: <AreaRoute id="home" />, errorElement: <RouteError /> },
+                ...workspaceAreas,
+                { path: '*', element: <NotFound /> },
+              ],
+            }],
+          },
+        ],
+      },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+];

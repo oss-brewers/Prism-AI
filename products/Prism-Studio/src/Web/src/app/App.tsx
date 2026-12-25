@@ -1,11 +1,10 @@
-// The application's root: providers and, until the shell of T13.2 replaces it, a first page that proves the path from the browser through the
-// API client to Studio (or the mock server) and back.
-import { FluentProvider, Spinner, Text, Title1, webLightTheme } from '@fluentui/react-components';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { api } from '@/api/client';
-import { key, outsideWorkspace } from '@/api/keys';
+// The application's root (L10, section 2): the server-state cache, the design system's provider and the router.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import { isApiError } from '@/api/problems';
+import { StudioProvider } from '@/ui/StudioProvider';
+import { routes } from './router';
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -19,36 +18,16 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-function Welcome() {
-  const { t } = useTranslation();
-  const me = useQuery({
-    queryKey: key(outsideWorkspace, 'me'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/me', { signal })).data,
-  });
-  return (
-    <main style={{ padding: 32, display: 'grid', gap: 12 }}>
-      <Title1 as="h1">{t('app.name')}</Title1>
-      {me.isPending && <Spinner label={t('app.loading')} />}
-      {me.isError && <Text role="alert">{t('app.unreachable')}</Text>}
-      {me.data && (
-        <>
-          <Text>{t('app.signedInAs', { name: me.data.name })}</Text>
-          <Text weight="semibold">{t('app.workspaces')}</Text>
-          <ul>
-            {me.data.workspaces.map((w) => <li key={w.id}>{w.name}</li>)}
-          </ul>
-        </>
-      )}
-    </main>
-  );
-}
+type Router = ReturnType<typeof createBrowserRouter>;
 
-export function App({ client = createQueryClient() }: { client?: QueryClient }) {
+export function App({ client, router }: { client?: QueryClient; router?: Router }) {
+  const [queryClient] = useState(() => client ?? createQueryClient());
+  const [appRouter] = useState(() => router ?? createBrowserRouter(routes));
   return (
-    <FluentProvider theme={webLightTheme}>
-      <QueryClientProvider client={client}>
-        <Welcome />
-      </QueryClientProvider>
-    </FluentProvider>
+    <QueryClientProvider client={queryClient}>
+      <StudioProvider>
+        <RouterProvider router={appRouter} />
+      </StudioProvider>
+    </QueryClientProvider>
   );
 }

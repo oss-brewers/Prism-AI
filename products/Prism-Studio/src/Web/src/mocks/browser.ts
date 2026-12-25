@@ -3,6 +3,6 @@ import { setupWorker } from 'msw/browser';
 import { createHandlers } from './handlers';
 
 export async function startMockServer(options: { described: boolean }): Promise<void> {
-  const worker = setupWorker(...createHandlers({ latency: [200, 800], described: options.described, pageQuery: () => window.location.search }));
+  const worker = setupWorker(...createHandlers({ latency: [200, 800], described: options.described, doubles: options.described, pageQuery: () => window.location.search }));
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
 }
