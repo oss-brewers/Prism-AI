@@ -13,7 +13,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T0 Foundations | 6 | 5 | 0 | 0 | 0 | 6 |
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
-| T3 Apps: Runs and Streams | 6 | 6.5 | 2 | 0 | 0 | 4 |
+| T3 Apps: Runs and Streams | 6 | 6.5 | 1 | 0 | 0 | 5 |
 | T4 Identity and Workspaces | 8 | 10 | 8 | 0 | 0 | 0 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **63** | **0** | **0** | **24** |
+| **Total** | **87** | **101.5** | **62** | **0** | **0** | **25** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -97,7 +97,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T3.2 | The app runner, for agents | M | T3.1, T2.2, T1.6 | Done | 2ff8ebdd; AppRunnerTests (each refusal, the link's run identifier, a repeated key, a busy session, a failed start) and AppPlaneIdentityTests (security tier) green |
 | T3.3 | The event projection from Prism-Agents | M | T3.2 | Done | 1333292a; AgentsProjectorTests, ProjectorResumeTests (every cut point of every table), ProjectorContentTests green |
 | T3.4 | Streams, the run follower and the transcript | L | T3.3 | Done | d780b397 |
-| T3.5 | The API app, the run routes and a first inbox | M | T3.4 | Not started | |
+| T3.5 | The API app, the run routes and a first inbox | M | T3.4 | Done | 53255f99 |
 | T3.6 | The first milestone, end to end | S | T3.5, T2.7 | Not started | |
 
 ### Phase T4 — Identity and Workspaces
@@ -277,6 +277,9 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T3.3 | Prism-Agents keeps a run's final text on its record, not in its events, and does not store transient deltas: the projector reads the outcome through a function of its context (the agent plane's run info gained `Output`, `StructuredOutput` and `Cost`), and the end of a turn's `usage` comes from `run.completed`'s totals rather than a sum of `model.completed`. A snapshot is sent on a reconnection inside a step that has produced text in the events read; Prism-Agents' record has no text of an answer in progress. The coverage merge now leaves out reports older than the newest source change, after a stale report of T1.7 read as a fall in coverage | L07, sections 4.1 and 4.3, when the design is next revised; corrected in 1333292a |
 | 2026-12-25 | T3.4 | The follower's hold on a run is a job of the queue `apps.follow` (kind `run.follow`), leased and renewed, rather than a lease named by the run identifier; a job whose stream closes before the run ends (a run that waits for an answer or an approval) goes back to the queue and is followed again. Each row of a turn is written once by an identifier derived from the run and the component's event identifier (`AppendOnceAsync`), not by session and ordinal. A client's stream shows content unless the user has neither `runs.read_content` nor `runs.start`, until T4.2 brings the content grant. `cancelOnLeave` is an option in the app's settings (`App.SetOption`), counted across instances in a table of its own, `run_watch` (migration 0007), with a sweep in the apps role's maintenance for an instance that stopped within the grace. `IRunLinkStore.BeginAsync` takes a new session, so that a new session costs no transaction of its own before the component's call | L07, sections 3 and 6, and L02, section 6, when the design is next revised |
 | 2026-12-25 | T3.4 | The overhead benchmark (STU-PERF-4) is a test of the `Load` tier in `Prism.Studio.Apps.Tests` (`OverheadBenchmark`), run by hand until `test-load` arrives (T12.5). On the developer machine (PostgreSQL in Docker Desktop on Windows) Studio's time before the call is 23 ms at the median and 42 to 108 ms at the 95th percentile, nearly all of it the database's: three transactions (four with an idempotency key), the last of four or five statements, at 5.4 ms for a bare transaction on that machine. The baseline is recorded in `tests/fixtures/benchmarks/stu-perf-4.json`; the test holds the median, counted in bare transactions, within half as much again, and the 50 ms is asserted only on the reference environment (`PRISM_STUDIO_REFERENCE_ENV=1`) | T12.5 |
+| 2026-12-25 | T3.5 | Until sign-in (T4.1) and API keys (T4.7), a caller is named by a development key: `Prism:Studio:Development:Keys`, each a bearer value of at least 24 characters naming a workspace and either a member (subject, role, groups) or a key (subject, apps), compared by SHA-256 in constant time, refused by a host in the environment Production. `IWorkspaceContext` carries the key's apps (`KeyApps`, `IsKey`). A viewer reads only the runs they started and a builder or above every run of the workspace's apps, until ownership and grants arrive (T4.2); a key reads the runs of the apps it may use; the starter of a run may cancel it, which the component is asked as the app | L08, sections 1 and 3, when the design is next revised; ended by T4.1 and T4.7 |
+| 2026-12-25 | T3.5 | The wire as built: a refused body is `400 studio.validation` with `errors` by field, and an error nobody foresaw is `500 studio.internal`, two codes L09, section 6, does not list; a component's refusal passes through with its code and `retryable`, and `Retry-After` when it names one. `wait` is at most `PT2M`. A start's `202` and `200` both carry `{ run, events }`, the `200` with `output`; `usage` carries the cost in USD alone until usage by model arrives (T11), and `links` the events alone until the trace (T11) and the canvas (T5). An inbox identifier is `ag:` and the base64url of the run and the component's request, so that it is one path segment; an item carries no app, design, title, policy or expiry until T9 and T11. `POST /runs/{run}/inputs/{requestId}` takes `{ values }` and refuses a second answer with `studio.inbox.already_decided`. The description is OpenAPI 3.1, pinned since .NET 11 writes 3.2 by default, at `/openapi/v1.json` | L09, sections 3, 3.4 and 6, when the design is next revised |
+| 2026-12-25 | T3.5 | The API conventions taken from Prism-RAG are the endpoint modules and the problem mapping (`Prism.Studio.Infrastructure/Api`, ORIGIN.md); paging, entity tags, request protection and web security wait for the packages that first need them. The run routes are in the new project `Prism.Studio.Server`; Operate is switched on with the inbox, its contracts project still receiving. The host maps the API and the inbox for the roles design and apps, and the apps role's follower and maintenance; composing the runtime in the host is left to T3.6 | Document 00, section 2, when the design is next revised |
 
 ## 6. Open items
 
