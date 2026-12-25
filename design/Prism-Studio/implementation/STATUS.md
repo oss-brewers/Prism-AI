@@ -14,7 +14,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
-| T4 Identity and Workspaces | 8 | 10 | 5 | 0 | 0 | 3 |
+| T4 Identity and Workspaces | 8 | 10 | 4 | 0 | 0 | 4 |
 | T5 The Canvas and Design | 8 | 11 | 8 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T10 Context Layers | 7 | 10 | 7 | 0 | 0 | 0 |
 | T11 Operate and Evaluate | 6 | 7 | 6 | 0 | 0 | 0 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
-| **Total** | **87** | **101.5** | **58** | **0** | **0** | **29** |
+| **Total** | **87** | **101.5** | **57** | **0** | **0** | **30** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -110,7 +110,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T4.4 | Policy | M | T4.3 | Done | fd7771df. PolicyCombinerTests, PolicyMonotonicityTests (CsCheck), PolicyCheckTests (one plan per rule), DeploymentPolicyReadTests, PolicyRoutesTests, DevPublishPlanTests. Built ahead of T4.1 to T4.3 against the bootstrap workspace, by the phase's note |
 | T4.5 | The life of a workspace in the components | L | T4.2, T1.6 | Done | 7e22955f. WorkspaceProvisioningTests, WorkspaceDeletionTests, WorkspaceSuspensionTests, IsolationTests (Security), LifecycleRoutesTests, HostCompositionTests; E2E WorkspaceLifecycleTests: a single-mode host's workspace is created in Prism Gateway and Prism-Agents and deleted from both. Built ahead of T4.2 against the bootstrap workspace |
 | T4.6 | The projection of settings | M | T4.4, T4.5 | Done | 4205d58f. DesiredTests (a table of policies), ProjectorTests (applied once; a change during an apply left pending; unprojected fields kept; a component down left failed and retried), Runtime ProjectionRuntimeTests: after a lowered risk ceiling is projected, the real Prism-Agents refuses the agent with a tool above it |
-| T4.7 | Keys, tokens and secrets | M | T4.3 | Not started | |
+| T4.7 | Keys, tokens and secrets | M | T4.3 | Done | d2510afe. CredentialFormatTests, ApiKeyTests, ServiceTokenTests, ProtectedSecretTests (Security), ApiKeyRoutesTests, SecretRouteTests (Security: no response, log line or audit record holds a value; every GET route read after a secret is written), JwksRouteTests, StudioKeysTests. Built ahead of T4.3 against the bootstrap workspace |
 | T4.8 | Rate limits and the audit trail | M | T4.3; `RAG-C3.5` | Not started | |
 
 ### Phase T5 — The Canvas and Design
@@ -294,6 +294,11 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-25 | T4.6 | The projector is the saga's applier: SettingsProjector is the IProvisioningApplier of T4.5's row protocol (locked with SKIP LOCKED, the wanted version read first and the row left pending when it moved). The row stays locked during the component's call, so a change that arrives meanwhile waits for the lock and then raises the wanted version, which leaves the row pending as the design asks | Code only |
 | 2026-12-25 | T4.6 | Desired(agents) projects the tools allowed, the risk ceiling and the hosts of http_fetch, the sandbox's least isolation and widest limits, the limit ceiling and content capture. The least isolation is left unset where the policy does not raise it above SharedKernel, and a ceiling with no limit is left unset, so that Prism-Agents' deployment applies: writing the lowest values would be refused as wider than a stricter deployment. MCP servers, sandbox profiles, retention and the Prism-RAG connection join with their tables (T8.3, T8.5, T10). Prism-Agents' approval rule has no OnExpiry: the policy's is not projected | T8.3, T8.5, T10 |
 | 2026-12-25 | T4.6 | The target workflow is applied without a call until flows are live (T7). Prism-Agents enforces a lowered risk ceiling by refusing to start a run of an agent that has a tool above it, not by refusing the call: the runtime test asserts that | T7 |
+| 2026-12-25 | T4.7 | Built before T4.3: a key's scope of permissions is stored and shown but not yet enforced beyond its apps, and its optional user is a column without a route to set it; managing keys and secrets needs the role administrator or owner, and making an embed token the role builder, read from the workspace context | T4.3 |
+| 2026-12-25 | T4.7 | An embed token is a caller of its own kind (CallerKind.Embed): it opens exactly its one app, whatever the app's access, and nothing else; tokens are made at POST /embed-tokens with the app in the body, which the design does not name. Every visitor of one token is one principal (embed:<prefix>) until visitors have an identity of their own | T9 (open item) |
+| 2026-12-25 | T4.7 | ISecretWriter takes no transaction, so that a provider outside PostgreSQL can implement it: the secret's row is written first, then the value. The Data Protection provider keeps values in secret_values, protected with a purpose that names the workspace, and the host's key ring in host_data_protection_keys (created here, not by T4.1's 0006_identity, which adapts). StudioSecretProvider sits in front of the host's ISecretProvider and falls back to it | T4.1 adapts its migration |
+| 2026-12-25 | T4.7 | Prism-Agents' content keys are Studio's (StudioContentKeyProvider over content_keys, each a data key for a workspace and purpose wrapped by Data Protection), in place of the development provider unless Prism:Studio:Runtime:ContentKey is set; the system tenant's keys are kept under the name system. Service tokens are built and signed without a JWT library (ES256, P-256); the keys are in signing_keys, which joins L02, section 9's list of tables that are not a workspace's | Design L02 and L06, to follow |
+| 2026-12-25 | T4.7 | Migration 0010 also gives workspace_operations an identity column, seq, by which operations are ordered: two made in one instant had no order (a fix of T4.5, found by a deletion test with a frozen clock) | Code only |
 
 ## 6. Open items
 
@@ -304,8 +309,10 @@ What Studio builds in place of something a component does not have yet (requirem
 | Whether the two timed studies of STU-UX-1 and STU-UX-2 are run with people outside the team, and by whom | T12.5 | The owner | Open |
 | The run plane polls Prism AI Workflow's event log to follow an instance; a live in-process reader would remove the delay of up to 250 ms | T1.6 | Prism AI Workflow | Open |
 | STU-PERF-4 is not met on a developer's container at the 95th percentile: three transactions precede the component's call (the app, the workspace's state and the link; a fourth, the idempotency claim, when a key is sent). Setting the tenant in the same round trip as the first statement, or caching the workspace's state for a few seconds, would halve it; measured on the reference environment at T12.5 | T3.4 | T12.5 | Open |
-| A key provider for content at rest over a key service or the Data Protection key ring, so that a production host can run the runtime role: Prism-Agents refuses its development provider in production, and Studio's redactor needs one under the durable host | T3.6 | T4.7 | Open |
+| A key provider for content at rest over a key service or the Data Protection key ring, so that a production host can run the runtime role: Prism-Agents refuses its development provider in production, and Studio's redactor needs one under the durable host | T3.6 | T4.7 | Closed in T4.7 (d2510afe): StudioContentKeyProvider |
 | POST /policy:preview (L08, section 4.3; STU-GOV-2): the apps a policy about to be saved would affect, read from the plans of live versions | T4.4 | T6.5 | Open |
 | PolicyCheck does not check MCP hosts: an MCP plan names its server, not its address, until the catalogue's MCP servers arrive | T4.4 | T8.3 | Open |
 | A deployment that deletes workspaces needs Prism-Agents' management login (ManagementConnectionString) and a host with its retention pass; without them a deletion waits at Prism-Agents' step | T4.5 | T12.4 | Open |
 | The development command (dev publish-plan) still makes its workspace active directly, without the saga, so that the first milestone's test publishes before the host starts | T4.5 | T4.2 | Open |
+| Every visitor of an embed token is one principal (embed:<prefix>) and can read the runs of that app that another visitor of the same token started, until visitors have an identity of their own | T4.7 | T9.2 | Open |
+| A deployment protects the host's Data Protection key ring at rest (a certificate or a key service), since it wraps secrets' values, signing keys and content keys | T4.7 | T12.4 | Open |
