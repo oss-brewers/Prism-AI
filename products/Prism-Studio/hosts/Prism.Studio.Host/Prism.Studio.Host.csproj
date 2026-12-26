@@ -32,5 +32,7 @@
     <PackageReference Include="PrismAI.Agents.Stores.PostgreSql" />
     <PackageReference Include="PrismAI.Agents.PrismWorkflow" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
 </Project>

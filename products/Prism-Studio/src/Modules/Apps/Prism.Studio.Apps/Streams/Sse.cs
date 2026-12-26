@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Prism.Studio.Apps.Projection;
 using Prism.Studio.Planes;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Apps.Streams;
 
@@ -71,6 +72,12 @@ public static class SseWriter
         await using var enumerator = events.GetAsyncEnumerator(linked.Token);
         var every = heartbeat ?? Heartbeat;
         Task<bool>? next = null;
+
+        // prism.studio.streams.open and prism.studio.app.first_event.duration (design 09, section 4): from the request's own span when there is
+        // one, else from the stream's start.
+        var began = System.Diagnostics.Activity.Current is { } request ? new DateTimeOffset(request.StartTimeUtc, TimeSpan.Zero) : time.GetUtcNow();
+        var first = true;
+        StudioInstruments.StreamsOpen.Add(1);
         try
         {
             while (true)
@@ -90,11 +97,20 @@ public static class SseWriter
 
                 next = null;
                 await WriteAsync(response, enumerator.Current, linked.Token);
+                if (first)
+                {
+                    first = false;
+                    StudioInstruments.AppFirstEvent.Record((time.GetUtcNow() - began).TotalSeconds);
+                }
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             await WriteAsync(response, new StudioEvent(string.Empty, "reconnect", JsonSerializer.SerializeToElement(new { reason = "The server is restarting." })), CancellationToken.None);
+        }
+        finally
+        {
+            StudioInstruments.StreamsOpen.Add(-1);
         }
     }
 }

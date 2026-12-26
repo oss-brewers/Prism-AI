@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -6,6 +7,7 @@ using Prism.Studio.Apps.Domain;
 using Prism.Studio.Apps.Stores;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Planes;
+using Prism.Studio.Telemetry;
 using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Apps.Running;
@@ -114,6 +116,34 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
     public async Task<Result<StartedRun>> StartAsync(AppRunRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        // studio.app.run (L11, section 5): the run in the component is its child, since the span is the ambient activity when the agent plane
+        // starts the run in process.
+        var measure = new RunMeasure(time.GetTimestamp());
+        using var span = StudioTelemetry.Start(StudioTelemetry.Apps, "studio.app.run");
+        span?.SetTag(StudioTelemetry.TenantAttribute, request.Caller.Principal.Workspace.Value);
+        span?.SetTag("prism.studio.trigger", AppKinds.Name(request.Trigger));
+        span?.SetTag("prism.studio.mode", AppKinds.Name(request.Mode));
+        var result = await StartCoreAsync(request, measure, span, ct);
+        var outcome = result.IsSuccess ? StudioInstruments.Ok : result.Error!.Code;
+        if (result.IsFailure)
+        {
+            span.Fail(outcome);
+        }
+
+        StudioInstruments.AppRequests.Add(1, new(StudioInstruments.AppKindAttribute, measure.Kind ?? "unknown"), new(StudioInstruments.OutcomeAttribute, outcome));
+        return result;
+    }
+
+    private sealed class RunMeasure(long began)
+    {
+        public long Began { get; } = began;
+
+        public string? Kind { get; set; }
+    }
+
+    private async Task<Result<StartedRun>> StartCoreAsync(AppRunRequest request, RunMeasure measure, Activity? span, CancellationToken ct)
+    {
         var workspace = request.Caller.Principal.Workspace;
 
         // 1. Load.
@@ -128,6 +158,7 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             return StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace '{workspace.Value}' is not active.");
         }
 
+        measure.Kind = AppKinds.Name(app.Kind);
         var entry = app.Entry();
         if (entry.IsFailure)
         {
@@ -229,7 +260,13 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
             return StudioErrors.Create(StudioErrors.SessionBusy, "The session is busy with another run.");
         }
 
-        // 7. Start in the component, as the principal, with Studio's run identifier.
+        // 7. Start in the component, as the principal, with Studio's run identifier. Studio's own time ends here (STU-PERF-4).
+        span?.SetTag(StudioTelemetry.RunAttribute, run.Value);
+        span?.SetTag(StudioTelemetry.SessionAttribute, session.Id.ToString());
+        span?.SetTag(StudioTelemetry.AppAttribute, app.Id.ToString());
+        span?.SetTag(StudioTelemetry.DesignAttribute, app.DesignId.ToString());
+        span?.SetTag(StudioTelemetry.VersionAttribute, app.LiveVersion ?? 0);
+        StudioInstruments.AppOverhead.Record(time.GetElapsedTime(measure.Began).TotalSeconds, new KeyValuePair<string, object?>(StudioInstruments.AppKindAttribute, measure.Kind));
         var componentSession = session.ComponentSession ?? ("ses_" + Guid.CreateVersion7(time.GetUtcNow()).ToString("N"));
         AgentRunStarted started;
         try

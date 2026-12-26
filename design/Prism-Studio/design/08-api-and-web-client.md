@@ -86,7 +86,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | Route | Purpose |
 |---|---|
 | `GET /usage`, `/usage/sums` | From the model plane |
-| `GET /audit`, `POST /audit:export`, `POST /audit:verify` | From the agent plane |
+| `GET /audit`, `POST /audit:export`, `POST /audit:verify`, `GET /exports/{id}.jsonl` | From the agent plane: a search by actor, action, target, run and period; verification; an export run by the audit store, followed as an operation to its file, kept for a day |
 | `/evaluation-sets`, `…/runs`, `…/comparison` | Evaluation |
 | `GET /system/health`, `/system/components`; `GET /operations/{id}` | Each component's reachability and version. An operation's state (an export, a deletion) |
 | `/admin/workspaces`, `/admin/workspaces/{workspace}`, `:suspend`, `:resume`, `/admin/policy`, `/admin/usage` | The operator's, outside a workspace |

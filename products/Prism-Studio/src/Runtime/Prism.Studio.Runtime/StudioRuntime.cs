@@ -89,6 +89,8 @@ public static class StudioRuntimeServiceCollectionExtensions
             : new Secrets.MissingSecretReader());
         AddRedactor(services);
         services.TryAddSingleton<AgentPlanBuilders>();
+        services.TryAddSingleton<ArtefactReadMonitor>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, ArtefactReadHealth>());
         services.TryAddSingleton<StudioAgentSource>();
         services.AddSingleton<IAgentDefinitionSource>(sp => sp.GetRequiredService<StudioAgentSource>());
         services.AddSingleton(new StudioRuntimeComposition(builder.HasReader));

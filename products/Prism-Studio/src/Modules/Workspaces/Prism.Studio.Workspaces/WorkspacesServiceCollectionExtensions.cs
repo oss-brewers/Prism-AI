@@ -30,6 +30,8 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton<IStudioAuditor>(sp => sp.GetService<IAgentPlane>() is { } agents ? new PlaneAuditor(agents) : sp.GetRequiredService<OutboxAuditor>());
         services.AddPrismStudioPolicy(policy);
         services.TryAddSingleton<WorkspaceLifecycle>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, Lifecycle.ProvisioningHealth>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Operations.IOperationSource, Lifecycle.WorkspaceOperationSource>());
         services.AddEndpointModule<LifecycleEndpoints>();
 
         // Keys, embed tokens, secrets and service tokens (T4.7).

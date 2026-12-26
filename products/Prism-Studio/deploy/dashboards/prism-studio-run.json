@@ -1,0 +1,85 @@
+{
+  "uid": "prism-studio-run",
+  "title": "Prism AI Studio: one run",
+  "description": "A drill-down for one run: the trace that studio.app.run starts, with the component's run as its child, and the log lines that carry prism.run.id.",
+  "tags": [
+    "prism",
+    "prism-studio"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "tempo",
+        "type": "datasource",
+        "query": "tempo",
+        "label": "Traces"
+      },
+      {
+        "name": "loki",
+        "type": "datasource",
+        "query": "loki",
+        "label": "Logs"
+      },
+      {
+        "name": "run",
+        "type": "textbox",
+        "label": "Run",
+        "query": ""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "traces",
+      "title": "The run's trace",
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ span.prism.run.id = \"$run\" }",
+          "limit": 5
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "logs",
+      "title": "The run's log lines",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=\"prism-studio\"} | json | prism_run_id = \"$run\""
+        }
+      ]
+    }
+  ]
+}

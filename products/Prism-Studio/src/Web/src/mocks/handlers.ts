@@ -1062,6 +1062,19 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
   },
 ];
 
+/** Routes T11.4 serves whose screens the mock still answers, as doubles for the tests and dev:mock (never against a host): their behaviours stay in
+ *  `special`, with the route they had while pending. */
+const servedByT11_4 = [
+  'GET /api/v1/workspaces/{workspace}/audit', 'POST /api/v1/workspaces/{workspace}/audit:export', 'POST /api/v1/workspaces/{workspace}/audit:verify',
+  'GET /api/v1/workspaces/{workspace}/operations/{id}', 'GET /api/v1/workspaces/{workspace}/system/health',
+] as const;
+for (const served of servedByT11_4) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served]!;
+  const route = { method, path, servedBy: 'T11.4' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 function double(method: string, url: URL, request: Request): Response | Promise<Response> | undefined {
   for (const d of doubles) {
     if (d.method !== method) continue;

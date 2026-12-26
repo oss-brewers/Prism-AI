@@ -1,14 +1,19 @@
 using Prism.Agents;
 using Prism.Agents.Tenancy;
 using Prism.Studio.Artefacts;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Runtime;
 
 /// <summary>Supplies Prism-Agents with agents that exist as published artefacts (L05, section 3): null for a tenant that is not a workspace,
 /// for a missing version unless the name is pinned, for an unknown artefact and for a schema this runtime cannot build; the store's failure is
 /// let through, which Prism-Agents treats as "try later".</summary>
-public sealed class StudioAgentSource(IPublishedArtifactReader artefacts, AgentPlanBuilders builders, BuiltDefinitionCache cache) : IAgentDefinitionSource
+public sealed class StudioAgentSource(IPublishedArtifactReader artefacts, AgentPlanBuilders builders, BuiltDefinitionCache cache, ArtefactReadMonitor? monitor = null)
+    : IAgentDefinitionSource
 {
+    /// <summary>The reader's name, as the instrument <c>prism.studio.artefact.reads</c> carries it.</summary>
+    public const string Reader = "agents";
+
     /// <inheritdoc />
     public async ValueTask<AgentDefinition?> FindAsync(string name, string? version, TenantId tenant, CancellationToken ct)
     {
@@ -17,15 +22,70 @@ public sealed class StudioAgentSource(IPublishedArtifactReader artefacts, AgentP
             return null;
         }
 
-        var artefact = version is null
-            ? ArtefactNames.IsPinned(name) ? await artefacts.FindOnlyVersionAsync(workspace, name, ct) : null
-            : await artefacts.FindAsync(workspace, new ArtefactRef(ArtefactKind.Agent, name, version), ct);
+        // studio.runtime.build (L11, section 5): a child of the component's own span that asked for the definition.
+        using var span = StudioTelemetry.Start(StudioTelemetry.Runtime, "studio.runtime.build");
+        span?.SetTag(StudioTelemetry.TenantAttribute, workspace.Value);
+        span?.SetTag("prism.studio.artefact.kind", "agent");
+        span?.SetTag("prism.studio.artefact.name", name);
+        span?.SetTag("prism.studio.artefact.version", version);
+        PublishedArtefact? artefact;
+        try
+        {
+            artefact = version is null
+                ? ArtefactNames.IsPinned(name) ? await artefacts.FindOnlyVersionAsync(workspace, name, ct) : null
+                : await artefacts.FindAsync(workspace, new ArtefactRef(ArtefactKind.Agent, name, version), ct);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            monitor?.Record(Reader, ok: false);
+            span.Fail(exception.GetType().Name);
+            throw;
+        }
+
+        monitor?.Record(Reader, ok: true);
         if (artefact is null || builders.For(artefact.Schema) is not { } builder)
         {
+            span?.SetTag("prism.studio.outcome", "not_found");
             return null;
         }
 
-        return await cache.GetOrBuildAsync(artefact, () => builder.BuildAsync(artefact, ct));
+        var built = false;
+        var definition = await cache.GetOrBuildAsync(artefact, () =>
+        {
+            built = true;
+            return builder.BuildAsync(artefact, ct);
+        });
+        span?.SetTag(StudioInstruments.CacheHitAttribute, !built);
+        StudioInstruments.ArtefactReads.Add(1, new(StudioInstruments.ReaderAttribute, Reader), new(StudioInstruments.CacheHitAttribute, !built));
+        return definition;
+    }
+}
+
+/// <summary>This host's last read of the artefact store and its outcome, for the health page (design 09, section 2.5).</summary>
+public sealed class ArtefactReadMonitor(TimeProvider time)
+{
+    private readonly Lock _gate = new();
+    private (string Reader, DateTimeOffset At, bool Ok)? _last;
+
+    /// <summary>The last read: which reader, when, and whether the store answered.</summary>
+    public (string Reader, DateTimeOffset At, bool Ok)? Last
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _last;
+            }
+        }
+    }
+
+    /// <summary>Records a read.</summary>
+    public void Record(string reader, bool ok)
+    {
+        lock (_gate)
+        {
+            _last = (reader, time.GetUtcNow(), ok);
+        }
     }
 }
 
@@ -111,5 +171,24 @@ public sealed class BuiltDefinitionCache(TimeProvider time, int capacity = Built
     {
         _order.Remove(node);
         _entries.Remove(node.Value.Key);
+    }
+}
+
+/// <summary>The health page's artefact reader check (design 09, section 2.5): this runtime host's last read of the artefact store and its outcome.</summary>
+public sealed class ArtefactReadHealth(ArtefactReadMonitor monitor) : Infrastructure.Health.ISystemHealthContributor
+{
+    /// <summary>The check's name.</summary>
+    public const string Name = "artefact-reader";
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<Infrastructure.Health.HealthCheckView>> ReadAsync(WorkspaceId workspace, CancellationToken ct)
+    {
+        Infrastructure.Health.HealthCheckView view = monitor.Last switch
+        {
+            null => new(Name, Infrastructure.Health.HealthState.Healthy, "This runtime host has read no artefact since it started."),
+            { Ok: true } last => new(Name, Infrastructure.Health.HealthState.Healthy, "This runtime host's last read of the published artefacts succeeded.") { At = last.At },
+            { } last => new(Name, Infrastructure.Health.HealthState.Degraded, "This runtime host's last read of the published artefacts failed; runs wait and try again.") { At = last.At },
+        };
+        return ValueTask.FromResult<IReadOnlyList<Infrastructure.Health.HealthCheckView>>([view]);
     }
 }

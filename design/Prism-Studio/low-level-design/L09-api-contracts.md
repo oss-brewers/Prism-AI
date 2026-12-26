@@ -224,6 +224,36 @@ The answer is the event stream of section 4, whose first event is `run.started` 
 
 `deployment` is the deployment's policy combined with an empty one (L08, section 4.2): the bound beside each field of the editor. `PUT /policy` with `If-Match` answers `412 studio.policy.version_changed` when the version moved, and `studio.policy.exceeds_deployment` with `errors` by field (`limitCeiling.maxSteps`) when a value goes beyond the deployment's.
 
+### 3.7 The audit trail, operations and health
+
+`GET /audit?actor=&action=&target=&run=&from=&to=&cursor=&limit=` answers the workspace's records, oldest first, for administrators and the owner. `target` is a kind or `kind:id`; `from` and `to` are dates or instants, a date as `to` meaning the whole day. The cursor is a sequence of the chain; a page shorter than its limit may still have one, when the search stopped after 5,000 records read:
+
+```json
+{ "items": [ { "id": "acme:41", "sequence": 41, "at": "2026-12-01T09:00:00Z", "actorKind": "user", "actor": "ada", "action": "studio.policy.changed",
+               "target": "workspace", "targetId": "acme", "outcome": "ok", "run": null, "details": { "version": "3" }, "hash": "…" } ],
+  "nextCursor": "42" }
+```
+
+`POST /audit:verify` with `{ "from"?, "to"? }` answers `{ "valid": true, "checked": 41, "firstBreak"?: "17", "reason"?: "…" }` at once. `POST /audit:export` with the same body answers `202` with an operation and its address in `Location`; the export is run by the audit store as the person who asked, and its file is at `result.link`, `GET /exports/{id}.jsonl`, for a day.
+
+`GET /operations/{id}` answers any operation of the workspace the caller may see: an audit export (administrators and the owner), a workspace's creation, deletion, suspension or resumption (its members), with its steps as the result:
+
+```json
+{ "id": "…", "kind": "audit-export", "state": "succeeded", "progress": 1, "createdAt": "…", "completedAt": "…",
+  "result": { "link": "/api/v1/workspaces/acme/exports/….jsonl", "sizeBytes": 18233, "expiresAt": "…" }, "error": null }
+```
+
+`GET /system/health` answers, for the workspace's members, each component, the checks of the modules (`provisioning`, `audit-outbox`, `artefact-reader`) and the worst of them; the context layer is never `required` and makes the page `degraded` at worst:
+
+```json
+{ "status": "degraded", "checkedAt": "…",
+  "components": [ { "name": "prism-gateway", "status": "degraded", "reachable": true, "version": "9.0.0", "supported": false, "required": true,
+                    "detail": "Version 9.0.0 is not one this Studio was tested against.", "affects": [ "Answers from models", "…" ] } ],
+  "checks": [ { "name": "provisioning", "status": "healthy", "summary": "Every component has the workspace's settings.", "value": 0 } ] }
+```
+
+`GET /system/components` lists the same components as a page of `{ id, name, available, reachable, supported, version }`.
+
 ## 4. Events of a run
 
 Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 4.3) and is absent for a transient event.

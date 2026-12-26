@@ -44,6 +44,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/prompts/{{slug}}/versions"] = (null, "a prompt's versions are their own record, each kept with who wrote it and when"),
         [$"POST {Ws}/prompts:draft"] = (null, "saves nothing; Prism Gateway's ledger records the call under studio.prompt.assist"),
         [$"POST {Ws}/prompts:improve"] = (null, "saves nothing; Prism Gateway's ledger records the call under studio.prompt.assist"),
+        [$"POST {Ws}/audit:verify"] = (null, "reads only: whether the audit chain is intact"),
+        [$"POST {Ws}/audit:export"] = (null, "copies records the audit trail already holds into a file for its administrators; it changes no record"),
     };
 
     [Fact]

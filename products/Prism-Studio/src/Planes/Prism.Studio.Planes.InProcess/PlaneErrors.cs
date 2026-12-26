@@ -1,6 +1,9 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Prism.Agents;
 using Prism.Gateway;
 using Prism.Studio.Planes;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Planes.InProcess;
 
@@ -12,28 +15,83 @@ internal static class PlaneErrors
     /// <summary>Both components' code of settings that would widen what the deployment allows.</summary>
     public const string ExceedsDeployment = "settings.exceeds_deployment";
 
-    public static async ValueTask<T> Call<T>(string plane, Func<ValueTask<T>> call)
+    public static async ValueTask<T> Call<T>(string plane, Func<ValueTask<T>> call, [CallerMemberName] string operation = "")
     {
+        using var span = Begin(plane, operation);
         try
         {
-            return await call();
+            var result = await call();
+            Count(plane, operation, StudioInstruments.Ok);
+            return result;
         }
         catch (Exception exception) when (Translate(plane, exception) is { } translated)
         {
+            End(span, plane, operation, translated);
             throw translated;
+        }
+        catch (PlaneException exception)
+        {
+            End(span, plane, operation, exception);
+            throw;
         }
     }
 
-    public static async ValueTask Call(string plane, Func<ValueTask> call)
+    public static async ValueTask Call(string plane, Func<ValueTask> call, [CallerMemberName] string operation = "")
     {
+        using var span = Begin(plane, operation);
         try
         {
             await call();
+            Count(plane, operation, StudioInstruments.Ok);
         }
         catch (Exception exception) when (Translate(plane, exception) is { } translated)
         {
+            End(span, plane, operation, translated);
             throw translated;
         }
+        catch (PlaneException exception)
+        {
+            End(span, plane, operation, exception);
+            throw;
+        }
+    }
+
+    // studio.plane.call (L11, section 5): the plane, the operation, the binding and the outcome; never an argument.
+    private static Activity? Begin(string plane, string operation)
+    {
+        var span = StudioTelemetry.Start(StudioTelemetry.Planes, "studio.plane.call", ActivityKind.Client);
+        span?.SetTag(StudioInstruments.PlaneAttribute, plane);
+        span?.SetTag(StudioInstruments.OperationAttribute, Operation(operation));
+        span?.SetTag("prism.studio.binding", "in-process");
+        return span;
+    }
+
+    private static void End(Activity? span, string plane, string operation, PlaneException exception)
+    {
+        span.Fail(exception.Error.Code);
+        Count(plane, operation, exception.Error.Code);
+    }
+
+    private static void Count(string plane, string operation, string outcome) =>
+        StudioInstruments.PlaneCalls.Add(1, new(StudioInstruments.PlaneAttribute, plane), new(StudioInstruments.OperationAttribute, Operation(operation)),
+            new(StudioInstruments.OutcomeAttribute, outcome));
+
+    // GetRunAsync → get_run: the operation as a bounded, stable name.
+    private static string Operation(string member)
+    {
+        var name = member.EndsWith("Async", StringComparison.Ordinal) ? member[..^5] : member;
+        var text = new System.Text.StringBuilder(name.Length + 4);
+        foreach (var c in name)
+        {
+            if (char.IsUpper(c) && text.Length > 0)
+            {
+                text.Append('_');
+            }
+
+            text.Append(char.ToLowerInvariant(c));
+        }
+
+        return text.ToString();
     }
 
     /// <summary>A stream whose failures are translated as each item is read.</summary>

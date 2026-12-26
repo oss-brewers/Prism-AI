@@ -10,6 +10,7 @@ using Prism.Studio.Apps.Stores;
 using Prism.Studio.Infrastructure.Jobs;
 using Prism.Studio.Infrastructure.Tenancy;
 using Prism.Studio.Planes;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Apps.Following;
 
@@ -219,11 +220,17 @@ public sealed partial class RunFollowerService(IJobQueue jobs, RunFollower follo
         ArgumentNullException.ThrowIfNull(job);
         using var renewing = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var renewal = RenewAsync(job, renewing.Token);
+        var followed = RunFollowQueue.Read(job);
+
+        // The follower's spans and log lines carry the run's workspace and the run (L11, section 5).
+        using var telemetry = StudioTelemetry.Begin(followed.Workspace.Value, followed.Run.Value);
+        using var logScope = logger.BeginScope(StudioTelemetry.LogScope(followed.Workspace.Value, followed.Run.Value));
         try
         {
-            var outcome = await follower.FollowAsync(RunFollowQueue.Read(job), renewing.Token);
+            var outcome = await follower.FollowAsync(followed, renewing.Token);
             if (outcome == FollowOutcome.Ended)
             {
+                LogFollowed(logger, followed.Run.Value);
                 await jobs.CompleteAsync(job.Id, _worker, CancellationToken.None);
             }
             else
@@ -295,4 +302,7 @@ public sealed partial class RunFollowerService(IJobQueue jobs, RunFollower follo
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "A pass of the follower failed ({Error}).")]
     private static partial void LogPassFailed(ILogger logger, string error);
+
+    [LoggerMessage(EventId = 3, Level = LogLevel.Information, Message = "The run {Run} was followed to its end and its turn written.")]
+    private static partial void LogFollowed(ILogger logger, string run);
 }

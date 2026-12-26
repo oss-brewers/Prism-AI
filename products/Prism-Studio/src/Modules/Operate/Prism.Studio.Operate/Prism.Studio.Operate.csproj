@@ -3,7 +3,7 @@
        new code in T3.5; the moved code of Prism-RAG's Platform module waits in Received/ until T4.8, T8.5 and T11 adapt it (RECEIVING.md). -->
   <PropertyGroup>
     <RootNamespace>Prism.Studio.Operate</RootNamespace>
-    <Description>The Operate module of Prism AI Studio: the inbox.</Description>
+    <Description>The Operate module of Prism AI Studio: the inbox, the audit trail, operations and the health page.</Description>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -12,5 +12,6 @@
     <ProjectReference Include="..\..\Apps\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
     <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
   </ItemGroup>
 </Project>

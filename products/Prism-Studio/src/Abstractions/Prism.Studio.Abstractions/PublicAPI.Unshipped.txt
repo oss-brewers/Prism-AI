@@ -2325,3 +2325,50 @@ virtual Prism.Studio.Planes.UsageFilter.PrintMembers(System.Text.StringBuilder! 
 Prism.Studio.Planes.IAgentPlane.SuspendTenantAsync(Prism.Studio.Principal! by, string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IAgentPlane.ResumeTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 Prism.Studio.Planes.IAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>
+Prism.Studio.Telemetry.StudioInstruments
+Prism.Studio.Telemetry.StudioTelemetry
+const Prism.Studio.Telemetry.StudioInstruments.AppKindAttribute = "prism.studio.app.kind" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.CacheHitAttribute = "prism.studio.cache_hit" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.CodeAttribute = "prism.studio.code" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.KindAttribute = "prism.studio.kind" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.Ok = "ok" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.OperationAttribute = "prism.studio.operation" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.OutcomeAttribute = "outcome" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.PlaneAttribute = "prism.studio.plane" -> string!
+const Prism.Studio.Telemetry.StudioInstruments.ReaderAttribute = "prism.studio.reader" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.AppAttribute = "prism.studio.app" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.DesignAttribute = "prism.studio.design" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.RunAttribute = "prism.run.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.ServiceName = "prism-studio" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.ServiceNamespace = "prism" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.SessionAttribute = "prism.session.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.TenantAttribute = "prism.tenant.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.TraceAttribute = "trace.id" -> string!
+const Prism.Studio.Telemetry.StudioTelemetry.VersionAttribute = "prism.studio.version" -> string!
+static Prism.Studio.Telemetry.StudioTelemetry.Begin(string? tenant, string? run = null) -> System.IDisposable!
+static Prism.Studio.Telemetry.StudioTelemetry.CurrentRun.get -> string?
+static Prism.Studio.Telemetry.StudioTelemetry.CurrentTenant.get -> string?
+static Prism.Studio.Telemetry.StudioTelemetry.Fail(this System.Diagnostics.Activity? activity, string! code) -> void
+static Prism.Studio.Telemetry.StudioTelemetry.LogScope(string! tenant, string? run = null) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, object?>>!
+static Prism.Studio.Telemetry.StudioTelemetry.SourceNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Telemetry.StudioTelemetry.Start(System.Diagnostics.ActivitySource! source, string! name, System.Diagnostics.ActivityKind kind = System.Diagnostics.ActivityKind.Internal) -> System.Diagnostics.Activity?
+static Prism.Studio.Telemetry.StudioTelemetry.UseTenantSource(System.Func<string?>! source) -> void
+static readonly Prism.Studio.Telemetry.StudioInstruments.AppFirstEvent -> System.Diagnostics.Metrics.Histogram<double>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.AppOverhead -> System.Diagnostics.Metrics.Histogram<double>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.AppRequests -> System.Diagnostics.Metrics.Counter<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.ArtefactReads -> System.Diagnostics.Metrics.Counter<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.InboxWait -> System.Diagnostics.Metrics.Histogram<double>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.InboxWaiting -> System.Diagnostics.Metrics.Gauge<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.PlaneCalls -> System.Diagnostics.Metrics.Counter<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.ProvisioningPending -> System.Diagnostics.Metrics.Gauge<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.PublicationDuration -> System.Diagnostics.Metrics.Histogram<double>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.Publications -> System.Diagnostics.Metrics.Counter<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.SchedulerLag -> System.Diagnostics.Metrics.Gauge<double>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.StreamsOpen -> System.Diagnostics.Metrics.UpDownCounter<long>!
+static readonly Prism.Studio.Telemetry.StudioInstruments.ValidationFindings -> System.Diagnostics.Metrics.Counter<long>!
+static readonly Prism.Studio.Telemetry.StudioTelemetry.Apps -> System.Diagnostics.ActivitySource!
+static readonly Prism.Studio.Telemetry.StudioTelemetry.Design -> System.Diagnostics.ActivitySource!
+static readonly Prism.Studio.Telemetry.StudioTelemetry.Meter -> System.Diagnostics.Metrics.Meter!
+static readonly Prism.Studio.Telemetry.StudioTelemetry.Planes -> System.Diagnostics.ActivitySource!
+static readonly Prism.Studio.Telemetry.StudioTelemetry.Publishing -> System.Diagnostics.ActivitySource!
+static readonly Prism.Studio.Telemetry.StudioTelemetry.Runtime -> System.Diagnostics.ActivitySource!

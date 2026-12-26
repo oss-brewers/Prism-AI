@@ -101,7 +101,7 @@ public sealed class ServerRig : IAsyncDisposable
         var (keys, problems) = DevelopmentKeys.Read(new ConfigurationBuilder().AddInMemoryCollection(config).Build(), production: false);
         problems.Should().BeEmpty();
         var services = builder.Services;
-        services.AddSingleton(NpgsqlDataSource.Create(connection));
+        services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
         services.AddPrismStudioStores();
         services.AddPrismStudioWorkspaces(new StudioTenancyOptions(), keys, policy);
         services.AddSingleton<IAgentPlane>(new FakeAgentPlane()

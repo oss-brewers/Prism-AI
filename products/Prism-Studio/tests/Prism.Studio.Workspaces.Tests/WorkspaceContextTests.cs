@@ -143,7 +143,8 @@ public sealed class SingleWorkspaceTests
         Principal? seen = null;
         WorkspaceRole? role = null;
         var context = new WorkspaceContext();
-        var middleware = new WorkspaceRequestMiddleware(_ => { seen = context.Principal; role = context.Role; return Task.CompletedTask; }, tenancy, keys ?? DevelopmentKeys.None);
+        var middleware = new WorkspaceRequestMiddleware(_ => { seen = context.Principal; role = context.Role; return Task.CompletedTask; }, tenancy, keys ?? DevelopmentKeys.None,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceRequestMiddleware>.Instance);
         var http = new DefaultHttpContext();
         http.Request.Path = path;
         if (bearer is not null)

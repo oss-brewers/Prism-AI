@@ -186,18 +186,6 @@ export interface UsageSum {
   unpricedCalls: number;
 }
 
-export interface AuditEntry {
-  id: string;
-  at: string;
-  actorKind: string;
-  actor: string;
-  action: string;
-  target: string;
-  targetId: string;
-  outcome: string;
-  details?: Record<string, string>;
-}
-
 export interface EvaluationSet {
   id: string;
   slug: string;
@@ -217,16 +205,6 @@ export interface EvaluationRun {
   total: number;
   startedAt: string;
   cases?: { id: string; input: string; expected?: string; output?: string; passed: boolean; score?: number; note?: string }[];
-}
-
-export interface HealthComponent {
-  name: string;
-  status: 'healthy' | 'degraded' | 'unhealthy';
-  reachable: boolean;
-  version?: string;
-  supported: boolean;
-  /** What a degraded component affects, in words. */
-  affects?: string[];
 }
 
 /** A workspace as the operator sees it (design 12, section 6.13). */
@@ -945,22 +923,6 @@ export interface pendingPaths {
     parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
     get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, { currency: string; rows: UsageSum[]; total: UsageSum }>;
   };
-  '/api/v1/workspaces/{workspace}/audit': {
-    parameters: Params<Ws, PageQuery & { action?: string; actor?: string }>;
-    get: Read<Params<Ws, PageQuery & { action?: string; actor?: string }>, Page<AuditEntry>>;
-  };
-  '/api/v1/workspaces/{workspace}/operations/{id}': {
-    parameters: Params<Ws & { id: string }>;
-    get: Read<Params<Ws & { id: string }>, Operation>;
-  };
-  '/api/v1/workspaces/{workspace}/audit:export': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, { from: string; to: string }, Operation, 202>;
-  };
-  '/api/v1/workspaces/{workspace}/audit:verify': {
-    parameters: Params<Ws>;
-    post: Write<Params<Ws>, { from?: string; to?: string }, { valid: boolean; checked: number; firstBreak?: string }>;
-  };
   '/api/v1/workspaces/{workspace}/evaluation-sets': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<EvaluationSet>>;
@@ -979,11 +941,6 @@ export interface pendingPaths {
     parameters: Params<Ws & { set: string }, { from: string; to: string }>;
     get: Read<Params<Ws & { set: string }, { from: string; to: string }>, { cases: { id: string; input: string; from: boolean; to: boolean }[] }>;
   };
-  '/api/v1/workspaces/{workspace}/system/health': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, { status: 'healthy' | 'degraded' | 'unhealthy'; components: HealthComponent[] }>;
-  };
-  '/api/v1/workspaces/{workspace}/system/components': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
   '/api/v1/workspaces/{workspace}/webhook-subscriptions': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<Item>>;
@@ -1132,24 +1089,18 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/attachments', servedBy: 'T9.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/audit', servedBy: 'T11.4' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/audit:export', servedBy: 'T11.4' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/audit:verify', servedBy: 'T11.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/system/health', servedBy: 'T11.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/system/components', servedBy: 'T11.4' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
-  { method: 'GET', path: '/api/v1/admin/workspaces', servedBy: 'T11.4' },
-  { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.4' },
-  { method: 'DELETE', path: '/api/v1/admin/workspaces/{workspace}', servedBy: 'T11.4' },
-  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:suspend', servedBy: 'T11.4' },
-  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:resume', servedBy: 'T11.4' },
-  { method: 'GET', path: '/api/v1/admin/policy', servedBy: 'T11.4' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/operations/{id}', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/admin/workspaces', servedBy: 'T4.2' },
+  { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.3' },
+  { method: 'DELETE', path: '/api/v1/admin/workspaces/{workspace}', servedBy: 'T4.2' },
+  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:suspend', servedBy: 'T4.2' },
+  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:resume', servedBy: 'T4.2' },
+  { method: 'GET', path: '/api/v1/admin/policy', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', servedBy: 'T11.5' },
 ] as const satisfies readonly PendingRoute[];

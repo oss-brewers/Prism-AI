@@ -7,6 +7,7 @@ using Prism.Studio.Infrastructure.Audit;
 using Prism.Studio.Infrastructure.Tenancy;
 using Prism.Studio.Planes;
 using Prism.Studio.Stores.PostgreSql;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Workspaces.Lifecycle;
 
@@ -125,6 +126,11 @@ public sealed partial class WorkspaceSaga(
                 due.Add(new WorkspaceId(reader.GetString(0)));
             }
 
+            await reader.CloseAsync();
+
+            // The instrument prism.studio.provisioning.pending, read in the same system scope.
+            await using var pending = tx.Command("SELECT count(*) FROM prism_studio.workspace_provisioning WHERE state <> 'applied'");
+            StudioInstruments.ProvisioningPending.Record((long)(await pending.ExecuteScalarAsync(ct))!);
             return due;
         }
     }
@@ -182,10 +188,17 @@ public sealed partial class WorkspaceSaga(
             (wanted, attempts) = (reader.GetInt32(0), reader.GetInt32(2));
         }
 
+        // studio.projection.apply (L11, section 5): the target, the wanted and the applied versions.
+        using var span = StudioTelemetry.Start(StudioTelemetry.Planes, "studio.projection.apply");
+        span?.SetTag(StudioTelemetry.TenantAttribute, workspace.Value);
+        span?.SetTag("prism.studio.target", target);
+        span?.SetTag("prism.studio.wanted_version", wanted);
+        using var logScope = logger.BeginScope(StudioTelemetry.LogScope(workspace.Value));
         var now = time.GetUtcNow();
         try
         {
             var version = await applier.ApplyAsync(workspace, target, ct);
+            span?.SetTag("prism.studio.applied_version", wanted);
             await using var applied = tx.Command("""
                 UPDATE prism_studio.workspace_provisioning SET state = CASE WHEN wanted_version = @wanted THEN 'applied' ELSE 'pending' END, applied_version = @wanted,
                        component_version = coalesce(@version, component_version), attempts = 0, last_error = NULL, next_attempt_at = @now, updated_at = @now
@@ -200,6 +213,7 @@ public sealed partial class WorkspaceSaga(
         }
         catch (PlaneException exception)
         {
+            span.Fail(exception.Error.Code);
             LogTargetFailed(logger, workspace.Value, target, exception.Error.Code);
             await using var failed = tx.Command("""
                 UPDATE prism_studio.workspace_provisioning SET state = 'failed', attempts = attempts + 1, last_error = @error, next_attempt_at = @next, updated_at = @now

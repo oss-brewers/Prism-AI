@@ -128,3 +128,31 @@ public sealed partial class AuditDeliveryService(ILeaseStore leases, AuditDelive
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "A pass of the audit delivery failed ({Error}).")]
     private static partial void LogFailed(ILogger logger, string error);
 }
+
+/// <summary>The health page's check of the audit outbox (L11, section 4): records a design part wrote that the agent plane has not yet received.
+/// Across the deployment, since one delivery serves every workspace; degraded once the oldest has waited longer than a minute.</summary>
+public sealed class AuditOutboxHealth(StudioDataSource source, TimeProvider time) : Infrastructure.Health.ISystemHealthContributor
+{
+    /// <summary>The check's name.</summary>
+    public const string Name = "audit-outbox";
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<Infrastructure.Health.HealthCheckView>> ReadAsync(WorkspaceId workspace, CancellationToken ct)
+    {
+        await using var tx = await source.BeginInfrastructureAsync(ct);
+        await using var read = tx.Command("SELECT count(*), min(created_at) FROM prism_studio.audit_outbox WHERE delivered_at IS NULL");
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        var depth = reader.GetInt64(0);
+        DateTimeOffset? oldest = reader.IsDBNull(1) ? null : new DateTimeOffset(reader.GetDateTime(1), TimeSpan.Zero);
+        var late = oldest is { } since && time.GetUtcNow() - since > TimeSpan.FromMinutes(1);
+        var summary = depth == 0
+            ? "Every audit record has reached the audit trail."
+            : $"{depth.ToString(System.Globalization.CultureInfo.InvariantCulture)} audit record(s) wait to reach the audit trail.";
+        return [new Infrastructure.Health.HealthCheckView(Name, late ? Infrastructure.Health.HealthState.Degraded : Infrastructure.Health.HealthState.Healthy, summary)
+        {
+            Value = depth,
+            At = oldest,
+        }];
+    }
+}

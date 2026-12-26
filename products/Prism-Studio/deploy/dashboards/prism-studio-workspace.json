@@ -1,0 +1,108 @@
+{
+  "uid": "prism-studio-workspace",
+  "title": "Prism AI Studio: one workspace",
+  "description": "One workspace's work, from the spans and logs that carry prism.tenant.id: its runs, its calls through the planes and its errors. Metrics carry no workspace by design.",
+  "tags": [
+    "prism",
+    "prism-studio"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "tempo",
+        "type": "datasource",
+        "query": "tempo",
+        "label": "Traces"
+      },
+      {
+        "name": "loki",
+        "type": "datasource",
+        "query": "loki",
+        "label": "Logs"
+      },
+      {
+        "name": "workspace",
+        "type": "textbox",
+        "label": "Workspace",
+        "query": ""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Runs started",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ name = \"studio.app.run\" && span.prism.tenant.id = \"$workspace\" }",
+          "limit": 50
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Plane calls that failed",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ name = \"studio.plane.call\" && span.prism.tenant.id = \"$workspace\" && status = error }",
+          "limit": 50
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Studio's log lines",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=\"prism-studio\"} | json | prism_tenant_id = \"$workspace\""
+        }
+      ]
+    }
+  ]
+}

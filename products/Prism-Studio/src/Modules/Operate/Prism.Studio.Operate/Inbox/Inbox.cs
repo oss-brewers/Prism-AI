@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Prism.Studio.Apps;
 using Prism.Studio.Planes;
+using Prism.Studio.Telemetry;
 using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Operate.Inbox;
@@ -61,7 +62,7 @@ public sealed record InboxAnswerBody
 
 /// <summary>The first inbox (T3.5): Prism-Agents' pending approvals and questions in the caller's workspace, through the agent plane, decided or
 /// answered once. Prism AI Workflow's items (<c>wf:</c>) join with T7, Studio's own (<c>st:</c>) with T11.</summary>
-public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace)
+public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace, TimeProvider? time = null)
 {
     /// <summary>The group that every member who may decide approvals is in, as the approval rules name it.</summary>
     public const string DecidersGroup = "studio-deciders";
@@ -120,6 +121,7 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return AlreadyDecided();
         }
 
+        Waited(item);
         return View(item, principal) with { CanDecide = false };
     }
 
@@ -147,6 +149,7 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
             return AlreadyDecided();
         }
 
+        Waited(item);
         return View(item, principal) with { CanDecide = false };
     }
 
@@ -216,6 +219,16 @@ public sealed class InboxService(IAgentPlane agents, IWorkspaceContext workspace
         }
 
         return (principal.Value, item);
+    }
+
+    // prism.studio.inbox.wait.duration (design 09, section 4): from the item's arrival to its decision or answer.
+    private void Waited(PendingItem item)
+    {
+        if (item.RaisedAt != default)
+        {
+            StudioInstruments.InboxWait.Record(((time ?? TimeProvider.System).GetUtcNow() - item.RaisedAt).TotalSeconds,
+                new KeyValuePair<string, object?>(StudioInstruments.KindAttribute, item.Kind == PendingKind.Question ? "question" : "toolApproval"));
+        }
     }
 
     private Result<Principal> Member()

@@ -12,6 +12,10 @@ public static class WorkspaceScope
 {
     private static readonly AsyncLocal<Frame?> _current = new();
 
+    // A span of Studio's started in a workspace's work carries the workspace as its tenant (L11, section 5): the first scope opened makes this
+    // the telemetry's source of the ambient tenant.
+    static WorkspaceScope() => Prism.Studio.Telemetry.StudioTelemetry.UseTenantSource(static () => _current.Value?.Workspace?.Value);
+
     /// <summary>The workspace of the innermost scope, or null outside every scope.</summary>
     public static WorkspaceId? CurrentWorkspace => _current.Value?.Workspace;
 

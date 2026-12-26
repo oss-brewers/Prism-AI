@@ -46,6 +46,7 @@ public static class StudioHostComposition
     {
         ArgumentNullException.ThrowIfNull(builder);
         var settings = StudioHostSettings.Read(builder.Configuration);
+        builder.AddStudioTelemetry();
         var services = builder.Services;
         services.AddSingleton(settings);
         services.AddSingleton(TimeProvider.System);
@@ -179,10 +180,24 @@ public static class StudioHostComposition
         // The audit records that a design part running apart wrote to the outbox are delivered here, where the agent plane is in process (T4.8).
         services.AddHostedService<AuditDeliveryService>();
         services.AddSingleton<ComponentHealth>();
-        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("model"), sp => new PlaneHealthCheck(sp.GetRequiredService<IModelPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
-        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("agent"), sp => new PlaneHealthCheck(sp.GetRequiredService<IAgentPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
-        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("run"), sp => new PlaneHealthCheck(sp.GetRequiredService<IRunPlane>()), HealthStatus.Unhealthy, [ReadyTag]));
+        // Each plane's check carries the tags of the host's roles that need it (L11, section 2), so that /health/ready/{role} leaves out a plane a
+        // role does not need: a stopped gateway makes design unready and leaves apps ready. The context plane is never a readiness check.
+        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("model"), sp => new PlaneHealthCheck(sp.GetRequiredService<IModelPlane>()), HealthStatus.Unhealthy,
+            [ReadyTag, .. RoleTags(settings, HostRoles.Design | HostRoles.Runtime)]));
+        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("agent"), sp => new PlaneHealthCheck(sp.GetRequiredService<IAgentPlane>()), HealthStatus.Unhealthy,
+            [ReadyTag, .. RoleTags(settings, AllRoles)]));
+        health.Add(new HealthCheckRegistration(PlaneHealthCheck.NameOf("run"), sp => new PlaneHealthCheck(sp.GetRequiredService<IRunPlane>()), HealthStatus.Unhealthy,
+            [ReadyTag, .. RoleTags(settings, AllRoles)]));
     }
+
+    /// <summary>The roles whose readiness a plane belongs to: every role but context, which needs only Prism-RAG.</summary>
+    private const HostRoles AllRoles = HostRoles.Design | HostRoles.Apps | HostRoles.Runtime | HostRoles.Scheduler | HostRoles.Channels;
+
+    /// <summary>The tag of the checks of one role's readiness.</summary>
+    public static string ReadyTagOf(HostRoles role) => "ready:" + role.ToString().ToLowerInvariant();
+
+    private static IEnumerable<string> RoleTags(StudioHostSettings settings, HostRoles needing) =>
+        Enum.GetValues<HostRoles>().Where(r => r is not HostRoles.None && (needing & r) == r && settings.Has(r)).Select(ReadyTagOf);
 
     /// <summary>Maps what every host serves, <c>/health/live</c> and <c>/health/ready</c>; with the roles <c>design</c> or <c>apps</c> Studio's API
     /// and its description; and with the role <c>design</c> the web client, when its build is installed (T13.1).</summary>
@@ -205,6 +220,18 @@ public static class StudioHostComposition
 
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = r => r.Tags.Contains(LiveTag) });
         app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = r => r.Tags.Contains(ReadyTag) || r.Tags.Contains(LiveTag) });
+
+        // One role's readiness (L11, section 4): the process, Studio's database, and the planes that role needs; a role the host does not have
+        // answers 404.
+        var settings = app.Services.GetService<StudioHostSettings>();
+        foreach (var role in Enum.GetValues<HostRoles>().Where(r => r is not HostRoles.None && settings?.Has(r) == true))
+        {
+            var tag = ReadyTagOf(role);
+            app.MapHealthChecks("/health/ready/" + role.ToString().ToLowerInvariant(), new HealthCheckOptions
+            {
+                Predicate = r => r.Tags.Contains(LiveTag) || r.Name == StudioStoreHealthCheck.Name || r.Tags.Contains(tag),
+            });
+        }
         return app;
     }
 }

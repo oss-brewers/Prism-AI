@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Prism.Studio.Kernel;
+using Prism.Studio.Telemetry;
 
 namespace Prism.Studio.Workspaces;
 
@@ -8,7 +11,7 @@ namespace Prism.Studio.Workspaces;
 /// key (T3.5, until T4.7) names its caller, whose workspace must be the path's. Otherwise, in single mode the principal is the implicit owner of
 /// the one workspace; in multi mode it comes from sign-in (T4.1), and until then a request is refused as unauthenticated. The scope is open for
 /// the rest of the request.</summary>
-public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenancyOptions tenancy, DevelopmentKeys keys)
+public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenancyOptions tenancy, DevelopmentKeys keys, ILogger<WorkspaceRequestMiddleware> logger)
 {
     /// <summary>The prefix of the routes that belong to a workspace.</summary>
     public const string Prefix = "/api/v1/workspaces/";
@@ -36,6 +39,11 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
             await RefuseAsync(context, StudioErrors.Create(StudioErrors.NotFound, "There is no such workspace."));
             return;
         }
+
+        // The request's span and every log line written while it is served carry the workspace (L11, section 5): the scope is the logger
+        // factory's, shared by every logger.
+        Activity.Current?.SetTag(StudioTelemetry.TenantAttribute, workspace.Value);
+        using var logScope = logger.BeginScope(StudioTelemetry.LogScope(workspace.Value));
 
         if (BearerOf(context.Request) is { } bearer)
         {

@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
-import type { AuditEntry, EvaluationRun, UsageSum } from '@/api/pending';
+import type { EvaluationRun, UsageSum } from '@/api/pending';
+import type { components } from '@/api/schema.gen';
 import { formatDateTime, formatNumber, formatPercent, formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { useUrlState } from '@/lib/urlState';
@@ -95,6 +96,9 @@ function Usage() {
   );
 }
 
+/** An audit record as the server sends it (T11.4). */
+type AuditItem = components['schemas']['AuditItem'];
+
 function useOperation(ws: string, id: string | null) {
   return useQuery({
     queryKey: key(ws, 'operations', id ?? ''),
@@ -121,7 +125,7 @@ function Audit() {
     onSuccess: (op) => setExportId(op.id),
   });
   const verify = useMutation({ mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/audit:verify', { params: { path: { workspace: ws } }, body: {} })).data! });
-  const columns: DataColumn<AuditEntry>[] = [
+  const columns: DataColumn<AuditItem>[] = [
     { id: 'at', header: t('operate.audit.when'), cell: (r) => formatDateTime(r.at), sortValue: (r) => r.at },
     { id: 'actor', header: t('operate.audit.who'), cell: (r) => r.actor, sortValue: (r) => r.actor },
     { id: 'action', header: t('operate.audit.what'), cell: (r) => r.action, sortValue: (r) => r.action },
@@ -144,7 +148,7 @@ function Audit() {
             {operation.data?.state === 'succeeded'
               ? <>{t('operate.audit.exported')} {result?.link && <Link href={result.link}>{t('operate.audit.download')}</Link>}</>
               : operation.data?.state === 'failed' ? (operation.data.error?.message ?? t('operate.audit.exportFailed'))
-                : <><Text>{t('operate.audit.exporting')}</Text><ProgressBar value={operation.data?.progress ?? 0} max={1} aria-label={t('operate.audit.exportProgress')} /></>}
+                : <><Text>{t('operate.audit.exporting')}</Text><ProgressBar value={Number(operation.data?.progress ?? 0)} max={1} aria-label={t('operate.audit.exportProgress')} /></>}
           </MessageBarBody>
         </MessageBar>
       )}
