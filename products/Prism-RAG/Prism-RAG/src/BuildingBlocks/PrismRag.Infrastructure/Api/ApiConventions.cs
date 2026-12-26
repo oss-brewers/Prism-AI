@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
@@ -236,7 +237,7 @@ public sealed class WorkspaceConcurrencyMiddleware : IMiddleware, IDisposable
             ConcurrencyClass.Upload => ApiSettings.UploadConcurrencyPerWorkspace,
             _ => null,
         };
-        if (key is null || context.RequestServices.GetService<IWorkspaceContext>()?.Current is not { } workspace)
+        if (key is null || context.RequestServices.GetService<IKnowledgeContext>()?.Current is not { } workspace)
         {
             await next(context).ConfigureAwait(false);
             return;

@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.Extensions.Logging;
-using PrismRag.Identity.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -91,20 +91,31 @@ public static class WorkspaceScope
     }
 }
 
-/// <summary>The workspace context of the current work, read from the ambient <see cref="WorkspaceScope"/>.</summary>
-public sealed class WorkspaceContext : IWorkspaceContext
+/// <summary>
+/// The context of the current work, read from the ambient <see cref="WorkspaceScope"/>, and from the ambient
+/// <see cref="KnowledgeScope"/> of in-process work: the knowledge side's <see cref="IKnowledgeContext"/> (C1.1), and the
+/// platform's workspace context, which the modules that leave read until the Identity module takes it over (C1.3).
+/// </summary>
+public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Identity.Contracts.IWorkspaceContext
 {
-    /// <inheritdoc />
-    public WorkspaceId? Current => WorkspaceScope.CurrentWorkspace;
+    /// <inheritdoc cref="IKnowledgeContext.Current" />
+    public WorkspaceId? Current => WorkspaceScope.CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="IKnowledgeContext.User" />
     public UserId? User => WorkspaceScope.CurrentUser;
 
-    /// <inheritdoc />
+    /// <summary>The user's role in the current workspace, for the modules that leave.</summary>
     public WorkspaceRole? Role => WorkspaceScope.CurrentRole;
 
+    /// <inheritdoc cref="IKnowledgeContext.IsSystem" />
+    public bool IsSystem => WorkspaceScope.IsSystem || KnowledgeScope.SystemReason is not null;
+
     /// <inheritdoc />
-    public bool IsSystem => WorkspaceScope.IsSystem;
+    public KnowledgePrincipal? Principal =>
+        KnowledgeScope.Current
+        ?? (Current is { } tenant
+            ? new KnowledgePrincipal(tenant, IsSystem ? "system" : User?.ToString() ?? "anonymous", IsSystem ? PrincipalKind.System : PrincipalKind.User)
+            : null);
 }
 
 /// <summary>Records that a system scope was opened. The Platform module writes it to the audit log (WP-1.11).</summary>

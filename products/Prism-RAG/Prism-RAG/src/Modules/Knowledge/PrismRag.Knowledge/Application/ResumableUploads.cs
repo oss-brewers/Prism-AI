@@ -1,7 +1,7 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
@@ -57,7 +57,7 @@ internal sealed class UploadSession : IWorkspaceOwned
 }
 
 /// <summary>Creates upload sessions, takes their parts, and completes or aborts them.</summary>
-internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobStore blobs, DocumentUploader uploader, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
+internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobStore blobs, DocumentUploader uploader, IKnowledgeContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
 {
     /// <summary>How long a session lasts unless it is completed.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;

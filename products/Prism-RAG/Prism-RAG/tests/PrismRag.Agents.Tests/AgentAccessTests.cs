@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Linq.Expressions;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;

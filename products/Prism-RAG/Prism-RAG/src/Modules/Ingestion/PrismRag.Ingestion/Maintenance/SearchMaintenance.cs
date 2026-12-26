@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,7 +9,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
@@ -136,7 +136,7 @@ internal sealed record SearchMaintenanceJob(WorkspaceId Workspace, Guid Operatio
 /// Starts the maintenance operations (design document 03, section 13.1; FR-DS-004): each is an operation of the current
 /// workspace that a client follows, and a job that its row tells what to do.
 /// </summary>
-internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOperationTracker operations, IJobScheduler jobs, IServiceProvider services, ISearchIndexProvider search, IDocumentLifecycle documents, IModelResolver models, IWorkspaceContext workspace, TimeProvider clock)
+internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOperationTracker operations, IJobScheduler jobs, IServiceProvider services, ISearchIndexProvider search, IDocumentLifecycle documents, IModelResolver models, IKnowledgeContext workspace, TimeProvider clock)
 {
     private readonly IdFactory _ids = new(clock);
 

@@ -1,4 +1,4 @@
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.SharedKernel;

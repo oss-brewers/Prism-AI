@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Access;
 using PrismRag.Conversations.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;

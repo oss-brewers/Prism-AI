@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using PrismRag.Identity.Application;
@@ -209,6 +210,33 @@ public sealed class PermissionServiceTests
         service.FilterReadable(new[] { mine, shared, theirs }.AsQueryable()).Should().BeEquivalentTo([mine, shared]);
     }
 
+    [Theory]
+    [MemberData(nameof(RoleMatrixTests.ResourceLevel), MemberType = typeof(RoleMatrixTests))]
+    public async Task The_knowledge_bridge__decides_exactly_as_the_permission_service(Permission permission, WorkspaceRole role, SharingScope scope, bool owns, PermissionDecision decision)
+    {
+        // C1.1: the knowledge side asks IKnowledgeAuthorizer; over the platform's identity it must answer as before.
+        _ = decision;
+        var service = Service(role);
+        var bridge = new IdentityKnowledgeBridge(service, new KnowledgeContext(_workspace, _user));
+        var resource = new ResourceRef(_workspace, "dataset", "d1", owns ? _user : UserId.New(), scope);
+
+        (await bridge.DecideAsync(permission, resource, null, Cancellation)).Should().Be(await service.DecideAsync(permission, resource, null, Cancellation));
+        (await bridge.CanAsync(permission, resource, Cancellation)).Should().Be(await service.CanAsync(permission, resource, Cancellation));
+        (await bridge.EnsureAsync(permission, resource, Cancellation)).IsSuccess.Should().Be((await service.EnsureAsync(permission, resource, Cancellation)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task The_knowledge_bridge__filters_lists_as_the_permission_service__and_passes_source_principals_through()
+    {
+        var service = Service(WorkspaceRole.Viewer);
+        var bridge = new IdentityKnowledgeBridge(service, new KnowledgeContext(_workspace, _user));
+        var items = new[] { new Item(_user, SharingScope.Private), new Item(UserId.New(), SharingScope.Workspace), new Item(UserId.New(), SharingScope.Private) }.AsQueryable();
+
+        bridge.FilterReadable(items).Should().BeEquivalentTo(service.FilterReadable(items));
+        (await bridge.ResolveAsync(_workspace, ["a@example.com"], Cancellation)).Should().Equal("a@example.com");
+        bridge.Current!.Tenant.Should().Be(_workspace);
+    }
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private static Item[] Items() => [new Item(UserId.New(), SharingScope.Workspace)];
@@ -241,6 +269,17 @@ public sealed class PermissionServiceTests
         public UserId? User => user;
 
         public WorkspaceRole? Role => role;
+
+        public bool IsSystem => false;
+    }
+
+    private sealed class KnowledgeContext(WorkspaceId tenant, UserId user) : PrismRag.Abstractions.Access.IKnowledgeContext
+    {
+        public WorkspaceId? Current => tenant;
+
+        public UserId? User => user;
+
+        public PrismRag.Abstractions.Access.KnowledgePrincipal? Principal => new(tenant, user.ToString(), PrismRag.Abstractions.Access.PrincipalKind.User);
 
         public bool IsSystem => false;
     }

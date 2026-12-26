@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;

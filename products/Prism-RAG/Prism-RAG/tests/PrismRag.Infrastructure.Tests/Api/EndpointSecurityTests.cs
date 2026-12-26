@@ -1,3 +1,5 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -149,7 +151,7 @@ public sealed class EndpointSecurityTests
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
         JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation)).GetProperty("code").GetString();
 
-    private sealed class Decisions(PermissionDecision decision) : IPermissionService
+    private sealed class Decisions(PermissionDecision decision) : IPermissionService, IKnowledgeAuthorizer
     {
         public List<(Permission, ResourceRef, string?)> Asked { get; } = [];
 

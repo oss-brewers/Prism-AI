@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -394,7 +395,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     }
 
     // The permission filter has resolved the workspace, and the dataset where the route names one, before a handler runs.
-    private static WorkspaceId Workspace(IWorkspaceContext workspace) => workspace.Current.GetValueOrDefault();
+    private static WorkspaceId Workspace(IKnowledgeContext workspace) => workspace.Current.GetValueOrDefault();
 
     private static DatasetId Dataset(string datasetId) => DatasetId.Parse(datasetId);
 
@@ -411,28 +412,28 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             : Results.Ok(result.Value.Dataset);
     }
 
-    private static async Task<IResult> ListAsync(PageRequest page, string? search, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> ListAsync(PageRequest page, string? search, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         (await dispatcher.QueryAsync(new ListDatasetsQuery(Workspace(workspace), search, page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
-    private static async Task<IResult> CreateAsync(CreateDatasetRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> CreateAsync(CreateDatasetRequest request, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         Versioned(await dispatcher.SendAsync(new CreateDatasetCommand(Workspace(workspace), request), context.RequestAborted).ConfigureAwait(false), context, StatusCodes.Status201Created);
 
-    private static async Task<IResult> GetAsync(string datasetId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> GetAsync(string datasetId, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         Versioned(await dispatcher.QueryAsync(new GetDatasetQuery(Workspace(workspace), Dataset(datasetId)), context.RequestAborted).ConfigureAwait(false), context);
 
-    private static async Task<IResult> UpdateAsync(string datasetId, UpdateDatasetRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    private static async Task<IResult> UpdateAsync(string datasetId, UpdateDatasetRequest request, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context)
     {
         // The If-Match filter has checked that the header names a tag.
         var ifMatch = EntityTags.IfMatch(context.Request).GetValueOrDefault();
         return Versioned(await dispatcher.SendAsync(new UpdateDatasetCommand(Workspace(workspace), Dataset(datasetId), request, ifMatch), context.RequestAborted).ConfigureAwait(false), context);
     }
 
-    private static async Task<IResult> DeleteAsync(string datasetId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    private static async Task<IResult> DeleteAsync(string datasetId, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context)
     {
         var result = await dispatcher.SendAsync(new DeleteDatasetCommand(Workspace(workspace), Dataset(datasetId)), context.RequestAborted).ConfigureAwait(false);
         return result.Match(_ => Results.NoContent(), error => error.ToProblem());
     }
 
-    private static async Task<IResult> StatsAsync(string datasetId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> StatsAsync(string datasetId, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         (await dispatcher.QueryAsync(new GetDatasetStatsQuery(Workspace(workspace), Dataset(datasetId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 }

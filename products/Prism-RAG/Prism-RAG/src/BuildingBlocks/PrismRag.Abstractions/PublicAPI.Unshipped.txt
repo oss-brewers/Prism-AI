@@ -1,4 +1,82 @@
 #nullable enable
+PrismRag.Abstractions.Access.IKnowledgeContext
+PrismRag.Abstractions.Access.IKnowledgeContext.Current.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Abstractions.Access.IKnowledgeContext.IsSystem.get -> bool
+PrismRag.Abstractions.Access.IKnowledgeContext.Principal.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
+PrismRag.Abstractions.Access.IKnowledgeContext.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Access.IKnowledgeContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Abstractions.Access.IShareable
+PrismRag.Abstractions.Access.IShareable.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Abstractions.Access.IShareable.SharingScope.get -> PrismRag.SharedKernel.SharingScope
+PrismRag.Abstractions.Access.KnowledgePrincipal
+PrismRag.Abstractions.Access.KnowledgePrincipal.<Clone>$() -> PrismRag.Abstractions.Access.KnowledgePrincipal!
+PrismRag.Abstractions.Access.KnowledgePrincipal.AccessPrincipals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Access.KnowledgePrincipal.DatasetScope.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>?
+PrismRag.Abstractions.Access.KnowledgePrincipal.DatasetScope.init -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Tenant, out string! Subject, out PrismRag.Abstractions.Access.PrincipalKind Kind) -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Equals(PrismRag.Abstractions.Access.KnowledgePrincipal? other) -> bool
+PrismRag.Abstractions.Access.KnowledgePrincipal.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Access.KnowledgePrincipal.Groups.init -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Kind.get -> PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.KnowledgePrincipal.Kind.init -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.KnowledgePrincipal(PrismRag.SharedKernel.Ids.WorkspaceId Tenant, string! Subject, PrismRag.Abstractions.Access.PrincipalKind Kind) -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Permissions.get -> System.Collections.Generic.IReadOnlySet<string!>!
+PrismRag.Abstractions.Access.KnowledgePrincipal.Permissions.init -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Subject.get -> string!
+PrismRag.Abstractions.Access.KnowledgePrincipal.Subject.init -> void
+PrismRag.Abstractions.Access.KnowledgePrincipal.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Access.KnowledgePrincipal.Tenant.init -> void
+PrismRag.Abstractions.Access.KnowledgeScope
+PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.Create = 1 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.Delete = 3 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.Edit = 2 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.ManageIntegrations = 4 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.ManageMembers = 5 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.ManageWorkspace = 7 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.Read = 0 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.Permission.ViewUsage = 6 -> PrismRag.Abstractions.Access.Permission
+PrismRag.Abstractions.Access.PermissionDecision
+PrismRag.Abstractions.Access.PermissionDecision.Allow = 0 -> PrismRag.Abstractions.Access.PermissionDecision
+PrismRag.Abstractions.Access.PermissionDecision.DenyForbidden = 1 -> PrismRag.Abstractions.Access.PermissionDecision
+PrismRag.Abstractions.Access.PermissionDecision.DenyNotFound = 2 -> PrismRag.Abstractions.Access.PermissionDecision
+PrismRag.Abstractions.Access.PermissionErrorCodes
+PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.PrincipalKind.App = 1 -> PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.PrincipalKind.Key = 2 -> PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.PrincipalKind.Service = 3 -> PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.PrincipalKind.System = 4 -> PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.PrincipalKind.User = 0 -> PrismRag.Abstractions.Access.PrincipalKind
+PrismRag.Abstractions.Access.ResourceKey
+PrismRag.Abstractions.Access.ResourceKey.Deconstruct(out string! Kind, out string! Id) -> void
+PrismRag.Abstractions.Access.ResourceKey.Equals(PrismRag.Abstractions.Access.ResourceKey other) -> bool
+PrismRag.Abstractions.Access.ResourceKey.Id.get -> string!
+PrismRag.Abstractions.Access.ResourceKey.Id.init -> void
+PrismRag.Abstractions.Access.ResourceKey.Kind.get -> string!
+PrismRag.Abstractions.Access.ResourceKey.Kind.init -> void
+PrismRag.Abstractions.Access.ResourceKey.ResourceKey() -> void
+PrismRag.Abstractions.Access.ResourceKey.ResourceKey(string! Kind, string! Id) -> void
+PrismRag.Abstractions.Access.ResourceRef
+PrismRag.Abstractions.Access.ResourceRef.<Clone>$() -> PrismRag.Abstractions.Access.ResourceRef!
+PrismRag.Abstractions.Access.ResourceRef.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.UserId? Owner, out PrismRag.SharedKernel.SharingScope? Scope) -> void
+PrismRag.Abstractions.Access.ResourceRef.Equals(PrismRag.Abstractions.Access.ResourceRef? other) -> bool
+PrismRag.Abstractions.Access.ResourceRef.GrantKey.get -> PrismRag.Abstractions.Access.ResourceKey
+PrismRag.Abstractions.Access.ResourceRef.GrantSource.get -> PrismRag.Abstractions.Access.ResourceKey?
+PrismRag.Abstractions.Access.ResourceRef.GrantSource.init -> void
+PrismRag.Abstractions.Access.ResourceRef.Id.get -> string!
+PrismRag.Abstractions.Access.ResourceRef.Id.init -> void
+PrismRag.Abstractions.Access.ResourceRef.IsWorkspace.get -> bool
+PrismRag.Abstractions.Access.ResourceRef.Kind.get -> string!
+PrismRag.Abstractions.Access.ResourceRef.Kind.init -> void
+PrismRag.Abstractions.Access.ResourceRef.Owner.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Abstractions.Access.ResourceRef.Owner.init -> void
+PrismRag.Abstractions.Access.ResourceRef.ResourceRef(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Kind, string! Id, PrismRag.SharedKernel.Ids.UserId? Owner = null, PrismRag.SharedKernel.SharingScope? Scope = null) -> void
+PrismRag.Abstractions.Access.ResourceRef.Scope.get -> PrismRag.SharedKernel.SharingScope?
+PrismRag.Abstractions.Access.ResourceRef.Scope.init -> void
+PrismRag.Abstractions.Access.ResourceRef.Uploader.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Abstractions.Access.ResourceRef.Uploader.init -> void
+PrismRag.Abstractions.Access.ResourceRef.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Access.ResourceRef.Workspace.init -> void
 PrismRag.Abstractions.Channels.ChannelConfig
 PrismRag.Abstractions.Channels.ChannelConfig.<Clone>$() -> PrismRag.Abstractions.Channels.ChannelConfig!
 PrismRag.Abstractions.Channels.ChannelConfig.ChannelConfig(string! ChannelId, System.Text.Json.JsonElement Settings) -> void
@@ -1085,6 +1163,16 @@ PrismRag.Abstractions.Errors.TransientPortException
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException() -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message) -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message, System.Exception! innerException) -> void
+PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer
+PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer.CanAsync(PrismRag.Abstractions.Access.Permission permission, PrismRag.Abstractions.Access.ResourceRef! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer.DecideAsync(PrismRag.Abstractions.Access.Permission permission, PrismRag.Abstractions.Access.ResourceRef! resource, string? scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Access.PermissionDecision>
+PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer.EnsureAsync(PrismRag.Abstractions.Access.Permission permission, PrismRag.Abstractions.Access.ResourceRef! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Result>
+PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer.FilterReadable<T>(System.Linq.IQueryable<T!>! source) -> System.Linq.IQueryable<T!>!
+PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer.FilterReadableAsync<T>(System.Linq.IQueryable<T!>! source, string! kind, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Linq.Expressions.Expression<System.Func<T!, bool>!>!>! granted, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Linq.IQueryable<T!>!>
+PrismRag.Abstractions.Hosting.IPrincipalAccessor
+PrismRag.Abstractions.Hosting.IPrincipalAccessor.Current.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
+PrismRag.Abstractions.Hosting.IPrincipalDirectory
+PrismRag.Abstractions.Hosting.IPrincipalDirectory.ResolveAsync(PrismRag.SharedKernel.Ids.WorkspaceId tenant, System.Collections.Generic.IReadOnlyCollection<string!>! sourcePrincipals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
 PrismRag.Abstractions.Messaging.DeadLetter
 PrismRag.Abstractions.Messaging.DeadLetter.<Clone>$() -> PrismRag.Abstractions.Messaging.DeadLetter!
 PrismRag.Abstractions.Messaging.DeadLetter.Attempts.get -> int
@@ -2445,6 +2533,9 @@ abstract PrismRag.Abstractions.Documents.EnrichmentContext.Warn(PrismRag.Abstrac
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 abstract PrismRag.Abstractions.Search.Filter.<Clone>$() -> PrismRag.Abstractions.Search.Filter!
 abstract PrismRag.Abstractions.Search.Filter.Accept<TResult>(PrismRag.Abstractions.Search.IFilterVisitor<TResult>! visitor) -> TResult
+const PrismRag.Abstractions.Access.PermissionErrorCodes.Forbidden = "permission.forbidden" -> string!
+const PrismRag.Abstractions.Access.PermissionErrorCodes.NotFound = "resource.not_found" -> string!
+const PrismRag.Abstractions.Access.ResourceRef.WorkspaceKind = "workspace" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.Anyone = "anyone" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.DomainPrefix = "domain:" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.GroupPrefix = "group:" -> string!
@@ -2520,6 +2611,13 @@ const PrismRag.Abstractions.Search.IndexFields.Vector = "vector" -> string!
 const PrismRag.Abstractions.Search.IndexFields.WorkspaceId = "workspace_id" -> string!
 const PrismRag.Abstractions.Search.SearchRequest.DefaultLimit = 64 -> int
 const PrismRag.Abstractions.Search.SearchRequest.MaximumLimit = 1024 -> int
+override PrismRag.Abstractions.Access.KnowledgePrincipal.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Access.KnowledgePrincipal.GetHashCode() -> int
+override PrismRag.Abstractions.Access.KnowledgePrincipal.ToString() -> string!
+override PrismRag.Abstractions.Access.ResourceKey.GetHashCode() -> int
+override PrismRag.Abstractions.Access.ResourceRef.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Access.ResourceRef.GetHashCode() -> int
+override PrismRag.Abstractions.Access.ResourceRef.ToString() -> string!
 override PrismRag.Abstractions.Channels.ChannelConfig.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Channels.ChannelConfig.GetHashCode() -> int
 override PrismRag.Abstractions.Channels.ChannelConfig.ToString() -> string!
@@ -3048,6 +3146,19 @@ override sealed PrismRag.Abstractions.Search.NotFilter.Equals(PrismRag.Abstracti
 override sealed PrismRag.Abstractions.Search.OrFilter.Equals(PrismRag.Abstractions.Search.Filter? other) -> bool
 override sealed PrismRag.Abstractions.Search.RangeFilter.Equals(PrismRag.Abstractions.Search.Filter? other) -> bool
 override sealed PrismRag.Abstractions.Search.StartsWithFilter.Equals(PrismRag.Abstractions.Search.Filter? other) -> bool
+static PrismRag.Abstractions.Access.KnowledgePrincipal.System(PrismRag.SharedKernel.Ids.WorkspaceId tenant, string! reason) -> PrismRag.Abstractions.Access.KnowledgePrincipal!
+static PrismRag.Abstractions.Access.KnowledgePrincipal.operator !=(PrismRag.Abstractions.Access.KnowledgePrincipal? left, PrismRag.Abstractions.Access.KnowledgePrincipal? right) -> bool
+static PrismRag.Abstractions.Access.KnowledgePrincipal.operator ==(PrismRag.Abstractions.Access.KnowledgePrincipal? left, PrismRag.Abstractions.Access.KnowledgePrincipal? right) -> bool
+static PrismRag.Abstractions.Access.KnowledgeScope.Begin(PrismRag.Abstractions.Access.KnowledgePrincipal! principal) -> System.IDisposable!
+static PrismRag.Abstractions.Access.KnowledgeScope.BeginSystem(PrismRag.SharedKernel.Ids.WorkspaceId tenant, string! reason) -> System.IDisposable!
+static PrismRag.Abstractions.Access.KnowledgeScope.Current.get -> PrismRag.Abstractions.Access.KnowledgePrincipal?
+static PrismRag.Abstractions.Access.KnowledgeScope.Require() -> PrismRag.Abstractions.Access.KnowledgePrincipal!
+static PrismRag.Abstractions.Access.KnowledgeScope.SystemReason.get -> string?
+static PrismRag.Abstractions.Access.ResourceKey.operator !=(PrismRag.Abstractions.Access.ResourceKey left, PrismRag.Abstractions.Access.ResourceKey right) -> bool
+static PrismRag.Abstractions.Access.ResourceKey.operator ==(PrismRag.Abstractions.Access.ResourceKey left, PrismRag.Abstractions.Access.ResourceKey right) -> bool
+static PrismRag.Abstractions.Access.ResourceRef.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Access.ResourceRef!
+static PrismRag.Abstractions.Access.ResourceRef.operator !=(PrismRag.Abstractions.Access.ResourceRef? left, PrismRag.Abstractions.Access.ResourceRef? right) -> bool
+static PrismRag.Abstractions.Access.ResourceRef.operator ==(PrismRag.Abstractions.Access.ResourceRef? left, PrismRag.Abstractions.Access.ResourceRef? right) -> bool
 static PrismRag.Abstractions.Channels.ChannelConfig.operator !=(PrismRag.Abstractions.Channels.ChannelConfig? left, PrismRag.Abstractions.Channels.ChannelConfig? right) -> bool
 static PrismRag.Abstractions.Channels.ChannelConfig.operator ==(PrismRag.Abstractions.Channels.ChannelConfig? left, PrismRag.Abstractions.Channels.ChannelConfig? right) -> bool
 static PrismRag.Abstractions.Channels.ChannelDescriptor.operator !=(PrismRag.Abstractions.Channels.ChannelDescriptor? left, PrismRag.Abstractions.Channels.ChannelDescriptor? right) -> bool
@@ -3518,6 +3629,8 @@ virtual PrismRag.Abstractions.Retrieval.RetrievalDelegate.Invoke(PrismRag.Abstra
 virtual PrismRag.Abstractions.Search.Filter.EqualityContract.get -> System.Type!
 virtual PrismRag.Abstractions.Search.Filter.Equals(PrismRag.Abstractions.Search.Filter? other) -> bool
 virtual PrismRag.Abstractions.Search.Filter.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override PrismRag.Abstractions.Access.ResourceKey.Equals(object obj) -> bool
+~override PrismRag.Abstractions.Access.ResourceKey.ToString() -> string
 ~override PrismRag.Abstractions.Documents.AnalyzedToken.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Documents.AnalyzedToken.ToString() -> string
 ~override PrismRag.Abstractions.Documents.BoundingBox.Equals(object obj) -> bool

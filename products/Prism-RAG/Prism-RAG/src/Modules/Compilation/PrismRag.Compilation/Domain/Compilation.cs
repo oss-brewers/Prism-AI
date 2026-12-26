@@ -1,6 +1,6 @@
+using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using PrismRag.Compilation.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;

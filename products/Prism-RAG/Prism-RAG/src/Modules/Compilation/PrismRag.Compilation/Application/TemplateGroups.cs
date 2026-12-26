@@ -1,8 +1,9 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
 using PrismRag.Compilation.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Knowledge.Contracts;
@@ -37,7 +38,7 @@ internal static class TemplateGroups
     public static ResourceRef Reference(TemplateGroup group) => new(group.WorkspaceId, CompilationResources.TemplateGroup, group.Id.ToString(), group.OwnerUserId, group.SharingScope);
 }
 
-internal sealed class CreateTemplateGroupHandler(CompilationDbContext context, IWorkspaceContext workspace, CompilerRegistry registry, TimeProvider clock) : ICommandHandler<CreateTemplateGroupCommand, TemplateGroupDto>
+internal sealed class CreateTemplateGroupHandler(CompilationDbContext context, IKnowledgeContext workspace, CompilerRegistry registry, TimeProvider clock) : ICommandHandler<CreateTemplateGroupCommand, TemplateGroupDto>
 {
     public async Task<Result<TemplateGroupDto>> HandleAsync(CreateTemplateGroupCommand command, CancellationToken cancellationToken)
     {
@@ -58,7 +59,7 @@ internal sealed class CreateTemplateGroupHandler(CompilationDbContext context, I
     }
 }
 
-internal sealed class UpdateTemplateGroupHandler(CompilationDbContext context, IPermissionService permissions, CompilerRegistry registry, TimeProvider clock) : ICommandHandler<UpdateTemplateGroupCommand, TemplateGroupDto>
+internal sealed class UpdateTemplateGroupHandler(CompilationDbContext context, IKnowledgeAuthorizer permissions, CompilerRegistry registry, TimeProvider clock) : ICommandHandler<UpdateTemplateGroupCommand, TemplateGroupDto>
 {
     public async Task<Result<TemplateGroupDto>> HandleAsync(UpdateTemplateGroupCommand command, CancellationToken cancellationToken)
     {
@@ -108,7 +109,7 @@ internal sealed class DeleteTemplateGroupHandler(CompilationDbContext context) :
     }
 }
 
-internal sealed class GetTemplateGroupHandler(CompilationDbContext context, IPermissionService permissions) : IQueryHandler<GetTemplateGroupQuery, TemplateGroupDto>
+internal sealed class GetTemplateGroupHandler(CompilationDbContext context, IKnowledgeAuthorizer permissions) : IQueryHandler<GetTemplateGroupQuery, TemplateGroupDto>
 {
     public async Task<Result<TemplateGroupDto>> HandleAsync(GetTemplateGroupQuery query, CancellationToken cancellationToken) =>
         await permissions.FilterReadable(context.Groups.Include(group => group.Templates).AsNoTracking()).FirstOrDefaultAsync(group => group.Id == query.Group, cancellationToken).ConfigureAwait(false) is { } group
@@ -116,7 +117,7 @@ internal sealed class GetTemplateGroupHandler(CompilationDbContext context, IPer
             : TemplateGroups.NotFound;
 }
 
-internal sealed class ListTemplateGroupsHandler(CompilationDbContext context, IPermissionService permissions) : IQueryHandler<ListTemplateGroupsQuery, IReadOnlyList<TemplateGroupDto>>
+internal sealed class ListTemplateGroupsHandler(CompilationDbContext context, IKnowledgeAuthorizer permissions) : IQueryHandler<ListTemplateGroupsQuery, IReadOnlyList<TemplateGroupDto>>
 {
     public async Task<Result<IReadOnlyList<TemplateGroupDto>>> HandleAsync(ListTemplateGroupsQuery query, CancellationToken cancellationToken)
     {

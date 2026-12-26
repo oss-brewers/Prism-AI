@@ -1,9 +1,9 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 
 namespace PrismRag.Agents.Endpoints;

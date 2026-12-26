@@ -1,9 +1,9 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel.Ids;

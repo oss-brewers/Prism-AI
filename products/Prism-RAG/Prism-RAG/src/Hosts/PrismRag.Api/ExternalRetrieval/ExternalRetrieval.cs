@@ -1,7 +1,7 @@
+using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.HttpResults;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -163,7 +164,7 @@ public sealed class AuditEndpointFilter : IEndpointFilter
         // The workspace the route names, which the action concerns; else the one the request acts in.
         var workspace = http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && WorkspaceId.TryParse(named?.ToString(), out var routed)
             ? routed
-            : http.RequestServices.GetService<IWorkspaceContext>()?.Current;
+            : http.RequestServices.GetService<IKnowledgeContext>()?.Current;
         var target = AuditContext.TargetOf(http)
             ?? (audited.TargetRouteValue is { } value && http.Request.RouteValues.TryGetValue(value, out var id) ? id?.ToString() : null);
         var failure = AuditContext.FailureOf(http);

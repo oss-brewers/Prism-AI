@@ -1,6 +1,6 @@
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
@@ -14,7 +14,7 @@ namespace PrismRag.Retrieval.Pipeline;
 /// with the trace when it was asked for. Each retrieval is a span of its own (<c>retrieve</c>, source
 /// <c>PrismRag.Retrieval</c>), which the model calls it makes are children of, and is timed.
 /// </summary>
-internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceContext workspace, IEnumerable<IFusionStrategy> fusions, RetrievalMetrics metrics, IDatasetCatalog catalog, TimeProvider? clock = null) : IRetrievalService
+internal sealed class RetrievalService(RetrievalPipeline pipeline, IKnowledgeContext workspace, IEnumerable<IFusionStrategy> fusions, RetrievalMetrics metrics, IDatasetCatalog catalog, TimeProvider? clock = null) : IRetrievalService
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 

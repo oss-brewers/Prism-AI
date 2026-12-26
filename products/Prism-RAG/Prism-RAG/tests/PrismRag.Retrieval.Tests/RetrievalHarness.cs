@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -60,7 +61,7 @@ internal sealed class FakeAccess : IAccessPrincipals
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Caller);
 }
 
-internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext
+internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext, IKnowledgeContext
 {
     public WorkspaceId? Current => workspace;
 
@@ -69,6 +70,8 @@ internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext
     public WorkspaceRole? Role => null;
 
     public bool IsSystem => false;
+
+    public KnowledgePrincipal? Principal => Current is { } tenant ? new KnowledgePrincipal(tenant, "test", PrincipalKind.User) : null;
 }
 
 /// <summary>Every embedding model is the hash generator of the width given; it can be made unavailable.</summary>

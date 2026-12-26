@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -7,7 +8,6 @@ using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
@@ -41,7 +41,7 @@ internal sealed class UrlImportOptions
 /// connection, redirects included, to an address the guard allows; the response within the upload limits of size and
 /// type, stored content-addressed like an upload, kept as a file, and linked to the datasets named.
 /// </summary>
-internal sealed class UrlImporter(KnowledgeDbContext context, IHttpClientFactory clients, ContentStore store, FileManager files, IWorkspaceContext workspace, IOptions<UploadOptions> uploads, IOptions<UrlImportOptions> options, TimeProvider timeProvider)
+internal sealed class UrlImporter(KnowledgeDbContext context, IHttpClientFactory clients, ContentStore store, FileManager files, IKnowledgeContext workspace, IOptions<UploadOptions> uploads, IOptions<UrlImportOptions> options, TimeProvider timeProvider)
 {
     /// <summary>The longest URL.</summary>
     public const int MaximumUrlLength = 2048;

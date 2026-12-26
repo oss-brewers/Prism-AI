@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Connectors.Application;
 using PrismRag.Connectors.Contracts;
 using PrismRag.Connectors.Domain;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

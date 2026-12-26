@@ -1,9 +1,10 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.AI.Canvas;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
@@ -152,10 +153,10 @@ internal static class PipelineCanvas
 /// validated, and published as immutable numbered versions, which datasets pin; exported and imported as a versioned JSON
 /// document. Permissions are the route's; a list shows what the caller may read.
 /// </summary>
-internal sealed class Pipelines(IngestionDbContext context, IWorkspaceContext workspace, IPermissionService permissions, NodeCatalog catalog, IModelResolver models, TimeProvider timeProvider)
+internal sealed class Pipelines(IngestionDbContext context, IKnowledgeContext workspace, IKnowledgeAuthorizer permissions, NodeCatalog catalog, IModelResolver models, TimeProvider timeProvider)
 {
     /// <summary>The pipelines the caller may read: their own, those shared with the workspace, and those granted to them (FR-ID-024).</summary>
-    public static ValueTask<IQueryable<IngestionPipeline>> ReadableAsync(IPermissionService permissions, IQueryable<IngestionPipeline> source, CancellationToken cancellationToken)
+    public static ValueTask<IQueryable<IngestionPipeline>> ReadableAsync(IKnowledgeAuthorizer permissions, IQueryable<IngestionPipeline> source, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(permissions);
         return permissions.FilterReadableAsync(source, PipelineResources.Kind, ids =>
@@ -433,7 +434,7 @@ internal sealed class Pipelines(IngestionDbContext context, IWorkspaceContext wo
 /// The versions a dataset may pin (FR-DS-006, FR-ING-033), for the Knowledge module: a version of a pipeline of the
 /// current workspace that is not deleted and that the caller may read.
 /// </summary>
-internal sealed class PipelineVersionDirectory(IngestionDbContext context, IPermissionService permissions) : IPipelineVersionDirectory
+internal sealed class PipelineVersionDirectory(IngestionDbContext context, IKnowledgeAuthorizer permissions) : IPipelineVersionDirectory
 {
     public async Task<bool> SelectableAsync(Guid versionId, CancellationToken cancellationToken)
     {

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -251,7 +252,7 @@ internal sealed class OwnerAccess : IAccessPrincipals
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(_caller);
 }
 
-internal sealed class CorpusWorkspace : IWorkspaceContext
+internal sealed class CorpusWorkspace : IWorkspaceContext, IKnowledgeContext
 {
     public WorkspaceId? Current => PipelineCase.Workspace;
 
@@ -260,6 +261,8 @@ internal sealed class CorpusWorkspace : IWorkspaceContext
     public WorkspaceRole? Role => null;
 
     public bool IsSystem => false;
+
+    public KnowledgePrincipal? Principal => Current is { } tenant ? new KnowledgePrincipal(tenant, "test", PrincipalKind.User) : null;
 }
 
 /// <summary>Every setting at its default, standing for the Platform module.</summary>

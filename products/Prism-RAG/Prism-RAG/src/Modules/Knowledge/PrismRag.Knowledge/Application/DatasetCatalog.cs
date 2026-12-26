@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Hosting;
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
@@ -11,7 +11,7 @@ namespace PrismRag.Knowledge.Application;
 /// The datasets and documents of the current workspace as retrieval needs them (<see cref="IDatasetCatalog"/>): the
 /// datasets the caller may read, by the rule the dataset routes use, and the names of documents.
 /// </summary>
-internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionService permissions) : IDatasetCatalog
+internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAuthorizer permissions) : IDatasetCatalog
 {
     public async Task<IReadOnlyList<SearchableDataset>> ReadableAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken)
     {
@@ -86,7 +86,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
 /// </summary>
 internal static class ReadableDatasets
 {
-    public static ValueTask<IQueryable<Dataset>> FilterAsync(IPermissionService permissions, IQueryable<Dataset> source, CancellationToken cancellationToken)
+    public static ValueTask<IQueryable<Dataset>> FilterAsync(IKnowledgeAuthorizer permissions, IQueryable<Dataset> source, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(permissions);
         return permissions.FilterReadableAsync(source, DatasetRefResolver.Kind, Granted, cancellationToken);

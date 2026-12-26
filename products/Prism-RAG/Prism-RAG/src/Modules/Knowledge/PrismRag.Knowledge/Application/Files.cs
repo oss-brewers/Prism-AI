@@ -1,8 +1,9 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
@@ -30,8 +31,8 @@ internal sealed class FileManager(
     ContentStore store,
     IBlobStore blobs,
     DocumentRemover remover,
-    IPermissionService permissions,
-    IWorkspaceContext workspace,
+    IKnowledgeAuthorizer permissions,
+    IKnowledgeContext workspace,
     IOptions<UploadOptions> options,
     TimeProvider timeProvider)
 {

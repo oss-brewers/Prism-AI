@@ -4,11 +4,6 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Identity.Contracts;
 
-/// <summary>A resource by its kind and id, such as the dataset whose grants decide for one of its documents.</summary>
-/// <param name="Kind">The kind of resource, such as <c>dataset</c>.</param>
-/// <param name="Id">Its id.</param>
-public readonly record struct ResourceKey(string Kind, string Id);
-
 /// <summary>
 /// The kinds of resource that take explicit grants (FR-ID-024; design document 07, section 3.1): the shareable resources,
 /// each with the route value that names it.

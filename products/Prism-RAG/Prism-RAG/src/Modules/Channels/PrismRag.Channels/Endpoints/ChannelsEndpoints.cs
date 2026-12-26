@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Abstractions.Channels;
 using PrismRag.Channels.Application;
 using PrismRag.Channels.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 
 namespace PrismRag.Channels.Endpoints;

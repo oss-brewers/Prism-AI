@@ -167,7 +167,7 @@ public sealed class ConnectorJobFailureTests(ConnectorsApiHost host) : IClassFix
         var job = SyncJob.FromEnvelope(Envelope(SyncJob.JobType, new Dictionary<string, string>(StringComparer.Ordinal) { ["link"] = IdFactory.System.NewGuid().ToString() }));
 
         (created.IsFailure, tested.IsFailure).Should().Be((true, true));
-        created.Error.Code.Should().Be(Identity.Contracts.PermissionErrorCodes.Forbidden);
+        created.Error.Code.Should().Be(PrismRag.Abstractions.Access.PermissionErrorCodes.Forbidden);
         job.Kind.Should().Be(SyncRunKinds.Sync);
     }
 

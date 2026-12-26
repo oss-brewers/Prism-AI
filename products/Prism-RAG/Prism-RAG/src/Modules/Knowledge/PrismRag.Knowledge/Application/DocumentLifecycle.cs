@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Hosting;
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
@@ -11,7 +11,7 @@ namespace PrismRag.Knowledge.Application;
 /// The documents as the Ingestion module sees them (<see cref="IDocumentLifecycle"/>): what a run needs to know of a
 /// document, its state mirrored from the latest run, and the datasets a caller may read, by the rule the dataset routes use.
 /// </summary>
-internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionService permissions, TimeProvider timeProvider) : IDocumentLifecycle
+internal sealed class DocumentLifecycle(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, TimeProvider timeProvider) : IDocumentLifecycle
 {
     public async Task<IReadOnlyList<IngestibleDocument>> FindAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)
     {

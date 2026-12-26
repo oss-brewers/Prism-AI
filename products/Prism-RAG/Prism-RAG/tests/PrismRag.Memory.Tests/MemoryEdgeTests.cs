@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Memory.Application;

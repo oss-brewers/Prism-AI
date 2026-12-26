@@ -1,9 +1,9 @@
+using PrismRag.Abstractions.Access;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
@@ -107,7 +107,7 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         (await queries.GetAsync(Guid.TryParse(runId, out var id) ? id : Guid.Empty, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     // The runs of the dataset that changed after the client's last event, then each change as it happens.
-    private static async Task<IResult> StreamAsync(string datasetId, IngestionQueries queries, IngestionProgressHub hub, IWorkspaceContext workspace, HttpContext context)
+    private static async Task<IResult> StreamAsync(string datasetId, IngestionQueries queries, IngestionProgressHub hub, IKnowledgeContext workspace, HttpContext context)
     {
         var dataset = Dataset(datasetId);
         var aborted = context.RequestAborted;

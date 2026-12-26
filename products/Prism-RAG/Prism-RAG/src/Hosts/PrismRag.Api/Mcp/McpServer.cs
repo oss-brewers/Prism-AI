@@ -1,4 +1,4 @@
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 
 namespace PrismRag.Api.Mcp;

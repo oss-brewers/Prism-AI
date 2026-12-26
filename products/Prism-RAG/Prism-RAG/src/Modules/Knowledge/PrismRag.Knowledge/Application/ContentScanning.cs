@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
@@ -60,7 +60,7 @@ internal sealed partial class ContentScanning(
     IEnumerable<IContentScanner> scanners,
     KnowledgeDbContext context,
     IBlobStore blobs,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     IOptions<ContentScanningOptions> options,
     TimeProvider timeProvider,
     ILogger<ContentScanning> logger,

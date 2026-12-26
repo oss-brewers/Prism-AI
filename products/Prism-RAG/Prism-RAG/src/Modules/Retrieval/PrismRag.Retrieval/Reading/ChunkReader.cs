@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
@@ -41,7 +41,7 @@ internal sealed class ChunkReader(
     ISearchIndexProvider search,
     IDatasetCatalog catalog,
     ITransitionSetProvider transitions,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     IQueryAnalyzer analyzer,
     QueryEmbeddingCache embeddings,
     IModelResolver models,

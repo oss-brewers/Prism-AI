@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.AI.Runs;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Ingestion.Contracts;
@@ -178,7 +178,7 @@ internal sealed class IngestionService(
     IJobScheduler jobs,
     IPipelineCatalog pipelines,
     IWorkflowRunService runs,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     TimeProvider clock,
     IQuotaService? quotas = null) : IIngestionService
 {

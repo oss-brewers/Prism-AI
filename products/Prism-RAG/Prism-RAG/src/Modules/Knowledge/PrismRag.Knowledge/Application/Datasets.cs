@@ -1,3 +1,5 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PrismRag.Abstractions.Errors;
@@ -107,7 +109,7 @@ internal static class Datasets
         text is null ? (SharingScope?)null : SharingScopes.Parse(text).Map(scope => (SharingScope?)scope);
 }
 
-internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IWorkspaceContext workspace, IModelResolver models, IEnumerable<IPipelineVersionDirectory> pipelines, TimeProvider timeProvider) : ICommandHandler<CreateDatasetCommand, VersionedDataset>
+internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IKnowledgeContext workspace, IModelResolver models, IEnumerable<IPipelineVersionDirectory> pipelines, TimeProvider timeProvider) : ICommandHandler<CreateDatasetCommand, VersionedDataset>
 {
     public async Task<Result<VersionedDataset>> HandleAsync(CreateDatasetCommand command, CancellationToken cancellationToken)
     {
@@ -173,7 +175,7 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IWorkspac
     }
 }
 
-internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IPermissionService permissions, IModelResolver models, EmbeddingCompatibilityChecker checker, IEnumerable<IPipelineVersionDirectory> pipelines, TimeProvider timeProvider) : ICommandHandler<UpdateDatasetCommand, VersionedDataset>
+internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IKnowledgeAuthorizer permissions, IModelResolver models, EmbeddingCompatibilityChecker checker, IEnumerable<IPipelineVersionDirectory> pipelines, TimeProvider timeProvider) : ICommandHandler<UpdateDatasetCommand, VersionedDataset>
 {
     public async Task<Result<VersionedDataset>> HandleAsync(UpdateDatasetCommand command, CancellationToken cancellationToken)
     {
@@ -305,7 +307,7 @@ internal sealed class GetDatasetStatsHandler(KnowledgeDbContext context) : IQuer
             : Datasets.NotFound;
 }
 
-internal sealed class ListDatasetsHandler(KnowledgeDbContext context, IPermissionService permissions) : IQueryHandler<ListDatasetsQuery, Page<DatasetDto>>
+internal sealed class ListDatasetsHandler(KnowledgeDbContext context, IKnowledgeAuthorizer permissions) : IQueryHandler<ListDatasetsQuery, Page<DatasetDto>>
 {
     /// <summary>The fields a list may be sorted by.</summary>
     public static IReadOnlyList<string> SortFields { get; } = ["name", "createdAt", "updatedAt"];

@@ -99,6 +99,11 @@ public static class IdentityModule
         services.AddHttpContextAccessor();
         services.AddScoped<IPrincipalStatus, PrincipalStatus>();
         services.AddScoped<IPermissionService, PermissionService>();
+        // The knowledge side's caller, authoriser and directory over the platform's identity (C1.1), until the Access module (C3.4).
+        services.AddScoped<IdentityKnowledgeBridge>();
+        services.TryAddScoped<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>(provider => provider.GetRequiredService<IdentityKnowledgeBridge>());
+        services.TryAddScoped<PrismRag.Abstractions.Hosting.IPrincipalAccessor>(provider => provider.GetRequiredService<IdentityKnowledgeBridge>());
+        services.TryAddScoped<PrismRag.Abstractions.Hosting.IPrincipalDirectory>(provider => provider.GetRequiredService<IdentityKnowledgeBridge>());
 
         // Fine-grained and document-level permissions (WP-10.2): explicit grants on resources to users and groups, the
         // caller's principals for document access lists, and the directory that maps a source's principals.

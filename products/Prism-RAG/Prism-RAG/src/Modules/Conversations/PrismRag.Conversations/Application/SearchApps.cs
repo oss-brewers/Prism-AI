@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;

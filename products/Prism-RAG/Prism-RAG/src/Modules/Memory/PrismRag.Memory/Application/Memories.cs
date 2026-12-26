@@ -1,8 +1,9 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Memory.Contracts;
@@ -22,8 +23,8 @@ namespace PrismRag.Memory.Application;
 /// </summary>
 internal sealed class Memories(
     MemoryDbContext context,
-    IWorkspaceContext workspace,
-    IPermissionService permissions,
+    IKnowledgeContext workspace,
+    IKnowledgeAuthorizer permissions,
     IModelResolver models,
     MemoryIndex index,
     IMemoryService service,

@@ -1,3 +1,5 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -83,7 +85,7 @@ public sealed class WorkspaceResourceResolver : IResourceRefResolver
             return ValueTask.FromResult(WorkspaceId.TryParse(named?.ToString(), out var workspace) ? ResourceRef.ForWorkspace(workspace) : null);
         }
 
-        var current = context.RequestServices.GetRequiredService<IWorkspaceContext>().Current;
+        var current = context.RequestServices.GetRequiredService<IKnowledgeContext>().Current;
         return ValueTask.FromResult(current is { } acting ? ResourceRef.ForWorkspace(acting) : null);
     }
 }
@@ -107,7 +109,7 @@ public sealed class PermissionEndpointFilter : IEndpointFilter
         var resource = await resolver.ResolveAsync(http, http.RequestAborted).ConfigureAwait(false);
         var decision = resource is null
             ? PermissionDecision.DenyNotFound
-            : await http.RequestServices.GetRequiredService<IPermissionService>().DecideAsync(required.Permission, resource, required.Scope, http.RequestAborted).ConfigureAwait(false);
+            : await http.RequestServices.GetRequiredService<IKnowledgeAuthorizer>().DecideAsync(required.Permission, resource, required.Scope, http.RequestAborted).ConfigureAwait(false);
 
         // A document its access list keeps from the caller does not exist for them, whatever the route does with it.
         if (decision == PermissionDecision.Allow

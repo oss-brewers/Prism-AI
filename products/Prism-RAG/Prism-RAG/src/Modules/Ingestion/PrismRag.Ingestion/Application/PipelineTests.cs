@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
@@ -9,7 +10,6 @@ using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Storage;
 using PrismRag.AI.Canvas;
 using PrismRag.AI.Runs;
-using PrismRag.Identity.Contracts;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Pipeline;
 using PrismRag.SharedKernel;
@@ -59,7 +59,7 @@ internal sealed record PipelineTestEvent(string Type, string? NodeId, PipelineTe
 /// read back from the stage results the run made, and every blob of the run (the sample, the results, the hand-off) is
 /// removed when it ends.
 /// </summary>
-internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService runs, PipelineTestCanvases canvases, NodeCatalog catalog, IBlobStore blobs, IWorkspaceContext workspace, TimeProvider timeProvider)
+internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService runs, PipelineTestCanvases canvases, NodeCatalog catalog, IBlobStore blobs, IKnowledgeContext workspace, TimeProvider timeProvider)
 {
     /// <summary>The largest sample a test run takes.</summary>
     public const long MaximumSampleBytes = 50L * 1024 * 1024;

@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Knowledge.Contracts;
@@ -10,7 +10,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Knowledge.Application;
 
 /// <inheritdoc cref="IKnowledgeBrowser"/>
-internal sealed class KnowledgeBrowser(IDispatcher dispatcher, IDatasetCatalog catalog, IWorkspaceContext workspace, KnowledgeDbContext context) : IKnowledgeBrowser
+internal sealed class KnowledgeBrowser(IDispatcher dispatcher, IDatasetCatalog catalog, IKnowledgeContext workspace, KnowledgeDbContext context) : IKnowledgeBrowser
 {
     /// <summary>The most items a page holds.</summary>
     public const int MaximumLimit = 100;

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Conversations.Application;

@@ -1,3 +1,5 @@
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Access;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Http;
 using PrismRag.Identity.Contracts;
@@ -62,7 +64,7 @@ public sealed class PipelineAccessTests
     }
 
     // A caller who holds grants on the ids given: the list keeps what the module's test of those ids keeps.
-    private sealed class Grants(IReadOnlyCollection<string> ids) : IPermissionService
+    private sealed class Grants(IReadOnlyCollection<string> ids) : IPermissionService, IKnowledgeAuthorizer
     {
         public string? Kind { get; private set; }
 

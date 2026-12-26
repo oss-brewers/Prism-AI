@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,6 @@ using PrismRag.Abstractions.Security;
 using PrismRag.Connectors.Contracts;
 using PrismRag.Connectors.Domain;
 using PrismRag.Connectors.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;
@@ -118,7 +118,7 @@ internal sealed class DataSources(
     DataSourceCredentials credentials,
     IDatasetCatalog datasets,
     IJobScheduler jobs,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     TimeProvider clock)
 {
     /// <summary>How long a test of a source may take.</summary>

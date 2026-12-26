@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +9,6 @@ using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Tenancy;
@@ -72,7 +72,7 @@ internal sealed record UploadedFile(string FileName, Stream Content);
 /// while it is hashed and counted, never held whole in memory; identical content shares one blob. An upload is one
 /// change: a file that fails leaves no document and no blob of the request behind.
 /// </summary>
-internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider, IUsageSink? usage = null)
+internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IKnowledgeContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider, IUsageSink? usage = null)
 {
     /// <param name="datasetId"></param>
 

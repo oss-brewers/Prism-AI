@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Agents.Contracts;

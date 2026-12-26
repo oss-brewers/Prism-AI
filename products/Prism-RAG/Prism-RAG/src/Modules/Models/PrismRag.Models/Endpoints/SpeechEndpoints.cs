@@ -1,9 +1,9 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Models;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
