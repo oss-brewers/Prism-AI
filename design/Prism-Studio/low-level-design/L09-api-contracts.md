@@ -211,6 +211,19 @@ The answer is the event stream of section 4, whose first event is `run.started` 
 | `409 studio.app.gate_failed` | An evaluation gate: the set, its latest run for this version, and its result |
 | `422 studio.app.version_unknown` | No such version of the app's design |
 
+### 3.6 A workspace's policy
+
+`GET /policy` answers the workspace's own policy, the policy in force and the deployment's bounds, with the version as its entity tag:
+
+```json
+{ "version": 2, "policy": { "tools": { "maxRisk": "StateChanging" }, "limitCeiling": { "maxSteps": 40 } },
+  "effective": { "version": 2, "maxRisk": "StateChanging", "limitCeiling": { "maxSteps": 40 }, "…": "…" },
+  "deployment": { "version": 2, "maxRisk": "Destructive", "limitCeiling": { "maxSteps": 50 }, "…": "…" },
+  "projection": [ { "target": "workflow", "state": "pending", "lastError": "…" } ] }
+```
+
+`deployment` is the deployment's policy combined with an empty one (L08, section 4.2): the bound beside each field of the editor. `PUT /policy` with `If-Match` answers `412 studio.policy.version_changed` when the version moved, and `studio.policy.exceeds_deployment` with `errors` by field (`limitCeiling.maxSteps`) when a value goes beyond the deployment's.
+
 ## 4. Events of a run
 
 Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 4.3) and is absent for a transient event.
