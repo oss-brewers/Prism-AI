@@ -219,8 +219,8 @@ Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 
 |---|---|
 | `run.started` | `{ "runId", "sessionId"?, "design", "version", "mode" }` |
 | `run.resumed` | `{ "runId" }` |
-| `node.started` | `{ "nodeId", "nodeName"?, "step", "parentNodeId"? }` |
-| `node.completed` | `{ "nodeId", "port", "durationMs", "usage"?: { "inputTokens", "outputTokens", "cost"? }, "retries"? }` |
+| `node.started` | `{ "nodeId", "nodeName"?, "step", "parentNodeId"?, "input"? }`. `input` is what the node was given, for the overlay of a test |
+| `node.completed` | `{ "nodeId", "port", "durationMs", "usage"?: { "inputTokens", "outputTokens", "cost"?, "currency"? }, "retries"?, "output"? }`. `output` is what the node gave |
 | `node.failed` | `{ "nodeId", "code", "message", "handled", "durationMs" }` |
 | `content.delta` | `{ "text", "nodeId"?, "messageId" }`. Transient |
 | `reasoning.delta` | `{ "text", "nodeId"? }`. Transient |
@@ -247,7 +247,7 @@ Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 
 | `reconnect` | `{}`. The server is stopping; reconnect with the last id |
 | `warning` | `{ "code", "message" }`. For instance a citation that could not be attributed |
 
-`arguments` and `result` of a tool, and the text of content events, are present only for a caller who may read the run's content (L07, section 4.4).
+`arguments` and `result` of a tool, a node's `input` and `output`, and the text of content events, are present only for a caller who may read the run's content (L07, section 4.4).
 
 A draft's test run uses the same stream. The overlay needs nothing else.
 

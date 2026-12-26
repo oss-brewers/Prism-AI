@@ -1,11 +1,15 @@
 // The panel of the selected node (design 12, section 6.4): its name, its findings at the top, and its settings from its schema. An edit is one
-// undoable change per field (coalesced while typing), and validation of the node runs at once.
+// undoable change per field (coalesced while typing), and validation of the node runs at once. A hub's instructions open in a wide editor;
+// after a test the node's input, output, time and cost show beneath its settings, and a flow's node may be run alone.
 import { DeleteRegular, DismissRegular } from '@fluentui/react-icons';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { announce } from '@/lib/announce';
 import { Button, Caption1, Field, Input, makeStyles, MessageBar, MessageBarBody, Subtitle2, Text, tokens, Tooltip } from '@/ui/primitives';
+import { visualType } from './catalogue';
 import { messageOf } from './Checklist';
+import { InstructionsEditor, wideFields } from './InstructionsEditor';
+import { NodeRun } from './NodeRun';
 import { SchemaForm, type DesignOption, type FieldSchema } from './SchemaForm';
 import { useCanvas } from './store';
 
@@ -27,6 +31,8 @@ export function ConfigPanel({ designs }: { designs: readonly DesignOption[] }) {
   const readOnly = useCanvas((s) => s.readOnly);
   const { updateConfig, rename, removeNodes, openConfig } = useCanvas((s) => s);
   if (!id || !node) return null;
+  const wide = visualType(descriptor) === 'hub' ? wideFields(descriptor?.configSchema as FieldSchema | undefined) : {};
+  const wideLabel = wide.text ? String((descriptor?.configSchema as { properties?: Record<string, { title?: string }> }).properties?.[wide.text]?.title ?? wide.text) : '';
   const errors: Record<string, string> = {};
   for (const f of findings) {
     const field = f.pointer?.split('/config/')[1]?.split('/')[0];
@@ -61,6 +67,8 @@ export function ConfigPanel({ designs }: { designs: readonly DesignOption[] }) {
             onChange={(config, field) => updateConfig(id, config, field)} />
         ) : <Text>{t('canvas.panel.unknown', { type: node.type })}</Text>}
       </fieldset>
+      {wide.text && <InstructionsEditor id={id} field={wide.text} modelField={wide.model} label={wideLabel} />}
+      <NodeRun id={id} />
       {readOnly === false && (
         <Button icon={<DeleteRegular />} onClick={() => { removeNodes([id]); announce(t('canvas.announce.removed', { name: node.name ?? node.id })); }}>
           {t('canvas.panel.delete')}

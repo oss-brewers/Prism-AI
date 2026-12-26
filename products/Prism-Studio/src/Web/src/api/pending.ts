@@ -159,6 +159,8 @@ export interface ModelEntry {
   id: string;
   name: string;
   connection: string;
+  /** The price of a typical call (design 12, section 6.9): for the model picker and the estimates on nodes. */
+  typicalCall?: { cost: number; currency: string };
 }
 
 /** A design's document, schema 2.0 (design 03, section 1; L03). canvas/document.ts types it fully. */

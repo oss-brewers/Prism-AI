@@ -8,7 +8,7 @@ const at = (minutesAgo: number) => new Date(Date.UTC(2026, 11, 24, 10, 0, 0) - m
 const dana = { id: 'usr_dana', name: 'Dana Ilić' };
 const sam = { id: 'usr_sam', name: 'Sam Okafor' };
 
-function emptyDocument(kind: string) {
+export function emptyDocument(kind: string) {
   return { schemaVersion: '2.0', kind, settings: {}, variables: { conversation: [], environment: [] }, nodes: [], edges: [], layout: {} };
 }
 
@@ -63,8 +63,8 @@ export function seed(): Record<string, Row[]> {
       { id: 'dsg_policies', slug: 'policies', workspace: ws, solution: 'sol_handbook', name: 'Policies', kind: 'context', latestVersion: 1, draftRevision: 3, updatedAt: at(9_000), updatedBy: dana, document: emptyDocument('context'), documentHash: 'h-policies-3' },
     ],
     models: [
-      { id: 'openai/gpt-5-mini', workspace: ws, name: 'GPT-5 mini', connection: 'openai' },
-      { id: 'openai/gpt-5', workspace: ws, name: 'GPT-5', connection: 'openai' },
+      { id: 'openai/gpt-5-mini', workspace: ws, name: 'GPT-5 mini', connection: 'openai', typicalCall: { cost: 0.0008, currency: 'GBP' } },
+      { id: 'openai/gpt-5', workspace: ws, name: 'GPT-5', connection: 'openai', typicalCall: { cost: 0.006, currency: 'GBP' } },
     ],
     gallery: [
       { id: 'tpl_support', name: 'Support agent', kind: 'agent', description: 'Answers customers from your help articles and hands over to a person.', document: emptyDocument('agent') },

@@ -6,6 +6,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { pendingRoutes, type Method, type PendingRoute } from '../api/pending';
 import catalogueFixture from '../../../../tests/fixtures/canvas/catalogue.json';
 import { db, type Row } from './db';
+import { emptyDocument } from './seed';
 
 export interface MockOptions {
   /** Milliseconds of latency: [min, max]. None in tests. */
@@ -118,6 +119,34 @@ export function runStream(text: string, pace = 0): Response {
         controller.enqueue(frame('content.delta', { text: word, messageId: 'msg_1' }));
       }
       controller.enqueue(frame('message.completed', { messageId: 'msg_1', text }));
+      controller.enqueue(frame('run.completed', { runId, status: 'completed', durationMs: 900 }));
+      controller.close();
+    },
+  });
+  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } });
+}
+
+/** A test run's stream: each node started and completed in turn with its time and cost, then the answer, if any. */
+export function testRunStream(nodes: readonly { id: string; name?: string }[], text: string, options: { echo?: unknown } = {}): Response {
+  const encoder = new TextEncoder();
+  const runId = `run_${Date.now().toString(36)}`;
+  let seq = 0;
+  const frame = (event: string, data: unknown, transient = false) => {
+    seq += 1;
+    return encoder.encode(`${transient ? '' : `id: ${seq}.0\n`}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(frame('run.started', { runId, design: 'draft', version: 0, mode: 'test' }));
+      nodes.forEach((n, i) => {
+        controller.enqueue(frame('node.started', { nodeId: n.id, ...(n.name ? { nodeName: n.name } : {}), step: i + 1, input: options.echo ?? { text: 'Where is my refund?' } }));
+        controller.enqueue(frame('node.completed', { nodeId: n.id, port: 'default', durationMs: 120 * (i + 1), usage: { inputTokens: 200, outputTokens: 40, cost: 0.0012 }, output: options.echo ?? { text: 'ok' } }));
+      });
+      if (text) {
+        for (const word of text.split(/(?<= )/)) controller.enqueue(frame('content.delta', { text: word, messageId: 'msg_1' }, true));
+        controller.enqueue(frame('message.completed', { messageId: 'msg_1', text }));
+      }
+      controller.enqueue(frame('usage', { inputTokens: 200 * nodes.length, outputTokens: 40 * nodes.length, cost: 0.0012 * nodes.length, currency: 'GBP', byModel: [] }));
       controller.enqueue(frame('run.completed', { runId, status: 'completed', durationMs: 900 }));
       controller.close();
     },
@@ -374,6 +403,53 @@ const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
     }).filter(Boolean);
     return HttpResponse.json({ publications }, { status: 201 });
   },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish': async (request, p) => {
+    const row = db.find('designs', p.design!, p.workspace);
+    if (!row) return problem('studio.not_found', 'No such design.');
+    const { draftHash, notes } = await body(request) as { draftHash?: string; notes?: string };
+    if (draftHash !== row.documentHash) return problem('studio.design.draft_changed', 'Someone saved this draft since you opened it.', 409);
+    const now = new Date().toISOString();
+    const number = Number(row.latestVersion ?? 0) + 1;
+    db.update('designs', row.id, { latestVersion: number, updatedAt: now });
+    const version = db.insert('versions', { design: row.id, number, documentHash: draftHash, publishedAt: now, publishedBy: person(), document: row.document, ...(notes ? { notes } : {}) });
+    const { document: _d, design: _g, workspace: _w, ...view } = version;
+    return HttpResponse.json({ version: view, unchanged: false, entry: { kind: String(row.kind), name: String(row.slug), version: String(number) }, artefacts: [], pins: {}, warnings: [], liveIn: [] }, { status: 201 });
+  },
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}': (_r, p) => {
+    const row = db.find('designs', p.design!, p.workspace);
+    const version = row ? db.list('versions').find((v) => v.design === row.id && String(v.number) === p.number) : undefined;
+    if (!row || !version) return problem('studio.not_found', 'No such version.');
+    const { design: _g, workspace: _w, ...view } = version;
+    return HttpResponse.json({ ...view, document: version.document ?? emptyDocument(String(row.kind)) });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}:restore': async (request, p) => {
+    const row = db.find('designs', p.design!, p.workspace);
+    const version = row ? db.list('versions').find((v) => v.design === row.id && String(v.number) === p.number) : undefined;
+    if (!row || !version) return problem('studio.not_found', 'No such version.');
+    const { draftHash } = await body(request) as { draftHash?: string };
+    if (draftHash !== row.documentHash) return problem('studio.design.draft_changed', 'Someone saved this draft since you opened it.', 409);
+    const revision = Number(row.draftRevision) + 1;
+    const documentHash = `h-${row.slug}-${revision}`;
+    const updatedAt = new Date().toISOString();
+    db.update('designs', row.id, { document: version.document ?? emptyDocument(String(row.kind)), draftRevision: revision, documentHash, updatedAt });
+    return HttpResponse.json({ revision, documentHash, updatedAt });
+  },
+  'PUT /api/v1/workspaces/{workspace}/apps/{app}/live': async (request, p) => {
+    const app = db.find('apps', p.app!, p.workspace);
+    if (!app) return problem('studio.not_found', 'No such app.');
+    const { version } = await body(request) as { version?: number };
+    const { workspace: _w, ...view } = db.update('apps', app.id, { liveVersion: version, updatedAt: new Date().toISOString() })!;
+    return HttpResponse.json(view);
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run': (_r, p) => {
+    const row = db.find('designs', p.design!, p.workspace);
+    const nodes = ((row?.document as { nodes?: { id: string; name?: string }[] } | undefined)?.nodes ?? []).slice(0, 6);
+    return testRunStream(nodes, 'Your refund was issued on 12 December.');
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run': async (request, p) => {
+    const { input } = await body(request) as { input?: unknown };
+    return testRunStream([{ id: p.node! }], '', { echo: input });
+  },
 };
 
 /** Routes whose answers have their own form. */
@@ -432,7 +508,6 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const forHash = typeof sent.baseHash === 'string' ? sent.baseHash : String(design?.documentHash ?? '');
     return HttpResponse.json({ forHash, passesRun: [1, 2, 3, 4, 5, 6], counts: { error: 0, warning: 0, info: 0 }, findings: [] });
   },
-  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:run': () => runStream('Your refund was issued on 12 December.'),
   'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': () => runStream('Your refund was issued on 12 December.'),
   'POST /api/v1/workspaces/{workspace}/playground/completions': () => runStream('Hello from the playground.'),
   'POST /api/v1/public/apps/{token}/messages': () => runStream('Hello from the embedded chat.'),

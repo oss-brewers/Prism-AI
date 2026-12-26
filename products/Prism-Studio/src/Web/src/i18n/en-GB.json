@@ -13,7 +13,8 @@
     "moreActions": "More actions",
     "reload": "Reload",
     "retry": "Try again",
-    "undo": "Undo"
+    "undo": "Undo",
+    "done": "Done"
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -888,6 +889,189 @@
       "edge": "to {{to}} by {{port}}",
       "port": "Leaving by",
       "target": "To"
+    },
+    "estimate": "About {{cost}} a call",
+    "overlay": {
+      "label": "Last test run",
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed"
     }
+  },
+  "test": {
+    "test": "Test",
+    "title": "Test",
+    "conversation": "Conversation with the draft",
+    "message": "Message",
+    "flowMessage": "Message (optional)",
+    "send": "Send",
+    "runFlow": "Run the flow",
+    "stop": "Stop",
+    "started": "Test started",
+    "failed": "The test failed.",
+    "parked": "The run is waiting for something outside this test: a timer, an event or another person.",
+    "tools": "Tool calls",
+    "tool": {
+      "running": "Calling {{name}}…",
+      "ok": "Called {{name}}",
+      "error": "{{name}} failed",
+      "denied": "{{name}} was refused"
+    },
+    "approval": {
+      "title": "Waiting for approval",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "waitingFor": "Waiting for {{people}}"
+    },
+    "input": {
+      "title": "Waiting for an answer",
+      "inInbox": "Answer it from the inbox."
+    },
+    "status": {
+      "idle": "Not run yet",
+      "running": "Running",
+      "waiting": "Waiting",
+      "succeeded": "Finished",
+      "failed": "Failed",
+      "cancelled": "Stopped",
+      "expired": "Expired"
+    },
+    "timeline": {
+      "title": "Run",
+      "empty": "Run a test to see what each step did."
+    },
+    "event": {
+      "runStarted": "Run started",
+      "runResumed": "Run resumed",
+      "nodeStarted": "{{node}} started",
+      "nodeCompleted": "{{node}} finished",
+      "nodeFailed": "{{node}} failed",
+      "toolStarted": "Called {{name}}",
+      "toolCompleted": "Tool call finished",
+      "retrievalCompleted": "Passages found",
+      "agentDelegated": "Delegated to another agent",
+      "agentReturned": "The delegate answered",
+      "agentHandoff": "Handed over",
+      "guardrailVerdict": "Guardrail checked",
+      "approvalRequested": "Approval asked: {{name}}",
+      "approvalDecided": "Approval decided",
+      "inputRequested": "Answer asked",
+      "inputReceived": "Answer received",
+      "attachment": "File attached",
+      "usage": "Use counted",
+      "citations": "Sources cited",
+      "messageSnapshot": "Answer recovered after a reconnection",
+      "messageCompleted": "Answer complete",
+      "runSuspended": "Run waiting",
+      "runCompleted": "Run finished",
+      "runFailed": "Run failed",
+      "runCancelled": "Run stopped",
+      "eventsDropped": "Some events were not kept",
+      "warning": "Warning"
+    }
+  },
+  "publish": {
+    "publish": "Publish",
+    "title": "Publish this design",
+    "doneTitle": "Published",
+    "ready": "The checklist has no errors.",
+    "blocked": "Fix the errors first",
+    "fixFirst_one": "{{count}} error stops publishing. The checklist shows where it is.",
+    "fixFirst_other": "{{count}} errors stop publishing. The checklist shows where they are.",
+    "checkingPolicy": "Checking the workspace's policy…",
+    "policy": "The workspace's policy",
+    "rule": "Rule: {{rule}}",
+    "notes": "Note for this version",
+    "notesHint": "What changed, for whoever reads the versions.",
+    "setLiveIn": "Set live in",
+    "appLive": "{{name}} (live now: version {{version}})",
+    "published": "Version {{number}} is published.",
+    "unchanged": "Nothing changed since version {{number}}, so no new version was made.",
+    "liveIn": "Live in {{apps}}.",
+    "warnings": "Warnings"
+  },
+  "versions": {
+    "title": "Versions",
+    "loading": "Loading the versions",
+    "none": "Not published yet",
+    "noneBody": "Publish the design to make its first version.",
+    "number": "Version {{number}}",
+    "by": "{{name}}, {{when}}",
+    "difference": "Difference from the draft",
+    "choose": "Choose a version to compare it with the draft.",
+    "against": "Version {{number}} against the draft",
+    "restore": "Restore",
+    "same": "The draft is the same as this version.",
+    "added_one": "{{count}} step added",
+    "added_other": "{{count}} steps added",
+    "removed_one": "{{count}} step removed",
+    "removed_other": "{{count}} steps removed",
+    "changed_one": "{{count}} step changed",
+    "changed_other": "{{count}} steps changed",
+    "changedFields": "{{name}}: {{fields}}",
+    "connections": "Connections",
+    "edgeAdded": "Added: {{from}} to {{to}} ({{port}})",
+    "edgeRemoved": "Removed: {{from}} to {{to}} ({{port}})",
+    "settingsChanged": "The design's settings changed.",
+    "variablesChanged": "The variables changed.",
+    "restoreTitle": "Restore version {{number}}?",
+    "restoreBody": "The draft becomes version {{number}}'s document. You can undo this.",
+    "restored": "Version {{number}} restored to the draft."
+  },
+  "team": {
+    "chooseTitle": "Choose how this team works",
+    "chooseIntro": "The pattern decides what a connection between members means. You can change it later.",
+    "pattern": {
+      "supervisor": "Supervisor",
+      "handoff": "Handoff",
+      "sequential": "Sequential",
+      "concurrent": "Concurrent",
+      "group": "Group chat"
+    },
+    "patternHint": {
+      "supervisor": "A lead delegates to members, as a tree.",
+      "handoff": "Members hand the conversation to one another, starting at an entry.",
+      "sequential": "Members work one after another, in a single chain.",
+      "concurrent": "Members work at once, and a combine step merges their answers.",
+      "group": "Members speak in turn, chosen by a manager."
+    },
+    "use": "Use this pattern",
+    "chosen": "{{pattern}} chosen",
+    "patternLabel": "Pattern"
+  },
+  "budget": {
+    "title": "Budget",
+    "cost": "Estimated cost of a run",
+    "agents": "Agents",
+    "depth": "Depth",
+    "ofCeiling": "{{used}} of {{ceiling}}"
+  },
+  "nodeRun": {
+    "title": "Runs of this step",
+    "lastTest": "Last test",
+    "port": "left by {{port}}",
+    "input": "Input",
+    "output": "Output",
+    "alone": "Run this step alone",
+    "inputLabel": "Input (JSON)",
+    "invalid": "Enter a JSON object, such as {}.",
+    "run": "Run"
+  },
+  "instructions": {
+    "open": "Open in the wide editor",
+    "title": "Instructions of {{name}}",
+    "editor": "Instructions",
+    "goal": "What should the agent do?",
+    "needsModel": "Choose the agent's model to draft with it.",
+    "draft": "Draft",
+    "drafting": "Drafting…",
+    "suggestion": "Suggestion",
+    "accept": "Accept",
+    "discard": "Discard",
+    "draftFailed": "The model could not draft the instructions.",
+    "try": "Try it",
+    "tryHint": "Sends a message to the saved draft."
   }
 }

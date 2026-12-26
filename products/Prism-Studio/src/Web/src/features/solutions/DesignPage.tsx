@@ -1,16 +1,18 @@
 // A design opens its canvas (design 12, sections 6.3 and 6.4). The page loads the draft, the kind's node catalogue, the workspace's
 // capabilities and the kind's templates; it takes the draft's lock on open, renews it every minute and gives it back on leaving; a draft
-// another person holds opens read-only with their name. The editor saves itself through PUT …/draft.
+// another person holds opens read-only with their name. The editor saves itself through PUT …/draft, and tests, compares versions and
+// publishes through the design's service.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
-import { useDesigns, useGallery, useSolution } from '@/api/hooks/solutions';
+import { useDesigns, useGallery, useModels, useSolution } from '@/api/hooks/solutions';
 import { isApiError } from '@/api/problems';
 import { CanvasEditor } from '@/canvas/CanvasEditor';
 import type { CanvasDocument } from '@/canvas/document';
+import { designService } from '@/canvas/services';
 import { usePreferences } from '@/lib/preferences';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { DesignKindLabel } from '@/ui/DesignKind';
@@ -82,6 +84,8 @@ export default function DesignPage() {
     queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/catalog/nodes', { signal, params: { path: { workspace: ws }, query: { kind: kind! } } })).data!,
   });
   const gallery = useGallery(ws, kind);
+  const models = useModels(ws);
+  const service = useMemo(() => designService(ws, solution, design), [ws, solution, design]);
   const heldBy = useLock(ws, solution, design, canBuild && draft.data !== undefined);
   const capabilityMap = catalogue.data?.capabilities;
   const capabilities = useMemo(() => Object.entries(capabilityMap ?? {}).filter(([, v]) => v === true).map(([k]) => k), [capabilityMap]);
@@ -112,6 +116,12 @@ export default function DesignPage() {
         templates={gallery.data?.items ?? []}
         heldBy={heldBy}
         viewOnly={!canBuild}
+        service={service}
+        models={models.data?.items}
+        onPublished={() => {
+          void client.invalidateQueries({ queryKey: key(ws, 'designs') });
+          void client.invalidateQueries({ queryKey: key(ws, 'apps') });
+        }}
         save={async (document, baseHash) => {
           const saved = (await api.PUT('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', {
             params: { path: { workspace: ws, solution, design } }, body: { baseHash, document: document as never },

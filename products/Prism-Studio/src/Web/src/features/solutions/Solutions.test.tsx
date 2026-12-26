@@ -125,6 +125,11 @@ describe('NewDesign', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), `My ${kind}`);
     await user.click(within(dialog).getByRole('button', { name: 'Create design' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/w/default/solutions/invoices/designs/my-${kind}`));
+    if (kind === 'team') {
+      // A team chooses its pattern first: it decides what a connection means.
+      const chooser = await screen.findByRole('group', { name: 'Choose how this team works' });
+      await user.click(within(chooser).getByRole('button', { name: 'Use this pattern' }));
+    }
     const templates = await screen.findByRole('list', { name: 'Templates for this kind' });
     expect(within(templates).getAllByRole('listitem')).toHaveLength(1);
     expect(within(templates).getByText(template)).toBeInTheDocument();

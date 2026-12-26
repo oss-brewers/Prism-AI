@@ -274,3 +274,28 @@ export function FormDialog({ open, title, children, submitLabel, submitDisabled 
     </Dialog>
   );
 }
+
+export interface WideDialogProps {
+  open: boolean;
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}
+
+/** A wide working dialog (an editor with a pane beside it): no verb, only Close; what it changes is changed as it is typed. */
+export function WideDialog({ open, title, children, onClose }: WideDialogProps) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const focusRef = useDialogFocus(open);
+  return (
+    <Dialog open={open} onOpenChange={(_, d) => { if (!d.open) onClose(); }}>
+      <DialogSurface ref={focusRef} style={{ maxWidth: 'min(1200px, 96vw)', width: '96vw' }}>
+        <DialogBody>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogContent className={styles.content}>{children}</DialogContent>
+          <DialogActions><Button appearance="primary" onClick={onClose}>{t('common.close')}</Button></DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  );
+}

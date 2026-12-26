@@ -1,14 +1,17 @@
 // The canvas editor (design 12, section 6.4; L10, section 6): the toolbar with the save state, undo, redo and Tidy; the palette; the canvas;
 // the selected node's panel; and the bottom drawer with the checklist and the outline. The draft saves itself (sync/), keeps a copy on the
 // device, resolves a conflict by the person's choice, and opens read-only when another person holds it or the window is narrower than
-// 1024 px. An empty design offers its kind's templates and a starting node.
+// 1024 px. An empty design offers its kind's templates and a starting node. With the page's service it also tests the saved draft (the
+// test pane, the timeline and the overlay; the draft read-only while its test runs), lists the versions with their difference, and
+// publishes. A team chooses its pattern first; the kinds' layouts and the budget bar come from the catalogue's hints.
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
-import { ArrowRedoRegular, ArrowUndoRegular, ChevronDownRegular, ChevronUpRegular, ErrorCircleRegular, FlowchartRegular, SparkleRegular } from '@fluentui/react-icons';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowRedoRegular, ArrowUndoRegular, ChevronDownRegular, ChevronUpRegular, CloudArrowUpRegular, ErrorCircleRegular, FlowchartRegular, PlayRegular, SparkleRegular } from '@fluentui/react-icons';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { GalleryTemplate, NodeDescriptor } from '@/api/pending';
+import type { GalleryTemplate, ModelEntry, NodeDescriptor, Publication } from '@/api/pending';
 import { announce } from '@/lib/announce';
 import { useCommands } from '@/lib/commands';
+import { isActive } from '@/lib/runState';
 import { breakpoints, useMinWidth } from '@/ui/media';
 import { Badge, Button, Card, Caption1, Checkbox, makeStyles, MessageBar, MessageBarActions, MessageBarBody, MessageBarTitle, Tab, TabList, Text, tokens, Tooltip } from '@/ui/primitives';
 import { FormDialog } from '@/ui/Dialogs';
@@ -17,15 +20,23 @@ import { indexCatalogue, visualType } from './catalogue';
 import { Checklist } from './Checklist';
 import { ConfigPanel } from './ConfigPanel';
 import type { CanvasDocument } from './document';
+import { estimateNodes } from './estimates';
 import { FlowCanvas, finitePosition } from './FlowCanvas';
+import { kindLayout } from './layout/kinds';
 import { tidy } from './layout/tidy';
+import { KindBar, PatternChooser } from './KindBar';
 import { Outline } from './Outline';
 import { Palette } from './Palette';
+import { PublishDialog } from './PublishDialog';
 import type { DesignOption } from './SchemaForm';
+import { DesignServiceContext, type DesignService } from './services';
 import { CanvasStoreContext, createCanvasStore, useCanvas, useCanvasStore, type CanvasStore } from './store';
 import { changedNodes, DraftSync, mergeNodes, type SaveAnswer, type SyncState } from './sync/draftSync';
 import { deviceCopy, type LocalCopy, type LocalDraft } from './sync/localCopy';
+import { TestPane, Timeline } from './TestPane';
+import { useTestRun } from './useTestRun';
 import { validate } from './validation/validate';
+import { VersionsPanel } from './VersionsPanel';
 
 export interface CanvasEditorProps {
   document: CanvasDocument;
@@ -45,7 +56,14 @@ export interface CanvasEditorProps {
   /** The header's title and actions, drawn by the page. */
   header: (state: { status: Status; label: string }) => ReactNode;
   local?: LocalCopy;
+  /** Test runs, versions and publication; without it the editor offers none of them. */
+  service?: DesignService;
+  /** The workspace's models with their prices, for the estimates on nodes. */
+  models?: readonly ModelEntry[] | undefined;
+  onPublished?: (publication: Publication) => void;
 }
+
+type Drawer = 'checklist' | 'test' | 'run' | 'versions' | 'outline';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gridTemplateRows: 'auto auto 1fr auto', height: '100%', minHeight: 0 },
@@ -57,7 +75,8 @@ const useStyles = makeStyles({
   main: { display: 'grid', gridTemplateColumns: '260px 1fr auto', minHeight: 0 },
   palette: { borderRight: `1px solid ${tokens.colorNeutralStroke2}`, minHeight: 0 },
   panel: { width: '380px', borderLeft: `1px solid ${tokens.colorNeutralStroke2}`, minHeight: 0 },
-  canvas: { position: 'relative', minHeight: 0 },
+  canvas: { display: 'grid', gridTemplateRows: 'auto auto 1fr', minHeight: 0 },
+  surface: { position: 'relative', minHeight: 0 },
   empty: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', zIndex: 5, pointerEvents: 'none' },
   emptyCard: { pointerEvents: 'auto', maxWidth: '560px', display: 'grid', gap: tokens.spacingVerticalM, padding: tokens.spacingHorizontalXL },
   templates: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalS },
@@ -69,7 +88,16 @@ const useStyles = makeStyles({
 
 const statusOf: Record<SyncState['status'], Status> = { saved: 'saved', pending: 'unsaved', saving: 'saving', conflict: 'conflict', offline: 'offline', failed: 'failed' };
 
-function Toolbar({ onTidy, checklistCount, onShowChecklist }: { onTidy: () => void; checklistCount: { errors: number; warnings: number }; onShowChecklist: () => void }) {
+interface ToolbarProps {
+  onTidy: () => void;
+  checklistCount: { errors: number; warnings: number };
+  onShowChecklist: () => void;
+  onTest?: (() => void) | undefined;
+  onPublish?: (() => void) | undefined;
+  canPublish: boolean;
+}
+
+function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, canPublish }: ToolbarProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const { undo, redo } = useCanvas((s) => s);
@@ -85,6 +113,8 @@ function Toolbar({ onTidy, checklistCount, onShowChecklist }: { onTidy: () => vo
       <Button appearance="subtle" icon={<ErrorCircleRegular />} onClick={onShowChecklist}>
         {t('canvas.checklistCount', { errors: checklistCount.errors, warnings: checklistCount.warnings })}
       </Button>
+      {onTest && <Button appearance="subtle" icon={<PlayRegular />} onClick={onTest}>{t('test.test')}</Button>}
+      {onPublish && <Button appearance="primary" icon={<CloudArrowUpRegular />} disabled={!canPublish} onClick={onPublish}>{t('publish.publish')}</Button>}
     </div>
   );
 }
@@ -125,7 +155,10 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   const findings = useCanvas((s) => s.findings);
   const readOnly = useCanvas((s) => s.readOnly);
   const [sync, setSync] = useState<SyncState>({ status: 'saved', baseHash: props.baseHash, savedRevision: 0 });
-  const [drawer, setDrawer] = useState<'checklist' | 'outline' | null>('checklist');
+  const [drawer, setDrawer] = useState<Drawer | null>('checklist');
+  const [publishing, setPublishing] = useState(false);
+  const run = useTestRun(props.service);
+  const running = isActive(run.state);
   const [restorable, setRestorable] = useState<LocalDraft | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [mineFor, setMineFor] = useState<Set<string>>(new Set());
@@ -146,10 +179,24 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);
 
-  // Read-only modes: another person holds the draft, or the window is narrow.
+  // Read-only modes: another person holds the draft, the window is narrow, or the draft's test is running.
   useEffect(() => {
-    store.getState().setReadOnly(props.viewOnly ? 'version' : props.heldBy ? 'locked' : !wide ? 'narrow' : false);
-  }, [props.heldBy, props.viewOnly, store, wide]);
+    store.getState().setReadOnly(props.viewOnly ? 'version' : props.heldBy ? 'locked' : !wide ? 'narrow' : running ? 'running' : false);
+  }, [props.heldBy, props.viewOnly, store, wide, running]);
+
+  // The overlay follows the test run; the estimates follow the document and the models' prices.
+  useEffect(() => { store.getState().setOverlay(run.state.nodes); }, [run.state.nodes, store]);
+  useEffect(() => {
+    const s = store.getState();
+    s.setEstimates(estimateNodes(s.nodes.map((n) => n.data.node), s.catalogue, props.models ?? []));
+  }, [revision, props.models, store]);
+
+  /** What a test or a publication runs: the saved draft, after saving what is unsaved. */
+  const prepare = useCallback(async () => {
+    await syncRef.current?.flush();
+    return syncRef.current?.current.baseHash ?? props.baseHash;
+  }, [props.baseHash]);
+  const design = useMemo(() => (props.service ? { service: props.service, prepare } : null), [props.service, prepare]);
 
   // Passes 1 to 4 run on every change (L10, section 6.8).
   useEffect(() => {
@@ -175,7 +222,9 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   };
   const doTidy = async () => {
     const s = store.getState();
-    const positions = await tidy({
+    const hub = s.nodes.find((n) => n.type === 'hub');
+    const computed = kindLayout(s.base.kind, s.nodes.map((n) => n.data.node), s.edges.map((e) => e.data!.edge), s.catalogue, s.base.settings, hub?.position);
+    const positions = computed ?? await tidy({
       nodes: s.nodes.map((n) => ({ id: n.id, width: n.measured?.width ?? 220, height: n.measured?.height ?? 100 })),
       edges: s.edges.map((e) => ({ source: e.source, target: e.target })),
     });
@@ -190,14 +239,22 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
     { id: 'canvas-fit', title: t('canvas.fit'), shortcut: '0', group: 'screen', run: () => void flow.fitView({ duration: 0 }) },
     { id: 'canvas-tidy', title: t('canvas.tidy'), group: 'screen', when: () => store.getState().readOnly === false, run: () => void doTidy() },
     { id: 'canvas-outline', title: t('canvas.outline.title'), group: 'screen', run: () => setDrawer('outline') },
+    ...(props.service ? [
+      { id: 'canvas-test', title: t('test.test'), shortcut: 't', group: 'screen' as const, run: () => setDrawer('test') },
+      { id: 'canvas-publish', title: t('publish.publish'), group: 'screen' as const, when: () => !props.viewOnly && !props.heldBy, run: () => setPublishing(true) },
+    ] : []),
   ]);
 
   const counts = { errors: findings.filter((f) => f.severity === 'error').length, warnings: findings.filter((f) => f.severity === 'warning').length };
-  const empty = nodes.length === 0 && readOnly === false;
+  const kind = useCanvas((s) => s.base.kind);
+  const pattern = useCanvas((s) => s.base.settings?.pattern);
+  const choosePattern = kind === 'team' && typeof pattern !== 'string' && readOnly === false;
+  const empty = nodes.length === 0 && readOnly === false && !choosePattern;
   const anchor = [...store.getState().catalogue.values()].find((d) => d.typeId === 'begin' || visualType(d) === 'hub');
   const conflict = sync.status === 'conflict' && sync.theirs !== undefined;
 
   return (
+    <DesignServiceContext.Provider value={design}>
     <div className={styles.root}>
       {props.header({ status: statusOf[sync.status], label: t(`canvas.sync.${sync.status}`) })}
       <div>
@@ -238,22 +295,32 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
       <div className={styles.main} style={{ gridTemplateColumns: configOpen ? '260px 1fr 380px' : '260px 1fr' }}>
         <div className={styles.palette}><Palette categories={props.categories} onAdd={(typeId) => void add(typeId)} /></div>
         <div className={styles.canvas}>
-          <Toolbar onTidy={() => void doTidy()} checklistCount={counts} onShowChecklist={() => setDrawer('checklist')} />
-          <div style={{ position: 'absolute', inset: '41px 0 0 0' }}>
-            <FlowCanvas onRequestConnect={(id) => { setConnectFrom(id); setDrawer('outline'); }} />
+          <Toolbar onTidy={() => void doTidy()} checklistCount={counts} onShowChecklist={() => setDrawer('checklist')}
+            onTest={props.service ? () => setDrawer('test') : undefined}
+            onPublish={props.service && !props.viewOnly ? () => setPublishing(true) : undefined}
+            canPublish={!props.heldBy && !running} />
+          <KindBar />
+          <div className={styles.surface}>
+            <div style={{ position: 'absolute', inset: 0 }}>
+              <FlowCanvas onRequestConnect={(id) => { setConnectFrom(id); setDrawer('outline'); }} />
+            </div>
+            {choosePattern && <PatternChooser />}
+            {empty && (
+              <EmptyStart templates={props.templates ?? []}
+                onTemplate={(tpl) => { store.getState().replaceDocument({ ...(tpl.document as unknown as CanvasDocument), kind: store.getState().base.kind }, 'template'); announce(t('design.applied', { name: tpl.name })); }}
+                onBlank={() => { if (anchor) add(anchor.typeId); }} />
+            )}
           </div>
-          {empty && (
-            <EmptyStart templates={props.templates ?? []}
-              onTemplate={(tpl) => { store.getState().replaceDocument({ ...(tpl.document as unknown as CanvasDocument), kind: store.getState().base.kind }, 'template'); announce(t('design.applied', { name: tpl.name })); }}
-              onBlank={() => { if (anchor) add(anchor.typeId); }} />
-          )}
         </div>
         {configOpen && <div className={styles.panel}><ConfigPanel designs={props.designs} /></div>}
       </div>
       <section className={styles.drawer} aria-label={t('canvas.drawer')}>
         <div className={styles.drawerHead}>
-          <TabList size="small" selectedValue={drawer ?? ''} onTabSelect={(_, d) => setDrawer(d.value as 'checklist' | 'outline')}>
+          <TabList size="small" selectedValue={drawer ?? ''} onTabSelect={(_, d) => setDrawer(d.value as Drawer)}>
             <Tab value="checklist">{t('canvas.checklist.title')} {counts.errors + counts.warnings > 0 && <Badge size="small" color={counts.errors > 0 ? 'danger' : 'warning'}>{counts.errors + counts.warnings}</Badge>}</Tab>
+            {props.service && <Tab value="test">{t('test.title')}</Tab>}
+            {props.service && <Tab value="run">{t('test.timeline.title')}</Tab>}
+            {props.service && <Tab value="versions">{t('versions.title')}</Tab>}
             <Tab value="outline">{t('canvas.outline.title')}</Tab>
           </TabList>
           <span className={styles.grow} />
@@ -263,10 +330,18 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
         </div>
         {drawer && (
           <div className={styles.drawerBody}>
-            {drawer === 'checklist' ? <Checklist savedHash={sync.baseHash} /> : <Outline key={connectFrom ?? ''} onAdd={add} initialConnect={connectFrom} />}
+            {drawer === 'checklist' && <Checklist savedHash={sync.baseHash} />}
+            {drawer === 'outline' && <Outline key={connectFrom ?? ''} onAdd={add} initialConnect={connectFrom} />}
+            {drawer === 'test' && props.service && <TestPane service={props.service} kind={kind} run={run} prepare={prepare} />}
+            {drawer === 'run' && <div style={{ padding: tokens.spacingHorizontalM }}><Timeline state={run.state} /></div>}
+            {drawer === 'versions' && props.service && <VersionsPanel service={props.service} />}
           </div>
         )}
       </section>
+      {props.service && publishing && (
+        <PublishDialog open={publishing} service={props.service} prepare={prepare} onClose={() => setPublishing(false)}
+          onPublished={(publication) => props.onPublished?.(publication)} />
+      )}
       <FormDialog open={choosing} title={t('canvas.conflict.chooseTitle')} submitLabel={t('canvas.conflict.merge')} onClose={() => setChoosing(false)}
         onSubmit={async () => {
           if (!sync.theirs) return;
@@ -279,6 +354,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
         ))}
       </FormDialog>
     </div>
+    </DesignServiceContext.Provider>
   );
 }
 

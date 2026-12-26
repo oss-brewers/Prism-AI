@@ -1,14 +1,17 @@
 // A node on the canvas (design 12, section 6.4): its icon, name, type and a summary of its key setting; its ports; and badges: findings,
 // "waits for a person", a type the workspace cannot use. While a connection is drawn, each handle is marked by the verdict it would get:
-// fitting handles grow, others dim and carry the refusal as their title (L10, section 6.3).
+// fitting handles grow, others dim and carry the refusal as their title (L10, section 6.3). A model's estimated price for a typical call
+// (STU-CNV-8), and after a test run each node's outcome, time and cost (the overlay of design 12, section 6.4).
 import { Handle, Position, useConnection, type NodeProps } from '@xyflow/react';
 import {
   BotRegular, BranchRegular, ChatRegular, CodeRegular, DatabaseRegular, ErrorCircleRegular, GlobeRegular, HourglassHalfRegular, PersonRegular,
-  PlayRegular, PlugConnectedRegular, SearchRegular, ShieldRegular, WarningRegular, ArrowRepeatAllRegular, TextBulletListSquareRegular, type FluentIcon,
+  PlayRegular, PlugConnectedRegular, SearchRegular, ShieldRegular, WarningRegular, ArrowRepeatAllRegular, TextBulletListSquareRegular, CheckmarkCircleRegular, DismissCircleRegular, ArrowSyncCircleRegular,
+  MoneyRegular, TimerRegular, type FluentIcon,
 } from '@fluentui/react-icons';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TextKey } from '@/i18n/i18n';
+import { formatCurrency, formatDuration } from '@/lib/format';
 import { makeStyles, mergeClasses, Text, tokens } from '@/ui/primitives';
 import { hint, outputPorts, visualType } from './catalogue';
 import { defaultPort } from './document';
@@ -45,6 +48,10 @@ const useStyles = makeStyles({
   handle: { width: '10px', height: '10px', backgroundColor: tokens.colorNeutralForeground3, border: `2px solid ${tokens.colorNeutralBackground1}` },
   fits: { width: '16px', height: '16px', backgroundColor: tokens.colorPaletteGreenForeground1 },
   refused: { opacity: 0.35 },
+  running: { border: `2px dashed ${tokens.colorBrandStroke1}` },
+  succeeded: { border: `2px solid ${tokens.colorPaletteGreenBorder2}` },
+  failed: { border: `2px solid ${tokens.colorPaletteRedBorder2}` },
+  good: { color: tokens.colorPaletteGreenForeground1 },
 });
 
 function summaryOf(config: Record<string, unknown> | undefined): string | undefined {
@@ -65,6 +72,8 @@ function NodeCardImpl({ id, data, selected }: NodeProps<StepNode>) {
   const allFindings = useCanvas((s) => s.findings);
   const findings = useMemo(() => allFindings.filter((f) => f.nodeId === id), [allFindings, id]);
   const check = useCanvas((s) => s.check);
+  const run = useCanvas((s) => s.overlay[id]);
+  const estimate = useCanvas((s) => s.estimates[id]);
   const connection = useConnection();
   const role = visualType(descriptor);
   const Icon = icons[hint(descriptor, 'icon') ?? ''] ?? (role === 'hub' ? BotRegular : PlugConnectedRegular);
@@ -82,8 +91,8 @@ function NodeCardImpl({ id, data, selected }: NodeProps<StepNode>) {
   }
 
   return (
-    <div className={mergeClasses(styles.card, role === 'hub' && styles.hub, selected && styles.selected, errors > 0 && styles.error, focused && styles.focused)}
-      data-node-id={id} aria-label={t('canvas.nodeLabel', { name: node.name ?? node.id, type: descriptor?.displayName ?? node.type })}>
+    <div className={mergeClasses(styles.card, role === 'hub' && styles.hub, selected && styles.selected, errors > 0 && styles.error, run && styles[run.status], focused && styles.focused)}
+      data-node-id={id} data-run={run?.status} aria-label={t('canvas.nodeLabel', { name: node.name ?? node.id, type: descriptor?.displayName ?? node.type })}>
       {(descriptor?.inputs.length ?? 0) > 0 && (
         <Handle type="target" position={Position.Left} {...(role === 'hub' ? {} : { id: 'in' })}
           className={mergeClasses(styles.handle, targetClass)} {...(refusal ? { title: t(refusal) } : {})} />
@@ -99,7 +108,18 @@ function NodeCardImpl({ id, data, selected }: NodeProps<StepNode>) {
         {warnings > 0 && <span className={mergeClasses(styles.badge, styles.warn)}><WarningRegular aria-hidden />{t('canvas.warnings', { count: warnings })}</span>}
         {(descriptor?.requestPorts.length ?? 0) > 0 && <span className={styles.badge}><HourglassHalfRegular aria-hidden />{t('canvas.waitsForPerson')}</span>}
         {descriptor && !descriptor.enabled && <span className={mergeClasses(styles.badge, styles.warn)}><WarningRegular aria-hidden />{t('canvas.notAvailable')}</span>}
+        {estimate && !run && <span className={styles.badge}><MoneyRegular aria-hidden />{t('canvas.estimate', { cost: formatCurrency(estimate.cost, estimate.currency) })}</span>}
       </div>
+      {run && (
+        <div className={styles.badges} aria-label={t('canvas.overlay.label')}>
+          <span className={mergeClasses(styles.badge, run.status === 'failed' ? styles.bad : run.status === 'succeeded' ? styles.good : undefined)}>
+            {run.status === 'running' ? <ArrowSyncCircleRegular aria-hidden /> : run.status === 'failed' ? <DismissCircleRegular aria-hidden /> : <CheckmarkCircleRegular aria-hidden />}
+            {t(`canvas.overlay.${run.status}`)}
+          </span>
+          {run.durationMs !== undefined && <span className={styles.badge}><TimerRegular aria-hidden />{formatDuration(run.durationMs)}</span>}
+          {run.usage?.cost !== undefined && <span className={styles.badge}><MoneyRegular aria-hidden />{formatCurrency(run.usage.cost, run.usage.currency ?? estimate?.currency ?? 'GBP')}</span>}
+        </div>
+      )}
       {role === 'attachment' && (
         <Handle type="source" id="attach" position={sides[hint(descriptor, 'side') === 'right' ? 'left' : hint(descriptor, 'side') === 'left' ? 'right' : hint(descriptor, 'side') === 'top' ? 'bottom' : 'top'] ?? Position.Left}
           className={styles.handle} />

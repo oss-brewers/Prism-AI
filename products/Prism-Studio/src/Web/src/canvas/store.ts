@@ -7,8 +7,11 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { useStore } from 'zustand';
 import { attachmentPort, defaultConfig, hubOf, outputPorts, visualType, type Catalogue } from './catalogue';
 import { verdict, type ConnectionRequest, type Verdict } from './connect';
+import { agentLayout } from './layout/kinds';
 import { defaultPort, newNodeId, type CanvasDocument, type CanvasNodeDocument, type LayoutEntry } from './document';
 import { edgeId, toDocument, toFlow, type DocumentBase, type LinkEdge, type StepNode } from './serializer';
+import type { NodeRunState } from '@/lib/runState';
+import type { Estimate } from './estimates';
 import type { CanvasFinding } from './validation/validate';
 
 export const historyBound = 200;
@@ -44,6 +47,10 @@ export interface CanvasState extends Snapshot {
   /** The client's findings (passes 1 to 4), and the server's last ones with the hash they are for (L10, section 6.8). */
   findings: CanvasFinding[];
   serverFindings: { forHash: string; items: CanvasFinding[] } | null;
+  /** The last test run's record of each node, for the overlay (design 12, section 6.4); empty without one. */
+  overlay: Readonly<Record<string, NodeRunState>>;
+  /** Each node's estimated cost of a typical call (STU-CNV-8). */
+  estimates: Readonly<Record<string, Estimate>>;
 
   document(): CanvasDocument;
   load(document: CanvasDocument): void;
@@ -75,6 +82,8 @@ export interface CanvasState extends Snapshot {
   setReadOnly(mode: ReadOnly): void;
   setFindings(findings: CanvasFinding[]): void;
   setServerFindings(findings: { forHash: string; items: CanvasFinding[] } | null): void;
+  setOverlay(overlay: Readonly<Record<string, NodeRunState>>): void;
+  setEstimates(estimates: Readonly<Record<string, Estimate>>): void;
 }
 
 export type CanvasStore = StoreApi<CanvasState>;
@@ -140,6 +149,8 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
       readOnly: false,
       findings: [],
       serverFindings: null,
+      overlay: {},
+      estimates: {},
 
       document: () => toDocument(get().base, get().nodes, get().edges),
       load: (next) => {
@@ -173,8 +184,10 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
         const descriptor = s.catalogue.get(typeId);
         if (!hub || !descriptor || attachmentPort(descriptor) === undefined) return null;
         const hubNode = s.nodes.find((n) => n.id === hub.id)!;
-        const node = makeNode(typeId, position ?? { x: hubNode.position.x + 320, y: hubNode.position.y + 60 * s.nodes.length }, taken());
+        const node = makeNode(typeId, position ?? { x: hubNode.position.x, y: hubNode.position.y }, taken());
         if (!node) return null;
+        // Its slot on the side its type names (L10, section 6.5); the others stay where the builder put them.
+        if (!position) node.position = agentLayout([...s.nodes.map((n) => n.data.node), node.data.node], s.catalogue, hubNode.position)[node.id] ?? node.position;
         const candidate = { ...s, nodes: [...s.nodes, node] };
         const v = verdict({ ...contextOf(), nodes: candidate.nodes }, { source: node.id, sourcePort: 'attach', target: hub.id });
         if (!v.ok) return null;
@@ -286,6 +299,8 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
       setReadOnly: (readOnly) => set({ readOnly }),
       setFindings: (findings) => set({ findings }),
       setServerFindings: (serverFindings) => set({ serverFindings }),
+      setOverlay: (overlay) => set({ overlay }),
+      setEstimates: (estimates) => set({ estimates }),
     };
   });
 }
