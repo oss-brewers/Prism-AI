@@ -10,11 +10,9 @@ using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Migrations.Postgres;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Infrastructure.Tenancy;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -77,8 +75,6 @@ internal sealed class TestEnvironment(string name = "Test") : IHostEnvironment
 /// </summary>
 internal sealed class IdentityHarness : IAsyncDisposable
 {
-    private readonly HashSet<Guid> _delivered = [];
-
     private IdentityHarness(string database, ServiceProvider services, FakeTimeProvider time, RecordingEmailSender email, CountingHasher hasher)
     {
         Database = database;
@@ -98,28 +94,15 @@ internal sealed class IdentityHarness : IAsyncDisposable
 
     public CountingHasher Hasher { get; }
 
-    public static async Task<string> MigratedDatabaseAsync(PostgresFixture server)
-    {
-        var database = await server.CreateDatabaseAsync(cancellationToken: TestContext.Current.CancellationToken);
-        await using (var infrastructure = new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(database, MigrationsAssembly.Name).Options))
-        {
-            await infrastructure.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        }
-
-        await using (var identity = ModuleContexts.Identity(database))
-        {
-            await identity.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        }
-
-        return database;
-    }
+    /// <summary>A database of the test's own with Studio's schema; its connection string as the application's role.</summary>
+    public static async Task<string> MigratedDatabaseAsync(PostgresFixture server) => (await server.CreateMigratedDatabaseAsync()).App + ";Search Path=prism_studio";
 
     public static async Task<IdentityHarness> CreateAsync(PostgresFixture server, params (string Key, string? Value)[] settings) =>
         await ForDatabaseAsync(await MigratedDatabaseAsync(server), settings);
 
     /// <summary>A host with a secret store in memory, for the second factors (WP-10.1).</summary>
     public static async Task<IdentityHarness> WithSecretsAsync(PostgresFixture server, params (string Key, string? Value)[] settings) =>
-        await ForDatabaseAsync(await MigratedDatabaseAsync(server), services => services.AddSingleton<PrismRag.Abstractions.Security.ISecretStore>(new PrismRag.Testing.Plugins.InMemorySecretStore()), settings);
+        await ForDatabaseAsync(await MigratedDatabaseAsync(server), services => services.AddSingleton<ISecretStore>(new InMemorySecretStore()), settings);
 
     /// <summary>Another host on a database that is migrated already, with services of its own.</summary>
     public static Task<IdentityHarness> ForDatabaseAsync(string database, params (string Key, string? Value)[] settings) =>
@@ -150,9 +133,6 @@ internal sealed class IdentityHarness : IAsyncDisposable
         return Task.FromResult(new IdentityHarness(database, services.BuildServiceProvider(), time, email, hasher));
     }
 
-    /// <summary>Delivers the outbox's new events to the module's consumers, as a host's dispatcher and subscriptions do.</summary>
-    public Task<int> DeliverEventsAsync() => EventDelivery.DeliverAsync(Services, Time, _delivered);
-
     /// <summary>Runs work with the services of a scope of its own.</summary>
     public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
     {
@@ -161,13 +141,13 @@ internal sealed class IdentityHarness : IAsyncDisposable
     }
 
     /// <summary>Sends a command or query in a scope of its own, as a request does.</summary>
-    public async Task<PrismRag.SharedKernel.Result<T>> SendAsync<T>(ICommand<T> command)
+    public async Task<Kernel.Result<T>> SendAsync<T>(ICommand<T> command)
     {
         await using var scope = Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(command, TestContext.Current.CancellationToken);
     }
 
-    public async Task<PrismRag.SharedKernel.Result<T>> QueryAsync<T>(IQuery<T> query)
+    public async Task<Kernel.Result<T>> QueryAsync<T>(IQuery<T> query)
     {
         await using var scope = Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IDispatcher>().QueryAsync(query, TestContext.Current.CancellationToken);

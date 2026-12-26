@@ -80,7 +80,7 @@ export interface Passkey {
   id: string;
   name: string;
   createdAt: string;
-  lastUsedAt?: string;
+  lastUsedAt?: string | null;
 }
 
 export interface Invitation {
@@ -582,35 +582,7 @@ type Rename = { name?: string; description?: string };
 
 export interface pendingPaths {
   // Identity and workspaces (design 08, section 2.1)
-  '/api/v1/auth/sign-in': { parameters: Params<never>; post: Write<Params<never>, { email: string; password: string }, Me> };
-  '/api/v1/auth/sign-out': { parameters: Params<never>; post: Act<Params<never>> };
-  '/api/v1/me/mfa': { parameters: Params<never>; get: Read<Params<never>, Me['mfa']> };
-  '/api/v1/auth/options': { parameters: Params<never>; get: Read<Params<never>, AuthOptions> };
-  '/api/v1/auth/mfa': {
-    parameters: Params<never>;
-    post: Write<Params<never>, { method: 'totp' | 'recovery'; code: string } | { method: 'passkey'; assertion: Record<string, unknown> }, Me>;
-  };
-  '/api/v1/auth/passkey/options': { parameters: Params<never>; post: Write<Params<never>, { email?: string }, PasskeyOptions> };
-  '/api/v1/auth/passkey': { parameters: Params<never>; post: Write<Params<never>, { assertion: Record<string, unknown> }, Me> };
-  '/api/v1/auth/forgot-password': { parameters: Params<never>; post: Write<Params<never>, { email: string }, { sent: true }, 202> };
   /** A navigation, not a call: the browser goes to the identity provider and comes back signed in. */
-  '/api/v1/auth/oidc/{provider}': { parameters: Params<{ provider: string }, { return?: string }>; get: Read<Params<{ provider: string }, { return?: string }>, never, 302> };
-  '/api/v1/me': { parameters: Params<never>; get: Read<Params<never>, Me>; patch: Write<Params<never>, { name?: string; locale?: string }, Me> };
-  '/api/v1/me/sessions': { parameters: Params<never>; get: Read<Params<never>, Page<UserSession>>; delete: Act<Params<never>> };
-  '/api/v1/me/sessions/{session}': { parameters: Params<{ session: string }>; delete: Act<Params<{ session: string }>> };
-  '/api/v1/me/passkeys': {
-    parameters: Params<never>;
-    get: Read<Params<never>, Page<Passkey>>;
-    post: Write<Params<never>, { name: string; attestation: Record<string, unknown> }, Passkey, 201>;
-  };
-  '/api/v1/me/passkeys/options': { parameters: Params<never>; post: Write<Params<never>, Record<string, never>, PasskeyOptions> };
-  '/api/v1/me/passkeys/{passkey}': { parameters: Params<{ passkey: string }>; delete: Act<Params<{ passkey: string }>> };
-  '/api/v1/me/mfa/totp': {
-    parameters: Params<never>;
-    post: Write<Params<never>, Record<string, never>, { secret: string; uri: string }>;
-    delete: Act<Params<never>>;
-  };
-  '/api/v1/me/mfa/totp:confirm': { parameters: Params<never>; post: Write<Params<never>, { code: string }, { recoveryCodes: string[] }> };
   '/api/v1/workspaces': {
     parameters: Params<never>;
     get: Read<Params<never, PageQuery>, Page<Workspace>>;
@@ -968,27 +940,6 @@ export interface PendingRoute {
 }
 
 export const pendingRoutes = [
-  { method: 'POST', path: '/api/v1/auth/sign-in', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/auth/sign-out', servedBy: 'T4.1' },
-  { method: 'GET', path: '/api/v1/me', servedBy: 'T4.1' },
-  { method: 'GET', path: '/api/v1/me/mfa', servedBy: 'T4.1' },
-  { method: 'PATCH', path: '/api/v1/me', servedBy: 'T4.1' },
-  { method: 'GET', path: '/api/v1/auth/options', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/auth/mfa', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/auth/passkey/options', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/auth/passkey', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/auth/forgot-password', servedBy: 'T4.1' },
-  { method: 'GET', path: '/api/v1/auth/oidc/{provider}', servedBy: 'T4.1' },
-  { method: 'GET', path: '/api/v1/me/sessions', servedBy: 'T4.1' },
-  { method: 'DELETE', path: '/api/v1/me/sessions', servedBy: 'T4.1' },
-  { method: 'DELETE', path: '/api/v1/me/sessions/{session}', servedBy: 'T4.1' },
-  { method: 'GET', path: '/api/v1/me/passkeys', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/me/passkeys', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/me/passkeys/options', servedBy: 'T4.1' },
-  { method: 'DELETE', path: '/api/v1/me/passkeys/{passkey}', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/me/mfa/totp', servedBy: 'T4.1' },
-  { method: 'DELETE', path: '/api/v1/me/mfa/totp', servedBy: 'T4.1' },
-  { method: 'POST', path: '/api/v1/me/mfa/totp:confirm', servedBy: 'T4.1' },
   { method: 'GET', path: '/api/v1/workspaces', servedBy: 'T4.2' },
   { method: 'POST', path: '/api/v1/workspaces', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}', servedBy: 'T4.2' },

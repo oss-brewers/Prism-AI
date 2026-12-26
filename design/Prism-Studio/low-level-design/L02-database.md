@@ -482,7 +482,7 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 
 ## 9. Tables without a workspace
 
-`users`, `user_logins`, `user_passkeys`, `user_tokens`, `user_sessions`, `scim_tokens`, `groups` (deployment groups), `settings`, `host_data_protection_keys`, `schema_info`, `leases`, `rate_counters`, and the nullable-workspace tables `solution_templates`, `jobs` and `audit_outbox`. On the last three the policy allows a row whose `workspace_id` is null to the system scope only for writes, and for `solution_templates` to everyone for reads.
+`users`, `user_logins`, `user_passkeys`, `user_tokens`, `user_sessions`, `scim_tokens`, `scim_users`, `groups` (deployment groups) and `group_members`, `settings`, `host_data_protection_keys`, `schema_info`, `leases`, `rate_counters`, and the nullable-workspace tables `solution_templates`, `jobs` and `audit_outbox`. On the last three the policy allows a row whose `workspace_id` is null to the system scope only for writes, and for `solution_templates` to everyone for reads.
 
 ## 10. Queries that must stay fast
 

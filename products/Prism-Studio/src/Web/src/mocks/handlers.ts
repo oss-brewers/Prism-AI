@@ -1075,6 +1075,16 @@ for (const served of servedByT11_4) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+/** The identity routes T4.1 serves: their behaviours stay in `identity` as doubles for the tests and dev:mock, for every key that is no
+ *  longer a pending route. */
+const pendingKeys = new Set(pendingRoutes.map((r) => `${r.method} ${r.path}`));
+for (const [key, resolver] of Object.entries(identity)) {
+  if (pendingKeys.has(key) || resolver === undefined) continue;
+  const [method, path] = key.split(' ') as [Method, string];
+  const route = { method, path, servedBy: 'T4.1' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 function double(method: string, url: URL, request: Request): Response | Promise<Response> | undefined {
   for (const d of doubles) {
     if (d.method !== method) continue;

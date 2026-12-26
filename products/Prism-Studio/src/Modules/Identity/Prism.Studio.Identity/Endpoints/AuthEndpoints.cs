@@ -1,13 +1,16 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Infrastructure.Dispatching;
@@ -34,32 +37,167 @@ internal static class AuthEndpoints
     /// <summary>The anti-forgery cookie, without the <c>__Host-</c> prefix it takes where plain HTTP is not allowed (<see cref="HostCookies"/>).</summary>
     public const string AntiforgeryCookie = "prism-studio-af";
 
+    /// <summary>Maps the sign-in routes (L09: <c>/auth/*</c>) and the signed-in person's own (<c>/me</c>, <c>/me/sessions</c>).</summary>
     public static void Map(IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected().ActsOutsideWorkspaces()
             .AllowAnonymousBecause("Signing in and out, registering, recovering an account and bootstrap happen without a session.");
-        auth.MapGet("/antiforgery", Antiforgery).WithName("GetAntiforgeryToken").Produces<AntiforgeryResponse>();
-        auth.MapPost("/sign-in", SignInAsync).WithName("SignIn").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_in", "user");
+        auth.MapGet("/options", OptionsAsync).WithName("GetAuthOptions").Produces<AuthOptionsResponse>();
+        auth.MapPost("/sign-in", SignInAsync).WithName("SignIn").Produces<MeResponse>().Audited("auth.sign_in", "user");
         auth.MapPost("/sign-out", (Delegate)SignOutAsync).WithName("SignOut").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_out", "user");
+        auth.MapPost("/passkey/options", PasskeyOptionsAsync).WithName("GetPasskeyRequestOptions").Produces<JsonElement>();
+        auth.MapPost("/passkey", PasskeySignInAsync).WithName("SignInWithPasskey").Produces<MeResponse>().Audited("auth.sign_in", "user");
+        auth.MapPost("/forgot-password", ForgotPasswordAsync).WithName("ForgotPassword").Produces(StatusCodes.Status202Accepted);
         auth.MapPost("/register", RegisterAsync).WithName("Register").Produces(StatusCodes.Status202Accepted);
-        auth.MapPost("/password/reset-request", RequestResetAsync).WithName("RequestPasswordReset").Produces(StatusCodes.Status202Accepted);
         auth.MapPost("/password/reset", ResetAsync).WithName("ResetPassword").Produces(StatusCodes.Status204NoContent).Audited("auth.password_reset");
         auth.MapPost("/email/confirm", ConfirmEmailAsync).WithName("ConfirmEmail").Produces(StatusCodes.Status204NoContent);
         auth.MapPost("/email/resend", ResendConfirmationAsync).WithName("ResendEmailConfirmation").Produces(StatusCodes.Status202Accepted);
 
-        // External sign-in (FR-ID-003): the providers offered, the start that sends the browser to one, and the callback it returns to.
-        auth.MapGet("/external", (ExternalLoginService external) => Results.Ok(external.Providers()))
-            .WithName("ListExternalProviders").Produces<IReadOnlyList<ExternalProviderResponse>>();
-        auth.MapGet("/external/{provider}/start", StartExternalAsync).WithName("StartExternalSignIn").Produces(StatusCodes.Status302Found);
-        auth.MapGet("/external/{provider}/callback", CompleteExternalAsync).WithName("CompleteExternalSignIn").Produces(StatusCodes.Status302Found)
+        // External sign-in over OpenID Connect (L08, section 1.1): the start that sends the browser to a provider, and the callback it returns to.
+        auth.MapGet("/oidc/{provider}", StartExternalAsync).WithName("StartExternalSignIn").Produces(StatusCodes.Status302Found);
+        auth.MapGet("/oidc/{provider}/callback", CompleteExternalAsync).WithName("CompleteExternalSignIn").Produces(StatusCodes.Status302Found)
             .Audited("auth.external_sign_in", "provider", "provider");
         auth.MapPost("/bootstrap", BootstrapAsync).WithName("Bootstrap").Produces(StatusCodes.Status201Created).Audited("auth.bootstrap");
 
         var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").Protected().ActsOutsideWorkspaces()
-            .RequireSignedIn("The signed-in user's own profile and password.");
-        me.MapGet("/", GetProfileAsync).WithName("GetProfile").Produces<ProfileResponse>();
-        me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile").Produces<ProfileResponse>();
+            .RequireSignedIn("The signed-in user's own profile, password and sessions.");
+        me.MapGet("/", (Delegate)GetMeAsync).WithName("GetMe").Produces<MeResponse>();
+        me.MapPatch("/", UpdateMeAsync).WithName("UpdateMe").Produces<MeResponse>();
         me.MapPost("/password", ChangePasswordAsync).WithName("ChangePassword").Produces(StatusCodes.Status204NoContent).Audited("auth.password_change");
+        me.MapGet("/sessions", ListSessionsAsync).WithName("ListSessions").Produces<SessionPage>();
+        me.MapDelete("/sessions", EndAllSessionsAsync).WithName("EndAllSessions").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_out", "user");
+        me.MapDelete("/sessions/{session}", EndSessionAsync).WithName("EndSession").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_out", "session", "session");
+    }
+
+    private static IResult OptionsAsync(HttpContext context, ExternalLoginService external, Microsoft.Extensions.Configuration.IConfiguration configuration)
+    {
+        // An anonymous visitor gets a forgery token too, for the sign-in that follows.
+        Forgery.Issue(context);
+        var single = string.Equals(configuration["Prism:Studio:Tenancy:Mode"], "Single", StringComparison.OrdinalIgnoreCase);
+        return Results.Ok(new AuthOptionsResponse(single ? "single" : "multi", Password: true, Passkeys: true,
+            [.. external.Providers().Select(provider => new AuthProvider(provider.Id, provider.DisplayName))]));
+    }
+
+    private static async Task<IResult> ForgotPasswordAsync(ForgotPasswordRequest request, HttpContext context, IDispatcher dispatcher)
+    {
+        var result = await dispatcher.SendAsync(new RequestPasswordResetCommand(request.Email), context.RequestAborted).ConfigureAwait(false);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Accepted(value: new { sent = true });
+    }
+
+    private static async Task<IResult> GetMeAsync(HttpContext context) =>
+        UserOf(context) is { } user && await MeResponse.ForAsync(context, context.User, user).ConfigureAwait(false) is { } me ? Results.Ok(me) : Unauthenticated();
+
+    private static async Task<IResult> UpdateMeAsync(MeChange request, HttpContext context, IDispatcher dispatcher)
+    {
+        if (UserOf(context) is not { } user)
+        {
+            return Unauthenticated();
+        }
+
+        var changed = await dispatcher.SendAsync(new UpdateProfileCommand(user, new UpdateProfileRequest(request.Name, request.Locale)), context.RequestAborted).ConfigureAwait(false);
+        return changed.IsFailure ? changed.Error.ToProblem() : Results.Ok(await MeResponse.ForAsync(context, context.User, user).ConfigureAwait(false));
+    }
+
+    private static async Task<IResult> ListSessionsAsync(HttpContext context, IdentityDbContext users, TimeProvider time)
+    {
+        if (UserOf(context) is not { } user)
+        {
+            return Unauthenticated();
+        }
+
+        var current = SessionCookies.CurrentSessionId(context);
+        var now = time.GetUtcNow();
+        var sessions = await users.Sessions.AsNoTracking().Where(session => session.UserId == user && session.RevokedAt == null && session.AbsoluteExpiresAt > now)
+            .OrderByDescending(session => session.LastSeenAt).ToListAsync(context.RequestAborted).ConfigureAwait(false);
+        return Results.Ok(new SessionPage([.. sessions.Select(session =>
+            new SessionResponse(session.Id, session.Id == current, session.Agent ?? string.Empty, session.Address ?? string.Empty, session.CreatedAt, session.LastSeenAt))]));
+    }
+
+    // "Sign out everywhere" (L08, section 1.1): every session of the person ends, this one too.
+    private static async Task<IResult> EndAllSessionsAsync(HttpContext context, IdentityDbContext users, TimeProvider time)
+    {
+        if (UserOf(context) is not { } user)
+        {
+            return Unauthenticated();
+        }
+
+        context.SetAuditTarget(user.ToString());
+        await UserAdministration.EndSessionsAsync(users, user, time.GetUtcNow(), context.RequestAborted).ConfigureAwait(false);
+        await users.SaveChangesAsync(context.RequestAborted).ConfigureAwait(false);
+        await context.SignOutAsync(SessionCookie.Scheme).ConfigureAwait(false);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> EndSessionAsync(string session, HttpContext context, IdentityDbContext users, TimeProvider time)
+    {
+        if (UserOf(context) is not { } user)
+        {
+            return Unauthenticated();
+        }
+
+        var row = await users.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == session && candidate.UserId == user && candidate.RevokedAt == null, context.RequestAborted).ConfigureAwait(false);
+        if (row is null)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "There is no such session.").ToProblem();
+        }
+
+        row.Revoke(time.GetUtcNow());
+        await users.SaveChangesAsync(context.RequestAborted).ConfigureAwait(false);
+        if (session == SessionCookies.CurrentSessionId(context))
+        {
+            await context.SignOutAsync(SessionCookie.Scheme).ConfigureAwait(false);
+        }
+
+        return Results.NoContent();
+    }
+
+    // The options of a passkey's assertion: for the sign-in waiting in this browser for its second factor, or, with an address, for an account
+    // whose passkey is its only credential (L08, section 1.1).
+    private static async Task<IResult> PasskeyOptionsAsync(PasskeyOptionsRequest? request, HttpContext context, MfaService mfa, IdentityDbContext users)
+    {
+        if (await MfaEndpoints.PendingPasskeyOptionsAsync(context, mfa).ConfigureAwait(false) is { } pending)
+        {
+            return pending;
+        }
+
+        var email = request?.Email?.Trim();
+        var user = string.IsNullOrEmpty(email) ? null : await users.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Email == email && candidate.Status == UserStatus.Active, context.RequestAborted).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Error.Unauthenticated(IdentityErrorCodes.InvalidCredentials, "No passkey of this account can sign in.").ToProblem();
+        }
+
+        var begun = await mfa.BeginPasskeyAssertionAsync(user.Id, context, context.RequestAborted).ConfigureAwait(false);
+        if (begun.IsFailure)
+        {
+            return Error.Unauthenticated(IdentityErrorCodes.InvalidCredentials, "No passkey of this account can sign in.").ToProblem();
+        }
+
+        MfaCookies.Write(context, MfaCookies.Ceremony, begun.Value.Ceremony);
+        return Results.Ok(begun.Value.Options);
+    }
+
+    // A passkey signs in alone, and is then also the second factor.
+    private static async Task<IResult> PasskeySignInAsync(PasskeySignInRequest request, HttpContext context, MfaService mfa)
+    {
+        var ceremony = MfaCookies.Read<PasskeyCeremony>(context, MfaCookies.Ceremony);
+        MfaCookies.Clear(context, MfaCookies.Ceremony);
+        if (ceremony is null || request.Assertion.ValueKind != JsonValueKind.Object)
+        {
+            return Error.Unauthenticated(IdentityErrorCodes.InvalidCredentials, "The passkey could not sign in.").ToProblem();
+        }
+
+        context.SetAuditActor(ceremony.User);
+        var verified = await mfa.VerifyPasskeyAsync(ceremony.User, ceremony, request.Assertion.GetRawText(), context, context.RequestAborted).ConfigureAwait(false);
+        if (verified.IsFailure)
+        {
+            context.SetAuditFailure(verified.Error.Code);
+            return verified.Error.ToProblem();
+        }
+
+        var user = verified.Value;
+        var principal = await StartSessionAsync(context, new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin, []), ["passkey", AuthenticationMethods.MultiFactor], context.RequestAborted).ConfigureAwait(false);
+        return Results.Ok(await MeResponse.ForAsync(context, principal, user.Id).ConfigureAwait(false));
     }
 
     /// <summary>Writes the problem document of an error as the response; nothing is written to a request the client abandoned.</summary>
@@ -77,34 +215,42 @@ internal static class AuthEndpoints
         }
     }
 
-    private static IResult Antiforgery(HttpContext context, IAntiforgery antiforgery) =>
-        Results.Ok(new AntiforgeryResponse(antiforgery.GetAndStoreTokens(context).RequestToken!, AntiforgeryHeader));
-
-    private static async Task<IResult> SignInAsync(SignInRequest request, HttpContext context, IDispatcher dispatcher, IdentityModuleOptions options)
+    private static async Task<IResult> SignInAsync(SignInRequest request, HttpContext context, IDispatcher dispatcher, SignInThrottle throttle)
     {
+        var address = context.Connection.RemoteIpAddress?.ToString();
+        if (throttle.WaitOf(address) is { } wait)
+        {
+            return Throttled(context, wait);
+        }
+
         var result = await dispatcher.SendAsync(new SignInCommand(request.Email, request.Password), context.RequestAborted).ConfigureAwait(false);
         if (result.IsFailure)
         {
+            if (result.Error.Code == IdentityErrorCodes.InvalidCredentials)
+            {
+                throttle.Failed(address);
+            }
+
             return result.Error.ToProblem();
         }
 
-        // An account with a second factor waits for it (FR-ID-005): no session yet, and the browser is told so.
+        // An account with a second factor waits for it: no session yet, and the browser is told which methods finish the sign-in.
         if (result.Value.SecondFactors.Count > 0)
         {
             context.SetAuditTarget(result.Value.Id.ToString());
             MfaEndpoints.HoldForSecondFactor(context, result.Value, AuthenticationMethods.Password);
-            return MfaErrors.SecondFactorRequired.ToProblem();
+            return Results.Ok(new { mfaRequired = true, methods = result.Value.SecondFactors.Select(method => method == SecondFactorMethods.RecoveryCode ? "recovery" : method) });
         }
 
-        await StartSessionAsync(context, result.Value, [AuthenticationMethods.Password], context.RequestAborted).ConfigureAwait(false);
-        return Results.NoContent();
+        var principal = await StartSessionAsync(context, result.Value, [AuthenticationMethods.Password], context.RequestAborted).ConfigureAwait(false);
+        return Results.Ok(await MeResponse.ForAsync(context, principal, result.Value.Id).ConfigureAwait(false));
     }
 
     /// <summary>
     /// Opens the session of a user who signed in, with how they proved who they are, and names them as the actor of the
     /// call's audit record, and as its target for a local sign-in; a sign-in through a provider keeps the provider as its target.
     /// </summary>
-    public static Task StartSessionAsync(HttpContext context, SignedInUser user, IReadOnlyList<string> methods, CancellationToken cancellationToken, bool userIsTarget = true)
+    public static async Task<ClaimsPrincipal> StartSessionAsync(HttpContext context, SignedInUser user, IReadOnlyList<string> methods, CancellationToken cancellationToken, bool userIsTarget = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
         List<Claim> claims = [new(IdentityClaimTypes.UserId, user.Id.ToString()), new(IdentityClaimTypes.Credential, CredentialKinds.Session), new(ClaimTypes.Name, user.DisplayName), new(ClaimTypes.Email, user.Email)];
@@ -120,15 +266,16 @@ internal static class AuthEndpoints
             context.SetAuditTarget(user.Id.ToString());
         }
 
-        return SignInPrincipalAsync(context, claims, cancellationToken);
+        return await SignInPrincipalAsync(context, claims, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Opens a session with the claims given.</summary>
-    public static Task SignInPrincipalAsync(HttpContext context, IEnumerable<Claim> claims, CancellationToken cancellationToken)
+    /// <summary>Opens a session with the claims given; the principal it holds.</summary>
+    public static async Task<ClaimsPrincipal> SignInPrincipalAsync(HttpContext context, IEnumerable<Claim> claims, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SessionCookie.Scheme, ClaimTypes.Name, ClaimTypes.Role));
-        return context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = true, AllowRefresh = true });
+        await context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = true, AllowRefresh = true }).ConfigureAwait(false);
+        return principal;
     }
 
     private static async Task<IResult> SignOutAsync(HttpContext context)
@@ -138,12 +285,13 @@ internal static class AuthEndpoints
             context.SetAuditTarget(user.ToString());
         }
 
-        // The session store revokes the server-side record; the cookie is cleared.
+        // The session store revokes the server-side record; the cookie is cleared, and an anonymous forgery token takes the place of the session's.
         await context.SignOutAsync(SessionCookie.Scheme).ConfigureAwait(false);
+        Forgery.Issue(context, new ClaimsPrincipal(new ClaimsIdentity()));
         return Results.NoContent();
     }
 
-    private static async Task<IResult> StartExternalAsync(string provider, string? returnUrl, HttpContext context, ExternalLoginService external)
+    private static async Task<IResult> StartExternalAsync(string provider, [Microsoft.AspNetCore.Mvc.FromQuery(Name = "return")] string? returnUrl, HttpContext context, ExternalLoginService external)
     {
         var started = await external.StartAsync(context, provider, returnUrl, context.RequestAborted).ConfigureAwait(false);
         return started.IsFailure ? started.Error.ToProblem() : Results.Redirect(started.Value.AbsoluteUri);
@@ -184,11 +332,6 @@ internal static class AuthEndpoints
         return result.IsFailure ? result.Error.ToProblem() : Results.Accepted();
     }
 
-    private static async Task<IResult> RequestResetAsync(PasswordResetRequestRequest request, HttpContext context, IDispatcher dispatcher)
-    {
-        var result = await dispatcher.SendAsync(new RequestPasswordResetCommand(request.Email), context.RequestAborted).ConfigureAwait(false);
-        return result.IsFailure ? result.Error.ToProblem() : Results.Accepted();
-    }
 
     private static async Task<IResult> ResetAsync(PasswordResetRequest request, HttpContext context, IDispatcher dispatcher) =>
         Done(await dispatcher.SendAsync(new ResetPasswordCommand(request.Token, request.NewPassword), context.RequestAborted).ConfigureAwait(false));
@@ -208,26 +351,29 @@ internal static class AuthEndpoints
         return result.IsFailure ? result.Error.ToProblem() : Results.Created(new Uri("/api/v1/me", UriKind.Relative), null);
     }
 
-    private static async Task<IResult> GetProfileAsync(HttpContext context, IDispatcher dispatcher) =>
-        UserOf(context) is { } user
-            ? (await dispatcher.QueryAsync(new GetProfileQuery(user), context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
-            : Unauthenticated();
-
-    private static async Task<IResult> UpdateProfileAsync(UpdateProfileRequest request, HttpContext context, IDispatcher dispatcher) =>
-        UserOf(context) is { } user
-            ? (await dispatcher.SendAsync(new UpdateProfileCommand(user, request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
-            : Unauthenticated();
-
     private static async Task<IResult> ChangePasswordAsync(ChangePasswordRequest request, HttpContext context, IDispatcher dispatcher) =>
         UserOf(context) is { } user
             ? Done(await dispatcher.SendAsync(new ChangePasswordCommand(user, request.CurrentPassword, request.NewPassword), context.RequestAborted).ConfigureAwait(false))
             : Unauthenticated();
 
-    /// <summary>Deletes the caller's account (FR-ID-042): the session ends at once, and the deletion job removes the personal data.</summary>
     private static IResult Done(Kernel.Result<bool> result) => result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
+
+    /// <summary>The answer to an address that must wait: <c>studio.rate_limited</c>, with Retry-After.</summary>
+    public static IResult Throttled(HttpContext context, TimeSpan wait)
+    {
+        var seconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
+        context.SetAuditFailure(StudioErrors.RateLimited);
+        return (StudioErrors.Create(StudioErrors.RateLimited, $"Too many failed sign-ins from this address; try again in {seconds} second(s).") with
+        {
+            Details = new Dictionary<string, string> { ["retryAfter"] = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+        }).ToProblem();
+    }
 
     private static IResult Unauthenticated() => Error.Unauthenticated(IdentityErrorCodes.Required, "Sign in first.").ToProblem();
 
     private static UserId? UserOf(HttpContext context) =>
         UserId.TryParse(context.User.FindFirstValue(IdentityClaimTypes.UserId), out var user) ? user : null;
 }
+
+/// <summary>A change to the person's own name or locale.</summary>
+internal sealed record MeChange(string? Name = null, string? Locale = null);

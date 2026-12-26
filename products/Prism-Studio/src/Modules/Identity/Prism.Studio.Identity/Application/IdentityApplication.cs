@@ -73,6 +73,9 @@ internal sealed class IdentityModuleOptions
     /// <summary>How many failed sign-ins in a row lock an account.</summary>
     public int MaximumFailedSignIns { get; set; } = 5;
 
+    /// <summary>The failures from one address in 15 minutes after which its attempts are delayed (L08, section 1.1).</summary>
+    public int MaximumFailedSignInsFromAddress { get; set; } = 20;
+
     /// <summary>How long a locked account stays locked.</summary>
     public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
 

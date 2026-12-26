@@ -18,7 +18,8 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     /// <summary>Its password.</summary>
     public const string AppPassword = "studio-app-test";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image).Build();
+    // Room for the suites that give each test a database of its own (the Identity module's, T4.1).
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image).WithCommand("-c", "max_connections=400").Build();
 
     /// <summary>The superuser's connection string to the server's default database.</summary>
     public string ServerConnectionString => _container.GetConnectionString();

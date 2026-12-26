@@ -1,8 +1,11 @@
 using System.Text.Json.Nodes;
 using Prism.Studio.Identity.Application;
-using PrismRag.SharedKernel;
+using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Identity.Tests;
+
+using Error = Prism.Studio.Kernel.Error;
+using ValidationError = Prism.Studio.Kernel.ValidationError;
 
 /// <summary>
 /// The pieces of SCIM 2.0 (FR-ID-007) that need no database: platform errors as SCIM errors, the comparisons of a

@@ -8,11 +8,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Infrastructure.Tenancy;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -38,11 +37,11 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         _database = await IdentityHarness.MigratedDatabaseAsync(server);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
         builder.WebHost.UseTestServer();
-        const string Providers = "Prism:Rag:Identity:ExternalProviders";
+        const string Providers = "Prism:Studio:Identity:ExternalProviders";
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = _database,
-            ["Prism:Rag:Identity:Registration"] = "Open",
+            ["Prism:Studio:Identity:Registration"] = "Open",
             [$"{Providers}:corp:Kind"] = "Oidc",
             [$"{Providers}:corp:DisplayName"] = "Corporate sign-in",
             [$"{Providers}:corp:Authority"] = FakeIdentityProvider.Authority,
@@ -66,7 +65,6 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         builder.Services.AddHttpClient(ExternalLoginService.ClientName).ConfigurePrimaryHttpMessageHandler(() => _provider);
         _app = builder.Build();
         _app.UseAuthentication();
-        _app.UseMiddleware<WorkspaceResolutionMiddleware>();
         _app.UseAuthorization();
         _app.MapIdentityEndpoints();
         await _app.StartAsync(Cancellation);
@@ -86,7 +84,7 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         using var browser = Browser();
         var person = new FakePerson("subject-ada", "ada@example.com", EmailVerified: true, "Ada Lovelace");
 
-        var start = await browser.GetAsync("/api/v1/auth/external/corp/start?returnUrl=%2Fdatasets");
+        var start = await browser.GetAsync("/api/v1/auth/oidc/corp?return=%2Fdatasets");
         var authorization = start.Headers.Location!;
         var query = QueryHelpers.ParseQuery(authorization.Query);
         var callback = await browser.GetAsync(_provider.Authorize(authorization, person).PathAndQuery);
@@ -103,8 +101,9 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         callback.Headers.Location!.OriginalString.Should().Be("/datasets");
         browser.Cookie(HostCookies.Prefix + SessionCookie.Name).Should().NotBeNull();
         _provider.TokenRequests.Single()["code_verifier"].Should().HaveLength(86, "the verifier is 64 random bytes, base64url-encoded");
-        var profile = (await me.Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!;
-        (profile.Email, profile.DisplayName, profile.EmailConfirmed).Should().Be(("ada@example.com", "Ada Lovelace", true));
+        var profile = (await me.Content.ReadFromJsonAsync<MeView>(Cancellation))!;
+        (profile.Email, profile.Name).Should().Be(("ada@example.com", "Ada Lovelace"));
+        (await CountAsync("SELECT count(*) FROM users WHERE email_confirmed AND email = 'ada@example.com'")).Should().Be(1);
         (await CountAsync("SELECT count(*) FROM user_logins WHERE provider = 'corp' AND provider_subject = 'subject-ada'")).Should().Be(1);
         (await CountAsync("SELECT count(*) FROM users WHERE password_hash IS NULL AND email = 'ada@example.com'")).Should().Be(1, "an account opened by a provider has no password");
     }
@@ -117,14 +116,14 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
 
         using var first = Browser();
         await SignInExternallyAsync(first, "corp", person);
-        var linked = (await (await first.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!;
+        var linked = (await (await first.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<MeView>(Cancellation))!;
         using var second = Browser();
         await SignInExternallyAsync(second, "corp", person with { Email = "renamed@example.com" });
-        var again = (await (await second.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!;
+        var again = (await (await second.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<MeView>(Cancellation))!;
 
-        linked.Id.Should().Be(existing);
-        linked.EmailConfirmed.Should().BeTrue("the provider verified the address");
-        again.Id.Should().Be(existing, "the provider's subject is linked to the account, whatever address it gives later");
+        linked.Id.Should().Be(existing.Value);
+        (await CountAsync("SELECT count(*) FROM users WHERE email_confirmed AND email = 'grace@example.com'")).Should().Be(1, "the provider verified the address");
+        again.Id.Should().Be(existing.Value, "the provider's subject is linked to the account, whatever address it gives later");
         (await CountAsync("SELECT count(*) FROM users WHERE email = 'grace@example.com'")).Should().Be(1);
         (await CountAsync("SELECT count(*) FROM user_logins WHERE provider_subject = 'subject-grace'")).Should().Be(1);
     }
@@ -152,7 +151,7 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
     {
         var person = new FakePerson("subject-eve", "eve@example.com", EmailVerified: true, "Eve");
         using var browser = Browser();
-        var start = await browser.GetAsync("/api/v1/auth/external/corp/start");
+        var start = await browser.GetAsync("/api/v1/auth/oidc/corp");
         var callback = _provider.Authorize(start.Headers.Location!, person);
         var tampered = QueryHelpers.AddQueryString(callback.AbsolutePath, new Dictionary<string, string?>
         {
@@ -162,7 +161,7 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
 
         var forged = await browser.GetAsync(tampered);
         using var other = Browser();
-        var start2 = await browser.GetAsync("/api/v1/auth/external/corp/start");
+        var start2 = await browser.GetAsync("/api/v1/auth/oidc/corp");
         var elsewhere = await other.GetAsync(_provider.Authorize(start2.Headers.Location!, person).PathAndQuery);
 
         forged.Headers.Location!.OriginalString.Should().Be($"/sign-in?error={IdentityErrorCodes.ExternalStateInvalid}");
@@ -178,12 +177,12 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
     {
         using var browser = Browser();
 
-        var offered = await (await browser.GetAsync("/api/v1/auth/external")).Content.ReadFromJsonAsync<List<ExternalProviderResponse>>(Cancellation);
-        var retired = await browser.GetAsync("/api/v1/auth/external/retired/start");
-        var unknown = await browser.GetAsync("/api/v1/auth/external/nobody/start");
-        var offsite = await browser.GetAsync("/api/v1/auth/external/corp/start?returnUrl=https%3A%2F%2Fevil.example.com");
+        var offered = (await (await browser.GetAsync("/api/v1/auth/options")).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Cancellation)).GetProperty("providers").EnumerateArray().Select(provider => (provider.GetProperty("id").GetString(), provider.GetProperty("name").GetString())).ToList();
+        var retired = await browser.GetAsync("/api/v1/auth/oidc/retired");
+        var unknown = await browser.GetAsync("/api/v1/auth/oidc/nobody");
+        var offsite = await browser.GetAsync("/api/v1/auth/oidc/corp?return=https%3A%2F%2Fevil.example.com");
 
-        offered.Should().BeEquivalentTo([new ExternalProviderResponse("corp", "Corporate sign-in", "oidc"), new ExternalProviderResponse("github", "GitHub", "github")], options => options.WithStrictOrdering());
+        offered.Should().Equal(("corp", "Corporate sign-in"), ("github", "GitHub"));
         retired.StatusCode.Should().Be(HttpStatusCode.NotFound);
         unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
         offsite.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -199,11 +198,11 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         using var unverified = Browser();
 
         var signedIn = await SignInExternallyAsync(verified, "github", new FakePerson("4242", "linus@example.com", EmailVerified: true, "Linus"));
-        var profile = (await (await verified.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!;
+        var profile = (await (await verified.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<MeView>(Cancellation))!;
         var refused = await SignInExternallyAsync(unverified, "github", new FakePerson("4343", "unverified@example.com", EmailVerified: false, "Unverified"));
 
         signedIn.Headers.Location!.OriginalString.Should().Be("/");
-        (profile.Email, profile.DisplayName).Should().Be(("linus@example.com", "Linus"));
+        (profile.Email, profile.Name).Should().Be(("linus@example.com", "Linus"));
         refused.Headers.Location!.OriginalString.Should().Be($"/sign-in?error={IdentityErrorCodes.ExternalEmailUnverified}");
         _provider.TokenRequests.Should().OnlyContain(request => request.ContainsKey("code_verifier"));
     }
@@ -217,12 +216,12 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
 
     private async Task<HttpResponseMessage> SignInExternallyAsync(BrowserClient browser, string provider, FakePerson person)
     {
-        var start = await browser.GetAsync($"/api/v1/auth/external/{provider}/start");
+        var start = await browser.GetAsync($"/api/v1/auth/oidc/{provider}");
         start.StatusCode.Should().Be(HttpStatusCode.Redirect);
         return await browser.GetAsync(_provider.Authorize(start.Headers.Location!, person).PathAndQuery);
     }
 
-    private async Task<PrismRag.SharedKernel.Ids.UserId> RegisterAsync(string email, string name)
+    private async Task<Prism.Studio.Kernel.Ids.UserId> RegisterAsync(string email, string name)
     {
         await using var scope = _app.Services.CreateAsyncScope();
         var registered = await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(new RegisterUserCommand(email, Password, name), Cancellation);
@@ -237,3 +236,6 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         return Convert.ToInt64(await command.ExecuteScalarAsync(Cancellation), System.Globalization.CultureInfo.InvariantCulture);
     }
 }
+
+/// <summary>What the tests read of the client's <c>Me</c> (L09).</summary>
+internal sealed record MeView(Guid Id, string Email, string Name);

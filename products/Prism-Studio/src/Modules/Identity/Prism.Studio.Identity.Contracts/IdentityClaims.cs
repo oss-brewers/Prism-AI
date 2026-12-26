@@ -46,3 +46,20 @@ public interface IRegistrationInvitations
     /// <summary>Whether the token is a pending, unexpired invitation sent to this address.</summary>
     ValueTask<bool> IsInvitedAsync(string email, string token, CancellationToken cancellationToken);
 }
+
+/// <summary>A workspace a person belongs to, as <c>GET /me</c> lists it.</summary>
+/// <param name="Id">Its identifier: the slug.</param>
+/// <param name="Slug">Its slug.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Role">The person's role there.</param>
+public sealed record UserWorkspace(string Id, string Slug, string Name, string Role);
+
+/// <summary>The workspaces of a person, which the Workspaces module answers (T4.2). Until then a person belongs to none.</summary>
+public interface IUserWorkspaces
+{
+    /// <summary>Whether a person may create workspaces (a deployment setting).</summary>
+    bool CanCreate { get; }
+
+    /// <summary>The workspaces the user is a member of.</summary>
+    ValueTask<IReadOnlyList<UserWorkspace>> ListAsync(Guid user, CancellationToken cancellationToken);
+}

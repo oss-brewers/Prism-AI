@@ -4,9 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Identity.Infrastructure;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -28,7 +28,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _harness = await IdentityHarness.WithSecretsAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
+        _harness = await IdentityHarness.WithSecretsAsync(server, ("Prism:Studio:Identity:Registration", "Open"));
         _harness.Email.Configured = false;
         _user = (await _harness.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"))).Value.Created!.Value;
     }
@@ -45,7 +45,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
         var confirmed = await MfaAsync(mfa => mfa.ConfirmTotpAsync(_user, CodeAt(secret, 0), Cancellation));
         var status = await MfaAsync(mfa => mfa.StatusAsync(_user, Cancellation));
 
-        begun.Value.OtpAuthUri.Should().StartWith("otpauth://totp/Prism-RAG:priya%40example.com?secret=").And.Contain(begun.Value.Secret);
+        begun.Value.Uri.Should().StartWith("otpauth://totp/Prism%20AI%20Studio:priya%40example.com?secret=").And.Contain(begun.Value.Secret);
         wrong.Error.Code.Should().Be(IdentityErrorCodes.MfaCodeInvalid);
         confirmed.Value.RecoveryCodes.Should().HaveCount(RecoveryCodes.Count);
         status.Value.Should().BeEquivalentTo(new { HasSecondFactor = true, TotpEnabled = true, RecoveryCodesLeft = RecoveryCodes.Count });
@@ -156,7 +156,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
         var disabled = await MfaAsync(mfa => mfa.DisableTotpAsync(_user, Cancellation));
         var status = await MfaAsync(mfa => mfa.StatusAsync(_user, Cancellation));
         var methods = await _harness.WithContextAsync(async context => await MfaService.MethodsAsync(context, await context.Users.SingleAsync(user => user.Id == _user, Cancellation), Cancellation));
-        var reveal = async () => await _harness.Services.GetRequiredService<PrismRag.Abstractions.Security.ISecretStore>().RevealAsync(new PrismRag.Abstractions.Security.SecretRef(reference!), Cancellation);
+        var reveal = async () => await _harness.Services.GetRequiredService<ISecretStore>().RevealAsync(new SecretRef(reference!), Cancellation);
 
         disabled.IsSuccess.Should().BeTrue();
         status.Value.Should().BeEquivalentTo(new { HasSecondFactor = false, TotpEnabled = false, RecoveryCodesLeft = 0 });
@@ -251,7 +251,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
         var begun = await MfaAsync(mfa => mfa.BeginTotpAsync(_user, Cancellation));
         var confirmed = await MfaAsync(mfa => mfa.ConfirmTotpAsync(_user, CodeAt(OtpBase32.Decode(begun.Value.Secret)!, 0), Cancellation));
         var status = await MfaAsync(mfa => mfa.StatusAsync(_user, Cancellation));
-        var reveal = async () => await _harness.Services.GetRequiredService<PrismRag.Abstractions.Security.ISecretStore>().RevealAsync(new PrismRag.Abstractions.Security.SecretRef(old), Cancellation);
+        var reveal = async () => await _harness.Services.GetRequiredService<ISecretStore>().RevealAsync(new SecretRef(old), Cancellation);
 
         confirmed.Value.RecoveryCodes.Should().BeNull("the recovery codes of the first second factor still stand");
         status.Value.RecoveryCodesLeft.Should().Be(RecoveryCodes.Count);
@@ -263,12 +263,12 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
     {
         await using var harness = await IdentityHarness.ForDatabaseAsync(
             _harness.Database,
-            services => services.AddSingleton<PrismRag.Abstractions.Security.ISecretStore>(new PrismRag.Testing.Plugins.InMemorySecretStore()),
-            ("Prism:Rag:Identity:PublicBaseUrl", "https://rag.example.test"));
+            services => services.AddSingleton<ISecretStore>(new InMemorySecretStore()),
+            ("Prism:Studio:Identity:PublicBaseUrl", "https://rag.example.test"));
 
         var begun = await harness.WithScopeAsync(services => services.GetRequiredService<MfaService>().BeginTotpAsync(_user, Cancellation));
 
-        Uri.UnescapeDataString(begun.Value.OtpAuthUri).Should().StartWith("otpauth://totp/Prism-RAG (rag.example.test):");
+        Uri.UnescapeDataString(begun.Value.Uri).Should().StartWith("otpauth://totp/Prism AI Studio (rag.example.test):");
     }
 
     private async Task<byte[]> EnrolAsync()
@@ -282,7 +282,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
     // The code of the step the fake clock is in, moved by some steps.
     private string CodeAt(byte[] secret, int steps) => Totp.Code(secret, Totp.StepAt(_harness.Time.GetUtcNow()) + steps);
 
-    private Task<Result<User>> VerifyAsync(string method, string code) => MfaAsync(mfa => mfa.VerifyCodeAsync(_user, method, code, Cancellation));
+    private Task<Kernel.Result<User>> VerifyAsync(string method, string code) => MfaAsync(mfa => mfa.VerifyCodeAsync(_user, method, code, Cancellation));
 
     private Task<T> MfaAsync<T>(Func<MfaService, Task<T>> work) =>
         _harness.WithScopeAsync(services => work(services.GetRequiredService<MfaService>()));

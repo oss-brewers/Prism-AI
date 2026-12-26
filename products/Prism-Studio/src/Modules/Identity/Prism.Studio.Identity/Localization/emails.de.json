@@ -8,7 +8,7 @@
   "invitation.subject": "Sie sind zu {workspace} eingeladen",
   "invitation.body": "Sie sind eingeladen, dem Arbeitsbereich {workspace} als {role} beizutreten. Nehmen Sie die Einladung innerhalb von {days} Tagen an, indem Sie diesen Link öffnen: {link}",
   "role.viewer": "Betrachter",
-  "role.editor": "Bearbeiter",
+  "role.builder": "Entwickler",
   "role.admin": "Administrator",
   "role.owner": "Eigentümer"
 }

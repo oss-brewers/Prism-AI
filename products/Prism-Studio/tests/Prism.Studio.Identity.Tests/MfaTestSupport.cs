@@ -9,17 +9,15 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Abstractions.Security;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Plugins;
+using Prism.Studio.Identity.Infrastructure;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Infrastructure.Tenancy;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -36,8 +34,6 @@ internal sealed class IdentityApiHost : IAsyncDisposable
 
     /// <summary>The origin the test browser says its pages come from, which the passkey checks compare.</summary>
     public const string Origin = "https://localhost";
-
-    private readonly HashSet<Guid> _delivered = [];
 
     private IdentityApiHost(WebApplication app, string baseAddress)
     {
@@ -61,7 +57,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["Prism:Rag:Identity:Registration"] = "Open",
+            ["Prism:Studio:Identity:Registration"] = "Open",
             [RequestProtection.AllowPlainHttpSetting] = allowPlainHttp ? bool.TrueString : null,
         });
         builder.Services.AddProblemDetails();
@@ -71,8 +67,14 @@ internal sealed class IdentityApiHost : IAsyncDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<IEmailSender>(new RecordingEmailSender(configured: false)));
         builder.Services.AddSingleton<ISecretStore>(new InMemorySecretStore());
         var app = builder.Build();
+
+        // The test server gives a request no address; a host behind a real connection always has one, which the sign-in throttle counts by.
+        app.Use((context, next) =>
+        {
+            context.Connection.RemoteIpAddress ??= System.Net.IPAddress.Parse("203.0.113.10");
+            return next(context);
+        });
         app.UseAuthentication();
-        app.UseMiddleware<WorkspaceResolutionMiddleware>();
         app.UseAuthorization();
         app.MapIdentityEndpoints();
         await app.StartAsync(Cancellation);
@@ -104,10 +106,8 @@ internal sealed class IdentityApiHost : IAsyncDisposable
         var email = $"user-{IdFactory.System.NewGuid():N}@example.com";
         var registered = await SendAsync(new RegisterUserCommand(email, Password, name));
 
-        // The registration event gives the user a personal workspace, which a request without a workspace acts in.
-        await EventDelivery.DeliverAsync(App.Services, TimeProvider.System, _delivered);
         var browser = await BrowserAsync();
-        (await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest(email, Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest(email, Password))).StatusCode.Should().Be(HttpStatusCode.OK);
         await browser.RefreshAntiforgeryAsync();
         return new TestAccount(browser, registered.Value.Created!.Value, email);
     }
@@ -125,7 +125,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
     {
         var begun = await ReadAsync<TotpEnrolmentResponse>(await browser.PostAsync("/api/v1/me/mfa/totp", null));
         var secret = OtpBase32.Decode(begun.Secret)!;
-        var confirmed = await browser.PostAsync("/api/v1/me/mfa/totp/confirm", new ConfirmTotpRequest(CodeNow(secret)));
+        var confirmed = await browser.PostAsync("/api/v1/me/mfa/totp:confirm", new ConfirmTotpRequest(CodeNow(secret)));
         confirmed.StatusCode.Should().Be(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync(Cancellation));
         await browser.RefreshAntiforgeryAsync();
         return (secret, (await ReadAsync<MfaEnrolmentResponse>(confirmed)).RecoveryCodes ?? []);
@@ -140,7 +140,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
     /// </summary>
     public static string NextCode(byte[] secret, int ahead = 1) => Totp.Code(secret, Totp.StepAt(TimeProvider.System.GetUtcNow()) + ahead);
 
-    public async Task<PrismRag.SharedKernel.Result<T>> SendAsync<T>(ICommand<T> command)
+    public async Task<Prism.Studio.Kernel.Result<T>> SendAsync<T>(ICommand<T> command)
     {
         await using var scope = App.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(command, Cancellation);
@@ -173,7 +173,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        var database = App.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
+        var database = App.Configuration.GetConnectionString("prismrag");
         await App.DisposeAsync();
         using var connection = new Npgsql.NpgsqlConnection(database);
         Npgsql.NpgsqlConnection.ClearPool(connection);

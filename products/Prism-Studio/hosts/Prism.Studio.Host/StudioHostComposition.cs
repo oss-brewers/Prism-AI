@@ -9,6 +9,7 @@ using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Apps;
 using Prism.Studio.Catalogue;
+using Prism.Studio.Identity;
 using Prism.Studio.Infrastructure.Http;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
@@ -81,6 +82,9 @@ public static class StudioHostComposition
                 services.AddPrismStudioServer();
                 services.AddPrismStudioOperate();
                 services.AddPrismStudioCatalogue();
+
+                // People sign in to the parts that serve them (L08, section 1; T4.1): sessions, second factors, external sign-in and SCIM.
+                services.AddIdentityModule(builder.Configuration, builder.Environment);
             }
 
             if (settings.Has(HostRoles.Apps))
@@ -209,6 +213,11 @@ public static class StudioHostComposition
         if (serves)
         {
             app.UsePrismStudioProblems();
+            if (app.Services.GetService<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>() is not null)
+            {
+                app.UseAuthentication();
+            }
+
             app.UsePrismStudioWorkspaces();
             app.MapPrismStudioServer();
         }

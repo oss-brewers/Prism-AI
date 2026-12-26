@@ -31,8 +31,8 @@ internal sealed record MfaStatusResponse(bool HasSecondFactor, bool TotpEnabled,
 
 /// <summary>An authenticator app being set up: its secret, to type in, and the URI a QR code carries.</summary>
 /// <param name="Secret">The secret in Base32.</param>
-/// <param name="OtpAuthUri">The <c>otpauth://</c> URI with the secret, the account and the issuer.</param>
-internal sealed record TotpEnrolmentResponse(string Secret, string OtpAuthUri);
+/// <param name="Uri">The <c>otpauth://</c> URI with the secret, the account and the issuer.</param>
+internal sealed record TotpEnrolmentResponse(string Secret, string Uri);
 
 /// <summary>A code of the authenticator app being set up, which confirms it.</summary>
 /// <param name="Code">The six digits the app shows.</param>

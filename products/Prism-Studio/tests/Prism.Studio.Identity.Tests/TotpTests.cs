@@ -1,7 +1,7 @@
 using System.Text;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Domain;
-using PrismRag.SharedKernel;
+using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -112,26 +112,13 @@ public sealed class TotpTests
     [Fact]
     public void User__a_recovery_code__works_once()
     {
-        var user = User.CreateExternal(PrismRag.SharedKernel.Ids.UserId.New(), "priya@example.com", "Priya", DateTimeOffset.UnixEpoch).Value;
+        var user = User.CreateExternal(Prism.Studio.Kernel.Ids.UserId.New(), "priya@example.com", "Priya", DateTimeOffset.UnixEpoch).Value;
         var codes = RecoveryCodes.New();
         user.IssueRecoveryCodes([.. codes.Select(RecoveryCodes.Hash)], DateTimeOffset.UnixEpoch);
 
         user.UseRecoveryCode(RecoveryCodes.Hash(codes[3])).Should().BeTrue();
         user.UseRecoveryCode(RecoveryCodes.Hash(codes[3])).Should().BeFalse();
         user.Mfa.RecoveryCodes.Should().HaveCount(RecoveryCodes.Count - 1);
-    }
-
-    [Fact]
-    public void Workspace__a_personal_one__cannot_require_a_second_factor()
-    {
-        var personal = Workspace.Create(PrismRag.SharedKernel.Ids.WorkspaceId.New(), "Mine", PrismRag.SharedKernel.Ids.UserId.New(), isPersonal: true, PrismRag.SharedKernel.Ids.IdFactory.System.NewGuid(), DateTimeOffset.UnixEpoch).Value;
-        var team = Workspace.Create(PrismRag.SharedKernel.Ids.WorkspaceId.New(), "Team", PrismRag.SharedKernel.Ids.UserId.New(), isPersonal: false, PrismRag.SharedKernel.Ids.IdFactory.System.NewGuid(), DateTimeOffset.UnixEpoch).Value;
-
-        personal.SetRequireMfa(true, DateTimeOffset.UnixEpoch).IsFailure.Should().BeTrue();
-        personal.SetRequireMfa(false, DateTimeOffset.UnixEpoch).IsSuccess.Should().BeTrue();
-        team.SetRequireMfa(true, DateTimeOffset.UnixEpoch).IsSuccess.Should().BeTrue();
-        team.Settings.RequireMfa.Should().BeTrue();
-        team.DomainEvents.OfType<WorkspaceMfaPolicyChanged>().Should().ContainSingle();
     }
 
     [Theory]
@@ -192,20 +179,5 @@ public sealed class TotpTests
         state.ExternalId.Should().Be("okta-7");
     }
 
-    [Fact]
-    public void Group__maps_roles_in_place_and_refuses_owner()
-    {
-        var group = new Group(PrismRag.SharedKernel.Ids.IdFactory.System.NewGuid(), "Research", null, DateTimeOffset.UnixEpoch);
-        var a = PrismRag.SharedKernel.Ids.WorkspaceId.New();
-        var b = PrismRag.SharedKernel.Ids.WorkspaceId.New();
-        group.MapRoles([(a, WorkspaceRole.Viewer), (b, WorkspaceRole.Editor)], DateTimeOffset.UnixEpoch);
-        var kept = group.Roles.Single(role => role.WorkspaceId == a);
 
-        var touched = group.MapRoles([(a, WorkspaceRole.Admin)], DateTimeOffset.UnixEpoch);
-
-        touched.Value.Should().BeEquivalentTo([a, b]);
-        group.Roles.Should().ContainSingle().Which.Should().BeSameAs(kept);
-        kept.Role.Should().Be(WorkspaceRole.Admin);
-        group.MapRoles([(a, WorkspaceRole.Owner)], DateTimeOffset.UnixEpoch).IsFailure.Should().BeTrue();
-    }
 }

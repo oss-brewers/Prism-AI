@@ -7,8 +7,8 @@ using Prism.Studio.Kernel;
 namespace Prism.Studio.Identity.Application;
 
 using Error = Prism.Studio.Kernel.Error;
-using Result = Prism.Studio.Kernel.Result;
 using ErrorKind = Prism.Studio.Kernel.ErrorKind;
+using Result = Prism.Studio.Kernel.Result;
 using ValidationError = Prism.Studio.Kernel.ValidationError;
 
 /// <summary>The SCIM 2.0 schema and message URNs (RFC 7643, RFC 7644) the endpoints speak.</summary>

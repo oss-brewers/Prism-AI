@@ -76,6 +76,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.DisplayName).HasMaxLength(User.MaximumDisplayNameLength);
         builder.Property(user => user.PasswordHash).HasMaxLength(500);
         builder.Property(user => user.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(user => user.IsPlatformAdmin).HasColumnName("is_operator");
         builder.Property(user => user.AvatarBlob).HasMaxLength(1024);
         builder.OwnsOne(user => user.Preferences, preferences =>
         {
@@ -162,6 +163,8 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
         builder.ToTable("user_sessions");
         builder.HasKey(session => session.Id);
         builder.Property(session => session.Id).HasMaxLength(64);
+        builder.Property(session => session.Agent).HasMaxLength(300);
+        builder.Property(session => session.Address).HasMaxLength(45);
         builder.HasIndex(session => session.UserId);
         builder.HasOne<User>().WithMany().HasForeignKey(session => session.UserId).OnDelete(DeleteBehavior.Cascade);
     }
@@ -179,7 +182,7 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
 /// renewal or a sign-out is applied to the session as it now is (found by WP-10.4, whose concurrent requests of one
 /// session failed with a server error).
 /// </remarks>
-internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOptions options, TimeProvider timeProvider) : ITicketStore
+internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOptions options, TimeProvider timeProvider, IHttpContextAccessor? http = null) : ITicketStore
 {
     // A used session is written back at most this often, not on every request.
     private static readonly TimeSpan _touchInterval = TimeSpan.FromMinutes(1);
@@ -197,7 +200,13 @@ internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOp
         var now = timeProvider.GetUtcNow();
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-        context.Sessions.Add(new UserSession(Tokens.Hash(key), user, TicketSerializer.Default.Serialize(ticket), now, now + options.SessionSlidingExpiration, now + options.SessionAbsoluteExpiration));
+        var request = http?.HttpContext;
+        var agent = request?.Request.Headers.UserAgent.ToString();
+        context.Sessions.Add(new UserSession(Tokens.Hash(key), user, TicketSerializer.Default.Serialize(ticket), now, now + options.SessionSlidingExpiration, now + options.SessionAbsoluteExpiration)
+        {
+            Agent = string.IsNullOrEmpty(agent) ? null : agent.Length <= 300 ? agent : agent[..300],
+            Address = request?.Connection.RemoteIpAddress?.ToString(),
+        });
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return key;
     }
@@ -318,8 +327,18 @@ internal sealed partial class BootstrapCode(IServiceScopeFactory scopes, Identit
         }
 
         var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-        if (await context.Users.AnyAsync(cancellationToken).ConfigureAwait(false))
+        try
         {
+            if (await context.Users.AnyAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+        catch (System.Data.Common.DbException exception)
+        {
+            // A database that does not answer at start does not stop the host: readiness says so (L11, section 4), and the code is made at the
+            // next start.
+            LogUnchecked(logger, exception.GetType().Name);
             return;
         }
 
@@ -332,6 +351,9 @@ internal sealed partial class BootstrapCode(IServiceScopeFactory scopes, Identit
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "No user exists yet. Create the first administrator with the bootstrap code {BootstrapCode} at POST /api/v1/auth/bootstrap. The code works once.")]
     private static partial void LogBootstrap(ILogger logger, string bootstrapCode);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "Whether a user exists could not be read at start ({Error}); the bootstrap code is not made.")]
+    private static partial void LogUnchecked(ILogger logger, string error);
 }
 
 /// <summary>Sends email over SMTP with the configured server.</summary>

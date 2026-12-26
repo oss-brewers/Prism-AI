@@ -94,7 +94,7 @@ internal static class OtpBase32
 
     public static string Encode(ReadOnlySpan<byte> data)
     {
-        var text = new StringBuilder((data.Length * 8 + 4) / 5);
+        var text = new StringBuilder(((data.Length * 8) + 4) / 5);
         int buffer = 0, bits = 0;
         foreach (var value in data)
         {

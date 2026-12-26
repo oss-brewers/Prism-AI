@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Identity.Endpoints;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -33,30 +33,30 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
         using var authenticator = new SoftwareAuthenticator();
         var account = await _host.SignUpAsync("Keyholder");
 
-        var options = await OptionsAsync(account.Browser, "/api/v1/me/mfa/passkeys/options");
-        var registered = await account.Browser.PostAsync("/api/v1/me/mfa/passkeys", new { credential = authenticator.Register(options), name = "Laptop" });
-        var enrolment = await IdentityApiHost.ReadAsync<MfaEnrolmentResponse>(registered);
+        var options = await OptionsAsync(account.Browser, "/api/v1/me/passkeys/options");
+        var registered = await account.Browser.PostAsync("/api/v1/me/passkeys", new { attestation = authenticator.Register(options), name = "Laptop" });
+        var enrolment = await IdentityApiHost.ReadAsync<RegisteredPasskey>(registered);
         await account.Browser.RefreshAntiforgeryAsync();
-        var status = await IdentityApiHost.ReadAsync<MfaStatusResponse>(await account.Browser.GetAsync("/api/v1/me/mfa"));
+        var status = await IdentityApiHost.ReadAsync<PasskeyPage>(await account.Browser.GetAsync("/api/v1/me/passkeys"));
 
         var (browser, password) = await _host.SignInAsync(account.Email);
-        var methods = await IdentityApiHost.ReadAsync<SecondFactorMethodsResponse>(await browser.GetAsync("/api/v1/auth/second-factor"));
-        var request = await OptionsAsync(browser, "/api/v1/auth/second-factor/passkey/options");
-        var asserted = await browser.PostAsync("/api/v1/auth/second-factor/passkey", new { credential = authenticator.Assert(request) });
+        var methods = await IdentityApiHost.ReadAsync<JsonElement>(password);
+        var request = await OptionsAsync(browser, "/api/v1/auth/passkey/options");
+        var asserted = await browser.PostAsync("/api/v1/auth/mfa", new { method = "passkey", assertion = authenticator.Assert(request) });
         var me = await browser.GetAsync("/api/v1/me");
 
         registered.StatusCode.Should().Be(HttpStatusCode.Created);
-        enrolment.Passkey!.Name.Should().Be("Laptop");
+        enrolment.Name.Should().Be("Laptop");
         enrolment.RecoveryCodes.Should().HaveCount(10, "a passkey as the first second factor issues the recovery codes");
-        status.Passkeys.Should().ContainSingle().Which.Name.Should().Be("Laptop");
+        status.Items.Should().ContainSingle().Which.Name.Should().Be("Laptop");
         options.GetProperty("rp").GetProperty("id").GetString().Should().Be("localhost");
         options.GetProperty("user").GetProperty("name").GetString().Should().Be(account.Email);
-        (await IdentityApiHost.CodeOfAsync(password)).Should().Be(IdentityErrorCodes.SecondFactorRequired);
-        methods.Methods.Should().Contain(SecondFactorMethods.Passkey);
+        methods.GetProperty("mfaRequired").GetBoolean().Should().BeTrue();
+        methods.GetProperty("methods").EnumerateArray().Select(method => method.GetString()).Should().Contain(SecondFactorMethods.Passkey);
         request.GetProperty("allowCredentials").EnumerateArray().Should().ContainSingle("the options allow only the user's own passkey");
-        asserted.StatusCode.Should().Be(HttpStatusCode.NoContent, await asserted.Content.ReadAsStringAsync(Cancellation));
+        asserted.StatusCode.Should().Be(HttpStatusCode.OK, await asserted.Content.ReadAsStringAsync(Cancellation));
         me.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await IdentityApiHost.ReadAsync<MfaStatusResponse>(await browser.GetAsync("/api/v1/me/mfa"))).Passkeys.Single().LastUsedAt.Should().NotBeNull();
+        (await IdentityApiHost.ReadAsync<PasskeyPage>(await browser.GetAsync("/api/v1/me/passkeys"))).Items.Single().LastUsedAt.Should().NotBeNull();
     }
 
     [Fact]
@@ -65,8 +65,8 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
         using var authenticator = new SoftwareAuthenticator { Origin = "https://evil.example" };
         var account = await _host.SignUpAsync("Phished");
 
-        var options = await OptionsAsync(account.Browser, "/api/v1/me/mfa/passkeys/options");
-        var registered = await account.Browser.PostAsync("/api/v1/me/mfa/passkeys", new { credential = authenticator.Register(options) });
+        var options = await OptionsAsync(account.Browser, "/api/v1/me/passkeys/options");
+        var registered = await account.Browser.PostAsync("/api/v1/me/passkeys", new { attestation = authenticator.Register(options) });
 
         registered.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await IdentityApiHost.CodeOfAsync(registered)).Should().Be(IdentityErrorCodes.PasskeyInvalid);
@@ -78,8 +78,8 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
         using var authenticator = new SoftwareAuthenticator { RelyingParty = "evil.example" };
         var account = await _host.SignUpAsync("Elsewhere");
 
-        var options = await OptionsAsync(account.Browser, "/api/v1/me/mfa/passkeys/options");
-        var registered = await account.Browser.PostAsync("/api/v1/me/mfa/passkeys", new { credential = authenticator.Register(options) });
+        var options = await OptionsAsync(account.Browser, "/api/v1/me/passkeys/options");
+        var registered = await account.Browser.PostAsync("/api/v1/me/passkeys", new { attestation = authenticator.Register(options) });
 
         (await IdentityApiHost.CodeOfAsync(registered)).Should().Be(IdentityErrorCodes.PasskeyInvalid);
     }
@@ -89,11 +89,11 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
     {
         using var authenticator = new SoftwareAuthenticator();
         var account = await _host.SignUpAsync("Skipper");
-        var options = await OptionsAsync(account.Browser, "/api/v1/me/mfa/passkeys/options");
+        var options = await OptionsAsync(account.Browser, "/api/v1/me/passkeys/options");
         var credential = authenticator.Register(options);
-        var replay = await account.Browser.PostAsync("/api/v1/me/mfa/passkeys", new { credential });
+        var replay = await account.Browser.PostAsync("/api/v1/me/passkeys", new { attestation = credential });
 
-        var again = await account.Browser.PostAsync("/api/v1/me/mfa/passkeys", new { credential });
+        var again = await account.Browser.PostAsync("/api/v1/me/passkeys", new { attestation = credential });
 
         replay.StatusCode.Should().Be(HttpStatusCode.Created);
         (await IdentityApiHost.CodeOfAsync(again)).Should().Be(IdentityErrorCodes.PasskeyInvalid, "the ceremony's state is used once");
@@ -110,8 +110,8 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
 
         authenticator.SignCount = 3;
         var (browser, _) = await _host.SignInAsync(account.Email);
-        var request = await OptionsAsync(browser, "/api/v1/auth/second-factor/passkey/options");
-        var cloned = await browser.PostAsync("/api/v1/auth/second-factor/passkey", new { credential = authenticator.Assert(request) });
+        var request = await OptionsAsync(browser, "/api/v1/auth/passkey/options");
+        var cloned = await browser.PostAsync("/api/v1/auth/mfa", new { method = "passkey", assertion = authenticator.Assert(request) });
 
         cloned.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await IdentityApiHost.CodeOfAsync(cloned)).Should().Be(IdentityErrorCodes.SecondFactorInvalid);
@@ -128,8 +128,8 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
         await RegisterAsync(attacker.Browser, theirs);
 
         var (browser, _) = await _host.SignInAsync(victim.Email);
-        var request = await OptionsAsync(browser, "/api/v1/auth/second-factor/passkey/options");
-        var foreign = await browser.PostAsync("/api/v1/auth/second-factor/passkey", new { credential = theirs.Assert(JsonSerializer.SerializeToElement(new { challenge = request.GetProperty("challenge").GetString() })) });
+        var request = await OptionsAsync(browser, "/api/v1/auth/passkey/options");
+        var foreign = await browser.PostAsync("/api/v1/auth/mfa", new { method = "passkey", assertion = theirs.Assert(JsonSerializer.SerializeToElement(new { challenge = request.GetProperty("challenge").GetString() })) });
 
         foreign.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await browser.GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -142,34 +142,34 @@ public sealed class PasskeyFlowTests(PostgresFixture server) : IAsyncLifetime
         var account = await _host.SignUpAsync("Remover");
         var passkey = await RegisterAsync(account.Browser, authenticator);
 
-        var removed = await account.Browser.DeleteAsync($"/api/v1/me/mfa/passkeys/{passkey}");
-        var missing = await account.Browser.DeleteAsync($"/api/v1/me/mfa/passkeys/{passkey}");
+        var removed = await account.Browser.DeleteAsync($"/api/v1/me/passkeys/{passkey}");
+        var missing = await account.Browser.DeleteAsync($"/api/v1/me/passkeys/{passkey}");
         var (_, password) = await _host.SignInAsync(account.Email);
 
         removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await IdentityApiHost.CodeOfAsync(missing)).Should().Be(IdentityErrorCodes.PasskeyNotFound);
-        password.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        password.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await IdentityApiHost.ReadAsync<JsonElement>(password)).TryGetProperty("mfaRequired", out _).Should().BeFalse("the password alone signs in");
     }
 
     private static async Task<JsonElement> OptionsAsync(BrowserClient browser, string path)
     {
-        var answer = await IdentityApiHost.ReadAsync<PasskeyOptionsResponse>(await browser.PostAsync(path, null));
-        return answer.Options;
+        return await IdentityApiHost.ReadAsync<JsonElement>(await browser.PostAsync(path, null));
     }
 
     private static async Task<Guid> RegisterAsync(BrowserClient browser, SoftwareAuthenticator authenticator)
     {
-        var options = await OptionsAsync(browser, "/api/v1/me/mfa/passkeys/options");
-        var enrolment = await IdentityApiHost.ReadAsync<MfaEnrolmentResponse>(await browser.PostAsync("/api/v1/me/mfa/passkeys", new { credential = authenticator.Register(options), name = "Key" }));
+        var options = await OptionsAsync(browser, "/api/v1/me/passkeys/options");
+        var enrolment = await IdentityApiHost.ReadAsync<RegisteredPasskey>(await browser.PostAsync("/api/v1/me/passkeys", new { attestation = authenticator.Register(options), name = "Key" }));
         await browser.RefreshAntiforgeryAsync();
-        return enrolment.Passkey!.Id;
+        return enrolment.Id;
     }
 
     private async Task SignInWithPasskeyAsync(string email, SoftwareAuthenticator authenticator)
     {
         var (browser, _) = await _host.SignInAsync(email);
-        var request = await OptionsAsync(browser, "/api/v1/auth/second-factor/passkey/options");
-        var answer = await browser.PostAsync("/api/v1/auth/second-factor/passkey", new { credential = (JsonNode)authenticator.Assert(request) });
-        answer.StatusCode.Should().Be(HttpStatusCode.NoContent, await answer.Content.ReadAsStringAsync(Cancellation));
+        var request = await OptionsAsync(browser, "/api/v1/auth/passkey/options");
+        var answer = await browser.PostAsync("/api/v1/auth/mfa", new { method = "passkey", assertion = (JsonNode)authenticator.Assert(request) });
+        answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync(Cancellation));
     }
 }

@@ -1,8 +1,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.Identity.Application;
-using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -24,7 +23,7 @@ public sealed class ScimServiceTests(PostgresFixture server) : IAsyncLifetime
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() =>
-        _harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
+        _harness = await IdentityHarness.CreateAsync(server, ("Prism:Studio:Identity:Registration", "Open"));
 
     public async ValueTask DisposeAsync() => await _harness.DisposeAsync();
 
@@ -372,7 +371,7 @@ public sealed class ScimServiceTests(PostgresFixture server) : IAsyncLifetime
     {
         var registered = await _harness.SendAsync(new RegisterUserCommand(email, Password, "Administrator"));
         var id = registered.Value.Created!.Value;
-        await _harness.CountAsync($"UPDATE users SET is_platform_admin = true WHERE id = '{id.Value}'");
+        await _harness.CountAsync($"UPDATE users SET is_operator = true WHERE id = '{id.Value}'");
         return id.ToString();
     }
 

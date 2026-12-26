@@ -254,6 +254,22 @@ The answer is the event stream of section 4, whose first event is `run.started` 
 
 `GET /system/components` lists the same components as a page of `{ id, name, available, reachable, supported, version }`.
 
+### 3.8 Sign-in and the person's own
+
+`GET /auth/options` answers how the deployment signs people in, `{ "tenancy": "multi", "password": true, "passkeys": true, "providers": [ { "id": "corp", "name": "Corporate sign-in" } ] }`, and sets the readable cookie `prism-studio-csrf`, whose value every unsafe request sends back in `X-CSRF-Token` (L08, section 1.1). The cookie is issued again whenever the person signs in or out, since the token is bound to the user.
+
+`POST /auth/sign-in` with `{ "email", "password" }` answers 200 with the person (`Me` below), or, for an account with a second factor, 200 with `{ "mfaRequired": true, "methods": [ "totp", "passkey", "recovery" ] }` and a short-lived cookie that holds the waiting sign-in. `POST /auth/mfa` finishes it with `{ "method": "totp" | "recovery", "code" }` or `{ "method": "passkey", "assertion" }`, the assertion's options coming from `POST /auth/passkey/options`; with `{ "email" }` and no waiting sign-in, that route starts a sign-in with a passkey alone, which `POST /auth/passkey` with `{ "assertion" }` finishes. A refused attempt is `studio.auth.sign_in_failed`; an address or account past its limit of failures is `studio.rate_limited` with `Retry-After`. `GET /auth/oidc/{provider}?return=` sends the browser to an identity provider, which returns it to `/auth/oidc/{provider}/callback`.
+
+`GET /me` and `PATCH /me` (`{ "name"?, "locale"? }`) answer:
+
+```json
+{ "id": "…", "name": "Priya Patel", "email": "priya@example.com", "locale": "en-GB", "isOperator": false, "canCreateWorkspaces": true,
+  "workspaces": [ { "id": "acme", "slug": "acme", "name": "Acme", "role": "builder" } ], "mfa": { "enrolled": true, "methods": [ "totp", "recovery" ] },
+  "session": { "idleExpiresAt": "…", "absoluteExpiresAt": "…" } }
+```
+
+`GET /me/sessions` lists `{ id, current, agent, address, createdAt, lastSeenAt }`; `DELETE /me/sessions/{session}` ends one and `DELETE /me/sessions` every one, this one too. `POST /me/mfa/totp` answers `{ "secret", "uri" }` and `POST /me/mfa/totp:confirm` with `{ "code" }` answers `{ "recoveryCodes" }` for a first second factor. `POST /me/passkeys/options` gives a registration's options and `POST /me/passkeys` with `{ "name", "attestation" }` answers the passkey, with `recoveryCodes` when it is the first second factor.
+
 ## 4. Events of a run
 
 Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 4.3) and is absent for a transient event.
@@ -325,6 +341,9 @@ A draft's test run uses the same stream. The overlay needs nothing else.
 | `studio.auth.sign_in_failed` | 401 | The email and password, or the code, do not match. The same for an account that does not exist (L08, section 1.1) |
 | `studio.auth.forbidden` | 403 | The caller lacks the permission. The body names the permission, never the resource's existence |
 | `studio.auth.component_refused` | 403 | A component refused what Studio's role map allowed. A defect |
+| `studio.auth.forgery_failed`, `studio.auth.https_required` | 400 | An unsafe request without the forgery token of `prism-studio-csrf` in `X-CSRF-Token`; credentials over plain HTTP outside development (section 3.8) |
+| `studio.auth.registration_closed`, `studio.auth.email_unconfirmed`, `studio.auth.token_invalid`, `studio.auth.second_factor_expired`, `studio.auth.external_provider_unknown`, `studio.auth.external_state_invalid`, `studio.auth.external_email_unverified`, `studio.auth.external_failed`, `studio.auth.bootstrap_unavailable`, `studio.auth.bootstrap_code_invalid` | 400, 401, 403, 409 | The Identity module's refusals of sign-in, registration, its emailed links, external sign-in and the bootstrap (T4.1) |
+| `studio.mfa.code_invalid`, `studio.mfa.not_started`, `studio.mfa.not_enrolled`, `studio.mfa.passkey_invalid`, `studio.mfa.passkey_not_found`, `studio.user.email_taken`, `studio.user.password_mismatch`, `studio.user.last_platform_admin`, `studio.user.not_found` | 400, 404, 409 | A second factor's setup and an account's (T4.1) |
 | `studio.workspace.not_active` | 409 | Provisioning, suspended or being deleted |
 | `studio.not_found` | 404 | Also for a resource the caller may not see |
 | `studio.design.draft_changed` | 409 | Section 2.1 |

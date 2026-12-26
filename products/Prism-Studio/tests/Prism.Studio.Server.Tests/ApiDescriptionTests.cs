@@ -21,7 +21,7 @@ public sealed class ApiDescriptionTests
 
     internal static async Task<string> GeneratedAsync()
     {
-        await using var app = ServerRig.Build("Host=localhost;Database=unused");
+        await using var app = ServerRig.Build("Host=localhost;Database=unused", ephemeralKeys: true);
         await app.StartAsync(TestContext.Current.CancellationToken);
         var text = await app.GetTestClient().GetStringAsync(StudioServer.DescriptionPath, TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);

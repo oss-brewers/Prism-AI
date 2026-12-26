@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using Prism.Studio.Kernel;
 using Prism.Studio.Kernel.Domain;
 using Prism.Studio.Kernel.Ids;
@@ -48,7 +49,7 @@ internal static class EmailAddress
 /// <param name="Locale">A culture name, such as <c>en-GB</c>.</param>
 /// <param name="TimeZone">An IANA time zone, such as <c>Europe/London</c>.</param>
 /// <param name="Theme">One of <see cref="Themes"/>.</param>
-internal sealed record UserPreferences(string Locale, string TimeZone, string Theme)
+internal sealed partial record UserPreferences(string Locale, string TimeZone, string Theme)
 {
     /// <summary>The themes there are.</summary>
     public static readonly IReadOnlyList<string> Themes = ["system", "light", "dark"];
@@ -83,21 +84,19 @@ internal sealed record UserPreferences(string Locale, string TimeZone, string Th
             : new UserPreferences(locale ?? Locale, timeZone ?? TimeZone, theme ?? Theme);
     }
 
-    private static bool IsLocale(string name)
-    {
-        try
-        {
-            return name.Length > 0 && !CultureInfo.GetCultureInfo(name, predefinedOnly: true).Equals(CultureInfo.InvariantCulture);
-        }
-        catch (CultureNotFoundException)
-        {
-            return false;
-        }
-    }
+    // A language tag (BCP 47): a language, an optional script and an optional region, such as fr-FR or zh-Hant-TW. Studio runs with invariant
+    // globalisation, which knows no culture's data, so the tag's form is what is checked (Prism-RAG asked the runtime's cultures).
+    private static bool IsLocale(string name) => LocaleTag().IsMatch(name);
 
-    private static bool IsTimeZone(string id) => id.Contains('/', StringComparison.Ordinal) || id == "UTC"
-        ? TimeZoneInfo.TryFindSystemTimeZoneById(id, out _)
-        : false;
+    [GeneratedRegex(@"^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$", RegexOptions.CultureInvariant)]
+    private static partial Regex LocaleTag();
+
+    // A time zone the system knows, or an IANA name in its form (Area/Location): with invariant globalisation the system cannot turn IANA names
+    // into Windows ones, and on Linux, where Studio runs in production, it reads them as they are.
+    private static bool IsTimeZone(string id) => id == "UTC" || TimeZoneInfo.TryFindSystemTimeZoneById(id, out _) || IanaZone().IsMatch(id);
+
+    [GeneratedRegex(@"^[A-Z][A-Za-z]+(/[A-Za-z0-9_+\-]+){1,2}$", RegexOptions.CultureInvariant)]
+    private static partial Regex IanaZone();
 }
 
 /// <summary>A registered user was created.</summary>
@@ -209,21 +208,39 @@ internal sealed class User : AggregateRoot<UserId>
     /// <summary>Whether the user may try to sign in now: active, and not locked.</summary>
     public bool CanSignIn(DateTimeOffset now) => Status == UserStatus.Active && (LockedUntil is null || LockedUntil <= now);
 
-    /// <summary>Records a failed sign-in, and locks the account once the failures reach the limit.</summary>
-    public void RecordFailedSignIn(DateTimeOffset now, int limit, TimeSpan lockout)
+    /// <summary>The start of the window the failures are counted in.</summary>
+    public DateTimeOffset? FailuresSince { get; private set; }
+
+    /// <summary>Records a failed sign-in (L08, section 1.1): failures are counted in a window of <paramref name="window"/>; from the
+    /// <paramref name="limit"/>th, each delays the next attempt, by a minute and then twice as long each time, up to <paramref name="maximum"/>.</summary>
+    public void RecordFailedSignIn(DateTimeOffset now, int limit, TimeSpan maximum, TimeSpan? window = null)
     {
+        var span = window ?? maximum;
+        if (FailuresSince is not { } since || now - since > span)
+        {
+            FailuresSince = now;
+            FailedSignIns = 0;
+        }
+
         FailedSignIns++;
         if (FailedSignIns >= limit)
         {
-            LockedUntil = now + lockout;
-            FailedSignIns = 0;
+            LockedUntil = now + SignInDelay(FailedSignIns - limit, maximum);
         }
+    }
+
+    /// <summary>The delay after the given number of failures beyond the limit: a minute, doubling, up to the maximum.</summary>
+    public static TimeSpan SignInDelay(int beyond, TimeSpan maximum)
+    {
+        var minutes = Math.Pow(2, Math.Clamp(beyond, 0, 20));
+        return TimeSpan.FromMinutes(Math.Min(minutes, maximum.TotalMinutes));
     }
 
     /// <summary>Records a successful sign-in.</summary>
     public void RecordSignIn(DateTimeOffset now)
     {
         FailedSignIns = 0;
+        FailuresSince = null;
         LockedUntil = null;
         LastSignInAt = now;
     }
@@ -461,6 +478,12 @@ internal sealed class UserSession
     public DateTimeOffset AbsoluteExpiresAt { get; private set; }
 
     public DateTimeOffset? RevokedAt { get; private set; }
+
+    /// <summary>The browser's agent the session was opened from, cut to 300 characters (L08, section 1.1).</summary>
+    public string? Agent { get; init; }
+
+    /// <summary>The address the session was opened from.</summary>
+    public string? Address { get; init; }
 
     /// <summary>Whether the session is valid now.</summary>
     public bool IsValid(DateTimeOffset now) => RevokedAt is null && now < ExpiresAt && now < AbsoluteExpiresAt;

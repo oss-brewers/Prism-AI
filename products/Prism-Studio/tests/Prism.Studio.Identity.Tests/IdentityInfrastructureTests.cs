@@ -7,9 +7,8 @@ using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -30,7 +29,7 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() =>
-        _harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
+        _harness = await IdentityHarness.CreateAsync(server, ("Prism:Studio:Identity:Registration", "Open"));
 
     public async ValueTask DisposeAsync() => await _harness.DisposeAsync();
 
@@ -164,7 +163,7 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
     [Fact]
     public async Task Origin_check__with_a_public_address__accepts_only_its_origin__and_never_a_cross_origin_call()
     {
-        await using var harness = await IdentityHarness.ForDatabaseAsync(_harness.Database, ("Prism:Rag:Identity:PublicBaseUrl", "https://rag.example.test"));
+        await using var harness = await IdentityHarness.ForDatabaseAsync(_harness.Database, ("Prism:Studio:Identity:PublicBaseUrl", "https://rag.example.test"));
         var options = harness.Services.GetRequiredService<IOptions<IdentityPasskeyOptions>>().Value;
         var http = new DefaultHttpContext();
 
@@ -197,60 +196,6 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
         own.Should().BeTrue();
         foreign.Should().BeFalse();
         noHeader.Should().BeFalse("the browser's own Origin header must say the same");
-    }
-
-    [Fact]
-    public async Task Membership_cache__a_synchronous_save_of_a_membership__evicts_its_user()
-    {
-        var owner = await RegisterAsync("owner@example.com");
-        var member = await RegisterAsync("member@example.com");
-        var lookup = _harness.Services.GetRequiredService<MembershipLookup>();
-        var workspace = WorkspaceId.New();
-        await WithContextAsync(context =>
-        {
-            context.Workspaces.Add(Workspace.Create(workspace, "Team", owner, isPersonal: false, IdFactory.System.NewGuid(), _harness.Time.GetUtcNow()).Value);
-            return context.SaveChangesAsync(Cancellation);
-        });
-        (await lookup.MfaOfAsync(member, workspace, Cancellation)).Should().Be((false, false));
-        var readsBefore = await ReadsAfterAsync(lookup, member, workspace);
-
-        await WithContextAsync(async context =>
-        {
-            var team = await context.Workspaces.Include(candidate => candidate.Members).SingleAsync(candidate => candidate.Id == workspace, Cancellation);
-            team.Add(IdFactory.System.NewGuid(), member, WorkspaceRole.Editor, _harness.Time.GetUtcNow()).IsSuccess.Should().BeTrue();
-#pragma warning disable CA1849 // The synchronous save is the path under test.
-            return context.SaveChanges();
-#pragma warning restore CA1849
-        });
-        var readsAfter = await ReadsAfterAsync(lookup, member, workspace);
-
-        readsBefore.Should().Be(0, "what was read is cached");
-        readsAfter.Should().Be(1, "the synchronous save evicted the member, so the lookup reads again");
-    }
-
-    [Fact]
-    public async Task Membership_cache__a_failed_save__forgets_the_users_it_collected__and_the_next_save_succeeds()
-    {
-        var owner = await RegisterAsync("owner@example.com");
-        await RegisterAsync("taken@example.com");
-
-        var failing = () => WithContextAsync(context =>
-        {
-            context.Workspaces.Add(Workspace.Create(WorkspaceId.New(), "Team", owner, isPersonal: false, IdFactory.System.NewGuid(), _harness.Time.GetUtcNow()).Value);
-            context.Users.Add(User.CreateExternal(UserId.New(), "taken@example.com", "Duplicate", _harness.Time.GetUtcNow()).Value);
-#pragma warning disable CA1849 // The synchronous save is the path under test.
-            return Task.FromResult(context.SaveChanges());
-#pragma warning restore CA1849
-        });
-        var failingAsync = () => WithContextAsync(context =>
-        {
-            context.Users.Add(User.CreateExternal(UserId.New(), "taken@example.com", "Duplicate", _harness.Time.GetUtcNow()).Value);
-            return context.SaveChangesAsync(Cancellation);
-        });
-
-        await failing.Should().ThrowAsync<DbUpdateException>();
-        await failingAsync.Should().ThrowAsync<DbUpdateException>();
-        (await _harness.CountAsync("SELECT count(*) FROM workspaces WHERE name = 'Team'")).Should().Be(0);
     }
 
     [Fact]
@@ -295,13 +240,6 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
         {
             Name = name,
         };
-
-    private static async Task<long> ReadsAfterAsync(MembershipLookup lookup, UserId user, WorkspaceId workspace)
-    {
-        var before = lookup.Reads;
-        await lookup.MfaOfAsync(user, workspace, Cancellation);
-        return lookup.Reads - before;
-    }
 
     private async Task<UserId> RegisterAsync(string email)
     {

@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -9,12 +8,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Infrastructure.Tenancy;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -22,15 +20,11 @@ namespace Prism.Studio.Identity.Tests;
 internal sealed class BrowserClient(HttpClient client) : IDisposable
 {
     private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
-    private string? _antiforgery;
 
     public IReadOnlyList<string> LastSetCookies { get; private set; } = [];
 
     /// <summary>Every <c>Set-Cookie</c> header the server has sent this browser, in order.</summary>
     public List<string> SetCookies { get; } = [];
-
-    /// <summary>The workspace sent in <c>X-Workspace-Id</c>, if any.</summary>
-    public WorkspaceId? Workspace { get; set; }
 
     /// <summary>Headers sent with every request.</summary>
     public Dictionary<string, string> Headers { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -55,12 +49,9 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
     public async Task<HttpResponseMessage> SendContentAsync(HttpMethod method, string path, HttpContent content) =>
         await SendAsync(new HttpRequestMessage(method, path) { Content = content }, withAntiforgery: true);
 
-    /// <summary>Fetches a fresh anti-forgery token: a token belongs to the user, so it changes when one signs in.</summary>
-    public async Task RefreshAntiforgeryAsync()
-    {
-        var response = await GetAsync("/api/v1/auth/antiforgery");
-        _antiforgery = (await response.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
-    }
+    /// <summary>Fetches a forgery token as Studio's web client does (L08, section 1.1): GET /auth/options sets the readable cookie
+    /// prism-studio-csrf, whose value goes back in X-CSRF-Token. The server issues a new one whenever the person signs in or out.</summary>
+    public async Task RefreshAntiforgeryAsync() => (await GetAsync("/api/v1/auth/options")).EnsureSuccessStatusCode();
 
     public void Dispose() => client.Dispose();
 
@@ -73,19 +64,14 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
                 request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
             }
 
-            if (Workspace is { } workspace)
-            {
-                request.Headers.Add(WorkspaceHeaders.WorkspaceId, workspace.ToString());
-            }
-
             foreach (var (name, value) in Headers)
             {
                 request.Headers.Add(name, value);
             }
 
-            if (withAntiforgery && _antiforgery is not null)
+            if (withAntiforgery && _cookies.TryGetValue("prism-studio-csrf", out var forgery))
             {
-                request.Headers.Add("X-CSRF-TOKEN", _antiforgery);
+                request.Headers.Add("X-CSRF-Token", Uri.UnescapeDataString(forgery));
             }
 
             var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -130,7 +116,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["Prism:Rag:Identity:Registration"] = "Open",
+            ["Prism:Studio:Identity:Registration"] = "Open",
         });
         builder.Services.AddProblemDetails();
         builder.Services.AddPrismRagTenancy();
@@ -139,7 +125,6 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         builder.Services.Replace(ServiceDescriptor.Singleton<IEmailSender>(new RecordingEmailSender(configured: false)));
         _app = builder.Build();
         _app.UseAuthentication();
-        _app.UseMiddleware<WorkspaceResolutionMiddleware>();
         _app.UseAuthorization();
         _app.MapIdentityEndpoints();
         await _app.StartAsync(Cancellation);
@@ -150,7 +135,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        var database = _app.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
+        var database = _app.Configuration.GetConnectionString("prismrag");
         await _app.DisposeAsync();
         using var connection = new Npgsql.NpgsqlConnection(database);
         Npgsql.NpgsqlConnection.ClearPool(connection);
@@ -162,13 +147,13 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         using var browser = await BrowserAsync();
 
         var signIn = await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest("priya@example.com", Password));
-        var cookie = browser.LastSetCookies.Single(header => header.StartsWith("__Host-prismrag_session=", StringComparison.Ordinal));
+        var cookie = browser.LastSetCookies.Single(header => header.StartsWith("__Host-prism-studio=", StringComparison.Ordinal));
         var me = await browser.GetAsync("/api/v1/me");
 
-        signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        signIn.StatusCode.Should().Be(HttpStatusCode.OK);
         cookie.Should().ContainEquivalentOf("httponly").And.ContainEquivalentOf("secure").And.ContainEquivalentOf("samesite=lax").And.ContainEquivalentOf("path=/").And.NotContainEquivalentOf("domain=");
         me.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await me.Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!.Email.Should().Be("priya@example.com");
+        (await me.Content.ReadFromJsonAsync<MeView>(Cancellation))!.Email.Should().Be("priya@example.com");
     }
 
     [Fact]
@@ -180,7 +165,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await CodeOfAsync(response)).Should().Be(IdentityErrorCodes.InvalidCredentials);
-        browser.LastSetCookies.Should().NotContain(header => header.Contains("prismrag_session=", StringComparison.Ordinal));
+        browser.LastSetCookies.Should().NotContain(header => header.Contains("prism-studio=", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -231,11 +216,13 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest("priya@example.com", Password));
         await browser.RefreshAntiforgeryAsync();
 
-        var patched = await browser.PatchAsync("/api/v1/me", new UpdateProfileRequest(Theme: "dark"));
+        var patched = await browser.PatchAsync("/api/v1/me", new { name = "Priya S.", locale = "fr-FR" });
         var password = await browser.PostAsync("/api/v1/me/password", new ChangePasswordRequest(Password, "a different passphrase"));
         var weak = await browser.PostAsync("/api/v1/me/password", new ChangePasswordRequest("a different passphrase", "short"));
 
-        (await patched.Content.ReadFromJsonAsync<ProfileResponse>(Cancellation))!.Theme.Should().Be("dark");
+        var me = await patched.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Cancellation);
+        me.GetProperty("name").GetString().Should().Be("Priya S.");
+        me.GetProperty("locale").GetString().Should().Be("fr-FR");
         password.StatusCode.Should().Be(HttpStatusCode.NoContent);
         weak.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -248,7 +235,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         var register = await browser.PostAsync("/api/v1/auth/register", new RegisterRequest("new@example.com", Password, "New"));
         var taken = await browser.PostAsync("/api/v1/auth/register", new RegisterRequest("priya@example.com", Password, "Again"));
         var weak = await browser.PostAsync("/api/v1/auth/register", new RegisterRequest("weak@example.com", "short", "Weak"));
-        var resetRequest = await browser.PostAsync("/api/v1/auth/password/reset-request", new PasswordResetRequestRequest("nobody@example.com"));
+        var resetRequest = await browser.PostAsync("/api/v1/auth/forgot-password", new { email = "nobody@example.com" });
         var reset = await browser.PostAsync("/api/v1/auth/password/reset", new PasswordResetRequest("not-a-token", Password));
         var confirm = await browser.PostAsync("/api/v1/auth/email/confirm", new ConfirmEmailRequest("not-a-token"));
         var bootstrap = await browser.PostAsync("/api/v1/auth/bootstrap", new BootstrapRequest("guess", "admin@example.com", Password, "Admin"));

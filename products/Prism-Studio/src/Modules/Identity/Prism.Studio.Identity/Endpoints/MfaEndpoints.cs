@@ -86,25 +86,28 @@ internal static class MfaCookies
 /// </summary>
 internal static class MfaEndpoints
 {
+    /// <summary>Maps the second factors of the signed-in person (L09: <c>/me/mfa</c>, <c>/me/passkeys</c>) and the end of a sign-in that waits
+    /// for one (<c>/auth/mfa</c>).</summary>
     public static void Map(IEndpointRouteBuilder endpoints)
     {
         var mfa = endpoints.MapGroup("/api/v1/me/mfa").WithTags("Profile").Protected().ActsOutsideWorkspaces()
             .RequireSignedIn("The signed-in user's own second factors.");
-        mfa.MapGet("/", StatusAsync).WithName("GetMfaStatus").Produces<MfaStatusResponse>();
+        mfa.MapGet("/", StatusAsync).WithName("GetMfaStatus").Produces<MfaSummary>();
         mfa.MapPost("/totp", BeginTotpAsync).WithName("BeginTotpEnrolment").Produces<TotpEnrolmentResponse>();
-        mfa.MapPost("/totp/confirm", ConfirmTotpAsync).WithName("ConfirmTotpEnrolment").Produces<MfaEnrolmentResponse>().Audited("mfa.totp_enable", "user");
+        mfa.MapPost("/totp:confirm", ConfirmTotpAsync).WithName("ConfirmTotpEnrolment").Produces<MfaEnrolmentResponse>().Audited("mfa.totp_enable", "user");
         mfa.MapDelete("/totp", DisableTotpAsync).WithName("DisableTotp").Produces(StatusCodes.Status204NoContent).Audited("mfa.totp_disable", "user");
         mfa.MapPost("/recovery-codes", RegenerateAsync).WithName("RegenerateRecoveryCodes").Produces<RecoveryCodesResponse>().Audited("mfa.recovery_codes_regenerate", "user");
-        mfa.MapPost("/passkeys/options", PasskeyCreationOptionsAsync).WithName("GetPasskeyCreationOptions").Produces<PasskeyOptionsResponse>();
-        mfa.MapPost("/passkeys", RegisterPasskeyAsync).WithName("RegisterPasskey").Produces<MfaEnrolmentResponse>(StatusCodes.Status201Created).Audited("mfa.passkey_register", "user");
-        mfa.MapDelete("/passkeys/{passkeyId:guid}", RemovePasskeyAsync).WithName("RemovePasskey").Produces(StatusCodes.Status204NoContent).Audited("mfa.passkey_remove", "passkey", "passkeyId");
 
-        var second = endpoints.MapGroup("/api/v1/auth/second-factor").WithTags("Authentication").Protected().ActsOutsideWorkspaces()
-            .AllowAnonymousBecause("A sign-in whose password was right is finished with its second factor before it has a session.");
-        second.MapGet("/", MethodsAsync).WithName("GetSecondFactorMethods").Produces<SecondFactorMethodsResponse>();
-        second.MapPost("/", VerifyCodeAsync).WithName("VerifySecondFactor").Produces(StatusCodes.Status204NoContent).Audited("auth.second_factor", "user");
-        second.MapPost("/passkey/options", PasskeyRequestOptionsAsync).WithName("GetPasskeyRequestOptions").Produces<PasskeyOptionsResponse>();
-        second.MapPost("/passkey", VerifyPasskeyAsync).WithName("VerifyPasskeySecondFactor").Produces(StatusCodes.Status204NoContent).Audited("auth.second_factor", "user");
+        var passkeys = endpoints.MapGroup("/api/v1/me/passkeys").WithTags("Profile").Protected().ActsOutsideWorkspaces()
+            .RequireSignedIn("The signed-in user's own passkeys.");
+        passkeys.MapGet("/", ListPasskeysAsync).WithName("ListPasskeys").Produces<PasskeyPage>();
+        passkeys.MapPost("/options", PasskeyCreationOptionsAsync).WithName("GetPasskeyCreationOptions").Produces<JsonElement>();
+        passkeys.MapPost("/", RegisterPasskeyAsync).WithName("RegisterPasskey").Produces<RegisteredPasskey>(StatusCodes.Status201Created).Audited("mfa.passkey_register", "user");
+        passkeys.MapDelete("/{passkey:guid}", RemovePasskeyAsync).WithName("RemovePasskey").Produces(StatusCodes.Status204NoContent).Audited("mfa.passkey_remove", "passkey", "passkey");
+
+        var second = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected().ActsOutsideWorkspaces()
+            .AllowAnonymousBecause("A sign-in whose first factor was right is finished with its second factor before it has a session.");
+        second.MapPost("/mfa", SecondFactorAsync).WithName("VerifySecondFactor").Produces<MeResponse>().Audited("auth.second_factor", "user");
     }
 
     /// <summary>
@@ -118,8 +121,21 @@ internal static class MfaEndpoints
         context.SetAuditFailure(IdentityErrorCodes.SecondFactorRequired);
     }
 
-    private static async Task<IResult> StatusAsync(HttpContext context, MfaService mfa) =>
-        UserOf(context) is { } user ? (await mfa.StatusAsync(user, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : Unauthenticated();
+    private static async Task<IResult> StatusAsync(HttpContext context, IdentityDbContext users) =>
+        UserOf(context) is { } user && await users.Users.FindAsync([user], context.RequestAborted).ConfigureAwait(false) is { } found
+            ? Results.Ok(await MfaSummary.OfAsync(users, found, context.RequestAborted).ConfigureAwait(false))
+            : Unauthenticated();
+
+    private static async Task<IResult> ListPasskeysAsync(HttpContext context, MfaService mfa)
+    {
+        if (UserOf(context) is not { } user)
+        {
+            return Unauthenticated();
+        }
+
+        var status = await mfa.StatusAsync(user, context.RequestAborted).ConfigureAwait(false);
+        return status.IsFailure ? status.Error.ToProblem() : Results.Ok(new PasskeyPage(status.Value.Passkeys));
+    }
 
     private static async Task<IResult> BeginTotpAsync(HttpContext context, MfaService mfa) =>
         UserOf(context) is { } user ? (await mfa.BeginTotpAsync(user, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : Unauthenticated();
@@ -179,10 +195,10 @@ internal static class MfaEndpoints
         }
 
         MfaCookies.Write(context, MfaCookies.Ceremony, begun.Value.Ceremony);
-        return Results.Ok(new PasskeyOptionsResponse(begun.Value.Options));
+        return Results.Ok(begun.Value.Options);
     }
 
-    private static async Task<IResult> RegisterPasskeyAsync(RegisterPasskeyRequest request, HttpContext context, MfaService mfa)
+    private static async Task<IResult> RegisterPasskeyAsync(StudioPasskeyRequest request, HttpContext context, MfaService mfa)
     {
         if (UserOf(context) is not { } user)
         {
@@ -192,41 +208,37 @@ internal static class MfaEndpoints
         context.SetAuditTarget(user.ToString());
         var ceremony = MfaCookies.Read<PasskeyCeremony>(context, MfaCookies.Ceremony);
         MfaCookies.Clear(context, MfaCookies.Ceremony);
-        if (request.Credential.ValueKind != JsonValueKind.Object)
+        if (request.Attestation.ValueKind != JsonValueKind.Object)
         {
             return MfaErrors.PasskeyInvalid.ToProblem();
         }
 
-        var result = await mfa.CompletePasskeyRegistrationAsync(user, ceremony, request.Credential.GetRawText(), request.Name, context, context.RequestAborted, SessionCookies.CurrentSessionId(context)).ConfigureAwait(false);
+        var result = await mfa.CompletePasskeyRegistrationAsync(user, ceremony, request.Attestation.GetRawText(), request.Name, context, context.RequestAborted, SessionCookies.CurrentSessionId(context)).ConfigureAwait(false);
         if (result.IsFailure)
         {
             return result.Error.ToProblem();
         }
 
         await ReopenWithSecondFactorAsync(context).ConfigureAwait(false);
-        return Results.Created(new Uri("/api/v1/me/mfa", UriKind.Relative), result.Value);
+        var passkey = result.Value.Passkey!;
+        return Results.Created(new Uri($"/api/v1/me/passkeys/{passkey.Id:D}", UriKind.Relative),
+            new RegisteredPasskey(passkey.Id, passkey.Name, passkey.CreatedAt, passkey.LastUsedAt) { RecoveryCodes = result.Value.RecoveryCodes });
     }
 
-    private static async Task<IResult> RemovePasskeyAsync(Guid passkeyId, HttpContext context, MfaService mfa) =>
+    private static async Task<IResult> RemovePasskeyAsync(Guid passkey, HttpContext context, MfaService mfa) =>
         UserOf(context) is { } user
-            ? Done(await mfa.RemovePasskeyAsync(user, passkeyId, context.RequestAborted).ConfigureAwait(false))
+            ? Done(await mfa.RemovePasskeyAsync(user, passkey, context.RequestAborted).ConfigureAwait(false))
             : Unauthenticated();
 
-    private static async Task<IResult> MethodsAsync(HttpContext context, IdentityDbContext users)
+    // L09: { method: totp | recovery, code } or { method: passkey, assertion }, against the sign-in waiting in this browser.
+    private static async Task<IResult> SecondFactorAsync(StudioSecondFactorRequest request, HttpContext context, MfaService mfa, SignInThrottle throttle)
     {
-        if (MfaCookies.PendingOf(context) is not { } pending)
+        var address = context.Connection.RemoteIpAddress?.ToString();
+        if (throttle.WaitOf(address) is { } wait)
         {
-            return MfaErrors.SecondFactorExpired.ToProblem();
+            return AuthEndpoints.Throttled(context, wait);
         }
 
-        var user = await users.Users.FindAsync([pending.User], context.RequestAborted).ConfigureAwait(false);
-        return user is null
-            ? MfaErrors.SecondFactorExpired.ToProblem()
-            : Results.Ok(new SecondFactorMethodsResponse(await MfaService.MethodsAsync(users, user, context.RequestAborted).ConfigureAwait(false)));
-    }
-
-    private static async Task<IResult> VerifyCodeAsync(SecondFactorRequest request, HttpContext context, MfaService mfa)
-    {
         if (MfaCookies.PendingOf(context) is not { } pending)
         {
             return MfaErrors.SecondFactorExpired.ToProblem();
@@ -234,15 +246,34 @@ internal static class MfaEndpoints
 
         context.SetAuditTarget(pending.User.ToString());
         context.SetAuditActor(pending.User);
-        var verified = await mfa.VerifyCodeAsync(pending.User, request.Method, request.Code, context.RequestAborted).ConfigureAwait(false);
+        Kernel.Result<User> verified;
+        if (request.Method == SecondFactorMethods.Passkey)
+        {
+            var ceremony = MfaCookies.Read<PasskeyCeremony>(context, MfaCookies.Ceremony);
+            MfaCookies.Clear(context, MfaCookies.Ceremony);
+            verified = await mfa.VerifyPasskeyAsync(pending.User, ceremony, request.Assertion is { ValueKind: JsonValueKind.Object } assertion ? assertion.GetRawText() : "{}",
+                context, context.RequestAborted).ConfigureAwait(false);
+        }
+        else
+        {
+            var method = request.Method == "recovery" ? SecondFactorMethods.RecoveryCode : request.Method;
+            verified = await mfa.VerifyCodeAsync(pending.User, method, request.Code, context.RequestAborted).ConfigureAwait(false);
+        }
+
+        if (verified.IsFailure)
+        {
+            throttle.Failed(address);
+        }
+
         return await FinishAsync(context, pending, verified).ConfigureAwait(false);
     }
 
-    private static async Task<IResult> PasskeyRequestOptionsAsync(HttpContext context, MfaService mfa)
+    /// <summary>The options of a passkey's assertion for the sign-in waiting in this browser, and the ceremony's cookie; null without one.</summary>
+    public static async Task<IResult?> PendingPasskeyOptionsAsync(HttpContext context, MfaService mfa)
     {
         if (MfaCookies.PendingOf(context) is not { } pending)
         {
-            return MfaErrors.SecondFactorExpired.ToProblem();
+            return null;
         }
 
         var begun = await mfa.BeginPasskeyAssertionAsync(pending.User, context, context.RequestAborted).ConfigureAwait(false);
@@ -252,24 +283,7 @@ internal static class MfaEndpoints
         }
 
         MfaCookies.Write(context, MfaCookies.Ceremony, begun.Value.Ceremony);
-        return Results.Ok(new PasskeyOptionsResponse(begun.Value.Options));
-    }
-
-    private static async Task<IResult> VerifyPasskeyAsync(PasskeySecondFactorRequest request, HttpContext context, MfaService mfa)
-    {
-        if (MfaCookies.PendingOf(context) is not { } pending)
-        {
-            return MfaErrors.SecondFactorExpired.ToProblem();
-        }
-
-        context.SetAuditTarget(pending.User.ToString());
-        context.SetAuditActor(pending.User);
-        var ceremony = MfaCookies.Read<PasskeyCeremony>(context, MfaCookies.Ceremony);
-        MfaCookies.Clear(context, MfaCookies.Ceremony);
-        var verified = request.Credential.ValueKind == JsonValueKind.Object
-            ? await mfa.VerifyPasskeyAsync(pending.User, ceremony, request.Credential.GetRawText(), context, context.RequestAborted).ConfigureAwait(false)
-            : await mfa.VerifyPasskeyAsync(pending.User, null, "{}", context, context.RequestAborted).ConfigureAwait(false);
-        return await FinishAsync(context, pending, verified).ConfigureAwait(false);
+        return Results.Ok(begun.Value.Options);
     }
 
     // The second factor was right: the waiting sign-in becomes a session that says both factors were given.
@@ -282,8 +296,8 @@ internal static class MfaEndpoints
 
         MfaCookies.Clear(context, MfaCookies.Pending);
         var user = verified.Value;
-        await AuthEndpoints.StartSessionAsync(context, new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin), [pending.FirstFactor, AuthenticationMethods.MultiFactor], context.RequestAborted).ConfigureAwait(false);
-        return Results.NoContent();
+        var principal = await AuthEndpoints.StartSessionAsync(context, new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin, []), [pending.FirstFactor, AuthenticationMethods.MultiFactor], context.RequestAborted).ConfigureAwait(false);
+        return Results.Ok(await MeResponse.ForAsync(context, principal, user.Id).ConfigureAwait(false));
     }
 
     // Setting up a second factor proves it: the session it was set up in records it (the cookie handler renews the

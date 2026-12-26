@@ -672,7 +672,7 @@ internal sealed class ScimGroupService(IdentityDbContext context, UnitOfWork<Ide
         {
             // Without a path the value is an object of attributes, each applied as if it were the path.
             var steps = operation.Path is null && operation.Value is JsonObject values
-                ? values.Select(pair => (Path: (string?)pair.Key, Value: pair.Value))
+                ? values.Select(pair => (Path: (string?)pair.Key, pair.Value))
                 : [(operation.Path, operation.Value)];
             foreach (var (path, value) in steps)
             {

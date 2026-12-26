@@ -12,6 +12,8 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Cultures are made by name with the invariant data, so that a language's texts are found by the name a person chose (T4.1). -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <Authors>Prism AI suite</Authors>
     <Company>Prism AI suite</Company>
     <Product>Prism AI Studio</Product>

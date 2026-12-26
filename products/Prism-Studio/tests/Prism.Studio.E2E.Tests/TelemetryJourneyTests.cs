@@ -166,6 +166,7 @@ public sealed class TelemetryScopeTests(PostgreSqlFixture postgres)
     [
         "Prism.Studio.Infrastructure.Tenancy.LoggingSystemScopeAuditor", "Prism.Studio.Host", "Prism.Studio.Runtime.StudioRuntimeValidation",
         "Prism.Studio.Stores.PostgreSql.OutboxDispatcher", "Prism.Studio.Stores.PostgreSql.AuditDeliveryService", "Prism.Studio.Stores.PostgreSql.AuditDelivery",
+        "Prism.Studio.Identity.Infrastructure.BootstrapCode",
     ];
 
     [Fact]

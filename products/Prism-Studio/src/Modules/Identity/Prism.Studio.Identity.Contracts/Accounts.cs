@@ -109,92 +109,92 @@ public sealed record UserDeleted(UserId UserId)
 public static class IdentityErrorCodes
 {
     /// <summary>Sign-in failed. The same code whatever the reason, so that it reveals nothing about the account.</summary>
-    public const string InvalidCredentials = "auth.invalid_credentials";
+    public const string InvalidCredentials = "studio.auth.sign_in_failed";
 
     /// <summary>Self-registration is not open.</summary>
-    public const string RegistrationClosed = "auth.registration_closed";
+    public const string RegistrationClosed = "studio.auth.registration_closed";
 
     /// <summary>The installation already has a user, so bootstrap is over.</summary>
-    public const string BootstrapUnavailable = "auth.bootstrap_unavailable";
+    public const string BootstrapUnavailable = "studio.auth.bootstrap_unavailable";
 
     /// <summary>The bootstrap code is wrong.</summary>
-    public const string BootstrapCodeInvalid = "auth.bootstrap_code_invalid";
+    public const string BootstrapCodeInvalid = "studio.auth.bootstrap_code_invalid";
 
     /// <summary>The token of an email link is unknown, used or expired.</summary>
-    public const string TokenInvalid = "auth.token_invalid";
+    public const string TokenInvalid = "studio.auth.token_invalid";
 
     /// <summary>The request needs a signed-in user.</summary>
-    public const string Required = "auth.required";
+    public const string Required = "studio.auth.required";
 
     /// <summary>A credential was sent over plain HTTP outside development.</summary>
-    public const string HttpsRequired = "auth.https_required";
+    public const string HttpsRequired = "studio.auth.https_required";
 
     /// <summary>A state-changing request did not carry a valid anti-forgery token.</summary>
-    public const string AntiforgeryFailed = "auth.antiforgery_failed";
+    public const string AntiforgeryFailed = "studio.auth.forgery_failed";
 
     /// <summary>The current password given is wrong.</summary>
-    public const string PasswordMismatch = "user.password_mismatch";
+    public const string PasswordMismatch = "studio.user.password_mismatch";
 
     /// <summary>The user no longer exists.</summary>
-    public const string UserNotFound = "user.not_found";
+    public const string UserNotFound = "studio.user.not_found";
 
     /// <summary>The password is right, but the address is not confirmed yet and the installation sends email: confirm it first.</summary>
-    public const string EmailUnconfirmed = "auth.email_unconfirmed";
+    public const string EmailUnconfirmed = "studio.auth.email_unconfirmed";
 
     /// <summary>The external provider is not configured or not enabled.</summary>
-    public const string ExternalProviderUnknown = "auth.external_provider_unknown";
+    public const string ExternalProviderUnknown = "studio.auth.external_provider_unknown";
 
     /// <summary>The answer of the external provider does not belong to a sign-in this browser started, or has expired.</summary>
-    public const string ExternalStateInvalid = "auth.external_state_invalid";
+    public const string ExternalStateInvalid = "studio.auth.external_state_invalid";
 
     /// <summary>The external provider gave no address it has verified, so no account can be created or linked.</summary>
-    public const string ExternalEmailUnverified = "auth.external_email_unverified";
+    public const string ExternalEmailUnverified = "studio.auth.external_email_unverified";
 
     /// <summary>The external provider refused the sign-in, or its answer could not be checked.</summary>
-    public const string ExternalFailed = "auth.external_failed";
+    public const string ExternalFailed = "studio.auth.external_failed";
 
     /// <summary>The account owns workspaces besides the personal one: transfer or delete them first.</summary>
-    public const string OwnsWorkspaces = "account.owns_workspaces";
+    public const string OwnsWorkspaces = "studio.account.owns_workspaces";
 
     /// <summary>The address or the password typed as the confirmation of a deletion is wrong.</summary>
-    public const string DeletionUnconfirmed = "account.deletion_unconfirmed";
+    public const string DeletionUnconfirmed = "studio.account.deletion_unconfirmed";
 
     /// <summary>An administrator created an account with an address another account has.</summary>
-    public const string EmailTaken = "user.email_taken";
+    public const string EmailTaken = "studio.user.email_taken";
 
     /// <summary>The change would leave the platform without an active platform administrator (FR-ADM-001).</summary>
-    public const string LastPlatformAdmin = "user.last_platform_admin";
+    public const string LastPlatformAdmin = "studio.user.last_platform_admin";
 
     /// <summary>The password is right and the account has a second factor: give it at <c>/api/v1/auth/second-factor</c> (FR-ID-005).</summary>
-    public const string SecondFactorRequired = "auth.second_factor_required";
+    public const string SecondFactorRequired = "studio.auth.mfa_required";
 
     /// <summary>No sign-in is waiting for a second factor in this browser, or it waited too long: sign in again.</summary>
-    public const string SecondFactorExpired = "auth.second_factor_expired";
+    public const string SecondFactorExpired = "studio.auth.second_factor_expired";
 
     /// <summary>The code or the passkey given as a second factor is wrong, used already or of another account.</summary>
-    public const string SecondFactorInvalid = "auth.second_factor_invalid";
+    public const string SecondFactorInvalid = "studio.auth.sign_in_failed";
 
     /// <summary>The code of the authenticator app being set up is wrong.</summary>
-    public const string MfaCodeInvalid = "mfa.code_invalid";
+    public const string MfaCodeInvalid = "studio.mfa.code_invalid";
 
     /// <summary>No authenticator app is being set up: start again.</summary>
-    public const string MfaNotStarted = "mfa.not_started";
+    public const string MfaNotStarted = "studio.mfa.not_started";
 
     /// <summary>The action needs a second factor the user does not have.</summary>
-    public const string MfaNotEnrolled = "mfa.not_enrolled";
+    public const string MfaNotEnrolled = "studio.mfa.not_enrolled";
 
     /// <summary>The passkey could not be registered: the browser's answer did not check out.</summary>
-    public const string PasskeyInvalid = "mfa.passkey_invalid";
+    public const string PasskeyInvalid = "studio.mfa.passkey_invalid";
 
     /// <summary>The user has no passkey with this id.</summary>
-    public const string PasskeyNotFound = "mfa.passkey_not_found";
+    public const string PasskeyNotFound = "studio.mfa.passkey_not_found";
 
     /// <summary>There is no group with this id (FR-ID-007).</summary>
-    public const string GroupNotFound = "group.not_found";
+    public const string GroupNotFound = "studio.group.not_found";
 
     /// <summary>There is no provisioning token with this id.</summary>
-    public const string ScimTokenNotFound = "scim_token.not_found";
+    public const string ScimTokenNotFound = "studio.scim_token.not_found";
 
     /// <summary>The provisioning token is unknown, revoked or expired.</summary>
-    public const string ScimTokenInvalid = "scim_token.invalid";
+    public const string ScimTokenInvalid = "studio.scim_token.invalid";
 }

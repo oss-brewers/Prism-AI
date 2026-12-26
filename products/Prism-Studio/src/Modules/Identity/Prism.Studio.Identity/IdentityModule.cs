@@ -37,6 +37,7 @@ public static class IdentityModule
         services.AddSingleton(options);
         services.AddSingleton<RegistrationPolicy>();
         services.TryAddSingleton<Contracts.IRegistrationInvitations, NoInvitations>();
+        services.TryAddSingleton<Contracts.IUserWorkspaces, NoUserWorkspaces>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<IdentityDbContext>();
         services.AddPrismStudioDispatching();
@@ -47,6 +48,7 @@ public static class IdentityModule
         services.AddSingleton<IBootstrapCode>(provider => provider.GetRequiredService<BootstrapCode>());
         services.AddHostedService(provider => provider.GetRequiredService<BootstrapCode>());
         services.AddSingleton<SessionStore>();
+        services.AddSingleton<SignInThrottle>();
 
         // A user's secrets (an authenticator app's) are kept encrypted by the host's Data Protection key ring, which Studio's stores keep in
         // PostgreSQL (T4.7); the session cookie, the forgery token, external sign-in and passkeys use the same key ring.

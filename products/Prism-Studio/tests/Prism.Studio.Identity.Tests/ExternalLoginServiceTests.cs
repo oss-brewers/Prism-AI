@@ -9,10 +9,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
-using PrismRag.Infrastructure.Api;
-using PrismRag.SharedKernel;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Identity.Tests;
+
+using ErrorKind = Prism.Studio.Kernel.ErrorKind;
 
 /// <summary>
 /// The external sign-in service of FR-ID-003 on its own, against scripted providers and a fake clock: which providers
@@ -107,7 +109,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
         started.Value.GetLeftPart(UriPartial.Path).Should().Be(Authority + "/authorize");
         query["prompt"].ToString().Should().Be("login", "the provider's own parameters are kept");
         query["scope"].ToString().Should().Be("openid email");
-        query["redirect_uri"].ToString().Should().Be("https://rag.example.test/api/v1/auth/external/corp/callback");
+        query["redirect_uri"].ToString().Should().Be("https://rag.example.test/api/v1/auth/oidc/corp/callback");
         query["nonce"].ToString().Should().NotBeEmpty();
         query["code_challenge_method"].ToString().Should().Be("S256");
         context.Response.Headers.SetCookie.ToString().Should().Contain(ExternalLoginService.CookieName).And.Contain("httponly").And.Contain("samesite=lax");
@@ -116,8 +118,8 @@ public sealed class ExternalLoginServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true, "https", "__Host-prismrag_external=", "path=/;")]
-    [InlineData(false, "http", "prismrag_external=", "path=/api/v1/auth/external;")]
+    [InlineData(true, "https", "__Host-prism-studio-external=", "path=/;")]
+    [InlineData(false, "http", "prism-studio-external=", "path=/api/v1/auth/oidc;")]
     public async Task Start__the_state_cookie__takes_the_Host_prefix_where_plain_HTTP_is_not_allowed__and_keeps_its_own_path_where_it_is(bool httpsOnly, string scheme, string name, string path)
     {
         _options.ExternalProviders["corp"] = Oidc();
@@ -166,7 +168,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
         started.Value.GetLeftPart(UriPartial.Path).Should().Be("https://github.com/login/oauth/authorize");
         query["scope"].ToString().Should().Be("read:user user:email");
         query.ContainsKey("nonce").Should().BeFalse("GitHub issues no ID token");
-        query["redirect_uri"].ToString().Should().Be("https://app.example.test/api/v1/auth/external/github/callback");
+        query["redirect_uri"].ToString().Should().Be("https://app.example.test/api/v1/auth/oidc/github/callback");
         _http.Requests.Should().BeEmpty("GitHub's endpoints are fixed");
     }
 
@@ -499,7 +501,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
         return claims;
     }
 
-    private async Task<Result<(ExternalIdentity Identity, string ReturnUrl)>> CompleteWithClaimsAsync(string provider, Func<string?, Dictionary<string, object?>> claims)
+    private async Task<Kernel.Result<(ExternalIdentity Identity, string ReturnUrl)>> CompleteWithClaimsAsync(string provider, Func<string?, Dictionary<string, object?>> claims)
     {
         var flow = await StartAsync(provider);
         _http.Token(Authority + "/token", flow.Nonce, claims(flow.Nonce));
@@ -574,7 +576,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
             Answer(authority + "/.well-known/openid-configuration", HttpStatusCode.OK, JsonSerializer.Serialize(new
             {
                 issuer = issuer ?? authority,
-                authorization_endpoint = authorization ?? authority + "/authorize",
+                authorization_endpoint = authorization ?? (authority + "/authorize"),
                 token_endpoint = Authority + "/token",
                 userinfo_endpoint = Authority + "/userinfo",
             }));

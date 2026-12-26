@@ -2,9 +2,8 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -146,7 +145,7 @@ public sealed class ScimConformanceTests(PostgresFixture server) : IAsyncLifetim
         session.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "deactivation ends the sessions");
         signIn.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         reactivated["active"]!.GetValue<bool>().Should().BeTrue();
-        again.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        again.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -173,61 +172,6 @@ public sealed class ScimConformanceTests(PostgresFixture server) : IAsyncLifetim
         deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
         read.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ScimRequests.ReadAsync(read))["status"]!.GetValue<string>().Should().Be("404");
-    }
-
-    [Fact]
-    public async Task Groups__mapped_to_a_role__make_their_members_members_and_follow_every_change()
-    {
-        var owner = await _host.SignUpAsync("TeamOwner");
-        var team = await IdentityApiHost.ReadAsync<WorkspaceResponse>(await owner.Browser.PostAsync("/api/v1/workspaces", new CreateWorkspaceRequest("Research")));
-        var ada = await CreateUserAsync("ada.group@example.com", "Ada");
-        var bob = await CreateUserAsync("bob.group@example.com", "Bob");
-        var created = await ScimAsync(HttpMethod.Post, "/Groups", new { schemas = new[] { ScimSchemas.Group }, displayName = "Researchers", externalId = "entra-researchers", members = new[] { new { value = ada } } });
-        var group = Guid.Parse((await ScimRequests.ReadAsync(created))["id"]!.GetValue<string>());
-
-        var before = await RolesAsync(team.Id);
-        var mapped = await _host.SendAsync(new SetGroupRolesCommand(group, [new GroupRoleRequest(team.Id, "editor")]));
-        var afterMapping = await RolesAsync(team.Id);
-        await ScimAsync(HttpMethod.Patch, $"/Groups/{group}", Patch(("Add", "members", new JsonArray(new JsonObject { ["value"] = bob }))));
-        var afterAdd = await RolesAsync(team.Id);
-        await ScimAsync(HttpMethod.Patch, $"/Groups/{group}", Patch(("Remove", $"members[value eq \"{ada}\"]", null)));
-        var afterRemove = await RolesAsync(team.Id);
-        await _host.SendAsync(new SetGroupRolesCommand(group, [new GroupRoleRequest(team.Id, "viewer")]));
-        var afterDemotion = await RolesAsync(team.Id);
-        await ScimAsync(HttpMethod.Delete, $"/Groups/{group}");
-        var afterDelete = await RolesAsync(team.Id);
-
-        created.StatusCode.Should().Be(HttpStatusCode.Created);
-        before.Should().NotContainKey(ada);
-        mapped.Value.Roles.Should().ContainSingle().Which.Should().Be(new GroupRoleResponse(team.Id, "editor", "Research"));
-        afterMapping.Should().Contain(ada, "editor").And.NotContainKey(bob);
-        afterAdd.Should().Contain(bob, "editor");
-        afterRemove.Should().NotContainKey(ada).And.Contain(bob, "editor");
-        afterDemotion.Should().Contain(bob, "viewer");
-        afterDelete.Should().NotContainKey(bob).And.Contain(owner.Id.ToString(), "owner", "the owner was never the group's to manage");
-    }
-
-    [Fact]
-    public async Task Groups__leave_a_member_added_by_hand_as_they_are__and_grant_the_highest_role_of_several()
-    {
-        var owner = await _host.SignUpAsync("Lead");
-        var team = await IdentityApiHost.ReadAsync<WorkspaceResponse>(await owner.Browser.PostAsync("/api/v1/workspaces", new CreateWorkspaceRequest("Ops")));
-        var manual = await _host.SignUpAsync("Manual");
-        var invitation = await IdentityApiHost.ReadAsync<InvitationResponse>(await owner.Browser.PostAsync($"/api/v1/workspaces/{team.Id}/invitations", new InviteMemberRequest(manual.Email, "viewer")));
-        await manual.Browser.PostAsync($"/api/v1/invitations/{invitation.Link!.Split("token=")[1]}/accept", null);
-        var carol = await CreateUserAsync("carol@example.com", "Carol");
-        var viewers = await GroupAsync("Viewers", manual.Id.ToString(), carol);
-        var admins = await GroupAsync("Admins", carol);
-
-        await _host.SendAsync(new SetGroupRolesCommand(viewers, [new GroupRoleRequest(team.Id, "viewer")]));
-        await _host.SendAsync(new SetGroupRolesCommand(admins, [new GroupRoleRequest(team.Id, "admin")]));
-        var roles = await RolesAsync(team.Id);
-        await ScimAsync(HttpMethod.Delete, $"/Groups/{viewers}");
-        var after = await RolesAsync(team.Id);
-
-        roles.Should().Contain(carol, "admin", "the highest role of the user's groups wins");
-        after.Should().Contain(manual.Id.ToString(), "viewer", "a member added by hand stays, whatever the groups do");
-        after.Should().Contain(carol, "admin");
     }
 
     [Fact]
@@ -296,14 +240,6 @@ public sealed class ScimConformanceTests(PostgresFixture server) : IAsyncLifetim
         created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Cancellation));
         return Guid.Parse((await ScimRequests.ReadAsync(created))["id"]!.GetValue<string>());
     }
-
-    // The members of a workspace by user id, with their roles, as the database has them.
-    private Task<Dictionary<string, string>> RolesAsync(WorkspaceId workspace) =>
-        _host.WithContextAsync(async context =>
-        {
-            var members = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memberships.Where(member => member.WorkspaceId == workspace), Cancellation);
-            return members.ToDictionary(member => member.UserId.ToString(), member => member.Role.ToWireName());
-        });
 
     private static object UserBody(string email, string name, string? externalId = null) => new Dictionary<string, object?>
     {

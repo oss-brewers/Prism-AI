@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Prism.Studio.Identity.Application;
-using PrismRag.Infrastructure.Localization;
-using PrismRag.SharedKernel;
+using Prism.Studio.Infrastructure.Localization;
+using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -41,14 +41,14 @@ public sealed partial class EmailTemplateTests
         var german = EmailTemplates.Render(EmailTemplates.Invitation, "kira@example.com", CultureInfo.GetCultureInfo("de-AT"), new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["workspace"] = "Support",
-            ["role"] = EmailTemplates.RoleName(WorkspaceRole.Editor, CultureInfo.GetCultureInfo("de")),
+            ["role"] = EmailTemplates.RoleName(WorkspaceRole.Builder, CultureInfo.GetCultureInfo("de")),
             ["days"] = "7",
             ["link"] = "https://rag.example.com/accept-invitation?token=t",
         });
 
         german.To.Should().Be("kira@example.com");
         german.Subject.Should().Be("Sie sind zu Support eingeladen");
-        german.Body.Should().Contain("als Bearbeiter").And.Contain("7 Tagen").And.EndWith("https://rag.example.com/accept-invitation?token=t");
+        german.Body.Should().Contain("als Entwickler").And.Contain("7 Tagen").And.EndWith("https://rag.example.com/accept-invitation?token=t");
     }
 
     [Fact]

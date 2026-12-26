@@ -14,6 +14,7 @@ using Prism.Studio.Apps.Stores;
 using Prism.Studio.Apps.Streams;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Catalogue;
+using Prism.Studio.Identity;
 using Prism.Studio.Kernel;
 using Prism.Studio.Operate;
 using Prism.Studio.Planes;
@@ -59,7 +60,7 @@ public sealed class ServerRig : IAsyncDisposable
     /// <summary>The identifier of an app of acme, by its slug.</summary>
     public async Task<Guid> AppIdAsync(string slug) => (await App.Services.GetRequiredService<IAppStore>().FindBySlugAsync(Acme, slug, CancellationToken.None))!.Id;
 
-    public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null)
+    public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null, bool ephemeralKeys = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -117,6 +118,12 @@ public sealed class ServerRig : IAsyncDisposable
         services.AddPrismStudioServer();
         services.AddPrismStudioOperate();
         services.AddPrismStudioCatalogue();
+        services.AddIdentityModule(builder.Configuration, builder.Environment);
+        if (ephemeralKeys)
+        {
+            // Without a database (the API description's test), the key ring the cookie scheme reads is kept in memory.
+            Microsoft.AspNetCore.DataProtection.DataProtectionBuilderExtensions.UseEphemeralDataProtectionProvider(services.AddDataProtection());
+        }
         var app = builder.Build();
         app.UsePrismStudioProblems();
         app.UsePrismStudioWorkspaces();

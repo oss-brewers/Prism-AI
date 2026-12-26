@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Identity\Prism.Studio.Identity\Prism.Studio.Identity.csproj" />
     <ProjectReference Include="..\..\src\Server\Prism.Studio.Server\Prism.Studio.Server.csproj" />
     <ProjectReference Include="..\..\src\Modules\Operate\Prism.Studio.Operate\Prism.Studio.Operate.csproj" />
     <ProjectReference Include="..\..\src\Modules\Catalogue\Prism.Studio.Catalogue\Prism.Studio.Catalogue.csproj" />

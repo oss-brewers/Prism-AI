@@ -4,8 +4,7 @@ using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Endpoints;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Testing.Infrastructure;
+using Prism.Studio.Infrastructure.Api;
 
 namespace Prism.Studio.Identity.Tests;
 
@@ -32,8 +31,12 @@ public sealed class HostCookieTests(PostgresFixture server)
     {
         await using var host = await IdentityApiHost.StartAsync(server);
 
-        var cookies = await IssueEveryCookieAsync(host);
+        var all = await IssueEveryCookieAsync(host);
+        var cookies = all.Where(cookie => NameOf(cookie) != ReadableForgery).ToList();
 
+        // The forgery token's readable half (L08, section 1.1) keeps its plain name, which the web client reads; it is secure, strict and readable.
+        all.Where(cookie => NameOf(cookie) == ReadableForgery).Should().NotBeEmpty().And.AllSatisfy(cookie =>
+            AttributesOf(cookie).Should().Contain("SECURE").And.Contain("SAMESITE=STRICT").And.NotContain("HTTPONLY"));
         cookies.Select(NameOf).Distinct().Should().BeEquivalentTo(_names.Select(name => HostCookies.Prefix + name));
         cookies.Should().AllSatisfy(cookie =>
         {
@@ -50,7 +53,7 @@ public sealed class HostCookieTests(PostgresFixture server)
     {
         await using var host = await IdentityApiHost.StartAsync(server, allowPlainHttp: true);
 
-        var cookies = await IssueEveryCookieAsync(host);
+        var cookies = (await IssueEveryCookieAsync(host)).Where(cookie => NameOf(cookie) != ReadableForgery).ToList();
 
         host.BaseAddress.Should().StartWith("http://");
         cookies.Select(NameOf).Distinct().Should().BeEquivalentTo(_names);
@@ -67,20 +70,22 @@ public sealed class HostCookieTests(PostgresFixture server)
         var account = await host.SignUpAsync("Cookie jar");
         var (_, codes) = await IdentityApiHost.EnrolTotpAsync(account.Browser);
         var (browser, password) = await host.SignInAsync(account.Email);
-        var finished = await browser.PostAsync("/api/v1/auth/second-factor", new SecondFactorRequest(SecondFactorMethods.RecoveryCode, codes[0]));
+        var finished = await browser.PostAsync("/api/v1/auth/mfa", new { method = "recovery", code = codes[0] });
         await browser.RefreshAntiforgeryAsync();
-        var ceremony = await browser.PostAsync("/api/v1/me/mfa/passkeys/options", null);
+        var ceremony = await browser.PostAsync("/api/v1/me/passkeys/options", null);
         var signedOut = await browser.PostAsync("/api/v1/auth/sign-out", null);
         var me = await browser.GetAsync("/api/v1/me");
 
-        password.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await IdentityApiHost.CodeOfAsync(password)).Should().Be(IdentityErrorCodes.SecondFactorRequired);
-        finished.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        password.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await IdentityApiHost.ReadAsync<System.Text.Json.JsonElement>(password)).GetProperty("mfaRequired").GetBoolean().Should().BeTrue();
+        finished.StatusCode.Should().Be(HttpStatusCode.OK);
         ceremony.StatusCode.Should().Be(HttpStatusCode.OK);
         signedOut.StatusCode.Should().Be(HttpStatusCode.NoContent);
         me.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         return [.. account.Browser.SetCookies, .. browser.SetCookies];
     }
+
+    private const string ReadableForgery = "prism-studio-csrf";
 
     private static string NameOf(string setCookie) => setCookie[..setCookie.IndexOf('=', StringComparison.Ordinal)];
 

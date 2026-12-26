@@ -8,7 +8,7 @@
   "invitation.subject": "أنت مدعو إلى {workspace}",
   "invitation.body": "أنت مدعو للانضمام إلى مساحة العمل {workspace} بدور {role}. اقبل الدعوة خلال {days} يومًا بفتح هذا الرابط: {link}",
   "role.viewer": "مُطّلع",
-  "role.editor": "محرّر",
+  "role.builder": "منشئ",
   "role.admin": "مسؤول",
   "role.owner": "مالك"
 }

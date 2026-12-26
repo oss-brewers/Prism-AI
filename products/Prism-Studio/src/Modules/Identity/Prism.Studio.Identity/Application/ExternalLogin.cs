@@ -118,7 +118,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     public const string CookieName = "prism-studio-external";
 
     /// <summary>The path of the external sign-in routes, to which the unprefixed state cookie is scoped.</summary>
-    public const string CookiePath = "/api/v1/auth/external";
+    public const string CookiePath = "/api/v1/auth/oidc";
 
     /// <summary>How long a started sign-in may take.</summary>
     public static readonly TimeSpan StateLifetime = TimeSpan.FromMinutes(10);
@@ -270,7 +270,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     private string CallbackOf(HttpContext context, string provider)
     {
         var origin = options.PublicBaseUrl is { Length: > 0 } configured ? configured.TrimEnd('/') : $"{context.Request.Scheme}://{context.Request.Host}";
-        return $"{origin}/api/v1/auth/external/{Uri.EscapeDataString(provider)}/callback";
+        return $"{origin}/api/v1/auth/oidc/{Uri.EscapeDataString(provider)}/callback";
     }
 
     private ExternalLoginState? Unseal(string? sealedState)

@@ -95,7 +95,7 @@ internal static class IdentityEndpointSecurity
             var result = await next(invocation);
             var context = invocation.HttpContext;
             var status = result is IStatusCodeHttpResult { StatusCode: { } code } ? code : context.Response.StatusCode;
-            var studio = Actions.GetValueOrDefault(action) ?? "studio.identity." + action;
+            var studio = Actions.GetValueOrDefault(action) ?? ("studio.identity." + action);
             var failure = AuditContext.FailureOf(context);
             var succeeded = status < 400 && failure is null;
             if (!succeeded && studio != "studio.signin")

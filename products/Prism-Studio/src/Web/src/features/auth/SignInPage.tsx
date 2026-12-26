@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
 import { key, outsideWorkspace } from '@/api/keys';
-import type { AuthOptions, Me, SignInResult } from '@/api/pending';
+import type { AuthOptions, Me, PasskeyOptions, SignInResult } from '@/api/pending';
 import { describeProblem } from '@/lib/problemMessages';
 import { safeReturn } from '@/lib/returnTo';
 import { getAssertion, passkeysSupported, wasDismissed } from '@/lib/webauthn';
@@ -108,7 +108,7 @@ export default function SignInPage() {
     });
   };
   const withPasskey = () => void attempt(async () => {
-    const challenge = (await api.POST('/api/v1/auth/passkey/options', { body: email === '' ? {} : { email } })).data!;
+    const challenge = (await api.POST('/api/v1/auth/passkey/options', { body: email === '' ? {} : { email } })).data as PasskeyOptions;
     const assertion = await getAssertion(challenge);
     signedIn((await api.POST('/api/v1/auth/passkey', { body: { assertion } })).data as Me);
   });
@@ -119,7 +119,7 @@ export default function SignInPage() {
     });
   };
   const secondWithPasskey = () => void attempt(async () => {
-    const challenge = (await api.POST('/api/v1/auth/passkey/options', { body: {} })).data!;
+    const challenge = (await api.POST('/api/v1/auth/passkey/options', { body: {} })).data as PasskeyOptions;
     const assertion = await getAssertion(challenge);
     signedIn((await api.POST('/api/v1/auth/mfa', { body: { method: 'passkey', assertion } })).data as Me);
   });

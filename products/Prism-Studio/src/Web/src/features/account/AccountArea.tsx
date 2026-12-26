@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { key, outsideWorkspace } from '@/api/keys';
-import type { Me, Passkey, UserSession } from '@/api/pending';
+import type { Me, Passkey, PasskeyOptions, UserSession } from '@/api/pending';
 import { fieldProblems } from '@/forms/serverErrors';
 import { formatDate, formatRelative } from '@/lib/format';
 import { usePreferences, type Density, type ThemeChoice } from '@/lib/preferences';
@@ -105,7 +105,7 @@ function Authenticator() {
   const [removing, setRemoving] = useState(false);
   const on = mfa.data?.methods.includes('totp') === true;
   const start = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/me/mfa/totp', { body: {} })).data!,
+    mutationFn: async () => (await api.POST('/api/v1/me/mfa/totp')).data!,
     onSuccess: (data) => { setCode(''); setCodeError(null); setEnrolment(data); },
     onError: (e) => notify.error(e),
   });
@@ -114,7 +114,7 @@ function Authenticator() {
       const result = (await api.POST('/api/v1/me/mfa/totp:confirm', { body: { code: code.trim() } })).data!;
       setEnrolment(null);
       // The codes' dialog opens once this one has closed: a dialog made while another is open stays hidden from screen readers.
-      const shown = result.recoveryCodes.join('  ');
+      const shown = (result.recoveryCodes ?? []).join('  ');
       setTimeout(() => setCodes(shown), 0);
       await client.invalidateQueries({ queryKey: key(outsideWorkspace, 'me') });
       return true;
@@ -180,7 +180,7 @@ function Passkeys() {
   const supported = passkeysSupported();
   const add = async (): Promise<boolean> => {
     try {
-      const options = (await api.POST('/api/v1/me/passkeys/options', { body: {} })).data!;
+      const options = (await api.POST('/api/v1/me/passkeys/options')).data as PasskeyOptions;
       const attestation = await createAttestation(options);
       await api.POST('/api/v1/me/passkeys', { body: { name: name.trim(), attestation } });
       await client.invalidateQueries({ queryKey: listKey });
