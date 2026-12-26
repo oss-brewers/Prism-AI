@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Domain;
+namespace Prism.Studio.Identity.Domain;
 
 /// <summary>
 /// The secret of a provisioning token (FR-ID-007), <c>prismrag_scim_&lt;prefix&gt;_&lt;secret&gt;</c>: an 8-character

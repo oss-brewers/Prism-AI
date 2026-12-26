@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// A workspace that requires a second factor (FR-ID-005) through the routes (WP-10.1): a member without one is blocked

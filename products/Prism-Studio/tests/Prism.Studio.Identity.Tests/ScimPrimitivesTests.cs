@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using PrismRag.Identity.Application;
+using Prism.Studio.Identity.Application;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The pieces of SCIM 2.0 (FR-ID-007) that need no database: platform errors as SCIM errors, the comparisons of a

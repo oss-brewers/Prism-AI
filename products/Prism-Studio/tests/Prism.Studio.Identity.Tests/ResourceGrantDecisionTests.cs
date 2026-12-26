@@ -1,13 +1,13 @@
 using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The permission service's reading of explicit grants (FR-ID-024; design document 07, section 3.1): after ownership and

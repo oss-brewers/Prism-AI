@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>A provisioning token as administrators see it: never its secret.</summary>
 /// <param name="Id">The token's id.</param>

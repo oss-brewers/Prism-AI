@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using PrismRag.SharedKernel;
 using PrismRag.Abstractions.Access;
 
-namespace PrismRag.Identity.Contracts;
+namespace Prism.Studio.Identity.Contracts;
 
 /// <summary>
 /// Decides whether the caller may act (design document 07, section 3.1): an active principal, a member of the

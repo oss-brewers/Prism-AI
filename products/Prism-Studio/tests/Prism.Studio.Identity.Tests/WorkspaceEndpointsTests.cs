@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -17,7 +17,7 @@ using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>The API host's pipeline with the identity module, a probe that reports the request's workspace scope, and a stand-in for a key bound to a workspace.</summary>
 internal sealed class WorkspaceApi : IAsyncDisposable

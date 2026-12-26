@@ -4,9 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;
@@ -15,7 +15,7 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>The signed-in user deletes their account (FR-ID-042), confirming with their address and, if they have one, their password.</summary>
 internal sealed record DeleteAccountCommand(UserId User, string Email, string? Password) : ICommand<bool>;

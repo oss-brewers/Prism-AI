@@ -1,12 +1,12 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The SCIM 2.0 endpoints of FR-ID-007 (RFC 7643, RFC 7644) as an identity provider calls them (WP-10.1): users created,

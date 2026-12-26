@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>The SCIM 2.0 schema and message URNs (RFC 7643, RFC 7644) the endpoints speak.</summary>
 internal static class ScimSchemas

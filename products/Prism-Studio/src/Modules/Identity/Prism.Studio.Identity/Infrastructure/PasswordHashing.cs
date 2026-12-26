@@ -5,10 +5,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Parameters;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Domain;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 /// <summary>The cost of an Argon2id hash: the memory it fills in KiB, the passes over that memory, and its lanes.</summary>
 /// <param name="MemoryKib">The memory, in KiB.</param>

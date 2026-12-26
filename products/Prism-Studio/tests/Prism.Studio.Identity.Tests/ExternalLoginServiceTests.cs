@@ -7,12 +7,12 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The external sign-in service of FR-ID-003 on its own, against scripted providers and a fake clock: which providers
@@ -385,8 +385,8 @@ public sealed class ExternalLoginServiceTests : IDisposable
         _options.ExternalProviders["other"] = Oidc();
         var flow = await StartAsync("corp");
         var foreignRing = new EphemeralDataProtectionProvider();
-        var garbage = _protection.CreateProtector("PrismRag.Identity.ExternalLogin.v1").Protect("not json");
-        var sealedElsewhere = foreignRing.CreateProtector("PrismRag.Identity.ExternalLogin.v1").Protect(flow.SealedState(_protection));
+        var garbage = _protection.CreateProtector("Prism.Studio.Identity.ExternalLogin.v1").Protect("not json");
+        var sealedElsewhere = foreignRing.CreateProtector("Prism.Studio.Identity.ExternalLogin.v1").Protect(flow.SealedState(_protection));
 
         var noCookie = await _service.CompleteAsync(Callback(null, $"?state={flow.State}&code=c"), "corp", Cancellation);
         var unreadable = await _service.CompleteAsync(Callback(garbage, $"?state={flow.State}&code=c"), "corp", Cancellation);
@@ -543,7 +543,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
             ExternalLoginServiceTests.Callback(Cookie, $"?state={Uri.EscapeDataString(State)}&code={Uri.EscapeDataString(code)}{extra}");
 
         public string SealedState(IDataProtectionProvider protection) =>
-            protection.CreateProtector("PrismRag.Identity.ExternalLogin.v1").Unprotect(Cookie);
+            protection.CreateProtector("Prism.Studio.Identity.ExternalLogin.v1").Unprotect(Cookie);
 
         public string Verifier(IDataProtectionProvider protection) =>
             JsonSerializer.Deserialize<ExternalLoginState>(SealedState(protection))!.Verifier;

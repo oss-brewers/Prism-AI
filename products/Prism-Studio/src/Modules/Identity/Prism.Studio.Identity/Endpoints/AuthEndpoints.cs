@@ -7,16 +7,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Endpoints;
+namespace Prism.Studio.Identity.Endpoints;
 
 /// <summary>
 /// <c>/api/v1/auth/*</c> and <c>/api/v1/me</c>. Each endpoint sends one command or query and maps its result. Every

@@ -1,14 +1,14 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 internal sealed record CreateWorkspaceCommand(UserId User, string Name) : ICommand<WorkspaceResponse>;
 

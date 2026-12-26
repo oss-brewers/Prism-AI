@@ -2,14 +2,14 @@ using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.SharedKernel;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 [Trait("Category", "Component")]
 [Collection(IdentityDatabaseCollection.Name)]

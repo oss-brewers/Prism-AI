@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>A user as the administration console lists them (FR-ADM-001).</summary>
 /// <param name="Id">The user's id.</param>

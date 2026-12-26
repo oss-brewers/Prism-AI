@@ -2,14 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Plugins;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// Delivers the events the outbox holds to the consumers a host registered, as the outbox dispatcher and the

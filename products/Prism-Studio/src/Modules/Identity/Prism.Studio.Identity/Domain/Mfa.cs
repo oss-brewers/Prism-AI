@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Domain;
+namespace Prism.Studio.Identity.Domain;
 
 /// <summary>
 /// Time-based one-time passwords (RFC 6238 over RFC 4226): HMAC-SHA1, six digits, a step of 30 seconds, the parameters

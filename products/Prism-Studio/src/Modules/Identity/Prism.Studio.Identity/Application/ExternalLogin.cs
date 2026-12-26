@@ -8,15 +8,15 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>What an external identity provider is, which sets its defaults.</summary>
 internal enum ExternalProviderKind
@@ -107,7 +107,7 @@ internal sealed record ExternalSignInCommand(ExternalIdentity Identity, bool All
 internal sealed partial class ExternalLoginService(IdentityModuleOptions options, IHttpClientFactory clients, IDataProtectionProvider protection, HostCookies cookies, TimeProvider timeProvider, ILogger<ExternalLoginService> logger)
 {
     /// <summary>The named HTTP client of the calls to the providers.</summary>
-    public const string ClientName = "PrismRag.Identity.ExternalLogin";
+    public const string ClientName = "Prism.Studio.Identity.ExternalLogin";
 
     /// <summary>
     /// The cookie that carries the state of a sign-in from its start to its callback, without the <c>__Host-</c> prefix it
@@ -124,7 +124,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     private static readonly TimeSpan _clockSkew = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan _metadataLifetime = TimeSpan.FromHours(12);
     private readonly ConcurrentDictionary<string, (ProviderEndpoints Endpoints, DateTimeOffset FetchedAt)> _metadata = new(StringComparer.OrdinalIgnoreCase);
-    private readonly IDataProtector _protector = protection.CreateProtector("PrismRag.Identity.ExternalLogin.v1");
+    private readonly IDataProtector _protector = protection.CreateProtector("Prism.Studio.Identity.ExternalLogin.v1");
 
     /// <summary>The providers the sign-in page offers: configured, enabled and complete.</summary>
     public IReadOnlyList<ExternalProviderResponse> Providers() =>

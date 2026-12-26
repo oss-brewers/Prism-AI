@@ -4,7 +4,7 @@ using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Domain;
+namespace Prism.Studio.Identity.Domain;
 
 /// <summary>Whether a user may sign in.</summary>
 internal enum UserStatus

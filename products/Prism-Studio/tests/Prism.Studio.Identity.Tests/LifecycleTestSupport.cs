@@ -4,13 +4,13 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>A signed-in user of the whole API, with their browser.</summary>
 internal sealed record ApiUser(BrowserClient Browser, UserId Id, string Email, string Name, WorkspaceId Personal);

@@ -4,13 +4,13 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The administration console's routes (WP-9.2, FR-ADM-001, 002, 005) through the whole API host: every one refuses

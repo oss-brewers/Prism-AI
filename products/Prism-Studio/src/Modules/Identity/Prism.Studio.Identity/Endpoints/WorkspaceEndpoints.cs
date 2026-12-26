@@ -3,15 +3,15 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Endpoints;
+namespace Prism.Studio.Identity.Endpoints;
 
 /// <summary>
 /// <c>/api/v1/workspaces</c> and <c>/api/v1/invitations</c> (FR-ID-010 to FR-ID-013): a user's workspaces, their

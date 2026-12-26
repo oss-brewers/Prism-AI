@@ -1,12 +1,12 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The audit coverage of FR-ID-040 (WP-9.1) through the whole API: every security-relevant action of the list (signing

@@ -1,7 +1,7 @@
 using PrismRag.Abstractions.Messaging;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Contracts;
+namespace Prism.Studio.Identity.Contracts;
 
 /// <summary>A request to create a workspace, of which the caller becomes the owner.</summary>
 /// <param name="Name">The workspace's name.</param>

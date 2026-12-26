@@ -8,12 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Domain;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 /// <summary>Roles as the tables keep them: by their wire names.</summary>
 internal static class RoleColumn

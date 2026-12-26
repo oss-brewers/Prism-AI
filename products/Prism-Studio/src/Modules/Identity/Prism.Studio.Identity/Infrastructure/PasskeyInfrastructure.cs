@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Domain;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 /// <summary>
 /// The user store the framework's passkey handler reads (ASP.NET Core Identity's <see cref="IUserPasskeyStore{TUser}"/>):

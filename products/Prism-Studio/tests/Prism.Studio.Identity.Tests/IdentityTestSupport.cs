@@ -8,15 +8,15 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 [CollectionDefinition(Name)]
 public sealed class IdentityDatabaseCollection : ICollectionFixture<PostgresFixture>
@@ -64,7 +64,7 @@ internal sealed class TestEnvironment(string name = "Test") : IHostEnvironment
 {
     public string EnvironmentName { get; set; } = name;
 
-    public string ApplicationName { get; set; } = "PrismRag.Identity.Tests";
+    public string ApplicationName { get; set; } = "Prism.Studio.Identity.Tests";
 
     public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
 

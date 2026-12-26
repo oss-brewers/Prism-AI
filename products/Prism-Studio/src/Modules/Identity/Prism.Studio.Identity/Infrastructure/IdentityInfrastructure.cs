@@ -12,16 +12,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 /// <summary>The persistence module of identity: its history table is <c>__migrations_identity</c>.</summary>
 internal sealed class IdentityPersistence : IPersistenceModule

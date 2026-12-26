@@ -2,7 +2,7 @@ using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>The module's database model against its migrations: every table, column, length and index.</summary>
 [Trait("Category", "Unit")]

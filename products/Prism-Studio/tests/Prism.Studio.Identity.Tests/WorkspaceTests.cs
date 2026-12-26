@@ -1,9 +1,9 @@
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 [Trait("Category", "Unit")]
 public sealed class WorkspaceTests

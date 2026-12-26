@@ -7,16 +7,16 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Endpoints;
+namespace Prism.Studio.Identity.Endpoints;
 
 /// <summary>A sign-in waiting for its second factor: the user, how the first factor was given, and until when it waits.</summary>
 /// <param name="User">The user whose password, or whose provider, was right.</param>
@@ -71,7 +71,7 @@ internal static class MfaCookies
         Read<PendingSignIn>(context, Pending) is { } pending && pending.ExpiresAt > context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow() ? pending : null;
 
     private static IDataProtector Protector(HttpContext context, string name) =>
-        context.RequestServices.GetRequiredService<IDataProtectionProvider>().CreateProtector("PrismRag.Identity.SecondFactor.v1", name);
+        context.RequestServices.GetRequiredService<IDataProtectionProvider>().CreateProtector("Prism.Studio.Identity.SecondFactor.v1", name);
 
     private static HostCookies Cookies(HttpContext context) => context.RequestServices.GetRequiredService<HostCookies>();
 

@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Application;
+using Prism.Studio.Identity.Application;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The SCIM user and group services of FR-ID-007 called as the endpoints call them, on PostgreSQL: the filters each

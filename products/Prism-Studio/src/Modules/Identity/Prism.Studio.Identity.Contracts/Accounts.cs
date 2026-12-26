@@ -1,7 +1,7 @@
 using PrismRag.Abstractions.Messaging;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Contracts;
+namespace Prism.Studio.Identity.Contracts;
 
 /// <summary>A request to sign in with an email address and a password.</summary>
 /// <param name="Email">The email address.</param>

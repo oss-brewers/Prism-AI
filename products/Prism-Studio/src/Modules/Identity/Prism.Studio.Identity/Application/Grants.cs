@@ -1,13 +1,13 @@
 using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
-using PrismRag.Identity.Infrastructure;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
+using Prism.Studio.Identity.Infrastructure;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>The grants a user holds, directly or through a group of theirs, as the permission service reads them.</summary>
 internal interface IGrantLookup

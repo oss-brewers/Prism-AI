@@ -4,14 +4,14 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 [Trait("Category", "Unit")]
 public sealed class ApiKeySecretTests
@@ -65,7 +65,7 @@ public sealed class ApiKeySecretTests
     public void Comparison__of_the_secret__is_in_constant_time()
     {
         // Inspection of the code: the one comparison of a presented secret with the stored hash is the framework's fixed-time one.
-        var source = File.ReadAllText(Path.Combine(SolutionRoot(), "src", "Modules", "Identity", "PrismRag.Identity", "Domain", "Credentials.cs"));
+        var source = File.ReadAllText(Path.Combine(SolutionRoot(), "src", "Modules", "Identity", "Prism.Studio.Identity", "Domain", "Credentials.cs"));
         var matches = source[source.IndexOf("public bool Matches(", StringComparison.Ordinal)..];
 
         matches[..matches.IndexOf(';', StringComparison.Ordinal)].Should().Contain("CryptographicOperations.FixedTimeEquals(");

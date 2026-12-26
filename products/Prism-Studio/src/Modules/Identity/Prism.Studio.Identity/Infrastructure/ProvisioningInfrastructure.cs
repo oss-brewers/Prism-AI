@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Domain;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 [EntityConfigurationFor(typeof(IdentityDbContext))]
 internal sealed class ScimTokenConfiguration : IEntityTypeConfiguration<ScimToken>

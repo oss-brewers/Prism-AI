@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using PrismRag.Identity.Application;
+using Prism.Studio.Identity.Application;
 using PrismRag.Infrastructure.Localization;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>The emails of the module in each language the platform speaks (FR-ADM-013, WP-9.11).</summary>
 [Trait("Category", "Unit")]

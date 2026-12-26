@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The uploader's rule (FR-ID-022, WP-9.1): a member who uploaded a document and then lost access to its dataset, by

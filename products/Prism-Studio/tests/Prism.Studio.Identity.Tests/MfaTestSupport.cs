@@ -10,9 +10,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Security;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;
@@ -21,7 +21,7 @@ using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>A signed-in test user: the browser with the session, and the account.</summary>
 internal sealed record TestAccount(BrowserClient Browser, UserId Id, string Email);

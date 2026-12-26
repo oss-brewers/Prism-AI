@@ -1,10 +1,10 @@
 using PrismRag.Abstractions.Access;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Domain;
+namespace Prism.Studio.Identity.Domain;
 
 /// <summary>
 /// An explicit grant of a role on one resource of a workspace to a user or a platform group (FR-ID-024; design document

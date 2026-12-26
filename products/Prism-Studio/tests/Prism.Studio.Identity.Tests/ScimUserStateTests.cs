@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using PrismRag.Identity.Application;
+using Prism.Studio.Identity.Application;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The attributes of a SCIM user that the platform keeps (FR-ID-007), read from a request and changed by a PATCH:

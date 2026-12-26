@@ -1,15 +1,15 @@
 using PrismRag.Abstractions.Access;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Identity.Domain;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The grants and groups as the module reads them on PostgreSQL (FR-ID-024, FR-CON-011): the highest role a user holds on a

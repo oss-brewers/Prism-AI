@@ -4,12 +4,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Endpoints;
+namespace Prism.Studio.Identity.Endpoints;
 
 /// <summary>
 /// The explicit grants of each kind of shareable resource (FR-ID-024; design document 07, section 3.1), under the

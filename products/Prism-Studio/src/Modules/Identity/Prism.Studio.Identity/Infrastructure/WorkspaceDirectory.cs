@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 /// <summary>The workspaces that are not deleted, read from <c>workspaces</c>, which holds every workspace's row.</summary>
 internal sealed class WorkspaceDirectory(IServiceScopeFactory scopes) : IWorkspaceDirectory

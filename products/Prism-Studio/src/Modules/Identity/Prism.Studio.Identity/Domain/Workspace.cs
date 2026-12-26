@@ -1,9 +1,9 @@
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Domain;
+namespace Prism.Studio.Identity.Domain;
 
 /// <summary>A workspace was created, with its owner as its first member.</summary>
 internal sealed record WorkspaceOpened(WorkspaceId WorkspaceId, string Name, UserId Owner, bool IsPersonal, DateTimeOffset OccurredAt) : IDomainEvent;

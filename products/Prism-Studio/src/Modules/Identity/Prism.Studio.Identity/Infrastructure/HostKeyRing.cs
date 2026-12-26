@@ -8,7 +8,7 @@ using Npgsql;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Security;
 
-namespace PrismRag.Identity.Infrastructure;
+namespace Prism.Studio.Identity.Infrastructure;
 
 /// <summary>
 /// A key of the hosts' own Data Protection key ring, as Data Protection writes it: an XML element, encrypted under the
@@ -58,7 +58,7 @@ internal static class HostKeyRing
     /// <summary>The table of the key ring, which the Identity module's migration <c>HostKeyRing</c> creates.</summary>
     public const string Table = "host_data_protection_keys";
 
-    private const string DataSourceKey = "PrismRag.Identity.HostKeyRing";
+    private const string DataSourceKey = "Prism.Studio.Identity.HostKeyRing";
 
     /// <summary>
     /// The connection string of the key ring's pool: its connections close a few seconds after their last use. The ring is

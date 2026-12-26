@@ -2,7 +2,7 @@ using System.Globalization;
 using PrismRag.Infrastructure.Localization;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>
 /// The emails the module sends, in each language the platform speaks (FR-ADM-013): a subject and a body per template,
@@ -21,7 +21,7 @@ internal static class EmailTemplates
     public const string Invitation = "invitation";
 
     /// <summary>The texts of the templates, by language.</summary>
-    public static ResourceStrings Texts { get; } = new(typeof(EmailTemplates).Assembly, "PrismRag.Identity.Localization.emails");
+    public static ResourceStrings Texts { get; } = new(typeof(EmailTemplates).Assembly, "Prism.Studio.Identity.Localization.emails");
 
     /// <summary>The email of a template in a culture's language, with its values put in.</summary>
     public static EmailMessage Render(string template, string to, CultureInfo culture, IReadOnlyDictionary<string, string>? values = null)

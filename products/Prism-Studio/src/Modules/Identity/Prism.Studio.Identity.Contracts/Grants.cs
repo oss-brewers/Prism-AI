@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Contracts;
+namespace Prism.Studio.Identity.Contracts;
 
 /// <summary>
 /// The kinds of resource that take explicit grants (FR-ID-024; design document 07, section 3.1): the shareable resources,

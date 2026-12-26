@@ -1,11 +1,11 @@
 using System.Linq.Expressions;
 using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Hosting;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Application;
+namespace Prism.Studio.Identity.Application;
 
 /// <summary>
 /// The knowledge side's caller and authoriser over the platform's identity (work package C1.1): the knowledge modules ask

@@ -3,14 +3,14 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Endpoints;
+namespace Prism.Studio.Identity.Endpoints;
 
 /// <summary>
 /// <c>/api/v1/api-keys</c> (FR-ID-030): a signed-in user's keys in the workspace the request acts in. Keys are managed

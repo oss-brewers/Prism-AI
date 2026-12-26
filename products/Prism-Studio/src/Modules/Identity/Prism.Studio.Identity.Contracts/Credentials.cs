@@ -3,7 +3,7 @@ using System.Security.Claims;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Identity.Contracts;
+namespace Prism.Studio.Identity.Contracts;
 
 /// <summary>A request to create an API key in the current workspace.</summary>
 /// <param name="Name">A name to tell the key by.</param>

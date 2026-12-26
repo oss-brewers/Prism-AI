@@ -1,9 +1,9 @@
 using System.Text;
-using PrismRag.Identity.Application;
-using PrismRag.Identity.Domain;
+using Prism.Studio.Identity.Application;
+using Prism.Studio.Identity.Domain;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The one-time passwords of authenticator apps (RFC 6238), the recovery codes, and the pieces of SCIM that need no

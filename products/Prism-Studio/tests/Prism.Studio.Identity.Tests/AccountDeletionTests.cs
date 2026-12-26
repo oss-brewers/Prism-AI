@@ -1,12 +1,12 @@
 using System.Net;
 using System.Text.Json;
-using PrismRag.Identity.Contracts;
+using Prism.Studio.Identity.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 
-namespace PrismRag.Identity.Tests;
+namespace Prism.Studio.Identity.Tests;
 
 /// <summary>
 /// The deletion of an account (FR-ID-042, WP-9.1) through the whole API, with the workers that run its job: once it
