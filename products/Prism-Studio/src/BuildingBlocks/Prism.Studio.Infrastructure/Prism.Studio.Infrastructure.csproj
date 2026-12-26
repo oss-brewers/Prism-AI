@@ -10,6 +10,13 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The EF Core persistence base (Persistence/), for the Identity module (T4.1). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
   </ItemGroup>
 </Project>

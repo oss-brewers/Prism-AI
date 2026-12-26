@@ -1,5 +1,4 @@
-using PrismRag.Abstractions.Messaging;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Contracts;
 
@@ -89,7 +88,7 @@ public sealed record AntiforgeryResponse(string Token, string HeaderName);
 /// <param name="Email">The normalised email address.</param>
 /// <param name="DisplayName">The name.</param>
 /// <param name="IsPlatformAdmin">Whether the user is the platform administrator of a bootstrap.</param>
-public sealed record UserRegistered(UserId UserId, string Email, string DisplayName, bool IsPlatformAdmin) : IIntegrationEventPayload
+public sealed record UserRegistered(UserId UserId, string Email, string DisplayName, bool IsPlatformAdmin)
 {
     /// <inheritdoc />
     public static string EventType => "identity.user_registered";
@@ -100,7 +99,7 @@ public sealed record UserRegistered(UserId UserId, string Email, string DisplayN
 /// personal data any more, and each module removes or anonymises what it keeps of the user when it receives it.
 /// </summary>
 /// <param name="UserId">The user, whose id stays as the author of what remains in shared workspaces.</param>
-public sealed record UserDeleted(UserId UserId) : IIntegrationEventPayload
+public sealed record UserDeleted(UserId UserId)
 {
     /// <inheritdoc />
     public static string EventType => "identity.user_deleted";

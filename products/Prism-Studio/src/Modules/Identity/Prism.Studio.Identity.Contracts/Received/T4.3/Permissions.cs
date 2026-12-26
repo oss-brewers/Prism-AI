@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using PrismRag.SharedKernel;
+using Prism.Studio.Kernel;
 using PrismRag.Abstractions.Access;
 
 namespace Prism.Studio.Identity.Contracts;

@@ -2,9 +2,14 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using PrismRag.SharedKernel;
+using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Identity.Application;
+
+using Error = Prism.Studio.Kernel.Error;
+using Result = Prism.Studio.Kernel.Result;
+using ErrorKind = Prism.Studio.Kernel.ErrorKind;
+using ValidationError = Prism.Studio.Kernel.ValidationError;
 
 /// <summary>The SCIM 2.0 schema and message URNs (RFC 7643, RFC 7644) the endpoints speak.</summary>
 internal static class ScimSchemas
@@ -118,7 +123,7 @@ internal static class ScimFilter
     private static readonly string[] _operators = ["eq", "ne", "co", "sw", "ew", "pr"];
 
     /// <summary>The comparisons of a filter, all of which must hold; empty for no filter.</summary>
-    public static Result<IReadOnlyList<ScimComparison>> Parse(string? filter)
+    public static Kernel.Result<IReadOnlyList<ScimComparison>> Parse(string? filter)
     {
         if (string.IsNullOrWhiteSpace(filter))
         {
@@ -205,7 +210,7 @@ internal static class ScimFilter
     }
 
     // members[value eq "x"] is the comparison members.value eq "x"; emails[type eq "work"].value is the path emails.value.
-    private static Result<(ScimComparison Inner, string? Outer)> ValueFilter(string text, int bracket)
+    private static Kernel.Result<(ScimComparison Inner, string? Outer)> ValueFilter(string text, int bracket)
     {
         var close = text.LastIndexOf(']', StringComparison.Ordinal);
         if (close < bracket)
@@ -236,7 +241,7 @@ internal static class ScimFilter
         return rest.StartsWith('.', StringComparison.Ordinal) ? (inner.Value[0], parent + rest) : Invalid("A value filter is followed by '.attribute' or nothing.");
     }
 
-    private static Result<object?> Literal(string token)
+    private static Kernel.Result<object?> Literal(string token)
     {
         if (token.Length >= 2 && token[0] == '"')
         {
@@ -322,7 +327,7 @@ internal sealed record ScimPatchOperation(string Op, string? Path, JsonNode? Val
 internal static class ScimJson
 {
     /// <summary>The operations of a PatchOp message.</summary>
-    public static Result<IReadOnlyList<ScimPatchOperation>> Operations(JsonObject body)
+    public static Kernel.Result<IReadOnlyList<ScimPatchOperation>> Operations(JsonObject body)
     {
         ArgumentNullException.ThrowIfNull(body);
         if (Member(body, "Operations") is not JsonArray operations)

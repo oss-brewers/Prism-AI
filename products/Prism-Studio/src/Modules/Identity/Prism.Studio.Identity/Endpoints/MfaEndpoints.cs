@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -11,12 +10,14 @@ using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Tenancy;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Endpoints;
+
+using Error = Prism.Studio.Kernel.Error;
 
 /// <summary>A sign-in waiting for its second factor: the user, how the first factor was given, and until when it waits.</summary>
 /// <param name="User">The user whose password, or whose provider, was right.</param>
@@ -33,9 +34,9 @@ internal sealed record PendingSignIn(UserId User, string FirstFactor, DateTimeOf
 /// </summary>
 internal static class MfaCookies
 {
-    public const string Pending = "prismrag_mfa_pending";
+    public const string Pending = "prism-studio-mfa";
 
-    public const string Ceremony = "prismrag_passkey";
+    public const string Ceremony = "prism-studio-passkey";
 
     /// <summary>How long a sign-in waits for its second factor, and a passkey ceremony for its answer.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
@@ -272,7 +273,7 @@ internal static class MfaEndpoints
     }
 
     // The second factor was right: the waiting sign-in becomes a session that says both factors were given.
-    private static async Task<IResult> FinishAsync(HttpContext context, PendingSignIn pending, Result<User> verified)
+    private static async Task<IResult> FinishAsync(HttpContext context, PendingSignIn pending, Kernel.Result<User> verified)
     {
         if (verified.IsFailure)
         {
@@ -289,16 +290,16 @@ internal static class MfaEndpoints
     // session's ticket under its key), as the other sessions were ended.
     private static async Task ReopenWithSecondFactorAsync(HttpContext context)
     {
-        var claims = context.User.Claims.Where(claim => claim.Type != PrismRagClaimTypes.AuthenticationMethod).ToList();
-        var methods = context.User.FindAll(PrismRagClaimTypes.AuthenticationMethod).Select(claim => claim.Value).Where(method => method != AuthenticationMethods.MultiFactor).DefaultIfEmpty(AuthenticationMethods.Password).ToList();
-        claims.AddRange(methods.Append(AuthenticationMethods.MultiFactor).Select(method => new Claim(PrismRagClaimTypes.AuthenticationMethod, method)));
+        var claims = context.User.Claims.Where(claim => claim.Type != IdentityClaimTypes.AuthenticationMethod).ToList();
+        var methods = context.User.FindAll(IdentityClaimTypes.AuthenticationMethod).Select(claim => claim.Value).Where(method => method != AuthenticationMethods.MultiFactor).DefaultIfEmpty(AuthenticationMethods.Password).ToList();
+        claims.AddRange(methods.Append(AuthenticationMethods.MultiFactor).Select(method => new Claim(IdentityClaimTypes.AuthenticationMethod, method)));
         await AuthEndpoints.SignInPrincipalAsync(context, claims, context.RequestAborted).ConfigureAwait(false);
     }
 
-    private static IResult Done(Result<bool> result) => result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
+    private static IResult Done(Kernel.Result<bool> result) => result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
 
     private static IResult Unauthenticated() => Error.Unauthenticated(IdentityErrorCodes.Required, "Sign in first.").ToProblem();
 
     private static UserId? UserOf(HttpContext context) =>
-        UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user) ? user : null;
+        UserId.TryParse(context.User.FindFirstValue(IdentityClaimTypes.UserId), out var user) ? user : null;
 }

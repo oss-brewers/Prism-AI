@@ -11,12 +11,14 @@ using Microsoft.Extensions.Logging;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Application;
+
+using Error = Prism.Studio.Kernel.Error;
 
 /// <summary>What an external identity provider is, which sets its defaults.</summary>
 internal enum ExternalProviderKind
@@ -35,7 +37,7 @@ internal enum ExternalProviderKind
 }
 
 /// <summary>
-/// One external identity provider (FR-ID-003), under <c>Prism:Rag:Identity:ExternalProviders:{id}</c>. The client secret
+/// One external identity provider (FR-ID-003), under <c>Prism:Studio:Identity:ExternalProviders:{id}</c>. The client secret
 /// comes from the deployment's secret source (an environment variable or a mounted secret), never from a file in the
 /// repository; a provider without one signs in as a public client, with PKCE alone.
 /// </summary>
@@ -113,7 +115,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     /// The cookie that carries the state of a sign-in from its start to its callback, without the <c>__Host-</c> prefix it
     /// takes where plain HTTP is not allowed (<see cref="HostCookies"/>); unprefixed, it is scoped to <see cref="CookiePath"/>.
     /// </summary>
-    public const string CookieName = "prismrag_external";
+    public const string CookieName = "prism-studio-external";
 
     /// <summary>The path of the external sign-in routes, to which the unprefixed state cookie is scoped.</summary>
     public const string CookiePath = "/api/v1/auth/external";
@@ -142,7 +144,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
             : "/";
 
     /// <summary>Starts a sign-in: the provider's authorisation address to send the browser to, with the state cookie set.</summary>
-    public async Task<Result<Uri>> StartAsync(HttpContext context, string provider, string? returnUrl, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<Uri>> StartAsync(HttpContext context, string provider, string? returnUrl, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (Find(provider) is not { } settings)
@@ -182,7 +184,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     /// Completes a sign-in at the callback: the state must be the one of the cookie this browser got at the start, which is
     /// removed; the code is exchanged with the verifier, and the identity read and checked.
     /// </summary>
-    public async Task<Result<(ExternalIdentity Identity, string ReturnUrl)>> CompleteAsync(HttpContext context, string provider, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<(ExternalIdentity Identity, string ReturnUrl)>> CompleteAsync(HttpContext context, string provider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var sealedState = context.Request.Cookies[cookies.Name(CookieName)];
@@ -289,7 +291,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
     }
 
     // The provider's endpoints: GitHub's are fixed; an OpenID Connect provider's come from its discovery document, kept for a while.
-    private async Task<Result<ProviderEndpoints>> EndpointsAsync(string id, ExternalProviderOptions provider, CancellationToken cancellationToken)
+    private async Task<Kernel.Result<ProviderEndpoints>> EndpointsAsync(string id, ExternalProviderOptions provider, CancellationToken cancellationToken)
     {
         if (provider.Kind == ExternalProviderKind.GitHub)
         {
@@ -335,7 +337,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
         }
     }
 
-    private static Result<ProviderEndpoints> CheckHttps(ExternalProviderOptions provider, ProviderEndpoints endpoints)
+    private static Kernel.Result<ProviderEndpoints> CheckHttps(ExternalProviderOptions provider, ProviderEndpoints endpoints)
     {
         string?[] addresses = [endpoints.Authorization, endpoints.Token, endpoints.UserInfo, endpoints.Emails];
         return !provider.RequireHttps || addresses.All(address => address is null || address.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -449,7 +451,7 @@ internal sealed partial class ExternalLoginService(IdentityModuleOptions options
         using var request = new HttpRequestMessage(HttpMethod.Get, address);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        request.Headers.UserAgent.ParseAdd("PrismRag/1.0");
+        request.Headers.UserAgent.ParseAdd("PrismStudio/1.0");
         using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -508,7 +510,7 @@ internal sealed class ExternalSignInHandler(IdentityDbContext users, TimeProvide
 
     private static Error Unverified => Error.Forbidden(IdentityErrorCodes.ExternalEmailUnverified, "The provider did not confirm an email address for you, so no account can be opened or linked with it.");
 
-    public async Task<Result<SignedInUser>> HandleAsync(ExternalSignInCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<SignedInUser>> HandleAsync(ExternalSignInCommand command, CancellationToken cancellationToken)
     {
         var identity = command.Identity;
         var now = timeProvider.GetUtcNow();
@@ -557,7 +559,7 @@ internal sealed class ExternalSignInHandler(IdentityDbContext users, TimeProvide
     }
 
     // An account with a second factor waits for it after the provider too (FR-ID-005).
-    private async Task<Result<SignedInUser>> SignInAsync(User user, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<Kernel.Result<SignedInUser>> SignInAsync(User user, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (!user.CanSignIn(now))
         {

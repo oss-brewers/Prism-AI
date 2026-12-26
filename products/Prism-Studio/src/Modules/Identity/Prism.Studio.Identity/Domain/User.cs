@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Net.Mail;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Domain;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Domain;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Domain;
+
+using Result = Prism.Studio.Kernel.Result;
+using ValidationError = Prism.Studio.Kernel.ValidationError;
 
 /// <summary>Whether a user may sign in.</summary>
 internal enum UserStatus
@@ -29,7 +32,7 @@ internal static class EmailAddress
     public const int MaximumLength = 254;
 
     /// <summary>The normalised address, or a validation error for the field.</summary>
-    public static Result<string> Normalise(string? email, string field = "email")
+    public static Kernel.Result<string> Normalise(string? email, string field = "email")
     {
         var trimmed = email?.Trim() ?? string.Empty;
         if (trimmed.Length is 0 or > MaximumLength || !MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed || !trimmed.Contains('.', StringComparison.Ordinal))
@@ -57,7 +60,7 @@ internal sealed record UserPreferences(string Locale, string TimeZone, string Th
     public static UserPreferences Default => new("en-GB", "UTC", "system");
 
     /// <summary>The preferences with the given members changed, each checked; null members are kept.</summary>
-    public Result<UserPreferences> With(string? locale, string? timeZone, string? theme)
+    public Kernel.Result<UserPreferences> With(string? locale, string? timeZone, string? theme)
     {
         var failures = new List<KeyValuePair<string, string>>();
         if (locale is not null && !IsLocale(locale))
@@ -174,7 +177,7 @@ internal sealed class User : AggregateRoot<UserId>
     public MfaState Mfa { get; private set; } = MfaState.None;
 
     /// <summary>Creates a user with a password hash. The email must be normalised already.</summary>
-    public static Result<User> Create(UserId id, string normalisedEmail, string displayName, string passwordHash, bool isPlatformAdmin, DateTimeOffset now)
+    public static Kernel.Result<User> Create(UserId id, string normalisedEmail, string displayName, string passwordHash, bool isPlatformAdmin, DateTimeOffset now)
     {
         var name = displayName?.Trim() ?? string.Empty;
         if (name.Length is 0 or > MaximumDisplayNameLength)
@@ -191,7 +194,7 @@ internal sealed class User : AggregateRoot<UserId>
     /// Creates a user who signs in through an external provider only (FR-ID-003): no password, and the address counts as
     /// confirmed, since the provider verified it. The email must be normalised already.
     /// </summary>
-    public static Result<User> CreateExternal(UserId id, string normalisedEmail, string? displayName, DateTimeOffset now)
+    public static Kernel.Result<User> CreateExternal(UserId id, string normalisedEmail, string? displayName, DateTimeOffset now)
     {
         var name = displayName?.Trim() is { Length: > 0 } given ? given : normalisedEmail.Split('@')[0];
         name = name.Length > MaximumDisplayNameLength ? name[..MaximumDisplayNameLength] : name;

@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Net.Mail;
 using System.Security.Cryptography;
@@ -15,11 +14,11 @@ using Microsoft.Extensions.Options;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
-using PrismRag.Infrastructure.Messaging;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Domain;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Messaging;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Domain;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Infrastructure;
 
@@ -30,10 +29,9 @@ internal sealed class IdentityPersistence : IPersistenceModule
 }
 
 /// <summary>
-/// The identity module's tables: <c>users</c>, <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>,
-/// <c>workspaces</c>, <c>workspace_members</c>, <c>invitations</c>, <c>api_keys</c> and <c>embed_tokens</c>; and
-/// <c>user_passkeys</c>, <c>scim_tokens</c>, <c>scim_users</c>, <c>groups</c>, <c>group_members</c> and
-/// <c>group_workspace_roles</c> (WP-10.1); <c>resource_grants</c> (WP-10.2).
+/// The identity module's tables (migration 0014): <c>users</c>, <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>,
+/// <c>user_passkeys</c>, <c>scim_tokens</c>, <c>scim_users</c>, <c>groups</c> and <c>group_members</c>, none with a workspace. The workspaces,
+/// members, invitations and group roles are the Workspaces module's (T4.2); grants come with T4.3; keys and embed tokens are Studio's own (T4.7).
 /// </summary>
 internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : ModuleDbContext<IdentityPersistence>(options)
 {
@@ -45,15 +43,10 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<UserSession> Sessions => Set<UserSession>();
 
-    public DbSet<Workspace> Workspaces => Set<Workspace>();
 
-    public DbSet<Membership> Memberships => Set<Membership>();
 
-    public DbSet<Invitation> Invitations => Set<Invitation>();
 
-    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
-    public DbSet<EmbedToken> EmbedTokens => Set<EmbedToken>();
 
     public DbSet<UserPasskey> Passkeys => Set<UserPasskey>();
 
@@ -65,14 +58,9 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
 
-    public DbSet<GroupWorkspaceRole> GroupRoles => Set<GroupWorkspaceRole>();
 
-    public DbSet<ResourceGrant> ResourceGrants => Set<ResourceGrant>();
 
-    /// <summary>The hosts' Data Protection key ring, which Data Protection reads and writes through <see cref="HostKeyRing"/>.</summary>
-    public DbSet<HostDataProtectionKey> HostDataProtectionKeys => Set<HostDataProtectionKey>();
 
-    // The citext extension the email column needs is created by the infrastructure module's migration, which runs first.
 }
 
 [EntityConfigurationFor(typeof(IdentityDbContext))]
@@ -204,7 +192,7 @@ internal sealed class SessionStore(IServiceScopeFactory scopes, IdentityModuleOp
     public async Task<string> StoreAsync(AuthenticationTicket ticket, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ticket);
-        var user = UserId.Parse(ticket.Principal.FindFirst(PrismRagClaimTypes.UserId)!.Value);
+        var user = UserId.Parse(ticket.Principal.FindFirst(IdentityClaimTypes.UserId)!.Value);
         var key = Tokens.New();
         var now = timeProvider.GetUtcNow();
         await using var scope = scopes.CreateAsyncScope();
@@ -324,7 +312,7 @@ internal sealed partial class BootstrapCode(IServiceScopeFactory scopes, Identit
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        if (scope.ServiceProvider.GetService<PersistenceOptions>() is null)
+        if (scope.ServiceProvider.GetService<Npgsql.NpgsqlDataSource>() is null)
         {
             return;
         }
@@ -365,46 +353,13 @@ internal sealed class SmtpEmailSender(IdentityModuleOptions options) : IEmailSen
     }
 }
 
-/// <summary>Turns the module's domain events into the integration events others may know of.</summary>
-internal sealed class IdentityEventMapper : IIntegrationEventMapper
-{
-    public IEnumerable<OutgoingEvent> Map(IDomainEvent domainEvent)
-    {
-        // A workspace's own events are published in it, so that their consumers act in that workspace.
-        switch (domainEvent)
-        {
-            case UserCreated created:
-                yield return OutgoingEvent.Of(new UserRegistered(created.UserId, created.Email, created.DisplayName, created.IsPlatformAdmin));
-                break;
-            case UserErased erased:
-                yield return OutgoingEvent.Of(new UserDeleted(erased.UserId));
-                break;
-            case WorkspaceOpened opened:
-                yield return OutgoingEvent.Of(new WorkspaceCreated(opened.WorkspaceId, opened.Name, opened.Owner, opened.IsPersonal), opened.WorkspaceId);
-                break;
-            case WorkspaceClosed closed:
-                yield return OutgoingEvent.Of(new WorkspaceDeletionRequested(closed.WorkspaceId), closed.WorkspaceId);
-                break;
-            case MemberAdded added:
-                yield return OutgoingEvent.Of(new MemberJoined(added.WorkspaceId, added.UserId, added.Role.ToWireName()), added.WorkspaceId);
-                break;
-            case MemberDropped dropped:
-                yield return OutgoingEvent.Of(new MemberRemoved(dropped.WorkspaceId, dropped.UserId), dropped.WorkspaceId);
-                break;
-            case MemberRoleSet set:
-                yield return OutgoingEvent.Of(new MemberRoleChanged(set.WorkspaceId, set.UserId, set.Previous.ToWireName(), set.Role.ToWireName()), set.WorkspaceId);
-                break;
-        }
-    }
-}
-
 /// <summary>The cookie of a signed-in session, as the module sets it.</summary>
 internal static class SessionCookie
 {
     public const string Scheme = CookieAuthenticationDefaults.AuthenticationScheme;
 
-    /// <summary>Its name without the <c>__Host-</c> prefix it takes where plain HTTP is not allowed (<see cref="PrismRag.Infrastructure.Api.HostCookies"/>).</summary>
-    public const string Name = "prismrag_session";
+    /// <summary>Its name without the <c>__Host-</c> prefix it takes where plain HTTP is not allowed (<see cref="Prism.Studio.Infrastructure.Api.HostCookies"/>).</summary>
+    public const string Name = "prism-studio";
 }
 
 /// <summary>Finds the server-side session a request's cookie names.</summary>

@@ -1,6 +1,34 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Identity module (T4.1; L08, section 1; design 07, section 1): accounts, local and external sign-in with server-side sessions,
+       second factors, passkeys and provisioning over SCIM. Received from Prism-RAG's Identity module (RECEIVING.md); its workspace and
+       membership code waits in Received/T4.2 for T4.2, its grants in Received/T4.3 for T4.3, and neither is compiled. -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Identity</RootNamespace>
+    <Description>The Identity module of Prism AI Studio: accounts, sign-in, sessions, second factors and SCIM.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Received/**" />
+    <None Include="Received/**" />
+    <!-- The emails the module sends, in each language (Prism-RAG's WP-9.11). -->
+    <EmbeddedResource Include="Localization/*.json" LogicalName="Prism.Studio.Identity.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prism.Studio.Identity.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Argon2id for passwords: the framework has no memory-hard hash. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Identity.Contracts\Prism.Studio.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+  </ItemGroup>
 </Project>

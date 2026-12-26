@@ -1,6 +1,6 @@
 using System.Globalization;
-using PrismRag.Infrastructure.Localization;
-using PrismRag.SharedKernel;
+using Prism.Studio.Infrastructure.Localization;
+using Prism.Studio.Kernel;
 
 namespace Prism.Studio.Identity.Application;
 

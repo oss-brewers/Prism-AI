@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Domain;
 
@@ -38,7 +38,9 @@ internal static class Totp
         Span<byte> counter = stackalloc byte[8];
         BinaryPrimitives.WriteInt64BigEndian(counter, step);
         Span<byte> hash = stackalloc byte[HMACSHA1.HashSizeInBytes];
+#pragma warning disable CA5350 // RFC 6238 time-based codes are HMAC-SHA-1, as every authenticator app computes them; the secret is 160 bits.
         HMACSHA1.HashData(secret, counter, hash);
+#pragma warning restore CA5350
         var offset = hash[^1] & 0x0F;
         var binary = ((hash[offset] & 0x7F) << 24) | (hash[offset + 1] << 16) | (hash[offset + 2] << 8) | hash[offset + 3];
         var modulus = (int)Math.Pow(10, digits);

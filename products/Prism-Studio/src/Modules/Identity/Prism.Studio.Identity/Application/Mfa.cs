@@ -1,18 +1,19 @@
-using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using PrismRag.Abstractions.Security;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Application;
+
+using Error = Prism.Studio.Kernel.Error;
+using ValidationError = Prism.Studio.Kernel.ValidationError;
 
 /// <summary>A passkey as its owner sees it.</summary>
 /// <param name="Id">The passkey's id.</param>
@@ -112,7 +113,7 @@ internal sealed class MfaService(
     TimeProvider timeProvider)
 {
     /// <summary>The issuer an authenticator app shows beside the account.</summary>
-    public const string Issuer = "Prism-RAG";
+    public const string Issuer = "Prism AI Studio";
 
     /// <summary>The second factors the user has, by their wire names: what a sign-in can be finished with.</summary>
     public static async Task<IReadOnlyList<string>> MethodsAsync(IdentityDbContext context, User user, CancellationToken cancellationToken)
@@ -138,7 +139,7 @@ internal sealed class MfaService(
         return methods;
     }
 
-    public async Task<Result<MfaStatusResponse>> StatusAsync(UserId id, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<MfaStatusResponse>> StatusAsync(UserId id, CancellationToken cancellationToken)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -151,7 +152,7 @@ internal sealed class MfaService(
     }
 
     /// <summary>Starts setting up an authenticator app: a new secret, kept by the secret store until a code confirms it.</summary>
-    public async Task<Result<TotpEnrolmentResponse>> BeginTotpAsync(UserId id, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<TotpEnrolmentResponse>> BeginTotpAsync(UserId id, CancellationToken cancellationToken)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -177,7 +178,7 @@ internal sealed class MfaService(
     /// Confirms the authenticator app being set up with a code of it. As the first second factor, it issues the recovery
     /// codes and ends every session of the user but the one given, which the caller marks as having the second factor.
     /// </summary>
-    public async Task<Result<MfaEnrolmentResponse>> ConfirmTotpAsync(UserId id, string? code, CancellationToken cancellationToken, string? keepSession = null)
+    public async Task<Kernel.Result<MfaEnrolmentResponse>> ConfirmTotpAsync(UserId id, string? code, CancellationToken cancellationToken, string? keepSession = null)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -211,7 +212,7 @@ internal sealed class MfaService(
     }
 
     /// <summary>Removes the authenticator app; with no passkey left, the recovery codes go too.</summary>
-    public async Task<Result<bool>> DisableTotpAsync(UserId id, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> DisableTotpAsync(UserId id, CancellationToken cancellationToken)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -236,7 +237,7 @@ internal sealed class MfaService(
     }
 
     /// <summary>New recovery codes, which replace the earlier ones; only for a user with a second factor.</summary>
-    public async Task<Result<RecoveryCodesResponse>> RegenerateRecoveryCodesAsync(UserId id, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<RecoveryCodesResponse>> RegenerateRecoveryCodesAsync(UserId id, CancellationToken cancellationToken)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -256,7 +257,7 @@ internal sealed class MfaService(
     }
 
     /// <summary>The options of a passkey's registration for the browser, and the ceremony's state to keep until its answer.</summary>
-    public async Task<Result<(JsonElement Options, PasskeyCeremony Ceremony)>> BeginPasskeyRegistrationAsync(UserId id, HttpContext http, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<(JsonElement Options, PasskeyCeremony Ceremony)>> BeginPasskeyRegistrationAsync(UserId id, HttpContext http, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(http);
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
@@ -274,7 +275,7 @@ internal sealed class MfaService(
     /// Registers the passkey the browser made in the ceremony: the framework checks the challenge, the origin, the
     /// relying party and the credential. As the first second factor, it issues the recovery codes and ends every session.
     /// </summary>
-    public async Task<Result<MfaEnrolmentResponse>> CompletePasskeyRegistrationAsync(UserId id, PasskeyCeremony? ceremony, string credentialJson, string? name, HttpContext http, CancellationToken cancellationToken, string? keepSession = null)
+    public async Task<Kernel.Result<MfaEnrolmentResponse>> CompletePasskeyRegistrationAsync(UserId id, PasskeyCeremony? ceremony, string credentialJson, string? name, HttpContext http, CancellationToken cancellationToken, string? keepSession = null)
     {
         ArgumentNullException.ThrowIfNull(http);
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
@@ -305,7 +306,7 @@ internal sealed class MfaService(
     }
 
     /// <summary>Removes a passkey; with no second factor left, the recovery codes go too.</summary>
-    public async Task<Result<bool>> RemovePasskeyAsync(UserId id, Guid passkeyId, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> RemovePasskeyAsync(UserId id, Guid passkeyId, CancellationToken cancellationToken)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         var passkey = await context.Passkeys.SingleOrDefaultAsync(candidate => candidate.Id == passkeyId && candidate.UserId == id, cancellationToken).ConfigureAwait(false);
@@ -329,7 +330,7 @@ internal sealed class MfaService(
     /// before, or a recovery code, which is used up. A wrong code counts as a failed sign-in; the right one records the
     /// sign-in. Every failure is the same error.
     /// </summary>
-    public async Task<Result<User>> VerifyCodeAsync(UserId id, string? method, string? code, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<User>> VerifyCodeAsync(UserId id, string? method, string? code, CancellationToken cancellationToken)
     {
         var user = await context.Users.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow();
@@ -348,7 +349,7 @@ internal sealed class MfaService(
     }
 
     /// <summary>The options of a passkey's assertion for the browser, for the user's own passkeys, and the ceremony's state.</summary>
-    public async Task<Result<(JsonElement Options, PasskeyCeremony Ceremony)>> BeginPasskeyAssertionAsync(UserId id, HttpContext http, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<(JsonElement Options, PasskeyCeremony Ceremony)>> BeginPasskeyAssertionAsync(UserId id, HttpContext http, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(http);
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
@@ -367,7 +368,7 @@ internal sealed class MfaService(
     /// origin, the signature and the counter against the user's own passkey. The counter is recorded; a failure counts
     /// as a failed sign-in.
     /// </summary>
-    public async Task<Result<User>> VerifyPasskeyAsync(UserId id, PasskeyCeremony? ceremony, string credentialJson, HttpContext http, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<User>> VerifyPasskeyAsync(UserId id, PasskeyCeremony? ceremony, string credentialJson, HttpContext http, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(http);
         var user = await context.Users.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
@@ -397,7 +398,7 @@ internal sealed class MfaService(
     /// Removes every second factor of a user (FR-ADM-001, for a user who lost them all): the authenticator app, the
     /// passkeys and the recovery codes; the user's sessions end.
     /// </summary>
-    public async Task<Result<bool>> ResetAsync(UserId id, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> ResetAsync(UserId id, CancellationToken cancellationToken)
     {
         var user = await context.Users.SingleOrDefaultAsync(candidate => candidate.Id == id && candidate.Status != UserStatus.Deleted, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -446,7 +447,7 @@ internal sealed class MfaService(
 
     // A wrong second factor counts as a failed sign-in, which must stay although the answer is a failure; the right one
     // records the sign-in.
-    private async Task<Result<User>> ConcludeAsync(User user, bool accepted, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<Kernel.Result<User>> ConcludeAsync(User user, bool accepted, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (accepted)
         {
@@ -502,38 +503,4 @@ internal sealed class MfaService(
     // The issuer an app shows, with the platform's host when it has a public address, so that two installations differ.
     private string IssuerName() =>
         Uri.TryCreate(options.PublicBaseUrl, UriKind.Absolute, out var address) ? $"{Issuer} ({address.Host})" : Issuer;
-}
-
-/// <summary>
-/// The second-factor requirement of workspaces (FR-ID-005), which workspace resolution and the permission service ask
-/// before a member acts in a workspace. A workspace that requires it blocks a member without a second factor (an
-/// authenticator app or a passkey) — every request in it is refused with <see cref="WorkspaceErrorCodes.MfaRequired"/>
-/// — and a session opened without the second factor; a key is blocked while its owner has no second factor. Membership
-/// is kept: the member is let in again once they have one. What the lookup reads is cached as memberships are, and
-/// evicted on every host by a change of the user's factors or the workspace's setting.
-/// </summary>
-internal sealed class WorkspaceMfaPolicy(MembershipLookup lookup) : IWorkspaceAccessPolicy
-{
-    public static Error NoSecondFactor { get; } = Error.Forbidden(WorkspaceErrorCodes.MfaRequired, "This workspace requires a second factor. Set up an authenticator app or a passkey in your profile, then sign in again.");
-
-    public static Error SessionWithoutSecondFactor { get; } = Error.Forbidden(WorkspaceErrorCodes.MfaRequired, "This workspace requires a second factor, and this session was opened without one. Sign out and sign in again with it.");
-
-    public async ValueTask<Error?> CheckAsync(ClaimsPrincipal principal, UserId user, WorkspaceId workspace, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(principal);
-        var (required, enrolled) = await lookup.MfaOfAsync(user, workspace, cancellationToken).ConfigureAwait(false);
-        if (!required)
-        {
-            return null;
-        }
-
-        if (!enrolled)
-        {
-            return NoSecondFactor;
-        }
-
-        // A key has no sign-in of its own: its owner's second factor is what counts.
-        var session = principal.FindFirstValue(PrismRagClaimTypes.Credential) is null or CredentialKinds.Session;
-        return session && !principal.HasClaim(PrismRagClaimTypes.AuthenticationMethod, AuthenticationMethods.MultiFactor) ? SessionWithoutSecondFactor : null;
-    }
 }

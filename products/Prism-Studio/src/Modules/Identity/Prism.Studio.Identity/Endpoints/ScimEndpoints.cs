@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Access;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -8,12 +7,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Endpoints;
+
+using Error = Prism.Studio.Kernel.Error;
 
 /// <summary>What the SCIM endpoints share: the base address of the resources, reading a body, and writing an outcome.</summary>
 internal static class ScimHttp
@@ -217,8 +218,6 @@ internal static class ScimEndpoints
         var groups = endpoints.MapApiGroup("admin/groups", "Administration").Protected();
         groups.MapGet("/", ListGroupsAsync).WithName("ListGroups").Produces<IReadOnlyList<GroupResponse>>()
             .RequirePlatformAdmin("The groups the identity providers provisioned, with the roles they grant.");
-        groups.MapPut("/{groupId}/roles", SetRolesAsync).WithName("SetGroupRoles").Produces<GroupResponse>()
-            .RequirePlatformAdmin("Maps a group to roles in workspaces.").Audited("admin.group_roles_change", "group", "groupId");
     }
 
     private static async Task<IResult> ListTokensAsync(HttpContext context, IDispatcher dispatcher) =>
@@ -226,7 +225,7 @@ internal static class ScimEndpoints
 
     private static async Task<IResult> CreateTokenAsync(CreateScimTokenRequest request, HttpContext context, IDispatcher dispatcher)
     {
-        if (!UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var administrator))
+        if (!UserId.TryParse(context.User.FindFirstValue(IdentityClaimTypes.UserId), out var administrator))
         {
             return Error.Unauthenticated(IdentityErrorCodes.Required, "Sign in first.").ToProblem();
         }
@@ -256,48 +255,6 @@ internal static class ScimEndpoints
     private static async Task<IResult> ListGroupsAsync(HttpContext context, IDispatcher dispatcher) =>
         (await dispatcher.QueryAsync(new ListGroupsQuery(), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
-    private static async Task<IResult> SetRolesAsync(string groupId, SetGroupRolesRequest request, HttpContext context, IDispatcher dispatcher) =>
-        Guid.TryParse(groupId, out var id)
-            ? (await dispatcher.SendAsync(new SetGroupRolesCommand(id, request.Roles), context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
-            : Error.NotFound(IdentityErrorCodes.GroupNotFound, "There is no group with this id.").ToProblem();
-
-    // What the service supports (RFC 7643, section 5): PATCH and filtering, no bulk, sorting, entity tags or password change.
-    private static JsonObject ServiceProviderConfig(HttpContext context) => new()
-    {
-        ["schemas"] = new JsonArray(ScimSchemas.ServiceProviderConfig),
-        ["documentationUri"] = "https://github.com/oss-brewers/Prism-RAG/blob/master/Prism-RAG/docs/guide/administration.md",
-        ["patch"] = new JsonObject { ["supported"] = true },
-        ["bulk"] = new JsonObject { ["supported"] = false, ["maxOperations"] = 0, ["maxPayloadSize"] = 0 },
-        ["filter"] = new JsonObject { ["supported"] = true, ["maxResults"] = ScimPage.MaximumCount },
-        ["changePassword"] = new JsonObject { ["supported"] = false },
-        ["sort"] = new JsonObject { ["supported"] = false },
-        ["etag"] = new JsonObject { ["supported"] = false },
-        ["authenticationSchemes"] = new JsonArray(new JsonObject
-        {
-            ["type"] = "oauthbearertoken",
-            ["name"] = "Provisioning token",
-            ["description"] = "A token a platform administrator makes, sent as Authorization: Bearer.",
-            ["primary"] = true,
-        }),
-        ["meta"] = new JsonObject { ["resourceType"] = "ServiceProviderConfig", ["location"] = $"{ScimHttp.BaseUrl(context)}/ServiceProviderConfig" },
-    };
-
-    private static JsonObject ResourceTypes(HttpContext context)
-    {
-        var baseUrl = ScimHttp.BaseUrl(context);
-        JsonObject Type(string name, string endpoint, string schema) => new()
-        {
-            ["schemas"] = new JsonArray(ScimSchemas.ResourceType),
-            ["id"] = name,
-            ["name"] = name,
-            ["endpoint"] = endpoint,
-            ["schema"] = schema,
-            ["meta"] = new JsonObject { ["resourceType"] = "ResourceType", ["location"] = $"{baseUrl}/ResourceTypes/{name}" },
-        };
-
-        return new ScimPage(1, 2).List(2, [Type("User", "/Users", ScimSchemas.User), Type("Group", "/Groups", ScimSchemas.Group)]);
-    }
-
     // The attributes the platform keeps, by schema: what an identity provider's attribute mapping can rely on.
     private static JsonObject Schemas()
     {
@@ -326,5 +283,41 @@ internal static class ScimEndpoints
             Schema(ScimSchemas.User, "User", Attribute("userName", required: true, uniqueness: "server"), Attribute("displayName"), Attribute("name", "complex"), Attribute("emails", "complex", multiValued: true), Attribute("active", "boolean"), Attribute("externalId"), Attribute("groups", "complex", multiValued: true, mutability: "readOnly")),
             Schema(ScimSchemas.Group, "Group", Attribute("displayName", required: true, uniqueness: "server"), Attribute("externalId"), Attribute("members", "complex", multiValued: true)),
         ]);
+    }
+
+    // What the service supports (RFC 7643, section 5): PATCH and filtering, no bulk, sorting, entity tags or password change.
+    private static JsonObject ServiceProviderConfig(HttpContext context) => new()
+    {
+        ["schemas"] = new JsonArray(ScimSchemas.ServiceProviderConfig),
+        ["patch"] = new JsonObject { ["supported"] = true },
+        ["bulk"] = new JsonObject { ["supported"] = false, ["maxOperations"] = 0, ["maxPayloadSize"] = 0 },
+        ["filter"] = new JsonObject { ["supported"] = true, ["maxResults"] = ScimPage.MaximumCount },
+        ["changePassword"] = new JsonObject { ["supported"] = false },
+        ["sort"] = new JsonObject { ["supported"] = false },
+        ["etag"] = new JsonObject { ["supported"] = false },
+        ["authenticationSchemes"] = new JsonArray(new JsonObject
+        {
+            ["type"] = "oauthbearertoken",
+            ["name"] = "Provisioning token",
+            ["description"] = "A token the deployment's operator makes, sent as Authorization: Bearer.",
+            ["primary"] = true,
+        }),
+        ["meta"] = new JsonObject { ["resourceType"] = "ServiceProviderConfig", ["location"] = $"{ScimHttp.BaseUrl(context)}/ServiceProviderConfig" },
+    };
+
+    private static JsonObject ResourceTypes(HttpContext context)
+    {
+        var baseUrl = ScimHttp.BaseUrl(context);
+        JsonObject Type(string name, string endpoint, string schema) => new()
+        {
+            ["schemas"] = new JsonArray(ScimSchemas.ResourceType),
+            ["id"] = name,
+            ["name"] = name,
+            ["endpoint"] = endpoint,
+            ["schema"] = schema,
+            ["meta"] = new JsonObject { ["resourceType"] = "ResourceType", ["location"] = $"{baseUrl}/ResourceTypes/{name}" },
+        };
+
+        return new ScimPage(1, 2).List(2, [Type("User", "/Users", ScimSchemas.User), Type("Group", "/Groups", ScimSchemas.Group)]);
     }
 }

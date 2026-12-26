@@ -1,4 +1,3 @@
-using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -10,13 +9,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Tenancy;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Endpoints;
+
+using Error = Prism.Studio.Kernel.Error;
+using Result = Prism.Studio.Kernel.Result;
 
 /// <summary>
 /// <c>/api/v1/auth/*</c> and <c>/api/v1/me</c>. Each endpoint sends one command or query and maps its result. Every
@@ -30,7 +32,7 @@ internal static class AuthEndpoints
     public const string AntiforgeryHeader = RequestProtection.AntiforgeryHeader;
 
     /// <summary>The anti-forgery cookie, without the <c>__Host-</c> prefix it takes where plain HTTP is not allowed (<see cref="HostCookies"/>).</summary>
-    public const string AntiforgeryCookie = "prismrag_antiforgery";
+    public const string AntiforgeryCookie = "prism-studio-af";
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
@@ -58,11 +60,14 @@ internal static class AuthEndpoints
         me.MapGet("/", GetProfileAsync).WithName("GetProfile").Produces<ProfileResponse>();
         me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile").Produces<ProfileResponse>();
         me.MapPost("/password", ChangePasswordAsync).WithName("ChangePassword").Produces(StatusCodes.Status204NoContent).Audited("auth.password_change");
-        me.MapDelete("/", DeleteAccountAsync).WithName("DeleteAccount").Produces(StatusCodes.Status202Accepted).Audited("account.delete", "user");
     }
 
     /// <summary>Writes the problem document of an error as the response; nothing is written to a request the client abandoned.</summary>
-    public static async Task WriteProblemAsync(HttpContext context, Error error, CancellationToken cancellationToken)
+    public static Task WriteProblemAsync(HttpContext context, Error error, CancellationToken cancellationToken) =>
+        WriteProblemAsync(context, error.ToStudio(), cancellationToken);
+
+    /// <summary>Writes the problem document of Studio's error as the response.</summary>
+    public static async Task WriteProblemAsync(HttpContext context, Prism.Studio.Error error, CancellationToken cancellationToken)
     {
         var problem = ProblemMapping.ToProblemDetails(error);
         context.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
@@ -102,13 +107,13 @@ internal static class AuthEndpoints
     public static Task StartSessionAsync(HttpContext context, SignedInUser user, IReadOnlyList<string> methods, CancellationToken cancellationToken, bool userIsTarget = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        List<Claim> claims = [new(PrismRagClaimTypes.UserId, user.Id.ToString()), new(PrismRagClaimTypes.Credential, CredentialKinds.Session), new(ClaimTypes.Name, user.DisplayName), new(ClaimTypes.Email, user.Email)];
+        List<Claim> claims = [new(IdentityClaimTypes.UserId, user.Id.ToString()), new(IdentityClaimTypes.Credential, CredentialKinds.Session), new(ClaimTypes.Name, user.DisplayName), new(ClaimTypes.Email, user.Email)];
         if (user.IsPlatformAdmin)
         {
-            claims.Add(new Claim(PrismRagClaimTypes.PlatformAdmin, "true"));
+            claims.Add(new Claim(IdentityClaimTypes.Operator, "true"));
         }
 
-        claims.AddRange(methods.Distinct(StringComparer.Ordinal).Select(method => new Claim(PrismRagClaimTypes.AuthenticationMethod, method)));
+        claims.AddRange(methods.Distinct(StringComparer.Ordinal).Select(method => new Claim(IdentityClaimTypes.AuthenticationMethod, method)));
         context.SetAuditActor(user.Id);
         if (userIsTarget)
         {
@@ -219,28 +224,10 @@ internal static class AuthEndpoints
             : Unauthenticated();
 
     /// <summary>Deletes the caller's account (FR-ID-042): the session ends at once, and the deletion job removes the personal data.</summary>
-    private static async Task<IResult> DeleteAccountAsync([FromBody] DeleteAccountRequest request, HttpContext context, IDispatcher dispatcher)
-    {
-        if (UserOf(context) is not { } user)
-        {
-            return Unauthenticated();
-        }
-
-        context.SetAuditTarget(user.ToString());
-        var result = await dispatcher.SendAsync(new DeleteAccountCommand(user, request.Email, request.Password), context.RequestAborted).ConfigureAwait(false);
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblem();
-        }
-
-        await context.SignOutAsync(SessionCookie.Scheme).ConfigureAwait(false);
-        return Results.Accepted();
-    }
-
-    private static IResult Done(Result<bool> result) => result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
+    private static IResult Done(Kernel.Result<bool> result) => result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
 
     private static IResult Unauthenticated() => Error.Unauthenticated(IdentityErrorCodes.Required, "Sign in first.").ToProblem();
 
     private static UserId? UserOf(HttpContext context) =>
-        UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user) ? user : null;
+        UserId.TryParse(context.User.FindFirstValue(IdentityClaimTypes.UserId), out var user) ? user : null;
 }

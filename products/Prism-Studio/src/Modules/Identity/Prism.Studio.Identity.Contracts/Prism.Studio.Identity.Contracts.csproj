@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A receiving project (T0.5; document 00, section 6): see RECEIVING.md. It compiles nothing until its adapting package switches it on. -->
+  <!-- The Identity module's contracts (design 01, section 5): what every other module may use of it. Its workspace contracts wait in
+       Received/T4.2 and its grants in Received/T4.3, not compiled. -->
   <PropertyGroup>
-    <PrismStudioReceiving>true</PrismStudioReceiving>
+    <RootNamespace>Prism.Studio.Identity</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Identity module: accounts and what a signed-in person is.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Received/**" />
+    <None Include="Received/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+  </ItemGroup>
 </Project>

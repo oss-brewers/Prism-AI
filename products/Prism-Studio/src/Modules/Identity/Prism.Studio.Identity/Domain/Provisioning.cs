@@ -1,32 +1,35 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Domain;
 
+using ValidationError = Prism.Studio.Kernel.ValidationError;
+
 /// <summary>
-/// The secret of a provisioning token (FR-ID-007), <c>prismrag_scim_&lt;prefix&gt;_&lt;secret&gt;</c>: an 8-character
-/// prefix that locates the token's row, and a 43-character secret of which only the SHA-256 is kept. It has the form of
-/// an API key with <c>scim</c> before the prefix, so that neither is ever taken for the other.
+/// The secret of a provisioning token, <c>pst_&lt;prefix&gt;_&lt;secret&gt;</c>, in the form of Studio's other credentials (L08, section 1.2): a
+/// 12-character prefix that locates the token's row, and a 43-character secret (32 random bytes, base64url) of which only the SHA-256 is kept.
 /// </summary>
 internal sealed partial record ScimTokenSecret(string Prefix, string Secret)
 {
-    public const string Scheme = "prismrag_scim";
+    public const string Scheme = "pst";
+
+    public const int PrefixLength = 12;
+
+    // Letters and digits for the prefix.
+    private const string PrefixAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
     /// <summary>The whole token, as the identity provider sends it.</summary>
     public string Value => $"{Scheme}_{Prefix}_{Secret}";
 
     /// <summary>The SHA-256 of the secret, as hex: what the database keeps.</summary>
-    public string Hash => ApiKeySecret.HashOf(Secret);
+    public string Hash => HashOf(Secret);
 
     /// <summary>A new token from the cryptographic random number generator.</summary>
-    public static ScimTokenSecret New()
-    {
-        var key = ApiKeySecret.New();
-        return new ScimTokenSecret(key.Prefix, key.Secret);
-    }
+    public static ScimTokenSecret New() =>
+        new(RandomNumberGenerator.GetString(PrefixAlphabet, PrefixLength), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_'));
 
     /// <summary>Reads a token; null when the text is not one.</summary>
     public static ScimTokenSecret? Parse(string? text)
@@ -35,6 +38,9 @@ internal sealed partial record ScimTokenSecret(string Prefix, string Secret)
         return match is { Success: true } ? new ScimTokenSecret(match.Groups["prefix"].Value, match.Groups["secret"].Value) : null;
     }
 
+    /// <summary>The SHA-256 of a secret, as hex.</summary>
+    public static string HashOf(string secret) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
+
     /// <summary>Whether the secret is the one whose hash is kept, compared in constant time.</summary>
     public bool Matches(string storedHash) =>
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Hash), Encoding.ASCII.GetBytes(storedHash ?? string.Empty));
@@ -42,7 +48,7 @@ internal sealed partial record ScimTokenSecret(string Prefix, string Secret)
     /// <summary>The token without its secret, for logs.</summary>
     public override string ToString() => $"{Scheme}_{Prefix}_…";
 
-    [GeneratedRegex(@"^prismrag_scim_(?<prefix>[A-Za-z0-9]{8})_(?<secret>[A-Za-z0-9_-]{43})$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^pst_(?<prefix>[A-Za-z0-9]{12})_(?<secret>[A-Za-z0-9_-]{43})$", RegexOptions.CultureInvariant)]
     private static partial Regex Format();
 }
 
@@ -96,7 +102,7 @@ internal sealed class ScimToken
     public bool IsUsable(DateTimeOffset now) => RevokedAt is null && (ExpiresAt is null || ExpiresAt > now);
 
     /// <summary>Whether a use now should be written down: at most once a minute.</summary>
-    public bool IsUseToRecord(DateTimeOffset now) => LastUsedAt is null || now - LastUsedAt >= ApiKey.LastUseInterval;
+    public bool IsUseToRecord(DateTimeOffset now) => LastUsedAt is null || now - LastUsedAt >= TimeSpan.FromMinutes(1);
 
     public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
 }
@@ -150,21 +156,9 @@ internal sealed class GroupMember(Guid groupId, UserId userId)
     public UserId UserId { get; private set; } = userId;
 }
 
-/// <summary>A role that a group's members hold in a workspace, as a platform administrator mapped it.</summary>
-internal sealed class GroupWorkspaceRole(Guid groupId, WorkspaceId workspaceId, WorkspaceRole role)
-{
-    public Guid GroupId { get; private set; } = groupId;
-
-    public WorkspaceId WorkspaceId { get; private set; } = workspaceId;
-
-    public WorkspaceRole Role { get; internal set; } = role;
-}
-
 /// <summary>
-/// A group of users (FR-ID-007), as an identity provider provisions it over SCIM: a name, the provider's id for it and
-/// its members. A platform administrator maps a group to a role in one or more workspaces; its members then hold that
-/// role there (<see cref="MembershipSource.Group"/>). Groups belong to the platform, not to a workspace, so that the
-/// fine-grained grants of a later work package can name them too.
+/// A group of users, as an identity provider provisions it over SCIM: a name, the provider's id for it and its members. Groups belong to the
+/// deployment, not to a workspace. Mapping a group to roles in workspaces (group_workspace_roles) is the Workspaces module's (T4.2).
 /// </summary>
 internal sealed class Group
 {
@@ -172,7 +166,6 @@ internal sealed class Group
     public const int MaximumNameLength = 256;
 
     private readonly List<GroupMember> _members = [];
-    private readonly List<GroupWorkspaceRole> _roles = [];
 
     public Group(Guid id, string displayName, string? externalId, DateTimeOffset now)
     {
@@ -200,10 +193,8 @@ internal sealed class Group
 
     public IReadOnlyList<GroupMember> Members => _members;
 
-    public IReadOnlyList<GroupWorkspaceRole> Roles => _roles;
-
     /// <summary>A name checked for a group.</summary>
-    public static Result<string> CheckName(string? name)
+    public static Kernel.Result<string> CheckName(string? name)
     {
         var trimmed = name?.Trim() ?? string.Empty;
         return trimmed.Length is 0 or > MaximumNameLength
@@ -264,42 +255,5 @@ internal sealed class Group
         var removed = RemoveMembers(_members.Select(member => member.UserId).Where(user => !wanted.Contains(user)).ToList(), now);
         var added = AddMembers(wanted, now);
         return [.. removed, .. added];
-    }
-
-    /// <summary>
-    /// Maps the group to roles in workspaces, replacing the mapping before; owner is not a role a group grants. The
-    /// workspaces of the old mapping and the new are returned, whose memberships may change.
-    /// </summary>
-    public Result<IReadOnlyList<WorkspaceId>> MapRoles(IEnumerable<(WorkspaceId Workspace, WorkspaceRole Role)> roles, DateTimeOffset now)
-    {
-        var wanted = roles.ToList();
-        if (wanted.Exists(role => role.Role == WorkspaceRole.Owner))
-        {
-            return new ValidationError("roles", "A group grants admin, editor or viewer; a workspace's owner is a person.");
-        }
-
-        if (wanted.Select(role => role.Workspace).Distinct().Count() != wanted.Count)
-        {
-            return new ValidationError("roles", "Map a group to one role in each workspace.");
-        }
-
-        var touched = _roles.Select(role => role.WorkspaceId).Concat(wanted.Select(role => role.Workspace)).Distinct().ToList();
-
-        // A row kept is changed in place, so that a workspace mapped again is not a row removed and added under one key.
-        _roles.RemoveAll(role => !wanted.Exists(candidate => candidate.Workspace == role.WorkspaceId));
-        foreach (var (workspace, role) in wanted)
-        {
-            if (_roles.Find(candidate => candidate.WorkspaceId == workspace) is { } kept)
-            {
-                kept.Role = role;
-            }
-            else
-            {
-                _roles.Add(new GroupWorkspaceRole(Id, workspace, role));
-            }
-        }
-
-        UpdatedAt = now;
-        return touched;
     }
 }

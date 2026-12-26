@@ -3,12 +3,15 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Application;
+
+using Error = Prism.Studio.Kernel.Error;
+using Result = Prism.Studio.Kernel.Result;
 
 /// <summary>What a SCIM endpoint answers: a status, a body, and the resource's address for a creation.</summary>
 /// <param name="Status">The HTTP status.</param>
@@ -194,75 +197,6 @@ internal sealed class ScimUserState
     }
 }
 
-/// <summary>
-/// Keeps the memberships that directory groups grant (FR-ID-007): for each user and workspace concerned, the highest
-/// role among the user's groups mapped to the workspace. A user without a membership gets one with that role; a
-/// membership a group made follows it, and goes when no mapped group has the user any more. A membership made by hand,
-/// the owner's included, is left as it is.
-/// </summary>
-internal sealed class GroupRoleReconciler(IdentityDbContext context, TimeProvider timeProvider)
-{
-    /// <summary>Reconciles the users and workspaces given, with the groups changed in this unit of work as they are now.</summary>
-    public async Task ReconcileAsync(IReadOnlyCollection<UserId> users, IReadOnlyCollection<WorkspaceId> workspaces, IReadOnlyCollection<Group> changed, CancellationToken cancellationToken)
-    {
-        if (users.Count == 0 || workspaces.Count == 0)
-        {
-            return;
-        }
-
-        var changedIds = changed.Select(group => group.Id).ToList();
-        var granting = await context.GroupRoles.Where(role => workspaces.Contains(role.WorkspaceId) && !changedIds.Contains(role.GroupId)).Select(role => role.GroupId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-        var stored = await context.Groups.Include(group => group.Members).Include(group => group.Roles).AsSplitQuery()
-            .Where(group => granting.Contains(group.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var groups = stored.Concat(changed.Where(group => context.Entry(group).State is not (EntityState.Deleted or EntityState.Detached))).ToList();
-        var living = await context.Users.Where(user => users.Contains(user.Id) && user.Status != UserStatus.Deleted).Select(user => user.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var spaces = await context.Workspaces.Include(workspace => workspace.Members)
-            .Where(workspace => workspaces.Contains(workspace.Id) && workspace.DeletedAt == null).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var now = timeProvider.GetUtcNow();
-        var ids = new IdFactory(timeProvider);
-        foreach (var workspace in spaces)
-        {
-            foreach (var user in users)
-            {
-                var desired = living.Contains(user) ? Highest(groups, user, workspace.Id) : null;
-                var member = workspace.Members.FirstOrDefault(candidate => candidate.UserId == user);
-                if (member is null)
-                {
-                    if (desired is { } role)
-                    {
-                        workspace.Add(ids.NewGuid(), user, role, now, MembershipSource.Group);
-                    }
-                }
-                else if (member.Source == MembershipSource.Group)
-                {
-                    if (desired is not { } role)
-                    {
-                        workspace.Remove(user, now);
-                    }
-                    else if (member.Role != role)
-                    {
-                        workspace.ChangeRole(user, role, now, byGroup: true);
-                    }
-                }
-            }
-        }
-    }
-
-    private static WorkspaceRole? Highest(IEnumerable<Group> groups, UserId user, WorkspaceId workspace)
-    {
-        WorkspaceRole? highest = null;
-        foreach (var group in groups.Where(group => group.Members.Any(member => member.UserId == user)))
-        {
-            foreach (var role in group.Roles.Where(role => role.WorkspaceId == workspace))
-            {
-                highest = highest is { } held && held.IsAtLeast(role.Role) ? held : role.Role;
-            }
-        }
-
-        return highest;
-    }
-}
-
 /// <summary>Writes the platform's users and groups as SCIM resources (RFC 7643, sections 4.1 and 4.2).</summary>
 internal static class ScimResources
 {
@@ -320,7 +254,7 @@ internal static class ScimResources
 /// deleting it deletes the account as an administrator would. The last active platform administrator is neither
 /// deactivated nor deleted.
 /// </summary>
-internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<IdentityDbContext> unit, IDispatcher dispatcher, TimeProvider timeProvider)
+internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<IdentityDbContext> unit, TimeProvider timeProvider)
 {
     private static readonly HashSet<string> _attributes = ["id", "username", "externalid", "displayname", "active", "emails", "emails.value", "name.formatted"];
 
@@ -452,8 +386,14 @@ internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<Iden
             return ScimOutcome.Of(ScimError.NotFound("The user"));
         }
 
-        var deleted = await dispatcher.SendAsync(new AdminDeleteUserCommand(row.User.Id), cancellationToken).ConfigureAwait(false);
-        return deleted.IsFailure ? ScimOutcome.Of(ScimError.From(deleted.Error)) : ScimOutcome.NoContent;
+        var deleted = await UserAdministration.DeleteAsync(context, row.User.Id, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        if (deleted.IsFailure)
+        {
+            return ScimOutcome.Of(ScimError.From(deleted.Error));
+        }
+
+        var saved = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return saved.IsFailure ? ScimOutcome.Of(ScimError.From(saved.Error)) : ScimOutcome.NoContent;
     }
 
     private async Task<ScimOutcome> ChangeAsync(User user, ProvisionedUser? link, ScimUserState state, string baseUrl, CancellationToken cancellationToken)
@@ -601,11 +541,10 @@ internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<Iden
 }
 
 /// <summary>
-/// The SCIM groups of FR-ID-007: an identity provider creates them, renames them and changes their members; a
-/// platform administrator maps each to a role in workspaces, and the members hold that role there
-/// (<see cref="GroupRoleReconciler"/>). Every change of members or of the mapping reconciles the memberships at once.
+/// The SCIM groups: an identity provider creates them, renames them and changes their members. Their roles in workspaces, and the
+/// memberships those grant, are the Workspaces module's (T4.2).
 /// </summary>
-internal sealed class ScimGroupService(IdentityDbContext context, UnitOfWork<IdentityDbContext> unit, GroupRoleReconciler reconciler, TimeProvider timeProvider)
+internal sealed class ScimGroupService(IdentityDbContext context, UnitOfWork<IdentityDbContext> unit, TimeProvider timeProvider)
 {
     private static readonly HashSet<string> _attributes = ["id", "displayname", "externalid", "members", "members.value"];
 
@@ -757,10 +696,7 @@ internal sealed class ScimGroupService(IdentityDbContext context, UnitOfWork<Ide
             return ScimOutcome.Of(ScimError.NotFound("The group"));
         }
 
-        var members = group.Members.Select(member => member.UserId).ToList();
-        var workspaces = group.Roles.Select(role => role.WorkspaceId).ToList();
         context.Groups.Remove(group);
-        await reconciler.ReconcileAsync(members, workspaces, [group], cancellationToken).ConfigureAwait(false);
         var saved = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return saved.IsFailure ? ScimOutcome.Of(ScimError.From(saved.Error)) : ScimOutcome.NoContent;
     }
@@ -819,13 +755,12 @@ internal sealed class ScimGroupService(IdentityDbContext context, UnitOfWork<Ide
 
     private async Task<ScimOutcome> SaveAsync(Group group, IReadOnlyCollection<UserId> changed, string baseUrl, CancellationToken cancellationToken)
     {
-        await reconciler.ReconcileAsync(changed, [.. group.Roles.Select(role => role.WorkspaceId)], [group], cancellationToken).ConfigureAwait(false);
         var saved = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return saved.IsFailure ? ScimOutcome.Of(ScimError.From(saved.Error)) : ScimOutcome.Ok(await ResourceAsync(group, true, baseUrl, cancellationToken).ConfigureAwait(false));
     }
 
     // The users a members value names, as [{ "value": "<user id>" }]; every one must be an account that is not deleted.
-    private async Task<Result<IReadOnlyList<UserId>>> MembersAsync(JsonNode? value, CancellationToken cancellationToken)
+    private async Task<Kernel.Result<IReadOnlyList<UserId>>> MembersAsync(JsonNode? value, CancellationToken cancellationToken)
     {
         if (value is null)
         {
@@ -863,7 +798,7 @@ internal sealed class ScimGroupService(IdentityDbContext context, UnitOfWork<Ide
 
     private async Task<Group?> FindAsync(string id, CancellationToken cancellationToken) =>
         Guid.TryParse(id, out var groupId)
-            ? await context.Groups.Include(group => group.Members).Include(group => group.Roles).AsSplitQuery().SingleOrDefaultAsync(group => group.Id == groupId, cancellationToken).ConfigureAwait(false)
+            ? await context.Groups.Include(group => group.Members).AsSplitQuery().SingleOrDefaultAsync(group => group.Id == groupId, cancellationToken).ConfigureAwait(false)
             : null;
 
     private static IEnumerable<object?> Values(Group group, string attribute) => attribute switch

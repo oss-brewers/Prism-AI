@@ -58,6 +58,13 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MsExtVersion)" />
     <!-- PostgreSQL: the only store (STU-PLT-2), at the version Prism-Agents uses. -->
     <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <!-- EF Core, for the Identity module received from Prism-RAG (T4.1) and its persistence base, at Prism-RAG's versions. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <!-- Argon2id password hashing of the Identity module (T4.1). -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <!-- Telemetry, at the suite's version. -->
     <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />

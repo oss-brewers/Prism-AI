@@ -5,15 +5,18 @@ using Microsoft.EntityFrameworkCore;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Identity.Domain;
 using Prism.Studio.Identity.Infrastructure;
-using PrismRag.Infrastructure.Api;
-using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Localization;
-using PrismRag.Infrastructure.Persistence;
-using PrismRag.Infrastructure.Security;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Dispatching;
+using Prism.Studio.Infrastructure.Localization;
+using Prism.Studio.Infrastructure.Persistence;
+using Prism.Studio.Infrastructure.Security;
+using Prism.Studio.Kernel;
+using Prism.Studio.Kernel.Ids;
 
 namespace Prism.Studio.Identity.Application;
+
+using Error = Prism.Studio.Kernel.Error;
+using ValidationError = Prism.Studio.Kernel.ValidationError;
 
 /// <summary>Who may register an account themselves.</summary>
 internal enum RegistrationMode
@@ -28,21 +31,12 @@ internal enum RegistrationMode
     InvitationOnly,
 }
 
-/// <summary>
-/// Who may register now (FR-ADM-001, 003): the runtime setting <c>identity.registration</c> when an administrator set
-/// it (<see cref="RegistrationSetting"/>), otherwise <c>Prism:Rag:Identity:Registration</c> as the host was started with.
-/// A change applies on every host within seconds.
-/// </summary>
-internal sealed class RegistrationPolicy(IdentityModuleOptions options, IServiceProvider services)
+/// <summary>Who may register now: <c>Prism:Studio:Identity:Registration</c> as the host was started with.</summary>
+internal sealed class RegistrationPolicy(IdentityModuleOptions options)
 {
-    public async Task<RegistrationMode> ModeAsync(CancellationToken cancellationToken) =>
-        await RegistrationSetting.ReadAsync(services, cancellationToken).ConfigureAwait(false) switch
-        {
-            "closed" => RegistrationMode.Closed,
-            "open" => RegistrationMode.Open,
-            "invitation-only" => RegistrationMode.InvitationOnly,
-            _ => options.Registration,
-        };
+    // Prism-RAG read the mode from a runtime setting an administrator changed; Studio's is the deployment's setting
+    // (Prism:Studio:Identity:Registration), changed with the configuration.
+    public Task<RegistrationMode> ModeAsync(CancellationToken cancellationToken) => Task.FromResult(options.Registration);
 }
 
 /// <summary>How the module sends email; with no host, emails are not sent.</summary>
@@ -57,7 +51,7 @@ internal sealed class SmtpOptions
     /// <summary>Whether the connection to the SMTP server is encrypted with TLS.</summary>
     public bool EnableSsl { get; set; } = true;
 
-    /// <summary>The sender address of the emails, such as <c>Prism-RAG &lt;no-reply@example.com&gt;</c>.</summary>
+    /// <summary>The sender address of the emails, such as <c>Prism AI Studio &lt;no-reply@example.com&gt;</c>.</summary>
     public string? From { get; set; }
 
     /// <summary>The login of the SMTP server, when it asks for one.</summary>
@@ -67,11 +61,11 @@ internal sealed class SmtpOptions
     public string? Password { get; set; }
 }
 
-/// <summary>The settings of the identity module, read from <c>Prism:Rag:Identity</c>.</summary>
+/// <summary>The settings of the identity module, read from <c>Prism:Studio:Identity</c>.</summary>
 internal sealed class IdentityModuleOptions
 {
     /// <summary>The configuration section these options are read from.</summary>
-    public const string Section = "Prism:Rag:Identity";
+    public const string Section = "Prism:Studio:Identity";
 
     /// <summary>Who may register at start-up; the runtime setting <c>identity.registration</c> overrides it.</summary>
     public RegistrationMode Registration { get; set; } = RegistrationMode.Closed;
@@ -109,15 +103,9 @@ internal sealed class IdentityModuleOptions
     /// <summary>How the module sends email.</summary>
     public SmtpOptions Smtp { get; } = new();
 
-    /// <summary>The external identity providers (FR-ID-003), by id: <c>Prism:Rag:Identity:ExternalProviders:{id}</c>.</summary>
+    /// <summary>The external identity providers (FR-ID-003), by id: <c>Prism:Studio:Identity:ExternalProviders:{id}</c>.</summary>
     public Dictionary<string, ExternalProviderOptions> ExternalProviders { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>
-    /// The hosts' own Data Protection key ring (session cookies, anti-forgery, embed tokens, external sign-in, second
-    /// factors), kept in the database and encrypted with a key-encryption key from outside it. Production refuses
-    /// <c>KeyEncryption</c> <c>None</c>; the deployment setting <c>Prism:Rag:Security:KeyEncryptionKeyFile</c> sets <c>Key</c>.
-    /// </summary>
-    public KeyRingSettings DataProtection { get; } = new();
 }
 
 /// <summary>The outcome of checking a password against a hash.</summary>
@@ -265,10 +253,10 @@ internal sealed class PasswordValidators(IdentityModuleOptions options) :
 /// Registers a user when registration is open. A taken address is answered exactly as a new one, so that the
 /// endpoint cannot be used to find out who has an account; the owner of the address is emailed instead.
 /// </summary>
-internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, RegistrationPolicy registration, TimeProvider timeProvider) :
+internal sealed class RegisterUserHandler(IdentityDbContext users, IRegistrationInvitations invitations, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, RegistrationPolicy registration, TimeProvider timeProvider) :
     ICommandHandler<RegisterUserCommand, RegistrationOutcome>
 {
-    public async Task<Result<RegistrationOutcome>> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<RegistrationOutcome>> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken)
     {
         var mode = await registration.ModeAsync(cancellationToken).ConfigureAwait(false);
         if (mode == RegistrationMode.Closed)
@@ -312,19 +300,9 @@ internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHash
     }
 
     // The token of a pending, unexpired invitation sent to this very address; the invitation stays to be accepted.
-    private async Task<bool> IsInvitedAsync(string address, string? token, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return false;
-        }
-
-        var hash = Tokens.Hash(token);
-        var now = timeProvider.GetUtcNow();
-        return await users.Invitations.AnyAsync(
-            invitation => invitation.TokenHash == hash && invitation.Email == address && invitation.Status == InvitationStatus.Pending && invitation.ExpiresAt > now,
-            cancellationToken).ConfigureAwait(false);
-    }
+    // An invitation to a workspace sent to this very address, which the Workspaces module keeps (T4.2).
+    private async Task<bool> IsInvitedAsync(string address, string? token, CancellationToken cancellationToken) =>
+        !string.IsNullOrWhiteSpace(token) && await invitations.IsInvitedAsync(address, token, cancellationToken).ConfigureAwait(false);
 }
 
 /// <summary>Sends the confirmation email of a new address, when email is configured.</summary>
@@ -363,7 +341,7 @@ internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<Identity
 {
     private static readonly Lazy<string> _decoy = new(() => new Infrastructure.Argon2PasswordHasher().Hash("not a password anyone has"));
 
-    public async Task<Result<SignedInUser>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<SignedInUser>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
     {
         var normalised = EmailAddress.Normalise(command.Email);
         var user = normalised.IsSuccess
@@ -415,7 +393,7 @@ internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<Identity
 /// <summary>Changes the signed-in user's password after checking the current one.</summary>
 internal sealed class ChangePasswordHandler(IdentityDbContext users, IPasswordHasher hasher) : ICommandHandler<ChangePasswordCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(ChangePasswordCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> HandleAsync(ChangePasswordCommand command, CancellationToken cancellationToken)
     {
         var user = await users.Users.SingleOrDefaultAsync(candidate => candidate.Id == command.User, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -437,7 +415,7 @@ internal sealed class ChangePasswordHandler(IdentityDbContext users, IPasswordHa
 internal sealed class RequestPasswordResetHandler(IdentityDbContext users, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
     ICommandHandler<RequestPasswordResetCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken)
     {
         var normalised = EmailAddress.Normalise(command.Email);
         if (normalised.IsFailure)
@@ -472,7 +450,7 @@ internal sealed class RequestPasswordResetHandler(IdentityDbContext users, IEmai
 /// <summary>Sets a new password with a reset token, once; every session of the user ends.</summary>
 internal sealed class ResetPasswordHandler(IdentityDbContext users, IPasswordHasher hasher, TimeProvider timeProvider) : ICommandHandler<ResetPasswordCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(ResetPasswordCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> HandleAsync(ResetPasswordCommand command, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         var token = await TokenLookup.FindAsync(users, command.Token, TokenPurpose.PasswordReset, now, cancellationToken).ConfigureAwait(false);
@@ -496,7 +474,7 @@ internal sealed class ResetPasswordHandler(IdentityDbContext users, IPasswordHas
 /// <summary>Confirms an email address with a confirmation token, once.</summary>
 internal sealed class ConfirmEmailHandler(IdentityDbContext users, TimeProvider timeProvider) : ICommandHandler<ConfirmEmailCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(ConfirmEmailCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> HandleAsync(ConfirmEmailCommand command, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         var token = await TokenLookup.FindAsync(users, command.Token, TokenPurpose.EmailConfirmation, now, cancellationToken).ConfigureAwait(false);
@@ -519,7 +497,7 @@ internal sealed class ConfirmEmailHandler(IdentityDbContext users, TimeProvider 
 internal sealed class ResendConfirmationHandler(IdentityDbContext users, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
     ICommandHandler<ResendConfirmationCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(ResendConfirmationCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<bool>> HandleAsync(ResendConfirmationCommand command, CancellationToken cancellationToken)
     {
         var normalised = EmailAddress.Normalise(command.Email);
         if (normalised.IsFailure || !email.IsConfigured)
@@ -560,7 +538,7 @@ internal static class TokenLookup
 /// </summary>
 internal sealed class BootstrapHandler(IdentityDbContext users, IPasswordHasher hasher, IBootstrapCode code, TimeProvider timeProvider) : ICommandHandler<BootstrapCommand, UserId>
 {
-    public async Task<Result<UserId>> HandleAsync(BootstrapCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<UserId>> HandleAsync(BootstrapCommand command, CancellationToken cancellationToken)
     {
         if (await users.Users.AnyAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -594,7 +572,7 @@ internal sealed class BootstrapHandler(IdentityDbContext users, IPasswordHasher 
 /// <summary>The signed-in user's profile.</summary>
 internal sealed class GetProfileHandler(IdentityDbContext users) : IQueryHandler<GetProfileQuery, ProfileResponse>
 {
-    public async Task<Result<ProfileResponse>> HandleAsync(GetProfileQuery query, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<ProfileResponse>> HandleAsync(GetProfileQuery query, CancellationToken cancellationToken)
     {
         var user = await users.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Id == query.User, cancellationToken).ConfigureAwait(false);
         return user is null ? IdentityErrors.UserNotFound : Profiles.Of(user);
@@ -604,7 +582,7 @@ internal sealed class GetProfileHandler(IdentityDbContext users) : IQueryHandler
 /// <summary>Changes the signed-in user's name and preferences.</summary>
 internal sealed class UpdateProfileHandler(IdentityDbContext users) : ICommandHandler<UpdateProfileCommand, ProfileResponse>
 {
-    public async Task<Result<ProfileResponse>> HandleAsync(UpdateProfileCommand command, CancellationToken cancellationToken)
+    public async Task<Kernel.Result<ProfileResponse>> HandleAsync(UpdateProfileCommand command, CancellationToken cancellationToken)
     {
         var user = await users.Users.SingleOrDefaultAsync(candidate => candidate.Id == command.User, cancellationToken).ConfigureAwait(false);
         if (user is null)
