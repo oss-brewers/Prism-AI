@@ -11,14 +11,14 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | C0 Fixed Point and Foundations | 8 | 5.5 | 0 | 0 | 0 | 8 |
-| C1 Seams | 8 | 9 | 3 | 1 | 0 | 4 |
+| C1 Seams | 8 | 9 | 3 | 0 | 0 | 5 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
 | C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 8 | 2 | 0 | 0 |
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 9 | 1 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **42** | **4** | **0** | **12** |
+| **Total** | **58** | **65** | **42** | **3** | **0** | **13** |
 
 ## 2. What must arrive from outside
 
@@ -54,7 +54,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C1.4 | The stage runner | L | C0.3, C1.2 | Not started | |
 | C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
 | C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Not started | |
-| C1.7 | The Templates module, with the skill index | S | C1.1 | In progress | Module `PrismRag.Templates` and `.Contracts` created, registered in the API host, the worker, the solution and the architecture tests' module list. The skill spaces have not moved yet |
+| C1.7 | The Templates module, with the skill index | S | C1.1 | Done | Module `PrismRag.Templates` and `.Contracts` registered in the API host, the worker, the solution, the architecture tests' module list (13 modules) and the target rules' knowledge set. The skill-space move is not done (deviation): skill spaces stay with the Agents module and leave with it in C3.3; C4.6 builds the skill library in this module |
 | C1.8 | Connectors and Compilation without agent abstractions | S | C1.6 | Done | `JsonSchemaChecker` moved (git mv) to `PrismRag.Abstractions/Common` with its tests; Compilation and Connectors no longer reference `PrismRag.Abstractions.Agents`: the second target rule's list is empty. Build green; 777 architecture tests; 28 checker tests |
 
 ### Phase C2 — Models through Prism Gateway
@@ -165,6 +165,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | 2026-12-26 | C1.1 | `IKnowledgeAuthorizer` has the decision members the knowledge modules use today (`DecideAsync` with forbidden and not found, `CanAsync`, `EnsureAsync`, `FilterReadable`, `FilterReadableAsync`) over the platform's eight `Permission` families, which moved to `PrismRag.Abstractions/Access` with `ResourceRef`, `ResourceKey`, `IShareable` and the decision type. L01's `IsAllowedAsync(principal, action, …)` and L09's action names arrive with the Access module's authoriser (C3.4), which maps them onto these members. `WorkspaceContext` in the infrastructure serves both contexts until C1.3. Six files keep a using of the Identity contracts: lifecycle (C1.3), the source-principal directory (C6.3), embed grants and claim names (C3.4) | L01, section 6 (transition) |
 | 2026-12-26 | Plan | At the owner's request the design set moved from the suite's `design/Prism-RAG` into the product, as `products/Prism-RAG/design`, and is Prism-RAG's design, aligned with the suite. The platform's as-built documents (`products/Prism-RAG/docs`) were removed; links to them name the document at the tag `prism-rag-platform-fixed-point`. `tools/prism-rag-plan.py`, `tools/prism-design-diagrams.py`, the status target and the pipeline follow the new place. The platform's traceability, quarantine-register and evidence-pack tests read those documents and are retired with them | This folder; C7.5 no longer rewrites the platform's documents, only the guides under `Prism-RAG/docs` |
 | 2026-12-26 | C1.3 | The limits keep the platform's names (`IQuotaService`, `QuotaKind`) in `PrismRag.Abstractions/Operations`; C3.5 cuts them to the tenant limits of the design (`ITenantLimits`). The workspace resolution middleware and the registration setting stay in the infrastructure, which needs only abstractions now (the platform's workspace-context interfaces moved to `Access` as transitional types); C3.4 replaces the middleware with the Access module's. The request protection's two codes are the infrastructure's own constants, with the same values | Phase C1, C1.3 |
+| 2026-12-26 | C1.7 | The skill spaces do not move into the Templates module. C4.6 replaces them with the skill library and its own tables (`skills`, `skill_versions`, `skill_files`), and skill spaces leave with the Agents module for Prism AI Studio (C3.3), whose agents use them; moving them first would be undone by both. No skill space was released, so nothing is migrated: C4.6's migration step that turns skill spaces into skills is dropped with it | Phase C1, C1.7; phase C4, C4.6 |
 | 2026-12-26 | C0.8 | `MySqlConnector` and `Testcontainers.MySql` stay until C3.3: the SQL tool, which leaves with the tool plugins, queries a user's own MySQL databases. Prism-RAG's store is PostgreSQL alone | `Directory.Packages.props` comments |
 | 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 
