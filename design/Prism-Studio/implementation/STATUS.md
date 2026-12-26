@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Date:** 2026-12-26 · Phases T0 to T3 and T13 are done, with T4.4 to T4.8, T8.5 and T11.4; the rest waits for Prism-RAG's C3 (section 2).
+**Date:** 2026-12-26 · Phases T0 to T3 and T13 are done, with T4.1, T4.4 to T4.8, T8.5 and T11.4; T4.2 is next.
 
 **Where things are.** The code is in `products/Prism-Studio`, on the branch `prism-studio/implementation` (not pushed). The solution builds with `./build.ps1 feeds`, `restore`, `verify`; the unit, component and end-to-end tiers pass against PostgreSQL in a container, and the coverage gate holds. The pipeline (`.github/workflows/prism-studio.yml`) has not run on GitHub: the organisation's Actions runs are refused for billing (section 5). The code that moves from Prism-RAG is still in `products/Prism-RAG`, whose own plan has not started; the receiving projects of T0.5 wait for it.
 
@@ -14,7 +14,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T1 Contracts, Store and Planes | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T2 The Runtime Pack: Agents | 7 | 6.5 | 0 | 0 | 0 | 7 |
 | T3 Apps: Runs and Streams | 6 | 6.5 | 0 | 0 | 0 | 6 |
-| T4 Identity and Workspaces | 8 | 10 | 3 | 0 | 0 | 5 |
+| T4 Identity and Workspaces | 8 | 10 | 2 | 0 | 0 | 6 |
 | T5 The Canvas and Design | 6 | 7 | 6 | 0 | 0 | 0 |
 | T6 Compilers and Publication | 6 | 7 | 6 | 0 | 0 | 0 |
 | T7 Flows at Run Time | 7 | 9 | 7 | 0 | 0 | 0 |
@@ -24,7 +24,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | T11 Operate and Evaluate | 6 | 7 | 5 | 0 | 0 | 1 |
 | T12 Release | 7 | 9 | 7 | 0 | 0 | 0 |
 | T13 The Web Client | 13 | 19 | 0 | 0 | 0 | 13 |
-| **Total** | **96** | **112.5** | **50** | **0** | **0** | **46** |
+| **Total** | **96** | **112.5** | **49** | **0** | **0** | **47** |
 
 | Milestone | After | State |
 |---|---|---|
@@ -105,7 +105,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| T4.1 | The Identity module arrives | L | T1.4; `RAG-C3.4` | Not started | |
+| T4.1 | The Identity module arrives | L | T1.4; `RAG-C3.4` | Done | d65856a6 (received), bfaf5ddd (renamed), ec353ab3 (pointed at Studio's building blocks), 18895930. The received Prism.Studio.Identity.Tests green, 329 with the new ones: SessionSchemeTests (the cookie's attributes; the idle and absolute expiry the person reads; the forgery token readable, sent back in X-CSRF-Token and issued again at sign-in; sessions listed, one and all ended), SignInThrottleTests (an account delayed a minute from its fifth failure in 15 minutes, doubling to 15; an address from its twentieth; through the route with Retry-After), ExternalLoginTests and ExternalLoginServiceTests (PKCE, state and nonce; linking by verified email only for a trusted provider), IdentityModelTests (the EF model against migration 0014), passkeys, TOTP and recovery codes, SCIM conformance. AuditCoverageTests with the module's routes; ApiDescriptionTests with its routes. The web client reads the served routes (21) from the description. verify, arch, openapi-check, scan, test-unit 1,060, test-security 33, test-component 299, test-e2e 7, web-lint, test-web 484 and web-build green |
 | T4.2 | Workspaces, members and roles | M | T4.1 | Not started | |
 | T4.3 | Permissions and grants | M | T4.2 | Not started | |
 | T4.4 | Policy | M | T4.3 | Done | fd7771df. PolicyCombinerTests, PolicyMonotonicityTests (CsCheck), PolicyCheckTests (one plan per rule), DeploymentPolicyReadTests, PolicyRoutesTests, DevPublishPlanTests. Built ahead of T4.1 to T4.3 against the bootstrap workspace, by the phase's note |
@@ -350,6 +350,31 @@ What Studio builds in place of something a component does not have yet (requirem
 | 2026-12-26 | T11.4 | The operator's routes (/admin/workspaces with suspend, resume and delete, /admin/policy) and the operator's view of the system chain wait for is_operator, which T4.2 brings with the operator's routes by the plan; /admin/usage moves to T11.3. The client's pending list says so | pending.ts |
 | 2026-12-26 | T11.4 | The audit search reads the chain oldest first, as the audit store does; the store filters by action, run and sequence, and Studio filters actor, target and period over it, reading at most 5,000 records a request and answering a cursor to go on. Verification and export take a period, resolved to a range of sequences by reading the chain. Verification answers at once, as the client expects; an export is an operation whose file Studio keeps a day (audit_exports, migration 0013), at most 64 MB, served at GET /exports/{id}.jsonl. GET /operations/{id} reads each module's operations through IOperationSource. L09 section 3.7 (new) and design 08 corrected | L09, design 08 |
 | 2026-12-26 | T11.4 | The health page is under the workspace (GET /system/health, as the client calls it) rather than /api/v1/system/health, and each module contributes its own checks (ISystemHealthContributor): provisioning, the audit outbox, the artefact reader; the scheduler's lag comes with T9.4 and the breakers with the HTTP bindings (T12.3). Readiness by role is GET /health/ready/{role} beside /health/ready, which stays the whole host's. StudioTelemetry lives in Abstractions, with the projection's span on the Planes source and streams.open an up-down counter; a span takes its parent's tenant and run. The host writes JSON logs (Prism:Studio:Telemetry:JsonLogs) and span lines (LogSpans) for a deployment without a collector and for the end-to-end suite, which reads them from the host's output. The follower logs a run followed to its end. The server tests' rig disposes its data source, whose pool outlived it | L11 |
+| 2026-12-26 | T4.1 | The module is copied from Prism-RAG at 39aec9bd, not moved (the owner's instruction of 2026-12-26): Prism-RAG keeps its own until its C3.4. Its workspace, membership, invitation, user administration, account deletion and group-role code waits in Received/T4.2, its grants and permission service in Received/T4.3; its API keys and embed tokens (Studio's own since T4.7), the host key ring (Studio's Data Protection is in PostgreSQL since T4.7), the knowledge bridge and its integration events (UserRegistered fed Prism-RAG's personal workspaces) are not kept. Infrastructure gains the EF Core persistence base (one database, Studio's schema, no workspace filter yet), the dispatcher without its telemetry behaviour (L11 names Studio's spans), HostCookies, the localised strings, RequestProtection and KernelProblems; settings are under Prism:Studio:Identity and the registration mode is a setting, not a runtime one | document 00, section 6 |
+| 2026-12-26 | T4.1 | The routes are the web client's contract (L09 section 3.8, new), not the received ones: /auth/options; sign-in answers Me, or 200 { mfaRequired, methods } with the waiting sign-in in a cookie; /auth/mfa takes { method, code \| assertion }; a passkey signs in alone with an address (no discoverable credentials yet); /auth/forgot-password; /auth/oidc/{provider}; /me answers Me with the session's expiries; /me/sessions; /me/mfa/totp:confirm; /me/passkeys. Codes are studio.* (L09 section 6 names them). The migration is 0014 (0006 in the plan) with is_operator on users, brought from T4.2 for the operator routes of SCIM; the session row keeps the cookie's key hash, agent and address. A user's authenticator secret is kept encrypted by Data Protection in the user's row. Studio runs with invariant globalisation: a locale is checked by its form (BCP 47), and an IANA zone by its form on Windows only; cultures are made by name (PredefinedCulturesOnly false). Tests changed, each logged: ScimConformanceTests: the two group-role tests (T4.2)
+| 2026-12-26 | T4.1 | L08's sign-in delays: an account's failures are counted in a window of 15 minutes (failures_since on the row), and from the fifth each delays the next attempt by a minute and then twice as long, up to 15; an address's are kept in the instance's memory (SignInThrottle), so that each instance of a deployment limits an address on its own. The test PostgreSQL server allows 400 connections, as the Identity suite gives each test a database of its own | L08 |
+;MfaServiceTests: OtpAuthUri read as Uri
+;EmailTemplateTests: Editor is Builder
+;MfaTestSupport.cs: sign-in answers 200 with the person (L09's Me), not 204
+;AuthEndpointsTests.cs: the session cookie is __Host-prism-studio (L08); a reset is asked for at /auth/forgot-password (L09)
+;ExternalLoginServiceTests.cs: external sign-in is under /auth/oidc (L09), its state cookie prism-studio-external
+;ExternalLoginTests.cs: the start is GET /auth/oidc/{provider}?return= (L09); the providers are offered in GET /auth/options, by id and name
+;IdentityTests.cs: the column is is_operator (Studio's operator, L08 section 2)
+;ScimServiceTests.cs: the column is is_operator
+;MfaServiceTests.cs: the authenticator's issuer is Prism AI Studio
+;AuthEndpointsTests.Me__profile_and_password__are_changed_by_the_signed_in_user: PATCH /me takes the client's name and locale and answers Me (L09), not the profile with its theme
+;IdentityTests: the two assertions that a registration announces UserRegistered on the outbox are gone, with the event (Prism-RAG's personal workspaces are not Studio's); the first test is renamed for what it holds
+;PasskeyFlowTests: passkeys at /me/passkeys with { attestation, name } answering the passkey with its recovery codes; the second factor at /auth/mfa { method: passkey, assertion } answering 200 with Me; the methods come with the sign-in's answer (mfaRequired, methods) rather than GET /auth/second-factor (L09)
+;MfaTestSupport: the authenticator is confirmed at /me/mfa/totp:confirm (L09)
+;ExternalLoginTests: GET /me is read as Me (id, email, name); that the address is confirmed is read from the table
+;AuthEndpointsTests, ScimConformanceTests, PasskeyFlowTests: a sign-in answers 200
+;EmailTemplateTests: the German builder is Entwickler
+;IdentityInputTests, UserTests: a zone that is not an IANA name is written without a slash (Not a zone, Mars Olympus): on Windows with invariant globalisation a name in IANA form is accepted by its form
+;IdentityInputTests.Lockout__ends_at_its_time__and_the_user_may_try_again, UserTests.SignIn__failures_up_to_the_limit__lock_the_account_for_the_duration: the first delay is a minute, doubling to 15 (L08, section 1.1), not 15 minutes at once
+;HostCookieTests: the second factor at /auth/mfa { method: recovery, code }, passkey options at /me/passkeys/options; a password that waits for its second factor answers 200 { mfaRequired }
+;AuthEndpointsTests: GET /me read as Me
+;HostCookieTests: the readable forgery cookie prism-studio-csrf is checked apart (secure, strict, readable) and the others as before
+ | L09, L02 |
 
 ## 6. Open items
 
@@ -371,7 +396,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | The embedded page's frame-ancestors are 'none' until the public routes supply the embed token's origins (L10, section 12) | T13.1 | T9.2 | Open |
 | A host of the role design alone does not start: RunRoutes needs the apps role's IAppRunner. WebClientRoleTests use design,apps | T13.1 | T12.3 | Open |
 | style-src 'self' with Fluent UI's run-time style insertion is to be confirmed in a browser against the host | T13.1 | T12.5 | Open (T13.13: the browser tier's host project runs the journeys against the end-to-end host when STUDIO_E2E_HOST is set; no host was run here) |
-| The forgery token's cookie is named prism-studio-csrf by the client (api/client.ts); the sign-in of T4.1 issues it under that name | T13.1 | T4.1 | Open |
+| The forgery token's cookie is named prism-studio-csrf by the client (api/client.ts); the sign-in of T4.1 issues it under that name | T13.1 | T4.1 | Resolved (T4.1: GET /auth/options and every sign-in issue it under that name, sent back in X-CSRF-Token) |
 | The client's build is not yet copied into the host's output or image (StudioWebClient looks for web/ beside the assemblies, or Prism:Studio:Host:WebClient:Path) | T13.1 | T12.4 | Open |
 | The scan target checks the .NET packages' licences only; L10, section 1, has it check the npm dependencies' too | T13.1 | T13.13 | Resolved (T13.13: scan checks the npm licences from the lock file) |
 | The Playwright journey e2e/start.spec.ts is written and not yet run: browsers are not installed here, and test-browser arrives with T13.13 | T13.1 | T13.13 | Resolved (T13.13: build.ps1 test-browser runs it with the other journeys, 49 green) |
@@ -396,3 +421,7 @@ What Studio builds in place of something a component does not have yet (requirem
 | The sample pane's upload and the Context area's file upload go through XMLHttpRequest, which jsdom with Vitest cannot carry a File through; they are tested with a fake service, and the browser tier (T13.13) should upload real files | T13.12 | T13.13 | Resolved (T13.13: uploads.spec.ts uploads a dataset's document as a real file) |
 | Whether the owner confirms 0BSD on build/licences.allow.json (tslib, in the web client's bundle) and that npm packages used only by the build and tests (MPL-2.0: axe-core, lightningcss; BlueOak-1.0.0; Python-2.0: argparse; CC-BY-4.0: caniuse-lite) are listed by scan rather than failing it | T13.13 | The owner | Open |
 | Instruments registered without a producer yet: prism.studio.publications, publication.duration and validation.findings (T6.x, T5.5), scheduler.lag (T9.4), inbox.waiting (T11.2); the spans studio.publish, studio.validate and studio.node.execute arrive with T6, T5 and T7. A document as a marker of LogContentTests comes with the context layer (T10) | T11.4 | T5.5, T6.6, T7.6, T9.4, T11.2, T10.3 | Open |
+| An address's sign-in delay (L08, section 1.1) is kept in each instance's memory; a deployment of several instances needs it across them (a table or the rate limiter's store) | T4.1 | T12.3 | Open |
+| Until T4.2: Me.workspaces is empty, invitation-only registration admits nobody (IRegistrationInvitations), a signed-in person reaches no workspace route in multi mode, the foreign keys from workspaces to users are not there, a SCIM group grants no role, and a workspace cannot require a second factor | T4.1 | T4.2 | Open |
+| A passkey signs in alone only with the account's address; discoverable credentials (no address) are not offered yet | T4.1 | T12.5 | Open |
+| Deleting a user (SCIM) marks the account deleted and ends its sessions; erasing what the user left in the components is the privacy package's | T4.1 | T11.6 | Open |
