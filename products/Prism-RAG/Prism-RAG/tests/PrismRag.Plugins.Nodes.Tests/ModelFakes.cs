@@ -118,6 +118,7 @@ internal static class ModelServices
     {
         var services = new ServiceCollection();
         services.AddSingleton<IPlatformModelResolver>(models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
         services.AddSingleton<AgentFactory>();
         more?.Invoke(services);
         return services.BuildServiceProvider();

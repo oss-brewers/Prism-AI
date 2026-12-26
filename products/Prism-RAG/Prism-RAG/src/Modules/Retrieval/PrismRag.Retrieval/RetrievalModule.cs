@@ -80,6 +80,9 @@ public static class RetrievalModule
         services.TryAddScoped<IRetrievalService, RetrievalService>();
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Reading);
         services.TryAddScoped<IChunkReader, Reading.ChunkReader>();
+        services.TryAddScoped<IRetrievalToolset, RetrievalToolset>();
+        services.AddDataProtection();
+        services.TryAddScoped<IPassageRefs, Reading.PassageRefService>();
         services.TryAddScoped<IDatasetDirectory, DatasetDirectory>();
         services.AddEndpointModule<Endpoints.RetrievalEndpointModule>();
         services.AddEndpointModule<Endpoints.EvaluationEndpointModule>();

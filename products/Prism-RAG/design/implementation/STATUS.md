@@ -11,14 +11,14 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | C0 Fixed Point and Foundations | 8 | 5.5 | 0 | 0 | 0 | 8 |
-| C1 Seams | 8 | 9 | 3 | 0 | 0 | 5 |
+| C1 Seams | 8 | 9 | 2 | 0 | 0 | 6 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
 | C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 8 | 2 | 0 | 0 |
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 9 | 1 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **42** | **3** | **0** | **13** |
+| **Total** | **58** | **65** | **41** | **3** | **0** | **14** |
 
 ## 2. What must arrive from outside
 
@@ -53,7 +53,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C1.3 | Platform services behind interfaces; the infrastructure stands alone | M | C1.1, C1.2 | Done | `PrismRag.Abstractions/Operations`: the settings, limits (`IQuotaService` and its kinds), operations and data lifecycle (erasers, export contributors, deletion probes), moved with git mv from the Platform contracts and the Identity contracts; `PrismRag.Abstractions/Hosting`: `IKnowledgeAuditSink`, `KnowledgeAuditRecord`, with `PlatformAuditSink` over the hash-chained log; claim names, credential kinds, headers and the platform's workspace-context interfaces in `PrismRag.Abstractions/Access` (transitional, until C3.4). `PrismRag.Infrastructure` references `PrismRag.Abstractions` alone of the solution's projects: the fourth target rule is absolute, the third is down to 4 files. Tests: `AuditSinkTests`, `InfrastructureIndependenceTests`; build green; 772 architecture tests |
 | C1.4 | The stage runner | L | C0.3, C1.2 | Not started | |
 | C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
-| C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Not started | |
+| C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Done | `IRetrievalToolset` (grep, keyword and semantic search merged by best relevance, read, metadata, tree and structure navigation) returning data, with `RetrievalToolLimits` and `RetrievalToolErrors`, in the Retrieval contracts, its implementation `RetrievalToolset` registered by the module; `IPassageRefs`, signed expiring passage handles over time-limited data protection. The tool plugin keeps handles, citation numbers and formatting over the toolset. Tests: `RetrievalToolsetTests`, `PassageRefTests` (11); parity class (d) unchanged; unit tiers of the affected projects green; test hosts also register their fakes under the knowledge interfaces (`WorkspaceKnowledgeContext` in `PrismRag.Testing`) |
 | C1.7 | The Templates module, with the skill index | S | C1.1 | Done | Module `PrismRag.Templates` and `.Contracts` registered in the API host, the worker, the solution, the architecture tests' module list (13 modules) and the target rules' knowledge set. The skill-space move is not done (deviation): skill spaces stay with the Agents module and leave with it in C3.3; C4.6 builds the skill library in this module |
 | C1.8 | Connectors and Compilation without agent abstractions | S | C1.6 | Done | `JsonSchemaChecker` moved (git mv) to `PrismRag.Abstractions/Common` with its tests; Compilation and Connectors no longer reference `PrismRag.Abstractions.Agents`: the second target rule's list is empty. Build green; 777 architecture tests; 28 checker tests |
 
@@ -168,6 +168,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | 2026-12-26 | C1.7 | The skill spaces do not move into the Templates module. C4.6 replaces them with the skill library and its own tables (`skills`, `skill_versions`, `skill_files`), and skill spaces leave with the Agents module for Prism AI Studio (C3.3), whose agents use them; moving them first would be undone by both. No skill space was released, so nothing is migrated: C4.6's migration step that turns skill spaces into skills is dropped with it | Phase C1, C1.7; phase C4, C4.6 |
 | 2026-12-26 | Design | Draft 0.2 carries domain ontologies and RAG profiles through every document they touch: the README, the architecture (section 1 and new section 7.1), the design's decision list (decision 12), design 06 (section 2.1.1) and 07 (section 4.6), L02 (`datasets.profile`), L06 (the ontology block of the extraction prompt), L07 (the graph compiler under an ontology), L08 (`entityTypes` of the graph strategy) and the README of the low-level design | The documents named |
 | 2026-12-26 | Design | The API follows the suite's API conventions proposed in `design/design-changes/prism-suite-api-surface.md` (draft 0.1, items AR-1 to AR-5): requirement RAG-API-10; base path `/rag/v1` with `/api/v1` as an alias (L10, section 1; design 09); the shared cross-cutting error codes and Prism-RAG's areas, with `profile` and `ontology` added; security and a summary on every operation; Scalar; permissions in the form `rag.<resource>.<action>` (L09, section 3). C6.2 and C6.6 carry the work. Adopted at the owner's request to align with the suite; if the owner decides the proposal otherwise, these follow the decision | Requirements draft 0.2; L09; L10; design 09; phase C6 |
+| 2026-12-26 | C1.6 | `RetrievalToolset` is a public class of the Retrieval contracts (pure logic over `IChunkReader` and `INavigationService`), so that the tool plugin and its tests build it from the reader they hold, as the module registers it. The run's citation registry stays in `PrismRag.AI` for the agent runtime until C3.3; passage handles (`IPassageRefs`) are what the routes of C5.2 and C5.7 use. The navigation tools still format over the navigation service; the toolset's navigation operations serve the routes | Phase C1, C1.6 |
 | 2026-12-26 | C0.8 | `MySqlConnector` and `Testcontainers.MySql` stay until C3.3: the SQL tool, which leaves with the tool plugins, queries a user's own MySQL databases. Prism-RAG's store is PostgreSQL alone | `Directory.Packages.props` comments |
 | 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 

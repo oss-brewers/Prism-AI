@@ -134,17 +134,20 @@ public static class ToolOutputFormatter
 /// <param name="handles">The handles shown for documents.</param>
 public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> datasets, IReadOnlyList<DocumentId>? documents, RunSourceCollector sources, AgenticHandles handles)
 {
+    // The operations themselves are the Retrieval module's toolset (C1.6); this class formats them for a model.
+    private readonly RetrievalToolset _toolset = new(reader, []);
+
     /// <summary>The most queries one search takes.</summary>
-    public const int MaximumQueries = 5;
+    public const int MaximumQueries = RetrievalToolLimits.MaximumQueries;
 
     /// <summary>The most chunks one listing names.</summary>
-    public const int MaximumChunks = 20;
+    public const int MaximumChunks = RetrievalToolLimits.MaximumChunks;
 
     /// <summary>How many passages one query of a ranked search returns.</summary>
-    public const int PerQuery = 8;
+    public const int PerQuery = RetrievalToolLimits.PerQuery;
 
     /// <summary>The most passages a ranked search returns over its queries.</summary>
-    public const int MaximumPassages = 20;
+    public const int MaximumPassages = RetrievalToolLimits.MaximumPassages;
 
     /// <summary>The description of each tool, as the model is given it.</summary>
     public static IReadOnlyDictionary<string, string> Descriptions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -214,17 +217,17 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
             return scope.Error.Message;
         }
 
-        var found = await reader.GrepAsync(scope.Value, pattern, cancellationToken).ConfigureAwait(false);
+        var found = await _toolset.GrepAsync(scope.Value, pattern, cancellationToken).ConfigureAwait(false);
         return found.IsFailure ? Explain(found.Error) : ToolOutputFormatter.Passages(Register(found.Value), handles, "No passage matches the pattern.");
     }
 
     /// <summary><c>search_keyword_chunks</c>.</summary>
     public Task<string> SearchKeywordsAsync(IReadOnlyList<string> queries, IReadOnlyList<string>? docScope, CancellationToken cancellationToken) =>
-        RankedAsync(queries, docScope, (reader.Modes & ChunkSearchModes.Keyword) != 0, reader.SearchKeywordsAsync, "Keyword search", cancellationToken);
+        RankedAsync(queries, docScope, (reader.Modes & ChunkSearchModes.Keyword) != 0, _toolset.SearchKeywordAsync, "Keyword search", cancellationToken);
 
     /// <summary><c>search_semantic_chunks</c>.</summary>
     public Task<string> SearchSemanticAsync(IReadOnlyList<string> queries, IReadOnlyList<string>? docScope, CancellationToken cancellationToken) =>
-        RankedAsync(queries, docScope, (reader.Modes & ChunkSearchModes.Semantic) != 0, reader.SearchSemanticAsync, "Semantic search", cancellationToken);
+        RankedAsync(queries, docScope, (reader.Modes & ChunkSearchModes.Semantic) != 0, _toolset.SearchSemanticAsync, "Semantic search", cancellationToken);
 
     /// <summary><c>search_metadata</c>.</summary>
     public async Task<string> SearchMetadataAsync(IReadOnlyList<MetadataConditionArgument> conditions, string? logic, CancellationToken cancellationToken)
@@ -234,7 +237,7 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
             return "Give at least one condition, each with a key and an operator.";
         }
 
-        var found = await reader.SearchMetadataAsync(
+        var found = await _toolset.SearchMetadataAsync(
             new ChunkScope(datasets) { Documents = documents },
             [.. conditions.Select(condition => new MetadataCondition(condition.Key, condition.Operator, condition.Value))],
             logic ?? "and",
@@ -280,7 +283,7 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
             return string.Join(" ", notes) + " Give refs of passages of this document.";
         }
 
-        var listed = await reader.ListAsync(new ChunkScope(datasets) { Documents = documents }, document, chunks, Math.Clamp(neighbours ?? 1, 0, 5), cancellationToken).ConfigureAwait(false);
+        var listed = await _toolset.ReadChunksAsync(new ChunkScope(datasets) { Documents = documents }, document, chunks, neighbours ?? 1, cancellationToken).ConfigureAwait(false);
         if (listed.IsFailure)
         {
             return Explain(listed.Error);
@@ -298,7 +301,7 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
         IReadOnlyList<string> queries,
         IReadOnlyList<string>? docScope,
         bool offered,
-        Func<ChunkScope, string, int, CancellationToken, Task<Result<IReadOnlyList<ChunkHit>>>> search,
+        Func<ChunkScope, IReadOnlyList<string>?, CancellationToken, Task<Result<IReadOnlyList<ChunkHit>>>> search,
         string what,
         CancellationToken cancellationToken)
     {
@@ -319,26 +322,9 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
             return scope.Error.Message;
         }
 
-        var best = new Dictionary<string, ChunkHit>(StringComparer.Ordinal);
-        foreach (var query in asked)
-        {
-            var found = await search(scope.Value, query, PerQuery, cancellationToken).ConfigureAwait(false);
-            if (found.IsFailure)
-            {
-                return Explain(found.Error);
-            }
-
-            foreach (var hit in found.Value)
-            {
-                if (!best.TryGetValue(hit.Chunk.Id, out var known) || known.Chunk.Relevance < hit.Chunk.Relevance)
-                {
-                    best[hit.Chunk.Id] = hit;
-                }
-            }
-        }
-
-        var ranked = best.Values.OrderByDescending(hit => hit.Chunk.Relevance).ThenBy(hit => hit.Chunk.Id, StringComparer.Ordinal).Take(MaximumPassages).ToList();
-        return ToolOutputFormatter.Passages(Register(ranked), handles, "No passage matches.");
+        // The toolset searches each query and merges the hits by best relevance (C1.6); the plugin formats them.
+        var found = await search(scope.Value, asked, cancellationToken).ConfigureAwait(false);
+        return found.IsFailure ? Explain(found.Error) : ToolOutputFormatter.Passages(Register(found.Value), handles, "No passage matches.");
     }
 
     private Result<ChunkScope> Scope(IReadOnlyList<string>? docScope)

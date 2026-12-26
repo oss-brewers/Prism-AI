@@ -135,6 +135,7 @@ public sealed class EndpointSecurityTests
         builder.Services.AddPrismRagTenancy();
         builder.Services.AddPrismRagEndpointSecurity();
         builder.Services.AddSingleton<IPermissionService>(service);
+        builder.Services.AddSingleton<IKnowledgeAuthorizer>(service);
         builder.Services.AddAuthentication("test").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AlwaysSignedIn>("test", null);
         builder.Services.AddAuthorization();
         var app = builder.Build();

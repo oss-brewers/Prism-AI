@@ -100,7 +100,10 @@ public sealed class CompletionCitationParityTests : IDisposable
     public CompletionCitationParityTests()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IPlatformModelResolver>(new CorpusModels(FixtureCorpus.Dimensions));
+        var models = new CorpusModels(FixtureCorpus.Dimensions);
+        services.AddSingleton<IPlatformModelResolver>(models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(models);
         services.AddSingleton(new AnalyzerRegistry([new StandardTextAnalyzer()]));
         services.AddRetrievalModule(new ConfigurationBuilder().Build());
         _services = services.BuildServiceProvider();

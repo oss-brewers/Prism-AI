@@ -202,7 +202,9 @@ internal sealed class RetrievalHarness : IDisposable
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(Transitions);
         services.AddSingleton<IPlatformModelResolver>(Models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
         services.AddSingleton<IWorkspaceContext>(new FakeWorkspace(Workspace));
+        services.AddSingleton<PrismRag.Abstractions.Access.IKnowledgeContext>(provider => new PrismRag.Testing.Infrastructure.WorkspaceKnowledgeContext(provider.GetRequiredService<IWorkspaceContext>()));
         services.AddSingleton<IAccessPrincipals>(Access);
         services.AddSingleton(Analysis.Analyzers);
         services.AddSingleton<ISettings>(new FakeSettings());

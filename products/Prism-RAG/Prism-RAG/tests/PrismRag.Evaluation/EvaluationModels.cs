@@ -187,6 +187,7 @@ public sealed class EvaluationModels
         var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IPlatformModelResolver));
         services.Remove(resolver);
         services.AddScoped<IPlatformModelResolver>(provider => new Resolver((IPlatformModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
     }
 
     private sealed class Resolver(IPlatformModelResolver inner, EvaluationModels models) : IPlatformModelResolver

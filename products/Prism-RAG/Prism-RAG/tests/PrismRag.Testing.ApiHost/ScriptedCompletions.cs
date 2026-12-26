@@ -72,6 +72,7 @@ public sealed class ScriptedCompletions
         var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IPlatformModelResolver));
         services.Remove(resolver);
         services.AddScoped<IPlatformModelResolver>(provider => new ScriptedChatResolver((IPlatformModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
         services.AddSingleton<IEnumerable<IWebSearchProvider>>(provider => WebSearch);
         if (ScriptRetrieval)
         {

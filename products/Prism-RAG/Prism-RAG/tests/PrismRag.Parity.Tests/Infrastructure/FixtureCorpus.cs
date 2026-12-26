@@ -63,7 +63,12 @@ internal sealed class FixtureCorpus : IDisposable
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(new NoTransitions());
         services.AddSingleton<IPlatformModelResolver>(Models);
-        services.AddSingleton<IWorkspaceContext>(new CorpusWorkspace());
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(Models);
+        var workspace = new CorpusWorkspace();
+        services.AddSingleton<IWorkspaceContext>(workspace);
+        services.AddSingleton<PrismRag.Abstractions.Access.IKnowledgeContext>(provider => new PrismRag.Testing.Infrastructure.WorkspaceKnowledgeContext(provider.GetRequiredService<IWorkspaceContext>()));
+        services.AddSingleton<IKnowledgeContext>(workspace);
         services.AddSingleton<IAccessPrincipals>(new OwnerAccess());
         services.AddSingleton(new AnalyzerRegistry([new StandardTextAnalyzer()]));
         services.AddSingleton<ISettings>(new DefaultSettings());

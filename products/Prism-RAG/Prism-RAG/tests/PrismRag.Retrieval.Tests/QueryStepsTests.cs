@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
 using PrismRag.Retrieval.Ranking;
@@ -666,6 +665,6 @@ public sealed class RetrievalSettingsTests
         QueryModelCalls.Parse("```json\n{\"a\":1}\n```")!.Value.GetProperty("a").GetInt32().Should().Be(1);
         QueryModelCalls.Parse("[1]").Should().BeNull();
         QueryModelCalls.Parse("{ nope }").Should().BeNull();
-        QueryModelCalls.IsSkippable(new ModelResolutionException("x")).Should().BeTrue();
+        QueryModelCalls.IsSkippable(new ModelUnavailableException("x")).Should().BeTrue();
     }
 }

@@ -158,6 +158,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<Abstractions.Search.ISearchIndexProvider>(harness.Search);
         services.AddSingleton<IPlatformModelResolver>(new Models(harness));
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
         services.AddSingleton(Substitute.For<Identity.Contracts.IPermissionService>());
         services.AddMemoryModule(configuration);
         harness.Provider = services.BuildServiceProvider();

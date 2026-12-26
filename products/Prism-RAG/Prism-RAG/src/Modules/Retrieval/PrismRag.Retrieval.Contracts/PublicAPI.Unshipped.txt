@@ -1,4 +1,73 @@
 #nullable enable
+PrismRag.Retrieval.Contracts.CaseRankDelta
+PrismRag.Retrieval.Contracts.CaseRankDelta.<Clone>$() -> PrismRag.Retrieval.Contracts.CaseRankDelta!
+PrismRag.Retrieval.Contracts.CaseRankDelta.BaseRank.get -> int?
+PrismRag.Retrieval.Contracts.CaseRankDelta.BaseRank.init -> void
+PrismRag.Retrieval.Contracts.CaseRankDelta.Case.get -> int
+PrismRag.Retrieval.Contracts.CaseRankDelta.Case.init -> void
+PrismRag.Retrieval.Contracts.CaseRankDelta.CaseRankDelta(int Case, string! Question, int? BaseRank, int? OtherRank, int? Delta) -> void
+PrismRag.Retrieval.Contracts.CaseRankDelta.Deconstruct(out int Case, out string! Question, out int? BaseRank, out int? OtherRank, out int? Delta) -> void
+PrismRag.Retrieval.Contracts.CaseRankDelta.Delta.get -> int?
+PrismRag.Retrieval.Contracts.CaseRankDelta.Delta.init -> void
+PrismRag.Retrieval.Contracts.CaseRankDelta.Equals(PrismRag.Retrieval.Contracts.CaseRankDelta? other) -> bool
+PrismRag.Retrieval.Contracts.CaseRankDelta.OtherRank.get -> int?
+PrismRag.Retrieval.Contracts.CaseRankDelta.OtherRank.init -> void
+PrismRag.Retrieval.Contracts.CaseRankDelta.Question.get -> string!
+PrismRag.Retrieval.Contracts.CaseRankDelta.Question.init -> void
+PrismRag.Retrieval.Contracts.ChunkHit
+PrismRag.Retrieval.Contracts.ChunkHit.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkHit!
+PrismRag.Retrieval.Contracts.ChunkHit.Chunk.get -> PrismRag.Retrieval.Contracts.RankedChunk!
+PrismRag.Retrieval.Contracts.ChunkHit.Chunk.init -> void
+PrismRag.Retrieval.Contracts.ChunkHit.ChunkHit(PrismRag.Retrieval.Contracts.RankedChunk! Chunk, int Ordinal, string! Snippet) -> void
+PrismRag.Retrieval.Contracts.ChunkHit.Deconstruct(out PrismRag.Retrieval.Contracts.RankedChunk! Chunk, out int Ordinal, out string! Snippet) -> void
+PrismRag.Retrieval.Contracts.ChunkHit.Equals(PrismRag.Retrieval.Contracts.ChunkHit? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkHit.Ordinal.get -> int
+PrismRag.Retrieval.Contracts.ChunkHit.Ordinal.init -> void
+PrismRag.Retrieval.Contracts.ChunkHit.Snippet.get -> string!
+PrismRag.Retrieval.Contracts.ChunkHit.Snippet.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing
+PrismRag.Retrieval.Contracts.ChunkListing.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkListing!
+PrismRag.Retrieval.Contracts.ChunkListing.ChunkListing(PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Total, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>! Chunks) -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!
+PrismRag.Retrieval.Contracts.ChunkListing.Chunks.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Total, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>! Chunks) -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Retrieval.Contracts.ChunkListing.Document.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing.DocumentName.get -> string!
+PrismRag.Retrieval.Contracts.ChunkListing.DocumentName.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Equals(PrismRag.Retrieval.Contracts.ChunkListing? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkListing.Total.get -> int
+PrismRag.Retrieval.Contracts.ChunkListing.Total.init -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange
+PrismRag.Retrieval.Contracts.ChunkRankChange.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkRankChange!
+PrismRag.Retrieval.Contracts.ChunkRankChange.Chunk.get -> string!
+PrismRag.Retrieval.Contracts.ChunkRankChange.Chunk.init -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.ChunkRankChange(string! Chunk, string! Text, string! DocumentName, int? FirstRank, int? SecondRank, int? Delta) -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.Deconstruct(out string! Chunk, out string! Text, out string! DocumentName, out int? FirstRank, out int? SecondRank, out int? Delta) -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.Delta.get -> int?
+PrismRag.Retrieval.Contracts.ChunkRankChange.Delta.init -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.DocumentName.get -> string!
+PrismRag.Retrieval.Contracts.ChunkRankChange.DocumentName.init -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.Equals(PrismRag.Retrieval.Contracts.ChunkRankChange? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkRankChange.FirstRank.get -> int?
+PrismRag.Retrieval.Contracts.ChunkRankChange.FirstRank.init -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.SecondRank.get -> int?
+PrismRag.Retrieval.Contracts.ChunkRankChange.SecondRank.init -> void
+PrismRag.Retrieval.Contracts.ChunkRankChange.Text.get -> string!
+PrismRag.Retrieval.Contracts.ChunkRankChange.Text.init -> void
+PrismRag.Retrieval.Contracts.ChunkScope
+PrismRag.Retrieval.Contracts.ChunkScope.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkScope!
+PrismRag.Retrieval.Contracts.ChunkScope.ChunkScope(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Retrieval.Contracts.ChunkScope.Datasets.init -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
+PrismRag.Retrieval.Contracts.ChunkScope.Documents.init -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Equals(PrismRag.Retrieval.Contracts.ChunkScope? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.ChunkSearchModes.Keyword = 1 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.ChunkSearchModes.None = 0 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.ChunkSearchModes.Semantic = 2 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
 PrismRag.Retrieval.Contracts.CitationOptions
 PrismRag.Retrieval.Contracts.CitationOptions.<Clone>$() -> PrismRag.Retrieval.Contracts.CitationOptions!
 PrismRag.Retrieval.Contracts.CitationOptions.CitationOptions() -> void
@@ -33,6 +102,15 @@ PrismRag.Retrieval.Contracts.CitedAnswer.Sources.get -> System.Collections.Gener
 PrismRag.Retrieval.Contracts.CitedAnswer.Sources.init -> void
 PrismRag.Retrieval.Contracts.CitedAnswer.Text.get -> string!
 PrismRag.Retrieval.Contracts.CitedAnswer.Text.init -> void
+PrismRag.Retrieval.Contracts.DatasetName
+PrismRag.Retrieval.Contracts.DatasetName.<Clone>$() -> PrismRag.Retrieval.Contracts.DatasetName!
+PrismRag.Retrieval.Contracts.DatasetName.DatasetName(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name) -> void
+PrismRag.Retrieval.Contracts.DatasetName.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name) -> void
+PrismRag.Retrieval.Contracts.DatasetName.Equals(PrismRag.Retrieval.Contracts.DatasetName? other) -> bool
+PrismRag.Retrieval.Contracts.DatasetName.Id.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Retrieval.Contracts.DatasetName.Id.init -> void
+PrismRag.Retrieval.Contracts.DatasetName.Name.get -> string!
+PrismRag.Retrieval.Contracts.DatasetName.Name.init -> void
 PrismRag.Retrieval.Contracts.DocumentAggregate
 PrismRag.Retrieval.Contracts.DocumentAggregate.<Clone>$() -> PrismRag.Retrieval.Contracts.DocumentAggregate!
 PrismRag.Retrieval.Contracts.DocumentAggregate.BestScore.get -> double
@@ -48,371 +126,6 @@ PrismRag.Retrieval.Contracts.DocumentAggregate.Hits.get -> int
 PrismRag.Retrieval.Contracts.DocumentAggregate.Hits.init -> void
 PrismRag.Retrieval.Contracts.DocumentAggregate.Name.get -> string!
 PrismRag.Retrieval.Contracts.DocumentAggregate.Name.init -> void
-PrismRag.Retrieval.Contracts.ICitationService
-PrismRag.Retrieval.Contracts.ICitationService.AttributeAsync(string! answer, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SuppliedSource!>! sources, PrismRag.Retrieval.Contracts.CitationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Retrieval.Contracts.CitedAnswer!>!
-PrismRag.Retrieval.Contracts.ICitationService.RenderInline(PrismRag.Retrieval.Contracts.CitedAnswer! answer) -> string!
-PrismRag.Retrieval.Contracts.IRetrievalService
-PrismRag.Retrieval.Contracts.IRetrievalService.CheckAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
-PrismRag.Retrieval.Contracts.IRetrievalService.RetrieveAsync(PrismRag.Retrieval.Contracts.RetrievalRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.RetrievalResponse!>>!
-PrismRag.Retrieval.Contracts.MetadataCondition
-PrismRag.Retrieval.Contracts.MetadataCondition.<Clone>$() -> PrismRag.Retrieval.Contracts.MetadataCondition!
-PrismRag.Retrieval.Contracts.MetadataCondition.Deconstruct(out string! Key, out string! Operator, out System.Text.Json.JsonElement? Value) -> void
-PrismRag.Retrieval.Contracts.MetadataCondition.Equals(PrismRag.Retrieval.Contracts.MetadataCondition? other) -> bool
-PrismRag.Retrieval.Contracts.MetadataCondition.Key.get -> string!
-PrismRag.Retrieval.Contracts.MetadataCondition.Key.init -> void
-PrismRag.Retrieval.Contracts.MetadataCondition.MetadataCondition(string! Key, string! Operator, System.Text.Json.JsonElement? Value = null) -> void
-PrismRag.Retrieval.Contracts.MetadataCondition.Operator.get -> string!
-PrismRag.Retrieval.Contracts.MetadataCondition.Operator.init -> void
-PrismRag.Retrieval.Contracts.MetadataCondition.Value.get -> System.Text.Json.JsonElement?
-PrismRag.Retrieval.Contracts.MetadataCondition.Value.init -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.<Clone>$() -> PrismRag.Retrieval.Contracts.MetadataFilterSettings!
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Conditions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>?
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Conditions.init -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Deconstruct(out string! Mode, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>? Conditions, out string! Logic, out System.Collections.Generic.IReadOnlyList<string!>? Fields) -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Equals(PrismRag.Retrieval.Contracts.MetadataFilterSettings? other) -> bool
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>?
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Fields.init -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Logic.get -> string!
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Logic.init -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.MetadataFilterSettings(string! Mode, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>? Conditions = null, string! Logic = "and", System.Collections.Generic.IReadOnlyList<string!>? Fields = null) -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Mode.get -> string!
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Mode.init -> void
-PrismRag.Retrieval.Contracts.MetadataFilterSettings.Problem() -> string?
-PrismRag.Retrieval.Contracts.RankedChunk
-PrismRag.Retrieval.Contracts.RankedChunk.<Clone>$() -> PrismRag.Retrieval.Contracts.RankedChunk!
-PrismRag.Retrieval.Contracts.RankedChunk.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Retrieval.Contracts.RankedChunk.Dataset.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Deconstruct(out string! Id, out string! Kind, out string! Text, out string? HighlightedText, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out string? ImageRef, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out object? Metadata, out System.Uri? SourceUrl, out double Relevance, out double KeywordSimilarity, out double SemanticSimilarity, out double FeatureBoost) -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
-PrismRag.Retrieval.Contracts.RankedChunk.Document.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.DocumentName.get -> string!
-PrismRag.Retrieval.Contracts.RankedChunk.DocumentName.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Equals(PrismRag.Retrieval.Contracts.RankedChunk? other) -> bool
-PrismRag.Retrieval.Contracts.RankedChunk.FeatureBoost.get -> double
-PrismRag.Retrieval.Contracts.RankedChunk.FeatureBoost.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Retrieval.Contracts.RankedChunk.HeadingPath.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.HighlightedText.get -> string?
-PrismRag.Retrieval.Contracts.RankedChunk.HighlightedText.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Id.get -> string!
-PrismRag.Retrieval.Contracts.RankedChunk.Id.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.ImageRef.get -> string?
-PrismRag.Retrieval.Contracts.RankedChunk.ImageRef.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.KeywordSimilarity.get -> double
-PrismRag.Retrieval.Contracts.RankedChunk.KeywordSimilarity.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Kind.get -> string!
-PrismRag.Retrieval.Contracts.RankedChunk.Kind.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Metadata.get -> object?
-PrismRag.Retrieval.Contracts.RankedChunk.Metadata.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
-PrismRag.Retrieval.Contracts.RankedChunk.Pages.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Positions.get -> object?
-PrismRag.Retrieval.Contracts.RankedChunk.Positions.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.RankedChunk(string! Id, string! Kind, string! Text, string? HighlightedText, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, string? ImageRef, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, object? Metadata, System.Uri? SourceUrl, double Relevance, double KeywordSimilarity, double SemanticSimilarity, double FeatureBoost) -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Relevance.get -> double
-PrismRag.Retrieval.Contracts.RankedChunk.Relevance.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.SemanticSimilarity.get -> double
-PrismRag.Retrieval.Contracts.RankedChunk.SemanticSimilarity.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.SourceUrl.get -> System.Uri?
-PrismRag.Retrieval.Contracts.RankedChunk.SourceUrl.init -> void
-PrismRag.Retrieval.Contracts.RankedChunk.Text.get -> string!
-PrismRag.Retrieval.Contracts.RankedChunk.Text.init -> void
-PrismRag.Retrieval.Contracts.RetrievalErrors
-PrismRag.Retrieval.Contracts.RetrievalRequest
-PrismRag.Retrieval.Contracts.RetrievalRequest.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalRequest!
-PrismRag.Retrieval.Contracts.RetrievalRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
-PrismRag.Retrieval.Contracts.RetrievalRequest.Datasets.init -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.Deconstruct(out string! Question, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
-PrismRag.Retrieval.Contracts.RetrievalRequest.Documents.init -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.Equals(PrismRag.Retrieval.Contracts.RetrievalRequest? other) -> bool
-PrismRag.Retrieval.Contracts.RetrievalRequest.History.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTurn!>?
-PrismRag.Retrieval.Contracts.RetrievalRequest.History.init -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.IncludeTrace.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalRequest.IncludeTrace.init -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.Offset.get -> int
-PrismRag.Retrieval.Contracts.RetrievalRequest.Offset.init -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.Question.get -> string!
-PrismRag.Retrieval.Contracts.RetrievalRequest.Question.init -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.RetrievalRequest(string! Question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
-PrismRag.Retrieval.Contracts.RetrievalRequest.Settings.get -> PrismRag.Retrieval.Contracts.RetrievalSettings!
-PrismRag.Retrieval.Contracts.RetrievalRequest.Settings.init -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse
-PrismRag.Retrieval.Contracts.RetrievalResponse.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalResponse!
-PrismRag.Retrieval.Contracts.RetrievalResponse.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>!
-PrismRag.Retrieval.Contracts.RetrievalResponse.Chunks.init -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Chunks, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>! Documents, out int Total, out PrismRag.Retrieval.Contracts.RetrievalTrace? Trace) -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>!
-PrismRag.Retrieval.Contracts.RetrievalResponse.Documents.init -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse.EmbeddingModel.get -> string?
-PrismRag.Retrieval.Contracts.RetrievalResponse.EmbeddingModel.init -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse.Equals(PrismRag.Retrieval.Contracts.RetrievalResponse? other) -> bool
-PrismRag.Retrieval.Contracts.RetrievalResponse.RetrievalResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Chunks, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>! Documents, int Total, PrismRag.Retrieval.Contracts.RetrievalTrace? Trace) -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse.Total.get -> int
-PrismRag.Retrieval.Contracts.RetrievalResponse.Total.init -> void
-PrismRag.Retrieval.Contracts.RetrievalResponse.Trace.get -> PrismRag.Retrieval.Contracts.RetrievalTrace?
-PrismRag.Retrieval.Contracts.RetrievalResponse.Trace.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings
-PrismRag.Retrieval.Contracts.RetrievalSettings.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalSettings!
-PrismRag.Retrieval.Contracts.RetrievalSettings.CrossLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>?
-PrismRag.Retrieval.Contracts.RetrievalSettings.CrossLanguages.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.Equals(PrismRag.Retrieval.Contracts.RetrievalSettings? other) -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandParents.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandParents.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.Fusion.get -> string!
-PrismRag.Retrieval.Contracts.RetrievalSettings.Fusion.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.Highlight.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.Highlight.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordAnalysis.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordAnalysis.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordWeight.get -> double
-PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordWeight.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>?
-PrismRag.Retrieval.Contracts.RetrievalSettings.Kinds.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.MetadataFilter.get -> PrismRag.Retrieval.Contracts.MetadataFilterSettings?
-PrismRag.Retrieval.Contracts.RetrievalSettings.MetadataFilter.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.MultiTurn.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.MultiTurn.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.Problem() -> string?
-PrismRag.Retrieval.Contracts.RetrievalSettings.QueryModel.get -> string?
-PrismRag.Retrieval.Contracts.RetrievalSettings.QueryModel.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.RerankCandidates.get -> int
-PrismRag.Retrieval.Contracts.RetrievalSettings.RerankCandidates.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.RerankModel.get -> string?
-PrismRag.Retrieval.Contracts.RetrievalSettings.RerankModel.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.RetrievalSettings() -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.SimilarityThreshold.get -> double
-PrismRag.Retrieval.Contracts.RetrievalSettings.SimilarityThreshold.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.TopN.get -> int
-PrismRag.Retrieval.Contracts.RetrievalSettings.TopN.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTrace
-PrismRag.Retrieval.Contracts.RetrievalTrace.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalTrace!
-PrismRag.Retrieval.Contracts.RetrievalTrace.Deconstruct(out string! Query, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTraceStep!>! Steps) -> void
-PrismRag.Retrieval.Contracts.RetrievalTrace.Equals(PrismRag.Retrieval.Contracts.RetrievalTrace? other) -> bool
-PrismRag.Retrieval.Contracts.RetrievalTrace.Query.get -> string!
-PrismRag.Retrieval.Contracts.RetrievalTrace.Query.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTrace.RetrievalTrace(string! Query, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTraceStep!>! Steps) -> void
-PrismRag.Retrieval.Contracts.RetrievalTrace.Steps.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTraceStep!>!
-PrismRag.Retrieval.Contracts.RetrievalTrace.Steps.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalTraceStep!
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Candidates.get -> int
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Candidates.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Deconstruct(out string! Id, out int Order, out double DurationMs, out int Candidates, out System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.DurationMs.get -> double
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.DurationMs.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Equals(PrismRag.Retrieval.Contracts.RetrievalTraceStep? other) -> bool
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Id.get -> string!
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Id.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Notes.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Order.get -> int
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.Order.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTraceStep.RetrievalTraceStep(string! Id, int Order, double DurationMs, int Candidates, System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
-PrismRag.Retrieval.Contracts.RetrievalTurn
-PrismRag.Retrieval.Contracts.RetrievalTurn.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalTurn!
-PrismRag.Retrieval.Contracts.RetrievalTurn.Deconstruct(out string! Role, out string! Text) -> void
-PrismRag.Retrieval.Contracts.RetrievalTurn.Equals(PrismRag.Retrieval.Contracts.RetrievalTurn? other) -> bool
-PrismRag.Retrieval.Contracts.RetrievalTurn.RetrievalTurn(string! Role, string! Text) -> void
-PrismRag.Retrieval.Contracts.RetrievalTurn.Role.get -> string!
-PrismRag.Retrieval.Contracts.RetrievalTurn.Role.init -> void
-PrismRag.Retrieval.Contracts.RetrievalTurn.Text.get -> string!
-PrismRag.Retrieval.Contracts.RetrievalTurn.Text.init -> void
-PrismRag.Retrieval.Contracts.SourceRef
-PrismRag.Retrieval.Contracts.SourceRef.<Clone>$() -> PrismRag.Retrieval.Contracts.SourceRef!
-PrismRag.Retrieval.Contracts.SourceRef.ChunkId.get -> string?
-PrismRag.Retrieval.Contracts.SourceRef.ChunkId.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId?
-PrismRag.Retrieval.Contracts.SourceRef.Dataset.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Deconstruct(out int Id, out string! Kind, out string? ChunkId, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? DocumentName, out PrismRag.SharedKernel.Ids.DatasetId? Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out double? Score, out System.Uri? SourceUrl, out string? Text) -> void
-PrismRag.Retrieval.Contracts.SourceRef.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
-PrismRag.Retrieval.Contracts.SourceRef.Document.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.DocumentName.get -> string?
-PrismRag.Retrieval.Contracts.SourceRef.DocumentName.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Equals(PrismRag.Retrieval.Contracts.SourceRef? other) -> bool
-PrismRag.Retrieval.Contracts.SourceRef.Id.get -> int
-PrismRag.Retrieval.Contracts.SourceRef.Id.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Kind.get -> string!
-PrismRag.Retrieval.Contracts.SourceRef.Kind.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
-PrismRag.Retrieval.Contracts.SourceRef.Pages.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Positions.get -> object?
-PrismRag.Retrieval.Contracts.SourceRef.Positions.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Score.get -> double?
-PrismRag.Retrieval.Contracts.SourceRef.Score.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.SourceRef(int Id, string! Kind, string? ChunkId, PrismRag.SharedKernel.Ids.DocumentId? Document, string? DocumentName, PrismRag.SharedKernel.Ids.DatasetId? Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, double? Score, System.Uri? SourceUrl, string? Text) -> void
-PrismRag.Retrieval.Contracts.SourceRef.SourceUrl.get -> System.Uri?
-PrismRag.Retrieval.Contracts.SourceRef.SourceUrl.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Text.get -> string?
-PrismRag.Retrieval.Contracts.SourceRef.Text.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource
-PrismRag.Retrieval.Contracts.SuppliedSource.<Clone>$() -> PrismRag.Retrieval.Contracts.SuppliedSource!
-PrismRag.Retrieval.Contracts.SuppliedSource.ChunkId.get -> string?
-PrismRag.Retrieval.Contracts.SuppliedSource.ChunkId.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId?
-PrismRag.Retrieval.Contracts.SuppliedSource.Dataset.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Deconstruct(out int Id, out string! Text) -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
-PrismRag.Retrieval.Contracts.SuppliedSource.Document.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.DocumentName.get -> string?
-PrismRag.Retrieval.Contracts.SuppliedSource.DocumentName.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Equals(PrismRag.Retrieval.Contracts.SuppliedSource? other) -> bool
-PrismRag.Retrieval.Contracts.SuppliedSource.Id.get -> int
-PrismRag.Retrieval.Contracts.SuppliedSource.Id.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Kind.get -> string!
-PrismRag.Retrieval.Contracts.SuppliedSource.Kind.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
-PrismRag.Retrieval.Contracts.SuppliedSource.Pages.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Positions.get -> object?
-PrismRag.Retrieval.Contracts.SuppliedSource.Positions.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Score.get -> double?
-PrismRag.Retrieval.Contracts.SuppliedSource.Score.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.SourceUrl.get -> System.Uri?
-PrismRag.Retrieval.Contracts.SuppliedSource.SourceUrl.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.SuppliedSource(int Id, string! Text) -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Text.get -> string!
-PrismRag.Retrieval.Contracts.SuppliedSource.Text.init -> void
-PrismRag.Retrieval.Contracts.SuppliedSource.Vector.get -> System.ReadOnlyMemory<float>
-PrismRag.Retrieval.Contracts.SuppliedSource.Vector.init -> void
-const PrismRag.Retrieval.Contracts.RetrievalErrors.DatasetNotFound = "dataset.not_found" -> string!
-const PrismRag.Retrieval.Contracts.RetrievalErrors.EmbeddingModelsDiffer = "retrieval.embedding_models_differ" -> string!
-const PrismRag.Retrieval.Contracts.RetrievalErrors.Invalid = "retrieval.invalid" -> string!
-const PrismRag.Retrieval.Contracts.RetrievalSettings.MaximumCandidates = 1024 -> int
-const PrismRag.Retrieval.Contracts.RetrievalSettings.MaximumCrossLanguages = 8 -> int
-override PrismRag.Retrieval.Contracts.CitationOptions.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.CitationOptions.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.CitationOptions.ToString() -> string!
-override PrismRag.Retrieval.Contracts.CitationSpan.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.CitationSpan.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.CitationSpan.ToString() -> string!
-override PrismRag.Retrieval.Contracts.CitedAnswer.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.CitedAnswer.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.CitedAnswer.ToString() -> string!
-override PrismRag.Retrieval.Contracts.DocumentAggregate.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.DocumentAggregate.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.DocumentAggregate.ToString() -> string!
-override PrismRag.Retrieval.Contracts.MetadataCondition.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.MetadataCondition.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.MetadataCondition.ToString() -> string!
-override PrismRag.Retrieval.Contracts.MetadataFilterSettings.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.MetadataFilterSettings.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.MetadataFilterSettings.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RankedChunk.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RankedChunk.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RankedChunk.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RetrievalRequest.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RetrievalRequest.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RetrievalRequest.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RetrievalResponse.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RetrievalResponse.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RetrievalResponse.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RetrievalSettings.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RetrievalSettings.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RetrievalSettings.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RetrievalTrace.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RetrievalTrace.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RetrievalTrace.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RetrievalTraceStep.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RetrievalTraceStep.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RetrievalTraceStep.ToString() -> string!
-override PrismRag.Retrieval.Contracts.RetrievalTurn.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.RetrievalTurn.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.RetrievalTurn.ToString() -> string!
-override PrismRag.Retrieval.Contracts.SourceRef.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.SourceRef.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.SourceRef.ToString() -> string!
-override PrismRag.Retrieval.Contracts.SuppliedSource.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.SuppliedSource.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.SuppliedSource.ToString() -> string!
-static PrismRag.Retrieval.Contracts.CitationOptions.Default.get -> PrismRag.Retrieval.Contracts.CitationOptions!
-static PrismRag.Retrieval.Contracts.CitationOptions.operator !=(PrismRag.Retrieval.Contracts.CitationOptions? left, PrismRag.Retrieval.Contracts.CitationOptions? right) -> bool
-static PrismRag.Retrieval.Contracts.CitationOptions.operator ==(PrismRag.Retrieval.Contracts.CitationOptions? left, PrismRag.Retrieval.Contracts.CitationOptions? right) -> bool
-static PrismRag.Retrieval.Contracts.CitationSpan.operator !=(PrismRag.Retrieval.Contracts.CitationSpan? left, PrismRag.Retrieval.Contracts.CitationSpan? right) -> bool
-static PrismRag.Retrieval.Contracts.CitationSpan.operator ==(PrismRag.Retrieval.Contracts.CitationSpan? left, PrismRag.Retrieval.Contracts.CitationSpan? right) -> bool
-static PrismRag.Retrieval.Contracts.CitedAnswer.operator !=(PrismRag.Retrieval.Contracts.CitedAnswer? left, PrismRag.Retrieval.Contracts.CitedAnswer? right) -> bool
-static PrismRag.Retrieval.Contracts.CitedAnswer.operator ==(PrismRag.Retrieval.Contracts.CitedAnswer? left, PrismRag.Retrieval.Contracts.CitedAnswer? right) -> bool
-static PrismRag.Retrieval.Contracts.DocumentAggregate.operator !=(PrismRag.Retrieval.Contracts.DocumentAggregate? left, PrismRag.Retrieval.Contracts.DocumentAggregate? right) -> bool
-static PrismRag.Retrieval.Contracts.DocumentAggregate.operator ==(PrismRag.Retrieval.Contracts.DocumentAggregate? left, PrismRag.Retrieval.Contracts.DocumentAggregate? right) -> bool
-static PrismRag.Retrieval.Contracts.MetadataCondition.Operators.get -> System.Collections.Generic.IReadOnlyList<string!>!
-static PrismRag.Retrieval.Contracts.MetadataCondition.operator !=(PrismRag.Retrieval.Contracts.MetadataCondition? left, PrismRag.Retrieval.Contracts.MetadataCondition? right) -> bool
-static PrismRag.Retrieval.Contracts.MetadataCondition.operator ==(PrismRag.Retrieval.Contracts.MetadataCondition? left, PrismRag.Retrieval.Contracts.MetadataCondition? right) -> bool
-static PrismRag.Retrieval.Contracts.MetadataFilterSettings.Modes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-static PrismRag.Retrieval.Contracts.MetadataFilterSettings.operator !=(PrismRag.Retrieval.Contracts.MetadataFilterSettings? left, PrismRag.Retrieval.Contracts.MetadataFilterSettings? right) -> bool
-static PrismRag.Retrieval.Contracts.MetadataFilterSettings.operator ==(PrismRag.Retrieval.Contracts.MetadataFilterSettings? left, PrismRag.Retrieval.Contracts.MetadataFilterSettings? right) -> bool
-static PrismRag.Retrieval.Contracts.RankedChunk.operator !=(PrismRag.Retrieval.Contracts.RankedChunk? left, PrismRag.Retrieval.Contracts.RankedChunk? right) -> bool
-static PrismRag.Retrieval.Contracts.RankedChunk.operator ==(PrismRag.Retrieval.Contracts.RankedChunk? left, PrismRag.Retrieval.Contracts.RankedChunk? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalRequest.operator !=(PrismRag.Retrieval.Contracts.RetrievalRequest? left, PrismRag.Retrieval.Contracts.RetrievalRequest? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalRequest.operator ==(PrismRag.Retrieval.Contracts.RetrievalRequest? left, PrismRag.Retrieval.Contracts.RetrievalRequest? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalResponse.operator !=(PrismRag.Retrieval.Contracts.RetrievalResponse? left, PrismRag.Retrieval.Contracts.RetrievalResponse? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalResponse.operator ==(PrismRag.Retrieval.Contracts.RetrievalResponse? left, PrismRag.Retrieval.Contracts.RetrievalResponse? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalSettings.Default.get -> PrismRag.Retrieval.Contracts.RetrievalSettings!
-static PrismRag.Retrieval.Contracts.RetrievalSettings.operator !=(PrismRag.Retrieval.Contracts.RetrievalSettings? left, PrismRag.Retrieval.Contracts.RetrievalSettings? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalSettings.operator ==(PrismRag.Retrieval.Contracts.RetrievalSettings? left, PrismRag.Retrieval.Contracts.RetrievalSettings? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalTrace.operator !=(PrismRag.Retrieval.Contracts.RetrievalTrace? left, PrismRag.Retrieval.Contracts.RetrievalTrace? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalTrace.operator ==(PrismRag.Retrieval.Contracts.RetrievalTrace? left, PrismRag.Retrieval.Contracts.RetrievalTrace? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalTraceStep.operator !=(PrismRag.Retrieval.Contracts.RetrievalTraceStep? left, PrismRag.Retrieval.Contracts.RetrievalTraceStep? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalTraceStep.operator ==(PrismRag.Retrieval.Contracts.RetrievalTraceStep? left, PrismRag.Retrieval.Contracts.RetrievalTraceStep? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalTurn.operator !=(PrismRag.Retrieval.Contracts.RetrievalTurn? left, PrismRag.Retrieval.Contracts.RetrievalTurn? right) -> bool
-static PrismRag.Retrieval.Contracts.RetrievalTurn.operator ==(PrismRag.Retrieval.Contracts.RetrievalTurn? left, PrismRag.Retrieval.Contracts.RetrievalTurn? right) -> bool
-static PrismRag.Retrieval.Contracts.SourceRef.operator !=(PrismRag.Retrieval.Contracts.SourceRef? left, PrismRag.Retrieval.Contracts.SourceRef? right) -> bool
-static PrismRag.Retrieval.Contracts.SourceRef.operator ==(PrismRag.Retrieval.Contracts.SourceRef? left, PrismRag.Retrieval.Contracts.SourceRef? right) -> bool
-static PrismRag.Retrieval.Contracts.SuppliedSource.operator !=(PrismRag.Retrieval.Contracts.SuppliedSource? left, PrismRag.Retrieval.Contracts.SuppliedSource? right) -> bool
-static PrismRag.Retrieval.Contracts.SuppliedSource.operator ==(PrismRag.Retrieval.Contracts.SuppliedSource? left, PrismRag.Retrieval.Contracts.SuppliedSource? right) -> bool
-PrismRag.Retrieval.Contracts.DatasetName
-PrismRag.Retrieval.Contracts.DatasetName.DatasetName(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name) -> void
-PrismRag.Retrieval.Contracts.DatasetName.Id.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Retrieval.Contracts.DatasetName.Id.init -> void
-PrismRag.Retrieval.Contracts.DatasetName.Name.get -> string!
-PrismRag.Retrieval.Contracts.DatasetName.Name.init -> void
-PrismRag.Retrieval.Contracts.DatasetName.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name) -> void
-PrismRag.Retrieval.Contracts.DatasetName.Equals(PrismRag.Retrieval.Contracts.DatasetName? other) -> bool
-PrismRag.Retrieval.Contracts.DatasetName.<Clone>$() -> PrismRag.Retrieval.Contracts.DatasetName!
-override PrismRag.Retrieval.Contracts.DatasetName.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.DatasetName.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.DatasetName.ToString() -> string!
-static PrismRag.Retrieval.Contracts.DatasetName.operator !=(PrismRag.Retrieval.Contracts.DatasetName? left, PrismRag.Retrieval.Contracts.DatasetName? right) -> bool
-static PrismRag.Retrieval.Contracts.DatasetName.operator ==(PrismRag.Retrieval.Contracts.DatasetName? left, PrismRag.Retrieval.Contracts.DatasetName? right) -> bool
-PrismRag.Retrieval.Contracts.IDatasetDirectory
-PrismRag.Retrieval.Contracts.IDatasetDirectory.NamesAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
-PrismRag.Retrieval.Contracts.IDatasetDirectory.FindByNameAsync(System.Collections.Generic.IReadOnlyCollection<string!>! names, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
-PrismRag.Retrieval.Contracts.ChunkHit
-PrismRag.Retrieval.Contracts.ChunkHit.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkHit!
-PrismRag.Retrieval.Contracts.ChunkHit.Chunk.get -> PrismRag.Retrieval.Contracts.RankedChunk!
-PrismRag.Retrieval.Contracts.ChunkHit.Chunk.init -> void
-PrismRag.Retrieval.Contracts.ChunkHit.ChunkHit(PrismRag.Retrieval.Contracts.RankedChunk! Chunk, int Ordinal, string! Snippet) -> void
-PrismRag.Retrieval.Contracts.ChunkHit.Deconstruct(out PrismRag.Retrieval.Contracts.RankedChunk! Chunk, out int Ordinal, out string! Snippet) -> void
-PrismRag.Retrieval.Contracts.ChunkHit.Equals(PrismRag.Retrieval.Contracts.ChunkHit? other) -> bool
-PrismRag.Retrieval.Contracts.ChunkHit.Ordinal.get -> int
-PrismRag.Retrieval.Contracts.ChunkHit.Ordinal.init -> void
-PrismRag.Retrieval.Contracts.ChunkHit.Snippet.get -> string!
-PrismRag.Retrieval.Contracts.ChunkHit.Snippet.init -> void
-PrismRag.Retrieval.Contracts.ChunkListing
-PrismRag.Retrieval.Contracts.ChunkListing.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkListing!
-PrismRag.Retrieval.Contracts.ChunkListing.ChunkListing(PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Total, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>! Chunks) -> void
-PrismRag.Retrieval.Contracts.ChunkListing.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!
-PrismRag.Retrieval.Contracts.ChunkListing.Chunks.init -> void
-PrismRag.Retrieval.Contracts.ChunkListing.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Total, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>! Chunks) -> void
-PrismRag.Retrieval.Contracts.ChunkListing.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
-PrismRag.Retrieval.Contracts.ChunkListing.Document.init -> void
-PrismRag.Retrieval.Contracts.ChunkListing.DocumentName.get -> string!
-PrismRag.Retrieval.Contracts.ChunkListing.DocumentName.init -> void
-PrismRag.Retrieval.Contracts.ChunkListing.Equals(PrismRag.Retrieval.Contracts.ChunkListing? other) -> bool
-PrismRag.Retrieval.Contracts.ChunkListing.Total.get -> int
-PrismRag.Retrieval.Contracts.ChunkListing.Total.init -> void
-PrismRag.Retrieval.Contracts.ChunkScope
-PrismRag.Retrieval.Contracts.ChunkScope.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkScope!
-PrismRag.Retrieval.Contracts.ChunkScope.ChunkScope(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
-PrismRag.Retrieval.Contracts.ChunkScope.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
-PrismRag.Retrieval.Contracts.ChunkScope.Datasets.init -> void
-PrismRag.Retrieval.Contracts.ChunkScope.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
-PrismRag.Retrieval.Contracts.ChunkScope.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
-PrismRag.Retrieval.Contracts.ChunkScope.Documents.init -> void
-PrismRag.Retrieval.Contracts.ChunkScope.Equals(PrismRag.Retrieval.Contracts.ChunkScope? other) -> bool
-PrismRag.Retrieval.Contracts.ChunkSearchModes
-PrismRag.Retrieval.Contracts.ChunkSearchModes.Keyword = 1 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
-PrismRag.Retrieval.Contracts.ChunkSearchModes.None = 0 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
-PrismRag.Retrieval.Contracts.ChunkSearchModes.Semantic = 2 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
 PrismRag.Retrieval.Contracts.DocumentMatch
 PrismRag.Retrieval.Contracts.DocumentMatch.<Clone>$() -> PrismRag.Retrieval.Contracts.DocumentMatch!
 PrismRag.Retrieval.Contracts.DocumentMatch.Chunks.get -> int
@@ -424,125 +137,6 @@ PrismRag.Retrieval.Contracts.DocumentMatch.DocumentMatch(PrismRag.SharedKernel.I
 PrismRag.Retrieval.Contracts.DocumentMatch.Equals(PrismRag.Retrieval.Contracts.DocumentMatch? other) -> bool
 PrismRag.Retrieval.Contracts.DocumentMatch.Name.get -> string!
 PrismRag.Retrieval.Contracts.DocumentMatch.Name.init -> void
-PrismRag.Retrieval.Contracts.IChunkReader
-PrismRag.Retrieval.Contracts.IChunkReader.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
-PrismRag.Retrieval.Contracts.IChunkReader.ListAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyList<string!>! chunks, int neighbours, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.ChunkListing!>>!
-PrismRag.Retrieval.Contracts.IChunkReader.Modes.get -> PrismRag.Retrieval.Contracts.ChunkSearchModes
-PrismRag.Retrieval.Contracts.IChunkReader.SearchKeywordsAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
-PrismRag.Retrieval.Contracts.IChunkReader.SearchMetadataAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>! conditions, string! logic, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentMatch!>!>>!
-PrismRag.Retrieval.Contracts.IChunkReader.SearchSemanticAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
-const PrismRag.Retrieval.Contracts.IChunkReader.GrepLimit = 30 -> int
-const PrismRag.Retrieval.Contracts.RetrievalErrors.DocumentNotFound = "document.not_found" -> string!
-const PrismRag.Retrieval.Contracts.RetrievalErrors.InvalidPattern = "retrieval.invalid_pattern" -> string!
-override PrismRag.Retrieval.Contracts.ChunkHit.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.ChunkHit.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.ChunkHit.ToString() -> string!
-override PrismRag.Retrieval.Contracts.ChunkListing.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.ChunkListing.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.ChunkListing.ToString() -> string!
-override PrismRag.Retrieval.Contracts.ChunkScope.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.ChunkScope.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.ChunkScope.ToString() -> string!
-override PrismRag.Retrieval.Contracts.DocumentMatch.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.DocumentMatch.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.DocumentMatch.ToString() -> string!
-static PrismRag.Retrieval.Contracts.ChunkHit.operator !=(PrismRag.Retrieval.Contracts.ChunkHit? left, PrismRag.Retrieval.Contracts.ChunkHit? right) -> bool
-static PrismRag.Retrieval.Contracts.ChunkHit.operator ==(PrismRag.Retrieval.Contracts.ChunkHit? left, PrismRag.Retrieval.Contracts.ChunkHit? right) -> bool
-static PrismRag.Retrieval.Contracts.ChunkListing.operator !=(PrismRag.Retrieval.Contracts.ChunkListing? left, PrismRag.Retrieval.Contracts.ChunkListing? right) -> bool
-static PrismRag.Retrieval.Contracts.ChunkListing.operator ==(PrismRag.Retrieval.Contracts.ChunkListing? left, PrismRag.Retrieval.Contracts.ChunkListing? right) -> bool
-static PrismRag.Retrieval.Contracts.ChunkScope.operator !=(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
-static PrismRag.Retrieval.Contracts.ChunkScope.operator ==(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
-static PrismRag.Retrieval.Contracts.DocumentMatch.operator !=(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
-static PrismRag.Retrieval.Contracts.DocumentMatch.operator ==(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
-PrismRag.Retrieval.Contracts.RankedChunk.Via.get -> string?
-PrismRag.Retrieval.Contracts.RankedChunk.Via.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandGraph.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandGraph.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.get -> bool
-PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.init -> void
-PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.get -> int
-PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.init -> void
-PrismRag.Retrieval.Contracts.ISqlAnswerService
-PrismRag.Retrieval.Contracts.ISqlAnswerService.AnswerAsync(string! question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Retrieval.Contracts.SqlOutcome!>!
-PrismRag.Retrieval.Contracts.SqlAnswer
-PrismRag.Retrieval.Contracts.SqlAnswer.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlAnswer!
-PrismRag.Retrieval.Contracts.SqlAnswer.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Retrieval.Contracts.SqlAnswer.Dataset.init -> void
-PrismRag.Retrieval.Contracts.SqlAnswer.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.Retrieval.Contracts.SqlTable! Table, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Rows) -> void
-PrismRag.Retrieval.Contracts.SqlAnswer.Equals(PrismRag.Retrieval.Contracts.SqlAnswer? other) -> bool
-PrismRag.Retrieval.Contracts.SqlAnswer.Rows.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>!
-PrismRag.Retrieval.Contracts.SqlAnswer.Rows.init -> void
-PrismRag.Retrieval.Contracts.SqlAnswer.SqlAnswer(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.Retrieval.Contracts.SqlTable! Table, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Rows) -> void
-PrismRag.Retrieval.Contracts.SqlAnswer.Table.get -> PrismRag.Retrieval.Contracts.SqlTable!
-PrismRag.Retrieval.Contracts.SqlAnswer.Table.init -> void
-PrismRag.Retrieval.Contracts.SqlOutcome
-PrismRag.Retrieval.Contracts.SqlOutcome.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlOutcome!
-PrismRag.Retrieval.Contracts.SqlOutcome.Answer.get -> PrismRag.Retrieval.Contracts.SqlAnswer?
-PrismRag.Retrieval.Contracts.SqlOutcome.Answer.init -> void
-PrismRag.Retrieval.Contracts.SqlOutcome.Deconstruct(out PrismRag.Retrieval.Contracts.SqlAnswer? Answer, out string? Fallback) -> void
-PrismRag.Retrieval.Contracts.SqlOutcome.Equals(PrismRag.Retrieval.Contracts.SqlOutcome? other) -> bool
-PrismRag.Retrieval.Contracts.SqlOutcome.Fallback.get -> string?
-PrismRag.Retrieval.Contracts.SqlOutcome.Fallback.init -> void
-PrismRag.Retrieval.Contracts.SqlOutcome.SqlOutcome(PrismRag.Retrieval.Contracts.SqlAnswer? Answer, string? Fallback) -> void
-PrismRag.Retrieval.Contracts.SqlTable
-PrismRag.Retrieval.Contracts.SqlTable.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlTable!
-PrismRag.Retrieval.Contracts.SqlTable.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Retrieval.Contracts.SqlTable.Columns.init -> void
-PrismRag.Retrieval.Contracts.SqlTable.Deconstruct(out string! Statement, out System.Collections.Generic.IReadOnlyList<string!>! Columns, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>! Rows) -> void
-PrismRag.Retrieval.Contracts.SqlTable.Equals(PrismRag.Retrieval.Contracts.SqlTable? other) -> bool
-PrismRag.Retrieval.Contracts.SqlTable.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>!
-PrismRag.Retrieval.Contracts.SqlTable.Rows.init -> void
-PrismRag.Retrieval.Contracts.SqlTable.SqlTable(string! Statement, System.Collections.Generic.IReadOnlyList<string!>! Columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>! Rows) -> void
-PrismRag.Retrieval.Contracts.SqlTable.Statement.get -> string!
-PrismRag.Retrieval.Contracts.SqlTable.Statement.init -> void
-override PrismRag.Retrieval.Contracts.SqlAnswer.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.SqlAnswer.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.SqlAnswer.ToString() -> string!
-override PrismRag.Retrieval.Contracts.SqlOutcome.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.SqlOutcome.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.SqlOutcome.ToString() -> string!
-override PrismRag.Retrieval.Contracts.SqlTable.Equals(object? obj) -> bool
-override PrismRag.Retrieval.Contracts.SqlTable.GetHashCode() -> int
-override PrismRag.Retrieval.Contracts.SqlTable.ToString() -> string!
-static PrismRag.Retrieval.Contracts.SqlAnswer.operator !=(PrismRag.Retrieval.Contracts.SqlAnswer? left, PrismRag.Retrieval.Contracts.SqlAnswer? right) -> bool
-static PrismRag.Retrieval.Contracts.SqlAnswer.operator ==(PrismRag.Retrieval.Contracts.SqlAnswer? left, PrismRag.Retrieval.Contracts.SqlAnswer? right) -> bool
-static PrismRag.Retrieval.Contracts.SqlOutcome.NotApplicable.get -> PrismRag.Retrieval.Contracts.SqlOutcome!
-static PrismRag.Retrieval.Contracts.SqlOutcome.operator !=(PrismRag.Retrieval.Contracts.SqlOutcome? left, PrismRag.Retrieval.Contracts.SqlOutcome? right) -> bool
-static PrismRag.Retrieval.Contracts.SqlOutcome.operator ==(PrismRag.Retrieval.Contracts.SqlOutcome? left, PrismRag.Retrieval.Contracts.SqlOutcome? right) -> bool
-static PrismRag.Retrieval.Contracts.SqlTable.operator !=(PrismRag.Retrieval.Contracts.SqlTable? left, PrismRag.Retrieval.Contracts.SqlTable? right) -> bool
-static PrismRag.Retrieval.Contracts.SqlTable.operator ==(PrismRag.Retrieval.Contracts.SqlTable? left, PrismRag.Retrieval.Contracts.SqlTable? right) -> bool
-PrismRag.Retrieval.Contracts.CaseRankDelta
-PrismRag.Retrieval.Contracts.CaseRankDelta.<Clone>$() -> PrismRag.Retrieval.Contracts.CaseRankDelta!
-PrismRag.Retrieval.Contracts.CaseRankDelta.BaseRank.get -> int?
-PrismRag.Retrieval.Contracts.CaseRankDelta.BaseRank.init -> void
-PrismRag.Retrieval.Contracts.CaseRankDelta.Case.get -> int
-PrismRag.Retrieval.Contracts.CaseRankDelta.Case.init -> void
-PrismRag.Retrieval.Contracts.CaseRankDelta.CaseRankDelta(int Case, string! Question, int? BaseRank, int? OtherRank, int? Delta) -> void
-PrismRag.Retrieval.Contracts.CaseRankDelta.Deconstruct(out int Case, out string! Question, out int? BaseRank, out int? OtherRank, out int? Delta) -> void
-PrismRag.Retrieval.Contracts.CaseRankDelta.Delta.get -> int?
-PrismRag.Retrieval.Contracts.CaseRankDelta.Delta.init -> void
-PrismRag.Retrieval.Contracts.CaseRankDelta.Equals(PrismRag.Retrieval.Contracts.CaseRankDelta? other) -> bool
-PrismRag.Retrieval.Contracts.CaseRankDelta.OtherRank.get -> int?
-PrismRag.Retrieval.Contracts.CaseRankDelta.OtherRank.init -> void
-PrismRag.Retrieval.Contracts.CaseRankDelta.Question.get -> string!
-PrismRag.Retrieval.Contracts.CaseRankDelta.Question.init -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange
-PrismRag.Retrieval.Contracts.ChunkRankChange.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkRankChange!
-PrismRag.Retrieval.Contracts.ChunkRankChange.Chunk.get -> string!
-PrismRag.Retrieval.Contracts.ChunkRankChange.Chunk.init -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.ChunkRankChange(string! Chunk, string! Text, string! DocumentName, int? FirstRank, int? SecondRank, int? Delta) -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.Deconstruct(out string! Chunk, out string! Text, out string! DocumentName, out int? FirstRank, out int? SecondRank, out int? Delta) -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.Delta.get -> int?
-PrismRag.Retrieval.Contracts.ChunkRankChange.Delta.init -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.DocumentName.get -> string!
-PrismRag.Retrieval.Contracts.ChunkRankChange.DocumentName.init -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.Equals(PrismRag.Retrieval.Contracts.ChunkRankChange? other) -> bool
-PrismRag.Retrieval.Contracts.ChunkRankChange.FirstRank.get -> int?
-PrismRag.Retrieval.Contracts.ChunkRankChange.FirstRank.init -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.SecondRank.get -> int?
-PrismRag.Retrieval.Contracts.ChunkRankChange.SecondRank.init -> void
-PrismRag.Retrieval.Contracts.ChunkRankChange.Text.get -> string!
-PrismRag.Retrieval.Contracts.ChunkRankChange.Text.init -> void
 PrismRag.Retrieval.Contracts.EvaluationCase
 PrismRag.Retrieval.Contracts.EvaluationCase.<Clone>$() -> PrismRag.Retrieval.Contracts.EvaluationCase!
 PrismRag.Retrieval.Contracts.EvaluationCase.Deconstruct(out string! Question, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>? Documents, out System.Collections.Generic.IReadOnlyList<string!>? Passages) -> void
@@ -656,6 +250,115 @@ PrismRag.Retrieval.Contracts.EvaluationSetRequest.Equals(PrismRag.Retrieval.Cont
 PrismRag.Retrieval.Contracts.EvaluationSetRequest.EvaluationSetRequest(string! Name, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.EvaluationCase!>! Cases) -> void
 PrismRag.Retrieval.Contracts.EvaluationSetRequest.Name.get -> string!
 PrismRag.Retrieval.Contracts.EvaluationSetRequest.Name.init -> void
+PrismRag.Retrieval.Contracts.IChunkReader
+PrismRag.Retrieval.Contracts.IChunkReader.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.ListAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyList<string!>! chunks, int neighbours, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.ChunkListing!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.Modes.get -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.IChunkReader.SearchKeywordsAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.SearchMetadataAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>! conditions, string! logic, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentMatch!>!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.SearchSemanticAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.ICitationService
+PrismRag.Retrieval.Contracts.ICitationService.AttributeAsync(string! answer, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SuppliedSource!>! sources, PrismRag.Retrieval.Contracts.CitationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Retrieval.Contracts.CitedAnswer!>!
+PrismRag.Retrieval.Contracts.ICitationService.RenderInline(PrismRag.Retrieval.Contracts.CitedAnswer! answer) -> string!
+PrismRag.Retrieval.Contracts.IDatasetDirectory
+PrismRag.Retrieval.Contracts.IDatasetDirectory.FindByNameAsync(System.Collections.Generic.IReadOnlyCollection<string!>! names, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
+PrismRag.Retrieval.Contracts.IDatasetDirectory.NamesAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
+PrismRag.Retrieval.Contracts.IPassageRefs
+PrismRag.Retrieval.Contracts.IPassageRefs.Issue(PrismRag.Retrieval.Contracts.PassageRef! passage, System.TimeSpan? lifetime = null) -> string!
+PrismRag.Retrieval.Contracts.IPassageRefs.Resolve(string? handle) -> PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.PassageRef!>
+PrismRag.Retrieval.Contracts.IRetrievalService
+PrismRag.Retrieval.Contracts.IRetrievalService.CheckAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Retrieval.Contracts.IRetrievalService.RetrieveAsync(PrismRag.Retrieval.Contracts.RetrievalRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.RetrievalResponse!>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset
+PrismRag.Retrieval.Contracts.IRetrievalToolset.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset.NavigateStructureAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentStructure?>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset.NavigateTreeAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.NavigatedDocument!>!>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset.ReadChunksAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyList<string!>! chunkIds, int neighbours, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.ChunkListing!>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset.SearchKeywordAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<string!>? queries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset.SearchMetadataAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>! conditions, string? logic, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentMatch!>!>>!
+PrismRag.Retrieval.Contracts.IRetrievalToolset.SearchSemanticAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<string!>? queries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.ISqlAnswerService
+PrismRag.Retrieval.Contracts.ISqlAnswerService.AnswerAsync(string! question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Retrieval.Contracts.SqlOutcome!>!
+PrismRag.Retrieval.Contracts.MetadataCondition
+PrismRag.Retrieval.Contracts.MetadataCondition.<Clone>$() -> PrismRag.Retrieval.Contracts.MetadataCondition!
+PrismRag.Retrieval.Contracts.MetadataCondition.Deconstruct(out string! Key, out string! Operator, out System.Text.Json.JsonElement? Value) -> void
+PrismRag.Retrieval.Contracts.MetadataCondition.Equals(PrismRag.Retrieval.Contracts.MetadataCondition? other) -> bool
+PrismRag.Retrieval.Contracts.MetadataCondition.Key.get -> string!
+PrismRag.Retrieval.Contracts.MetadataCondition.Key.init -> void
+PrismRag.Retrieval.Contracts.MetadataCondition.MetadataCondition(string! Key, string! Operator, System.Text.Json.JsonElement? Value = null) -> void
+PrismRag.Retrieval.Contracts.MetadataCondition.Operator.get -> string!
+PrismRag.Retrieval.Contracts.MetadataCondition.Operator.init -> void
+PrismRag.Retrieval.Contracts.MetadataCondition.Value.get -> System.Text.Json.JsonElement?
+PrismRag.Retrieval.Contracts.MetadataCondition.Value.init -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.<Clone>$() -> PrismRag.Retrieval.Contracts.MetadataFilterSettings!
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Conditions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>?
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Conditions.init -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Deconstruct(out string! Mode, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>? Conditions, out string! Logic, out System.Collections.Generic.IReadOnlyList<string!>? Fields) -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Equals(PrismRag.Retrieval.Contracts.MetadataFilterSettings? other) -> bool
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Fields.init -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Logic.get -> string!
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Logic.init -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.MetadataFilterSettings(string! Mode, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>? Conditions = null, string! Logic = "and", System.Collections.Generic.IReadOnlyList<string!>? Fields = null) -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Mode.get -> string!
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Mode.init -> void
+PrismRag.Retrieval.Contracts.MetadataFilterSettings.Problem() -> string?
+PrismRag.Retrieval.Contracts.PassageRef
+PrismRag.Retrieval.Contracts.PassageRef.<Clone>$() -> PrismRag.Retrieval.Contracts.PassageRef!
+PrismRag.Retrieval.Contracts.PassageRef.ChunkId.get -> string!
+PrismRag.Retrieval.Contracts.PassageRef.ChunkId.init -> void
+PrismRag.Retrieval.Contracts.PassageRef.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Retrieval.Contracts.PassageRef.Dataset.init -> void
+PrismRag.Retrieval.Contracts.PassageRef.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Tenant, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! ChunkId) -> void
+PrismRag.Retrieval.Contracts.PassageRef.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Retrieval.Contracts.PassageRef.Document.init -> void
+PrismRag.Retrieval.Contracts.PassageRef.Equals(PrismRag.Retrieval.Contracts.PassageRef? other) -> bool
+PrismRag.Retrieval.Contracts.PassageRef.PassageRef(PrismRag.SharedKernel.Ids.WorkspaceId Tenant, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! ChunkId) -> void
+PrismRag.Retrieval.Contracts.PassageRef.Tenant.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Retrieval.Contracts.PassageRef.Tenant.init -> void
+PrismRag.Retrieval.Contracts.PassageRefErrors
+PrismRag.Retrieval.Contracts.RankedChunk
+PrismRag.Retrieval.Contracts.RankedChunk.<Clone>$() -> PrismRag.Retrieval.Contracts.RankedChunk!
+PrismRag.Retrieval.Contracts.RankedChunk.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Retrieval.Contracts.RankedChunk.Dataset.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Deconstruct(out string! Id, out string! Kind, out string! Text, out string? HighlightedText, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out string? ImageRef, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out object? Metadata, out System.Uri? SourceUrl, out double Relevance, out double KeywordSimilarity, out double SemanticSimilarity, out double FeatureBoost) -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Retrieval.Contracts.RankedChunk.Document.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.DocumentName.get -> string!
+PrismRag.Retrieval.Contracts.RankedChunk.DocumentName.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Equals(PrismRag.Retrieval.Contracts.RankedChunk? other) -> bool
+PrismRag.Retrieval.Contracts.RankedChunk.FeatureBoost.get -> double
+PrismRag.Retrieval.Contracts.RankedChunk.FeatureBoost.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Retrieval.Contracts.RankedChunk.HeadingPath.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.HighlightedText.get -> string?
+PrismRag.Retrieval.Contracts.RankedChunk.HighlightedText.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Id.get -> string!
+PrismRag.Retrieval.Contracts.RankedChunk.Id.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.ImageRef.get -> string?
+PrismRag.Retrieval.Contracts.RankedChunk.ImageRef.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.KeywordSimilarity.get -> double
+PrismRag.Retrieval.Contracts.RankedChunk.KeywordSimilarity.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Kind.get -> string!
+PrismRag.Retrieval.Contracts.RankedChunk.Kind.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Metadata.get -> object?
+PrismRag.Retrieval.Contracts.RankedChunk.Metadata.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Retrieval.Contracts.RankedChunk.Pages.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Positions.get -> object?
+PrismRag.Retrieval.Contracts.RankedChunk.Positions.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.RankedChunk(string! Id, string! Kind, string! Text, string? HighlightedText, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, string? ImageRef, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, object? Metadata, System.Uri? SourceUrl, double Relevance, double KeywordSimilarity, double SemanticSimilarity, double FeatureBoost) -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Relevance.get -> double
+PrismRag.Retrieval.Contracts.RankedChunk.Relevance.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.SemanticSimilarity.get -> double
+PrismRag.Retrieval.Contracts.RankedChunk.SemanticSimilarity.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.SourceUrl.get -> System.Uri?
+PrismRag.Retrieval.Contracts.RankedChunk.SourceUrl.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Text.get -> string!
+PrismRag.Retrieval.Contracts.RankedChunk.Text.init -> void
+PrismRag.Retrieval.Contracts.RankedChunk.Via.get -> string?
+PrismRag.Retrieval.Contracts.RankedChunk.Via.init -> void
 PrismRag.Retrieval.Contracts.RetrievalComparisonDto
 PrismRag.Retrieval.Contracts.RetrievalComparisonDto.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalComparisonDto!
 PrismRag.Retrieval.Contracts.RetrievalComparisonDto.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkRankChange!>!
@@ -676,6 +379,124 @@ PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.Question.init -> void
 PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.RetrievalComparisonRequest(string! Question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! First, PrismRag.Retrieval.Contracts.RetrievalSettings! Second) -> void
 PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.Second.get -> PrismRag.Retrieval.Contracts.RetrievalSettings!
 PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.Second.init -> void
+PrismRag.Retrieval.Contracts.RetrievalErrors
+PrismRag.Retrieval.Contracts.RetrievalRequest
+PrismRag.Retrieval.Contracts.RetrievalRequest.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalRequest!
+PrismRag.Retrieval.Contracts.RetrievalRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Retrieval.Contracts.RetrievalRequest.Datasets.init -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.Deconstruct(out string! Question, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
+PrismRag.Retrieval.Contracts.RetrievalRequest.Documents.init -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.Equals(PrismRag.Retrieval.Contracts.RetrievalRequest? other) -> bool
+PrismRag.Retrieval.Contracts.RetrievalRequest.History.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTurn!>?
+PrismRag.Retrieval.Contracts.RetrievalRequest.History.init -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.IncludeTrace.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalRequest.IncludeTrace.init -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.Offset.get -> int
+PrismRag.Retrieval.Contracts.RetrievalRequest.Offset.init -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.Question.get -> string!
+PrismRag.Retrieval.Contracts.RetrievalRequest.Question.init -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.RetrievalRequest(string! Question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Retrieval.Contracts.RetrievalRequest.Settings.get -> PrismRag.Retrieval.Contracts.RetrievalSettings!
+PrismRag.Retrieval.Contracts.RetrievalRequest.Settings.init -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse
+PrismRag.Retrieval.Contracts.RetrievalResponse.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalResponse!
+PrismRag.Retrieval.Contracts.RetrievalResponse.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>!
+PrismRag.Retrieval.Contracts.RetrievalResponse.Chunks.init -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Chunks, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>! Documents, out int Total, out PrismRag.Retrieval.Contracts.RetrievalTrace? Trace) -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>!
+PrismRag.Retrieval.Contracts.RetrievalResponse.Documents.init -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.EmbeddingModel.get -> string?
+PrismRag.Retrieval.Contracts.RetrievalResponse.EmbeddingModel.init -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.Equals(PrismRag.Retrieval.Contracts.RetrievalResponse? other) -> bool
+PrismRag.Retrieval.Contracts.RetrievalResponse.RetrievalResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Chunks, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>! Documents, int Total, PrismRag.Retrieval.Contracts.RetrievalTrace? Trace) -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.Total.get -> int
+PrismRag.Retrieval.Contracts.RetrievalResponse.Total.init -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.Trace.get -> PrismRag.Retrieval.Contracts.RetrievalTrace?
+PrismRag.Retrieval.Contracts.RetrievalResponse.Trace.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings
+PrismRag.Retrieval.Contracts.RetrievalSettings.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalSettings!
+PrismRag.Retrieval.Contracts.RetrievalSettings.CrossLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Retrieval.Contracts.RetrievalSettings.CrossLanguages.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.Equals(PrismRag.Retrieval.Contracts.RetrievalSettings? other) -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandGraph.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandGraph.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandParents.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandParents.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.Fusion.get -> string!
+PrismRag.Retrieval.Contracts.RetrievalSettings.Fusion.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.Highlight.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.Highlight.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordAnalysis.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordAnalysis.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordWeight.get -> double
+PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordWeight.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Retrieval.Contracts.RetrievalSettings.Kinds.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.MetadataFilter.get -> PrismRag.Retrieval.Contracts.MetadataFilterSettings?
+PrismRag.Retrieval.Contracts.RetrievalSettings.MetadataFilter.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.MultiTurn.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.MultiTurn.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.Problem() -> string?
+PrismRag.Retrieval.Contracts.RetrievalSettings.QueryModel.get -> string?
+PrismRag.Retrieval.Contracts.RetrievalSettings.QueryModel.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.RerankCandidates.get -> int
+PrismRag.Retrieval.Contracts.RetrievalSettings.RerankCandidates.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.RerankModel.get -> string?
+PrismRag.Retrieval.Contracts.RetrievalSettings.RerankModel.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.RetrievalSettings() -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.SimilarityThreshold.get -> double
+PrismRag.Retrieval.Contracts.RetrievalSettings.SimilarityThreshold.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.get -> int
+PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.TopN.get -> int
+PrismRag.Retrieval.Contracts.RetrievalSettings.TopN.init -> void
+PrismRag.Retrieval.Contracts.RetrievalToolErrors
+PrismRag.Retrieval.Contracts.RetrievalToolLimits
+PrismRag.Retrieval.Contracts.RetrievalToolset
+PrismRag.Retrieval.Contracts.RetrievalToolset.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.RetrievalToolset.NavigateStructureAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentStructure?>>!
+PrismRag.Retrieval.Contracts.RetrievalToolset.NavigateTreeAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.NavigatedDocument!>!>>!
+PrismRag.Retrieval.Contracts.RetrievalToolset.ReadChunksAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyList<string!>! chunkIds, int neighbours, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.ChunkListing!>>!
+PrismRag.Retrieval.Contracts.RetrievalToolset.RetrievalToolset(PrismRag.Retrieval.Contracts.IChunkReader! reader, System.Collections.Generic.IEnumerable<PrismRag.Abstractions.Documents.INavigationService!>! navigation) -> void
+PrismRag.Retrieval.Contracts.RetrievalToolset.SearchKeywordAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<string!>? queries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.RetrievalToolset.SearchMetadataAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>! conditions, string? logic, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentMatch!>!>>!
+PrismRag.Retrieval.Contracts.RetrievalToolset.SearchSemanticAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<string!>? queries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.RetrievalTrace
+PrismRag.Retrieval.Contracts.RetrievalTrace.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalTrace!
+PrismRag.Retrieval.Contracts.RetrievalTrace.Deconstruct(out string! Query, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTraceStep!>! Steps) -> void
+PrismRag.Retrieval.Contracts.RetrievalTrace.Equals(PrismRag.Retrieval.Contracts.RetrievalTrace? other) -> bool
+PrismRag.Retrieval.Contracts.RetrievalTrace.Query.get -> string!
+PrismRag.Retrieval.Contracts.RetrievalTrace.Query.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTrace.RetrievalTrace(string! Query, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTraceStep!>! Steps) -> void
+PrismRag.Retrieval.Contracts.RetrievalTrace.Steps.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RetrievalTraceStep!>!
+PrismRag.Retrieval.Contracts.RetrievalTrace.Steps.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalTraceStep!
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Candidates.get -> int
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Candidates.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Deconstruct(out string! Id, out int Order, out double DurationMs, out int Candidates, out System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.DurationMs.get -> double
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.DurationMs.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Equals(PrismRag.Retrieval.Contracts.RetrievalTraceStep? other) -> bool
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Id.get -> string!
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Id.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Notes.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Order.get -> int
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.Order.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTraceStep.RetrievalTraceStep(string! Id, int Order, double DurationMs, int Candidates, System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
+PrismRag.Retrieval.Contracts.RetrievalTurn
+PrismRag.Retrieval.Contracts.RetrievalTurn.<Clone>$() -> PrismRag.Retrieval.Contracts.RetrievalTurn!
+PrismRag.Retrieval.Contracts.RetrievalTurn.Deconstruct(out string! Role, out string! Text) -> void
+PrismRag.Retrieval.Contracts.RetrievalTurn.Equals(PrismRag.Retrieval.Contracts.RetrievalTurn? other) -> bool
+PrismRag.Retrieval.Contracts.RetrievalTurn.RetrievalTurn(string! Role, string! Text) -> void
+PrismRag.Retrieval.Contracts.RetrievalTurn.Role.get -> string!
+PrismRag.Retrieval.Contracts.RetrievalTurn.Role.init -> void
+PrismRag.Retrieval.Contracts.RetrievalTurn.Text.get -> string!
+PrismRag.Retrieval.Contracts.RetrievalTurn.Text.init -> void
 PrismRag.Retrieval.Contracts.SavedQueryDto
 PrismRag.Retrieval.Contracts.SavedQueryDto.<Clone>$() -> PrismRag.Retrieval.Contracts.SavedQueryDto!
 PrismRag.Retrieval.Contracts.SavedQueryDto.CreatedAt.get -> System.DateTimeOffset
@@ -704,14 +525,152 @@ PrismRag.Retrieval.Contracts.SavedQueryRequest.Question.init -> void
 PrismRag.Retrieval.Contracts.SavedQueryRequest.SavedQueryRequest(string! Name, string! Question, PrismRag.Retrieval.Contracts.RetrievalSettings? Settings = null) -> void
 PrismRag.Retrieval.Contracts.SavedQueryRequest.Settings.get -> PrismRag.Retrieval.Contracts.RetrievalSettings?
 PrismRag.Retrieval.Contracts.SavedQueryRequest.Settings.init -> void
+PrismRag.Retrieval.Contracts.SourceRef
+PrismRag.Retrieval.Contracts.SourceRef.<Clone>$() -> PrismRag.Retrieval.Contracts.SourceRef!
+PrismRag.Retrieval.Contracts.SourceRef.ChunkId.get -> string?
+PrismRag.Retrieval.Contracts.SourceRef.ChunkId.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId?
+PrismRag.Retrieval.Contracts.SourceRef.Dataset.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Deconstruct(out int Id, out string! Kind, out string? ChunkId, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? DocumentName, out PrismRag.SharedKernel.Ids.DatasetId? Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out double? Score, out System.Uri? SourceUrl, out string? Text) -> void
+PrismRag.Retrieval.Contracts.SourceRef.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
+PrismRag.Retrieval.Contracts.SourceRef.Document.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.DocumentName.get -> string?
+PrismRag.Retrieval.Contracts.SourceRef.DocumentName.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Equals(PrismRag.Retrieval.Contracts.SourceRef? other) -> bool
+PrismRag.Retrieval.Contracts.SourceRef.Id.get -> int
+PrismRag.Retrieval.Contracts.SourceRef.Id.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Kind.get -> string!
+PrismRag.Retrieval.Contracts.SourceRef.Kind.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Retrieval.Contracts.SourceRef.Pages.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Positions.get -> object?
+PrismRag.Retrieval.Contracts.SourceRef.Positions.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Score.get -> double?
+PrismRag.Retrieval.Contracts.SourceRef.Score.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.SourceRef(int Id, string! Kind, string? ChunkId, PrismRag.SharedKernel.Ids.DocumentId? Document, string? DocumentName, PrismRag.SharedKernel.Ids.DatasetId? Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, double? Score, System.Uri? SourceUrl, string? Text) -> void
+PrismRag.Retrieval.Contracts.SourceRef.SourceUrl.get -> System.Uri?
+PrismRag.Retrieval.Contracts.SourceRef.SourceUrl.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Text.get -> string?
+PrismRag.Retrieval.Contracts.SourceRef.Text.init -> void
+PrismRag.Retrieval.Contracts.SqlAnswer
+PrismRag.Retrieval.Contracts.SqlAnswer.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlAnswer!
+PrismRag.Retrieval.Contracts.SqlAnswer.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Retrieval.Contracts.SqlAnswer.Dataset.init -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.Retrieval.Contracts.SqlTable! Table, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.Equals(PrismRag.Retrieval.Contracts.SqlAnswer? other) -> bool
+PrismRag.Retrieval.Contracts.SqlAnswer.Rows.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>!
+PrismRag.Retrieval.Contracts.SqlAnswer.Rows.init -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.SqlAnswer(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.Retrieval.Contracts.SqlTable! Table, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.Table.get -> PrismRag.Retrieval.Contracts.SqlTable!
+PrismRag.Retrieval.Contracts.SqlAnswer.Table.init -> void
+PrismRag.Retrieval.Contracts.SqlOutcome
+PrismRag.Retrieval.Contracts.SqlOutcome.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlOutcome!
+PrismRag.Retrieval.Contracts.SqlOutcome.Answer.get -> PrismRag.Retrieval.Contracts.SqlAnswer?
+PrismRag.Retrieval.Contracts.SqlOutcome.Answer.init -> void
+PrismRag.Retrieval.Contracts.SqlOutcome.Deconstruct(out PrismRag.Retrieval.Contracts.SqlAnswer? Answer, out string? Fallback) -> void
+PrismRag.Retrieval.Contracts.SqlOutcome.Equals(PrismRag.Retrieval.Contracts.SqlOutcome? other) -> bool
+PrismRag.Retrieval.Contracts.SqlOutcome.Fallback.get -> string?
+PrismRag.Retrieval.Contracts.SqlOutcome.Fallback.init -> void
+PrismRag.Retrieval.Contracts.SqlOutcome.SqlOutcome(PrismRag.Retrieval.Contracts.SqlAnswer? Answer, string? Fallback) -> void
+PrismRag.Retrieval.Contracts.SqlTable
+PrismRag.Retrieval.Contracts.SqlTable.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlTable!
+PrismRag.Retrieval.Contracts.SqlTable.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Retrieval.Contracts.SqlTable.Columns.init -> void
+PrismRag.Retrieval.Contracts.SqlTable.Deconstruct(out string! Statement, out System.Collections.Generic.IReadOnlyList<string!>! Columns, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlTable.Equals(PrismRag.Retrieval.Contracts.SqlTable? other) -> bool
+PrismRag.Retrieval.Contracts.SqlTable.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>!
+PrismRag.Retrieval.Contracts.SqlTable.Rows.init -> void
+PrismRag.Retrieval.Contracts.SqlTable.SqlTable(string! Statement, System.Collections.Generic.IReadOnlyList<string!>! Columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlTable.Statement.get -> string!
+PrismRag.Retrieval.Contracts.SqlTable.Statement.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource
+PrismRag.Retrieval.Contracts.SuppliedSource.<Clone>$() -> PrismRag.Retrieval.Contracts.SuppliedSource!
+PrismRag.Retrieval.Contracts.SuppliedSource.ChunkId.get -> string?
+PrismRag.Retrieval.Contracts.SuppliedSource.ChunkId.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId?
+PrismRag.Retrieval.Contracts.SuppliedSource.Dataset.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Deconstruct(out int Id, out string! Text) -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
+PrismRag.Retrieval.Contracts.SuppliedSource.Document.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.DocumentName.get -> string?
+PrismRag.Retrieval.Contracts.SuppliedSource.DocumentName.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Equals(PrismRag.Retrieval.Contracts.SuppliedSource? other) -> bool
+PrismRag.Retrieval.Contracts.SuppliedSource.Id.get -> int
+PrismRag.Retrieval.Contracts.SuppliedSource.Id.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Kind.get -> string!
+PrismRag.Retrieval.Contracts.SuppliedSource.Kind.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Retrieval.Contracts.SuppliedSource.Pages.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Positions.get -> object?
+PrismRag.Retrieval.Contracts.SuppliedSource.Positions.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Score.get -> double?
+PrismRag.Retrieval.Contracts.SuppliedSource.Score.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.SourceUrl.get -> System.Uri?
+PrismRag.Retrieval.Contracts.SuppliedSource.SourceUrl.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.SuppliedSource(int Id, string! Text) -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Text.get -> string!
+PrismRag.Retrieval.Contracts.SuppliedSource.Text.init -> void
+PrismRag.Retrieval.Contracts.SuppliedSource.Vector.get -> System.ReadOnlyMemory<float>
+PrismRag.Retrieval.Contracts.SuppliedSource.Vector.init -> void
 const PrismRag.Retrieval.Contracts.EvaluationErrors.Invalid = "evaluation.invalid" -> string!
 const PrismRag.Retrieval.Contracts.EvaluationErrors.NotFound = "evaluation.not_found" -> string!
+const PrismRag.Retrieval.Contracts.IChunkReader.GrepLimit = 30 -> int
+const PrismRag.Retrieval.Contracts.PassageRefErrors.Foreign = "passage.ref_foreign" -> string!
+const PrismRag.Retrieval.Contracts.PassageRefErrors.Invalid = "passage.ref_invalid" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalErrors.DatasetNotFound = "dataset.not_found" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalErrors.DocumentNotFound = "document.not_found" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalErrors.EmbeddingModelsDiffer = "retrieval.embedding_models_differ" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalErrors.Invalid = "retrieval.invalid" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalErrors.InvalidPattern = "retrieval.invalid_pattern" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalSettings.MaximumCandidates = 1024 -> int
+const PrismRag.Retrieval.Contracts.RetrievalSettings.MaximumCrossLanguages = 8 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.ChunksInvalid = "tool.chunks_invalid" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.ConditionsInvalid = "tool.conditions_invalid" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.DocumentUnreadable = "tool.document_unreadable" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.ModeUnavailable = "tool.mode_unavailable" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.NavigationUnavailable = "tool.navigation_unavailable" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.PatternMissing = "tool.pattern_missing" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.QueriesInvalid = "tool.queries_invalid" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolErrors.QueryMissing = "tool.query_missing" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumChunks = 20 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumNeighbours = 5 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumPassages = 20 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.MaximumQueries = 5 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.PerQuery = 8 -> int
+const PrismRag.Retrieval.Contracts.RetrievalToolLimits.RouteLimit = 5 -> int
 override PrismRag.Retrieval.Contracts.CaseRankDelta.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.CaseRankDelta.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.CaseRankDelta.ToString() -> string!
+override PrismRag.Retrieval.Contracts.ChunkHit.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.ChunkHit.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.ChunkHit.ToString() -> string!
+override PrismRag.Retrieval.Contracts.ChunkListing.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.ChunkListing.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.ChunkListing.ToString() -> string!
 override PrismRag.Retrieval.Contracts.ChunkRankChange.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.ChunkRankChange.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.ChunkRankChange.ToString() -> string!
+override PrismRag.Retrieval.Contracts.ChunkScope.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.ChunkScope.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.ChunkScope.ToString() -> string!
+override PrismRag.Retrieval.Contracts.CitationOptions.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.CitationOptions.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.CitationOptions.ToString() -> string!
+override PrismRag.Retrieval.Contracts.CitationSpan.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.CitationSpan.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.CitationSpan.ToString() -> string!
+override PrismRag.Retrieval.Contracts.CitedAnswer.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.CitedAnswer.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.CitedAnswer.ToString() -> string!
+override PrismRag.Retrieval.Contracts.DatasetName.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.DatasetName.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.DatasetName.ToString() -> string!
+override PrismRag.Retrieval.Contracts.DocumentAggregate.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.DocumentAggregate.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.DocumentAggregate.ToString() -> string!
+override PrismRag.Retrieval.Contracts.DocumentMatch.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.DocumentMatch.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.DocumentMatch.ToString() -> string!
 override PrismRag.Retrieval.Contracts.EvaluationCase.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.EvaluationCase.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.EvaluationCase.ToString() -> string!
@@ -736,22 +695,86 @@ override PrismRag.Retrieval.Contracts.EvaluationSetDto.ToString() -> string!
 override PrismRag.Retrieval.Contracts.EvaluationSetRequest.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.EvaluationSetRequest.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.EvaluationSetRequest.ToString() -> string!
+override PrismRag.Retrieval.Contracts.MetadataCondition.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.MetadataCondition.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.MetadataCondition.ToString() -> string!
+override PrismRag.Retrieval.Contracts.MetadataFilterSettings.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.MetadataFilterSettings.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.MetadataFilterSettings.ToString() -> string!
+override PrismRag.Retrieval.Contracts.PassageRef.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.PassageRef.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.PassageRef.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RankedChunk.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RankedChunk.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RankedChunk.ToString() -> string!
 override PrismRag.Retrieval.Contracts.RetrievalComparisonDto.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.RetrievalComparisonDto.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.RetrievalComparisonDto.ToString() -> string!
 override PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RetrievalRequest.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RetrievalRequest.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RetrievalRequest.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RetrievalResponse.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RetrievalResponse.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RetrievalResponse.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RetrievalSettings.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RetrievalSettings.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RetrievalSettings.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RetrievalTrace.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RetrievalTrace.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RetrievalTrace.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RetrievalTraceStep.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RetrievalTraceStep.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RetrievalTraceStep.ToString() -> string!
+override PrismRag.Retrieval.Contracts.RetrievalTurn.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.RetrievalTurn.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.RetrievalTurn.ToString() -> string!
 override PrismRag.Retrieval.Contracts.SavedQueryDto.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.SavedQueryDto.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.SavedQueryDto.ToString() -> string!
 override PrismRag.Retrieval.Contracts.SavedQueryRequest.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.SavedQueryRequest.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.SavedQueryRequest.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SourceRef.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SourceRef.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SourceRef.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SqlAnswer.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SqlAnswer.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SqlAnswer.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SqlOutcome.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SqlOutcome.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SqlOutcome.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SqlTable.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SqlTable.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SqlTable.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SuppliedSource.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SuppliedSource.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SuppliedSource.ToString() -> string!
 static PrismRag.Retrieval.Contracts.CaseRankDelta.operator !=(PrismRag.Retrieval.Contracts.CaseRankDelta? left, PrismRag.Retrieval.Contracts.CaseRankDelta? right) -> bool
 static PrismRag.Retrieval.Contracts.CaseRankDelta.operator ==(PrismRag.Retrieval.Contracts.CaseRankDelta? left, PrismRag.Retrieval.Contracts.CaseRankDelta? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkHit.operator !=(PrismRag.Retrieval.Contracts.ChunkHit? left, PrismRag.Retrieval.Contracts.ChunkHit? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkHit.operator ==(PrismRag.Retrieval.Contracts.ChunkHit? left, PrismRag.Retrieval.Contracts.ChunkHit? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkListing.operator !=(PrismRag.Retrieval.Contracts.ChunkListing? left, PrismRag.Retrieval.Contracts.ChunkListing? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkListing.operator ==(PrismRag.Retrieval.Contracts.ChunkListing? left, PrismRag.Retrieval.Contracts.ChunkListing? right) -> bool
 static PrismRag.Retrieval.Contracts.ChunkRankChange.operator !=(PrismRag.Retrieval.Contracts.ChunkRankChange? left, PrismRag.Retrieval.Contracts.ChunkRankChange? right) -> bool
 static PrismRag.Retrieval.Contracts.ChunkRankChange.operator ==(PrismRag.Retrieval.Contracts.ChunkRankChange? left, PrismRag.Retrieval.Contracts.ChunkRankChange? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkScope.operator !=(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkScope.operator ==(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
+static PrismRag.Retrieval.Contracts.CitationOptions.Default.get -> PrismRag.Retrieval.Contracts.CitationOptions!
+static PrismRag.Retrieval.Contracts.CitationOptions.operator !=(PrismRag.Retrieval.Contracts.CitationOptions? left, PrismRag.Retrieval.Contracts.CitationOptions? right) -> bool
+static PrismRag.Retrieval.Contracts.CitationOptions.operator ==(PrismRag.Retrieval.Contracts.CitationOptions? left, PrismRag.Retrieval.Contracts.CitationOptions? right) -> bool
+static PrismRag.Retrieval.Contracts.CitationSpan.operator !=(PrismRag.Retrieval.Contracts.CitationSpan? left, PrismRag.Retrieval.Contracts.CitationSpan? right) -> bool
+static PrismRag.Retrieval.Contracts.CitationSpan.operator ==(PrismRag.Retrieval.Contracts.CitationSpan? left, PrismRag.Retrieval.Contracts.CitationSpan? right) -> bool
+static PrismRag.Retrieval.Contracts.CitedAnswer.operator !=(PrismRag.Retrieval.Contracts.CitedAnswer? left, PrismRag.Retrieval.Contracts.CitedAnswer? right) -> bool
+static PrismRag.Retrieval.Contracts.CitedAnswer.operator ==(PrismRag.Retrieval.Contracts.CitedAnswer? left, PrismRag.Retrieval.Contracts.CitedAnswer? right) -> bool
+static PrismRag.Retrieval.Contracts.DatasetName.operator !=(PrismRag.Retrieval.Contracts.DatasetName? left, PrismRag.Retrieval.Contracts.DatasetName? right) -> bool
+static PrismRag.Retrieval.Contracts.DatasetName.operator ==(PrismRag.Retrieval.Contracts.DatasetName? left, PrismRag.Retrieval.Contracts.DatasetName? right) -> bool
+static PrismRag.Retrieval.Contracts.DocumentAggregate.operator !=(PrismRag.Retrieval.Contracts.DocumentAggregate? left, PrismRag.Retrieval.Contracts.DocumentAggregate? right) -> bool
+static PrismRag.Retrieval.Contracts.DocumentAggregate.operator ==(PrismRag.Retrieval.Contracts.DocumentAggregate? left, PrismRag.Retrieval.Contracts.DocumentAggregate? right) -> bool
+static PrismRag.Retrieval.Contracts.DocumentMatch.operator !=(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
+static PrismRag.Retrieval.Contracts.DocumentMatch.operator ==(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationCase.operator !=(PrismRag.Retrieval.Contracts.EvaluationCase? left, PrismRag.Retrieval.Contracts.EvaluationCase? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationCase.operator ==(PrismRag.Retrieval.Contracts.EvaluationCase? left, PrismRag.Retrieval.Contracts.EvaluationCase? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationCaseResult.operator !=(PrismRag.Retrieval.Contracts.EvaluationCaseResult? left, PrismRag.Retrieval.Contracts.EvaluationCaseResult? right) -> bool
@@ -768,11 +791,45 @@ static PrismRag.Retrieval.Contracts.EvaluationSetDto.operator !=(PrismRag.Retrie
 static PrismRag.Retrieval.Contracts.EvaluationSetDto.operator ==(PrismRag.Retrieval.Contracts.EvaluationSetDto? left, PrismRag.Retrieval.Contracts.EvaluationSetDto? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationSetRequest.operator !=(PrismRag.Retrieval.Contracts.EvaluationSetRequest? left, PrismRag.Retrieval.Contracts.EvaluationSetRequest? right) -> bool
 static PrismRag.Retrieval.Contracts.EvaluationSetRequest.operator ==(PrismRag.Retrieval.Contracts.EvaluationSetRequest? left, PrismRag.Retrieval.Contracts.EvaluationSetRequest? right) -> bool
+static PrismRag.Retrieval.Contracts.MetadataCondition.Operators.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Retrieval.Contracts.MetadataCondition.operator !=(PrismRag.Retrieval.Contracts.MetadataCondition? left, PrismRag.Retrieval.Contracts.MetadataCondition? right) -> bool
+static PrismRag.Retrieval.Contracts.MetadataCondition.operator ==(PrismRag.Retrieval.Contracts.MetadataCondition? left, PrismRag.Retrieval.Contracts.MetadataCondition? right) -> bool
+static PrismRag.Retrieval.Contracts.MetadataFilterSettings.Modes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Retrieval.Contracts.MetadataFilterSettings.operator !=(PrismRag.Retrieval.Contracts.MetadataFilterSettings? left, PrismRag.Retrieval.Contracts.MetadataFilterSettings? right) -> bool
+static PrismRag.Retrieval.Contracts.MetadataFilterSettings.operator ==(PrismRag.Retrieval.Contracts.MetadataFilterSettings? left, PrismRag.Retrieval.Contracts.MetadataFilterSettings? right) -> bool
+static PrismRag.Retrieval.Contracts.PassageRef.operator !=(PrismRag.Retrieval.Contracts.PassageRef? left, PrismRag.Retrieval.Contracts.PassageRef? right) -> bool
+static PrismRag.Retrieval.Contracts.PassageRef.operator ==(PrismRag.Retrieval.Contracts.PassageRef? left, PrismRag.Retrieval.Contracts.PassageRef? right) -> bool
+static PrismRag.Retrieval.Contracts.RankedChunk.operator !=(PrismRag.Retrieval.Contracts.RankedChunk? left, PrismRag.Retrieval.Contracts.RankedChunk? right) -> bool
+static PrismRag.Retrieval.Contracts.RankedChunk.operator ==(PrismRag.Retrieval.Contracts.RankedChunk? left, PrismRag.Retrieval.Contracts.RankedChunk? right) -> bool
 static PrismRag.Retrieval.Contracts.RetrievalComparisonDto.operator !=(PrismRag.Retrieval.Contracts.RetrievalComparisonDto? left, PrismRag.Retrieval.Contracts.RetrievalComparisonDto? right) -> bool
 static PrismRag.Retrieval.Contracts.RetrievalComparisonDto.operator ==(PrismRag.Retrieval.Contracts.RetrievalComparisonDto? left, PrismRag.Retrieval.Contracts.RetrievalComparisonDto? right) -> bool
 static PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.operator !=(PrismRag.Retrieval.Contracts.RetrievalComparisonRequest? left, PrismRag.Retrieval.Contracts.RetrievalComparisonRequest? right) -> bool
 static PrismRag.Retrieval.Contracts.RetrievalComparisonRequest.operator ==(PrismRag.Retrieval.Contracts.RetrievalComparisonRequest? left, PrismRag.Retrieval.Contracts.RetrievalComparisonRequest? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalRequest.operator !=(PrismRag.Retrieval.Contracts.RetrievalRequest? left, PrismRag.Retrieval.Contracts.RetrievalRequest? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalRequest.operator ==(PrismRag.Retrieval.Contracts.RetrievalRequest? left, PrismRag.Retrieval.Contracts.RetrievalRequest? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalResponse.operator !=(PrismRag.Retrieval.Contracts.RetrievalResponse? left, PrismRag.Retrieval.Contracts.RetrievalResponse? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalResponse.operator ==(PrismRag.Retrieval.Contracts.RetrievalResponse? left, PrismRag.Retrieval.Contracts.RetrievalResponse? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalSettings.Default.get -> PrismRag.Retrieval.Contracts.RetrievalSettings!
+static PrismRag.Retrieval.Contracts.RetrievalSettings.operator !=(PrismRag.Retrieval.Contracts.RetrievalSettings? left, PrismRag.Retrieval.Contracts.RetrievalSettings? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalSettings.operator ==(PrismRag.Retrieval.Contracts.RetrievalSettings? left, PrismRag.Retrieval.Contracts.RetrievalSettings? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalTrace.operator !=(PrismRag.Retrieval.Contracts.RetrievalTrace? left, PrismRag.Retrieval.Contracts.RetrievalTrace? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalTrace.operator ==(PrismRag.Retrieval.Contracts.RetrievalTrace? left, PrismRag.Retrieval.Contracts.RetrievalTrace? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalTraceStep.operator !=(PrismRag.Retrieval.Contracts.RetrievalTraceStep? left, PrismRag.Retrieval.Contracts.RetrievalTraceStep? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalTraceStep.operator ==(PrismRag.Retrieval.Contracts.RetrievalTraceStep? left, PrismRag.Retrieval.Contracts.RetrievalTraceStep? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalTurn.operator !=(PrismRag.Retrieval.Contracts.RetrievalTurn? left, PrismRag.Retrieval.Contracts.RetrievalTurn? right) -> bool
+static PrismRag.Retrieval.Contracts.RetrievalTurn.operator ==(PrismRag.Retrieval.Contracts.RetrievalTurn? left, PrismRag.Retrieval.Contracts.RetrievalTurn? right) -> bool
 static PrismRag.Retrieval.Contracts.SavedQueryDto.operator !=(PrismRag.Retrieval.Contracts.SavedQueryDto? left, PrismRag.Retrieval.Contracts.SavedQueryDto? right) -> bool
 static PrismRag.Retrieval.Contracts.SavedQueryDto.operator ==(PrismRag.Retrieval.Contracts.SavedQueryDto? left, PrismRag.Retrieval.Contracts.SavedQueryDto? right) -> bool
 static PrismRag.Retrieval.Contracts.SavedQueryRequest.operator !=(PrismRag.Retrieval.Contracts.SavedQueryRequest? left, PrismRag.Retrieval.Contracts.SavedQueryRequest? right) -> bool
 static PrismRag.Retrieval.Contracts.SavedQueryRequest.operator ==(PrismRag.Retrieval.Contracts.SavedQueryRequest? left, PrismRag.Retrieval.Contracts.SavedQueryRequest? right) -> bool
+static PrismRag.Retrieval.Contracts.SourceRef.operator !=(PrismRag.Retrieval.Contracts.SourceRef? left, PrismRag.Retrieval.Contracts.SourceRef? right) -> bool
+static PrismRag.Retrieval.Contracts.SourceRef.operator ==(PrismRag.Retrieval.Contracts.SourceRef? left, PrismRag.Retrieval.Contracts.SourceRef? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlAnswer.operator !=(PrismRag.Retrieval.Contracts.SqlAnswer? left, PrismRag.Retrieval.Contracts.SqlAnswer? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlAnswer.operator ==(PrismRag.Retrieval.Contracts.SqlAnswer? left, PrismRag.Retrieval.Contracts.SqlAnswer? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlOutcome.NotApplicable.get -> PrismRag.Retrieval.Contracts.SqlOutcome!
+static PrismRag.Retrieval.Contracts.SqlOutcome.operator !=(PrismRag.Retrieval.Contracts.SqlOutcome? left, PrismRag.Retrieval.Contracts.SqlOutcome? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlOutcome.operator ==(PrismRag.Retrieval.Contracts.SqlOutcome? left, PrismRag.Retrieval.Contracts.SqlOutcome? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlTable.operator !=(PrismRag.Retrieval.Contracts.SqlTable? left, PrismRag.Retrieval.Contracts.SqlTable? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlTable.operator ==(PrismRag.Retrieval.Contracts.SqlTable? left, PrismRag.Retrieval.Contracts.SqlTable? right) -> bool
+static PrismRag.Retrieval.Contracts.SuppliedSource.operator !=(PrismRag.Retrieval.Contracts.SuppliedSource? left, PrismRag.Retrieval.Contracts.SuppliedSource? right) -> bool
+static PrismRag.Retrieval.Contracts.SuppliedSource.operator ==(PrismRag.Retrieval.Contracts.SuppliedSource? left, PrismRag.Retrieval.Contracts.SuppliedSource? right) -> bool
