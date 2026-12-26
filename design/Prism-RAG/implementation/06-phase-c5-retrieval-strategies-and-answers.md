@@ -2,7 +2,7 @@
 
 **Goal:** one retrieval request, four forms of RAG. The pipeline that exists becomes a service that strategies call; `corrective` and the graph modes are new; the answer service of C1.5 and the toolset of C1.6 get their routes; each strategy is measured. Written against [L08](../low-level-design/L08-retrieval-strategies-and-answers.md) and [L07](../low-level-design/L07-compilation-graph-and-memory.md).
 
-**Work packages:** 9 · **Engineer-weeks:** 12.5 · **Needs:** `AG-RAG`, for one acceptance test of C5.7
+**Work packages:** 10 · **Engineer-weeks:** 13.5 · **Needs:** `AG-RAG`, for one acceptance test of C5.7
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | C5.7 | Agentic retrieval through the host, and the published toolset | M | C5.1, C1.6 |
 | C5.8 | SQL as a strategy; wiki pages as records | S | C5.1 |
 | C5.9 | Evaluation by strategy | M | C5.3, C5.5 |
+| C5.10 | RAG profiles and the Studio surface | M | C4.10, C5.6, C5.7, C5.8 |
 
 **Exit:** milestone *Four forms of RAG*. One evaluation set is run under `hybrid`, `graph`, `corrective` and, in a host with Prism-Agents, `agentic`, with quality and cost recorded for each.
 
@@ -129,3 +130,15 @@ C5.4 depends on C4.8 only and can start beside C5.1.
 | Tests | `EvaluationTemplateTests`: a run under a template uses its strategy · `AnswerMeasureTests`: each measure on hand-built cases · `EvaluationComparisonTests`: two runs of one set under two templates, case by case, with cost · the gate itself, in the pipeline |
 | Verify | `test-unit`, `test-component`, `test-eval` |
 | Done when | Milestone *Four forms of RAG* holds: one set, each strategy, quality and cost side by side, committed as the release's record |
+
+### C5.10 — RAG profiles and the Studio surface
+
+**Requirements:** RAG-PRF-1 to RAG-PRF-7 · **From:** new (the owner's request of 2026-12-26) · **Depends on:** C4.10, C5.6, C5.7, C5.8 · **Size:** M
+
+| | |
+|---|---|
+| Starts from | The template engine (C4.1 to C4.3); the strategies of C5.1 to C5.8; the built-in templates of C4.4, C4.8 |
+| Code | The kind `profile` (L04, section 1.6): body, schema, rules `TPL-651` to `TPL-653`. `ProfileApplier`: parameters validated against the profile's schema; `{{parameter}}` substitution; for each bound template whose values differ, a tenant template that extends the profile's, published; the ingestion pins set through the dataset pinning of C4.4; the dry run. Built-in profiles `builtin/naive`, `hybrid`, `graph`, `corrective`, `agentic`, `structured`, `wiki`, with the retrieval templates they name. `GET /catalog/profiles` with `available` computed from the strategy registry and the host's interfaces; `POST /datasets/{id}:apply-profile`. The route group `Studio` is not created: every route is in its own group, and the published description tags the ones a designer uses |
+| Tests | `ProfileValidationTests`: each code · `ProfileApplyTests`: defaults create no template; a changed parameter creates one tenant template that extends the built-in; the dry run writes nothing; applying twice with the same values creates nothing new · `ProfileCatalogueTests`: `agentic` is unavailable without a retriever, with its reason · `BuiltInProfileTests`: each validates and resolves |
+| Verify | `test-unit`, `test-component`, `openapi-check` |
+| Done when | A user picks a built-in profile, sets its parameters in a form drawn from its schema, applies it to a dataset, and the dataset ingests and answers by that architecture |

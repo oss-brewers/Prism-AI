@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Date:** 2026-12-24 · Nothing has started.
+**Date:** 2026-12-26 · Work started on 2026-12-26.
 
-**Where things are.** The code is in `products/Prism-RAG`: the platform as built, on `master`. This plan, with the requirements, the architecture, the design and the low-level design, is in `design/Prism-RAG`. No branch of the plan exists yet, and no work package has been taken. The platform's own status file, `products/Prism-RAG/docs/implementation/STATUS.md`, records the platform's 131 work packages and is not changed by this plan until C7.5.
+**Where things are.** The code is in `products/Prism-RAG`. This plan, with the requirements, the architecture, the design and the low-level design, is in `design/Prism-RAG`. The work is committed on the monorepo's branch `prism-studio/implementation`, beside Prism AI Studio's (deviation of 2026-12-26 in section 5). The owner asked on 2026-12-26 for every package to be built without interruption, building every few packages and running the full suites at the end of each phase. The platform's own status file, `products/Prism-RAG/docs/implementation/STATUS.md`, records the platform's 131 work packages and is not changed by this plan until C7.5.
 
 This file says where every work package of the [plan](README.md) stands. A work package is *Not started*, *In progress*, *In review* or *Done*. Whoever takes one sets its row, and names the commit when it is done. A deviation from the plan or from the design is logged in section 5, and the plan or the design is corrected in the same change.
 
@@ -14,17 +14,17 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C1 Seams | 8 | 9 | 8 | 0 | 0 | 0 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
-| C4 Templates, Skills and Functions | 9 | 13 | 9 | 0 | 0 | 0 |
-| C5 Retrieval Strategies and Answers | 9 | 12.5 | 9 | 0 | 0 | 0 |
+| C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 10 | 0 | 0 | 0 |
+| C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 10 | 0 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **56** | **63** | **56** | **0** | **0** | **0** |
+| **Total** | **58** | **65** | **58** | **0** | **0** | **0** |
 
 ## 2. What must arrive from outside
 
 | Name | What it is | Needed by | State on 2026-12-24 |
 |---|---|---|---|
-| The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 | C0.2 | Open |
+| The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 | C0.2 | Taken 2026-12-26: the owner asked for the plan to be built |
 | `GW` | Prism Gateway's packages in a local feed | C0.6, C2.1 | Built as 1.0.0-alpha.1 |
 | `STU-T0` | The receiving projects in `products/Prism-Studio` | C3.1 | Holds since 2026-12-25: Studio's T0.5, commit 20e534a9. Each destination holds a RECEIVING.md |
 | `AG-RAG` | Prism-Agents' connection package implements `IAgenticRetriever` and `ISkillScriptRunner` | The acceptance test of C5.7 | Not started |
@@ -77,7 +77,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C3.6 | The run host, the sandbox, the adapters and what is left of `PrismRag.AI` are deleted | M | C3.3, C2.3 | Not started | |
 | C3.7 | The solution equals the design | S | C3.1 to C3.6 | Not started | |
 
-### Phase C4 — Templates, Skills and Functions
+### Phase C4 — Templates, Skills, Functions and Ontologies
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
@@ -90,8 +90,9 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C4.7 | The extract stage | L | C4.4, C4.5, C4.6 | Not started | |
 | C4.8 | Compilation templates; compilers and memory on extraction | M | C4.7 | Not started | |
 | C4.9 | Trying, exporting and the command line | M | C4.7 | Not started | |
+| C4.10 | Domain ontologies | M | C4.8 | Not started | |
 
-### Phase C5 — Retrieval Strategies and Answers
+### Phase C5 — Retrieval Strategies, Answers and Profiles
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
@@ -104,6 +105,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C5.7 | Agentic retrieval through the host, and the published toolset | M | C5.1, C1.6 | Not started | |
 | C5.8 | SQL as a strategy; wiki pages as records | S | C5.1 | Not started | |
 | C5.9 | Evaluation by strategy | M | C5.3, C5.5 | Not started | |
+| C5.10 | RAG profiles and the Studio surface | M | C4.10, C5.6, C5.7, C5.8 | Not started | |
 
 ### Phase C6 — Access and the Contract
 
@@ -148,6 +150,10 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 |---|---|---|---|
 | 2026-12-24 | Plan | The order of the change document's phases K1 and K3 is reversed for ingestion: the stage runner (C1.4) comes before the canvas leaves (C3.2), because the Ingestion module uses the canvas in nine files | This plan's README; a note in the change document, section 10 |
 | 2026-12-24 | Plan | 56 work packages and 63 engineer-weeks, where the change document estimated 37 and 41.5 before the code was read file by file | This plan's README |
+| 2026-12-26 | Plan | The owner added domain ontologies and base RAG profiles exposed for Prism AI Studio. Two template kinds, `ontology` and `profile` (ADR-R14), and two packages, C4.10 and C5.10: 58 packages and 65 engineer-weeks | Requirements draft 0.2, sections 7.22 and 7.23; design 04, sections 11 and 12; L04, sections 1.5, 1.6 and 5; L10, section 3.1; this plan's README and phases C4 and C5 |
+| 2026-12-26 | Plan | The branch `prism-rag/context-layer` of document 00, section 4, is not used. Another session builds Prism AI Studio in the same working tree on `prism-studio/implementation`, and Studio receives the moves of C3. Prism-RAG's work is committed on that branch, limited by path to `products/Prism-RAG`, `design/Prism-RAG` and the destinations of its moves. Merging to `master` waits for the owner | Document 00, section 4 |
+| 2026-12-26 | Plan | Builds run every few packages and the full suites at the end of each phase, at the owner's request, in place of rule 1 of the README ("green after every package") and step 5 and 6 of a package. A package is *Done* when its code and tests are written and it builds; a failure found at the phase's end is fixed in the phase | This file; the README's rules are read with this row |
+| 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 
 ## 6. Open items
 

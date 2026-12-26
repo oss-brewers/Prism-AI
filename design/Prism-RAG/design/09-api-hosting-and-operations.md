@@ -24,6 +24,7 @@ Unchanged: resource-oriented routes; RFC 9457 problem details with a stable code
 | The tenant | Not in the path. It is the credential's. The platform's `workspaces/{id}` routes are gone |
 | Errors | Gain `retryable`. A model refusal carries Prism Gateway's code (`model.*`, `quota.*`, `gateway.*`) unchanged |
 | The description | Covers every route, is published with each release, and is the contract a consumer pins (RAG-API-2) |
+| The reference | *Proposed 2026-12-26 ([API surface report](../../design-changes/prism-suite-api-surface.md), section 9; AR-2, AR-3).* A [Scalar](https://github.com/scalar/scalar) reference at `/scalar`, with `Scalar.AspNetCore`, which the package file already pins, over the `v1` and `admin` documents. It is on in development and off elsewhere (`Prism:Rag:Api:Reference:Enabled`). To make it usable, every operation declares its security scheme and carries a summary. In Prism AI Studio's host the description is shown in Studio's reference, at the forwarder's address. The report also proposes the base `/rag/v1` (AR-1; its decision 3) |
 
 ## 3. Routes
 

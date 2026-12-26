@@ -105,6 +105,16 @@ The wire shapes of the routes that are new or changed, the events of an answer a
 
 `/catalog/parsers`, `/chunkers`, `/enrichers`, `/compilers` each list `{ id, displayName, description, optionsSchema, supports }`.
 
+### 3.1 Ontologies and profiles
+
+*Added on 2026-12-26 (ADR-R14).* Ontologies and profiles are template kinds, served by the template routes of section 2 with `kind` `ontology` or `profile`. Two routes are their own:
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `GET /catalog/profiles` | — | `{ profiles: [{ reference, architecture, summary, parameters, requires, available, unavailableReason? }] }`, with an entity tag |
+| `POST /datasets/{id}:apply-profile` | `{ profile, parameters, dryRun }` | `{ pinned: [references], created: [{ kind, name, version }], affectedDocuments, findings }`. `422 profile.parameters_invalid` with field errors |
+| `GET /catalog/ontologies` | — | The ontologies the tenant may read, built-in and its own, with their type names |
+
 ## 4. Retrieval and answers
 
 `POST /retrieval`

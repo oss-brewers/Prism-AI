@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. It states the requirements of Prism-RAG as the context and knowledge layer, which the [change document](../../../design-changes/prism-rag-changes.md), draft 0.3, proposes. Decision R1 is the owner's; the others are positions this document proposes (section 2) |
-| Date | 2026-12-24 |
+| Status | Draft 0.2. Draft 0.1 was a proposal to the owner; on 2026-12-26 the owner asked for the plan to be built, which this draft takes as acceptance of decision R9 and of open questions 1, 4 and 5, and added domain ontologies and RAG profiles (sections 7.22 and 7.23). It states the requirements of Prism-RAG as the context and knowledge layer, which the [change document](../../../design-changes/prism-rag-changes.md), draft 0.3, proposes. Decision R1 is the owner's; the others are positions this document proposes (section 2) |
+| Date | 2026-12-26 (draft 0.1: 2026-12-24) |
 | Scope | Version 1.0 of the product as a context layer |
 | Companions | [Architecture](../../architecture/prism-rag-architecture.md); [design](../../design/README.md); [low-level technical design](../../low-level-design/README.md) |
 | Continues | The [functional](../../../../products/Prism-RAG/docs/product/02-functional-requirements.md) and [non-functional](../../../../products/Prism-RAG/docs/product/03-non-functional-requirements.md) requirements of the platform as built, for the areas that stay. Those documents keep their identifiers; this one cites them |
@@ -381,6 +381,33 @@ Section 7.21 lists what Prism-RAG needs of other components that they do not yet
 | RAG-DEP-3 | Prism-Agents | Its connection package implements `IAgenticRetriever` and `ISkillScriptRunner` | The strategy `agentic` and skill scripts are unavailable; the toolset is published |
 | RAG-DEP-4 | Prism-Agents | Its connection package uses the missing routes this document adds, and drops its interim measures `RAG-META`, `RAG-USER`, `RAG-FORGET` | Its interim measures keep working: the routes are additions |
 | RAG-DEP-5 | The suite contract | One pair of session settings for row-level security | Prism-RAG's own pair, behind one constant |
+
+### 7.22 Domain ontologies
+
+*New in draft 0.2, at the owner's request of 2026-12-26: domain-specific RAG, GraphRAG above all, needs a vocabulary of the domain that the graph is built in.*
+
+| ID | Requirement | Priority |
+|---|---|---|
+| RAG-ONT-1 | A tenant defines a domain ontology as a template of the kind `ontology`: entity types with a description, aliases, examples and typed attributes, and relation types with the entity types they may join | Must |
+| RAG-ONT-2 | An extraction template whose target is `graph` may name an ontology. The model is given the ontology's types; an entity or relation of another type is mapped to a declared type through its aliases, or dropped and counted | Must |
+| RAG-ONT-3 | An ontology may extend another, so that a domain ontology builds on a built-in one. Built-in ontologies ship for a general domain and at least two specialised ones | Should |
+| RAG-ONT-4 | An entity type's attribute is typed and may name a supporting function that normalises its value | Should |
+| RAG-ONT-5 | The graph strategy, the graph routes and the communities compiler can be limited to entity and relation types of the ontology | Should |
+| RAG-ONT-6 | The ontology version a graph was compiled with is part of the compilation's configuration: a changed ontology recompiles what rests on it, and an unchanged one recompiles nothing | Must |
+
+### 7.23 RAG profiles and the experience surface
+
+*New in draft 0.2, at the owner's request of 2026-12-26: base profiles and templates to build upon, exposed for Prism AI Studio to surface as its user interface.*
+
+| ID | Requirement | Priority |
+|---|---|---|
+| RAG-PRF-1 | A profile is a template of the kind `profile` that names a whole RAG architecture: its ingestion templates, its ontology, its extraction and compilation templates, and its retrieval template with the strategy and answer settings | Must |
+| RAG-PRF-2 | Built-in profiles ship for each architecture Prism-RAG supports: `naive` (vector only), `hybrid`, `graph` (GraphRAG, local and global), `corrective`, `agentic`, `structured` (questions over tables) and `wiki` | Must |
+| RAG-PRF-3 | A profile declares its parameters as a JSON Schema (models, an ontology, strategy settings, budgets), so that a user interface renders a form for it without knowing the profile | Must |
+| RAG-PRF-4 | Applying a profile to a dataset pins its ingestion templates, creates the tenant templates that its parameters change, and returns what it pinned and created. A dry run says what would change and how many documents would be processed again | Must |
+| RAG-PRF-5 | A tenant extends a built-in profile with a profile of its own, as any template extends another | Must |
+| RAG-PRF-6 | The catalogue lists the profiles with their parameters, their requirements and whether each is available in this deployment | Must |
+| RAG-PRF-7 | Everything Prism AI Studio needs to design, try and inspect a context layer (catalogue, templates, ontologies, profiles, skills, test runs, datasets, the graph, evaluation) is a published route. No route exists only for a user interface | Must |
 
 ## 8. Platform requirements
 

@@ -227,3 +227,72 @@ What a tool needs to build a template without prior knowledge of the deployment.
 | `GET /catalog/capabilities` | What the host supplies: agentic retrieval, a script runner, a web search provider, a reranker, a scanner |
 
 Each answer carries an entity tag that changes when the set of loaded plugins does.
+
+## 11. Domain ontologies
+
+*Added on 2026-12-26 (RAG-ONT-1 to RAG-ONT-6).* An ontology is a template of the kind `ontology`. It is the vocabulary of a domain: the entity types a graph may hold, the relation types that may join them, and the attributes each entity type carries. It does no work by itself; an extraction template with the target `graph` names it, and so does a compilation template's graph and communities compilers.
+
+```yaml
+template: prism.rag/1.0
+kind: ontology
+name: supplier-contracts
+extends: builtin/organisation@1
+entityTypes:
+  - name: Supplier
+    description: A company that supplies goods or services under a contract
+    aliases: [vendor, contractor]
+    attributes:
+      - { name: registrationNumber, type: string, normalise: text.identifier@1 }
+  - name: Contract
+    attributes:
+      - { name: effectiveDate, type: date, normalise: dates.normalise@1 }
+      - { name: value, type: number }
+relationTypes:
+  - { name: PARTY_TO, from: [Supplier, Organisation], to: [Contract] }
+  - { name: SUPERSEDES, from: [Contract], to: [Contract] }
+rules:
+  unknownEntityType: map-or-drop        # map by alias, else drop and count; or "keep-as-other"
+  unknownRelationType: drop
+```
+
+| Topic | Design |
+|---|---|
+| Use in extraction | The extract stage puts the ontology's types, descriptions and examples into the prompt before the skill's instructions, and narrows `output.schema` so that `type` is an enumeration of the declared names. After the call, a type is matched to a declared one by name, then by alias, case-insensitively; what matches nothing follows `rules` |
+| Use in compilation | The graph compiler keeps only relations whose end types the relation type allows. Attributes with a `normalise` function are passed through it. The communities compiler and the graph strategy may be limited to a list of entity types |
+| Identity | An ontology is pinned by the templates that name it, like any reference. A new version of an ontology is a new compilation configuration, so the compile backlog recompiles only what rests on it |
+| Built-in | `builtin/general@1` (person, organisation, place, event, concept, product, document), `builtin/organisation@1`, `builtin/legal@1`, `builtin/biomedical@1` |
+
+## 12. Profiles: RAG architectures as templates
+
+*Added on 2026-12-26 (RAG-PRF-1 to RAG-PRF-7).* A profile is a template of the kind `profile`. It names a whole architecture by reference, and declares the parameters a user may set when applying it. It is how Prism AI Studio offers "start from GraphRAG" without knowing what GraphRAG is made of.
+
+```yaml
+template: prism.rag/1.0
+kind: profile
+name: builtin/graph
+architecture: graph
+summary: Entities and relations under an ontology, communities, and graph retrieval in local and global mode
+requires: [Graph, Communities]
+parameters:                     # a JSON Schema; a user interface renders it as a form
+  type: object
+  properties:
+    ontology:   { type: string, default: builtin/general@1, x-prism-ref: ontology }
+    chatModel:  { type: string, x-prism-ref: model }
+    graphMode:  { enum: [local, global, mixed], default: mixed }
+ingestion: [builtin/general@1]
+ontology: "{{ontology}}"
+extraction: [builtin/entities-and-relations@1]
+compilation: builtin/graph@1
+retrieval: builtin/graph@1
+bindings:                       # where each parameter is written in the templates the profile creates
+  chatModel: [ "retrieval:/answer/model", "extraction:/model" ]
+  graphMode: [ "retrieval:/graph/mode" ]
+```
+
+| Topic | Design |
+|---|---|
+| Applying | `POST /datasets/{id}:apply-profile` with the profile's reference and parameter values. The engine validates the values against `parameters`, and for each template whose bound values differ from the profile's own creates a tenant template that extends it, named `<dataset>-<kind>`. Then it pins the ingestion templates on the dataset and records the profile on the dataset. `dryRun` returns the plan without writing |
+| Extending | A tenant's profile extends a built-in one; it may replace any reference or any parameter's default |
+| Built-in | `builtin/naive`, `builtin/hybrid`, `builtin/graph`, `builtin/corrective`, `builtin/agentic`, `builtin/structured`, `builtin/wiki` |
+| Catalogue | `GET /catalog/profiles`: each profile with its parameters, its requirements and whether this deployment meets them (an agentic profile without `IAgenticRetriever` is listed as unavailable, with the reason) |
+| For Prism AI Studio | The catalogue, the template, skill and profile routes, `templates:test` and the graph and evaluation routes are the whole surface Studio's context designer needs. Studio stores no knowledge configuration of its own |

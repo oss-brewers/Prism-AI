@@ -2,7 +2,7 @@
 
 **Goal:** ingestion, extraction, compilation and retrieval are configured by versioned templates that name skills and supporting functions. This is the first phase that adds capability. It is written test first, in the Templates module that C1.7 created, against [L04](../low-level-design/L04-template-engine.md) and [L06](../low-level-design/L06-extraction-functions-and-skills.md).
 
-**Work packages:** 9 · **Engineer-weeks:** 13 · **Needs:** nothing from outside
+**Work packages:** 10 · **Engineer-weeks:** 14 · **Needs:** nothing from outside
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | C4.7 | The extract stage | L | C4.4, C4.5, C4.6 |
 | C4.8 | Compilation templates; compilers and memory on extraction | M | C4.7 |
 | C4.9 | Trying, exporting and the command line | M | C4.7 |
+| C4.10 | Domain ontologies | M | C4.8 |
 
 **Exit:** milestone *Templated*. A template and a skill for a fixture document type are written as files, validated, tried on a sample, published and pinned through the command line, and the dataset then ingests with them.
 
@@ -129,3 +130,15 @@ C4.5 depends only on C4.1 and can be done beside C4.2 to C4.4 by a second engine
 | Tests | `TemplateTestRunTests`: nothing reaches a dataset, the index or the document table; test blobs are removed; usage is tagged as a test · `TemplateExportImportTests`: a round trip keeps every identity; an import into a tenant without a named function's plugin reports it · `CliTemplateTests`: each command against a test host · an end-to-end test of the milestone: files in a folder → `skill push` → `template validate` → `template test` → `template publish` → `dataset templates set` → an upload ingested with the extracted metadata searchable |
 | Verify | `test-unit`, `test-component`, `test-integration`, `openapi-check` |
 | Done when | Milestone *Templated* holds |
+
+### C4.10 — Domain ontologies
+
+**Requirements:** RAG-ONT-1 to RAG-ONT-6 · **From:** new (the owner's request of 2026-12-26) · **Depends on:** C4.8 · **Size:** M
+
+| | |
+|---|---|
+| Starts from | The template kinds of C4.1; the graph target of C4.8; `Plugins/Processing/PrismRag.Plugins.Compilation/GraphCompiler.cs`, `EntityResolver.cs` |
+| Code | The kind `ontology` (L04, section 1.5): its body, its JSON Schema, the rules `TPL-641` to `TPL-643`. `OntologyModel` in `PrismRag.Templates.Contracts`: types, aliases, attributes, relation constraints, and `Classify(entityType)`/`Allows(relation, from, to)`. The extract stage with an ontology: the type block in the prompt, the schema's `type` narrowed to an enumeration, the mapping by name and alias, `rules`, the counters `ontology.mapped`, `ontology.dropped`. The graph compiler takes `ontology` and `entityTypes` options: relations outside the constraints dropped, attributes normalised by their functions. Built-in ontologies `builtin/general@1`, `organisation@1`, `legal@1`, `biomedical@1` as YAML. `GET /catalog/ontologies` |
+| Tests | `OntologyValidationTests`: each code · `OntologyMappingTests`: a type by name, by alias, unknown under each rule · `GraphOntologyTests`: a relation whose ends the ontology does not allow is dropped; an attribute is normalised · `OntologyIdentityTests`: a changed ontology changes the compilation configuration's hash, an unchanged one does not |
+| Verify | `test-unit`, `test-component` |
+| Done when | A tenant writes an ontology for its domain, names it in an extraction, and the graph holds only its types |

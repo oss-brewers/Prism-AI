@@ -1,12 +1,12 @@
 # Prism-RAG — Implementation Plan
 
-**Status:** Draft 0.1 · **Date:** 2026-12-24 · **Builds:** version 1.0 of the context layer · **Requirements:** draft 0.1 · **Design:** draft 0.1
+**Status:** Draft 0.2 · **Date:** 2026-12-26 · **Builds:** version 1.0 of the context layer · **Requirements:** draft 0.2 · **Design:** draft 0.1, with the additions of 2026-12-26
 
 This folder is the executable plan for turning the code in `products/Prism-RAG` into the context and knowledge layer that the [requirements](../product/requirements/system-requirements.md), the [architecture](../architecture/prism-rag-architecture.md), the [design](../design/README.md) and the [low-level technical design](../low-level-design/README.md) describe. It is a plan to change an existing code base in place, and not to write a new one: about 103,000 of its 168,700 lines stay, and the plan is ordered so that the solution builds and its suites pass after every work package.
 
 It contains no product source code. It is written so that an engineer, or a coding agent, can take any work package whose dependencies are complete and carry it out without taking a design decision. Where the plan and the design disagree, the design holds, and the disagreement is logged in [STATUS.md](STATUS.md) and corrected.
 
-Nothing of this plan has started. The owner has yet to decide what the [change document](../../design-changes/prism-rag-changes.md), section 9, asks, and the first of those decisions is a precondition of work package C0.2.
+Work started on 2026-12-26, when the owner asked for every work package to be built without interruption: [STATUS.md](STATUS.md) says where each stands. That request is taken as the owner's decision 1 of the [change document](../../design-changes/prism-rag-changes.md), section 9, which C0.2 needed.
 
 ## Documents
 
@@ -32,11 +32,11 @@ Nothing of this plan has started. The owner has yet to decide what the [change d
 | C1 | Seams: the knowledge side depends on interfaces, not on the modules that leave | 8 | 9 | — |
 | C2 | Models through Prism Gateway | 3 | 2 | `GW`: Prism Gateway's packages in the local feed |
 | C3 | The carve-out | 7 | 8.5 | `STU-T0`: the receiving projects in `products/Prism-Studio` |
-| C4 | Templates, skills and functions | 9 | 13 | — |
-| C5 | Retrieval strategies and answers | 9 | 12.5 | `AG-RAG`, for C5.7's acceptance only |
+| C4 | Templates, skills and functions, domain ontologies | 10 | 14 | — |
+| C5 | Retrieval strategies and answers, RAG profiles | 10 | 13.5 | `AG-RAG`, for C5.7's acceptance only |
 | C6 | Access and the contract | 6 | 6.5 | — |
 | C7 | Baseline and release | 6 | 6 | — |
-| **Total** | | **56** | **63** | |
+| **Total** | | **58** | **65** | |
 
 Sizes are for one engineer who knows the code: S up to 3 days (0.5 week), M up to 1 week, L up to 2 weeks.
 
@@ -60,7 +60,7 @@ The [change document](../../design-changes/prism-rag-changes.md), section 10, li
 | Difference | Why |
 |---|---|
 | **Seams come first (phase C1).** The change document moves code out in K1 and replaces the ingestion engine in K3 | The Ingestion module uses the canvas and the run service in nine files. The canvas cannot leave while ingestion compiles pipelines with it. So the stage runner, and the other interfaces the knowledge side needs, are introduced while everything still exists, and each is proven against the code it replaces before that code goes |
-| **56 packages and 63 weeks** in place of 37 and 41.5 | The change document's packages were sized before the code was read file by file. Added here: a verified start and recorded parity fixtures (C0.1, C0.3), the seams (C1.1 to C1.3), the tenant's change of type across 115 files (C6.1), and the requirement suites of the release (C7.4). Nothing was added to the product's scope |
+| **58 packages and 65 weeks** in place of 37 and 41.5 | The change document's packages were sized before the code was read file by file. Added here: a verified start and recorded parity fixtures (C0.1, C0.3), the seams (C1.1 to C1.3), the tenant's change of type across 115 files (C6.1), and the requirement suites of the release (C7.4). Nothing was added to the product's scope in draft 0.1. On 2026-12-26 the owner added domain ontologies and RAG profiles: C4.10 and C5.10 |
 | **Work package identifiers are `C`p.n** | The platform's own plan uses `WP-p.n`, and the change document `K`p.n. Each package here names the `K` package it carries out |
 
 | Change document | This plan |

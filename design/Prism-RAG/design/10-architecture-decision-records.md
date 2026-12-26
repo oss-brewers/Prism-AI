@@ -138,4 +138,14 @@ All are proposed to the owner with draft 0.1, except where a record says the own
 
 **Rejected.** *Release the platform, then reshape it.* It would create exactly the obligations that the reshaping then has to honour for a release cycle.
 
-**Needs.** The owner's decision: it reverses a rule the owner set.
+**Needs.** The owner's decision: it reverses a rule the owner set. *Taken on 2026-12-26: the owner asked for this plan to be built, removing what is not the context layer.*
+
+## ADR-R14 — Ontologies and profiles are template kinds
+
+**Context.** The owner asked on 2026-12-26 for domain-specific RAG under a domain ontology, and for base profiles of RAG architectures that Prism AI Studio can surface and a user can customise. The template engine already gives versioning, identity, inheritance, validation, testing and export.
+
+**Decision.** Two more template kinds: `ontology`, the entity and relation types of a domain, named by graph extraction and compilation; and `profile`, a whole architecture by reference with a parameter schema. Applying a profile creates and pins ordinary templates.
+
+**Consequences.** No new store, life cycle or route family: the template routes serve both kinds. An ontology change recompiles incrementally because it is part of the compilation configuration. Studio renders a profile's parameters as a form from the schema.
+
+**Rejected.** *An ontology inside each extraction template.* Several extractions and compilers share it, and it is versioned on its own. *Profiles as code in Studio.* The context layer would not be usable without Studio, and a profile could not be tried or exported here.

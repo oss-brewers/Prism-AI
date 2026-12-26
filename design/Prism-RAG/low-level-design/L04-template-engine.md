@@ -9,7 +9,7 @@ Every template has the same head.
 | Property | Type | Rule |
 |---|---|---|
 | `template` | String | `prism.rag/1.0`. Another major version is refused; a later minor one is read, with unknown properties kept |
-| `kind` | String | `ingestion`, `extraction`, `compilation`, `retrieval` |
+| `kind` | String | `ingestion`, `extraction`, `compilation`, `retrieval`, `ontology`, `profile` (the last two added on 2026-12-26, ADR-R14) |
 | `name` | String | As the row's. Optional in a request that names it in the path |
 | `description` | String | At most 2,000 characters |
 | `extends` | String | A reference to a template of the same kind |
@@ -67,6 +67,31 @@ Every template has the same head.
 | `answer` | Object | `model`, `instructions`, `maxOutputTokens`, `parameters`, `citations` (`markers`, `attribute`, `check`, `inline`), `emptyResponse`, `historyTurns` |
 | `postprocess` | List | Function references applied to each passage's text |
 | `limits` | Object | `timeoutSeconds`, `maxModelCalls`, `maxTokens` |
+
+### 1.5 Ontology
+
+| Property | Type | Rule |
+|---|---|---|
+| `entityTypes` | List | Each `{ name, description?, aliases?, examples?, attributes? }`. `name` matches `^[A-Z][A-Za-z0-9_]{0,63}$` and is unique, aliases included |
+| `entityTypes[].attributes` | List | Each `{ name, type, description?, normalise? }`; `type` is `string`, `number`, `integer`, `boolean`, `date`; `normalise` a function reference |
+| `relationTypes` | List | Each `{ name, description?, from, to, symmetric? }`; `name` matches `^[A-Z][A-Z0-9_]{0,63}$`; `from` and `to` list entity type names |
+| `rules.unknownEntityType` | String | `map-or-drop` (default), `keep-as-other`, `fail` |
+| `rules.unknownRelationType` | String | `drop` (default), `keep`, `fail` |
+
+An extraction template names it as `ontology`; a compilation template's `graph` and `communities` compilers as their `ontology` option, and may set `entityTypes` to limit them.
+
+### 1.6 Profile
+
+| Property | Type | Rule |
+|---|---|---|
+| `architecture` | String | `naive`, `hybrid`, `graph`, `corrective`, `agentic`, `structured`, `wiki`, or `custom` |
+| `summary` | String | At most 500 characters |
+| `requires` | List | Strategy requirement flags the datasets and host must meet |
+| `parameters` | A JSON Schema | An object schema. A property may carry `x-prism-ref` (`model`, `ontology`, `skill`, `template:<kind>`, `dataset`) so that a form offers the right picker |
+| `ingestion` | List | Ingestion template references, in pin order |
+| `ontology`, `compilation`, `retrieval` | String | Template references. A value may be `{{parameter}}` |
+| `extraction` | List | Extraction template references |
+| `bindings` | Object | A parameter name to a list of `<kind>:<JSON Pointer>` places it is written in the templates applying creates |
 
 The JSON Schema of each kind is embedded in the Templates module and served at `GET /catalog/templates`. The schemas of plugin options are not in it: they are joined at validation from the catalogue.
 
@@ -197,6 +222,12 @@ Pass 6 — Kind
 | TPL-621 | Compilation | Each compiler's scope is one it supports; a dataset-scope compiler that needs another (communities need the graph) has it in the same template |
 | TPL-631 | Retrieval | Its datasets exist, the tenant may read them, and they share one embedding model |
 | TPL-632 | Retrieval | The strategy's requirements are met by those datasets: a compiled graph, communities, a row projection |
+| TPL-641 | Ontology | Type names are unique, aliases included; every `from` and `to` names a declared entity type |
+| TPL-642 | Ontology | An attribute's `normalise` function accepts the attribute's type |
+| TPL-643 | Extraction | An extraction that names an ontology has the target `graph` |
+| TPL-651 | Profile | `parameters` is an object schema; every default is valid against it |
+| TPL-652 | Profile | Every `{{parameter}}` and every `bindings` key names a declared parameter; every bound pointer exists in the template it names |
+| TPL-653 | Profile | The references name templates of the kind their place needs |
 | TPL-633 | Retrieval | The strategy is available in this host (`agentic` needs `IAgenticRetriever`; `corrective` with `web` needs a web search provider) |
 
 Pass 7 — Bounds
