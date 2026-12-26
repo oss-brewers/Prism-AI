@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-698 keys.
+705 keys.
 
 ## Environment variables
 
@@ -249,6 +249,7 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 
 | Key | Values | Default | Description |
 |---|---|---|---|
+| `Prism:Rag:Models:Features:*` | a list of text | none | The model target of a feature or of a prefix of features, for calls that name none (L01, section 5). |
 | `Prism:Rag:Models:Gateway:CaptureContent` | `true` or `false` | `false` | The deployment's switch for recording prompts and completions in telemetry. Content is recorded only where a workspace has also opted in (design document 07, section 7.2); it is off by default. |
 | `Prism:Rag:Models:Gateway:EmbeddingConcurrency` | a whole number | `4` | How many batches of one embedding request run at once. |
 | `Prism:Rag:Models:Gateway:InteractiveMaxWait` | a duration, `[d.]hh:mm:ss` | `00:00:02` | How long an interactive use waits for its instance's rate limit before it fails. |
@@ -269,7 +270,9 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Models:Http:RetryDelay` | a duration, `[d.]hh:mm:ss` | `00:00:01` | The first wait before a retry; it doubles, with jitter, unless the provider says how long to wait. |
 | `Prism:Rag:Models:Http:SamplingDuration` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The window over which failures are counted. |
 | `Prism:Rag:Models:Http:TotalTimeout` | a duration, `[d.]hh:mm:ss` | `00:03:00` | How long a call may take with its retries, until the answer's headers arrive. |
+| `Prism:Rag:Models:Path` | text | `builtin` | The path to a model: `builtin`, the platform's model gateway, or `gateway`, Prism Gateway. Only until C2.3 removes the built-in path. |
 | `Prism:Rag:Models:PlatformDefaults:*` | a list of text | none | The default models a new workspace starts with (FR-MOD-010), by capability, each a reference such as `Prism:Rag:Models:PlatformDefaults:chat = gpt-4o@main@openai`. |
+| `Prism:Rag:Models:Store` | text | — | The setting that chooses the gateway's store: `postgresql` (the default) or `memory`, for tests. |
 | `Prism:Rag:Models:Usage:EventRetentionMonths` | a whole number | `13` | The months of usage events kept, the current one included; the daily roll-up is kept beyond them. |
 | `Prism:Rag:Models:Usage:RollupInterval` | a duration, `[d.]hh:mm:ss` | `01:00:00` | How often the scheduler role rolls the events of yesterday and today up into the daily table. |
 
@@ -384,6 +387,15 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Plugins:Catalogue:parsing.document-intelligence:Model` | text, required | `prebuilt-layout` | The analysis model. |
 | `Prism:Rag:Plugins:Catalogue:parsing.document-intelligence:PollInterval` | a duration, `[d.]hh:mm:ss` | `00:00:01` | How long to wait between two polls when the service does not say. |
 | `Prism:Rag:Plugins:Catalogue:parsing.document-intelligence:Timeout` | a duration, `[d.]hh:mm:ss`, 00:00:05 to 02:00:00 | `00:10:00` | How long an analysis may take. |
+
+## `Prism:Rag:Plugins:Catalogue:parsing.media`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `Prism:Rag:Plugins:Catalogue:parsing.media:TranscriptionApiKey` | text | none | The API key, sent as a bearer token; set it from a secret store or the environment, never in a file. |
+| `Prism:Rag:Plugins:Catalogue:parsing.media:TranscriptionEndpoint` | a URI | none | The base address of a transcription API that speaks OpenAI's `/audio/transcriptions`, such as https://api.openai.com/v1/. |
+| `Prism:Rag:Plugins:Catalogue:parsing.media:TranscriptionModel` | text | `whisper-1` | The transcription model. |
+| `Prism:Rag:Plugins:Catalogue:parsing.media:TranscriptionTimeout` | a duration, `[d.]hh:mm:ss` | `00:05:00` | How long one piece of a recording may take to transcribe. |
 
 ## `Prism:Rag:Plugins:Catalogue:parsing.office`
 

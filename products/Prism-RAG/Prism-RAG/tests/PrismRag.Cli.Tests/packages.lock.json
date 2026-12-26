@@ -2381,6 +2381,7 @@
       "prismrag.plugins.parsing.media": {
         "type": "Project",
         "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
           "SkiaSharp": "[4.157.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.157.0, )"

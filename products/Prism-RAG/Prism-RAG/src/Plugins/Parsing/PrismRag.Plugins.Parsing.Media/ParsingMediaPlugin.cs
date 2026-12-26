@@ -21,9 +21,13 @@ public sealed class ParsingMediaPlugin() : PrismRagPluginBase(PluginId, "Image a
     protected override bool HasNativeDependencies => true;
 
     /// <inheritdoc />
+    protected override Type? OptionsType => typeof(MediaParsingOptions);
+
+    /// <inheritdoc />
     public override void Register(IPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        builder.Services.AddHttpClient(HttpSpeechToText.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
         builder.AddDocumentParser<ImageParser>().AddDocumentParser<AudioParser>();
         builder.Services.AddSingleton<IThumbnailRenderer, ImageThumbnailRenderer>();
     }

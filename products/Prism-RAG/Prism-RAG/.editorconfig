@@ -341,6 +341,10 @@ dotnet_diagnostic.RS0030.severity = none
 [tests/PrismRag.Plugins.Parsing.Office.Tests/LegacyOfficeTests.cs]
 dotnet_diagnostic.RS0030.severity = none
 
+# RS0030: the transcription client's tests hand it a factory whose client runs over a scripted handler, as the host's factory would.
+[tests/PrismRag.Plugins.Parsing.Media.Tests/TranscriptionTests.cs]
+dotnet_diagnostic.RS0030.severity = none
+
 # CA1814: the reader library gives a table as a two-dimensional array of cells, which the test builds as it does.
 [tests/PrismRag.Plugins.Parsing.MarkItDown.Tests/IngestionReaderAdapterTests.cs]
 dotnet_diagnostic.CA1814.severity = none
