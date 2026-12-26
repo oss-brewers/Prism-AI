@@ -11,7 +11,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Plugins.Nodes.Tests;
 
 /// <summary>A model gateway that hands out the clients a test gives it, and describes every model alike.</summary>
-internal sealed class FakeModels(IChatClient? chat = null, IReranker? reranker = null) : IModelResolver
+internal sealed class FakeModels(IChatClient? chat = null, IReranker? reranker = null) : IPlatformModelResolver
 {
     public ModelDescriptor Descriptor { get; init; } = new("scripted", ModelCapabilities.Chat, ContextWindow: 100_000);
 
@@ -41,7 +41,7 @@ internal sealed class FakeModels(IChatClient? chat = null, IReranker? reranker =
 
     public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 }
 
 /// <summary>A reranker that answers from a function of the query and the documents, and records each call.</summary>
@@ -117,7 +117,7 @@ internal static class ModelServices
     public static ServiceProvider Build(FakeModels models, Action<IServiceCollection>? more = null)
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IModelResolver>(models);
+        services.AddSingleton<IPlatformModelResolver>(models);
         services.AddSingleton<AgentFactory>();
         more?.Invoke(services);
         return services.BuildServiceProvider();

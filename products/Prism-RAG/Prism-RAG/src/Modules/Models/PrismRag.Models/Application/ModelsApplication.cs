@@ -370,7 +370,7 @@ internal sealed class GetDefaultModelsHandler(ModelsDbContext context) : IQueryH
     }
 }
 
-internal sealed class SetDefaultModelHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, IModelResolver resolver, TimeProvider timeProvider) : ICommandHandler<SetDefaultModelCommand, DefaultModelResponse>
+internal sealed class SetDefaultModelHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, IPlatformModelResolver resolver, TimeProvider timeProvider) : ICommandHandler<SetDefaultModelCommand, DefaultModelResponse>
 {
     public async Task<Result<DefaultModelResponse>> HandleAsync(SetDefaultModelCommand command, CancellationToken cancellationToken)
     {
@@ -476,7 +476,7 @@ internal sealed class ModelDirectory(IDispatcher dispatcher, IWorkspaceContext w
 }
 
 /// <summary>The enabled models of every instance of the workspace that can do what is asked, for the features' selectors.</summary>
-internal sealed class ListUsableModelsHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, IModelResolver resolver) : IQueryHandler<ListUsableModelsQuery, IReadOnlyList<UsableModelResponse>>
+internal sealed class ListUsableModelsHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, IPlatformModelResolver resolver) : IQueryHandler<ListUsableModelsQuery, IReadOnlyList<UsableModelResponse>>
 {
     public async Task<Result<IReadOnlyList<UsableModelResponse>>> HandleAsync(ListUsableModelsQuery query, CancellationToken cancellationToken)
     {

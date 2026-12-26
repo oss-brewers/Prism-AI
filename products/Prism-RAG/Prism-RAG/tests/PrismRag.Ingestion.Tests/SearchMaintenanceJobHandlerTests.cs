@@ -164,7 +164,7 @@ public sealed class SearchMaintenanceJobHandlerTests
     [Fact]
     public async Task A_reembedding_given_up__can_be_carried_on()
     {
-        await using var harness = await IngestionHarness.CreateAsync(configure: services => services.AddSingleton<IOperationTracker>(_operations).AddSingleton<IDatasetCatalog, AwayDatasets>().AddSingleton<IModelResolver>(new SearchMaintenanceUnitTests.Models()));
+        await using var harness = await IngestionHarness.CreateAsync(configure: services => services.AddSingleton<IOperationTracker>(_operations).AddSingleton<IDatasetCatalog, AwayDatasets>().AddSingleton<IPlatformModelResolver>(new SearchMaintenanceUnitTests.Models()));
         var row = await AddAsync(harness, SearchOperationKinds.Reembed, """{"model":"away@main@scripted"}""");
 
         var outcome = await HandleAsync(harness, row.Id, attempt: 3);

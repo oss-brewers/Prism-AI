@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.AI;
-using PrismRag.Models.Contracts;
 using PrismRag.Models.Gateway;
 
 namespace PrismRag.Models.Tests;

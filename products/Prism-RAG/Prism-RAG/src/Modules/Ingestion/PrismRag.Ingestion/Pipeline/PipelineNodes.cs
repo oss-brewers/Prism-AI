@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
@@ -15,7 +16,6 @@ using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Pipeline;
@@ -227,7 +227,7 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
                 var content = File.OpenRead(temporary);
                 await using (content.ConfigureAwait(false))
                 {
-                    var models = resolver is null ? null : new IngestionParserModels(resolver, handoff.Document);
+                    var models = resolver is null ? null : new IngestionParserModels(resolver, resolver as IDocumentModels, handoff.Document);
                     var renderer = services.GetServices<IPageRenderer>().FirstOrDefault(candidate => candidate.Descriptor.Formats.Contains(file.Extension, StringComparer.OrdinalIgnoreCase));
                     var pages = renderer is null ? null : new IngestionPageImages(services.GetService<ParserExecution>()?.For(renderer) ?? renderer, file, temporary);
                     var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options, Models = models, Pages = pages }, progress, cancellationToken).ConfigureAwait(false);

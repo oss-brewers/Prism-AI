@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using PrismRag.Abstractions.Models;
 
 namespace PrismRag.Models.Contracts;
 
@@ -78,33 +77,4 @@ public readonly record struct ModelRef(string Model, string Instance, string Pro
     public override string ToString() => $"{Model}{Separator}{Instance}{Separator}{Provider}";
 
     private static bool IsPart(string part) => part.Length > 0 && part.Trim().Length == part.Length;
-}
-
-/// <summary>What a model is used for, so that its use is metered against a feature and a resource.</summary>
-/// <param name="Feature">The feature, such as <c>chat</c>, <c>ingestion.embed</c> or <c>enrichment.keywords</c>.</param>
-/// <param name="ResourceId">The resource the use belongs to, such as a dataset or an assistant, if any.</param>
-public sealed record ModelUse(string Feature, string? ResourceId = null)
-{
-    /// <summary>
-    /// What the use needs beyond the kind of client asked for, such as <see cref="ModelCapabilities.Vision"/> for a chat
-    /// with images. A model without it is refused (design document 04, section 2.2), and a use that needs vision and
-    /// names no model takes the workspace's default vision model.
-    /// </summary>
-    public ModelCapabilities Requires { get; init; }
-
-    /// <summary>
-    /// How the use waits for a provider's rate limit: an interactive use, such as a chat, fails fast with a time to try
-    /// again; a background use, such as ingestion or compilation, waits its turn (design document 04, section 2.1).
-    /// </summary>
-    public ModelLane Lane { get; init; }
-}
-
-/// <summary>How a model use waits when its provider instance is at its rate limit.</summary>
-public enum ModelLane
-{
-    /// <summary>Someone is waiting for the answer: fail fast beyond a short wait, saying when to try again.</summary>
-    Interactive = 0,
-
-    /// <summary>Work in the background: wait for the budget, behind interactive uses.</summary>
-    Background = 1,
 }

@@ -179,7 +179,7 @@ public sealed class MemoryEdgeTests
             var held = await services.GetRequiredService<Infrastructure.MemoryDbContext>().Memories.FindAsync([memory.Id], Cancellation);
             return (
                 (await services.GetRequiredService<Memories>().SearchAsync(memory.Id, new MemorySearchRequest("tea") { Types = ["dreams"] }, Cancellation)).Error,
-                await services.GetRequiredService<MemoryIndex>().EmbedAsync(held!, [], PrismRag.Models.Contracts.ModelLane.Interactive, Cancellation));
+                await services.GetRequiredService<MemoryIndex>().EmbedAsync(held!, [], PrismRag.Abstractions.Models.ModelLane.Interactive, Cancellation));
         });
 
         refused.Should().BeOfType<ValidationError>();

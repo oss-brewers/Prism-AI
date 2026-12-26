@@ -18,7 +18,7 @@ namespace PrismRag.Models.Contracts;
 /// error. A client is for the operation at hand: get one for each operation rather than keeping it, because a changed
 /// instance makes a new one. Disposing it does no harm and does not close the cached client beneath.
 /// </remarks>
-public interface IModelResolver
+public interface IPlatformModelResolver : PrismRag.Abstractions.Models.IModelResolver, IDocumentModels
 {
     /// <summary>A chat client for a model that can chat, or for the default chat model when none is named.</summary>
     /// <exception cref="ModelResolutionException">The model cannot be resolved or cannot chat.</exception>
@@ -58,7 +58,125 @@ public interface IModelResolver
     /// it resolves in the owner's workspace when no other workspace's scope is open, as in a job or a system scope, and
     /// it refuses, with an <see cref="InvalidOperationException"/>, to resolve while another workspace's scope is open.
     /// </summary>
-    IModelResolver InWorkspace(WorkspaceId owningWorkspace);
+    IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace);
+
+    // The knowledge side's interface (C1.2), over the members above until Prism Gateway's resolver replaces it (C2.1).
+    // A target is the stored three-part reference or null; a route, a default kind and connection/model need the gateway.
+
+    /// <inheritdoc />
+    async ValueTask<IChatClient> PrismRag.Abstractions.Models.IModelResolver.ChatAsync(ModelUse use, string? target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetChatClientAsync(KnowledgeTargets.ToReference(target), use, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new ModelUnavailableException(exception.Error, exception);
+        }
+    }
+
+    /// <inheritdoc />
+    async ValueTask<IEmbeddingGenerator<string, Embedding<float>>> PrismRag.Abstractions.Models.IModelResolver.EmbeddingAsync(ModelUse use, string? target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetEmbeddingGeneratorAsync(KnowledgeTargets.ToReference(target), use, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new ModelUnavailableException(exception.Error, exception);
+        }
+    }
+
+    /// <inheritdoc />
+    async ValueTask<IReranker> PrismRag.Abstractions.Models.IModelResolver.RerankerAsync(ModelUse use, string? target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetRerankerAsync(KnowledgeTargets.ToReference(target), use, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new ModelUnavailableException(exception.Error, exception);
+        }
+    }
+
+    /// <inheritdoc />
+    async ValueTask<ModelFacts> PrismRag.Abstractions.Models.IModelResolver.DescribeAsync(string? target, ModelKind kind, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var reference = KnowledgeTargets.ToReference(target) ?? await ResolveDefaultAsync(KnowledgeTargets.Capability(target, kind), cancellationToken).ConfigureAwait(false);
+            var descriptor = await DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
+            return new ModelFacts(reference.ToString(), kind, descriptor);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new ModelUnavailableException(exception.Error, exception);
+        }
+    }
+
+    /// <inheritdoc />
+    async ValueTask<ISpeechToText> IDocumentModels.SpeechToTextAsync(ModelUse use, string? target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetSpeechToTextAsync(KnowledgeTargets.ToReference(target), use, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new ModelUnavailableException(exception.Error, exception);
+        }
+    }
+
+    /// <inheritdoc />
+    async ValueTask<IDocumentOcr> IDocumentModels.DocumentOcrAsync(ModelUse use, string? target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetDocumentOcrAsync(KnowledgeTargets.ToReference(target), use, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new ModelUnavailableException(exception.Error, exception);
+        }
+    }
+}
+
+/// <summary>How the platform's resolver reads the knowledge side's model targets until Prism Gateway's resolver (C2.1).</summary>
+public static class KnowledgeTargets
+{
+    /// <summary>The three-part reference of a target, or null for a default (null, <c>default:</c>, or a route).</summary>
+    /// <param name="target">The target.</param>
+    /// <exception cref="ModelUnavailableException">A <c>connection/model</c> target, which needs Prism Gateway.</exception>
+    public static ModelRef? ToReference(string? target)
+    {
+        if (target is null || target.StartsWith("default:", StringComparison.Ordinal) || target.StartsWith("route:", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return ModelRef.TryParse(target, out var reference)
+            ? reference
+            : throw new ModelUnavailableException(Error.Unprocessable("model.target_unsupported", $"'{target}' is a model target this resolver cannot read: write model@instance@provider until models come from Prism Gateway."));
+    }
+
+    /// <summary>The capability a default target or a kind of model needs: <c>default:vision</c>, <c>default:speech</c> and <c>default:ocr</c> name theirs.</summary>
+    /// <param name="target">The target, if any.</param>
+    /// <param name="kind">The kind.</param>
+    public static ModelCapabilities Capability(string? target, ModelKind kind) => target switch
+    {
+        "default:vision" => ModelCapabilities.Vision,
+        "default:speech" => ModelCapabilities.SpeechToText,
+        "default:ocr" => ModelCapabilities.DocumentOcr,
+        _ => kind switch
+        {
+            ModelKind.Embedding => ModelCapabilities.Embedding,
+            ModelKind.Rerank => ModelCapabilities.Rerank,
+            _ => ModelCapabilities.Chat,
+        },
+    };
 }
 
 /// <summary>Thrown when a model cannot be resolved. The error says why, with a <c>model.</c> code of <see cref="ModelsErrorCodes"/>.</summary>

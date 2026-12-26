@@ -11,14 +11,14 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | C0 Fixed Point and Foundations | 8 | 5.5 | 0 | 0 | 0 | 8 |
-| C1 Seams | 8 | 9 | 7 | 1 | 0 | 0 |
+| C1 Seams | 8 | 9 | 6 | 1 | 0 | 1 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
 | C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 8 | 2 | 0 | 0 |
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 9 | 1 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **46** | **4** | **0** | **8** |
+| **Total** | **58** | **65** | **45** | **4** | **0** | **9** |
 
 ## 2. What must arrive from outside
 
@@ -49,7 +49,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
 | C1.1 | The caller: a knowledge context in place of the workspace context | L | C0.7 | Not started | |
-| C1.2 | The model resolver in the abstractions | M | C0.7 | Not started | |
+| C1.2 | The model resolver in the abstractions | M | C0.7 | Done | `IModelResolver` (`ChatAsync`, `EmbeddingAsync`, `RerankerAsync`, `DescribeAsync` → `ModelFacts`), `ModelUse`, `ModelLane`, `ModelKind`, `ModelTargets`, `ModelTarget`, `ModelFeatures`, `ModelUnavailableException`, the token-counter interfaces and `IDocumentModels` in `PrismRag.Abstractions/Models`. The platform's resolver is `IPlatformModelResolver`, which implements them by default members (stored three-part references; routes and defaults go to its defaults). Knowledge call sites name features of `ModelFeatures`; the embedding cache keys on the resolved reference. No knowledge module references `PrismRag.Models.Contracts`. `ModelUseTests`; build green; 777 architecture tests |
 | C1.3 | Platform services behind interfaces; the infrastructure stands alone | M | C1.1, C1.2 | Not started | |
 | C1.4 | The stage runner | L | C0.3, C1.2 | Not started | |
 | C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
@@ -137,8 +137,8 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 |---|---|---|---|
 | No knowledge module or kept plugin references `PrismRag.AI` | 1 project (`no-ai-reference`) | 1 | C1.6 |
 | No knowledge module references `PrismRag.Abstractions.Agents` | 2 projects (`no-agent-abstractions`) | 2 | C1.8 |
-| No knowledge module references the Identity, Models or leaving Platform contracts | 56 files (`no-leaving-contracts`) | 56 | C1.3 |
-| `PrismRag.Infrastructure` references no module's contracts | 3 project references, 14 files (`infrastructure-alone`) | 3 | C1.3 |
+| No knowledge module references the Identity, Models or leaving Platform contracts | 56 files (`no-leaving-contracts`) | 41 (C1.2) | C1.3 |
+| `PrismRag.Infrastructure` references no module's contracts | 3 project references, 14 files (`infrastructure-alone`) | 2 (C1.2) | C1.3 |
 | No project constructs a provider's model client | 6 projects (`no-provider-client`) | 6 | C2.3 |
 | No project references a Microsoft Agent Framework package | 5 projects (`no-agent-framework`) | 5 | C3.6 |
 | The solution holds exactly the projects of the design | 64 projects that leave (`solution-equals-design`) | 64 | C3.7 |
@@ -161,6 +161,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | 2026-12-26 | C4.1 | `TemplateCanonical` is in `PrismRag.Templates.Contracts`, not in the module's engine: the ingestion module's configuration hash must use it, and a module references another only through its contracts. `TemplateVersionId` is in the same contracts, not the shared kernel | L04, section 2 (code placement) |
 | 2026-12-26 | C4.10 | An ontology that extends another adds to it: `entityTypes` and `relationTypes` are merged by name. The general merge rule (lists replace) would make a domain ontology lose its parent's types | L04, section 1.5 |
 | 2026-12-26 | Plan | The template engine core (C4.1), the ontology model (C4.10) and the profile model (C5.10), with their built-in templates, were written during phase C0 beside C0.3, as new projects that touch nothing a running package used. They stay *In progress* until their integration work, which keeps the plan's order | This file |
+| 2026-12-26 | C1.2 | The platform's resolver keeps its name space and becomes `IPlatformModelResolver`, implementing the knowledge side's `IModelResolver` and a stopgap `IDocumentModels` (speech and document recognition, which C2.2 moves into the parsers) through default interface members, so that every existing implementation and test fake serves the new interface without change. A route or a `default:` target resolves to the platform's default until C2.1; `connection/model` is refused until then. The query steps' features are `retrieval.rewrite`, `retrieval.filter` and `retrieval.expand`; enrichment's prefix is `ingestion.enrich.` | L01, section 5 (the transition) |
 | 2026-12-26 | C0.8 | `MySqlConnector` and `Testcontainers.MySql` stay until C3.3: the SQL tool, which leaves with the tool plugins, queries a user's own MySQL databases. Prism-RAG's store is PostgreSQL alone | `Directory.Packages.props` comments |
 | 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 

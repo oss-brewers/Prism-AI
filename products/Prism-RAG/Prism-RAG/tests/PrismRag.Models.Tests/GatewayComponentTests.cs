@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Extensions.AI;
@@ -5,7 +6,6 @@ using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Security;
-using PrismRag.Models.Contracts;
 using PrismRag.Models.Gateway;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;

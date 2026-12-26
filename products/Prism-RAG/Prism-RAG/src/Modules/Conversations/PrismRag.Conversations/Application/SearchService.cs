@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
@@ -29,7 +30,7 @@ internal sealed record SearchPlan(SearchApp App, string Query, IReadOnlyList<Pri
 /// of its own, the summary of the top results streamed and cited, five related searches, and a mind map of the query and
 /// the results' headings. A generated section that fails is reported and the next goes on.
 /// </summary>
-internal sealed partial class SearchService(IRetrievalService retrieval, IModelResolver models, ICitationService citations, ILogger<SearchService> logger)
+internal sealed partial class SearchService(IRetrievalService retrieval, IPlatformModelResolver models, ICitationService citations, ILogger<SearchService> logger)
 {
     /// <summary>The longest query.</summary>
     public const int MaximumQueryLength = 2000;

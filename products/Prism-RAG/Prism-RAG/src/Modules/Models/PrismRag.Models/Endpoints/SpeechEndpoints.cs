@@ -44,7 +44,7 @@ internal sealed class SpeechEndpointModule : IEndpointModule
             .RequirePermission(Permission.Read, ChatScope);
     }
 
-    private static async Task<IResult> TranscribeAsync(HttpContext context, IModelResolver models, string? model = null, string? language = null)
+    private static async Task<IResult> TranscribeAsync(HttpContext context, IPlatformModelResolver models, string? model = null, string? language = null)
     {
         var reference = Reference(model);
         if (reference.IsFailure)
@@ -68,7 +68,7 @@ internal sealed class SpeechEndpointModule : IEndpointModule
         }
     }
 
-    private static async Task<IResult> SynthesizeAsync(SpeechSynthesisRequest request, HttpContext context, IModelResolver models)
+    private static async Task<IResult> SynthesizeAsync(SpeechSynthesisRequest request, HttpContext context, IPlatformModelResolver models)
     {
         if (string.IsNullOrWhiteSpace(request.Text) || request.Text.Length > MaximumTextLength)
         {

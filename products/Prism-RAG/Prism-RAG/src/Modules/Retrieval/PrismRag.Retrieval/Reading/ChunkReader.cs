@@ -1,9 +1,9 @@
+using PrismRag.Abstractions.Models;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Search;
 using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
@@ -49,7 +49,7 @@ internal sealed class ChunkReader(
     DocumentAccessFilter access) : IChunkReader
 {
     /// <summary>The feature that the reader's embedding calls are counted against.</summary>
-    public const string Feature = "retrieval.read";
+    public const string Feature = ModelFeatures.RetrievalEmbed;
 
     public ChunkSearchModes Modes =>
         (search.Capabilities.HasFlag(SearchCapabilities.Lexical) ? ChunkSearchModes.Keyword : ChunkSearchModes.None)
@@ -150,7 +150,7 @@ internal sealed class ChunkReader(
         }
 
         var read = resolved.Value;
-        if (!search.Capabilities.HasFlag(SearchCapabilities.Dense) || string.IsNullOrWhiteSpace(query) || !ModelRef.TryParse(read.EmbeddingModel, out var model))
+        if (!search.Capabilities.HasFlag(SearchCapabilities.Dense) || string.IsNullOrWhiteSpace(query) || read.EmbeddingModel is not { } model || !ModelTarget.IsValid(model))
         {
             return Array.Empty<ChunkHit>();
         }
@@ -158,7 +158,7 @@ internal sealed class ChunkReader(
         var text = query.Trim();
         var vector = await embeddings.GetAsync(read.EmbeddingModel, text, async token =>
         {
-            var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature), token).ConfigureAwait(false);
+            var generator = await models.EmbeddingAsync(new ModelUse(Feature), model, token).ConfigureAwait(false);
             return await generator.GenerateVectorAsync(text, cancellationToken: token).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
         var take = Math.Clamp(limit, 1, 100);

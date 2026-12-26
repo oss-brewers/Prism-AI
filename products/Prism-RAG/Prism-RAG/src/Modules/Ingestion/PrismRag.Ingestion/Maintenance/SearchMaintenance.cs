@@ -22,7 +22,6 @@ using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Ingestion.Pipeline;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -374,22 +373,22 @@ internal sealed class SearchMaintenance(
     public static async Task<Result<(string Model, int Dimensions)>> EmbeddingModelAsync(IModelResolver models, string? named, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(models);
-        if (named is null || !ModelRef.TryParse(named, out var reference))
+        if (named is not { } reference || !ModelTarget.IsValid(reference))
         {
-            return new ValidationError([new("model", "Write the model as model@instance@provider, such as text-embedding-3-small@main@openai.")], ModelsErrorCodes.ReferenceInvalid);
+            return new ValidationError([new("model", "Write the model as a target: route:<name>, default:embedding, connection/model or model@instance@provider.")], ModelErrorCodes.TargetInvalid);
         }
 
         try
         {
-            var descriptor = await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
-            if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || descriptor.EmbeddingDimensions is not > 0)
+            var facts = await models.DescribeAsync(reference, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+            if (!facts.Descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || facts.Dimensions is not > 0)
             {
-                return Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{reference} is not an embedding model that says the width of its vectors.");
+                return Error.Unprocessable(ModelErrorCodes.CapabilityMissing, $"{reference} is not an embedding model that says the width of its vectors.");
             }
 
-            return (reference.ToString(), descriptor.EmbeddingDimensions.Value);
+            return (reference, facts.Dimensions.Value);
         }
-        catch (ModelResolutionException failure)
+        catch (ModelUnavailableException failure)
         {
             return failure.Error;
         }

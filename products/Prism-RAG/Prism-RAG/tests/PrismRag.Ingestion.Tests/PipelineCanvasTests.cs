@@ -117,7 +117,7 @@ public sealed class PipelineCanvasTests
         BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
 
     // Models by name: chat and vision models resolve, any other cannot.
-    private sealed class Models : IModelResolver
+    private sealed class Models : IPlatformModelResolver
     {
         public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => model.Model switch
         {
@@ -139,6 +139,6 @@ public sealed class PipelineCanvasTests
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
     }
 }

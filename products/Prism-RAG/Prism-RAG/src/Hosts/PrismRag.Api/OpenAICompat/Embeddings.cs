@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -21,7 +22,7 @@ internal static class EmbeddingsEndpoint
     /// <summary>The most texts one request embeds, as OpenAI allows.</summary>
     public const int MaximumInputs = 2048;
 
-    public static async Task<IResult> HandleAsync(HttpContext context, IModelResolver models, CancellationToken cancellationToken)
+    public static async Task<IResult> HandleAsync(HttpContext context, IPlatformModelResolver models, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(models);

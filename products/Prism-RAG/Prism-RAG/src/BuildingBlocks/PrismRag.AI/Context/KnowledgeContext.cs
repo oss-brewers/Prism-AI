@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Models.Contracts;
+using PrismRag.Abstractions.Models;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

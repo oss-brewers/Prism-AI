@@ -184,12 +184,12 @@ public sealed class EvaluationModels
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
-        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IModelResolver));
+        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IPlatformModelResolver));
         services.Remove(resolver);
-        services.AddScoped<IModelResolver>(provider => new Resolver((IModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        services.AddScoped<IPlatformModelResolver>(provider => new Resolver((IPlatformModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
     }
 
-    private sealed class Resolver(IModelResolver inner, EvaluationModels models) : IModelResolver
+    private sealed class Resolver(IPlatformModelResolver inner, EvaluationModels models) : IPlatformModelResolver
     {
         public async ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
         {
@@ -204,7 +204,7 @@ public sealed class EvaluationModels
         public async ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) =>
             models.Describe(await inner.DescribeAsync(model, cancellationToken).ConfigureAwait(false));
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => new Resolver(inner.InWorkspace(owningWorkspace), models);
+        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => new Resolver(inner.InWorkspace(owningWorkspace), models);
 
         public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetRerankerAsync(model, use, cancellationToken);
 

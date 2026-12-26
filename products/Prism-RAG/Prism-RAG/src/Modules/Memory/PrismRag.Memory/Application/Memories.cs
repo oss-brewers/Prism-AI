@@ -8,7 +8,6 @@ using PrismRag.Infrastructure.Messaging;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
 using PrismRag.Memory.Infrastructure;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
@@ -303,30 +302,25 @@ internal sealed class Memories(
 
     private static MemoryDto Dto(MemoryAggregate memory, long messages, long items) => memory.ToDto(messages, items, ExtractionPrompts.Defaults);
 
-    // The embedding model and the dimensions of its vectors: the one named, or the workspace's default.
+    // The embedding model and the dimensions of its vectors: the one named, or the deployment's default.
     private async Task<Result<(string Model, int Dimensions)>> EmbeddingModelAsync(string? named, CancellationToken cancellationToken)
     {
-        ModelRef reference;
+        if (named is not null && !ModelTarget.IsValid(named))
+        {
+            return new ValidationError([new("embeddingModel", "Write the model as a target: route:<name>, default:embedding, connection/model or model@instance@provider.")], MemoryErrors.Invalid);
+        }
+
         try
         {
-            if (named is null)
+            var facts = await models.DescribeAsync(named, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+            if (!facts.Descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || facts.Dimensions is not > 0)
             {
-                reference = await models.ResolveDefaultAsync(ModelCapabilities.Embedding, cancellationToken).ConfigureAwait(false);
-            }
-            else if (!ModelRef.TryParse(named, out reference))
-            {
-                return new ValidationError([new("embeddingModel", "Write the model as model@instance@provider, such as text-embedding-3-small@main@openai.")], MemoryErrors.Invalid);
+                return new ValidationError([new("embeddingModel", $"{facts.Reference} is not an embedding model.")], MemoryErrors.Invalid);
             }
 
-            var descriptor = await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
-            if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || descriptor.EmbeddingDimensions is not > 0)
-            {
-                return new ValidationError([new("embeddingModel", $"{reference} is not an embedding model.")], MemoryErrors.Invalid);
-            }
-
-            return (reference.ToString(), descriptor.EmbeddingDimensions.Value);
+            return (facts.Reference, facts.Dimensions.Value);
         }
-        catch (ModelResolutionException failure)
+        catch (ModelUnavailableException failure)
         {
             return failure.Error;
         }

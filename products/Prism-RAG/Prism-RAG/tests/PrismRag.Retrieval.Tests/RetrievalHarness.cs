@@ -72,7 +72,7 @@ internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext
 }
 
 /// <summary>Every embedding model is the hash generator of the width given; it can be made unavailable.</summary>
-internal sealed class QueryModels(int dimensions) : IModelResolver
+internal sealed class QueryModels(int dimensions) : IPlatformModelResolver
 {
     public HashEmbeddingGenerator Generator { get; } = new(dimensions);
 
@@ -119,7 +119,7 @@ internal sealed class QueryModels(int dimensions) : IModelResolver
 
     public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 }
 
 /// <summary>A search store that records the searches made of it.</summary>
@@ -198,7 +198,7 @@ internal sealed class RetrievalHarness : IDisposable
         services.AddSingleton<ISearchIndexProvider>(Search);
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(Transitions);
-        services.AddSingleton<IModelResolver>(Models);
+        services.AddSingleton<IPlatformModelResolver>(Models);
         services.AddSingleton<IWorkspaceContext>(new FakeWorkspace(Workspace));
         services.AddSingleton<IAccessPrincipals>(Access);
         services.AddSingleton(Analysis.Analyzers);

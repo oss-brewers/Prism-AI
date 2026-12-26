@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Text;
 using System.Text.Json;
 using PrismRag.Identity.Contracts;
@@ -183,7 +184,7 @@ internal sealed class Memory : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
         }
 
         var extraction = Settings(request.Extraction, types, failures);
-        if (request.ChatModel is { Length: > 500 } || request.ChatModel is { } chat && !Models.Contracts.ModelRef.TryParse(chat, out _))
+        if (request.ChatModel is { Length: > 500 } || request.ChatModel is { } chat && !ModelTarget.IsValid(chat))
         {
             failures.Add(new("chatModel", "Write the model as model@instance@provider, such as gpt-4o-mini@main@openai."));
         }

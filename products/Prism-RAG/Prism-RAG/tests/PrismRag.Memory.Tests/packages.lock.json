@@ -1268,8 +1268,7 @@
           "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
           "PrismRag.Compilation.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )"
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.compilation.contracts": {
@@ -1344,7 +1343,6 @@
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismRag.Identity.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },
@@ -1375,7 +1373,6 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion.Contracts": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },
@@ -1390,8 +1387,7 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )"
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.knowledge.contracts": {
@@ -1405,8 +1401,7 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Memory.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )"
+          "PrismRag.Memory.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.memory.contracts": {
@@ -1592,7 +1587,8 @@
           "DocumentFormat.OpenXml": "[3.5.1, )",
           "Markdig": "[1.6.0, )",
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )",
-          "PrismRag.AI": "[0.1.0, )"
+          "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.plugins.parsing.docling": {
@@ -1918,7 +1914,6 @@
           "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )",
           "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }

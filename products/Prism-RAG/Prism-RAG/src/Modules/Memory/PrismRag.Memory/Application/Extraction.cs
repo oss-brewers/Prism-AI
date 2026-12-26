@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -12,7 +13,6 @@ using PrismRag.Infrastructure.Messaging;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
 using PrismRag.Memory.Infrastructure;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
@@ -226,7 +226,7 @@ internal sealed partial class MemoryExtractionJobHandler(
     ILogger<MemoryExtractionJobHandler> logger) : IJobHandler<MemoryExtractionJob>
 {
     /// <summary>The feature the extraction's model calls are counted against.</summary>
-    public const string Feature = "memory.extraction";
+    public const string Feature = ModelFeatures.MemoryExtract;
 
     /// <summary>The most batches one job extracts; the rest wait for the next job.</summary>
     public const int MaximumBatches = 10;
@@ -326,7 +326,7 @@ internal sealed partial class MemoryExtractionJobHandler(
         var types = memory.ExtractedTypes;
         if (types.Count > 0)
         {
-            var client = await models.GetChatClientAsync(memory.ChatModel is { } chat ? ModelRef.Parse(chat) : null, new ModelUse(Feature, memory.Id.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            var client = await models.ChatAsync(new ModelUse(Feature, memory.Id.ToString()) { Lane = ModelLane.Background }, memory.ChatModel is { } chat ? chat : null, cancellationToken).ConfigureAwait(false);
             var kept = new List<(MemoryItem Item, ReadOnlyMemory<float> Vector)>();
             foreach (var group in waiting.GroupBy(message => (message.EndUser, message.AgentId, message.SessionId)).OrderBy(group => group.Min(message => message.Seq)))
             {

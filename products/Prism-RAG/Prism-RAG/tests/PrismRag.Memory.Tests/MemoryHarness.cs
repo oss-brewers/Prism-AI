@@ -157,7 +157,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<Abstractions.Search.ISearchIndexProvider>(harness.Search);
-        services.AddSingleton<IModelResolver>(new Models(harness));
+        services.AddSingleton<IPlatformModelResolver>(new Models(harness));
         services.AddSingleton(Substitute.For<Identity.Contracts.IPermissionService>());
         services.AddMemoryModule(configuration);
         harness.Provider = services.BuildServiceProvider();
@@ -230,7 +230,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
     }
 
     /// <summary>The models of the harness: two embedding models (64 and 32 dimensions), the extracting chat model as the default.</summary>
-    private sealed class Models(MemoryHarness harness) : IModelResolver
+    private sealed class Models(MemoryHarness harness) : IPlatformModelResolver
     {
         public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => ValueTask.FromResult<IChatClient>(harness.Chat);
 
@@ -256,7 +256,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) =>
             ValueTask.FromResult(ModelRef.Parse(capability == ModelCapabilities.Embedding ? EmbeddingModel : "chat@main@scripted"));
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 
         private static ModelResolutionException None() => new("No such model in the harness.");
     }

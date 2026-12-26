@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
@@ -14,7 +15,6 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.AI.Canvas;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -170,7 +170,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
     public static IReadOnlyList<string> Enrichers { get; } = ["keywords", "questions", "tags", "summary", "metadata"];
 
     /// <summary>The prefix of the features the gateway meters enrichment under, one per enricher.</summary>
-    public const string FeaturePrefix = "ingestion.enrichment.";
+    public const string FeaturePrefix = "ingestion.enrich.";
 
     /// <summary>The code of the warning for an enricher that failed.</summary>
     public const string FailedWarning = "enrich.failed";
@@ -319,7 +319,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
             var enrichers = provider.GetServices<IChunkEnricher>().ToList();
             var required = node.Config.TryGetProperty("required", out var flag) && flag.ValueKind == JsonValueKind.True;
             var modelText = node.Config.TryGetProperty("model", out var modelValue) && modelValue.ValueKind == JsonValueKind.String ? modelValue.GetString() : null;
-            ModelRef? model = modelText is { Length: > 0 } && ModelRef.TryParse(modelText, out var parsed) ? parsed : null;
+            string? model = modelText is { Length: > 0 } && ModelTarget.IsValid(modelText) ? modelText : null;
             var targets = chunks.Where(IsEnriched).ToList();
             var batchSize = Number(node.Config, "batchSize", 16, 1, 64);
             var characters = Number(node.Config, "batchCharacters", 24_000, 1000, 200_000);
@@ -338,9 +338,9 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
                     IChatClient? chat = null;
                     try
                     {
-                        chat = await models.GetChatClientAsync(model, new ModelUse(FeaturePrefix + id, handoff.Document.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+                        chat = await models.ChatAsync(new ModelUse(ModelFeatures.Enrich(id), handoff.Document.ToString()) { Lane = ModelLane.Background }, model, cancellationToken).ConfigureAwait(false);
                     }
-                    catch (ModelResolutionException)
+                    catch (ModelUnavailableException)
                     {
                     }
 

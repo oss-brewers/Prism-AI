@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -18,7 +19,7 @@ internal static class RawModelCompletionAdapter
     /// <summary>The feature the gateway meters these calls under.</summary>
     public const string Feature = "openai.chat";
 
-    public static async Task<IResult> HandleAsync(HttpContext context, JsonElement body, ModelTarget target, IModelResolver models, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static async Task<IResult> HandleAsync(HttpContext context, JsonElement body, ModelTarget target, IPlatformModelResolver models, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(target);

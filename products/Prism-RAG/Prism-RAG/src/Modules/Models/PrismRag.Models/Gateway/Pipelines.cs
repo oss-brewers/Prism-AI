@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Security;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Gateway;

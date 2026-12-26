@@ -20,14 +20,14 @@ internal static class Resolution
 
     public static ModelUse Use => _use;
 
-    public static async Task<T> InAsync<T>(ModelsHost fixture, WorkspaceId? workspace, Func<IModelResolver, Task<T>> act, WorkspaceRole? role = null)
+    public static async Task<T> InAsync<T>(ModelsHost fixture, WorkspaceId? workspace, Func<IPlatformModelResolver, Task<T>> act, WorkspaceRole? role = null)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
         using var open = workspace is { } id ? WorkspaceScope.Begin(id, role: role) : null;
-        return await act(scope.ServiceProvider.GetRequiredService<IModelResolver>());
+        return await act(scope.ServiceProvider.GetRequiredService<IPlatformModelResolver>());
     }
 
-    public static async Task<ModelResolutionException> FailsAsync(ModelsHost fixture, WorkspaceId workspace, Func<IModelResolver, Task> act)
+    public static async Task<ModelResolutionException> FailsAsync(ModelsHost fixture, WorkspaceId workspace, Func<IPlatformModelResolver, Task> act)
     {
         var failing = () => InAsync(fixture, workspace, async resolver =>
         {

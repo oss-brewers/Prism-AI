@@ -15,7 +15,7 @@ namespace PrismRag.Models.Application;
 /// The playground (FR-MOD-018): a test prompt or embedding to a model of the workspace, through the resolver, so that
 /// it is metered, traced and held to the instance's limits like any other use, under the feature <c>playground</c>.
 /// </summary>
-internal sealed class ModelPlayground(IModelResolver resolver, TimeProvider timeProvider)
+internal sealed class ModelPlayground(IPlatformModelResolver resolver, TimeProvider timeProvider)
 {
     /// <summary>The feature the playground's use is metered under.</summary>
     public const string Feature = "playground";

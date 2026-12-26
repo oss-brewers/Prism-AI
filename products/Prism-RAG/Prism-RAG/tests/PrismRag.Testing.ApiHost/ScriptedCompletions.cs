@@ -69,9 +69,9 @@ public sealed class ScriptedCompletions
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
-        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IModelResolver));
+        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IPlatformModelResolver));
         services.Remove(resolver);
-        services.AddScoped<IModelResolver>(provider => new ScriptedChatResolver((IModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        services.AddScoped<IPlatformModelResolver>(provider => new ScriptedChatResolver((IPlatformModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
         services.AddSingleton<IEnumerable<IWebSearchProvider>>(provider => WebSearch);
         if (ScriptRetrieval)
         {
@@ -105,7 +105,7 @@ public sealed class ScriptedCompletions
         Interlocked.Exchange(ref _chatRequests, 0);
     }
 
-    private sealed class ScriptedChatResolver(IModelResolver inner, ScriptedCompletions script) : IModelResolver
+    private sealed class ScriptedChatResolver(IPlatformModelResolver inner, ScriptedCompletions script) : IPlatformModelResolver
     {
         public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
         {
@@ -127,7 +127,7 @@ public sealed class ScriptedCompletions
             return script.ContextWindow is { } window ? descriptor with { ContextWindow = window } : descriptor;
         }
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => new ScriptedChatResolver(inner.InWorkspace(owningWorkspace), script);
+        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => new ScriptedChatResolver(inner.InWorkspace(owningWorkspace), script);
 
         public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetEmbeddingGeneratorAsync(model, use, cancellationToken);
 

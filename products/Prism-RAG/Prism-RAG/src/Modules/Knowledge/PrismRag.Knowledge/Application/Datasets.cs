@@ -13,7 +13,6 @@ using PrismRag.Infrastructure.Persistence;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PageRequest = PrismRag.Infrastructure.Api.PageRequest;
@@ -77,43 +76,31 @@ internal static class Datasets
     public static bool IsNameConflict(DbUpdateException failure) =>
         failure.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_datasets_owner_name" };
 
-    /// <summary>The embedding model and the dimensions of its vectors: the one named, or the workspace's default (FR-DS-002).</summary>
+    /// <summary>The embedding model and the dimensions of its vectors: the one named, or the deployment's default (FR-DS-002).</summary>
     public static async Task<Result<(string Model, int Dimensions)>> EmbeddingModelAsync(IModelResolver models, string? named, CancellationToken cancellationToken)
     {
-        ModelRef reference;
-        if (named is null)
+        if (named is not null && !ModelTarget.IsValid(named))
         {
-            try
-            {
-                reference = await models.ResolveDefaultAsync(ModelCapabilities.Embedding, cancellationToken).ConfigureAwait(false);
-            }
-            catch (ModelResolutionException failure)
-            {
-                return failure.Error;
-            }
-        }
-        else if (!ModelRef.TryParse(named, out reference))
-        {
-            return new ValidationError([new("embeddingModel", "Write the model as model@instance@provider, such as text-embedding-3-small@main@openai.")], ModelsErrorCodes.ReferenceInvalid);
+            return new ValidationError([new("embeddingModel", "Write the model as a target: route:<name>, default:embedding, connection/model or model@instance@provider.")], ModelErrorCodes.TargetInvalid);
         }
 
-        ModelDescriptor descriptor;
+        ModelFacts facts;
         try
         {
-            descriptor = await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
+            facts = await models.DescribeAsync(named, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
         }
-        catch (ModelResolutionException failure)
+        catch (ModelUnavailableException failure)
         {
             return failure.Error;
         }
 
-        if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding))
+        if (!facts.Descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding))
         {
-            return Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{reference} is not an embedding model.");
+            return Error.Unprocessable(ModelErrorCodes.CapabilityMissing, $"{facts.Reference} is not an embedding model.");
         }
 
-        // The Models module gives every embedding model its dimensions; a dataset refuses a model without them all the same.
-        return (reference.ToString(), descriptor.EmbeddingDimensions.GetValueOrDefault());
+        // The model layer gives every embedding model its dimensions; a dataset refuses a model without them all the same.
+        return (facts.Reference, facts.Dimensions.GetValueOrDefault());
     }
 
     public static Result<SharingScope?> ScopeOf(string? text) =>

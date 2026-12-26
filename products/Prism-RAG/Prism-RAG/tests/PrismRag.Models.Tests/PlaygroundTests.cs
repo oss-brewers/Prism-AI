@@ -184,7 +184,7 @@ public sealed class PlaygroundStreamTests
     }
 
     /// <summary>A resolver with one chat client, or none, an embedding generator that fails as told, and a reranker or a failing one.</summary>
-    private sealed class OneClientResolver(IChatClient? client, PortException? embeddingFailure = null, IReranker? reranker = null, PortException? rerankFailure = null) : IModelResolver
+    private sealed class OneClientResolver(IChatClient? client, PortException? embeddingFailure = null, IReranker? reranker = null, PortException? rerankFailure = null) : IPlatformModelResolver
     {
         private static readonly ModelResolutionException _unresolved = new(PrismRag.SharedKernel.Error.Unprocessable(ModelsErrorCodes.NotConfigured, "No model."));
 
@@ -207,7 +207,7 @@ public sealed class PlaygroundStreamTests
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public IModelResolver InWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) => this;
+        public IPlatformModelResolver InWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) => this;
     }
 
     /// <summary>A reranker whose provider fails.</summary>

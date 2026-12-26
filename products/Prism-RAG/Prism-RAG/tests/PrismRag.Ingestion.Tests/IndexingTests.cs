@@ -8,7 +8,6 @@ using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Tests;

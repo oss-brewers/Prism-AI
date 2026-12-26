@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,7 +12,6 @@ using PrismRag.Compilation.Domain;
 using PrismRag.Compilation.Infrastructure;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -182,22 +182,22 @@ internal sealed class CompilationCache(CompilationDbContext context, TimeProvide
 internal static class CompilationModels
 {
     /// <summary>The feature of a kind's model calls.</summary>
-    public static string Feature(string kind) => $"compilation.{kind}";
+    public static string Feature(string kind) => ModelFeatures.Compilation(kind);
 
     /// <summary>The dataset's embedding model under the compilation's feature, or null when it cannot be reached.</summary>
     public static async Task<IEmbeddingGenerator<string, Embedding<float>>?> EmbeddingsAsync(IModelResolver models, IDatasetCatalog datasets, DatasetId dataset, string kind, CancellationToken cancellationToken)
     {
         var found = await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false);
-        if (found.Count == 0 || !ModelRef.TryParse(found[0].EmbeddingModel, out var reference))
+        if (found.Count == 0 || found[0].EmbeddingModel is not { } reference || !ModelTarget.IsValid(reference))
         {
             return null;
         }
 
         try
         {
-            return await models.GetEmbeddingGeneratorAsync(reference, new ModelUse(Feature(kind)) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            return await models.EmbeddingAsync(new ModelUse(Feature(kind)) { Lane = ModelLane.Background }, reference, cancellationToken).ConfigureAwait(false);
         }
-        catch (ModelResolutionException)
+        catch (ModelUnavailableException)
         {
             return null;
         }
@@ -207,11 +207,11 @@ internal static class CompilationModels
     {
         try
         {
-            var reference = chatModel is { Length: > 0 } && ModelRef.TryParse(chatModel, out var given) ? given : (ModelRef?)null;
-            var client = await models.GetChatClientAsync(reference, new ModelUse(Feature(kind)), cancellationToken).ConfigureAwait(false);
+            var reference = chatModel is { Length: > 0 } && ModelTarget.IsValid(chatModel) ? chatModel : null;
+            var client = await models.ChatAsync(new ModelUse(Feature(kind)), reference, cancellationToken).ConfigureAwait(false);
             return (client, chatModel ?? "default");
         }
-        catch (ModelResolutionException)
+        catch (ModelUnavailableException)
         {
             // A compiler that needs no model still runs; one that needs it says so.
             return (null, chatModel ?? "default");

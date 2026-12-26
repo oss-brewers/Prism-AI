@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
@@ -131,7 +132,7 @@ public sealed class ModelGroupEndpointsTests(ModelsHost fixture) : IClassFixture
         await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
         using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team)))
         {
-            var resolver = scope.ServiceProvider.GetRequiredService<IModelResolver>();
+            var resolver = scope.ServiceProvider.GetRequiredService<IPlatformModelResolver>();
             using var client = await resolver.GetChatClientAsync(null, new ModelUse("chat"), Cancellation);
             (await client.GetResponseAsync("By default?", cancellationToken: Cancellation)).Text.Should().Be("You said: By default?");
             var described = await resolver.DescribeAsync(ModelRef.Parse(group.Reference), Cancellation);

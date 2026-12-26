@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -30,7 +31,7 @@ public static class ModelsModule
     /// <summary>
     /// Registers the module: its context, the catalogue of the installed model-provider plugins, the discovery cache and
     /// connection checks, the handlers, the operator's platform defaults (<c>Prism:Rag:Models</c>), the model resolver
-    /// (<see cref="Contracts.IModelResolver"/>) and its client cache, the gateway (<c>Prism:Rag:Models:Gateway</c>) with the
+    /// (<see cref="Contracts.IPlatformModelResolver"/>) and its client cache, the gateway (<c>Prism:Rag:Models:Gateway</c>) with the
     /// usage queue and its flush service, the usage store with its daily roll-up on the scheduler role, the token counters (<see cref="ITokenCounterProvider"/>), and the routes.
     /// </summary>
     public static IServiceCollection AddModelsModule(this IServiceCollection services, IConfiguration configuration)
@@ -46,7 +47,10 @@ public static class ModelsModule
         services.AddSingleton<ConnectionChecker>();
         services.AddScoped<DefaultModelsService>();
         services.AddSingleton<ModelClientCache>();
-        services.AddScoped<IModelResolver, ModelResolver>();
+        services.AddScoped<IPlatformModelResolver, ModelResolver>();
+        // The knowledge side's interfaces (C1.2), over the platform's resolver until Prism Gateway's replaces it (C2.1).
+        services.TryAddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IPlatformModelResolver>());
+        services.TryAddScoped<PrismRag.Abstractions.Models.IDocumentModels>(provider => provider.GetRequiredService<IPlatformModelResolver>());
         services.AddScoped<IModelDirectory, ModelDirectory>();
         services.AddScoped<ModelPlayground>();
         services.AddOptions<GatewayOptions>().Bind(configuration.GetSection(GatewayOptions.Section)).ValidateOnStart();

@@ -250,7 +250,7 @@ internal static class ArchitectureRules
         var result = Types.InAssembly(assembly).ShouldNot().HaveDependencyOnAny(ProviderFactoryTypes).GetResult();
         return [.. (result.FailingTypes ?? [])
             .Where(type => !ProviderFactoryTypes.Contains(type.FullName) && !type.ReflectionType.GetInterfaces().Any(contract => ProviderFactoryTypes.Contains(contract.FullName)))
-            .Select(type => $"{type.FullName} uses a model provider's client factory. Obtain model clients from IModelResolver.")];
+            .Select(type => $"{type.FullName} uses a model provider's client factory. Obtain model clients from IPlatformModelResolver.")];
     }
 
     /// <summary>The search of the port contracts, which only the Retrieval module calls.</summary>

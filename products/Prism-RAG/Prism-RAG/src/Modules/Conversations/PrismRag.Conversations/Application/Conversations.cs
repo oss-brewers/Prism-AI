@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -293,7 +294,7 @@ internal sealed record ConversationTitleJob(WorkspaceId Workspace, ConversationI
 /// Titles a conversation from its first exchange with a short call of its assistant's chat model; when the model cannot
 /// be reached or answers nothing, the first words of the question are the title. A title the user gave stays.
 /// </summary>
-internal sealed class ConversationTitleJobHandler(ConversationsDbContext context, IModelResolver models) : IJobHandler<ConversationTitleJob>
+internal sealed class ConversationTitleJobHandler(ConversationsDbContext context, IPlatformModelResolver models) : IJobHandler<ConversationTitleJob>
 {
     /// <summary>The feature that the model call is counted against.</summary>
     public const string Feature = "conversations.title";

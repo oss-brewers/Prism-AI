@@ -1,7 +1,7 @@
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
@@ -38,7 +38,7 @@ internal sealed class MemoryOptions
 internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver models)
 {
     /// <summary>The feature the embedding of memory records is counted against.</summary>
-    public const string Feature = "memory";
+    public const string Feature = ModelFeatures.MemoryEmbed;
 
     public static IndexScope Scope(MemoryAggregate memory) => new(memory.WorkspaceId, [new DatasetId(memory.Id)]);
 
@@ -59,7 +59,7 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
             return [];
         }
 
-        var generator = await models.GetEmbeddingGeneratorAsync(ModelRef.Parse(memory.EmbeddingModel), new ModelUse(Feature, memory.Id.ToString()) { Lane = lane }, cancellationToken).ConfigureAwait(false);
+        var generator = await models.EmbeddingAsync(new ModelUse(Feature, memory.Id.ToString()) { Lane = lane }, memory.EmbeddingModel, cancellationToken).ConfigureAwait(false);
         var embeddings = await generator.GenerateAsync(texts, cancellationToken: cancellationToken).ConfigureAwait(false);
         return [.. embeddings.Select(embedding => embedding.Vector)];
     }

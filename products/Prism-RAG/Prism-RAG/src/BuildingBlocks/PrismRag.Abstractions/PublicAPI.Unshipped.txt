@@ -31,6 +31,8 @@ PrismRag.Abstractions.Channels.ChannelDescriptor.Transport.init -> void
 PrismRag.Abstractions.Channels.ChannelTransport
 PrismRag.Abstractions.Channels.ChannelTransport.LongLived = 1 -> PrismRag.Abstractions.Channels.ChannelTransport
 PrismRag.Abstractions.Channels.ChannelTransport.Webhook = 0 -> PrismRag.Abstractions.Channels.ChannelTransport
+PrismRag.Abstractions.Channels.IChannelConnection
+PrismRag.Abstractions.Channels.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Channels.IChannelInbox
 PrismRag.Abstractions.Channels.IChannelInbox.DeliverAsync(PrismRag.Abstractions.Channels.InboundMessage! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Channels.IChatChannel
@@ -248,6 +250,7 @@ PrismRag.Abstractions.Connectors.SourceItemRef.ModifiedAt.init -> void
 PrismRag.Abstractions.Connectors.SourceItemRef.SourceItemRef(string! ExternalId, string? Version = null, System.DateTimeOffset? ModifiedAt = null) -> void
 PrismRag.Abstractions.Connectors.SourceItemRef.Version.get -> string?
 PrismRag.Abstractions.Connectors.SourceItemRef.Version.init -> void
+PrismRag.Abstractions.Connectors.SourcePrincipals
 PrismRag.Abstractions.Connectors.SyncRequest
 PrismRag.Abstractions.Connectors.SyncRequest.<Clone>$() -> PrismRag.Abstractions.Connectors.SyncRequest!
 PrismRag.Abstractions.Connectors.SyncRequest.Checkpoint.get -> string?
@@ -338,12 +341,15 @@ PrismRag.Abstractions.Documents.Chunk.TokenCount.get -> int
 PrismRag.Abstractions.Documents.Chunk.TokenCount.init -> void
 PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Child = 3 -> PrismRag.Abstractions.Documents.ChunkKind
+PrismRag.Abstractions.Documents.ChunkKind.Claim = 10 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Figure = 2 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.QuestionAnswer = 4 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Record = 5 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Slide = 6 -> PrismRag.Abstractions.Documents.ChunkKind
+PrismRag.Abstractions.Documents.ChunkKind.Summary = 8 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Table = 1 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Text = 0 -> PrismRag.Abstractions.Documents.ChunkKind
+PrismRag.Abstractions.Documents.ChunkKind.TreeNode = 9 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkKind.Whole = 7 -> PrismRag.Abstractions.Documents.ChunkKind
 PrismRag.Abstractions.Documents.ChunkerDescriptor
 PrismRag.Abstractions.Documents.ChunkerDescriptor.<Clone>$() -> PrismRag.Abstractions.Documents.ChunkerDescriptor!
@@ -370,6 +376,17 @@ PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.init -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.Equals(PrismRag.Abstractions.Documents.ChunkerOptions? other) -> bool
 PrismRag.Abstractions.Documents.ChunkerOptions.Settings.get -> System.Text.Json.JsonElement?
 PrismRag.Abstractions.Documents.ChunkerOptions.Settings.init -> void
+PrismRag.Abstractions.Documents.ClaimLine
+PrismRag.Abstractions.Documents.ClaimLine.<Clone>$() -> PrismRag.Abstractions.Documents.ClaimLine!
+PrismRag.Abstractions.Documents.ClaimLine.ChunkId.get -> string!
+PrismRag.Abstractions.Documents.ClaimLine.ChunkId.init -> void
+PrismRag.Abstractions.Documents.ClaimLine.ClaimLine(string! Statement, string! Quote, string! ChunkId) -> void
+PrismRag.Abstractions.Documents.ClaimLine.Deconstruct(out string! Statement, out string! Quote, out string! ChunkId) -> void
+PrismRag.Abstractions.Documents.ClaimLine.Equals(PrismRag.Abstractions.Documents.ClaimLine? other) -> bool
+PrismRag.Abstractions.Documents.ClaimLine.Quote.get -> string!
+PrismRag.Abstractions.Documents.ClaimLine.Quote.init -> void
+PrismRag.Abstractions.Documents.ClaimLine.Statement.get -> string!
+PrismRag.Abstractions.Documents.ClaimLine.Statement.init -> void
 PrismRag.Abstractions.Documents.CodeBlock
 PrismRag.Abstractions.Documents.CodeBlock.CodeBlock(string! CodeLanguage, string! Text) -> void
 PrismRag.Abstractions.Documents.CodeBlock.CodeLanguage.get -> string!
@@ -391,6 +408,17 @@ PrismRag.Abstractions.Documents.CompilationOutcome.Deconstruct(out int Artifacts
 PrismRag.Abstractions.Documents.CompilationOutcome.Equals(PrismRag.Abstractions.Documents.CompilationOutcome? other) -> bool
 PrismRag.Abstractions.Documents.CompilationOutcome.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>?
 PrismRag.Abstractions.Documents.CompilationOutcome.Warnings.init -> void
+PrismRag.Abstractions.Documents.CompilationPlan
+PrismRag.Abstractions.Documents.CompilationPlan.<Clone>$() -> PrismRag.Abstractions.Documents.CompilationPlan!
+PrismRag.Abstractions.Documents.CompilationPlan.Changed.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
+PrismRag.Abstractions.Documents.CompilationPlan.Changed.init -> void
+PrismRag.Abstractions.Documents.CompilationPlan.CompilationPlan(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Changed, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Removed) -> void
+PrismRag.Abstractions.Documents.CompilationPlan.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Changed, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Removed) -> void
+PrismRag.Abstractions.Documents.CompilationPlan.Equals(PrismRag.Abstractions.Documents.CompilationPlan? other) -> bool
+PrismRag.Abstractions.Documents.CompilationPlan.Regenerate.get -> bool
+PrismRag.Abstractions.Documents.CompilationPlan.Regenerate.init -> void
+PrismRag.Abstractions.Documents.CompilationPlan.Removed.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
+PrismRag.Abstractions.Documents.CompilationPlan.Removed.init -> void
 PrismRag.Abstractions.Documents.CompilationScope
 PrismRag.Abstractions.Documents.CompilationScope.Dataset = 1 -> PrismRag.Abstractions.Documents.CompilationScope
 PrismRag.Abstractions.Documents.CompilationScope.Document = 0 -> PrismRag.Abstractions.Documents.CompilationScope
@@ -404,10 +432,27 @@ PrismRag.Abstractions.Documents.CompiledArtifact.Fields.get -> System.Collection
 PrismRag.Abstractions.Documents.CompiledArtifact.Fields.init -> void
 PrismRag.Abstractions.Documents.CompiledArtifact.Key.get -> string!
 PrismRag.Abstractions.Documents.CompiledArtifact.Key.init -> void
+PrismRag.Abstractions.Documents.CompiledArtifact.Manual.get -> bool
+PrismRag.Abstractions.Documents.CompiledArtifact.Manual.init -> void
 PrismRag.Abstractions.Documents.CompiledArtifact.SourceChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Abstractions.Documents.CompiledArtifact.SourceChunkIds.init -> void
 PrismRag.Abstractions.Documents.CompiledArtifact.Title.get -> string!
 PrismRag.Abstractions.Documents.CompiledArtifact.Title.init -> void
+PrismRag.Abstractions.Documents.CompiledEdge
+PrismRag.Abstractions.Documents.CompiledEdge.<Clone>$() -> PrismRag.Abstractions.Documents.CompiledEdge!
+PrismRag.Abstractions.Documents.CompiledEdge.CompiledEdge() -> void
+PrismRag.Abstractions.Documents.CompiledEdge.Equals(PrismRag.Abstractions.Documents.CompiledEdge? other) -> bool
+PrismRag.Abstractions.Documents.CompiledEdge.From.get -> string!
+PrismRag.Abstractions.Documents.CompiledEdge.From.init -> void
+PrismRag.Abstractions.Documents.CompiledEdge.Relation.get -> string!
+PrismRag.Abstractions.Documents.CompiledEdge.Relation.init -> void
+PrismRag.Abstractions.Documents.CompiledEdge.SourceChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.CompiledEdge.SourceChunkIds.init -> void
+PrismRag.Abstractions.Documents.CompiledEdge.To.get -> string!
+PrismRag.Abstractions.Documents.CompiledEdge.To.init -> void
+PrismRag.Abstractions.Documents.CompiledEdge.Weight.get -> double
+PrismRag.Abstractions.Documents.CompiledEdge.Weight.init -> void
+PrismRag.Abstractions.Documents.CompiledRecords
 PrismRag.Abstractions.Documents.CompilerDescriptor
 PrismRag.Abstractions.Documents.CompilerDescriptor.<Clone>$() -> PrismRag.Abstractions.Documents.CompilerDescriptor!
 PrismRag.Abstractions.Documents.CompilerDescriptor.ArtifactKind.get -> string!
@@ -422,6 +467,38 @@ PrismRag.Abstractions.Documents.CompilerDescriptor.OptionsSchema.get -> PrismRag
 PrismRag.Abstractions.Documents.CompilerDescriptor.OptionsSchema.init -> void
 PrismRag.Abstractions.Documents.CompilerDescriptor.Scope.get -> PrismRag.Abstractions.Documents.CompilationScope
 PrismRag.Abstractions.Documents.CompilerDescriptor.Scope.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationOutcome!
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.get -> int
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Records, out int ArtifactsWritten, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>! Warnings) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.DocumentCompilationOutcome(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Records, int ArtifactsWritten, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>! Warnings) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? other) -> bool
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Records.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Records.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>!
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationRequest!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.get -> string?
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out System.Guid TemplateGroup, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, System.Guid TemplateGroup, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.get -> string!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(PrismRag.Abstractions.Documents.DocumentCompilationRequest? other) -> bool
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.get -> int
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.get -> System.Guid
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.init -> void
 PrismRag.Abstractions.Documents.DocumentInfo
 PrismRag.Abstractions.Documents.DocumentInfo.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentInfo!
 PrismRag.Abstractions.Documents.DocumentInfo.Author.get -> string?
@@ -440,6 +517,19 @@ PrismRag.Abstractions.Documents.DocumentInfo.SourceFormat.get -> string!
 PrismRag.Abstractions.Documents.DocumentInfo.SourceFormat.init -> void
 PrismRag.Abstractions.Documents.DocumentInfo.Title.get -> string?
 PrismRag.Abstractions.Documents.DocumentInfo.Title.init -> void
+PrismRag.Abstractions.Documents.DocumentStructure
+PrismRag.Abstractions.Documents.DocumentStructure.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentStructure!
+PrismRag.Abstractions.Documents.DocumentStructure.Claims.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.ClaimLine!>!
+PrismRag.Abstractions.Documents.DocumentStructure.Claims.init -> void
+PrismRag.Abstractions.Documents.DocumentStructure.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Documents.DocumentStructure.Dataset.init -> void
+PrismRag.Abstractions.Documents.DocumentStructure.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StructureSection!>! Outline, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.ClaimLine!>! Claims) -> void
+PrismRag.Abstractions.Documents.DocumentStructure.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Abstractions.Documents.DocumentStructure.Document.init -> void
+PrismRag.Abstractions.Documents.DocumentStructure.DocumentStructure(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StructureSection!>! Outline, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.ClaimLine!>! Claims) -> void
+PrismRag.Abstractions.Documents.DocumentStructure.Equals(PrismRag.Abstractions.Documents.DocumentStructure? other) -> bool
+PrismRag.Abstractions.Documents.DocumentStructure.Outline.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StructureSection!>!
+PrismRag.Abstractions.Documents.DocumentStructure.Outline.init -> void
 PrismRag.Abstractions.Documents.EnricherDescriptor
 PrismRag.Abstractions.Documents.EnricherDescriptor.<Clone>$() -> PrismRag.Abstractions.Documents.EnricherDescriptor!
 PrismRag.Abstractions.Documents.EnricherDescriptor.DisplayName.get -> string!
@@ -478,6 +568,17 @@ PrismRag.Abstractions.Documents.FormulaBlock.Latex.get -> string!
 PrismRag.Abstractions.Documents.FormulaBlock.Latex.init -> void
 PrismRag.Abstractions.Documents.FormulaBlock.Text.get -> string?
 PrismRag.Abstractions.Documents.FormulaBlock.Text.init -> void
+PrismRag.Abstractions.Documents.GraphNeighbourhood
+PrismRag.Abstractions.Documents.GraphNeighbourhood.<Clone>$() -> PrismRag.Abstractions.Documents.GraphNeighbourhood!
+PrismRag.Abstractions.Documents.GraphNeighbourhood.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Documents.GraphNeighbourhood.Dataset.init -> void
+PrismRag.Abstractions.Documents.GraphNeighbourhood.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out string! Entity, out System.Collections.Generic.IReadOnlyList<string!>! NeighbourChunkIds) -> void
+PrismRag.Abstractions.Documents.GraphNeighbourhood.Entity.get -> string!
+PrismRag.Abstractions.Documents.GraphNeighbourhood.Entity.init -> void
+PrismRag.Abstractions.Documents.GraphNeighbourhood.Equals(PrismRag.Abstractions.Documents.GraphNeighbourhood? other) -> bool
+PrismRag.Abstractions.Documents.GraphNeighbourhood.GraphNeighbourhood(PrismRag.SharedKernel.Ids.DatasetId Dataset, string! Entity, System.Collections.Generic.IReadOnlyList<string!>! NeighbourChunkIds) -> void
+PrismRag.Abstractions.Documents.GraphNeighbourhood.NeighbourChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.GraphNeighbourhood.NeighbourChunkIds.init -> void
 PrismRag.Abstractions.Documents.HeaderFooterBlock
 PrismRag.Abstractions.Documents.HeaderFooterBlock.Deconstruct(out bool IsHeader, out string! Text) -> void
 PrismRag.Abstractions.Documents.HeaderFooterBlock.Equals(PrismRag.Abstractions.Documents.HeaderFooterBlock? other) -> bool
@@ -500,6 +601,8 @@ PrismRag.Abstractions.Documents.IChunkEnricher.EnrichAsync(PrismRag.Abstractions
 PrismRag.Abstractions.Documents.IChunker
 PrismRag.Abstractions.Documents.IChunker.ChunkAsync(PrismRag.Abstractions.Documents.ParsedDocument! document, PrismRag.Abstractions.Documents.ChunkerOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.Chunk!>!
 PrismRag.Abstractions.Documents.IChunker.Descriptor.get -> PrismRag.Abstractions.Documents.ChunkerDescriptor!
+PrismRag.Abstractions.Documents.IDocumentCompilation
+PrismRag.Abstractions.Documents.IDocumentCompilation.CompileAsync(PrismRag.Abstractions.Documents.DocumentCompilationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentCompilationOutcome!>>!
 PrismRag.Abstractions.Documents.IDocumentParser
 PrismRag.Abstractions.Documents.IDocumentParser.CanParse(PrismRag.Abstractions.Documents.SourceFileInfo! file, PrismRag.Abstractions.Documents.ParserOptions! options) -> bool
 PrismRag.Abstractions.Documents.IDocumentParser.Descriptor.get -> PrismRag.Abstractions.Documents.ParserDescriptor!
@@ -510,6 +613,12 @@ PrismRag.Abstractions.Documents.IKnowledgeCompiler.Descriptor.get -> PrismRag.Ab
 PrismRag.Abstractions.Documents.ILayoutAnalyzer
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.AnalyzeAsync(PrismRag.Abstractions.Documents.PageImage! page, PrismRag.Abstractions.Documents.LayoutOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.PageLayout!>!
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor!
+PrismRag.Abstractions.Documents.INavigationService
+PrismRag.Abstractions.Documents.INavigationService.HasArtifactsAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Abstractions.Documents.INavigationService.NeighboursAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, string! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphNeighbourhood!>!>!
+PrismRag.Abstractions.Documents.INavigationService.RouteAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.NavigatedDocument!>!>!
+PrismRag.Abstractions.Documents.INavigationService.SectionOfAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, string! chunkId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+PrismRag.Abstractions.Documents.INavigationService.StructureAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.SharedKernel.Ids.DocumentId document, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.DocumentStructure?>!
 PrismRag.Abstractions.Documents.IPageImages
 PrismRag.Abstractions.Documents.IPageImages.RenderAsync(System.Collections.Generic.IReadOnlyList<int>! pageIndexes, int dpi, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.PageImage!>!>!
 PrismRag.Abstractions.Documents.IPageRenderer
@@ -520,6 +629,9 @@ PrismRag.Abstractions.Documents.IParserAvailability.Availability.get -> PrismRag
 PrismRag.Abstractions.Documents.IParserModels
 PrismRag.Abstractions.Documents.IParserModels.GetSpeechToTextAsync(string? model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ISpeechToText!>!
 PrismRag.Abstractions.Documents.IParserModels.GetVisionChatClientAsync(string? model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.Extensions.AI.IChatClient!>!
+PrismRag.Abstractions.Documents.ITagExamples
+PrismRag.Abstractions.Documents.ITagExamples.NearestAsync(PrismRag.SharedKernel.Ids.DatasetId tagSource, string! text, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>!>!
+PrismRag.Abstractions.Documents.ITagExamples.TagsAsync(PrismRag.SharedKernel.Ids.DatasetId tagSource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 PrismRag.Abstractions.Documents.ITextAnalyzer
 PrismRag.Abstractions.Documents.ITextAnalyzer.Analyze(System.ReadOnlySpan<char> text, PrismRag.Abstractions.Documents.AnalysisMode mode) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.AnalyzedToken>!
 PrismRag.Abstractions.Documents.ITextAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.AnalyzerDescriptor!
@@ -629,6 +741,21 @@ PrismRag.Abstractions.Documents.MediaSegmentBlock.Start.get -> System.TimeSpan
 PrismRag.Abstractions.Documents.MediaSegmentBlock.Start.init -> void
 PrismRag.Abstractions.Documents.MediaSegmentBlock.Text.get -> string!
 PrismRag.Abstractions.Documents.MediaSegmentBlock.Text.init -> void
+PrismRag.Abstractions.Documents.NavigatedDocument
+PrismRag.Abstractions.Documents.NavigatedDocument.<Clone>$() -> PrismRag.Abstractions.Documents.NavigatedDocument!
+PrismRag.Abstractions.Documents.NavigatedDocument.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Documents.NavigatedDocument.Dataset.init -> void
+PrismRag.Abstractions.Documents.NavigatedDocument.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! Title, out System.Collections.Generic.IReadOnlyList<string!>! Outline, out double Score) -> void
+PrismRag.Abstractions.Documents.NavigatedDocument.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Abstractions.Documents.NavigatedDocument.Document.init -> void
+PrismRag.Abstractions.Documents.NavigatedDocument.Equals(PrismRag.Abstractions.Documents.NavigatedDocument? other) -> bool
+PrismRag.Abstractions.Documents.NavigatedDocument.NavigatedDocument(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! Title, System.Collections.Generic.IReadOnlyList<string!>! Outline, double Score) -> void
+PrismRag.Abstractions.Documents.NavigatedDocument.Outline.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.NavigatedDocument.Outline.init -> void
+PrismRag.Abstractions.Documents.NavigatedDocument.Score.get -> double
+PrismRag.Abstractions.Documents.NavigatedDocument.Score.init -> void
+PrismRag.Abstractions.Documents.NavigatedDocument.Title.get -> string!
+PrismRag.Abstractions.Documents.NavigatedDocument.Title.init -> void
 PrismRag.Abstractions.Documents.OutlineEntry
 PrismRag.Abstractions.Documents.OutlineEntry.<Clone>$() -> PrismRag.Abstractions.Documents.OutlineEntry!
 PrismRag.Abstractions.Documents.OutlineEntry.BlockOrder.get -> int?
@@ -829,6 +956,19 @@ PrismRag.Abstractions.Documents.StageWarning.Message.init -> void
 PrismRag.Abstractions.Documents.StageWarning.PageIndex.get -> int?
 PrismRag.Abstractions.Documents.StageWarning.PageIndex.init -> void
 PrismRag.Abstractions.Documents.StageWarning.StageWarning(string! Code, string! Message, int? PageIndex = null) -> void
+PrismRag.Abstractions.Documents.StructureSection
+PrismRag.Abstractions.Documents.StructureSection.<Clone>$() -> PrismRag.Abstractions.Documents.StructureSection!
+PrismRag.Abstractions.Documents.StructureSection.ChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.StructureSection.ChunkIds.init -> void
+PrismRag.Abstractions.Documents.StructureSection.Deconstruct(out string! Title, out int Level, out string? Pages, out System.Collections.Generic.IReadOnlyList<string!>! ChunkIds) -> void
+PrismRag.Abstractions.Documents.StructureSection.Equals(PrismRag.Abstractions.Documents.StructureSection? other) -> bool
+PrismRag.Abstractions.Documents.StructureSection.Level.get -> int
+PrismRag.Abstractions.Documents.StructureSection.Level.init -> void
+PrismRag.Abstractions.Documents.StructureSection.Pages.get -> string?
+PrismRag.Abstractions.Documents.StructureSection.Pages.init -> void
+PrismRag.Abstractions.Documents.StructureSection.StructureSection(string! Title, int Level, string? Pages, System.Collections.Generic.IReadOnlyList<string!>! ChunkIds) -> void
+PrismRag.Abstractions.Documents.StructureSection.Title.get -> string!
+PrismRag.Abstractions.Documents.StructureSection.Title.init -> void
 PrismRag.Abstractions.Documents.TableBlock
 PrismRag.Abstractions.Documents.TableBlock.Caption.get -> string?
 PrismRag.Abstractions.Documents.TableBlock.Caption.init -> void
@@ -860,6 +1000,18 @@ PrismRag.Abstractions.Documents.TableCell.RowSpan.init -> void
 PrismRag.Abstractions.Documents.TableCell.TableCell(int Row, int Column, string! Text, int RowSpan = 1, int ColumnSpan = 1, bool IsHeader = false) -> void
 PrismRag.Abstractions.Documents.TableCell.Text.get -> string!
 PrismRag.Abstractions.Documents.TableCell.Text.init -> void
+PrismRag.Abstractions.Documents.TagVote
+PrismRag.Abstractions.Documents.TaggedExample
+PrismRag.Abstractions.Documents.TaggedExample.<Clone>$() -> PrismRag.Abstractions.Documents.TaggedExample!
+PrismRag.Abstractions.Documents.TaggedExample.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<string!>! Tags, out double Similarity) -> void
+PrismRag.Abstractions.Documents.TaggedExample.Equals(PrismRag.Abstractions.Documents.TaggedExample? other) -> bool
+PrismRag.Abstractions.Documents.TaggedExample.Similarity.get -> double
+PrismRag.Abstractions.Documents.TaggedExample.Similarity.init -> void
+PrismRag.Abstractions.Documents.TaggedExample.TaggedExample(string! Text, System.Collections.Generic.IReadOnlyList<string!>! Tags, double Similarity) -> void
+PrismRag.Abstractions.Documents.TaggedExample.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.TaggedExample.Tags.init -> void
+PrismRag.Abstractions.Documents.TaggedExample.Text.get -> string!
+PrismRag.Abstractions.Documents.TaggedExample.Text.init -> void
 PrismRag.Abstractions.Documents.Thumbnail
 PrismRag.Abstractions.Documents.Thumbnail.<Clone>$() -> PrismRag.Abstractions.Documents.Thumbnail!
 PrismRag.Abstractions.Documents.Thumbnail.Data.get -> System.ReadOnlyMemory<byte>
@@ -932,6 +1084,25 @@ PrismRag.Abstractions.Errors.TransientPortException
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException() -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message) -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message, System.Exception! innerException) -> void
+PrismRag.Abstractions.Messaging.DeadLetter
+PrismRag.Abstractions.Messaging.DeadLetter.<Clone>$() -> PrismRag.Abstractions.Messaging.DeadLetter!
+PrismRag.Abstractions.Messaging.DeadLetter.Attempts.get -> int
+PrismRag.Abstractions.Messaging.DeadLetter.Attempts.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.DeadAt.get -> System.DateTimeOffset
+PrismRag.Abstractions.Messaging.DeadLetter.DeadAt.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.DeadLetter(string! Id, PrismRag.Abstractions.Messaging.JobEnvelope! Job, int Attempts, string! Reason, System.DateTimeOffset EnqueuedAt, System.DateTimeOffset DeadAt) -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Deconstruct(out string! Id, out PrismRag.Abstractions.Messaging.JobEnvelope! Job, out int Attempts, out string! Reason, out System.DateTimeOffset EnqueuedAt, out System.DateTimeOffset DeadAt) -> void
+PrismRag.Abstractions.Messaging.DeadLetter.EnqueuedAt.get -> System.DateTimeOffset
+PrismRag.Abstractions.Messaging.DeadLetter.EnqueuedAt.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Equals(PrismRag.Abstractions.Messaging.DeadLetter? other) -> bool
+PrismRag.Abstractions.Messaging.DeadLetter.Id.get -> string!
+PrismRag.Abstractions.Messaging.DeadLetter.Id.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Job.get -> PrismRag.Abstractions.Messaging.JobEnvelope!
+PrismRag.Abstractions.Messaging.DeadLetter.Job.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.PayloadUnreadable.get -> bool
+PrismRag.Abstractions.Messaging.DeadLetter.PayloadUnreadable.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Reason.get -> string!
+PrismRag.Abstractions.Messaging.DeadLetter.Reason.init -> void
 PrismRag.Abstractions.Messaging.EnqueueOptions
 PrismRag.Abstractions.Messaging.EnqueueOptions.<Clone>$() -> PrismRag.Abstractions.Messaging.EnqueueOptions!
 PrismRag.Abstractions.Messaging.EnqueueOptions.DeduplicationKey.get -> string?
@@ -942,6 +1113,10 @@ PrismRag.Abstractions.Messaging.EnqueueOptions.EnqueueOptions() -> void
 PrismRag.Abstractions.Messaging.EnqueueOptions.Equals(PrismRag.Abstractions.Messaging.EnqueueOptions? other) -> bool
 PrismRag.Abstractions.Messaging.EnqueueOptions.Priority.get -> int
 PrismRag.Abstractions.Messaging.EnqueueOptions.Priority.init -> void
+PrismRag.Abstractions.Messaging.IDeadLetterQueue
+PrismRag.Abstractions.Messaging.IDeadLetterQueue.DiscardAsync(string! id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Abstractions.Messaging.IDeadLetterQueue.ListDeadLettersAsync(string? queue, string? after, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Messaging.DeadLetter!>!>!
+PrismRag.Abstractions.Messaging.IDeadLetterQueue.RedriveAsync(string! id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Messaging.JobEnvelope?>!
 PrismRag.Abstractions.Messaging.IEventBus
 PrismRag.Abstractions.Messaging.IEventBus.PublishAsync(PrismRag.Abstractions.Messaging.IntegrationEvent! integrationEvent, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Messaging.IEventBus.Subscribe(string! subscription, System.Func<PrismRag.Abstractions.Messaging.IntegrationEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> System.IAsyncDisposable!
@@ -1099,6 +1274,9 @@ PrismRag.Abstractions.Models.IAccountBalanceProvider
 PrismRag.Abstractions.Models.IAccountBalanceProvider.GetBalanceAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.AccountBalance?>!
 PrismRag.Abstractions.Models.IChatModelFactory
 PrismRag.Abstractions.Models.IChatModelFactory.CreateChatClient(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> Microsoft.Extensions.AI.IChatClient!
+PrismRag.Abstractions.Models.IDocumentModels
+PrismRag.Abstractions.Models.IDocumentModels.DocumentOcrAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IDocumentOcr!>
+PrismRag.Abstractions.Models.IDocumentModels.SpeechToTextAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ISpeechToText!>
 PrismRag.Abstractions.Models.IDocumentOcr
 PrismRag.Abstractions.Models.IDocumentOcr.RecognizeAsync(PrismRag.Abstractions.Models.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.OcrResult!>!
 PrismRag.Abstractions.Models.IDocumentOcrModelFactory
@@ -1111,6 +1289,11 @@ PrismRag.Abstractions.Models.IModelProviderPlugin
 PrismRag.Abstractions.Models.IModelProviderPlugin.CheckConnectionAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ConnectionCheck!>!
 PrismRag.Abstractions.Models.IModelProviderPlugin.Descriptor.get -> PrismRag.Abstractions.Models.ModelProviderDescriptor!
 PrismRag.Abstractions.Models.IModelProviderPlugin.ListModelsAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Models.ModelDescriptor!>!>!
+PrismRag.Abstractions.Models.IModelResolver
+PrismRag.Abstractions.Models.IModelResolver.ChatAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+PrismRag.Abstractions.Models.IModelResolver.DescribeAsync(string? target, PrismRag.Abstractions.Models.ModelKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ModelFacts!>
+PrismRag.Abstractions.Models.IModelResolver.EmbeddingAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!>
+PrismRag.Abstractions.Models.IModelResolver.RerankerAsync(PrismRag.Abstractions.Models.ModelUse! use, string? target, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IReranker!>
 PrismRag.Abstractions.Models.IProviderHttpClientFactory
 PrismRag.Abstractions.Models.IProviderHttpClientFactory.CreateClient(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Net.Http.DelegatingHandler? outermost = null) -> System.Net.Http.HttpClient!
 PrismRag.Abstractions.Models.IRerankModelFactory
@@ -1125,6 +1308,15 @@ PrismRag.Abstractions.Models.ITextToSpeech
 PrismRag.Abstractions.Models.ITextToSpeech.SynthesizeAsync(string! text, PrismRag.Abstractions.Models.SpeechOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Models.AudioChunk!>!
 PrismRag.Abstractions.Models.ITextToSpeechModelFactory
 PrismRag.Abstractions.Models.ITextToSpeechModelFactory.CreateTextToSpeech(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.ITextToSpeech!
+PrismRag.Abstractions.Models.ITokenCounter
+PrismRag.Abstractions.Models.ITokenCounter.Count(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages) -> int
+PrismRag.Abstractions.Models.ITokenCounter.Count(string! text) -> int
+PrismRag.Abstractions.Models.ITokenCounter.IsApproximate.get -> bool
+PrismRag.Abstractions.Models.ITokenCounter.Name.get -> string!
+PrismRag.Abstractions.Models.ITokenCounter.Split(string! text, int maxTokens) -> System.Collections.Generic.IReadOnlyList<System.Range>!
+PrismRag.Abstractions.Models.ITokenCounter.Truncate(string! text, int maxTokens) -> string!
+PrismRag.Abstractions.Models.ITokenCounterProvider
+PrismRag.Abstractions.Models.ITokenCounterProvider.For(PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.ITokenCounter!
 PrismRag.Abstractions.Models.ModelCapabilities
 PrismRag.Abstractions.Models.ModelCapabilities.Chat = 1 -> PrismRag.Abstractions.Models.ModelCapabilities
 PrismRag.Abstractions.Models.ModelCapabilities.DocumentOcr = 1024 -> PrismRag.Abstractions.Models.ModelCapabilities
@@ -1160,6 +1352,29 @@ PrismRag.Abstractions.Models.ModelDescriptor.SelectableDimensions.get -> System.
 PrismRag.Abstractions.Models.ModelDescriptor.SelectableDimensions.init -> void
 PrismRag.Abstractions.Models.ModelDescriptor.TokenizerId.get -> string?
 PrismRag.Abstractions.Models.ModelDescriptor.TokenizerId.init -> void
+PrismRag.Abstractions.Models.ModelErrorCodes
+PrismRag.Abstractions.Models.ModelFacts
+PrismRag.Abstractions.Models.ModelFacts.<Clone>$() -> PrismRag.Abstractions.Models.ModelFacts!
+PrismRag.Abstractions.Models.ModelFacts.ContextWindow.get -> int?
+PrismRag.Abstractions.Models.ModelFacts.Deconstruct(out string! Reference, out PrismRag.Abstractions.Models.ModelKind Kind, out PrismRag.Abstractions.Models.ModelDescriptor! Descriptor) -> void
+PrismRag.Abstractions.Models.ModelFacts.Descriptor.get -> PrismRag.Abstractions.Models.ModelDescriptor!
+PrismRag.Abstractions.Models.ModelFacts.Descriptor.init -> void
+PrismRag.Abstractions.Models.ModelFacts.Dimensions.get -> int?
+PrismRag.Abstractions.Models.ModelFacts.Equals(PrismRag.Abstractions.Models.ModelFacts? other) -> bool
+PrismRag.Abstractions.Models.ModelFacts.Kind.get -> PrismRag.Abstractions.Models.ModelKind
+PrismRag.Abstractions.Models.ModelFacts.Kind.init -> void
+PrismRag.Abstractions.Models.ModelFacts.ModelFacts(string! Reference, PrismRag.Abstractions.Models.ModelKind Kind, PrismRag.Abstractions.Models.ModelDescriptor! Descriptor) -> void
+PrismRag.Abstractions.Models.ModelFacts.Reference.get -> string!
+PrismRag.Abstractions.Models.ModelFacts.Reference.init -> void
+PrismRag.Abstractions.Models.ModelFeatures
+PrismRag.Abstractions.Models.ModelKind
+PrismRag.Abstractions.Models.ModelKind.Chat = 0 -> PrismRag.Abstractions.Models.ModelKind
+PrismRag.Abstractions.Models.ModelKind.Embedding = 1 -> PrismRag.Abstractions.Models.ModelKind
+PrismRag.Abstractions.Models.ModelKind.Grader = 3 -> PrismRag.Abstractions.Models.ModelKind
+PrismRag.Abstractions.Models.ModelKind.Rerank = 2 -> PrismRag.Abstractions.Models.ModelKind
+PrismRag.Abstractions.Models.ModelLane
+PrismRag.Abstractions.Models.ModelLane.Background = 1 -> PrismRag.Abstractions.Models.ModelLane
+PrismRag.Abstractions.Models.ModelLane.Interactive = 0 -> PrismRag.Abstractions.Models.ModelLane
 PrismRag.Abstractions.Models.ModelProviderDescriptor
 PrismRag.Abstractions.Models.ModelProviderDescriptor.<Clone>$() -> PrismRag.Abstractions.Models.ModelProviderDescriptor!
 PrismRag.Abstractions.Models.ModelProviderDescriptor.Capabilities.get -> PrismRag.Abstractions.Models.ModelCapabilities
@@ -1174,6 +1389,49 @@ PrismRag.Abstractions.Models.ModelProviderDescriptor.Regions.get -> System.Colle
 PrismRag.Abstractions.Models.ModelProviderDescriptor.Regions.init -> void
 PrismRag.Abstractions.Models.ModelProviderDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
 PrismRag.Abstractions.Models.ModelProviderDescriptor.SettingsSchema.init -> void
+PrismRag.Abstractions.Models.ModelTarget
+PrismRag.Abstractions.Models.ModelTargets
+PrismRag.Abstractions.Models.ModelTargets.<Clone>$() -> PrismRag.Abstractions.Models.ModelTargets!
+PrismRag.Abstractions.Models.ModelTargets.Chat.get -> string?
+PrismRag.Abstractions.Models.ModelTargets.Chat.init -> void
+PrismRag.Abstractions.Models.ModelTargets.Deconstruct(out string? Chat, out string? Embedding, out string? Rerank, out string? Grader) -> void
+PrismRag.Abstractions.Models.ModelTargets.Embedding.get -> string?
+PrismRag.Abstractions.Models.ModelTargets.Embedding.init -> void
+PrismRag.Abstractions.Models.ModelTargets.Equals(PrismRag.Abstractions.Models.ModelTargets? other) -> bool
+PrismRag.Abstractions.Models.ModelTargets.Grader.get -> string?
+PrismRag.Abstractions.Models.ModelTargets.Grader.init -> void
+PrismRag.Abstractions.Models.ModelTargets.ModelTargets(string? Chat = null, string? Embedding = null, string? Rerank = null, string? Grader = null) -> void
+PrismRag.Abstractions.Models.ModelTargets.Rerank.get -> string?
+PrismRag.Abstractions.Models.ModelTargets.Rerank.init -> void
+PrismRag.Abstractions.Models.ModelUnavailableException
+PrismRag.Abstractions.Models.ModelUnavailableException.Code.get -> string!
+PrismRag.Abstractions.Models.ModelUnavailableException.Error.get -> PrismRag.SharedKernel.Error!
+PrismRag.Abstractions.Models.ModelUnavailableException.ModelUnavailableException() -> void
+PrismRag.Abstractions.Models.ModelUnavailableException.ModelUnavailableException(PrismRag.SharedKernel.Error! error) -> void
+PrismRag.Abstractions.Models.ModelUnavailableException.ModelUnavailableException(PrismRag.SharedKernel.Error! error, System.Exception? innerException) -> void
+PrismRag.Abstractions.Models.ModelUnavailableException.ModelUnavailableException(string! message) -> void
+PrismRag.Abstractions.Models.ModelUnavailableException.ModelUnavailableException(string! message, System.Exception! innerException) -> void
+PrismRag.Abstractions.Models.ModelUse
+PrismRag.Abstractions.Models.ModelUse.<Clone>$() -> PrismRag.Abstractions.Models.ModelUse!
+PrismRag.Abstractions.Models.ModelUse.Deadline.get -> System.DateTimeOffset?
+PrismRag.Abstractions.Models.ModelUse.Deadline.init -> void
+PrismRag.Abstractions.Models.ModelUse.Deconstruct(out string! Feature, out string? ResourceId) -> void
+PrismRag.Abstractions.Models.ModelUse.Equals(PrismRag.Abstractions.Models.ModelUse? other) -> bool
+PrismRag.Abstractions.Models.ModelUse.Feature.get -> string!
+PrismRag.Abstractions.Models.ModelUse.Feature.init -> void
+PrismRag.Abstractions.Models.ModelUse.Lane.get -> PrismRag.Abstractions.Models.ModelLane
+PrismRag.Abstractions.Models.ModelUse.Lane.init -> void
+PrismRag.Abstractions.Models.ModelUse.ModelUse(string! Feature, string? ResourceId = null) -> void
+PrismRag.Abstractions.Models.ModelUse.Requires.get -> PrismRag.Abstractions.Models.ModelCapabilities
+PrismRag.Abstractions.Models.ModelUse.Requires.init -> void
+PrismRag.Abstractions.Models.ModelUse.ResourceId.get -> string?
+PrismRag.Abstractions.Models.ModelUse.ResourceId.init -> void
+PrismRag.Abstractions.Models.ModelUse.RunId.get -> string?
+PrismRag.Abstractions.Models.ModelUse.RunId.init -> void
+PrismRag.Abstractions.Models.ModelUse.SessionId.get -> string?
+PrismRag.Abstractions.Models.ModelUse.SessionId.init -> void
+PrismRag.Abstractions.Models.ModelUse.UserId.get -> string?
+PrismRag.Abstractions.Models.ModelUse.UserId.init -> void
 PrismRag.Abstractions.Models.OcrRequest
 PrismRag.Abstractions.Models.OcrRequest.<Clone>$() -> PrismRag.Abstractions.Models.OcrRequest!
 PrismRag.Abstractions.Models.OcrRequest.Content.get -> System.IO.Stream!
@@ -1309,6 +1567,8 @@ PrismRag.Abstractions.Operations.IUsageSink.WriteAsync(System.Collections.Generi
 PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.Chat = 0 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.DocumentOcr = 5 -> PrismRag.Abstractions.Operations.UsageKind
+PrismRag.Abstractions.Operations.UsageKind.DocumentPages = 9 -> PrismRag.Abstractions.Operations.UsageKind
+PrismRag.Abstractions.Operations.UsageKind.DocumentUpload = 8 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.Embedding = 1 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.Rerank = 2 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.Sandbox = 7 -> PrismRag.Abstractions.Operations.UsageKind
@@ -1506,6 +1766,8 @@ PrismRag.Abstractions.Retrieval.WebSearchDescriptor.SettingsSchema.init -> void
 PrismRag.Abstractions.Retrieval.WebSearchDescriptor.WebSearchDescriptor() -> void
 PrismRag.Abstractions.Retrieval.WebSearchRequest
 PrismRag.Abstractions.Retrieval.WebSearchRequest.<Clone>$() -> PrismRag.Abstractions.Retrieval.WebSearchRequest!
+PrismRag.Abstractions.Retrieval.WebSearchRequest.ApiKey.get -> string?
+PrismRag.Abstractions.Retrieval.WebSearchRequest.ApiKey.init -> void
 PrismRag.Abstractions.Retrieval.WebSearchRequest.Credential.get -> PrismRag.Abstractions.Security.SecretRef?
 PrismRag.Abstractions.Retrieval.WebSearchRequest.Credential.init -> void
 PrismRag.Abstractions.Retrieval.WebSearchRequest.Deconstruct(out string! Query) -> void
@@ -1525,6 +1787,8 @@ PrismRag.Abstractions.Sandbox.ICodeSandbox
 PrismRag.Abstractions.Sandbox.ICodeSandbox.CheckHealthAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Operations.HealthReport!>!
 PrismRag.Abstractions.Sandbox.ICodeSandbox.Descriptor.get -> PrismRag.Abstractions.Sandbox.SandboxDescriptor!
 PrismRag.Abstractions.Sandbox.ICodeSandbox.ExecuteAsync(PrismRag.Abstractions.Sandbox.SandboxRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Sandbox.SandboxResult!>!
+PrismRag.Abstractions.Sandbox.ISandboxAccess
+PrismRag.Abstractions.Sandbox.ISandboxAccess.GetAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Sandbox.ICodeSandbox?>!
 PrismRag.Abstractions.Sandbox.SandboxCapabilities
 PrismRag.Abstractions.Sandbox.SandboxCapabilities.FileInput = 1 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
 PrismRag.Abstractions.Sandbox.SandboxCapabilities.FileOutput = 2 -> PrismRag.Abstractions.Sandbox.SandboxCapabilities
@@ -1547,6 +1811,8 @@ PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumMemoryBytes.init -> void
 PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumTimeout.get -> System.TimeSpan
 PrismRag.Abstractions.Sandbox.SandboxDescriptor.MaximumTimeout.init -> void
 PrismRag.Abstractions.Sandbox.SandboxDescriptor.SandboxDescriptor() -> void
+PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
+PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.init -> void
 PrismRag.Abstractions.Sandbox.SandboxFile
 PrismRag.Abstractions.Sandbox.SandboxFile.<Clone>$() -> PrismRag.Abstractions.Sandbox.SandboxFile!
 PrismRag.Abstractions.Sandbox.SandboxFile.Content.get -> System.ReadOnlyMemory<byte>
@@ -1573,6 +1839,8 @@ PrismRag.Abstractions.Sandbox.SandboxRequest.Language.init -> void
 PrismRag.Abstractions.Sandbox.SandboxRequest.MemoryLimitBytes.get -> long?
 PrismRag.Abstractions.Sandbox.SandboxRequest.MemoryLimitBytes.init -> void
 PrismRag.Abstractions.Sandbox.SandboxRequest.SandboxRequest(string! Language, string! Code) -> void
+PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.init -> void
 PrismRag.Abstractions.Sandbox.SandboxRequest.Timeout.get -> System.TimeSpan?
 PrismRag.Abstractions.Sandbox.SandboxRequest.Timeout.init -> void
 PrismRag.Abstractions.Sandbox.SandboxResult
@@ -1640,6 +1908,7 @@ PrismRag.Abstractions.Search.DenseQuery.MinimumSimilarity.get -> double?
 PrismRag.Abstractions.Search.DenseQuery.MinimumSimilarity.init -> void
 PrismRag.Abstractions.Search.DenseQuery.Vector.get -> System.ReadOnlyMemory<float>
 PrismRag.Abstractions.Search.DenseQuery.Vector.init -> void
+PrismRag.Abstractions.Search.DocumentAccess
 PrismRag.Abstractions.Search.EndsWithFilter
 PrismRag.Abstractions.Search.EndsWithFilter.EndsWithFilter(string! field, string! text) -> void
 PrismRag.Abstractions.Search.EndsWithFilter.Equals(PrismRag.Abstractions.Search.EndsWithFilter? other) -> bool
@@ -1832,6 +2101,7 @@ PrismRag.Abstractions.Search.LexicalQuery.RawText.get -> string?
 PrismRag.Abstractions.Search.LexicalQuery.RawText.init -> void
 PrismRag.Abstractions.Search.LexicalQuery.Terms.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.WeightedTerm!>!
 PrismRag.Abstractions.Search.LexicalQuery.Terms.init -> void
+PrismRag.Abstractions.Search.MemoryCollection
 PrismRag.Abstractions.Search.NotFilter
 PrismRag.Abstractions.Search.NotFilter.Equals(PrismRag.Abstractions.Search.NotFilter? other) -> bool
 PrismRag.Abstractions.Search.NotFilter.NotFilter(PrismRag.Abstractions.Search.Filter! operand) -> void
@@ -2174,18 +2444,49 @@ abstract PrismRag.Abstractions.Documents.EnrichmentContext.Warn(PrismRag.Abstrac
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 abstract PrismRag.Abstractions.Search.Filter.<Clone>$() -> PrismRag.Abstractions.Search.Filter!
 abstract PrismRag.Abstractions.Search.Filter.Accept<TResult>(PrismRag.Abstractions.Search.IFilterVisitor<TResult>! visitor) -> TResult
+const PrismRag.Abstractions.Connectors.SourcePrincipals.Anyone = "anyone" -> string!
+const PrismRag.Abstractions.Connectors.SourcePrincipals.DomainPrefix = "domain:" -> string!
+const PrismRag.Abstractions.Connectors.SourcePrincipals.GroupPrefix = "group:" -> string!
+const PrismRag.Abstractions.Connectors.SourcePrincipals.UserPrefix = "user:" -> string!
+const PrismRag.Abstractions.Documents.CompiledRecords.Field = "record" -> string!
 const PrismRag.Abstractions.Documents.ParsedDocument.CurrentSchemaVersion = 1 -> int
+const PrismRag.Abstractions.Models.ModelErrorCodes.CapabilityMissing = "model.capability_missing" -> string!
+const PrismRag.Abstractions.Models.ModelErrorCodes.NotConfigured = "model.not_configured" -> string!
+const PrismRag.Abstractions.Models.ModelErrorCodes.TargetInvalid = "model.reference_invalid" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.AnswersCite = "answers.cite" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.AnswersGenerate = "answers.generate" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.CompilationEmbed = "compilation.embed" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.IngestionEmbed = "ingestion.embed" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.IngestionOcr = "ingestion.ocr" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.IngestionTranscribe = "ingestion.transcribe" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.IngestionVision = "ingestion.vision" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.KnowledgeEmbeddingCheck = "knowledge.embedding_check" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.MemoryEmbed = "memory.embed" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.MemoryExtract = "memory.extract" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalEmbed = "retrieval.embed" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalExpand = "retrieval.expand" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalFilter = "retrieval.filter" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalRerank = "retrieval.rerank" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalRewrite = "retrieval.rewrite" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalSql = "retrieval.sql" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.RetrievalTags = "retrieval.tags" -> string!
 const PrismRag.Abstractions.Plugins.ContractVersion.Current = "1.0" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Dense = "dense" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Lexical = "lexical" -> string!
 const PrismRag.Abstractions.Retrieval.RankedList.Sparse = "sparse" -> string!
+const PrismRag.Abstractions.Search.DocumentAccess.Restricted = "restricted" -> string!
 const PrismRag.Abstractions.Search.FusionSpec.DefaultRankConstant = 60 -> int
 const PrismRag.Abstractions.Search.FusionSpec.ReciprocalRankStrategy = "rrf" -> string!
 const PrismRag.Abstractions.Search.FusionSpec.WeightedSumStrategy = "weighted-sum" -> string!
+const PrismRag.Abstractions.Search.IndexFields.AclPrincipals = "acl_principals" -> string!
+const PrismRag.Abstractions.Search.IndexFields.AgentId = "agent_id" -> string!
+const PrismRag.Abstractions.Search.IndexFields.At = "at" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Available = "available" -> string!
 const PrismRag.Abstractions.Search.IndexFields.ChunkId = "chunk_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.DatasetId = "dataset_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.DocumentId = "document_id" -> string!
+const PrismRag.Abstractions.Search.IndexFields.EndUser = "end_user" -> string!
+const PrismRag.Abstractions.Search.IndexFields.Forgotten = "forgotten" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Generation = "generation" -> string!
 const PrismRag.Abstractions.Search.IndexFields.HeadingPath = "heading_path" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Id = "id" -> string!
@@ -2201,6 +2502,7 @@ const PrismRag.Abstractions.Search.IndexFields.ParentId = "parent_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Positions = "positions" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Priority = "priority" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Questions = "questions" -> string!
+const PrismRag.Abstractions.Search.IndexFields.SessionId = "session_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Share = "priority_share" -> string!
 const PrismRag.Abstractions.Search.IndexFields.SourceUrl = "source_url" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Sparse = "sparse" -> string!
@@ -2211,6 +2513,8 @@ const PrismRag.Abstractions.Search.IndexFields.Text = "text" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Title = "title" -> string!
 const PrismRag.Abstractions.Search.IndexFields.TokenCount = "token_count" -> string!
 const PrismRag.Abstractions.Search.IndexFields.UpdatedAt = "updated_at" -> string!
+const PrismRag.Abstractions.Search.IndexFields.ValidFrom = "valid_from" -> string!
+const PrismRag.Abstractions.Search.IndexFields.ValidTo = "valid_to" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Vector = "vector" -> string!
 const PrismRag.Abstractions.Search.IndexFields.WorkspaceId = "workspace_id" -> string!
 const PrismRag.Abstractions.Search.SearchRequest.DefaultLimit = 64 -> int
@@ -2287,6 +2591,9 @@ override PrismRag.Abstractions.Documents.ChunkerDescriptor.ToString() -> string!
 override PrismRag.Abstractions.Documents.ChunkerOptions.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.ChunkerOptions.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.ChunkerOptions.ToString() -> string!
+override PrismRag.Abstractions.Documents.ClaimLine.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.ClaimLine.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.ClaimLine.ToString() -> string!
 override PrismRag.Abstractions.Documents.CodeBlock.<Clone>$() -> PrismRag.Abstractions.Documents.CodeBlock!
 override PrismRag.Abstractions.Documents.CodeBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CodeBlock.GetHashCode() -> int
@@ -2294,15 +2601,30 @@ override PrismRag.Abstractions.Documents.CodeBlock.ToString() -> string!
 override PrismRag.Abstractions.Documents.CompilationOutcome.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CompilationOutcome.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.CompilationOutcome.ToString() -> string!
+override PrismRag.Abstractions.Documents.CompilationPlan.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.CompilationPlan.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.CompilationPlan.ToString() -> string!
 override PrismRag.Abstractions.Documents.CompiledArtifact.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CompiledArtifact.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.CompiledArtifact.ToString() -> string!
+override PrismRag.Abstractions.Documents.CompiledEdge.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.CompiledEdge.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.CompiledEdge.ToString() -> string!
 override PrismRag.Abstractions.Documents.CompilerDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CompilerDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.CompilerDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ToString() -> string!
+override PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.DocumentCompilationRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.DocumentCompilationRequest.ToString() -> string!
 override PrismRag.Abstractions.Documents.DocumentInfo.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.DocumentInfo.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.DocumentInfo.ToString() -> string!
+override PrismRag.Abstractions.Documents.DocumentStructure.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.DocumentStructure.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.DocumentStructure.ToString() -> string!
 override PrismRag.Abstractions.Documents.EnricherDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.EnricherDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.EnricherDescriptor.ToString() -> string!
@@ -2314,6 +2636,9 @@ override PrismRag.Abstractions.Documents.FormulaBlock.<Clone>$() -> PrismRag.Abs
 override PrismRag.Abstractions.Documents.FormulaBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.FormulaBlock.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.FormulaBlock.ToString() -> string!
+override PrismRag.Abstractions.Documents.GraphNeighbourhood.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.GraphNeighbourhood.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.GraphNeighbourhood.ToString() -> string!
 override PrismRag.Abstractions.Documents.HeaderFooterBlock.<Clone>$() -> PrismRag.Abstractions.Documents.HeaderFooterBlock!
 override PrismRag.Abstractions.Documents.HeaderFooterBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.HeaderFooterBlock.GetHashCode() -> int
@@ -2345,6 +2670,9 @@ override PrismRag.Abstractions.Documents.MediaSegmentBlock.<Clone>$() -> PrismRa
 override PrismRag.Abstractions.Documents.MediaSegmentBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.MediaSegmentBlock.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.MediaSegmentBlock.ToString() -> string!
+override PrismRag.Abstractions.Documents.NavigatedDocument.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.NavigatedDocument.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.NavigatedDocument.ToString() -> string!
 override PrismRag.Abstractions.Documents.OutlineEntry.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.OutlineEntry.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.OutlineEntry.ToString() -> string!
@@ -2395,6 +2723,9 @@ override PrismRag.Abstractions.Documents.StageProgress.ToString() -> string!
 override PrismRag.Abstractions.Documents.StageWarning.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.StageWarning.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.StageWarning.ToString() -> string!
+override PrismRag.Abstractions.Documents.StructureSection.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.StructureSection.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.StructureSection.ToString() -> string!
 override PrismRag.Abstractions.Documents.TableBlock.<Clone>$() -> PrismRag.Abstractions.Documents.TableBlock!
 override PrismRag.Abstractions.Documents.TableBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.TableBlock.GetHashCode() -> int
@@ -2402,6 +2733,9 @@ override PrismRag.Abstractions.Documents.TableBlock.ToString() -> string!
 override PrismRag.Abstractions.Documents.TableCell.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.TableCell.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.TableCell.ToString() -> string!
+override PrismRag.Abstractions.Documents.TaggedExample.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.TaggedExample.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.TaggedExample.ToString() -> string!
 override PrismRag.Abstractions.Documents.Thumbnail.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.Thumbnail.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.Thumbnail.ToString() -> string!
@@ -2411,6 +2745,9 @@ override PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.ToString() 
 override PrismRag.Abstractions.Documents.ThumbnailRequest.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.ThumbnailRequest.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.ThumbnailRequest.ToString() -> string!
+override PrismRag.Abstractions.Messaging.DeadLetter.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Messaging.DeadLetter.GetHashCode() -> int
+override PrismRag.Abstractions.Messaging.DeadLetter.ToString() -> string!
 override PrismRag.Abstractions.Messaging.EnqueueOptions.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Messaging.EnqueueOptions.GetHashCode() -> int
 override PrismRag.Abstractions.Messaging.EnqueueOptions.ToString() -> string!
@@ -2446,9 +2783,18 @@ override PrismRag.Abstractions.Models.ConnectionCheck.ToString() -> string!
 override PrismRag.Abstractions.Models.ModelDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.ModelDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Models.ModelDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Models.ModelFacts.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Models.ModelFacts.GetHashCode() -> int
+override PrismRag.Abstractions.Models.ModelFacts.ToString() -> string!
 override PrismRag.Abstractions.Models.ModelProviderDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.ModelProviderDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Models.ModelProviderDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Models.ModelTargets.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Models.ModelTargets.GetHashCode() -> int
+override PrismRag.Abstractions.Models.ModelTargets.ToString() -> string!
+override PrismRag.Abstractions.Models.ModelUse.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Models.ModelUse.GetHashCode() -> int
+override PrismRag.Abstractions.Models.ModelUse.ToString() -> string!
 override PrismRag.Abstractions.Models.OcrRequest.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Models.OcrRequest.GetHashCode() -> int
 override PrismRag.Abstractions.Models.OcrRequest.ToString() -> string!
@@ -2743,6 +3089,9 @@ static PrismRag.Abstractions.Connectors.SourceItem.operator !=(PrismRag.Abstract
 static PrismRag.Abstractions.Connectors.SourceItem.operator ==(PrismRag.Abstractions.Connectors.SourceItem? left, PrismRag.Abstractions.Connectors.SourceItem? right) -> bool
 static PrismRag.Abstractions.Connectors.SourceItemRef.operator !=(PrismRag.Abstractions.Connectors.SourceItemRef? left, PrismRag.Abstractions.Connectors.SourceItemRef? right) -> bool
 static PrismRag.Abstractions.Connectors.SourceItemRef.operator ==(PrismRag.Abstractions.Connectors.SourceItemRef? left, PrismRag.Abstractions.Connectors.SourceItemRef? right) -> bool
+static PrismRag.Abstractions.Connectors.SourcePrincipals.Domain(string! domain) -> string!
+static PrismRag.Abstractions.Connectors.SourcePrincipals.Group(string! group) -> string!
+static PrismRag.Abstractions.Connectors.SourcePrincipals.User(string! email) -> string!
 static PrismRag.Abstractions.Connectors.SyncRequest.operator !=(PrismRag.Abstractions.Connectors.SyncRequest? left, PrismRag.Abstractions.Connectors.SyncRequest? right) -> bool
 static PrismRag.Abstractions.Connectors.SyncRequest.operator ==(PrismRag.Abstractions.Connectors.SyncRequest? left, PrismRag.Abstractions.Connectors.SyncRequest? right) -> bool
 static PrismRag.Abstractions.Documents.AnalyzedToken.operator !=(PrismRag.Abstractions.Documents.AnalyzedToken left, PrismRag.Abstractions.Documents.AnalyzedToken right) -> bool
@@ -2760,22 +3109,36 @@ static PrismRag.Abstractions.Documents.ChunkerDescriptor.operator !=(PrismRag.Ab
 static PrismRag.Abstractions.Documents.ChunkerDescriptor.operator ==(PrismRag.Abstractions.Documents.ChunkerDescriptor? left, PrismRag.Abstractions.Documents.ChunkerDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.ChunkerOptions.operator !=(PrismRag.Abstractions.Documents.ChunkerOptions? left, PrismRag.Abstractions.Documents.ChunkerOptions? right) -> bool
 static PrismRag.Abstractions.Documents.ChunkerOptions.operator ==(PrismRag.Abstractions.Documents.ChunkerOptions? left, PrismRag.Abstractions.Documents.ChunkerOptions? right) -> bool
+static PrismRag.Abstractions.Documents.ClaimLine.operator !=(PrismRag.Abstractions.Documents.ClaimLine? left, PrismRag.Abstractions.Documents.ClaimLine? right) -> bool
+static PrismRag.Abstractions.Documents.ClaimLine.operator ==(PrismRag.Abstractions.Documents.ClaimLine? left, PrismRag.Abstractions.Documents.ClaimLine? right) -> bool
 static PrismRag.Abstractions.Documents.CodeBlock.operator !=(PrismRag.Abstractions.Documents.CodeBlock? left, PrismRag.Abstractions.Documents.CodeBlock? right) -> bool
 static PrismRag.Abstractions.Documents.CodeBlock.operator ==(PrismRag.Abstractions.Documents.CodeBlock? left, PrismRag.Abstractions.Documents.CodeBlock? right) -> bool
 static PrismRag.Abstractions.Documents.CompilationOutcome.operator !=(PrismRag.Abstractions.Documents.CompilationOutcome? left, PrismRag.Abstractions.Documents.CompilationOutcome? right) -> bool
 static PrismRag.Abstractions.Documents.CompilationOutcome.operator ==(PrismRag.Abstractions.Documents.CompilationOutcome? left, PrismRag.Abstractions.Documents.CompilationOutcome? right) -> bool
+static PrismRag.Abstractions.Documents.CompilationPlan.operator !=(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
+static PrismRag.Abstractions.Documents.CompilationPlan.operator ==(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
 static PrismRag.Abstractions.Documents.CompiledArtifact.operator !=(PrismRag.Abstractions.Documents.CompiledArtifact? left, PrismRag.Abstractions.Documents.CompiledArtifact? right) -> bool
 static PrismRag.Abstractions.Documents.CompiledArtifact.operator ==(PrismRag.Abstractions.Documents.CompiledArtifact? left, PrismRag.Abstractions.Documents.CompiledArtifact? right) -> bool
+static PrismRag.Abstractions.Documents.CompiledEdge.operator !=(PrismRag.Abstractions.Documents.CompiledEdge? left, PrismRag.Abstractions.Documents.CompiledEdge? right) -> bool
+static PrismRag.Abstractions.Documents.CompiledEdge.operator ==(PrismRag.Abstractions.Documents.CompiledEdge? left, PrismRag.Abstractions.Documents.CompiledEdge? right) -> bool
 static PrismRag.Abstractions.Documents.CompilerDescriptor.operator !=(PrismRag.Abstractions.Documents.CompilerDescriptor? left, PrismRag.Abstractions.Documents.CompilerDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.CompilerDescriptor.operator ==(PrismRag.Abstractions.Documents.CompilerDescriptor? left, PrismRag.Abstractions.Documents.CompilerDescriptor? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
 static PrismRag.Abstractions.Documents.DocumentInfo.operator !=(PrismRag.Abstractions.Documents.DocumentInfo? left, PrismRag.Abstractions.Documents.DocumentInfo? right) -> bool
 static PrismRag.Abstractions.Documents.DocumentInfo.operator ==(PrismRag.Abstractions.Documents.DocumentInfo? left, PrismRag.Abstractions.Documents.DocumentInfo? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentStructure.operator !=(PrismRag.Abstractions.Documents.DocumentStructure? left, PrismRag.Abstractions.Documents.DocumentStructure? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentStructure.operator ==(PrismRag.Abstractions.Documents.DocumentStructure? left, PrismRag.Abstractions.Documents.DocumentStructure? right) -> bool
 static PrismRag.Abstractions.Documents.EnricherDescriptor.operator !=(PrismRag.Abstractions.Documents.EnricherDescriptor? left, PrismRag.Abstractions.Documents.EnricherDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.EnricherDescriptor.operator ==(PrismRag.Abstractions.Documents.EnricherDescriptor? left, PrismRag.Abstractions.Documents.EnricherDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.FigureBlock.operator !=(PrismRag.Abstractions.Documents.FigureBlock? left, PrismRag.Abstractions.Documents.FigureBlock? right) -> bool
 static PrismRag.Abstractions.Documents.FigureBlock.operator ==(PrismRag.Abstractions.Documents.FigureBlock? left, PrismRag.Abstractions.Documents.FigureBlock? right) -> bool
 static PrismRag.Abstractions.Documents.FormulaBlock.operator !=(PrismRag.Abstractions.Documents.FormulaBlock? left, PrismRag.Abstractions.Documents.FormulaBlock? right) -> bool
 static PrismRag.Abstractions.Documents.FormulaBlock.operator ==(PrismRag.Abstractions.Documents.FormulaBlock? left, PrismRag.Abstractions.Documents.FormulaBlock? right) -> bool
+static PrismRag.Abstractions.Documents.GraphNeighbourhood.operator !=(PrismRag.Abstractions.Documents.GraphNeighbourhood? left, PrismRag.Abstractions.Documents.GraphNeighbourhood? right) -> bool
+static PrismRag.Abstractions.Documents.GraphNeighbourhood.operator ==(PrismRag.Abstractions.Documents.GraphNeighbourhood? left, PrismRag.Abstractions.Documents.GraphNeighbourhood? right) -> bool
 static PrismRag.Abstractions.Documents.HeaderFooterBlock.operator !=(PrismRag.Abstractions.Documents.HeaderFooterBlock? left, PrismRag.Abstractions.Documents.HeaderFooterBlock? right) -> bool
 static PrismRag.Abstractions.Documents.HeaderFooterBlock.operator ==(PrismRag.Abstractions.Documents.HeaderFooterBlock? left, PrismRag.Abstractions.Documents.HeaderFooterBlock? right) -> bool
 static PrismRag.Abstractions.Documents.HeadingBlock.operator !=(PrismRag.Abstractions.Documents.HeadingBlock? left, PrismRag.Abstractions.Documents.HeadingBlock? right) -> bool
@@ -2794,6 +3157,8 @@ static PrismRag.Abstractions.Documents.ListItemBlock.operator !=(PrismRag.Abstra
 static PrismRag.Abstractions.Documents.ListItemBlock.operator ==(PrismRag.Abstractions.Documents.ListItemBlock? left, PrismRag.Abstractions.Documents.ListItemBlock? right) -> bool
 static PrismRag.Abstractions.Documents.MediaSegmentBlock.operator !=(PrismRag.Abstractions.Documents.MediaSegmentBlock? left, PrismRag.Abstractions.Documents.MediaSegmentBlock? right) -> bool
 static PrismRag.Abstractions.Documents.MediaSegmentBlock.operator ==(PrismRag.Abstractions.Documents.MediaSegmentBlock? left, PrismRag.Abstractions.Documents.MediaSegmentBlock? right) -> bool
+static PrismRag.Abstractions.Documents.NavigatedDocument.operator !=(PrismRag.Abstractions.Documents.NavigatedDocument? left, PrismRag.Abstractions.Documents.NavigatedDocument? right) -> bool
+static PrismRag.Abstractions.Documents.NavigatedDocument.operator ==(PrismRag.Abstractions.Documents.NavigatedDocument? left, PrismRag.Abstractions.Documents.NavigatedDocument? right) -> bool
 static PrismRag.Abstractions.Documents.OutlineEntry.operator !=(PrismRag.Abstractions.Documents.OutlineEntry? left, PrismRag.Abstractions.Documents.OutlineEntry? right) -> bool
 static PrismRag.Abstractions.Documents.OutlineEntry.operator ==(PrismRag.Abstractions.Documents.OutlineEntry? left, PrismRag.Abstractions.Documents.OutlineEntry? right) -> bool
 static PrismRag.Abstractions.Documents.PageImage.operator !=(PrismRag.Abstractions.Documents.PageImage? left, PrismRag.Abstractions.Documents.PageImage? right) -> bool
@@ -2831,10 +3196,15 @@ static PrismRag.Abstractions.Documents.StageProgress.operator !=(PrismRag.Abstra
 static PrismRag.Abstractions.Documents.StageProgress.operator ==(PrismRag.Abstractions.Documents.StageProgress? left, PrismRag.Abstractions.Documents.StageProgress? right) -> bool
 static PrismRag.Abstractions.Documents.StageWarning.operator !=(PrismRag.Abstractions.Documents.StageWarning? left, PrismRag.Abstractions.Documents.StageWarning? right) -> bool
 static PrismRag.Abstractions.Documents.StageWarning.operator ==(PrismRag.Abstractions.Documents.StageWarning? left, PrismRag.Abstractions.Documents.StageWarning? right) -> bool
+static PrismRag.Abstractions.Documents.StructureSection.operator !=(PrismRag.Abstractions.Documents.StructureSection? left, PrismRag.Abstractions.Documents.StructureSection? right) -> bool
+static PrismRag.Abstractions.Documents.StructureSection.operator ==(PrismRag.Abstractions.Documents.StructureSection? left, PrismRag.Abstractions.Documents.StructureSection? right) -> bool
 static PrismRag.Abstractions.Documents.TableBlock.operator !=(PrismRag.Abstractions.Documents.TableBlock? left, PrismRag.Abstractions.Documents.TableBlock? right) -> bool
 static PrismRag.Abstractions.Documents.TableBlock.operator ==(PrismRag.Abstractions.Documents.TableBlock? left, PrismRag.Abstractions.Documents.TableBlock? right) -> bool
 static PrismRag.Abstractions.Documents.TableCell.operator !=(PrismRag.Abstractions.Documents.TableCell? left, PrismRag.Abstractions.Documents.TableCell? right) -> bool
 static PrismRag.Abstractions.Documents.TableCell.operator ==(PrismRag.Abstractions.Documents.TableCell? left, PrismRag.Abstractions.Documents.TableCell? right) -> bool
+static PrismRag.Abstractions.Documents.TagVote.Of(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>! examples, int count) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, double>>!
+static PrismRag.Abstractions.Documents.TaggedExample.operator !=(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
+static PrismRag.Abstractions.Documents.TaggedExample.operator ==(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
 static PrismRag.Abstractions.Documents.Thumbnail.operator !=(PrismRag.Abstractions.Documents.Thumbnail? left, PrismRag.Abstractions.Documents.Thumbnail? right) -> bool
 static PrismRag.Abstractions.Documents.Thumbnail.operator ==(PrismRag.Abstractions.Documents.Thumbnail? left, PrismRag.Abstractions.Documents.Thumbnail? right) -> bool
 static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator !=(PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? left, PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? right) -> bool
@@ -2842,6 +3212,8 @@ static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator ==(P
 static PrismRag.Abstractions.Documents.ThumbnailRequest.operator !=(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
 static PrismRag.Abstractions.Documents.ThumbnailRequest.operator ==(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
 static PrismRag.Abstractions.Errors.CollectionNotFoundException.For(string! collection, System.Exception? innerException = null) -> PrismRag.Abstractions.Errors.CollectionNotFoundException!
+static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
+static PrismRag.Abstractions.Messaging.DeadLetter.operator ==(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator !=(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator ==(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
 static PrismRag.Abstractions.Messaging.IntegrationEvent.operator !=(PrismRag.Abstractions.Messaging.IntegrationEvent? left, PrismRag.Abstractions.Messaging.IntegrationEvent? right) -> bool
@@ -2872,8 +3244,22 @@ static PrismRag.Abstractions.Models.ModelCapabilitiesExtensions.ToNames(this Pri
 static PrismRag.Abstractions.Models.ModelCapabilitiesExtensions.TryParse(string? text, out PrismRag.Abstractions.Models.ModelCapabilities capabilities) -> bool
 static PrismRag.Abstractions.Models.ModelDescriptor.operator !=(PrismRag.Abstractions.Models.ModelDescriptor? left, PrismRag.Abstractions.Models.ModelDescriptor? right) -> bool
 static PrismRag.Abstractions.Models.ModelDescriptor.operator ==(PrismRag.Abstractions.Models.ModelDescriptor? left, PrismRag.Abstractions.Models.ModelDescriptor? right) -> bool
+static PrismRag.Abstractions.Models.ModelFacts.operator !=(PrismRag.Abstractions.Models.ModelFacts? left, PrismRag.Abstractions.Models.ModelFacts? right) -> bool
+static PrismRag.Abstractions.Models.ModelFacts.operator ==(PrismRag.Abstractions.Models.ModelFacts? left, PrismRag.Abstractions.Models.ModelFacts? right) -> bool
+static PrismRag.Abstractions.Models.ModelFeatures.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Models.ModelFeatures.Compilation(string! kind) -> string!
+static PrismRag.Abstractions.Models.ModelFeatures.Enrich(string! enricher) -> string!
+static PrismRag.Abstractions.Models.ModelFeatures.IsKnown(string! feature) -> bool
+static PrismRag.Abstractions.Models.ModelFeatures.Prefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Models.ModelProviderDescriptor.operator !=(PrismRag.Abstractions.Models.ModelProviderDescriptor? left, PrismRag.Abstractions.Models.ModelProviderDescriptor? right) -> bool
 static PrismRag.Abstractions.Models.ModelProviderDescriptor.operator ==(PrismRag.Abstractions.Models.ModelProviderDescriptor? left, PrismRag.Abstractions.Models.ModelProviderDescriptor? right) -> bool
+static PrismRag.Abstractions.Models.ModelTarget.IsStoredReference(string? text) -> bool
+static PrismRag.Abstractions.Models.ModelTarget.IsValid(string? text) -> bool
+static PrismRag.Abstractions.Models.ModelTargets.None.get -> PrismRag.Abstractions.Models.ModelTargets!
+static PrismRag.Abstractions.Models.ModelTargets.operator !=(PrismRag.Abstractions.Models.ModelTargets? left, PrismRag.Abstractions.Models.ModelTargets? right) -> bool
+static PrismRag.Abstractions.Models.ModelTargets.operator ==(PrismRag.Abstractions.Models.ModelTargets? left, PrismRag.Abstractions.Models.ModelTargets? right) -> bool
+static PrismRag.Abstractions.Models.ModelUse.operator !=(PrismRag.Abstractions.Models.ModelUse? left, PrismRag.Abstractions.Models.ModelUse? right) -> bool
+static PrismRag.Abstractions.Models.ModelUse.operator ==(PrismRag.Abstractions.Models.ModelUse? left, PrismRag.Abstractions.Models.ModelUse? right) -> bool
 static PrismRag.Abstractions.Models.OcrRequest.operator !=(PrismRag.Abstractions.Models.OcrRequest? left, PrismRag.Abstractions.Models.OcrRequest? right) -> bool
 static PrismRag.Abstractions.Models.OcrRequest.operator ==(PrismRag.Abstractions.Models.OcrRequest? left, PrismRag.Abstractions.Models.OcrRequest? right) -> bool
 static PrismRag.Abstractions.Models.OcrResult.operator !=(PrismRag.Abstractions.Models.OcrResult? left, PrismRag.Abstractions.Models.OcrResult? right) -> bool
@@ -2908,11 +3294,11 @@ static PrismRag.Abstractions.Plugins.PluginManifest.operator !=(PrismRag.Abstrac
 static PrismRag.Abstractions.Plugins.PluginManifest.operator ==(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
 static PrismRag.Abstractions.Plugins.PortId.AgentTool.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.BlobStore.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.Cache.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Channel.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Chunker.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Connector.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ContentScanner.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Plugins.PortId.ProtocolAdapter.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ContextProvider.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.DocumentParser.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Enricher.get -> PrismRag.Abstractions.Plugins.PortId
@@ -2924,6 +3310,7 @@ static PrismRag.Abstractions.Plugins.PortId.KnowledgeCompiler.get -> PrismRag.Ab
 static PrismRag.Abstractions.Plugins.PortId.LayoutAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Leases.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.ModelProvider.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.ProtocolAdapter.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.RetrievalStep.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.Sandbox.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.SearchIndex.get -> PrismRag.Abstractions.Plugins.PortId
@@ -2968,6 +3355,10 @@ static PrismRag.Abstractions.Search.ContainsFilter.operator !=(PrismRag.Abstract
 static PrismRag.Abstractions.Search.ContainsFilter.operator ==(PrismRag.Abstractions.Search.ContainsFilter? left, PrismRag.Abstractions.Search.ContainsFilter? right) -> bool
 static PrismRag.Abstractions.Search.DenseQuery.operator !=(PrismRag.Abstractions.Search.DenseQuery? left, PrismRag.Abstractions.Search.DenseQuery? right) -> bool
 static PrismRag.Abstractions.Search.DenseQuery.operator ==(PrismRag.Abstractions.Search.DenseQuery? left, PrismRag.Abstractions.Search.DenseQuery? right) -> bool
+static PrismRag.Abstractions.Search.DocumentAccess.Field(System.Collections.Generic.IReadOnlyCollection<string!>? principals) -> string![]?
+static PrismRag.Abstractions.Search.DocumentAccess.Filter(System.Collections.Generic.IReadOnlyCollection<string!>! principals, System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! unrestricted) -> PrismRag.Abstractions.Search.Filter!
+static PrismRag.Abstractions.Search.DocumentAccess.Group(System.Guid group) -> string!
+static PrismRag.Abstractions.Search.DocumentAccess.User(PrismRag.SharedKernel.Ids.UserId user) -> string!
 static PrismRag.Abstractions.Search.EndsWithFilter.operator !=(PrismRag.Abstractions.Search.EndsWithFilter? left, PrismRag.Abstractions.Search.EndsWithFilter? right) -> bool
 static PrismRag.Abstractions.Search.EndsWithFilter.operator ==(PrismRag.Abstractions.Search.EndsWithFilter? left, PrismRag.Abstractions.Search.EndsWithFilter? right) -> bool
 static PrismRag.Abstractions.Search.EqualsFilter.operator !=(PrismRag.Abstractions.Search.EqualsFilter? left, PrismRag.Abstractions.Search.EqualsFilter? right) -> bool
@@ -3034,6 +3425,7 @@ static PrismRag.Abstractions.Search.IndexScope.operator !=(PrismRag.Abstractions
 static PrismRag.Abstractions.Search.IndexScope.operator ==(PrismRag.Abstractions.Search.IndexScope? left, PrismRag.Abstractions.Search.IndexScope? right) -> bool
 static PrismRag.Abstractions.Search.LexicalQuery.operator !=(PrismRag.Abstractions.Search.LexicalQuery? left, PrismRag.Abstractions.Search.LexicalQuery? right) -> bool
 static PrismRag.Abstractions.Search.LexicalQuery.operator ==(PrismRag.Abstractions.Search.LexicalQuery? left, PrismRag.Abstractions.Search.LexicalQuery? right) -> bool
+static PrismRag.Abstractions.Search.MemoryCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!
 static PrismRag.Abstractions.Search.NotFilter.operator !=(PrismRag.Abstractions.Search.NotFilter? left, PrismRag.Abstractions.Search.NotFilter? right) -> bool
 static PrismRag.Abstractions.Search.NotFilter.operator ==(PrismRag.Abstractions.Search.NotFilter? left, PrismRag.Abstractions.Search.NotFilter? right) -> bool
 static PrismRag.Abstractions.Search.OrFilter.operator !=(PrismRag.Abstractions.Search.OrFilter? left, PrismRag.Abstractions.Search.OrFilter? right) -> bool
@@ -3090,9 +3482,9 @@ static PrismRag.Abstractions.Storage.BlobKey.DocumentImage(PrismRag.SharedKernel
 static PrismRag.Abstractions.Storage.BlobKey.ModelPack(string! pack, string! file) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Parse(string! value) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Preview(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! sha256, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Quarantine(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Run(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Quarantine(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.TryParse(string? value, out PrismRag.Abstractions.Storage.BlobKey key) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.operator !=(PrismRag.Abstractions.Storage.BlobKey left, PrismRag.Abstractions.Storage.BlobKey right) -> bool
@@ -3101,6 +3493,7 @@ static PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(PrismRag.SharedKerne
 static PrismRag.Abstractions.Storage.BlobPrefix.ForRun(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run) -> PrismRag.Abstractions.Storage.BlobPrefix
 static PrismRag.Abstractions.Storage.BlobPrefix.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Storage.BlobPrefix
 static PrismRag.Abstractions.Storage.BlobPrefix.ModelPack(string! pack) -> PrismRag.Abstractions.Storage.BlobPrefix
+static PrismRag.Abstractions.Storage.BlobPrefix.Roots.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobPrefix>!
 static PrismRag.Abstractions.Storage.BlobPrefix.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Abstractions.Storage.BlobPrefix
 static PrismRag.Abstractions.Storage.BlobPrefix.operator !=(PrismRag.Abstractions.Storage.BlobPrefix left, PrismRag.Abstractions.Storage.BlobPrefix right) -> bool
 static PrismRag.Abstractions.Storage.BlobPrefix.operator ==(PrismRag.Abstractions.Storage.BlobPrefix left, PrismRag.Abstractions.Storage.BlobPrefix right) -> bool
@@ -3113,6 +3506,11 @@ static PrismRag.Abstractions.Storage.ByteRange.operator ==(PrismRag.Abstractions
 virtual PrismRag.Abstractions.Documents.Block.EqualityContract.get -> System.Type!
 virtual PrismRag.Abstractions.Documents.Block.Equals(PrismRag.Abstractions.Documents.Block? other) -> bool
 virtual PrismRag.Abstractions.Documents.Block.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PrismRag.Abstractions.Documents.CompilationContext.DeleteArtifactAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual PrismRag.Abstractions.Documents.CompilationContext.EmbeddingModel.get -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>?
+virtual PrismRag.Abstractions.Documents.CompilationContext.Plan.get -> PrismRag.Abstractions.Documents.CompilationPlan?
+virtual PrismRag.Abstractions.Documents.CompilationContext.ReadArtifactsAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.CompiledArtifact!>!
+virtual PrismRag.Abstractions.Documents.CompilationContext.WriteEdgeAsync(PrismRag.Abstractions.Documents.CompiledEdge! edge, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 virtual PrismRag.Abstractions.Retrieval.RetrievalDelegate.Invoke(PrismRag.Abstractions.Retrieval.RetrievalContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 virtual PrismRag.Abstractions.Search.Filter.EqualityContract.get -> System.Type!
 virtual PrismRag.Abstractions.Search.Filter.Equals(PrismRag.Abstractions.Search.Filter? other) -> bool
@@ -3130,275 +3528,3 @@ virtual PrismRag.Abstractions.Search.Filter.PrintMembers(System.Text.StringBuild
 ~override PrismRag.Abstractions.Storage.BlobPrefix.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.ToString() -> string
-PrismRag.Abstractions.Retrieval.WebSearchRequest.ApiKey.get -> string?
-PrismRag.Abstractions.Retrieval.WebSearchRequest.ApiKey.init -> void
-PrismRag.Abstractions.Sandbox.ISandboxAccess
-PrismRag.Abstractions.Sandbox.ISandboxAccess.GetAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Sandbox.ICodeSandbox?>!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
-PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.init -> void
-PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.init -> void
-PrismRag.Abstractions.Documents.ChunkKind.Claim = 10 -> PrismRag.Abstractions.Documents.ChunkKind
-PrismRag.Abstractions.Documents.ChunkKind.Summary = 8 -> PrismRag.Abstractions.Documents.ChunkKind
-PrismRag.Abstractions.Documents.ChunkKind.TreeNode = 9 -> PrismRag.Abstractions.Documents.ChunkKind
-PrismRag.Abstractions.Documents.CompilationPlan
-PrismRag.Abstractions.Documents.CompilationPlan.<Clone>$() -> PrismRag.Abstractions.Documents.CompilationPlan!
-PrismRag.Abstractions.Documents.CompilationPlan.Changed.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
-PrismRag.Abstractions.Documents.CompilationPlan.Changed.init -> void
-PrismRag.Abstractions.Documents.CompilationPlan.CompilationPlan(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Changed, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Removed) -> void
-PrismRag.Abstractions.Documents.CompilationPlan.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Changed, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Removed) -> void
-PrismRag.Abstractions.Documents.CompilationPlan.Equals(PrismRag.Abstractions.Documents.CompilationPlan? other) -> bool
-PrismRag.Abstractions.Documents.CompilationPlan.Regenerate.get -> bool
-PrismRag.Abstractions.Documents.CompilationPlan.Regenerate.init -> void
-PrismRag.Abstractions.Documents.CompilationPlan.Removed.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
-PrismRag.Abstractions.Documents.CompilationPlan.Removed.init -> void
-PrismRag.Abstractions.Documents.CompiledRecords
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationOutcome!
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.get -> int
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Records, out int ArtifactsWritten, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>! Warnings) -> void
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.DocumentCompilationOutcome(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Records, int ArtifactsWritten, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>! Warnings) -> void
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? other) -> bool
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Records.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Records.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>!
-PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationRequest!
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.get -> string?
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out System.Guid TemplateGroup, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, System.Guid TemplateGroup, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.get -> string!
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(PrismRag.Abstractions.Documents.DocumentCompilationRequest? other) -> bool
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.get -> int
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.get -> System.Guid
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.init -> void
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
-PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.init -> void
-PrismRag.Abstractions.Documents.IDocumentCompilation
-PrismRag.Abstractions.Documents.IDocumentCompilation.CompileAsync(PrismRag.Abstractions.Documents.DocumentCompilationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentCompilationOutcome!>>!
-const PrismRag.Abstractions.Documents.CompiledRecords.Field = "record" -> string!
-override PrismRag.Abstractions.Documents.CompilationPlan.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.CompilationPlan.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.CompilationPlan.ToString() -> string!
-override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ToString() -> string!
-override PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.DocumentCompilationRequest.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.DocumentCompilationRequest.ToString() -> string!
-static PrismRag.Abstractions.Documents.CompilationPlan.operator !=(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
-static PrismRag.Abstractions.Documents.CompilationPlan.operator ==(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
-static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
-static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
-static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
-static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
-virtual PrismRag.Abstractions.Documents.CompilationContext.DeleteArtifactAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-virtual PrismRag.Abstractions.Documents.CompilationContext.Plan.get -> PrismRag.Abstractions.Documents.CompilationPlan?
-virtual PrismRag.Abstractions.Documents.CompilationContext.EmbeddingModel.get -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>?
-PrismRag.Abstractions.Documents.CompiledEdge
-PrismRag.Abstractions.Documents.CompiledEdge.<Clone>$() -> PrismRag.Abstractions.Documents.CompiledEdge!
-PrismRag.Abstractions.Documents.CompiledEdge.CompiledEdge() -> void
-PrismRag.Abstractions.Documents.CompiledEdge.Equals(PrismRag.Abstractions.Documents.CompiledEdge? other) -> bool
-PrismRag.Abstractions.Documents.CompiledEdge.From.get -> string!
-PrismRag.Abstractions.Documents.CompiledEdge.From.init -> void
-PrismRag.Abstractions.Documents.CompiledEdge.Relation.get -> string!
-PrismRag.Abstractions.Documents.CompiledEdge.Relation.init -> void
-PrismRag.Abstractions.Documents.CompiledEdge.SourceChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Documents.CompiledEdge.SourceChunkIds.init -> void
-PrismRag.Abstractions.Documents.CompiledEdge.To.get -> string!
-PrismRag.Abstractions.Documents.CompiledEdge.To.init -> void
-PrismRag.Abstractions.Documents.CompiledEdge.Weight.get -> double
-PrismRag.Abstractions.Documents.CompiledEdge.Weight.init -> void
-override PrismRag.Abstractions.Documents.CompiledEdge.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.CompiledEdge.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.CompiledEdge.ToString() -> string!
-static PrismRag.Abstractions.Documents.CompiledEdge.operator !=(PrismRag.Abstractions.Documents.CompiledEdge? left, PrismRag.Abstractions.Documents.CompiledEdge? right) -> bool
-static PrismRag.Abstractions.Documents.CompiledEdge.operator ==(PrismRag.Abstractions.Documents.CompiledEdge? left, PrismRag.Abstractions.Documents.CompiledEdge? right) -> bool
-virtual PrismRag.Abstractions.Documents.CompilationContext.ReadArtifactsAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Documents.CompiledArtifact!>!
-virtual PrismRag.Abstractions.Documents.CompilationContext.WriteEdgeAsync(PrismRag.Abstractions.Documents.CompiledEdge! edge, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-PrismRag.Abstractions.Documents.CompiledArtifact.Manual.get -> bool
-PrismRag.Abstractions.Documents.CompiledArtifact.Manual.init -> void
-PrismRag.Abstractions.Documents.ClaimLine
-PrismRag.Abstractions.Documents.ClaimLine.<Clone>$() -> PrismRag.Abstractions.Documents.ClaimLine!
-PrismRag.Abstractions.Documents.ClaimLine.ChunkId.get -> string!
-PrismRag.Abstractions.Documents.ClaimLine.ChunkId.init -> void
-PrismRag.Abstractions.Documents.ClaimLine.ClaimLine(string! Statement, string! Quote, string! ChunkId) -> void
-PrismRag.Abstractions.Documents.ClaimLine.Deconstruct(out string! Statement, out string! Quote, out string! ChunkId) -> void
-PrismRag.Abstractions.Documents.ClaimLine.Equals(PrismRag.Abstractions.Documents.ClaimLine? other) -> bool
-PrismRag.Abstractions.Documents.ClaimLine.Quote.get -> string!
-PrismRag.Abstractions.Documents.ClaimLine.Quote.init -> void
-PrismRag.Abstractions.Documents.ClaimLine.Statement.get -> string!
-PrismRag.Abstractions.Documents.ClaimLine.Statement.init -> void
-PrismRag.Abstractions.Documents.DocumentStructure
-PrismRag.Abstractions.Documents.DocumentStructure.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentStructure!
-PrismRag.Abstractions.Documents.DocumentStructure.Claims.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.ClaimLine!>!
-PrismRag.Abstractions.Documents.DocumentStructure.Claims.init -> void
-PrismRag.Abstractions.Documents.DocumentStructure.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Abstractions.Documents.DocumentStructure.Dataset.init -> void
-PrismRag.Abstractions.Documents.DocumentStructure.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StructureSection!>! Outline, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.ClaimLine!>! Claims) -> void
-PrismRag.Abstractions.Documents.DocumentStructure.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
-PrismRag.Abstractions.Documents.DocumentStructure.Document.init -> void
-PrismRag.Abstractions.Documents.DocumentStructure.DocumentStructure(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StructureSection!>! Outline, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.ClaimLine!>! Claims) -> void
-PrismRag.Abstractions.Documents.DocumentStructure.Equals(PrismRag.Abstractions.Documents.DocumentStructure? other) -> bool
-PrismRag.Abstractions.Documents.DocumentStructure.Outline.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StructureSection!>!
-PrismRag.Abstractions.Documents.DocumentStructure.Outline.init -> void
-PrismRag.Abstractions.Documents.GraphNeighbourhood
-PrismRag.Abstractions.Documents.GraphNeighbourhood.<Clone>$() -> PrismRag.Abstractions.Documents.GraphNeighbourhood!
-PrismRag.Abstractions.Documents.GraphNeighbourhood.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Abstractions.Documents.GraphNeighbourhood.Dataset.init -> void
-PrismRag.Abstractions.Documents.GraphNeighbourhood.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out string! Entity, out System.Collections.Generic.IReadOnlyList<string!>! NeighbourChunkIds) -> void
-PrismRag.Abstractions.Documents.GraphNeighbourhood.Entity.get -> string!
-PrismRag.Abstractions.Documents.GraphNeighbourhood.Entity.init -> void
-PrismRag.Abstractions.Documents.GraphNeighbourhood.Equals(PrismRag.Abstractions.Documents.GraphNeighbourhood? other) -> bool
-PrismRag.Abstractions.Documents.GraphNeighbourhood.GraphNeighbourhood(PrismRag.SharedKernel.Ids.DatasetId Dataset, string! Entity, System.Collections.Generic.IReadOnlyList<string!>! NeighbourChunkIds) -> void
-PrismRag.Abstractions.Documents.GraphNeighbourhood.NeighbourChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Documents.GraphNeighbourhood.NeighbourChunkIds.init -> void
-PrismRag.Abstractions.Documents.INavigationService
-PrismRag.Abstractions.Documents.INavigationService.HasArtifactsAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-PrismRag.Abstractions.Documents.INavigationService.NeighboursAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, string! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphNeighbourhood!>!>!
-PrismRag.Abstractions.Documents.INavigationService.RouteAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.NavigatedDocument!>!>!
-PrismRag.Abstractions.Documents.INavigationService.SectionOfAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, string! chunkId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
-PrismRag.Abstractions.Documents.INavigationService.StructureAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.SharedKernel.Ids.DocumentId document, string? query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.DocumentStructure?>!
-PrismRag.Abstractions.Documents.NavigatedDocument
-PrismRag.Abstractions.Documents.NavigatedDocument.<Clone>$() -> PrismRag.Abstractions.Documents.NavigatedDocument!
-PrismRag.Abstractions.Documents.NavigatedDocument.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
-PrismRag.Abstractions.Documents.NavigatedDocument.Dataset.init -> void
-PrismRag.Abstractions.Documents.NavigatedDocument.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! Title, out System.Collections.Generic.IReadOnlyList<string!>! Outline, out double Score) -> void
-PrismRag.Abstractions.Documents.NavigatedDocument.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
-PrismRag.Abstractions.Documents.NavigatedDocument.Document.init -> void
-PrismRag.Abstractions.Documents.NavigatedDocument.Equals(PrismRag.Abstractions.Documents.NavigatedDocument? other) -> bool
-PrismRag.Abstractions.Documents.NavigatedDocument.NavigatedDocument(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! Title, System.Collections.Generic.IReadOnlyList<string!>! Outline, double Score) -> void
-PrismRag.Abstractions.Documents.NavigatedDocument.Outline.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Documents.NavigatedDocument.Outline.init -> void
-PrismRag.Abstractions.Documents.NavigatedDocument.Score.get -> double
-PrismRag.Abstractions.Documents.NavigatedDocument.Score.init -> void
-PrismRag.Abstractions.Documents.NavigatedDocument.Title.get -> string!
-PrismRag.Abstractions.Documents.NavigatedDocument.Title.init -> void
-PrismRag.Abstractions.Documents.StructureSection
-PrismRag.Abstractions.Documents.StructureSection.<Clone>$() -> PrismRag.Abstractions.Documents.StructureSection!
-PrismRag.Abstractions.Documents.StructureSection.ChunkIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Documents.StructureSection.ChunkIds.init -> void
-PrismRag.Abstractions.Documents.StructureSection.Deconstruct(out string! Title, out int Level, out string? Pages, out System.Collections.Generic.IReadOnlyList<string!>! ChunkIds) -> void
-PrismRag.Abstractions.Documents.StructureSection.Equals(PrismRag.Abstractions.Documents.StructureSection? other) -> bool
-PrismRag.Abstractions.Documents.StructureSection.Level.get -> int
-PrismRag.Abstractions.Documents.StructureSection.Level.init -> void
-PrismRag.Abstractions.Documents.StructureSection.Pages.get -> string?
-PrismRag.Abstractions.Documents.StructureSection.Pages.init -> void
-PrismRag.Abstractions.Documents.StructureSection.StructureSection(string! Title, int Level, string? Pages, System.Collections.Generic.IReadOnlyList<string!>! ChunkIds) -> void
-PrismRag.Abstractions.Documents.StructureSection.Title.get -> string!
-PrismRag.Abstractions.Documents.StructureSection.Title.init -> void
-override PrismRag.Abstractions.Documents.ClaimLine.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.ClaimLine.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.ClaimLine.ToString() -> string!
-override PrismRag.Abstractions.Documents.DocumentStructure.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.DocumentStructure.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.DocumentStructure.ToString() -> string!
-override PrismRag.Abstractions.Documents.GraphNeighbourhood.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.GraphNeighbourhood.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.GraphNeighbourhood.ToString() -> string!
-override PrismRag.Abstractions.Documents.NavigatedDocument.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.NavigatedDocument.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.NavigatedDocument.ToString() -> string!
-override PrismRag.Abstractions.Documents.StructureSection.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.StructureSection.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.StructureSection.ToString() -> string!
-static PrismRag.Abstractions.Documents.ClaimLine.operator !=(PrismRag.Abstractions.Documents.ClaimLine? left, PrismRag.Abstractions.Documents.ClaimLine? right) -> bool
-static PrismRag.Abstractions.Documents.ClaimLine.operator ==(PrismRag.Abstractions.Documents.ClaimLine? left, PrismRag.Abstractions.Documents.ClaimLine? right) -> bool
-static PrismRag.Abstractions.Documents.DocumentStructure.operator !=(PrismRag.Abstractions.Documents.DocumentStructure? left, PrismRag.Abstractions.Documents.DocumentStructure? right) -> bool
-static PrismRag.Abstractions.Documents.DocumentStructure.operator ==(PrismRag.Abstractions.Documents.DocumentStructure? left, PrismRag.Abstractions.Documents.DocumentStructure? right) -> bool
-static PrismRag.Abstractions.Documents.GraphNeighbourhood.operator !=(PrismRag.Abstractions.Documents.GraphNeighbourhood? left, PrismRag.Abstractions.Documents.GraphNeighbourhood? right) -> bool
-static PrismRag.Abstractions.Documents.GraphNeighbourhood.operator ==(PrismRag.Abstractions.Documents.GraphNeighbourhood? left, PrismRag.Abstractions.Documents.GraphNeighbourhood? right) -> bool
-static PrismRag.Abstractions.Documents.NavigatedDocument.operator !=(PrismRag.Abstractions.Documents.NavigatedDocument? left, PrismRag.Abstractions.Documents.NavigatedDocument? right) -> bool
-static PrismRag.Abstractions.Documents.NavigatedDocument.operator ==(PrismRag.Abstractions.Documents.NavigatedDocument? left, PrismRag.Abstractions.Documents.NavigatedDocument? right) -> bool
-static PrismRag.Abstractions.Documents.StructureSection.operator !=(PrismRag.Abstractions.Documents.StructureSection? left, PrismRag.Abstractions.Documents.StructureSection? right) -> bool
-static PrismRag.Abstractions.Documents.StructureSection.operator ==(PrismRag.Abstractions.Documents.StructureSection? left, PrismRag.Abstractions.Documents.StructureSection? right) -> bool
-PrismRag.Abstractions.Search.MemoryCollection
-const PrismRag.Abstractions.Search.IndexFields.AgentId = "agent_id" -> string!
-const PrismRag.Abstractions.Search.IndexFields.At = "at" -> string!
-const PrismRag.Abstractions.Search.IndexFields.EndUser = "end_user" -> string!
-const PrismRag.Abstractions.Search.IndexFields.Forgotten = "forgotten" -> string!
-const PrismRag.Abstractions.Search.IndexFields.SessionId = "session_id" -> string!
-const PrismRag.Abstractions.Search.IndexFields.ValidFrom = "valid_from" -> string!
-const PrismRag.Abstractions.Search.IndexFields.ValidTo = "valid_to" -> string!
-static PrismRag.Abstractions.Search.MemoryCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!
-PrismRag.Abstractions.Documents.ITagExamples
-PrismRag.Abstractions.Documents.ITagExamples.NearestAsync(PrismRag.SharedKernel.Ids.DatasetId tagSource, string! text, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>!>!
-PrismRag.Abstractions.Documents.ITagExamples.TagsAsync(PrismRag.SharedKernel.Ids.DatasetId tagSource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
-PrismRag.Abstractions.Documents.TagVote
-PrismRag.Abstractions.Documents.TaggedExample
-PrismRag.Abstractions.Documents.TaggedExample.<Clone>$() -> PrismRag.Abstractions.Documents.TaggedExample!
-PrismRag.Abstractions.Documents.TaggedExample.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<string!>! Tags, out double Similarity) -> void
-PrismRag.Abstractions.Documents.TaggedExample.Equals(PrismRag.Abstractions.Documents.TaggedExample? other) -> bool
-PrismRag.Abstractions.Documents.TaggedExample.Similarity.get -> double
-PrismRag.Abstractions.Documents.TaggedExample.Similarity.init -> void
-PrismRag.Abstractions.Documents.TaggedExample.TaggedExample(string! Text, System.Collections.Generic.IReadOnlyList<string!>! Tags, double Similarity) -> void
-PrismRag.Abstractions.Documents.TaggedExample.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
-PrismRag.Abstractions.Documents.TaggedExample.Tags.init -> void
-PrismRag.Abstractions.Documents.TaggedExample.Text.get -> string!
-PrismRag.Abstractions.Documents.TaggedExample.Text.init -> void
-override PrismRag.Abstractions.Documents.TaggedExample.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Documents.TaggedExample.GetHashCode() -> int
-override PrismRag.Abstractions.Documents.TaggedExample.ToString() -> string!
-static PrismRag.Abstractions.Documents.TagVote.Of(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>! examples, int count) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, double>>!
-static PrismRag.Abstractions.Documents.TaggedExample.operator !=(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
-static PrismRag.Abstractions.Documents.TaggedExample.operator ==(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
-PrismRag.Abstractions.Channels.IChannelConnection
-PrismRag.Abstractions.Channels.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!
-static PrismRag.Abstractions.Plugins.PortId.Cache.get -> PrismRag.Abstractions.Plugins.PortId
-static PrismRag.Abstractions.Storage.BlobPrefix.Roots.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobPrefix>!
-PrismRag.Abstractions.Messaging.DeadLetter
-PrismRag.Abstractions.Messaging.DeadLetter.<Clone>$() -> PrismRag.Abstractions.Messaging.DeadLetter!
-PrismRag.Abstractions.Messaging.DeadLetter.Attempts.get -> int
-PrismRag.Abstractions.Messaging.DeadLetter.Attempts.init -> void
-PrismRag.Abstractions.Messaging.DeadLetter.DeadAt.get -> System.DateTimeOffset
-PrismRag.Abstractions.Messaging.DeadLetter.DeadAt.init -> void
-PrismRag.Abstractions.Messaging.DeadLetter.DeadLetter(string! Id, PrismRag.Abstractions.Messaging.JobEnvelope! Job, int Attempts, string! Reason, System.DateTimeOffset EnqueuedAt, System.DateTimeOffset DeadAt) -> void
-PrismRag.Abstractions.Messaging.DeadLetter.Deconstruct(out string! Id, out PrismRag.Abstractions.Messaging.JobEnvelope! Job, out int Attempts, out string! Reason, out System.DateTimeOffset EnqueuedAt, out System.DateTimeOffset DeadAt) -> void
-PrismRag.Abstractions.Messaging.DeadLetter.EnqueuedAt.get -> System.DateTimeOffset
-PrismRag.Abstractions.Messaging.DeadLetter.EnqueuedAt.init -> void
-PrismRag.Abstractions.Messaging.DeadLetter.Equals(PrismRag.Abstractions.Messaging.DeadLetter? other) -> bool
-PrismRag.Abstractions.Messaging.DeadLetter.Id.get -> string!
-PrismRag.Abstractions.Messaging.DeadLetter.Id.init -> void
-PrismRag.Abstractions.Messaging.DeadLetter.Job.get -> PrismRag.Abstractions.Messaging.JobEnvelope!
-PrismRag.Abstractions.Messaging.DeadLetter.Job.init -> void
-PrismRag.Abstractions.Messaging.DeadLetter.PayloadUnreadable.get -> bool
-PrismRag.Abstractions.Messaging.DeadLetter.PayloadUnreadable.init -> void
-PrismRag.Abstractions.Messaging.DeadLetter.Reason.get -> string!
-PrismRag.Abstractions.Messaging.DeadLetter.Reason.init -> void
-PrismRag.Abstractions.Messaging.IDeadLetterQueue
-PrismRag.Abstractions.Messaging.IDeadLetterQueue.DiscardAsync(string! id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-PrismRag.Abstractions.Messaging.IDeadLetterQueue.ListDeadLettersAsync(string? queue, string? after, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Messaging.DeadLetter!>!>!
-PrismRag.Abstractions.Messaging.IDeadLetterQueue.RedriveAsync(string! id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Messaging.JobEnvelope?>!
-override PrismRag.Abstractions.Messaging.DeadLetter.Equals(object? obj) -> bool
-override PrismRag.Abstractions.Messaging.DeadLetter.GetHashCode() -> int
-override PrismRag.Abstractions.Messaging.DeadLetter.ToString() -> string!
-static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
-static PrismRag.Abstractions.Messaging.DeadLetter.operator ==(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
-PrismRag.Abstractions.Operations.UsageKind.DocumentPages = 9 -> PrismRag.Abstractions.Operations.UsageKind
-PrismRag.Abstractions.Operations.UsageKind.DocumentUpload = 8 -> PrismRag.Abstractions.Operations.UsageKind
-PrismRag.Abstractions.Connectors.SourcePrincipals
-PrismRag.Abstractions.Search.DocumentAccess
-const PrismRag.Abstractions.Connectors.SourcePrincipals.Anyone = "anyone" -> string!
-const PrismRag.Abstractions.Connectors.SourcePrincipals.DomainPrefix = "domain:" -> string!
-const PrismRag.Abstractions.Connectors.SourcePrincipals.GroupPrefix = "group:" -> string!
-const PrismRag.Abstractions.Connectors.SourcePrincipals.UserPrefix = "user:" -> string!
-const PrismRag.Abstractions.Search.DocumentAccess.Restricted = "restricted" -> string!
-const PrismRag.Abstractions.Search.IndexFields.AclPrincipals = "acl_principals" -> string!
-static PrismRag.Abstractions.Connectors.SourcePrincipals.Domain(string! domain) -> string!
-static PrismRag.Abstractions.Connectors.SourcePrincipals.Group(string! group) -> string!
-static PrismRag.Abstractions.Connectors.SourcePrincipals.User(string! email) -> string!
-static PrismRag.Abstractions.Search.DocumentAccess.Field(System.Collections.Generic.IReadOnlyCollection<string!>? principals) -> string![]?
-static PrismRag.Abstractions.Search.DocumentAccess.Filter(System.Collections.Generic.IReadOnlyCollection<string!>! principals, System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! unrestricted) -> PrismRag.Abstractions.Search.Filter!
-static PrismRag.Abstractions.Search.DocumentAccess.Group(System.Guid group) -> string!
-static PrismRag.Abstractions.Search.DocumentAccess.User(PrismRag.SharedKernel.Ids.UserId user) -> string!

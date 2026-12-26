@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -56,7 +57,7 @@ public static class IngestionModule
         services.TryAddSingleton(configuration.GetSection(Indexing.EmbeddingCacheOptions.Section).Get<Indexing.EmbeddingCacheOptions>() ?? new Indexing.EmbeddingCacheOptions());
         services.AddScoped<Indexing.IEmbeddingCache, Indexing.EmbeddingCache>();
         services.AddScoped<IEnrichmentCache, EnrichmentCache>();
-        services.AddScoped(provider => new Indexing.ChunkEmbedder(provider.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), provider.GetRequiredService<Indexing.IEmbeddingCache>(), provider.GetService<PrismRag.Models.Contracts.ITokenCounterProvider>()));
+        services.AddScoped(provider => new Indexing.ChunkEmbedder(provider.GetRequiredService<IModelResolver>(), provider.GetRequiredService<Indexing.IEmbeddingCache>(), provider.GetService<ITokenCounterProvider>()));
         services.AddScoped<Indexing.GenerationSwitcher>();
         services.AddScoped<IChunkIndexer, Indexing.ChunkIndexer>();
         services.AddSingleton<Indexing.EmbeddingCacheEvictionJob>();

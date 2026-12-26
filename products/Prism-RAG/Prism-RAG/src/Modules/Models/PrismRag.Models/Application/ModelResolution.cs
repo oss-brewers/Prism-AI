@@ -152,7 +152,7 @@ internal sealed class ModelClientCache(TimeProvider timeProvider) : IDisposable
 /// hands out the client its provider plugin makes, kept in <see cref="ModelClientCache"/> with the gateway pipelines
 /// over it (WP-2.3). A chat client or an embedding generator is handed out as its per-call metering decorator.
 /// </summary>
-internal sealed class ModelResolver : IModelResolver
+internal sealed class ModelResolver : IPlatformModelResolver
 {
     private readonly Parts _parts;
     private readonly WorkspaceId? _owner;
@@ -276,7 +276,7 @@ internal sealed class ModelResolver : IModelResolver
         return await DefaultAsync(workspace, capability, cancellationToken).ConfigureAwait(false);
     }
 
-    public IModelResolver InWorkspace(WorkspaceId owningWorkspace)
+    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace)
     {
         if (owningWorkspace.IsEmpty)
         {

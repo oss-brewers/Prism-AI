@@ -395,7 +395,7 @@ internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, Co
 /// </summary>
 internal static class ChatCompletionsEndpoint
 {
-    public static async Task<IResult> HandleAsync(HttpContext context, IAssistantCompletionService completions, ICitationService citations, IAgentCompletions agents, IModelResolver models, IWorkspaceContext workspace, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static async Task<IResult> HandleAsync(HttpContext context, IAssistantCompletionService completions, ICitationService citations, IAgentCompletions agents, IPlatformModelResolver models, IWorkspaceContext workspace, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (await ReadBodyAsync(context.Request, cancellationToken).ConfigureAwait(false) is not { } body)

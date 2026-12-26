@@ -441,13 +441,13 @@ public sealed class ConversationTitleJobTests(ConversationsHost fixture) : IClas
     }
 
     /// <summary>A model resolver that hands out one scripted chat client, or fails as told, and records what it was asked for.</summary>
-    private sealed class ScriptedModels(ScriptedChatClient? client, Exception? failure) : IModelResolver
+    private sealed class ScriptedModels(ScriptedChatClient? client, Exception? failure) : IPlatformModelResolver
     {
         public ModelUse? Use { get; private set; }
 
         public ModelRef? Model { get; private set; }
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 
         public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
         {

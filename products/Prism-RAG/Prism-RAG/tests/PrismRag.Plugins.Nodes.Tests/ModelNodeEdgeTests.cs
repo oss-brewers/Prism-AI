@@ -29,7 +29,7 @@ public sealed class ModelNodeEdgeTests
         var tools = new FakeTools();
         using var model = new ScriptedChatClient().Reply("Done.");
         var models = new FakeModels(model) { Descriptor = new("unlisted", ModelCapabilities.Chat, MaxOutputTokens: 512) };
-        await using var services = new ServiceCollection().AddSingleton<IModelResolver>(models).AddSingleton<IAgentToolSource>(tools).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddSingleton<IPlatformModelResolver>(models).AddSingleton<IAgentToolSource>(tools).BuildServiceProvider();
 
         var run = await RunAsync(
             AgentCanvas(new { mcpTools = new object[] { new { server = "docs", tools = new[] { "search" } } }, generation = new { topP = 0.5 } }),
@@ -79,7 +79,7 @@ public sealed class ModelNodeEdgeTests
     public async Task Without_a_registered_agent_factory_or_retrieval_service__the_nodes_make_one__or_fail_with_their_code()
     {
         using var model = new ScriptedChatClient().Reply("Made.");
-        await using var bare = new ServiceCollection().AddSingleton<IModelResolver>(new FakeModels(model)).BuildServiceProvider();
+        await using var bare = new ServiceCollection().AddSingleton<IPlatformModelResolver>(new FakeModels(model)).BuildServiceProvider();
 
         var agent = await RunAsync(AgentCanvas(new { }), new AgentRunInput { Query = "q" }, services: bare);
         var retrieval = await RunAsync(Canvas([Begin(), Node("search", "retrieval", new { datasets = new[] { DatasetId.New().ToString() } })], [Edge("begin", "search")]), new AgentRunInput { Query = "q" }, services: bare);

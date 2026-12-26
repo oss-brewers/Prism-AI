@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Models;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Ranking;
@@ -107,7 +107,7 @@ internal sealed class ScopeStep(IDatasetCatalog catalog, ITransitionSetProvider 
 internal sealed class QueryAnalysisStep(IQueryAnalyzer analyzer, AnalyzerRegistry analyzers, QueryEmbeddingCache cache, IModelResolver models) : IBuiltInRetrievalStep
 {
     /// <summary>The feature that model calls are counted against.</summary>
-    public const string Feature = "retrieval.query";
+    public const string Feature = ModelFeatures.RetrievalEmbed;
 
     public string Id => RetrievalSteps.QueryAnalysis;
 
@@ -121,7 +121,7 @@ internal sealed class QueryAnalysisStep(IQueryAnalyzer analyzer, AnalyzerRegistr
         run.Analyzer = analyzers.For(analysis.Language ?? run.Language);
         analysis = Expanded(analysis, run, run.Analyzer);
         run.Analysis = analysis;
-        if (!ModelRef.TryParse(run.EmbeddingModel, out var model))
+        if (run.EmbeddingModel is not { } model || !ModelTarget.IsValid(model))
         {
             run.Note($"The datasets' embedding model {run.EmbeddingModel} is not a model reference; only the keyword leg searched.");
         }
@@ -131,11 +131,11 @@ internal sealed class QueryAnalysisStep(IQueryAnalyzer analyzer, AnalyzerRegistr
             {
                 context.QueryVector = await cache.GetAsync(run.EmbeddingModel, analysis.Normalized, async token =>
                 {
-                    var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature), token).ConfigureAwait(false);
+                    var generator = await models.EmbeddingAsync(new ModelUse(Feature), model, token).ConfigureAwait(false);
                     return await generator.GenerateVectorAsync(analysis.Normalized, cancellationToken: token).ConfigureAwait(false);
                 }, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is ModelResolutionException or PortException or HttpRequestException)
+            catch (Exception exception) when (exception is ModelUnavailableException or PortException or HttpRequestException)
             {
                 run.Note($"The query could not be embedded ({exception.Message}); only the keyword leg searched.");
             }
@@ -357,7 +357,7 @@ internal sealed class GenerationGuardStep : IBuiltInRetrievalStep
 internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IModelResolver models, QueryTagInference tags) : IBuiltInRetrievalStep
 {
     /// <summary>The feature the rerank calls are metered under.</summary>
-    public const string RerankFeature = "retrieval.rerank";
+    public const string RerankFeature = ModelFeatures.RetrievalRerank;
 
     public string Id => RetrievalSteps.Ranking;
 
@@ -410,7 +410,7 @@ internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IM
             return null;
         }
 
-        if (!ModelRef.TryParse(name, out var model))
+        if (name is not { } model || !ModelTarget.IsValid(model))
         {
             run.Note($"The rerank model {name} is not a model reference; the hybrid scores were used.");
             return null;
@@ -418,7 +418,7 @@ internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IM
 
         try
         {
-            var reranker = await models.GetRerankerAsync(model, new ModelUse(RerankFeature), cancellationToken).ConfigureAwait(false);
+            var reranker = await models.RerankerAsync(new ModelUse(RerankFeature), model, cancellationToken).ConfigureAwait(false);
             // The batches are cut by the cautious estimate of a token for every three characters.
             var outcome = await reranks.RerankAsync(reranker, query, candidates, text => (text.Length + 2) / 3, null, cancellationToken).ConfigureAwait(false);
             if (outcome.Note is { } note)
@@ -432,7 +432,7 @@ internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IM
 
             return outcome.Scores;
         }
-        catch (ModelResolutionException exception)
+        catch (ModelUnavailableException exception)
         {
             run.Note($"The rerank model cannot be used ({exception.Message}); the hybrid scores were used.");
             return null;

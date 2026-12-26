@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Pipeline;
@@ -18,41 +17,42 @@ namespace PrismRag.Ingestion.Pipeline;
 /// parse as permanent.
 /// </summary>
 /// <param name="resolver">The model gateway.</param>
+/// <param name="documentModels">Speech and document recognition models, when the host has them.</param>
 /// <param name="document">The document, which the use names.</param>
-internal sealed class IngestionParserModels(IModelResolver resolver, DocumentId document) : IParserModels
+internal sealed class IngestionParserModels(IModelResolver resolver, IDocumentModels? documentModels, DocumentId document) : IParserModels
 {
-    public const string TranscriptionFeature = "ingestion.transcription";
+    public const string TranscriptionFeature = ModelFeatures.IngestionTranscribe;
 
-    public const string VisionParsingFeature = "ingestion.vision-parsing";
+    public const string VisionParsingFeature = ModelFeatures.IngestionVision;
 
     public async Task<IChatClient> GetVisionChatClientAsync(string? model, CancellationToken cancellationToken)
     {
         try
         {
-            return await resolver.GetChatClientAsync(Reference(model), new ModelUse(VisionParsingFeature, document.ToString()) { Requires = ModelCapabilities.Vision, Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            return await resolver.ChatAsync(new ModelUse(VisionParsingFeature, document.ToString()) { Requires = ModelCapabilities.Vision, Lane = ModelLane.Background }, Reference(model), cancellationToken).ConfigureAwait(false);
         }
-        catch (ModelResolutionException exception)
+        catch (ModelUnavailableException exception)
         {
             throw new PermanentPortException($"The vision model cannot be used: {exception.Message}", exception);
         }
     }
 
-    private static ModelRef? Reference(string? model) =>
-        string.IsNullOrWhiteSpace(model) ? null : ModelRef.TryParse(model, out var parsed) ? parsed : throw new PermanentPortException($"'{model}' is not a model reference. Write it as model@instance@provider.");
+    private static string? Reference(string? model) =>
+        string.IsNullOrWhiteSpace(model) ? null : ModelTarget.IsValid(model) ? model : throw new PermanentPortException($"'{model}' is not a model target.");
 
     public async Task<ISpeechToText> GetSpeechToTextAsync(string? model, CancellationToken cancellationToken)
     {
-        ModelRef? reference = null;
-        if (!string.IsNullOrWhiteSpace(model))
+        var reference = Reference(model);
+        if (documentModels is null)
         {
-            reference = ModelRef.TryParse(model, out var parsed) ? parsed : throw new PermanentPortException($"'{model}' is not a model reference. Write it as model@instance@provider.");
+            throw new PermanentPortException("Transcription needs speech models, which this host does not have.");
         }
 
         try
         {
-            return await resolver.GetSpeechToTextAsync(reference, new ModelUse(TranscriptionFeature, document.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            return await documentModels.SpeechToTextAsync(new ModelUse(TranscriptionFeature, document.ToString()) { Lane = ModelLane.Background }, reference, cancellationToken).ConfigureAwait(false);
         }
-        catch (ModelResolutionException exception)
+        catch (ModelUnavailableException exception)
         {
             throw new PermanentPortException($"The speech-to-text model cannot be used: {exception.Message}", exception);
         }
@@ -239,7 +239,7 @@ internal sealed record VisionOptions(bool Enabled, string? Model, string Prompt,
 /// <param name="blobs">Where the images and the cache are.</param>
 internal sealed class VisionEnhancementStep(IModelResolver resolver, IBlobStore blobs)
 {
-    public const string Feature = "ingestion.vision";
+    public const string Feature = ModelFeatures.IngestionVision;
 
     public const string VisionFailed = "parse.vision-failed";
 
@@ -252,10 +252,10 @@ internal sealed class VisionEnhancementStep(IModelResolver resolver, IBlobStore 
             return parsed;
         }
 
-        ModelRef? model = null;
+        string? model = null;
         if (settings.Model is { } named)
         {
-            model = ModelRef.TryParse(named, out var reference) ? reference : throw new PermanentPortException($"'{named}' is not a model reference. Write it as model@instance@provider.");
+            model = ModelTarget.IsValid(named) ? named : throw new PermanentPortException($"'{named}' is not a model target.");
         }
 
         var use = new ModelUse(Feature, document.ToString()) { Requires = ModelCapabilities.Vision, Lane = ModelLane.Background };
@@ -307,7 +307,7 @@ internal sealed class VisionEnhancementStep(IModelResolver resolver, IBlobStore 
                 return Encoding.UTF8.GetString(await ReadAsync(key, cancellationToken).ConfigureAwait(false));
             }
 
-            client ??= await resolver.GetChatClientAsync(model, use, cancellationToken).ConfigureAwait(false);
+            client ??= await resolver.ChatAsync(use, model, cancellationToken).ConfigureAwait(false);
             var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, content())], cancellationToken: cancellationToken).ConfigureAwait(false);
             var text = response.Text?.Trim();
             if (string.IsNullOrEmpty(text))

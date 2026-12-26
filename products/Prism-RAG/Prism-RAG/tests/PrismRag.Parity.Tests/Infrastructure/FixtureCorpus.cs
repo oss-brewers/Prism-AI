@@ -61,7 +61,7 @@ internal sealed class FixtureCorpus : IDisposable
         services.AddSingleton<ISearchIndexProvider>(Store);
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(new NoTransitions());
-        services.AddSingleton<IModelResolver>(Models);
+        services.AddSingleton<IPlatformModelResolver>(Models);
         services.AddSingleton<IWorkspaceContext>(new CorpusWorkspace());
         services.AddSingleton<IAccessPrincipals>(new OwnerAccess());
         services.AddSingleton(new AnalyzerRegistry([new StandardTextAnalyzer()]));
@@ -211,7 +211,7 @@ internal sealed class CorpusCatalog : IDatasetCatalog
 }
 
 /// <summary>Every embedding model is the hash generator; the chat and rerank models are those a test sets, none otherwise.</summary>
-internal sealed class CorpusModels(int dimensions) : IModelResolver
+internal sealed class CorpusModels(int dimensions) : IPlatformModelResolver
 {
     public HashEmbeddingGenerator Generator { get; } = new(dimensions);
 
@@ -236,7 +236,7 @@ internal sealed class CorpusModels(int dimensions) : IModelResolver
 
     public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+    public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 }
 
 internal sealed class NoTransitions : ITransitionSetProvider

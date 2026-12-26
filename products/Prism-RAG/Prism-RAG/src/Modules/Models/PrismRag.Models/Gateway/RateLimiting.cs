@@ -5,7 +5,6 @@ using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Security;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Gateway;

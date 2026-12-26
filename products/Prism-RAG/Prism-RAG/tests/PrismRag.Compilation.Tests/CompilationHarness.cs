@@ -125,7 +125,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         services.AddSingleton(harness.Catalog());
         services.AddSingleton(harness.Documents());
         services.AddSingleton(harness.ChunkStore());
-        services.AddSingleton<IModelResolver>(harness.Models);
+        services.AddSingleton<IPlatformModelResolver>(harness.Models);
         services.AddSingleton(Substitute.For<PrismRag.Identity.Contracts.IPermissionService>());
         services.AddCompilationModule(configuration);
         harness.Provider = services.BuildServiceProvider();
@@ -243,7 +243,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
     }
 
     /// <summary>The models of the harness: no chat model unless a test gives one, and nothing else.</summary>
-    internal sealed class ChatModels : IModelResolver
+    internal sealed class ChatModels : IPlatformModelResolver
     {
         /// <summary>The chat model handed out; none when null.</summary>
         public Func<Microsoft.Extensions.AI.IChatClient>? Chat { get; set; }
@@ -275,7 +275,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw None();
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
+        public IPlatformModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 
         private static ModelResolutionException None() => new("No chat model in the harness.");
     }

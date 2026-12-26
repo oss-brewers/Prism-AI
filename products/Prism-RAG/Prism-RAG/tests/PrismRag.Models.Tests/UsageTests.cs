@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;

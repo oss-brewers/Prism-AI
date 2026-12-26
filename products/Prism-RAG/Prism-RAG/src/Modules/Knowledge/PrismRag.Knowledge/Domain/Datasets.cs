@@ -1,7 +1,7 @@
+using PrismRag.Abstractions.Models;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
@@ -155,7 +155,7 @@ internal static class ParserRules
             yield return new($"{prefix}.pageRanges", "Write the pages as ranges such as 1-10,15.");
         }
 
-        if (parser.Vision?.Model is { } vision && !ModelRef.TryParse(vision, out _))
+        if (parser.Vision?.Model is { } vision && !ModelTarget.IsValid(vision))
         {
             yield return new($"{prefix}.vision.model", "Name the vision model as model@instance@provider.");
         }
@@ -170,7 +170,7 @@ internal static class ParserRules
             yield return new($"{prefix}.parserId", "Name the parser by its id in the catalogue, such as vision.pdf.");
         }
 
-        if (parser.SpeechModel is { } speech && !ModelRef.TryParse(speech, out _))
+        if (parser.SpeechModel is { } speech && !ModelTarget.IsValid(speech))
         {
             yield return new($"{prefix}.speechModel", "Name the speech-to-text model as model@instance@provider.");
         }
@@ -228,7 +228,7 @@ internal static partial class EnrichmentRules
             yield return new("enrichment.prompts", $"Give prompts of up to {MaximumPromptLength} characters for: {string.Join(", ", Prompts)}.");
         }
 
-        if (settings.Model is { } model && !ModelRef.TryParse(model, out _))
+        if (settings.Model is { } model && !ModelTarget.IsValid(model))
         {
             yield return new("enrichment.model", "Name the chat model as model@instance@provider.");
         }

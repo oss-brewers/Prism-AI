@@ -292,7 +292,7 @@ public sealed class SandboxRequirementTests(AgentsHost fixture) : IClassFixture<
 
         var (without, with) = await InScopeAsync<(IReadOnlyList<CanvasResourceChecker.Problem>, IReadOnlyList<CanvasResourceChecker.Problem>)>(async services =>
         {
-            CanvasResourceChecker Checker(ISandboxAccess access) => new(catalog, services.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), services.GetRequiredService<PrismRag.Retrieval.Contracts.IDatasetDirectory>(), [new CodeTools(), new StubToolProvider()], access);
+            CanvasResourceChecker Checker(ISandboxAccess access) => new(catalog, services.GetRequiredService<PrismRag.Models.Contracts.IPlatformModelResolver>(), services.GetRequiredService<PrismRag.Retrieval.Contracts.IDatasetDirectory>(), [new CodeTools(), new StubToolProvider()], access);
             return (await Checker(new NoSandbox()).ProblemsAsync(document, Cancellation), await Checker(services.GetRequiredService<ISandboxAccess>()).ProblemsAsync(document, Cancellation));
         });
 

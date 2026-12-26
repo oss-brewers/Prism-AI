@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Models;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,6 @@ using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -105,17 +105,17 @@ internal static class PipelineCanvas
     public static async Task<string?> MissingAsync(IModelResolver models, string text, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(models);
-        if (!ModelRef.TryParse(text, out var reference))
+        if (text is not { } reference || !ModelTarget.IsValid(reference))
         {
             return $"'{text}' is not a model reference: write it as model@instance@provider.";
         }
 
         try
         {
-            await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
+            await models.DescribeAsync(reference, ModelKind.Chat, cancellationToken).ConfigureAwait(false);
             return null;
         }
-        catch (ModelResolutionException failure)
+        catch (ModelUnavailableException failure)
         {
             return $"The model {reference} cannot be used: {failure.Message}";
         }
