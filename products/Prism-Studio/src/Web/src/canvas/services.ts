@@ -21,8 +21,8 @@ export interface DesignService {
   /** The apps whose live version comes from this design. */
   apps(): Promise<App[]>;
   setLive(app: string, version: number): Promise<void>;
-  /** The request that streams a model's completion (the playground's route), for drafting instructions. */
-  complete(body: { model: string; messages: { role: string; content: string }[] }): () => Request;
+  /** A draft of instructions from what the builder wants and what is written so far, with the agent's model (POST /prompts:draft). */
+  draft(body: { goal: string; text: string; model?: string }): Promise<string>;
 }
 
 function streamRequest(path: string, body: unknown): () => Request {
@@ -56,7 +56,7 @@ export function designService(workspace: string, solution: string, design: strin
     setLive: async (app, version) => {
       await api.PUT('/api/v1/workspaces/{workspace}/apps/{app}/live', { params: { path: { workspace, app } }, body: { version } });
     },
-    complete: (body) => streamRequest(`/api/v1/workspaces/${encodeURIComponent(workspace)}/playground/completions`, body),
+    draft: async (body) => (await api.POST('/api/v1/workspaces/{workspace}/prompts:draft', { params: { path: { workspace } }, body })).data!.text,
   };
 }
 

@@ -1,5 +1,5 @@
-// An agent's instructions in a wide editor (design 12, section 6.4): the text with the reference picker; drafting with the agent's model,
-// whose suggestion is accepted, edited or discarded and saved only when accepted; and a try pane that sends a message to the saved draft.
+// An agent's instructions in a wide editor (design 12, section 6.4): the text with the reference picker; drafting with the agent's model
+// (POST /prompts:draft), whose suggestion is accepted, edited or discarded and saved only when accepted; and a try pane that sends a message to the saved draft.
 // The field and the model's field are found by their schema's annotations.
 import { ArrowMaximizeRegular, SendRegular, SparkleRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { isActive } from '@/lib/runState';
 import { Button, Caption1, Field, Input, makeStyles, MessageBar, MessageBarActions, MessageBarBody, Spinner, Text, Textarea, tokens } from '@/ui/primitives';
 import { WideDialog } from '@/ui/Dialogs';
+import { ErrorState } from '@/ui/States';
 import type { FieldSchema } from './SchemaForm';
 import { useDesignService } from './services';
 import { useCanvas } from './store';
@@ -21,10 +22,6 @@ const useStyles = makeStyles({
   answer: { whiteSpace: 'pre-wrap', padding: tokens.spacingHorizontalM, backgroundColor: tokens.colorNeutralBackground3, borderRadius: tokens.borderRadiusMedium, minHeight: '4em' },
   suggestion: { whiteSpace: 'pre-wrap' },
 });
-
-/** What drafting asks of the model: instructions for an agent, from what the builder wants and what is written so far. */
-const draftingBrief = 'You write the instructions of an AI agent. Reply with the instructions only, in plain text, addressed to the agent. '
-  + 'Keep any {{references}} that the current instructions contain.';
 
 /** The schema's fields that the wide editor serves: the first template field, and the field that names a model. */
 export function wideFields(schema: FieldSchema | undefined): { text?: string; model?: string } {
@@ -45,23 +42,22 @@ export function InstructionsEditor({ id, field, modelField, label }: { id: strin
   const config = useCanvas((s) => s.nodes.find((n) => n.id === id)?.data.node.config);
   const readOnly = useCanvas((s) => s.readOnly);
   const updateConfig = useCanvas((s) => s.updateConfig);
-  const drafting = useRunStream(context?.service?.resume);
+  const [drafting, setDrafting] = useState<{ busy: boolean; suggestion?: string; error?: unknown }>({ busy: false });
   const trying = useRunStream(context?.service?.resume);
   const text = typeof config?.[field] === 'string' ? (config[field] as string) : '';
   const model = modelField && typeof config?.[modelField] === 'string' ? (config[modelField] as string) : undefined;
   const set = (value: string) => updateConfig(id, { ...(config ?? {}), [field]: value }, field);
 
-  const draft = () => {
+  const draft = async () => {
     if (!context || !model) return;
-    drafting.start(context.service.complete({
-      model,
-      messages: [
-        { role: 'system', content: draftingBrief },
-        { role: 'user', content: `${goal.trim()}\n\nCurrent instructions:\n${text}` },
-      ],
-    }));
+    setDrafting({ busy: true });
+    try {
+      setDrafting({ busy: false, suggestion: await context.service.draft({ goal: goal.trim(), text, model }) });
+    } catch (error) {
+      setDrafting({ busy: false, error });
+    }
   };
-  const suggestion = drafting.state.status === 'succeeded' ? drafting.state.content : undefined;
+  const suggestion = drafting.suggestion;
   const send = async () => {
     if (!context || message.trim() === '') return;
     const draftHash = await context.prepare();
@@ -71,7 +67,7 @@ export function InstructionsEditor({ id, field, modelField, label }: { id: strin
   return (
     <>
       <Button size="small" appearance="subtle" icon={<ArrowMaximizeRegular />} onClick={() => setOpen(true)}>{t('instructions.open')}</Button>
-      <WideDialog open={open} title={t('instructions.title', { name: label })} onClose={() => { drafting.reset(); setOpen(false); }}>
+      <WideDialog open={open} title={t('instructions.title', { name: label })} onClose={() => { setDrafting({ busy: false }); setOpen(false); }}>
         <div className={styles.grid}>
           <section className={styles.column} aria-label={t('instructions.editor')}>
             <div className={styles.row}>
@@ -87,11 +83,11 @@ export function InstructionsEditor({ id, field, modelField, label }: { id: strin
                   <Field label={t('instructions.goal')} {...(model ? {} : { hint: t('instructions.needsModel') })} className={styles.grow}>
                     <Input value={goal} onChange={(_, d) => setGoal(d.value)} disabled={readOnly !== false} />
                   </Field>
-                  <Button icon={<SparkleRegular />} disabled={!model || goal.trim() === '' || readOnly !== false || isActive(drafting.state)} onClick={draft}>
+                  <Button icon={<SparkleRegular />} disabled={!model || goal.trim() === '' || readOnly !== false || drafting.busy} onClick={() => void draft()}>
                     {t('instructions.draft')}
                   </Button>
                 </div>
-                {isActive(drafting.state) && <Spinner size="tiny" label={t('instructions.drafting')} />}
+                {drafting.busy && <Spinner size="tiny" label={t('instructions.drafting')} />}
                 {suggestion !== undefined && (
                   <MessageBar intent="info" layout="multiline">
                     <MessageBarBody>
@@ -99,12 +95,12 @@ export function InstructionsEditor({ id, field, modelField, label }: { id: strin
                       <div className={styles.suggestion}>{suggestion}</div>
                     </MessageBarBody>
                     <MessageBarActions>
-                      <Button onClick={() => { set(suggestion); drafting.reset(); }}>{t('instructions.accept')}</Button>
-                      <Button onClick={() => drafting.reset()}>{t('instructions.discard')}</Button>
+                      <Button onClick={() => { set(suggestion); setDrafting({ busy: false }); }}>{t('instructions.accept')}</Button>
+                      <Button onClick={() => setDrafting({ busy: false })}>{t('instructions.discard')}</Button>
                     </MessageBarActions>
                   </MessageBar>
                 )}
-                {drafting.state.error && <MessageBar intent="error"><MessageBarBody>{drafting.state.error.message || t('instructions.draftFailed')}</MessageBarBody></MessageBar>}
+                {drafting.error !== undefined && <ErrorState error={drafting.error} compact />}
               </>
             )}
           </section>

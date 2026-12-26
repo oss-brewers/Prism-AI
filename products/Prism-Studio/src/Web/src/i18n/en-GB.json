@@ -64,9 +64,7 @@
       "intro": "Every run of the workspace's apps, with its trace, will appear here."
     },
     "catalogue": {
-      "title": "Catalogue",
-      "firstUse": "The workspace's catalogue",
-      "intro": "Models, tools, MCP servers, skills, guardrails, sandboxes, prompts and secrets that designs can use."
+      "title": "Catalogue"
     },
     "context": {
       "title": "Context",
@@ -361,7 +359,8 @@
       "set": "Set {{label}}",
       "replace": "Replace {{label}}",
       "isSet": "A value is set. It is never shown; type a new one to replace it."
-    }
+    },
+    "json": "Values (JSON)"
   },
   "format": {
     "duration": {
@@ -1071,7 +1070,6 @@
     "suggestion": "Suggestion",
     "accept": "Accept",
     "discard": "Discard",
-    "draftFailed": "The model could not draft the instructions.",
     "try": "Try it",
     "tryHint": "Sends a message to the saved draft."
   },
@@ -1260,7 +1258,6 @@
     "onExpiry": "then: {{action}}",
     "arguments": "Arguments",
     "showJson": "Show as JSON",
-    "json": "Values (JSON)",
     "approve": "Approve",
     "reject": "Reject",
     "approveWithChanges": "Approve with changes",
@@ -1364,6 +1361,204 @@
         "retrieval": "Retrieval",
         "other": "Other"
       }
+    }
+  },
+  "catalogue": {
+    "tab": {
+      "models": "Models",
+      "playground": "Playground",
+      "tools": "Tools",
+      "mcp": "MCP servers",
+      "skills": "Skills",
+      "guardrails": "Guardrails",
+      "sandboxes": "Sandboxes",
+      "prompts": "Prompts",
+      "secrets": "Secrets"
+    },
+    "risk": {
+      "readOnly": "Read-only",
+      "stateChanging": "Changes something",
+      "destructive": "Destructive"
+    },
+    "models": {
+      "connections": "Connections",
+      "check": "Check",
+      "checkOk": "Reached in {{ms}} ms",
+      "checkFailed": "It could not be reached.",
+      "endpoint": "Endpoint",
+      "setCredential": "Set a credential",
+      "replaceCredential": "Replace the credential",
+      "setCredentialOf": "Set the credential of {{name}}",
+      "replaceCredentialOf": "Replace the credential of {{name}}",
+      "credentialIsSet": "A credential is set. It is never shown; type a new one to replace it.",
+      "credentialNotSet": "No credential is set.",
+      "defaults": "Defaults",
+      "defaultFor": {
+        "chat": "Chat",
+        "embedding": "Embedding"
+      },
+      "none": "None",
+      "routes": "Routes",
+      "fallbacksOf": "Models of {{name}}, in order",
+      "first": "First: {{name}}",
+      "then": "Then: {{name}}",
+      "removeFallback": "Remove",
+      "addFallbackTo": "Add a model to {{name}}",
+      "chooseModel": "Choose a model",
+      "addFallback": "Add",
+      "quotas": "Quotas",
+      "prices": "Prices",
+      "model": "Model",
+      "typicalCall": "A typical call",
+      "save": "Save",
+      "discard": "Discard changes",
+      "saved": "Model settings saved"
+    },
+    "playground": {
+      "prompt": "Prompt",
+      "run": "Run",
+      "addModel": "Add a model",
+      "model": "Model",
+      "column": "Answer of {{name}}",
+      "remove": "Remove {{name}}",
+      "ready": "Waiting for a prompt.",
+      "figures": "Tokens, cost and time",
+      "tokens": "{{input}} in, {{output}} out",
+      "failed": "This model failed."
+    },
+    "tools": {
+      "none": "No tools yet",
+      "waits": "Waits for approval",
+      "runsAtOnce": "Runs without approval",
+      "waitsBecause": "Waits for approval: {{rule}}",
+      "descriptor": "Its inputs",
+      "test": "Test",
+      "runTest": "Run the test",
+      "result": "{{status}} in {{time}}",
+      "import": {
+        "title": "Import from OpenAPI",
+        "read": "Read",
+        "add_one": "Add {{count}} tool",
+        "add_other": "Add {{count}} tools",
+        "drop_one": "Drop to read {{count}} description",
+        "drop_other": "Drop to read {{count}} descriptions",
+        "choose": "Choose a description",
+        "address": "Or its address",
+        "pick": "The operations to add"
+      },
+      "request": {
+        "title": "A tool from one request",
+        "make": "Make the tool",
+        "name": "Name",
+        "method": "Method",
+        "url": "Address",
+        "urlHint": "Placeholders in braces, such as https://api.example.com/orders/{order}",
+        "placeholders": "Its inputs: {{names}}"
+      }
+    },
+    "mcp": {
+      "none": "No MCP servers yet",
+      "refresh": "Refresh",
+      "toolsOf": "Tools of {{name}}",
+      "difference": "What changed since the tools were accepted",
+      "added": "New: {{name}}",
+      "changed": "Changed: {{name}}",
+      "removed": "Gone: {{name}}",
+      "accept": "Accept",
+      "accepted": "The tools of {{name}} are accepted."
+    },
+    "skills": {
+      "none": "No skills yet",
+      "drop_one": "Drop to import {{count}} skill",
+      "drop_other": "Drop to import {{count}} skills",
+      "choose": "Choose a skill's archive",
+      "importing": "Importing… {{percent}}%",
+      "imported": "{{name}} imported",
+      "version": "Version {{version}}",
+      "files": "Files of {{name}}",
+      "versions": "Versions",
+      "versionsOf": "Versions of {{name}}",
+      "versionLine": "Version {{version}}, by {{name}} {{when}}",
+      "added": "added {{file}}",
+      "changed": "changed {{file}}",
+      "removed": "removed {{file}}"
+    },
+    "guardrails": {
+      "none": "No guardrails yet",
+      "add": "Add a guardrail",
+      "edit": "Edit {{name}}",
+      "editTitle": "Edit {{name}}",
+      "name": "Name",
+      "type": "Type",
+      "stage": "Stage",
+      "onFinding": "What a finding does",
+      "action": {
+        "block": "Block",
+        "redact": "Redact",
+        "flag": "Flag",
+        "escalate": "Escalate to a person"
+      },
+      "required": "Required of every agent",
+      "requiredOfEvery": "Required of every agent",
+      "save": "Save",
+      "line": "{{type}} at {{stage}}: {{action}}"
+    },
+    "sandboxes": {
+      "none": "No sandbox profiles yet",
+      "within": "Within policy",
+      "outside": "Outside policy",
+      "isolation": "Isolation: {{isolation}}",
+      "limits": "{{processors}} processors, {{memory}}, at most {{time}}",
+      "destinations": "May reach: {{list}}",
+      "noNetwork": "No network",
+      "try": "Try it",
+      "language": "Language",
+      "code": "Code",
+      "run": "Run",
+      "exit": "Exit code {{code}}, {{time}}",
+      "timedOut": "timed out",
+      "output": "Output",
+      "lang": {
+        "python": "Python",
+        "javascript": "JavaScript"
+      }
+    },
+    "prompts": {
+      "none": "No prompts yet",
+      "text": "Text",
+      "variables": "Variables: {{names}}",
+      "noVariables": "No variables.",
+      "goal": "What should it do?",
+      "draft": "Draft",
+      "improve": "Improve",
+      "suggestion": "Suggestion",
+      "accept": "Accept",
+      "discard": "Discard",
+      "saveVersion": "Save as a new version",
+      "saved": "Version {{version}} saved",
+      "difference": "Difference",
+      "differenceTo": "What changed in version {{version}}",
+      "from": "Compared with",
+      "versionN": "Version {{version}}"
+    },
+    "secrets": {
+      "none": "No secrets yet",
+      "add": "Add a secret",
+      "replace": "Replace",
+      "replaceTitle": "Replace {{name}}",
+      "set": "Set",
+      "name": "Name",
+      "nameHint": "Lower case letters, digits and hyphens.",
+      "kind": "Kind",
+      "value": "Value",
+      "valueHint": "It is never shown again, here or anywhere.",
+      "saved": "{{name}} saved",
+      "line": "{{kind}} · set {{when}} · version {{version}}",
+      "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "Anything that uses it stops working.",
+      "inUse": "Still used by {{users}}. Change those first."
     }
   }
 }

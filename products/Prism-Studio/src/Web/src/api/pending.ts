@@ -163,6 +163,68 @@ export interface ModelEntry {
   typicalCall?: { cost: number; currency: string };
 }
 
+/** The workspace's model settings (design 12, section 6.9): its version guards a concurrent edit. A connection's credential is never read back. */
+export interface ModelSettings {
+  version: number;
+  connections: { name: string; provider: string; endpoint: string; credentialSet: boolean }[];
+  defaults: Record<string, string>;
+  routes: { name: string; models: string[] }[];
+  quotas: { name: string; limit: number; used: number; unit: string }[];
+}
+
+/** What a change of the model settings sends: the version it was made against, and a credential only when one is set or replaced. */
+export interface ModelSettingsChange {
+  version: number;
+  connections?: { name: string; provider: string; endpoint: string; credential?: string }[];
+  defaults?: Record<string, string>;
+  routes?: { name: string; models: string[] }[];
+}
+
+export type Risk = 'ReadOnly' | 'StateChanging' | 'Destructive';
+
+/** A tool of the catalogue (STU-CAT-4): its risk and whether a call waits for approval under the workspace's policy. */
+export interface ToolEntry {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  risk: Risk;
+  source: 'openapi' | 'http' | 'mcp' | 'builtin' | string;
+  /** Whether a call waits for a person under the policy, and the rule that says so. */
+  waitsForApproval: boolean;
+  approvalRule?: string;
+  inputSchema?: Record<string, unknown>;
+  request?: { method: string; url: string; headers?: Record<string, string> };
+  credential?: string;
+}
+
+export interface McpServer {
+  id: string;
+  slug: string;
+  name: string;
+  url: string;
+  tools: { name: string; risk: Risk }[];
+  /** After a refresh, the tools that differ from the accepted ones, until accepted. */
+  pending?: { added: { name: string; risk: Risk }[]; removed: string[]; changed: { name: string; risk: Risk }[] };
+}
+
+export interface Skill {
+  id: string;
+  slug: string;
+  name: string;
+  latestVersion: number;
+  files: string[];
+}
+
+export interface SkillVersion {
+  number: number;
+  createdAt: string;
+  createdBy: string;
+  files: string[];
+  /** The files added, removed and changed against the version before. */
+  changes?: { added: string[]; removed: string[]; changed: string[] };
+}
+
 /** A design's document, schema 2.0 (design 03, section 1; L03). canvas/document.ts types it fully. */
 export interface DesignDocument {
   schemaVersion: string;
@@ -625,7 +687,11 @@ export interface pendingPaths {
     get: Read<Params<Ws, { kind?: DesignKind }>, NodeCatalogue>;
   };
   '/api/v1/workspaces/{workspace}/catalog/capabilities': { parameters: Params<Ws>; get: Read<Params<Ws>, Capabilities> };
-  '/api/v1/workspaces/{workspace}/models/settings': { parameters: Params<Ws>; get: Read<Params<Ws>, Record<string, unknown>> };
+  '/api/v1/workspaces/{workspace}/models/settings': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, ModelSettings>;
+    put: Write<Params<Ws>, ModelSettingsChange, ModelSettings>;
+  };
   '/api/v1/workspaces/{workspace}/models/catalogue': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<ModelEntry>> };
   '/api/v1/workspaces/{workspace}/models/routes': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
   '/api/v1/workspaces/{workspace}/models/connections/{name}:check': {
@@ -638,12 +704,12 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/tools': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws, PageQuery>, Page<Item>>;
-    post: Write<Params<Ws>, Record<string, unknown>, Item, 201>;
+    get: Read<Params<Ws, PageQuery>, Page<ToolEntry>>;
+    post: Write<Params<Ws>, { name: string; request?: ToolEntry['request']; operation?: string; source?: string; risk?: Risk; inputSchema?: Record<string, unknown> }, ToolEntry, 201>;
   };
   '/api/v1/workspaces/{workspace}/tools:from-openapi': {
     parameters: Params<Ws>;
-    post: Write<Params<Ws>, { url?: string; document?: string }, Page<Item>>;
+    post: Write<Params<Ws>, { url?: string; document?: string }, Page<{ id: string; method: string; path: string; summary?: string; risk: Risk }>>;
   };
   '/api/v1/workspaces/{workspace}/tools/{tool}:test': {
     parameters: Params<Ws & { tool: string }>;
@@ -652,25 +718,25 @@ export interface pendingPaths {
   '/api/v1/workspaces/{workspace}/tool-credentials': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
   '/api/v1/workspaces/{workspace}/mcp-servers': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, Record<string, unknown>, Item, 201>;
+    get: Read<Params<Ws>, Page<McpServer>>;
+    post: Write<Params<Ws>, { name: string; url: string }, McpServer, 201>;
   };
   '/api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh': {
     parameters: Params<Ws & { server: string }>;
-    post: Write<Params<Ws & { server: string }>, Record<string, never>, Item>;
+    post: Write<Params<Ws & { server: string }>, Record<string, never>, McpServer>;
   };
   '/api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools': {
     parameters: Params<Ws & { server: string }>;
-    post: Write<Params<Ws & { server: string }>, { tools: string[] }, Item>;
+    post: Write<Params<Ws & { server: string }>, { tools: string[] }, McpServer>;
   };
-  '/api/v1/workspaces/{workspace}/skills': { parameters: Params<Ws>; get: Read<Params<Ws, PageQuery>, Page<Item>> };
+  '/api/v1/workspaces/{workspace}/skills': { parameters: Params<Ws>; get: Read<Params<Ws, PageQuery>, Page<Skill>> };
   '/api/v1/workspaces/{workspace}/skills:import': {
     parameters: Params<Ws>;
-    post: Write<Params<Ws>, { blob: string }, Item, 201>;
+    post: Write<Params<Ws>, Record<string, never>, Skill, 201>;
   };
   '/api/v1/workspaces/{workspace}/skills/{skill}/versions': {
     parameters: Params<Ws & { skill: string }>;
-    get: Read<Params<Ws & { skill: string }>, Page<Item>>;
+    get: Read<Params<Ws & { skill: string }>, Page<SkillVersion>>;
   };
   '/api/v1/workspaces/{workspace}/context-bindings': {
     parameters: Params<Ws>;
@@ -892,6 +958,7 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/nodes/{node}:run', servedBy: 'T6.6' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/catalog/nodes', servedBy: 'T5.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/catalog/capabilities', servedBy: 'T5.3' },
+  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/settings', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/catalogue', servedBy: 'T8.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/models/routes', servedBy: 'T8.1' },

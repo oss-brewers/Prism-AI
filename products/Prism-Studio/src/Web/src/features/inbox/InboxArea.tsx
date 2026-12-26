@@ -18,11 +18,12 @@ import { useCommands } from '@/lib/commands';
 import { formatRelative } from '@/lib/format';
 import { useRequiredWorkspace, useSignedIn } from '@/lib/session';
 import { useUrlState } from '@/lib/urlState';
+import { SchemaFields } from '@/forms/SchemaFields';
 import { BulkBar } from '@/ui/BulkBar';
 import { CodeBlock } from '@/ui/CodeBlock';
 import { FormDialog } from '@/ui/Dialogs';
 import { Page } from '@/ui/Page';
-import { Badge, Button, Caption1, Checkbox, Field, Input, makeStyles, Select, Subtitle2, Switch, Text, Textarea, tokens } from '@/ui/primitives';
+import { Badge, Button, Caption1, Checkbox, Field, makeStyles, Select, Subtitle2, Switch, Text, Textarea, tokens } from '@/ui/primitives';
 import { SplitView } from '@/ui/SplitView';
 import { EmptyState, ErrorState, SkeletonRows } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
@@ -43,49 +44,6 @@ const useStyles = makeStyles({
 type Audience = 'all' | 'mine' | 'groups';
 
 const shown = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
-
-interface FieldSpec { name: string; title: string; type: string; enum?: unknown[]; required: boolean }
-
-/** The fields of an object schema, for the forms of changed arguments and of answers. Anything else is edited as JSON. */
-export function fieldsOf(schema: Record<string, unknown> | undefined): FieldSpec[] | null {
-  if (!schema || schema.type !== 'object' || typeof schema.properties !== 'object' || schema.properties === null) return null;
-  const required = new Set(Array.isArray(schema.required) ? schema.required.map(String) : []);
-  return Object.entries(schema.properties as Record<string, Record<string, unknown>>).map(([name, p]) => ({
-    name, title: typeof p.title === 'string' ? p.title : name, type: typeof p.type === 'string' ? p.type : 'string',
-    ...(Array.isArray(p.enum) ? { enum: p.enum } : {}), required: required.has(name),
-  }));
-}
-
-function ValuesForm({ schema, value, onChange }: { schema: Record<string, unknown> | undefined; value: Record<string, unknown>; onChange: (v: Record<string, unknown>) => void }) {
-  const { t } = useTranslation();
-  const fields = fieldsOf(schema);
-  const [json, setJson] = useState(() => JSON.stringify(value, null, 2));
-  if (!fields) {
-    return (
-      <Field label={t('inbox.json')}>
-        <Textarea value={json} rows={8} onChange={(_, d) => { setJson(d.value); try { onChange(JSON.parse(d.value) as Record<string, unknown>); } catch { /* kept until valid */ } }} />
-      </Field>
-    );
-  }
-  return (
-    <>
-      {fields.map((f) => (
-        <Field key={f.name} label={f.title} required={f.required}>
-          {f.enum ? (
-            <Select value={shown(value[f.name] ?? '')} onChange={(_, d) => onChange({ ...value, [f.name]: d.value })}>
-              {f.enum.map((o) => <option key={String(o)} value={String(o)}>{String(o)}</option>)}
-            </Select>
-          ) : f.type === 'boolean' ? (
-            <Switch checked={value[f.name] === true} onChange={(_, d) => onChange({ ...value, [f.name]: d.checked })} />
-          ) : (
-            <Input type={f.type === 'number' || f.type === 'integer' ? 'number' : 'text'} value={value[f.name] === undefined ? '' : shown(value[f.name])}
-              onChange={(_, d) => onChange({ ...value, [f.name]: f.type === 'number' || f.type === 'integer' ? (d.value === '' ? undefined : Number(d.value)) : d.value })} />
-          )}
-        </Field>
-      ))}
-    </>
-  );
-}
 
 function Detail({ item, onDecide, onAnswer, onReject }: {
   item: InboxEntry;
@@ -133,7 +91,7 @@ function Detail({ item, onDecide, onAnswer, onReject }: {
       ) : item.kind === 'question' ? (
         <form className={styles.detail} onSubmit={(e) => { e.preventDefault(); void onAnswer(item, answer); }}>
           {req.prompt && <Text>{req.prompt}</Text>}
-          <ValuesForm schema={req.schema} value={answer} onChange={setAnswer} />
+          <SchemaFields schema={req.schema} value={answer} onChange={setAnswer} />
           <span><Button type="submit" appearance="primary" disabled={item.canDecide === false}>{t('inbox.answer')}</Button></span>
         </form>
       ) : (
@@ -146,7 +104,7 @@ function Detail({ item, onDecide, onAnswer, onReject }: {
       {item.canDecide === false && !decided && <Caption1>{t('inbox.cannotDecide')}</Caption1>}
       <FormDialog open={changing} title={t('inbox.changeTitle')} submitLabel={t('inbox.approve')} onClose={() => setChanging(false)}
         onSubmit={async () => { onDecide(item, 'approve_with_modification', changed); }}>
-        <ValuesForm schema={req.schema} value={changed} onChange={setChanged} />
+        <SchemaFields schema={req.schema} value={changed} onChange={setChanged} />
       </FormDialog>
     </section>
   );

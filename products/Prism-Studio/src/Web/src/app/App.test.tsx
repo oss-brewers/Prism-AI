@@ -58,7 +58,7 @@ describe('The shell', () => {
   it('shows the inbox count from the inbox', async () => {
     renderApp();
     await screen.findByRole('navigation', { name: 'Main navigation' });
-    expect(await screen.findByRole('link', { name: 'Inbox: 1 item waiting' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Inbox: 4 items waiting' })).toBeInTheDocument();
   });
 
   it('leaves out what the person cannot use, and refuses its address with words', async () => {

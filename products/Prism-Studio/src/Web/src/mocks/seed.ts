@@ -65,6 +65,8 @@ export function seed(): Record<string, Row[]> {
     models: [
       { id: 'openai/gpt-5-mini', workspace: ws, name: 'GPT-5 mini', connection: 'openai', typicalCall: { cost: 0.0008, currency: 'GBP' } },
       { id: 'openai/gpt-5', workspace: ws, name: 'GPT-5', connection: 'openai', typicalCall: { cost: 0.006, currency: 'GBP' } },
+      { id: 'local/llama-4', workspace: ws, name: 'Llama 4', connection: 'local' },
+      { id: 'openai/gpt-5-nano', workspace: ws, name: 'GPT-5 nano', connection: 'openai', typicalCall: { cost: 0.0002, currency: 'GBP' } },
     ],
     gallery: [
       { id: 'tpl_support', name: 'Support agent', kind: 'agent', description: 'Answers customers from your help articles and hands over to a person.', document: emptyDocument('agent') },
@@ -80,6 +82,50 @@ export function seed(): Record<string, Row[]> {
       { id: 'app_chat', slug: 'support-chat', workspace: ws, name: 'Support chat', kind: 'chat', design: { id: 'dsg_intake', slug: 'intake', kind: 'flow', solution: 'support' }, liveVersion: 8, enabled: true, updatedAt: at(300) },
       { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent', solution: 'support' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
       { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
+    ],
+    modelSettings: [
+      { id: ws, workspace: ws, version: 3,
+        connections: [{ name: 'openai', provider: 'OpenAI', endpoint: 'https://api.openai.com/v1', credentialSet: true }, { name: 'local', provider: 'Ollama', endpoint: 'http://models.internal:11434', credentialSet: false }],
+        defaults: { chat: 'openai/gpt-5-mini', embedding: 'openai/text-embedding-3-small' },
+        routes: [{ name: 'chat-default', models: ['openai/gpt-5-mini', 'openai/gpt-5', 'local/llama-4'] }],
+        quotas: [{ name: 'Monthly spend', limit: 500, used: 182.4, unit: 'GBP' }, { name: 'Tokens today', limit: 2_000_000, used: 640_000, unit: 'tokens' }] },
+    ],
+    tools: [
+      { id: 'tool_lookup', workspace: ws, slug: 'lookup-order', name: 'Lookup order', description: 'Finds an order by its number.', risk: 'ReadOnly', source: 'openapi', waitsForApproval: false, inputSchema: { type: 'object', properties: { order: { type: 'string', title: 'Order' } }, required: ['order'] } },
+      { id: 'tool_refund', workspace: ws, slug: 'issue-refund', name: 'Issue refund', description: 'Refunds an order.', risk: 'StateChanging', source: 'openapi', waitsForApproval: true, approvalRule: 'State-changing tools wait for approval', inputSchema: { type: 'object', properties: { order: { type: 'string', title: 'Order' }, amount: { type: 'number', title: 'Amount' } } } },
+      { id: 'tool_delete', workspace: ws, slug: 'delete-account', name: 'Delete account', description: 'Closes an account for good.', risk: 'Destructive', source: 'http', waitsForApproval: true, approvalRule: 'Destructive tools always wait', request: { method: 'DELETE', url: 'https://crm.internal/accounts/{account}' } },
+    ],
+    'mcp-servers': [
+      { id: 'mcp_crm', workspace: ws, slug: 'crm', name: 'CRM', url: 'https://mcp.crm.internal', tools: [{ name: 'find-customer', risk: 'ReadOnly' }, { name: 'update-address', risk: 'StateChanging' }] },
+    ],
+    skills: [
+      { id: 'skl_tone', workspace: ws, slug: 'house-tone', name: 'House tone', latestVersion: 2, files: ['SKILL.md', 'examples/refund.md', 'examples/apology.md'] },
+    ],
+    skillVersions: [
+      { id: 'sv_2', skill: 'skl_tone', number: 2, createdAt: at(60), createdBy: 'Dana Ilić', files: ['SKILL.md', 'examples/refund.md', 'examples/apology.md'], changes: { added: ['examples/apology.md'], removed: [], changed: ['SKILL.md'] } },
+      { id: 'sv_1', skill: 'skl_tone', number: 1, createdAt: at(4_000), createdBy: 'Dana Ilić', files: ['SKILL.md', 'examples/refund.md'] },
+    ],
+    secrets: [
+      { id: 'openai-key', workspace: ws, name: 'openai-key', kind: 'api-key', version: 2, createdAt: at(9_000), createdBy: 'Dana Ilić', updatedAt: at(600), usedBy: ['Connection openai'] },
+      { id: 'crm-token', workspace: ws, name: 'crm-token', kind: 'bearer', version: 1, createdAt: at(5_000), createdBy: 'Sam Okafor', usedBy: [] },
+    ],
+    guardrailTypes: [
+      { id: 'pii-mask', stages: ['input', 'output'], settingsSchema: { type: 'object', properties: { entities: { type: 'string', title: 'Entities', enum: ['all', 'contact', 'financial'] } } } },
+      { id: 'topic-block', stages: ['input'], settingsSchema: { type: 'object', properties: { topics: { type: 'string', title: 'Topics' } } } },
+    ],
+    guardrails: [
+      { id: 'gr_pii', workspace: ws, slug: 'pii', guardrail: 'pii-mask', stage: 'output', settings: { entities: 'all' }, onFinding: 'redact', escalateTo: [], required: true, registrationHash: 'h1' },
+    ],
+    sandboxes: [
+      { id: 'sbx_std', workspace: ws, slug: 'standard', isolation: 'container', limits: { processors: 1, memoryBytes: 536870912, wallClock: 'PT30S', outputBytes: 65536 }, allowedDestinations: [], idleLimitSeconds: 300, registrationHash: 'h1', withinPolicy: true, outsideRules: [] },
+      { id: 'sbx_net', workspace: ws, slug: 'networked', isolation: 'container', limits: { processors: 2, memoryBytes: 1073741824, wallClock: 'PT120S', outputBytes: 65536 }, allowedDestinations: ['*.example.com'], idleLimitSeconds: 600, registrationHash: 'h2', withinPolicy: false, outsideRules: ['No outbound network from sandboxes'] },
+    ],
+    prompts: [
+      { id: 'pr_greet', workspace: ws, slug: 'greeting', name: 'Greeting', latestVersion: 2, description: 'How the assistant opens a conversation.' },
+    ],
+    promptVersions: [
+      { id: 'pv_2', prompt: 'pr_greet', number: 2, text: 'Hello {{name}}, how can I help with your order today?', variables: ['name'], createdBy: 'Dana Ilić', createdAt: at(120) },
+      { id: 'pv_1', prompt: 'pr_greet', number: 1, text: 'Hello, how can I help?', variables: [], createdBy: 'Dana Ilić', createdAt: at(3_000) },
     ],
     liveHistory: [
       { id: 'lh_1', app: 'app_chat', version: 8, at: at(300), by: sam, reason: 'Adds the refund branch.' },
@@ -135,10 +181,6 @@ export function seed(): Record<string, Row[]> {
       { id: 'switch', typeId: 'switch', typeVersion: '1', displayName: 'Switch', description: 'Chooses a branch by rules.', category: 'logic', kinds: ['flow'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'any' }], outputs: [{ name: 'else', dataType: 'any' }], configuredOutputs: '/cases', requestPorts: [], requires: [], repeatable: true, enabled: true },
       { id: 'approval', typeId: 'approval', typeVersion: '1', displayName: 'Approval', description: 'Waits for a person to approve.', category: 'people', kinds: ['flow'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'any' }], outputs: [{ name: 'approved', dataType: 'any' }, { name: 'rejected', dataType: 'any' }], requestPorts: ['approval'], requires: [], repeatable: true, enabled: true },
       { id: 'retrieve', typeId: 'retrieve', typeVersion: '1', displayName: 'Retrieve', description: 'Finds passages in a context layer.', category: 'context', kinds: ['flow'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'text' }], outputs: [{ name: 'out', dataType: 'passages' }], requestPorts: [], requires: ['context'], repeatable: true, enabled: true },
-    ],
-    tools: [
-      { id: 'tol_orders', slug: 'orders-lookup', workspace: ws, name: 'Orders lookup', kind: 'http', risk: 'read_only' },
-      { id: 'tol_refund', slug: 'issue-refund', workspace: ws, name: 'Issue refund', kind: 'http', risk: 'destructive' },
     ],
   };
 }
