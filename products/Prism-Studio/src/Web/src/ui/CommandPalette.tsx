@@ -6,6 +6,7 @@ import { SearchRegular } from '@fluentui/react-icons';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchScore } from '@/lib/match';
+import { useDialogFocus } from './Dialogs';
 import { formatShortcut } from './shortcuts';
 
 export interface PaletteEntry {
@@ -58,6 +59,8 @@ function scored(entries: readonly PaletteEntry[], query: string, minimum = 0): {
 
 export function CommandPalette({ open, onClose, actions, recent, findObjects }: CommandPaletteProps) {
   const { t } = useTranslation();
+  // Kept in focus and never left hidden from assistive technology, as every dialog of Studio (ui/Dialogs.tsx).
+  const surface = useDialogFocus(open);
   const styles = useStyles();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -104,7 +107,7 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
   let index = -1;
   return (
     <Dialog open={open} onOpenChange={(_, d) => { if (!d.open) close(); }}>
-      <DialogSurface className={styles.surface} aria-label={t('palette.title')}>
+      <DialogSurface ref={surface} className={styles.surface} aria-label={t('palette.title')}>
         <Input
           ref={(el: HTMLInputElement | null) => { field.current = el; }}
           className={styles.input}

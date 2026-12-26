@@ -1071,6 +1071,11 @@ function double(method: string, url: URL, request: Request): Response | Promise<
   return undefined;
 }
 
+/** A pending route the mock server has no behaviour for: refused, naming the package that will serve it. */
+export function noBehaviour(route: PendingRoute): Response {
+  return problem('studio.plane.unsupported', `The mock server does not answer ${route.method} ${route.path} yet; ${route.servedBy} serves it.`, 501);
+}
+
 /** The answer by the path's shape: a list, an item, a create, a change, a delete. */
 async function generic(request: Request, params: Record<string, string>, url: URL, route: PendingRoute): Promise<Response> {
   const collection = collectionOf(route.path);
@@ -1082,7 +1087,7 @@ async function generic(request: Request, params: Record<string, string>, url: UR
   }));
   const isItem = last.startsWith('{') && !last.includes(':');
   if (last.includes(':')) {
-    return problem('studio.plane.unsupported', `The mock server does not answer ${route.method} ${route.path} yet; ${route.servedBy} serves it.`, 501);
+    return noBehaviour(route);
   }
   if (!isItem) {
     if (route.method === 'GET') return page(db.list(collection, workspace, where), url);
@@ -1103,7 +1108,7 @@ async function generic(request: Request, params: Record<string, string>, url: UR
       return new Response(null, { status: 204 });
     }
   }
-  return problem('studio.plane.unsupported', `The mock server does not answer ${route.method} ${route.path} yet; ${route.servedBy} serves it.`, 501);
+  return noBehaviour(route);
 }
 
 /** In dev:mock, the routes Studio serves get an empty answer of the right kind, until their screens' packages give them a mock. */

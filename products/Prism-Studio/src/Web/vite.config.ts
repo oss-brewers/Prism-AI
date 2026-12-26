@@ -67,6 +67,9 @@ export default defineConfig(({ mode }) => {
       css: false,
       // Component tests run the accessibility checker and load lazy areas through the transform; under the whole suite's load that takes time.
       testTimeout: 45_000,
+      // One race of undici with MSW's socket interceptor, not of Studio's code: a request aborted as a test leaves a screen can still see
+      // its response end, and undici asserts it was not aborted. Every other unhandled error fails the run.
+      onUnhandledError: (error) => !(error.message.includes('assert(!this.aborted)') && (error.stack ?? '').includes('undici')),
       coverage: { provider: 'v8', reporter: ['text-summary', 'cobertura'], include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/api/schema.gen.ts', 'src/mocks/**', 'src/test/**'] },
     },
   };

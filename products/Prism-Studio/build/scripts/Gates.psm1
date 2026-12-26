@@ -145,6 +145,62 @@ function Test-Licences {
     }
 }
 
+# Whether an SPDX expression is allowed: one of an OR's terms allowed, every one of an AND's (AND binds tighter; brackets are dropped,
+# which is exact for the flat expressions npm packages declare).
+function Test-LicenceExpression {
+    param([string] $Expression, [Parameter(Mandatory)] [string[]] $Allowed)
+    if (-not $Expression) { return $false }
+    foreach ($alternative in ($Expression -replace '[()]', '' -split '\s+OR\s+')) {
+        if (@($alternative -split '\s+AND\s+' | Where-Object { $_.Trim() -notin $Allowed }).Count -eq 0) { return $true }
+    }
+    $false
+}
+
+# The web client's npm packages from its lock file: name, version, licence, and whether only its build and tests use it.
+function Get-NpmPackages([Parameter(Mandatory)] [string] $LockFile) {
+    $lock = Get-Content $LockFile -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($entry in $lock.packages.GetEnumerator()) {
+        if (-not $entry.Key) { continue }
+        [pscustomobject]@{
+            Id      = $entry.Key -replace '^.*node_modules/', ''
+            Version = $entry.Value['version']
+            Licence = $entry.Value['license']
+            Dev     = [bool]$entry.Value['dev']
+        }
+    }
+}
+
+# The npm packages the shipped client carries whose licence is not allowed. A package only the build and the tests use never reaches
+# the bundle, and is the business of Test-NpmBuildOnlyLicences.
+function Test-NpmLicences {
+    param([Parameter(Mandatory)] [AllowEmptyCollection()] [object[]] $Packages, [Parameter(Mandatory)] [string[]] $Allowed)
+    foreach ($package in @($Packages | Where-Object { -not $_.Dev })) {
+        if (-not (Test-LicenceExpression -Expression $package.Licence -Allowed $Allowed)) {
+            '{0} {1}: {2}' -f $package.Id, $package.Version, ($package.Licence ?? 'no licence metadata')
+        }
+    }
+}
+
+# The licences of build-only packages that are not allowed, each with the packages carrying it.
+function Test-NpmBuildOnlyLicences {
+    param([Parameter(Mandatory)] [AllowEmptyCollection()] [object[]] $Packages, [Parameter(Mandatory)] [string[]] $Allowed)
+    $Packages | Where-Object { $_.Dev -and -not (Test-LicenceExpression -Expression $_.Licence -Allowed $Allowed) } |
+        Group-Object { $_.Licence ?? 'no licence metadata' } | Sort-Object Name |
+        ForEach-Object { '{0}: {1}' -f $_.Name, (($_.Group.Id | Sort-Object -Unique) -join ', ') }
+}
+
+function Assert-NpmLicenceRule {
+    param([Parameter(Mandatory)] [string] $Root)
+    $policy = Get-Content (Join-Path $Root 'build/licences.allow.json') -Raw | ConvertFrom-Json
+    $packages = @(Get-NpmPackages -LockFile (Join-Path $Root 'src/Web/package-lock.json'))
+    $problems = @(Test-NpmLicences -Packages $packages -Allowed @($policy.licences))
+    if ($problems.Count -gt 0) { throw ("Licences of the web client not on build/licences.allow.json:`n  " + ($problems -join "`n  ")) }
+    $shipped = @($packages | Where-Object { -not $_.Dev }).Count
+    Write-Host "Licences: $shipped npm package(s) in the web client, every licence allowed."
+    $buildOnly = @(Test-NpmBuildOnlyLicences -Packages $packages -Allowed @($policy.licences))
+    if ($buildOnly.Count -gt 0) { Write-Host ("Build and test tools only, never in the bundle:`n  " + ($buildOnly -join "`n  ")) }
+}
+
 # A licence recognised from the text of a licence file packed in a package.
 function Get-LicenceFromText([string] $Text) {
     if (-not $Text) { return $null }

@@ -4,6 +4,7 @@ import {
   TableHeader, TableHeaderCell, TableRow, tokens,
 } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from './Dialogs';
 import { formatShortcut } from './shortcuts';
 
 export interface ShortcutEntry {
@@ -19,9 +20,11 @@ const useStyles = makeStyles({
 export function ShortcutsDialog({ open, onClose, shortcuts }: { open: boolean; onClose: () => void; shortcuts: readonly ShortcutEntry[] }) {
   const { t } = useTranslation();
   const styles = useStyles();
+  // Kept in focus and never left hidden from assistive technology, as every dialog of Studio (ui/Dialogs.tsx).
+  const surface = useDialogFocus(open);
   return (
     <Dialog open={open} onOpenChange={(_, d) => { if (!d.open) onClose(); }}>
-      <DialogSurface>
+      <DialogSurface ref={surface}>
         <DialogBody>
           <DialogTitle>{t('shortcuts.title')}</DialogTitle>
           <DialogContent>

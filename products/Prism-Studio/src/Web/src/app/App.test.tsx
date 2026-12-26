@@ -138,7 +138,7 @@ describe('The shell', () => {
     await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
     const drawerNav = await screen.findByRole('navigation', { name: 'Main navigation' });
-    await user.click(within(drawerNav).getByRole('link', { name: /^Build/ }));
+    await user.click(await within(drawerNav).findByRole('link', { name: /^Build/ }));
     expect(await screen.findByRole('heading', { name: 'This needs a wider screen' })).toBeInTheDocument();
   });
 

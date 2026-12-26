@@ -106,8 +106,11 @@ export function useStudioForm<S extends z.ZodType<FieldValues, FieldValues>>(sch
 
   const { isDirty, isValid } = form.formState;
   const guard = options.guardLeave ?? true;
+  // The guard reads a ref, not the state: a submission that navigates (to the page of what it made) can do so before React has drawn the
+  // form again with submitting set, and the guard must already know.
+  const submittingNow = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    guard && isDirty && !submitting && currentLocation.pathname !== nextLocation.pathname);
+    guard && isDirty && !submittingNow.current && currentLocation.pathname !== nextLocation.pathname);
 
   const secrets = useMemo<SecretRegistry>(() => ({
     register: (name, read, clear) => {
@@ -124,6 +127,7 @@ export function useStudioForm<S extends z.ZodType<FieldValues, FieldValues>>(sch
       if (attempt.current === null || attempt.current.body !== body) attempt.current = { key: idempotencyKey(), body };
       const secretValues = Object.fromEntries([...secretFields.current].map(([name, f]) => [name, f.read()]));
       setSubmitting(true);
+      submittingNow.current = true;
       try {
         await options.onSubmit(values, { idempotencyKey: attempt.current.key, secrets: secretValues });
         attempt.current = null;
@@ -139,6 +143,7 @@ export function useStudioForm<S extends z.ZodType<FieldValues, FieldValues>>(sch
         setSummary({ message: placed.length > 0 && unplaced.length === 0 ? null : sentence, fields: unplaced });
       } finally {
         for (const f of secretFields.current.values()) f.clear();
+        submittingNow.current = false;
         setSubmitting(false);
       }
     }, () => {

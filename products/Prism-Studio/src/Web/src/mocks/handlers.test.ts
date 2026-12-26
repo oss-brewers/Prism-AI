@@ -3,7 +3,7 @@ import { api } from '@/api/client';
 import { isApiError } from '@/api/problems';
 import { openStream, type ServerEvent } from '@/api/sse';
 import { buildRequest } from '@/api/client';
-import { compile, match } from './handlers';
+import { compile, match, noBehaviour } from './handlers';
 
 const ws = { workspace: 'default' };
 
@@ -71,8 +71,11 @@ describe('the mock server', () => {
   });
 
   it('says which package serves a route it has no behaviour for', async () => {
-    const failure = await api.POST('/api/v1/workspaces/{workspace}/audit:verify', { params: { path: ws }, body: {} }).catch((e: unknown) => e);
-    expect(isApiError(failure, 'studio.plane.unsupported')).toBe(true);
-    expect((failure as Error).message).toContain('T11.4');
+    // Every action route has a behaviour by now; the answer a route without one would get is checked as it is made.
+    const answer = noBehaviour({ method: 'POST', path: '/api/v1/workspaces/{workspace}/audit:verify', servedBy: 'T11.4' });
+    expect(answer.status).toBe(501);
+    const body = await answer.json() as { code: string; title: string };
+    expect(body.code).toBe('studio.plane.unsupported');
+    expect(body.title).toContain('T11.4');
   });
 });

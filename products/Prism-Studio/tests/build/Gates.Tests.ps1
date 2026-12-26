@@ -38,6 +38,22 @@ Describe 'the licence gate' {
         @(Test-Licences -Packages @($tests) -Allowed 'MIT' -TestOnly 'Coverage').Count | Should Be 0
         @(Test-Licences -Packages @($source) -Allowed 'MIT' -TestOnly 'Coverage').Count | Should Be 1
     }
+
+    It "reads an npm package's SPDX expression: one of an OR, all of an AND" {
+        Test-LicenceExpression -Expression '(MIT OR CC0-1.0)' -Allowed 'MIT' | Should Be $true
+        Test-LicenceExpression -Expression 'MIT AND ISC AND BSD-3-Clause' -Allowed 'MIT', 'ISC', 'BSD-3-Clause' | Should Be $true
+        Test-LicenceExpression -Expression 'MIT AND GPL-3.0-only' -Allowed 'MIT' | Should Be $false
+        Test-LicenceExpression -Expression $null -Allowed 'MIT' | Should Be $false
+    }
+
+    It 'fails a shipped npm package with a licence not on the list, and only reports a build-only one' {
+        $packages = @(
+            [pscustomobject]@{ Id = 'shipped'; Version = '1.0.0'; Licence = 'GPL-3.0-only'; Dev = $false },
+            [pscustomobject]@{ Id = 'react'; Version = '19.0.0'; Licence = 'MIT'; Dev = $false },
+            [pscustomobject]@{ Id = 'tool'; Version = '1.0.0'; Licence = 'MPL-2.0'; Dev = $true })
+        @(Test-NpmLicences -Packages $packages -Allowed 'MIT').Count | Should Be 1
+        @(Test-NpmBuildOnlyLicences -Packages $packages -Allowed 'MIT') | Should Be 'MPL-2.0: tool'
+    }
 }
 
 Describe 'the pre-release rule' {

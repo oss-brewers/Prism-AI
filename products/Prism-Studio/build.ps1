@@ -188,6 +188,7 @@ switch ($Target) {
     'scan' {
         Invoke-Step 'vulnerable packages' { Assert-NoVulnerablePackage -Solution $solution }
         Invoke-Step 'licences' { Assert-LicenceRule -Root $PSScriptRoot -Solution $solution }
+        Invoke-Step 'npm licences' { Assert-NpmLicenceRule -Root $PSScriptRoot }
         Invoke-Step 'secrets' { Assert-NoSecret -Root $PSScriptRoot }
     }
     'notices' { Invoke-Step 'notices' { Write-Notices -Root $PSScriptRoot -Solution $solution } }

@@ -67,8 +67,11 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
 
         return new PolicyView
         {
-            Version = version, Policy = policy, Effective = PolicyCombiner.Combine(store.Deployment, policy, version),
-            Deployment = PolicyCombiner.Combine(store.Deployment, new WorkspacePolicy(), version), Projection = states,
+            Version = version,
+            Policy = policy,
+            Effective = PolicyCombiner.Combine(store.Deployment, policy, version),
+            Deployment = PolicyCombiner.Combine(store.Deployment, new WorkspacePolicy(), version),
+            Projection = states,
         };
     }
 
