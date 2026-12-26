@@ -222,7 +222,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         }
 
         // The chat model, and how its context window is shared out (design document 06, section 12, step 4).
-        var models = services.GetRequiredService<IPlatformModelResolver>();
+        var models = services.GetRequiredService<IModelResolver>();
         // A comparison of models names the one that answers (FR-CHAT-018); otherwise the assistant's, or its agentic model.
         var model = request.ChatModel is { Length: > 0 } chosen ? ModelRef.Parse(chosen) : ModelRef.Parse(agentic && assistant.Agentic.Model is { Length: > 0 } decision ? decision : assistant.ChatModel);
         IChatClient client;
@@ -569,7 +569,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             return;
         }
 
-        var questions = await RelatedQuestions.SuggestAsync(services.GetRequiredService<IPlatformModelResolver>(), assistant, question, answer, cancellationToken).ConfigureAwait(false);
+        var questions = await RelatedQuestions.SuggestAsync(services.GetRequiredService<IModelResolver>(), assistant, question, answer, cancellationToken).ConfigureAwait(false);
         if (questions.Count > 0)
         {
             run.Add(CompletionEvents.RelatedQuestions, new CompletionEvent { Questions = questions });

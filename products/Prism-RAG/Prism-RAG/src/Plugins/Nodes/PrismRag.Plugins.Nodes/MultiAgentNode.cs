@@ -9,6 +9,7 @@ using PrismRag.Abstractions.Models;
 using PrismRag.AI.Agents;
 using PrismRag.AI.Canvas;
 using PrismRag.AI.Runs;
+using PrismRag.Models.Contracts;
 
 namespace PrismRag.Plugins.Nodes;
 

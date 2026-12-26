@@ -45,8 +45,8 @@ internal static class ModelCalls
         (services.GetService<IServiceScopeFactory>() ?? throw new NodeFailedException(UnavailableCode, "The platform's services are not available to this run.")).CreateAsyncScope();
 
     /// <summary>The model gateway of a scope.</summary>
-    public static IPlatformModelResolver Resolver(IServiceProvider provider) =>
-        provider.GetService<IPlatformModelResolver>() ?? throw new NodeFailedException(UnavailableCode, "The model gateway is not available to this run.");
+    public static IModelResolver Resolver(IServiceProvider provider) =>
+        provider.GetService<IModelResolver>() ?? throw new NodeFailedException(UnavailableCode, "The model gateway is not available to this run.");
 
     /// <summary>A model reference of the configuration, or null for the workspace's default.</summary>
     public static ModelRef? Model(JsonElement config, string property)
@@ -61,7 +61,7 @@ internal static class ModelCalls
     }
 
     /// <summary>The model's description, or null when the gateway cannot give one.</summary>
-    public static async Task<ModelDescriptor?> DescribeAsync(IPlatformModelResolver resolver, ModelRef? model, CancellationToken cancellationToken)
+    public static async Task<ModelDescriptor?> DescribeAsync(IModelResolver resolver, ModelRef? model, CancellationToken cancellationToken)
     {
         try
         {

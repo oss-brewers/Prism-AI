@@ -120,7 +120,7 @@ internal static class Assistants
     /// What an assistant uses, checked: a chat model (the one named, or the workspace's default) that can chat; and the
     /// datasets and retrieval settings, which retrieval checks as it would a retrieval of them.
     /// </summary>
-    public static async Task<Result<string>> CheckAsync(IPlatformModelResolver models, IRetrievalService retrieval, AssistantRequest request, CancellationToken cancellationToken)
+    public static async Task<Result<string>> CheckAsync(IModelResolver models, IRetrievalService retrieval, AssistantRequest request, CancellationToken cancellationToken)
     {
         var checkedRetrieval = await retrieval.CheckAsync(request.Datasets ?? [], request.Retrieval ?? RetrievalSettings.Default, cancellationToken).ConfigureAwait(false);
         if (checkedRetrieval.IsFailure)
@@ -171,7 +171,7 @@ internal static class Assistants
     }
 }
 
-internal sealed class CreateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IPlatformModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider, ISecretStore secrets, IEnumerable<IWebSearchProvider> webSearch) : ICommandHandler<CreateAssistantCommand, VersionedAssistant>
+internal sealed class CreateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider, ISecretStore secrets, IEnumerable<IWebSearchProvider> webSearch) : ICommandHandler<CreateAssistantCommand, VersionedAssistant>
 {
     public async Task<Result<VersionedAssistant>> HandleAsync(CreateAssistantCommand command, CancellationToken cancellationToken)
     {
@@ -204,7 +204,7 @@ internal sealed class CreateAssistantHandler(ConversationsDbContext context, IWo
     }
 }
 
-internal sealed class UpdateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IPlatformModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider, ISecretStore secrets, IEnumerable<IWebSearchProvider> webSearch) : ICommandHandler<UpdateAssistantCommand, VersionedAssistant>
+internal sealed class UpdateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider, ISecretStore secrets, IEnumerable<IWebSearchProvider> webSearch) : ICommandHandler<UpdateAssistantCommand, VersionedAssistant>
 {
     public async Task<Result<VersionedAssistant>> HandleAsync(UpdateAssistantCommand command, CancellationToken cancellationToken)
     {

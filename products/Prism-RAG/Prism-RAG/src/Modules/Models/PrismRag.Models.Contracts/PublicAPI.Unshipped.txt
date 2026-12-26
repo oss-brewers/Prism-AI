@@ -97,6 +97,7 @@ PrismRag.Models.Contracts.DefaultModelResponse.DefaultModelResponse(string! Capa
 PrismRag.Models.Contracts.DefaultModelResponse.Equals(PrismRag.Models.Contracts.DefaultModelResponse? other) -> bool
 PrismRag.Models.Contracts.DefaultModelResponse.Model.get -> string?
 PrismRag.Models.Contracts.DefaultModelResponse.Model.init -> void
+PrismRag.Models.Contracts.ExperienceModelCalls
 PrismRag.Models.Contracts.IModelDirectory
 PrismRag.Models.Contracts.IModelDirectory.UsableAsync(string? capability, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.UsableModelResponse!>!>!
 PrismRag.Models.Contracts.IPlatformModelResolver
@@ -499,6 +500,7 @@ PrismRag.Models.Contracts.UsageTotals.ReasoningTokens.init -> void
 PrismRag.Models.Contracts.UsageTotals.StorageBytes.get -> long
 PrismRag.Models.Contracts.UsageTotals.StorageBytes.init -> void
 PrismRag.Models.Contracts.UsageTotals.UsageTotals(long Calls, long Failures, long InputTokens, long OutputTokens, long CachedTokens, long ReasoningTokens, long DurationMilliseconds, long Documents = 0, long Pages = 0, long StorageBytes = 0) -> void
+const PrismRag.Models.Contracts.ExperienceModelCalls.GatewayProvider = "gateway" -> string!
 const PrismRag.Models.Contracts.ModelRef.GroupInstance = "workspace" -> string!
 const PrismRag.Models.Contracts.ModelRef.GroupProvider = "group" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.AuthFailed = "model.auth_failed" -> string!
@@ -635,6 +637,11 @@ static PrismRag.Models.Contracts.CreateProviderInstanceRequest.operator !=(Prism
 static PrismRag.Models.Contracts.CreateProviderInstanceRequest.operator ==(PrismRag.Models.Contracts.CreateProviderInstanceRequest? left, PrismRag.Models.Contracts.CreateProviderInstanceRequest? right) -> bool
 static PrismRag.Models.Contracts.DefaultModelResponse.operator !=(PrismRag.Models.Contracts.DefaultModelResponse? left, PrismRag.Models.Contracts.DefaultModelResponse? right) -> bool
 static PrismRag.Models.Contracts.DefaultModelResponse.operator ==(PrismRag.Models.Contracts.DefaultModelResponse? left, PrismRag.Models.Contracts.DefaultModelResponse? right) -> bool
+static PrismRag.Models.Contracts.ExperienceModelCalls.DescribeAsync(this PrismRag.Abstractions.Models.IModelResolver! models, PrismRag.Models.Contracts.ModelRef model, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ModelDescriptor!>
+static PrismRag.Models.Contracts.ExperienceModelCalls.GetChatClientAsync(this PrismRag.Abstractions.Models.IModelResolver! models, PrismRag.Models.Contracts.ModelRef? model, PrismRag.Abstractions.Models.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+static PrismRag.Models.Contracts.ExperienceModelCalls.GetEmbeddingGeneratorAsync(this PrismRag.Abstractions.Models.IModelResolver! models, PrismRag.Models.Contracts.ModelRef? model, PrismRag.Abstractions.Models.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!>
+static PrismRag.Models.Contracts.ExperienceModelCalls.GetRerankerAsync(this PrismRag.Abstractions.Models.IModelResolver! models, PrismRag.Models.Contracts.ModelRef? model, PrismRag.Abstractions.Models.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IReranker!>
+static PrismRag.Models.Contracts.ExperienceModelCalls.ResolveDefaultAsync(this PrismRag.Abstractions.Models.IModelResolver! models, PrismRag.Abstractions.Models.ModelCapabilities capability, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Models.Contracts.ModelRef>
 static PrismRag.Models.Contracts.InstanceModelResponse.operator !=(PrismRag.Models.Contracts.InstanceModelResponse? left, PrismRag.Models.Contracts.InstanceModelResponse? right) -> bool
 static PrismRag.Models.Contracts.InstanceModelResponse.operator ==(PrismRag.Models.Contracts.InstanceModelResponse? left, PrismRag.Models.Contracts.InstanceModelResponse? right) -> bool
 static PrismRag.Models.Contracts.KnowledgeTargets.Capability(string? target, PrismRag.Abstractions.Models.ModelKind kind) -> PrismRag.Abstractions.Models.ModelCapabilities

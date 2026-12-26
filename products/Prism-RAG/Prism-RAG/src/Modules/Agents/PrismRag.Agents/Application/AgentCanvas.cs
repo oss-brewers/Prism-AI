@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Agents;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Sandbox;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
@@ -242,7 +243,7 @@ internal static class CanvasResources
 /// workspace, every dataset exists and the caller may read it, and every tool is in the catalogue. Credentials are the
 /// tool credentials of WP-6.8, which checks them.
 /// </summary>
-internal sealed class CanvasResourceChecker(NodeCatalog catalog, IPlatformModelResolver models, IDatasetDirectory datasets, IEnumerable<IAgentToolProvider> tools, ISandboxAccess? sandboxes = null, AgentsDbContext? context = null) : ICanvasResourceChecker
+internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver models, IDatasetDirectory datasets, IEnumerable<IAgentToolProvider> tools, ISandboxAccess? sandboxes = null, AgentsDbContext? context = null) : ICanvasResourceChecker
 {
     /// <summary>A reference the workspace cannot satisfy, and why.</summary>
     public sealed record Problem(CanvasResources.Reference Reference, string Code, string Message);

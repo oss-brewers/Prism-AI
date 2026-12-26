@@ -69,11 +69,12 @@ internal sealed class QueryModelCalls(IModelResolver models, QueryModelCache cac
     /// <summary>The prefix of the features the gateway meters the query steps under.</summary>
     public const string FeaturePrefix = "retrieval.";
 
-    /// <summary>The model feature of a query step (C1.2): the rewrite, the metadata filter, and expansion for the others.</summary>
+    /// <summary>The model feature of a query step (C1.2): the rewrite, the metadata filter, the translation into SQL, and expansion for the others.</summary>
     public static string StepFeature(string step) => step switch
     {
         "rewrite" => ModelFeatures.RetrievalRewrite,
         "metadata-filter" => ModelFeatures.RetrievalFilter,
+        Sql.SqlAnswerService.Step => ModelFeatures.RetrievalSql,
         _ => ModelFeatures.RetrievalExpand,
     };
 

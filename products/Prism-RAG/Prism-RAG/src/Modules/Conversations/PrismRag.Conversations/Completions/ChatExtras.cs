@@ -67,7 +67,7 @@ internal static class RelatedQuestions
         {2}
         """);
 
-    public static async Task<IReadOnlyList<string>> SuggestAsync(IPlatformModelResolver models, Assistant assistant, string question, string answer, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<string>> SuggestAsync(IModelResolver models, Assistant assistant, string question, string answer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(models);
         ArgumentNullException.ThrowIfNull(assistant);
