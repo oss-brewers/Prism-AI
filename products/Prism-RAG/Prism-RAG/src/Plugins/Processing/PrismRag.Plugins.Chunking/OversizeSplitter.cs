@@ -105,7 +105,7 @@ public static class OversizeSplitter
             }
         }
 
-        var space = text.LastIndexOf(' ', low - 1);
+        var space = text.LastIndexOf(' ', low - 1, StringComparison.Ordinal);
         var cut = space >= low / 2 ? space + 1 : low;
         return cut < text.Length && char.IsLowSurrogate(text[cut]) && cut > 1 ? cut - 1 : cut;
     }

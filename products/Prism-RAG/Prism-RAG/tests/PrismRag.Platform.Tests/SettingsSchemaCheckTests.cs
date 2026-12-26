@@ -8,7 +8,7 @@ namespace PrismRag.Platform.Tests;
 [Trait("Category", "Unit")]
 public sealed class SettingsSchemaCheckTests
 {
-    private static readonly JsonElement _schema = JsonDocument.Parse("""
+    private static readonly JsonElement _schema = JsonElement.Parse("""
         {"type":"object","properties":{
           "url":{"type":"string"},
           "token":{"type":"string","writeOnly":true},
@@ -21,7 +21,7 @@ public sealed class SettingsSchemaCheckTests
           "mode":{"type":"string","enum":["a","b"]},
           "loose":{}
         },"required":["url"]}
-        """).RootElement.Clone();
+        """).Clone();
 
     [Fact]
     public void Values_of_the_right_type_and_range_pass__and_a_secret_is_not_checked()
@@ -55,7 +55,7 @@ public sealed class SettingsSchemaCheckTests
     [Fact]
     public void A_schema_without_properties_or_requirements__knows_no_setting_and_has_no_secrets()
     {
-        var bare = JsonDocument.Parse("""{"type":"object"}""").RootElement;
+        var bare = JsonElement.Parse("""{"type":"object"}""");
 
         SettingsSchemaCheck.Check(bare, Parse("""{"x":1}""")).Should().ContainSingle(failure => failure.Key == "x");
         SettingsSchemaCheck.Check(bare, []).Should().BeEmpty();

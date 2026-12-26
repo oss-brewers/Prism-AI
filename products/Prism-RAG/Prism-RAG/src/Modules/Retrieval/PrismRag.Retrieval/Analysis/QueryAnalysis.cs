@@ -103,7 +103,7 @@ internal static class GeneralTermStatistics
             ?? throw new InvalidOperationException("The general term frequencies are not bundled.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var word in reader.ReadToEnd().Split('\n').Where(line => !line.StartsWith('#')).SelectMany(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+        foreach (var word in reader.ReadToEnd().Split('\n').Where(line => !line.StartsWith('#', StringComparison.Ordinal)).SelectMany(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
         {
             ranks.TryAdd(QueryNormalizer.Lower(word), ranks.Count + 1);
         }
@@ -175,7 +175,7 @@ internal sealed class BundledSynonymProvider : ISynonymProvider
         }
 
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        var lines = reader.ReadToEnd().Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#'));
+        var lines = reader.ReadToEnd().Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal));
         return Synonyms.Table(lines.Select(line => line.Split('=', 2)).Where(parts => parts.Length == 2)
             .Select(parts => (parts[0], parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))), analyzer);
     }

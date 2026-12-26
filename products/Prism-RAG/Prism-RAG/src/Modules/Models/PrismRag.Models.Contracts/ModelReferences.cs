@@ -50,13 +50,13 @@ public readonly record struct ModelRef(string Model, string Instance, string Pro
             return false;
         }
 
-        var providerAt = text.LastIndexOf(Separator);
+        var providerAt = text.LastIndexOf(Separator, StringComparison.Ordinal);
         if (providerAt <= 0)
         {
             return false;
         }
 
-        var instanceAt = text.LastIndexOf(Separator, providerAt - 1);
+        var instanceAt = text.LastIndexOf(Separator, providerAt - 1, StringComparison.Ordinal);
         if (instanceAt <= 0)
         {
             return false;

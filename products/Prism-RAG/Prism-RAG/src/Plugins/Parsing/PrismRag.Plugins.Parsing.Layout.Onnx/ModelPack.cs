@@ -217,14 +217,14 @@ public sealed record ModelPackManifest
     public IReadOnlyList<string> Problems()
     {
         var problems = new List<string>();
-        if (string.IsNullOrWhiteSpace(Id) || Id.Any(character => !(char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.')) || Id.StartsWith('.'))
+        if (string.IsNullOrWhiteSpace(Id) || Id.Any(character => !(char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.')) || Id.StartsWith('.', StringComparison.Ordinal))
         {
             problems.Add($"The id '{Id}' must be letters, digits, '-', '_' and '.'.");
         }
 
         foreach (var file in Files())
         {
-            if (string.IsNullOrWhiteSpace(file.File) || file.File.StartsWith('/') || file.File.Contains('\\', StringComparison.Ordinal) || file.File.Split('/').Any(part => part is "" or "." or ".."))
+            if (string.IsNullOrWhiteSpace(file.File) || file.File.StartsWith('/', StringComparison.Ordinal) || file.File.Contains('\\', StringComparison.Ordinal) || file.File.Split('/').Any(part => part is "" or "." or ".."))
             {
                 problems.Add($"The file '{file.File}' must be a relative path inside the pack, with forward slashes.");
             }

@@ -10,7 +10,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
-| C0 Fixed Point and Foundations | 8 | 5.5 | 4 | 0 | 0 | 4 |
+| C0 Fixed Point and Foundations | 8 | 5.5 | 2 | 0 | 0 | 6 |
 | C1 Seams | 8 | 9 | 8 | 0 | 0 | 0 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
@@ -18,7 +18,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 10 | 0 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **54** | **0** | **0** | **4** |
+| **Total** | **58** | **65** | **52** | **0** | **0** | **6** |
 
 ## 2. What must arrive from outside
 
@@ -40,9 +40,9 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C0.3 | Parity fixtures | M | C0.2 | Not started | |
 | C0.4 | The pipeline, the status file and the target rules | S | C0.2 | Done | `.github/workflows/prism-rag.yml`; `build/targets/status.ps1` reads this file; `TargetRules` with `TargetRules.Known.json` (counts in section 4); `TargetRulesTests` 13/13; the platform's traceability tests find its documents under `docs/`. No push yet: the pipeline's first run waits for one |
 | C0.5 | The untangling spike | S | C0.2 | Done | Record `records/c0.5-spike.md`: the sizes of C1 hold; C1.4 gains Parlot's reference |
-| C0.6 | .NET 11 and the suite's package versions | M | C0.4 | Not started | |
+| C0.6 | .NET 11 and the suite's package versions | M | C0.4 | Done | net11.0, SDK 11.0.100; Agent Framework 1.29.0 (previews 1.29.0-preview.261207.1); Microsoft.Extensions.AI 11.1.0; ASP.NET Core and EF Core 11.0.1, Npgsql 11.0.0; nuget.config gains Prism Gateway's local feed and `build/gateway-feed.ps1` fills it; lock files and notices regenerated; .NET 11 analyzer findings fixed (CA1307, CA2016, CA2026, IDE0005, OpenAPI model types). The A2A, AG-UI and declarative adapters deleted now (deviation). Solution builds with warnings as errors; 753 architecture tests pass |
 | C0.7 | The suite's names | M | C0.6 | Not started | |
-| C0.8 | PostgreSQL alone | S | C0.4 | Not started | |
+| C0.8 | PostgreSQL alone | S | C0.4 | Done | MySQL migrations project, the MySQL dialect and provider value, the migrator's MySQL path and their tests deleted; a provider of `MySql` is refused with the reason. `MySqlConnector` and `Testcontainers.MySql` stay only for the SQL tool, which queries a user's databases and leaves with the tools in C3.3 |
 
 ### Phase C1 — Seams
 
@@ -153,6 +153,10 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | 2026-12-26 | Plan | The owner added domain ontologies and base RAG profiles exposed for Prism AI Studio. Two template kinds, `ontology` and `profile` (ADR-R14), and two packages, C4.10 and C5.10: 58 packages and 65 engineer-weeks | Requirements draft 0.2, sections 7.22 and 7.23; design 04, sections 11 and 12; L04, sections 1.5, 1.6 and 5; L10, section 3.1; this plan's README and phases C4 and C5 |
 | 2026-12-26 | Plan | The branch `prism-rag/context-layer` of document 00, section 4, is not used. Another session builds Prism AI Studio in the same working tree on `prism-studio/implementation`, and Studio receives the moves of C3. Prism-RAG's work is committed on that branch, limited by path to `products/Prism-RAG`, `design/Prism-RAG` and the destinations of its moves. Merging to `master` waits for the owner | Document 00, section 4 |
 | 2026-12-26 | Plan | Builds run every few packages and the full suites at the end of each phase, at the owner's request, in place of rule 1 of the README ("green after every package") and step 5 and 6 of a package. A package is *Done* when its code and tests are written and it builds; a failure found at the phase's end is fixed in the phase | This file; the README's rules are read with this row |
+| 2026-12-26 | C0.6 | The protocol adapters (`src/Adapters/*`, A2A, AG-UI, declarative, common) and `PrismRag.Adapters.Tests` are deleted in C0.6 instead of C3.6: their preview hosting packages changed their API between Agent Framework 1.28 and 1.29, and porting code that has a successor in Prism-Agents and is deleted three phases later is waste. The security suite no longer loads them, and its route matrix lost their four routes | Document 00, section 2; phase C3, C3.6 (the adapters are already gone) |
+| 2026-12-26 | C0.6 | The rule that only listed projects resolve pre-release packages exempts the suite's own packages (`PrismAI.*`): Prism Gateway is 1.0.0-alpha.1 in the local feed until it is published, and every host takes it from C2.1. EF Core 11's design-time package brings a pre-release analyzer, pinned to the stable 5.9.0 in the migrations project | `ArchitectureTests.PreviewViolations`; `build/targets/deps-check.ps1` |
+| 2026-12-26 | C0.6 | The Prism AI Workflow host plugin uses members that Prism AI Workflow has marked obsolete; CS0618 is suppressed for that folder in `.editorconfig`, with the reason, until C3.6 deletes the plugin. The hosts' base image is pinned by tag (`aspnet:11.0-noble-chiseled-extra`), not yet by digest: C7.3 pins it | `.editorconfig`; `Directory.Build.props` |
+| 2026-12-26 | C0.8 | `MySqlConnector` and `Testcontainers.MySql` stay until C3.3: the SQL tool, which leaves with the tool plugins, queries a user's own MySQL databases. Prism-RAG's store is PostgreSQL alone | `Directory.Packages.props` comments |
 | 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 
 ## 6. Open items

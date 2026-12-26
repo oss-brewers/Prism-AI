@@ -320,7 +320,7 @@ public sealed class GoogleDriveConnector(IGuardedHttpClientFactory clients, ISec
         JsonElement key;
         try
         {
-            key = JsonDocument.Parse(secret).RootElement.Clone();
+            key = JsonElement.Parse(secret).Clone();
         }
         catch (JsonException)
         {

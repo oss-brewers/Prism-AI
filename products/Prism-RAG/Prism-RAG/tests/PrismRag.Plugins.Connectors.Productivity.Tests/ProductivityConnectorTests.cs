@@ -115,8 +115,8 @@ public sealed class GraphDriveMappingTests
         var item = items.Should().ContainSingle().Subject;
         (item.Reference.ExternalId, item.Name, item.MediaType, item.Path, item.Reference.Version).Should().Be(("report", "report.txt", "application/pdf", "/Shared Docs", "c-1"));
         (item.Url!.AbsoluteUri, item.Metadata["author"], item.Reference.ModifiedAt).Should().Be(("https://contoso.example/report", "Dana", fixture.Api.Now));
-        GraphDriveConnector.Map(JsonDocument.Parse("""{"id":"f","name":"Folder","folder":{}}""").RootElement, null).Should().BeNull();
-        GraphDriveConnector.Map(JsonDocument.Parse("""{"id":"x","name":"a.txt","file":{},"parentReference":{"path":"/drive/root:/Other"}}""").RootElement, "/Shared Docs").Should().BeNull("it is out of the folder");
+        GraphDriveConnector.Map(JsonElement.Parse("""{"id":"f","name":"Folder","folder":{}}"""), null).Should().BeNull();
+        GraphDriveConnector.Map(JsonElement.Parse("""{"id":"x","name":"a.txt","file":{},"parentReference":{"path":"/drive/root:/Other"}}"""), "/Shared Docs").Should().BeNull("it is out of the folder");
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class GraphDriveMappingTests
 
         fixture.Api.TokenRequests[0].Should().Contain("grant_type=authorization_code").And.Contain("code_verifier=verifier-1").And.Contain("client_id=client-1").And.NotContain("client_secret");
         (credential.Method, credential.Account).Should().Be((ConnectorAuthMethod.OAuth, "dana@contoso.example"));
-        JsonDocument.Parse(credential.Secret.Value).RootElement.GetProperty("refresh_token").GetString().Should().Be("refresh-1");
+        JsonElement.Parse(credential.Secret.Value).GetProperty("refresh_token").GetString().Should().Be("refresh-1");
         await refusing.Should().ThrowAsync<AuthenticationPortException>();
         connector.OAuth.Scopes.Should().Contain("offline_access");
     }
@@ -221,7 +221,7 @@ public sealed class GoogleDriveMappingTests
     [InlineData("""{"permissions":[{"type":"user"},{"type":"group","emailAddress":" "},{"type":"unknown","emailAddress":"x@example.org"}]}""", new string[0])]
     [InlineData("""{"id":"shared-drive-file"}""", new string[0])]
     public void Permissions__map_to_source_principals__and_an_unlisted_or_incomplete_one_to_none(string file, string[] expected) =>
-        GoogleDriveConnector.PrincipalsOf(JsonDocument.Parse(file).RootElement).Should().Equal(expected);
+        GoogleDriveConnector.PrincipalsOf(JsonElement.Parse(file)).Should().Equal(expected);
 
     [Fact]
     public async Task The_changes_feed__brings_what_changed_and_what_was_removed__and_a_folder_keeps_its_own_files()
@@ -261,7 +261,7 @@ public sealed class GoogleDriveMappingTests
 
         outcome.IsValid.Should().BeTrue();
         var assertion = fixture.Api.TokenRequests[0].Split("assertion=")[1];
-        var claims = JsonDocument.Parse(Convert.FromBase64String(Pad(assertion.Split('.')[1]))).RootElement;
+        var claims = JsonElement.Parse(Convert.FromBase64String(Pad(assertion.Split('.')[1])));
         (claims.GetProperty("sub").GetString(), claims.GetProperty("scope").GetString()).Should().Be(("dana@example.com", GoogleDriveConnector.ReadScope));
         fixture.Api.TokenRequests[1].Should().Contain("client_secret=installed-app-secret");
         credential.Account.Should().Be("dana@example.com");
@@ -330,17 +330,17 @@ public sealed class NotionMappingTests
     [InlineData("""{"type":"image","image":{"type":"external","external":{"url":"https://x.example/a.png"},"caption":[]}}""", "![](https://x.example/a.png)\n\n")]
     [InlineData("""{"type":"quote","quote":{"rich_text":[{"plain_text":"Q","annotations":{"bold":true,"italic":false,"code":false}}]}}""", "> **Q**\n\n")]
     public void A_block__is_written_as_markdown(string block, string markdown) =>
-        NotionConnector.Block(JsonDocument.Parse(block).RootElement, 0).Should().Be(markdown);
+        NotionConnector.Block(JsonElement.Parse(block), 0).Should().Be(markdown);
 
     [Fact]
     public void Properties_and_links__are_read_as_text()
     {
-        var rich = JsonDocument.Parse("""[{"plain_text":"site","href":"https://x.example","annotations":{"code":true}}]""").RootElement;
+        var rich = JsonElement.Parse("""[{"plain_text":"site","href":"https://x.example","annotations":{"code":true}}]""");
         NotionConnector.RichText(rich).Should().Be("[`site`](https://x.example)");
-        NotionConnector.PropertyText(JsonDocument.Parse("""{"type":"multi_select","multi_select":[{"name":"a"},{"name":"b"}]}""").RootElement).Should().Be("a, b");
-        NotionConnector.PropertyText(JsonDocument.Parse("""{"type":"checkbox","checkbox":true}""").RootElement).Should().Be("yes");
-        NotionConnector.PropertyText(JsonDocument.Parse("""{"type":"date","date":{"start":"2026-12-01","end":"2026-12-02"}}""").RootElement).Should().Be("2026-12-01 – 2026-12-02");
-        NotionConnector.PropertyText(JsonDocument.Parse("""{"type":"formula","formula":{}}""").RootElement).Should().BeNull();
+        NotionConnector.PropertyText(JsonElement.Parse("""{"type":"multi_select","multi_select":[{"name":"a"},{"name":"b"}]}""")).Should().Be("a, b");
+        NotionConnector.PropertyText(JsonElement.Parse("""{"type":"checkbox","checkbox":true}""")).Should().Be("yes");
+        NotionConnector.PropertyText(JsonElement.Parse("""{"type":"date","date":{"start":"2026-12-01","end":"2026-12-02"}}""")).Should().Be("2026-12-01 – 2026-12-02");
+        NotionConnector.PropertyText(JsonElement.Parse("""{"type":"formula","formula":{}}""")).Should().BeNull();
     }
 }
 

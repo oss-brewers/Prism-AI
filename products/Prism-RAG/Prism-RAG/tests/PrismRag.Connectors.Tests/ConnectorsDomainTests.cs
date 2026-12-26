@@ -15,7 +15,7 @@ internal static class Domain
 
     public static readonly WorkspaceId Workspace = new(new Guid("0b5a6a1e-0000-4000-8000-000000000001"));
 
-    public static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    public static JsonElement Json(string json) => JsonElement.Parse(json).Clone();
 
     public static DataSource Source(string json = """{"folder":"/docs"}""") =>
         DataSource.Create(new Guid("0b5a6a1e-0000-4000-8000-000000000002"), Workspace, new DataSourceRequest("Docs", FakeConnector.Id) { Settings = Json(json) }, Now).Value;

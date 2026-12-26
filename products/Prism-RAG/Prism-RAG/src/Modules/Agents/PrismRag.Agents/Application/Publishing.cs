@@ -107,14 +107,14 @@ internal sealed partial class WebhookReceiver(IServiceScopeFactory scopes, Syste
         JsonElement payload;
         try
         {
-            payload = body.Length == 0 ? JsonSerializer.SerializeToElement(new { }) : JsonDocument.Parse(body).RootElement.Clone();
+            payload = body.Length == 0 ? JsonSerializer.SerializeToElement(new { }) : JsonElement.Parse(body).Clone();
         }
         catch (JsonException)
         {
             return (new ValidationError([new("body", "The body is JSON.")], AgentsErrors.WebhookBodyInvalid).ToProblem(), 400, WebhookOutcomes.Invalid, null);
         }
 
-        if (webhook.Schema is { } schema && WebhookSchema.Check(JsonDocument.Parse(schema).RootElement, payload) is { Count: > 0 } failures)
+        if (webhook.Schema is { } schema && WebhookSchema.Check(JsonElement.Parse(schema), payload) is { Count: > 0 } failures)
         {
             return (new ValidationError(failures, AgentsErrors.WebhookBodyInvalid).ToProblem(), 400, WebhookOutcomes.Invalid, null);
         }

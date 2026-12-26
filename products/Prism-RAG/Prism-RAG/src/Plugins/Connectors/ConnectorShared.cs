@@ -165,7 +165,7 @@ internal static class ConnectorSupport
     {
         ArgumentNullException.ThrowIfNull(path);
         var trimmed = path.TrimEnd('/');
-        var slash = trimmed.LastIndexOf('/');
+        var slash = trimmed.LastIndexOf('/', StringComparison.Ordinal);
         return slash < 0 ? trimmed : trimmed[(slash + 1)..];
     }
 
@@ -173,7 +173,7 @@ internal static class ConnectorSupport
     public static string FolderOf(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var slash = path.TrimEnd('/').LastIndexOf('/');
+        var slash = path.TrimEnd('/').LastIndexOf('/', StringComparison.Ordinal);
         return slash <= 0 ? "/" : "/" + path[..slash].TrimStart('/');
     }
 }

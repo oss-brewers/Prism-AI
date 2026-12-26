@@ -129,7 +129,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
     public async Task<JsonElement> GetAsync(params string[] resource)
     {
         var result = await MustAsync(KubectlAsync(["-n", "prismrag", "get", .. resource, "-o", "json"]));
-        return JsonDocument.Parse(result.Output).RootElement.Clone();
+        return JsonElement.Parse(result.Output).Clone();
     }
 
     /// <summary>Runs SQL in the namespace's PostgreSQL as the owner.</summary>

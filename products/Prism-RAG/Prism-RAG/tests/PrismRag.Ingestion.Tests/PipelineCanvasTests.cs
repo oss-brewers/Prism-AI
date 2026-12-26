@@ -81,7 +81,7 @@ public sealed class PipelineCanvasTests
         var byIndexText = new Chunk { Id = "a", Kind = ChunkKind.Text, Ordinal = 0, Text = "  ", IndexText = "Indexed text." };
         var blankIndexText = new Chunk { Id = "b", Kind = ChunkKind.Text, Ordinal = 1, Text = "Text.", IndexText = " " };
         var readBack = new Chunk { Id = "c", Kind = ChunkKind.Text, Ordinal = 2, Text = "Parent." };
-        readBack.Fields["searchable"] = JsonDocument.Parse("false").RootElement.Clone();
+        readBack.Fields["searchable"] = JsonElement.Parse("false").Clone();
         var searchable = new Chunk { Id = "d", Kind = ChunkKind.Text, Ordinal = 3, Text = "Searched." };
         searchable.Fields["searchable"] = true;
 
@@ -89,7 +89,7 @@ public sealed class PipelineCanvasTests
         TransformerNodeFactory.IsEnriched(blankIndexText).Should().BeFalse("the index text, when there is one, is what is enriched");
         TransformerNodeFactory.IsEnriched(readBack).Should().BeFalse();
         TransformerNodeFactory.IsEnriched(searchable).Should().BeTrue();
-        TransformerNodeFactory.Enabled(JsonDocument.Parse("[]").RootElement).Should().BeEmpty();
+        TransformerNodeFactory.Enabled(JsonElement.Parse("[]")).Should().BeEmpty();
     }
 
     [Fact]

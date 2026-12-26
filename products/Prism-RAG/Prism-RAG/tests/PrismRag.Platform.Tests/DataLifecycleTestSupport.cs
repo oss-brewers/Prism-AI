@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Npgsql;
@@ -254,7 +253,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     public static async Task<(HttpStatusCode Status, string? Code, string Body)> ProblemAsync(HttpResponseMessage response)
     {
         var body = await response.Content.ReadAsStringAsync(Cancellation);
-        using var document = body.Length > 0 && body.TrimStart().StartsWith('{') ? JsonDocument.Parse(body) : null;
+        using var document = body.Length > 0 && body.TrimStart().StartsWith('{', StringComparison.Ordinal) ? JsonDocument.Parse(body) : null;
         return (response.StatusCode, document?.RootElement.TryGetProperty("code", out var code) == true ? code.GetString() : null, body);
     }
 

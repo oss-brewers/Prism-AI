@@ -55,7 +55,7 @@ internal static partial class ConfigurationExplainer
     /// <summary>A value as it may be shown: a secret is masked, and so is the password of a connection string.</summary>
     public static string Masked(string key, string value)
     {
-        var last = key[(key.LastIndexOf(':') + 1)..];
+        var last = key[(key.LastIndexOf(':', StringComparison.Ordinal) + 1)..];
         if (key.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase))
         {
             return ConnectionStringPassword().Replace(value, match => $"{match.Groups["name"].Value}={Mask}");

@@ -176,8 +176,8 @@ internal static class AdminCommands
             var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var error = process.StandardError.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
-            await context.Environment.Out.WriteAsync(await output);
-            await context.Environment.Error.WriteAsync(await error);
+            await context.Environment.Out.WriteAsync(await output, cancellationToken);
+            await context.Environment.Error.WriteAsync(await error, cancellationToken);
             return process.ExitCode;
         }));
         return command;

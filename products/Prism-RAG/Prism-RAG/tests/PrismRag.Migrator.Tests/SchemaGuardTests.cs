@@ -50,7 +50,7 @@ internal sealed class BuiltProgram : IAsyncDisposable
     public static BuiltProgram Start(string project, IReadOnlyDictionary<string, string> environment)
     {
         var configuration = typeof(BuiltProgram).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration ?? "Debug";
-        var assembly = Path.Combine(SolutionRoot(), "src", "Hosts", project, "bin", configuration, "net10.0", $"{project}.dll");
+        var assembly = Path.Combine(SolutionRoot(), "src", "Hosts", project, "bin", configuration, "net11.0", $"{project}.dll");
         File.Exists(assembly).Should().BeTrue($"the solution is built before these tests run (./build.ps1 build); {assembly} is missing");
 
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(assembly)! };

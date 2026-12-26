@@ -93,7 +93,7 @@ public sealed class GatheringChunkerFixture : ChunkerFixture
 {
     public override IChunker Chunker { get; } = new GatheringChunker();
 
-    public override JsonElement? Settings { get; } = JsonDocument.Parse("""{"budget":40}""").RootElement;
+    public override JsonElement? Settings { get; } = JsonElement.Parse("""{"budget":40}""");
 
     public override int TokenBudget => 40;
 }

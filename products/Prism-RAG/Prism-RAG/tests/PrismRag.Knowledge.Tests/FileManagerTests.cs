@@ -32,7 +32,7 @@ internal static class FileSeeds
         using var response = await client.Http.SendAsync(request, Cancellation);
         var text = await response.Content.ReadAsStringAsync(Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return [.. JsonDocument.Parse(text).RootElement.EnumerateArray().Select(item => item.Clone())];
+        return [.. JsonElement.Parse(text).EnumerateArray().Select(item => item.Clone())];
     }
 
     public static async Task<JsonElement> FolderAsync(Client.PrismRagClient client, string name, string? parent = null) =>

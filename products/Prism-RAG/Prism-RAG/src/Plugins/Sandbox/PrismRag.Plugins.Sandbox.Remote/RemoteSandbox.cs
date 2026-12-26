@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -183,7 +182,7 @@ public sealed class RemoteSandbox(IHttpClientFactory clients, RemoteSandboxOptio
     }
 
     // The address with a final slash, so that the protocol's paths are relative to it.
-    private static Uri Root(Uri url) => url.AbsoluteUri.EndsWith('/') ? url : new Uri(url.AbsoluteUri + "/");
+    private static Uri Root(Uri url) => url.AbsoluteUri.EndsWith('/', StringComparison.Ordinal) ? url : new Uri(url.AbsoluteUri + "/");
 
     private static void Authorize(HttpRequestMessage message, string? token)
     {

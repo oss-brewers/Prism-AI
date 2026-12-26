@@ -60,7 +60,7 @@ internal static class Steps
 
     public static IReadOnlyList<string> Notes(RetrievalRun run) => run.TakeNotes();
 
-    public static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    public static JsonElement Json(string json) => JsonElement.Parse(json).Clone();
 }
 
 [Trait("Category", "Unit")]
@@ -240,7 +240,7 @@ public sealed class MetadataConditionTranslatorTests
         var translated = One(key, op, value);
 
         translated.Should().NotBeNull();
-        JsonDocument.Parse(FilterSerializer.Serialize(translated!)).RootElement.GetRawText().Should().Be(JsonDocument.Parse(filter).RootElement.GetRawText());
+        JsonElement.Parse(FilterSerializer.Serialize(translated!)).GetRawText().Should().Be(JsonElement.Parse(filter).GetRawText());
     }
 
     [Theory]

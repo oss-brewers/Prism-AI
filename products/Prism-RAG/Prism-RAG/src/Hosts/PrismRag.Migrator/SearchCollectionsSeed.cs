@@ -31,8 +31,8 @@ internal sealed class SearchCollectionsSeed(IConfiguration configuration) : ISee
     public async Task ApplyAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        // The PostgreSQL search store keeps its collections in the platform's database, so a MySQL database has none:
-        // the hosts create a collection when its first dataset needs it.
+        // Only the PostgreSQL search store keeps its collections in the platform's database; other stores' collections
+        // are created by the hosts when a dataset first needs one.
         if (connection is not NpgsqlConnection postgres
             || !string.Equals(configuration[ProviderSetting], SearchPostgresPlugin.ProviderKey, StringComparison.Ordinal))
         {

@@ -138,7 +138,7 @@ public sealed class SqlAnswerUnitTests : IDisposable
 
         prompt.Should().Contain("Dataset 1: Orders").And.Contain($"- \"Note\" text (for example {new string('n', 60)})").And.Contain("- \"Empty\" text\n").And.EndWith("Question: How many?");
         SqlAnswerService.RowText(["a", "b"], ["1"]).Should().Be("a: 1; b: null");
-        SqlAnswerService.Translation(JsonDocument.Parse("""{"sql": "SELECT 1", "evidence": 3}""").RootElement, 1).Should().Be(((int, string, string?))(0, "SELECT 1", null));
+        SqlAnswerService.Translation(JsonElement.Parse("""{"sql": "SELECT 1", "evidence": 3}"""), 1).Should().Be(((int, string, string?))(0, "SELECT 1", null));
         SqlAnswerService.Translation(null, 1).Should().BeNull();
     }
 }

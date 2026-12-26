@@ -165,7 +165,7 @@ internal static class AssistantCommands
                     case AssistantEventKind.Error:
                         if (!json)
                         {
-                            await context.Environment.Out.WriteLineAsync();
+                            await context.Environment.Out.WriteLineAsync(cancellationToken);
                         }
 
                         throw new CliException($"The answer stopped: {item.Detail} ({item.Code})");
@@ -178,7 +178,7 @@ internal static class AssistantCommands
                 return CliExitCodes.Success;
             }
 
-            await context.Environment.Out.WriteLineAsync();
+            await context.Environment.Out.WriteLineAsync(cancellationToken);
             var sources = citations.ValueKind == JsonValueKind.Object && citations.TryGetProperty("citations", out var list) && list.ValueKind == JsonValueKind.Array ? list.GetArrayLength() : 0;
             context.Output.Message($"Conversation {conversationId}; {sources} citation(s). Continue it with --conversation {conversationId}.");
             return CliExitCodes.Success;

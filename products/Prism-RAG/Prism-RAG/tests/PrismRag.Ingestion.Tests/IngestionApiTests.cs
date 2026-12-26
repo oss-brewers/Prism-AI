@@ -147,7 +147,7 @@ public sealed class ProgressStreamTests
             }
             else if (line.StartsWith("data: ", StringComparison.Ordinal))
             {
-                return (id!, JsonDocument.Parse(line[6..]).RootElement.Clone());
+                return (id!, JsonElement.Parse(line[6..]).Clone());
             }
         }
 

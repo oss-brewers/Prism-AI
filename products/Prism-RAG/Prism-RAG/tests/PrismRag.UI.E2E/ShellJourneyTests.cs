@@ -126,7 +126,7 @@ public sealed class ShellJourneyTests(ShellFixture fixture) : IClassFixture<Shel
 
         // A team workspace, made through the API with the browser's own session.
         var antiforgery = await context.APIRequest.GetAsync("/api/v1/auth/antiforgery");
-        var token = JsonDocument.Parse(await antiforgery.TextAsync()).RootElement.GetProperty("token").GetString()!;
+        var token = JsonElement.Parse(await antiforgery.TextAsync()).GetProperty("token").GetString()!;
         var team = await context.APIRequest.PostAsync("/api/v1/workspaces", new APIRequestContextOptions { DataObject = new { name = "Team" }, Headers = new Dictionary<string, string> { ["X-CSRF-TOKEN"] = token } });
         team.Status.Should().Be(201, await team.TextAsync());
 

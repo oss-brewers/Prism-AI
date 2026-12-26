@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -152,7 +151,7 @@ public sealed class ProblemDetailsTests
 
         var response = await app.GetTestClient().GetAsync(new Uri("/test/throw", UriKind.Relative), Cancellation);
         var body = await response.Content.ReadAsStringAsync(Cancellation);
-        var problem = JsonDocument.Parse(body).RootElement;
+        var problem = JsonElement.Parse(body);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
@@ -284,7 +283,7 @@ public sealed class OpenApiDocumentTests
 
     // Indented, with LF line ends, so that the committed file reads and diffs well.
     private static string Normalise(string json) =>
-        JsonSerializer.Serialize(JsonDocument.Parse(json).RootElement, _indented).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
+        JsonSerializer.Serialize(JsonElement.Parse(json), _indented).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
 
     private static string SolutionRoot()
     {

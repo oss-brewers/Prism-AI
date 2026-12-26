@@ -355,13 +355,13 @@ internal sealed class SkillIndexer(AgentsDbContext context, IFileTree files, Tim
         }
     }
 
-    private static string FileName(string path) => path[(path.LastIndexOf('/') + 1)..];
+    private static string FileName(string path) => path[(path.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
 
     // The skill folder a file belongs to: the deepest one above it, or null when none is.
     private static string? OwnerOf(string path, List<string> folders) =>
         folders.Where(folder => folder.Length == 0 || path.StartsWith(folder + "/", StringComparison.Ordinal)).OrderByDescending(folder => folder.Length).FirstOrDefault();
 
-    private static string FolderOf(string path) => path.LastIndexOf('/') is var slash and >= 0 ? path[..slash] : string.Empty;
+    private static string FolderOf(string path) => path.LastIndexOf('/', StringComparison.Ordinal) is var slash and >= 0 ? path[..slash] : string.Empty;
 }
 
 /// <summary>

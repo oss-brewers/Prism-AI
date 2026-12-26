@@ -371,12 +371,12 @@ internal sealed class ChunkReader(
 
         var start = Math.Max(0, at - radius);
         var end = Math.Min(text.Length, at + radius);
-        if (start > 0 && text.IndexOf(' ', start) is var space and >= 0 && space < at)
+        if (start > 0 && text.IndexOf(' ', start, StringComparison.Ordinal) is var space and >= 0 && space < at)
         {
             start = space + 1;
         }
 
-        if (end < text.Length && text.LastIndexOf(' ', end - 1) is var last and > 0 && last > at)
+        if (end < text.Length && text.LastIndexOf(' ', end - 1, StringComparison.Ordinal) is var last and > 0 && last > at)
         {
             end = last;
         }

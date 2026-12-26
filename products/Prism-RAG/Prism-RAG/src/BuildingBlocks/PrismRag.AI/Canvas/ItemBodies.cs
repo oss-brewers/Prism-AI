@@ -31,7 +31,7 @@ public static class ItemBodies
             return (versionHash, null);
         }
 
-        var last = versionHash.LastIndexOf(':');
+        var last = versionHash.LastIndexOf(':', StringComparison.Ordinal);
         return (versionHash[..colon], versionHash[(last + 1)..]);
     }
 

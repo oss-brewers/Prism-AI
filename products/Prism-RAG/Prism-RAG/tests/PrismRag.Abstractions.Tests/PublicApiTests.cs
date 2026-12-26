@@ -61,7 +61,7 @@ public sealed class PublicApiTests
         string[] files = [Path.Combine(directory, "PublicAPI.Shipped.txt"), Path.Combine(directory, "PublicAPI.Unshipped.txt")];
 
         files.Should().OnlyContain(file => File.Exists(file));
-        return [.. files.SelectMany(File.ReadAllLines).Where(line => line.Length > 0 && !line.StartsWith('#'))];
+        return [.. files.SelectMany(File.ReadAllLines).Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal))];
     }
 
     private static string SolutionRoot()

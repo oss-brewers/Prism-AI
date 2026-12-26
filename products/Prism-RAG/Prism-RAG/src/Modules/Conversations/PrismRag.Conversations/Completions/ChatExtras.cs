@@ -88,7 +88,7 @@ internal static class RelatedQuestions
     /// <summary>The questions in a model's answer: at most three, distinct and not empty; none when it gives no JSON object of them.</summary>
     public static IReadOnlyList<string> Parse(string? text)
     {
-        if (string.IsNullOrWhiteSpace(text) || text.IndexOf('{', StringComparison.Ordinal) is var start && start < 0 || text.LastIndexOf('}') is var end && end <= start)
+        if (string.IsNullOrWhiteSpace(text) || text.IndexOf('{', StringComparison.Ordinal) is var start && start < 0 || text.LastIndexOf('}', StringComparison.Ordinal) is var end && end <= start)
         {
             return [];
         }

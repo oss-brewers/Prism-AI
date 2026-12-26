@@ -444,7 +444,7 @@ public sealed class AttachmentTests(AgentsHost fixture) : IClassFixture<AgentsHo
         request.Content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone(), null);
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone(), null);
     }
 }
 

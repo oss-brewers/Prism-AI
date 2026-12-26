@@ -146,7 +146,7 @@ public sealed class VisionEnhancementStepTests
     private readonly DocumentId _document = DocumentId.New();
     private readonly FakeModels _models = new();
 
-    private static VisionOptions Settings(string json) => VisionOptions.From(JsonDocument.Parse(json).RootElement);
+    private static VisionOptions Settings(string json) => VisionOptions.From(JsonElement.Parse(json));
 
     [Fact]
     public async Task A_description__is_attached_to_each_figure_from_its_image()

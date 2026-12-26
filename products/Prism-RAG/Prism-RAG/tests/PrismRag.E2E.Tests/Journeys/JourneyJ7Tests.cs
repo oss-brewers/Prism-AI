@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -306,7 +305,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
     // The migrator's report: each module, and whether it applied migrations or was up to date.
     private async Task<Dictionary<string, string>> MigrateAsync()
     {
-        var migrator = Path.Combine(ComposeFixture.SolutionRoot(), "src", "Hosts", "PrismRag.Migrator", "bin", Configuration(), "net10.0", "PrismRag.Migrator.dll");
+        var migrator = Path.Combine(ComposeFixture.SolutionRoot(), "src", "Hosts", "PrismRag.Migrator", "bin", Configuration(), "net11.0", "PrismRag.Migrator.dll");
         File.Exists(migrator).Should().BeTrue($"the migrator is built: {migrator}");
         var (exitCode, output) = await DotnetWithEnvironmentAsync(
             ["exec", migrator],

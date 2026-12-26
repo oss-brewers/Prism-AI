@@ -308,7 +308,7 @@ public sealed partial class FakeProductivity : HttpMessageHandler
             return Json(answer);
         }
 
-        var id = path[(path.LastIndexOf('/') + 1)..];
+        var id = path[(path.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
         return _items.TryGetValue(id, out var item) && !item.Deleted
             ? Json(new { title = $"Title of {id}", body = new { storage = new { value = $"<p>{item.Content}</p>" } } })
             : NotFound();
@@ -333,7 +333,7 @@ public sealed partial class FakeProductivity : HttpMessageHandler
 
         if (path.Contains("/pages/", StringComparison.Ordinal))
         {
-            var id = path[(path.LastIndexOf('/') + 1)..];
+            var id = path[(path.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
             return _items.TryGetValue(id, out var item) ? Json(NotionPage(id, item)) : NotFound();
         }
 
@@ -443,7 +443,7 @@ public abstract class ProductivityFixture : Conformance.ConnectorFixture
         {
             ExpiresAt = Api.Now,
         };
-        Config = new ConnectorConfig(JsonDocument.Parse(settings).RootElement.Clone()) { Credential = Credential };
+        Config = new ConnectorConfig(JsonElement.Parse(settings).Clone()) { Credential = Credential };
     }
 
     public FakeProductivity Api { get; }

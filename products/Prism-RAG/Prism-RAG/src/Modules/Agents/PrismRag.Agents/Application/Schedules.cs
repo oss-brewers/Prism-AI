@@ -113,7 +113,7 @@ internal sealed class AgentSchedules(AgentsDbContext context, IWorkspaceContext 
         return new(schedule.Id, schedule.AgentId.ToString(), schedule.Cron, schedule.TimeZone, schedule.MissedRunPolicy, schedule.Enabled, schedule.CreatedAt, schedule.UpdatedAt)
         {
             Query = schedule.Query,
-            Inputs = schedule.Inputs is { } inputs ? JsonDocument.Parse(inputs).RootElement.Clone() : null,
+            Inputs = schedule.Inputs is { } inputs ? JsonElement.Parse(inputs).Clone() : null,
             NextRunAt = schedule.NextRunAt,
             LastRunAt = schedule.LastRunAt,
             LastRunId = schedule.LastRunId,
@@ -334,7 +334,7 @@ internal sealed partial class ScheduleRunner(
         var request = new StartRunRequest
         {
             Query = schedule.Query,
-            Inputs = schedule.Inputs is { } inputs ? JsonDocument.Parse(inputs).RootElement.Clone() : null,
+            Inputs = schedule.Inputs is { } inputs ? JsonElement.Parse(inputs).Clone() : null,
             Stream = false,
         };
         var started = await runs.StartAsync(schedule.WorkspaceId, schedule.AgentId, request, CancellationToken.None, new RunActor(owner, $"schedule:{schedule.Id:N}", RunTriggers.Schedule)).ConfigureAwait(false);

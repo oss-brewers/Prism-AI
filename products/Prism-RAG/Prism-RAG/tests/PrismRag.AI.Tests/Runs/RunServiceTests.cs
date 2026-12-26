@@ -221,7 +221,7 @@ public sealed class WorkflowRunServiceTests
         var events = await InAsync(workspace, () => AllAsync(harness.Runs.StartAsync(harness.Linear(workspace, """{"fail":true}"""), Cancellation)));
         var run = events[0].Run;
         await harness.UntilStatusAsync(run, "failed");
-        var error = JsonDocument.Parse((string)(await harness.ColumnAsync(run, "error"))!).RootElement;
+        var error = JsonElement.Parse((string)(await harness.ColumnAsync(run, "error"))!);
 
         events.Should().Contain(runEvent => runEvent.Type == RunEventTypes.NodeFailed && runEvent.NodeId == "parse");
         events[^1].Type.Should().Be(RunEventTypes.RunFailed);
@@ -557,7 +557,7 @@ public sealed class RunLimitTests
         clock.Advance(TimeSpan.FromSeconds(11));
         var events = await AllAsync(replica.Host.ObserveAsync(run, workspace, 0, Cancellation));
         await Eventually.BecomesTrueAsync(async () => (string?)await RunsServer.ScalarAsync(database, "SELECT status FROM runs WHERE id = @run", ("run", run.Value)) == "failed", "the service records the failure", cancellationToken: Cancellation);
-        var error = JsonDocument.Parse((string)(await RunsServer.ScalarAsync(database, "SELECT error::text FROM runs WHERE id = @run", ("run", run.Value)))!).RootElement;
+        var error = JsonElement.Parse((string)(await RunsServer.ScalarAsync(database, "SELECT error::text FROM runs WHERE id = @run", ("run", run.Value)))!);
 
         events[^1].Kind.Should().Be(HostEventKinds.RunFailed);
         events[^1].Payload.GetProperty("code").GetString().Should().Be(RunLimits.TimeLimitCode);

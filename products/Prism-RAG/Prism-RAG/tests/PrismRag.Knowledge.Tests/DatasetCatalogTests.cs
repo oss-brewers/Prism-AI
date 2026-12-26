@@ -33,7 +33,7 @@ public sealed class DatasetCatalogTests(KnowledgeHost fixture) : IClassFixture<K
         var own = Id((await CreateAsync(editor, new { name = UniqueName("Own") })).Dataset);
         using var upload = await UploadAsync(owner, shared.ToString(), [("names.txt", Encoding.UTF8.GetBytes("a document with a name"))]);
         upload.StatusCode.Should().Be(HttpStatusCode.Created);
-        var document = DocumentId.Parse(JsonDocument.Parse(await upload.Content.ReadAsStringAsync(Cancellation)).RootElement.EnumerateArray().Single().GetProperty("id").GetString()!);
+        var document = DocumentId.Parse(JsonElement.Parse(await upload.Content.ReadAsStringAsync(Cancellation)).EnumerateArray().Single().GetProperty("id").GetString()!);
         var me = await SendAsync<JsonElement>(editor, HttpMethod.Get, "api/v1/me");
         var user = UserId.Parse(me.GetProperty("id").GetString()!);
 

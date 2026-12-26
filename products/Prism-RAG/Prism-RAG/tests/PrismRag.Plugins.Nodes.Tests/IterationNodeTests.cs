@@ -37,7 +37,7 @@ public sealed class IterationNodeTests(NodesHost fixture) : IClassFixture<NodesH
         var entries = trace.GetProperty("nodes").EnumerateArray().ToList();
         var each = entries.LastOrDefault(entry => entry.GetProperty("nodeId").GetString() == "each");
         var outputs = each.ValueKind == JsonValueKind.Object && each.TryGetProperty("outputs", out var summary) && summary.ValueKind == JsonValueKind.String
-            ? JsonDocument.Parse(summary.GetString()!).RootElement.Clone()
+            ? JsonElement.Parse(summary.GetString()!).Clone()
             : default;
         return ([.. data.Where((_, index) => types[index] == "node.completed").Select(item => item.GetProperty("nodeId").GetString()!)], outputs, text + "\n" + traceText);
     }

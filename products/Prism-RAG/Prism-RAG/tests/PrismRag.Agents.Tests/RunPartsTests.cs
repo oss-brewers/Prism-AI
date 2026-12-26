@@ -17,7 +17,7 @@ public sealed class RunPartsTests
 {
     private static readonly DateTimeOffset _at = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
-    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+    private static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
 
     private static CanvasDocument WithBegin(string config) => CanvasSerializer.Deserialize($$"""{"schemaVersion":"1.0","kind":"agent","nodes":[{"id":"begin","type":"begin","config":{{config}} }],"edges":[]}""");
 

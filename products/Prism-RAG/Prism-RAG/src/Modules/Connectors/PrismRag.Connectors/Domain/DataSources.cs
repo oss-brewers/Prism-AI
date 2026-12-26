@@ -183,7 +183,7 @@ internal sealed class DataSource : AggregateRoot<Guid>, IWorkspaceOwned
             return Invalid("name", $"A data source is named in 1 to {MaximumNameLength} characters.");
         }
 
-        var settings = request.Settings is { ValueKind: JsonValueKind.Object } given ? given.Clone() : JsonDocument.Parse("{}").RootElement.Clone();
+        var settings = request.Settings is { ValueKind: JsonValueKind.Object } given ? given.Clone() : JsonElement.Parse("{}").Clone();
         if (request.Settings is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Undefined or JsonValueKind.Null) })
         {
             return Invalid("settings", "The settings are a JSON object.");

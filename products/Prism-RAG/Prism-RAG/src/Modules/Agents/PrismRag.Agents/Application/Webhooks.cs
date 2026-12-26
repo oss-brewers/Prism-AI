@@ -217,8 +217,8 @@ internal sealed class WebhookSecurityValidator(TimeProvider timeProvider, IOptio
         JsonElement claims;
         try
         {
-            header = JsonDocument.Parse(Base64Url(parts[0])).RootElement.Clone();
-            claims = JsonDocument.Parse(Base64Url(parts[1])).RootElement.Clone();
+            header = JsonElement.Parse(Base64Url(parts[0])).Clone();
+            claims = JsonElement.Parse(Base64Url(parts[1])).Clone();
         }
         catch (Exception failure) when (failure is FormatException or JsonException)
         {
@@ -495,7 +495,7 @@ internal sealed class Webhooks(AgentsDbContext context, IWorkspaceContext worksp
         webhook.Issuer,
         webhook.Audience,
         JsonSerializer.Deserialize<string[]>(webhook.IpAllowList) ?? [],
-        webhook.Schema is { } schema ? JsonDocument.Parse(schema).RootElement.Clone() : null,
+        webhook.Schema is { } schema ? JsonElement.Parse(schema).Clone() : null,
         webhook.ResponseMode,
         webhook.BodyLimitBytes,
         webhook.FinalTimeoutSeconds,

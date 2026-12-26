@@ -266,7 +266,7 @@ internal static class DatasetSettingsMapping
         {
             if (text[index] == '`')
             {
-                var end = text.IndexOf('`', index + 1);
+                var end = text.IndexOf('`', index + 1, StringComparison.Ordinal);
                 if (end > index + 1)
                 {
                     delimiters.Add(text[(index + 1)..end]);

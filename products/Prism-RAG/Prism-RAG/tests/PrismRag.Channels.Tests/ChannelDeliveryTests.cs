@@ -23,7 +23,7 @@ public sealed class ChannelDeliveryTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static ChannelConfig Config => new("channel-1", JsonDocument.Parse("{}").RootElement);
+    private static ChannelConfig Config => new("channel-1", JsonElement.Parse("{}"));
 
     private ChannelDispatcher Dispatcher(TimeSpan interval, int attempts = 3) =>
         new(Options.Create(new ChannelDispatchOptions { MinimumInterval = interval, Attempts = attempts, Backoff = TimeSpan.FromSeconds(1) }), _clock);

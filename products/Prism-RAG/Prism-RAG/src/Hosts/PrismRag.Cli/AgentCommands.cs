@@ -213,7 +213,7 @@ internal static class AgentCommands
             }
             else
             {
-                await context.Environment.Out.WriteLineAsync();
+                await context.Environment.Out.WriteLineAsync(cancellationToken);
                 context.Output.Message($"Run {runId}: {last?.Name}. Its trace: prismrag agent runs get {id} {runId}{context.ProfileArgument}");
             }
 

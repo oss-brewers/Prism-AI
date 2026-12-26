@@ -37,7 +37,7 @@ internal static class Uploads
     }
 
     public static async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.Clone();
+        JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Clone();
 }
 
 [Trait("Category", "Component")]

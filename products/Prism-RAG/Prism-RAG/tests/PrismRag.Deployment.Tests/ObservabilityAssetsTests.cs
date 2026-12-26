@@ -25,7 +25,7 @@ public sealed partial class ObservabilityAssetsTests
     [MemberData(nameof(Dashboards))]
     public void A_dashboard__reads_only_metrics_of_the_catalogue(string name)
     {
-        var dashboard = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "grafana", "dashboards", $"{name}.json"))).RootElement;
+        var dashboard = JsonElement.Parse(File.ReadAllText(Path.Combine(_root, "grafana", "dashboards", $"{name}.json")));
         dashboard.GetProperty("uid").GetString().Should().Be($"prismrag-{name}");
         var expressions = dashboard.GetProperty("panels").EnumerateArray()
             .SelectMany(panel => panel.GetProperty("targets").EnumerateArray())
@@ -39,7 +39,7 @@ public sealed partial class ObservabilityAssetsTests
     public void Every_instrument_of_the_catalogue__is_on_a_dashboard()
     {
         var used = Directory.GetFiles(Path.Combine(_root, "grafana", "dashboards"), "*.json")
-            .SelectMany(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("panels").EnumerateArray())
+            .SelectMany(file => JsonElement.Parse(File.ReadAllText(file)).GetProperty("panels").EnumerateArray())
             .SelectMany(panel => panel.GetProperty("targets").EnumerateArray())
             .SelectMany(target => Metrics(target.GetProperty("expr").GetString()!))
             .ToHashSet(StringComparer.Ordinal);

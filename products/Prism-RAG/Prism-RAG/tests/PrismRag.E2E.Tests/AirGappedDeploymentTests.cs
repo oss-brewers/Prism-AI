@@ -153,7 +153,7 @@ public sealed class AirGappedDeploymentTests(AirGappedComposeFixture fixture)
     {
         var services = await fixture.ComposeAsync("ps", "--format", "json");
         var routed = new List<string>();
-        foreach (var line in services.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => line.StartsWith('{')))
+        foreach (var line in services.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => line.StartsWith('{', StringComparison.Ordinal)))
         {
             using var service = JsonDocument.Parse(line);
             var name = service.RootElement.GetProperty("Service").GetString()!;

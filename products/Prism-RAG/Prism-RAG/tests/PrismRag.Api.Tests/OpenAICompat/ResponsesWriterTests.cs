@@ -28,7 +28,7 @@ public sealed class ResponsesWriterTests
             writer.Read(runEvent);
         }
 
-        var response = JsonDocument.Parse(writer.Response().ToJsonString()).RootElement;
+        var response = JsonElement.Parse(writer.Response().ToJsonString());
         var output = response.GetProperty("output").EnumerateArray().ToList();
 
         response.GetProperty("status").GetString().Should().Be("completed");
@@ -36,7 +36,7 @@ public sealed class ResponsesWriterTests
         output[0].GetProperty("summary")[0].GetProperty("text").GetString().Should().Be("Look it up first.");
         output[1].GetProperty("name").GetString().Should().Be("search");
         output[1].GetProperty("call_id").GetString().Should().Be("call-1");
-        JsonDocument.Parse(output[1].GetProperty("arguments").GetString()!).RootElement.GetProperty("q").GetString().Should().Be("hours");
+        JsonElement.Parse(output[1].GetProperty("arguments").GetString()!).GetProperty("q").GetString().Should().Be("hours");
         output[2].GetProperty("call_id").GetString().Should().Be("call-1");
         output[2].GetProperty("output").GetString().Should().Be("9 to 5");
         output[3].GetProperty("content")[0].GetProperty("text").GetString().Should().Be("Open 9 to 5.");
@@ -52,7 +52,7 @@ public sealed class ResponsesWriterTests
         var writer = Writer(events);
         writer.Read(events[0]);
 
-        var response = JsonDocument.Parse(writer.Response().ToJsonString()).RootElement;
+        var response = JsonElement.Parse(writer.Response().ToJsonString());
 
         response.GetProperty("status").GetString().Should().Be("incomplete");
         response.GetProperty("incomplete_details").GetProperty("reason").GetString().Should().Be("waiting_for_input");
@@ -66,7 +66,7 @@ public sealed class ResponsesWriterTests
         var writer = Writer(events);
         writer.Read(events[0]);
 
-        var response = JsonDocument.Parse(writer.Response().ToJsonString()).RootElement;
+        var response = JsonElement.Parse(writer.Response().ToJsonString());
 
         response.GetProperty("status").GetString().Should().Be("failed");
         response.GetProperty("error").GetProperty("message").GetString().Should().Be("The model is not available.");
@@ -83,7 +83,7 @@ public sealed class ResponsesWriterTests
 
         await writer.WriteAsync(context.Response, TestContext.Current.CancellationToken);
         var text = System.Text.Encoding.UTF8.GetString(body.ToArray());
-        var events = text.Split('\n').Where(line => line.StartsWith("data: {", StringComparison.Ordinal)).Select(line => JsonDocument.Parse(line[6..]).RootElement).ToList();
+        var events = text.Split('\n').Where(line => line.StartsWith("data: {", StringComparison.Ordinal)).Select(line => JsonElement.Parse(line[6..])).ToList();
         var types = events.Select(e => e.GetProperty("type").GetString()).ToList();
 
         context.Response.ContentType.Should().Be("text/event-stream");
@@ -105,7 +105,7 @@ public sealed class ResponsesWriterTests
     [InlineData("""{"input":[]}""", null)]
     [InlineData("""{}""", null)]
     public void The_question__is_the_input_text__or_the_last_users_message(string body, string? question) =>
-        ResponsesEndpoint.Question(JsonDocument.Parse(body).RootElement).Should().Be(question);
+        ResponsesEndpoint.Question(JsonElement.Parse(body)).Should().Be(question);
 
     private static ResponsesWriter Writer(IReadOnlyList<RunEventDto> events) =>
         new($"agent/{_agent}", _agent, new AgentCompletionRun(_run, _session, Stream(events)), 1_765_000_000);

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
@@ -130,7 +129,7 @@ public sealed class McpHost : IAsyncLifetime
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     // A team workspace with the scripted embedding model, a dataset, a document uploaded to it whose first generation is
@@ -150,7 +149,7 @@ public sealed class McpHost : IAsyncLifetime
         file.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
         form.Add(file, "files", $"{datasetName}.txt");
         using var upload = await owner.Http.PostAsync(new Uri($"api/v1/datasets/{datasetId}/documents", UriKind.Relative), form, TestContext.Current.CancellationToken);
-        var uploaded = JsonDocument.Parse(await upload.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement;
+        var uploaded = JsonElement.Parse(await upload.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         upload.StatusCode.Should().Be(HttpStatusCode.Created, uploaded.ToString());
         var documentId = uploaded[0].GetProperty("id").GetString()!;
         await using (var connection = new NpgsqlConnection(Host.Database))
@@ -195,7 +194,7 @@ public sealed class McpServerTests(McpHost host) : IClassFixture<McpHost>
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private static JsonElement Json(CallToolResult result) =>
-        JsonDocument.Parse(result.Content.OfType<TextContentBlock>().Single().Text).RootElement.Clone();
+        JsonElement.Parse(result.Content.OfType<TextContentBlock>().Single().Text).Clone();
 
     private static Dictionary<string, object?> Arguments(params (string Name, object? Value)[] arguments) =>
         arguments.ToDictionary(argument => argument.Name, argument => argument.Value, StringComparer.Ordinal);

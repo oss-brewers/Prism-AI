@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.Client.Generated.Models;

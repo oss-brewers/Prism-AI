@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using PrismRag.Client;
@@ -269,7 +268,7 @@ public sealed class SearchEndpointsTests : IClassFixture<SearchHost>, IDisposabl
         _fixture.Knowledge.Requests.Single().Documents.Should().Equal(SearchHost.Sick.Document);
         refused.Should().Be(HttpStatusCode.BadRequest);
         refusedType.Should().Be("application/problem+json");
-        JsonDocument.Parse(problem).RootElement.GetProperty("code").GetString().Should().Be(SearchAppErrors.Invalid);
+        JsonElement.Parse(problem).GetProperty("code").GetString().Should().Be(SearchAppErrors.Invalid);
         missing.Should().Be(HttpStatusCode.NotFound);
     }
 

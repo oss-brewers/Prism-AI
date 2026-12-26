@@ -222,8 +222,8 @@ internal sealed class ZipExportWriter(ZipArchive archive) : IWorkspaceExportWrit
             var stem = normalized;
             for (var copy = 2; !_written.Add(normalized); copy++)
             {
-                var dot = stem.LastIndexOf('.');
-                normalized = dot > stem.LastIndexOf('/') ? $"{stem[..dot]} ({copy.ToString(CultureInfo.InvariantCulture)}){stem[dot..]}" : $"{stem} ({copy.ToString(CultureInfo.InvariantCulture)})";
+                var dot = stem.LastIndexOf('.', StringComparison.Ordinal);
+                normalized = dot > stem.LastIndexOf('/', StringComparison.Ordinal) ? $"{stem[..dot]} ({copy.ToString(CultureInfo.InvariantCulture)}){stem[dot..]}" : $"{stem} ({copy.ToString(CultureInfo.InvariantCulture)})";
             }
         }
 

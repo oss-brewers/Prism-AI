@@ -2,7 +2,6 @@ using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
@@ -163,7 +162,7 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeTrue(text);
-        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        return text.Length == 0 ? default : JsonElement.Parse(text).Clone();
     }
 
     /// <summary>An agent whose published version answers with the text given.</summary>
@@ -204,7 +203,7 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
     {
         var lines = body.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Where(line => line.StartsWith("data: ", StringComparison.Ordinal)).Select(line => line[6..]).ToList();
         done = lines.Count > 0 && lines[^1] == "[DONE]";
-        return [.. lines.Where(line => line != "[DONE]").Select(line => JsonDocument.Parse(line).RootElement.Clone())];
+        return [.. lines.Where(line => line != "[DONE]").Select(line => JsonElement.Parse(line).Clone())];
     }
 }
 
@@ -236,7 +235,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
 
         status.Should().Be(HttpStatusCode.OK, body);
         contentType.Should().Be("application/json");
-        var completion = JsonDocument.Parse(body).RootElement;
+        var completion = JsonElement.Parse(body);
         completion.GetProperty("id").GetString().Should().StartWith("chatcmpl-");
         completion.GetProperty("object").GetString().Should().Be("chat.completion");
         completion.GetProperty("model").GetString().Should().Be(Model);
@@ -288,7 +287,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
         _fixture.Script.AnswerStreaming("You have twenty five days ", "of annual leave [ID", ":1].");
         var (_, _, streamed) = await _fixture.ChatAsync(new { model = knowledge, stream = true, reference = true, messages = new[] { new { role = "user", content = "How much leave?" } } });
 
-        var completion = JsonDocument.Parse(plain).RootElement;
+        var completion = JsonElement.Parse(plain);
         completion.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Be("You have twenty five days of annual leave [1].");
         completion.TryGetProperty("reference", out _).Should().BeFalse("the sources are given when asked for");
         var chunks = OpenAIHost.Chunks(streamed, out _);
@@ -317,10 +316,10 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
 
         var (_, _, continued) = await _fixture.ChatAsync(new { model = Model, conversation_id = conversation, messages = new[] { new { role = "user", content = "Ignored history." }, new { role = "assistant", content = "Ignored." }, new { role = "user", content = "And then?" } } });
 
-        JsonDocument.Parse(stateless).RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Be("Paris.");
+        JsonElement.Parse(stateless).GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Be("Paris.");
         first.Requests[0].Messages.Select(message => message.Text).Should().ContainInOrder("Capital of France?", "It is Paris.", "Its population?").And.NotContain("Ignored.");
         follow.Requests[0].Messages.Select(message => message.Text).Should().ContainInOrder("Stored question?", "Stored answer.", "And then?").And.NotContain("Ignored history.");
-        JsonDocument.Parse(continued).RootElement.GetProperty("conversation_id").GetString().Should().Be(conversation);
+        JsonElement.Parse(continued).GetProperty("conversation_id").GetString().Should().Be(conversation);
     }
 
     [Fact]
@@ -337,12 +336,12 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
         };
 
         answers.Should().OnlyContain(answer => answer.Status == HttpStatusCode.NotFound);
-        var error = JsonDocument.Parse(answers[0].Body).RootElement.GetProperty("error");
+        var error = JsonElement.Parse(answers[0].Body).GetProperty("error");
         error.GetProperty("code").GetString().Should().Be("model_not_found");
         error.GetProperty("type").GetString().Should().Be("not_found_error");
         error.GetProperty("param").GetString().Should().Be("model");
         error.GetProperty("message").GetString().Should().Contain("gpt-4o");
-        JsonDocument.Parse(answers[1].Body).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
+        JsonElement.Parse(answers[1].Body).GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
     }
 
     [Fact]
@@ -364,7 +363,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
         using var array = await client.PostAsync(new Uri("openai/v1/chat/completions", UriKind.Relative), new StringContent("[]", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         status.Should().Be(HttpStatusCode.BadRequest);
-        var error = JsonDocument.Parse(body).RootElement.GetProperty("error");
+        var error = JsonElement.Parse(body).GetProperty("error");
         error.GetProperty("message").GetString().Should().Contain("temperatur").And.Contain("conversation_id").And.Contain("reference").And.Contain("variables");
         error.GetProperty("type").GetString().Should().Be("invalid_request_error");
         error.GetProperty("param").GetString().Should().Be("temperatur");
@@ -392,7 +391,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
         options.FrequencyPenalty.Should().Be(-1f);
         (options.Instructions + string.Concat(client.Requests[0].Messages.Select(message => message.Text))).Should().Contain("You are a pirate.");
         missing.Should().Be(HttpStatusCode.BadRequest);
-        JsonDocument.Parse(missingBody).RootElement.GetProperty("error").GetProperty("param").GetString().Should().Be("variables.role");
+        JsonElement.Parse(missingBody).GetProperty("error").GetProperty("param").GetString().Should().Be("variables.role");
     }
 
     [Fact]
@@ -404,7 +403,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
         var (status, _, body) = await _fixture.ChatAsync(new { model = Model, messages = new[] { new { role = "user", content = "Hi" } } }, reader);
 
         status.Should().Be(HttpStatusCode.Forbidden);
-        JsonDocument.Parse(body).RootElement.GetProperty("error").GetProperty("type").GetString().Should().Be("permission_error");
+        JsonElement.Parse(body).GetProperty("error").GetProperty("type").GetString().Should().Be("permission_error");
     }
 
     [Fact]
@@ -417,7 +416,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
         var (_, _, streamed) = await _fixture.ChatAsync(new { model = Model, stream = true, messages = new[] { new { role = "user", content = "Hi" } } });
 
         ((int)status).Should().BeGreaterThanOrEqualTo(400);
-        JsonDocument.Parse(body).RootElement.TryGetProperty("error", out _).Should().BeTrue(body);
+        JsonElement.Parse(body).TryGetProperty("error", out _).Should().BeTrue(body);
         OpenAIHost.Chunks(streamed, out var done).Any(chunk => chunk.TryGetProperty("error", out _)).Should().BeTrue(streamed);
         done.Should().BeTrue();
     }
@@ -469,7 +468,7 @@ public sealed class ModelsEndpointTests(OpenAIHost fixture) : IClassFixture<Open
         list.GetProperty("data").EnumerateArray().Select(model => model.GetProperty("id").GetString()).Where(id => id!.StartsWith("assistant/", StringComparison.Ordinal))
             .Should().Equal($"assistant/{fixture.Assistant}");
         refused.Should().Be(HttpStatusCode.NotFound, body);
-        JsonDocument.Parse(body).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
+        JsonElement.Parse(body).GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
         answered.Should().Be(HttpStatusCode.OK);
     }
 }

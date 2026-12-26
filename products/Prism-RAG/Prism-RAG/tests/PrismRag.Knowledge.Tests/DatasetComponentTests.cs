@@ -150,7 +150,7 @@ public sealed class UpdateDatasetTests(KnowledgeHost fixture) : IClassFixture<Kn
         first.Headers.ETag!.Tag.Should().NotBe(etag);
         stale.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         read.Headers.ETag!.Tag.Should().Be(first.Headers.ETag.Tag);
-        JsonDocument.Parse(await read.Content.ReadAsStringAsync(Cancellation)).RootElement.GetProperty("priority").GetInt32().Should().Be(5);
+        JsonElement.Parse(await read.Content.ReadAsStringAsync(Cancellation)).GetProperty("priority").GetInt32().Should().Be(5);
     }
 
     [Fact]

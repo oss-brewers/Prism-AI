@@ -172,21 +172,21 @@ public sealed class FileItemTests
     [Fact]
     public void The_positions_of_a_record__are_read_whatever_the_case_of_their_names()
     {
-        var pascal = JsonDocument.Parse("""[{"PageIndex":2,"Box":{"Left":1,"Top":2,"Right":3,"Bottom":4}}]""").RootElement;
-        var camel = JsonDocument.Parse("""[{"pageIndex":0,"box":{"left":5,"top":6,"right":7}}, {"pageIndex":"x"}, 7]""").RootElement;
+        var pascal = JsonElement.Parse("""[{"PageIndex":2,"Box":{"Left":1,"Top":2,"Right":3,"Bottom":4}}]""");
+        var camel = JsonElement.Parse("""[{"pageIndex":0,"box":{"left":5,"top":6,"right":7}}, {"pageIndex":"x"}, 7]""");
 
         IndexValues.Positions(pascal).Should().BeEquivalentTo([new Contracts.ChunkPosition(2, [1, 2, 3, 4])]);
         IndexValues.Positions(camel)!.Single().Box.Should().Equal(5, 6, 7, 0);
         IndexValues.Positions(new[] { new Position(1, new BoundingBox(1, 1, 2, 2)) })!.Single().Page.Should().Be(1);
         IndexValues.Positions(null).Should().BeNull();
-        IndexValues.Positions(JsonDocument.Parse("{}").RootElement).Should().BeNull();
-        IndexValues.Positions(JsonDocument.Parse("[]").RootElement).Should().BeNull();
+        IndexValues.Positions(JsonElement.Parse("{}")).Should().BeNull();
+        IndexValues.Positions(JsonElement.Parse("[]")).Should().BeNull();
     }
 
     [Fact]
     public void The_values_of_a_record__read_as_texts_numbers_lists_and_flags__from_JSON_or_from_CLR_values()
     {
-        static JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();
+        static JsonElement J(string json) => JsonElement.Parse(json).Clone();
 
         IndexValues.Text(null).Should().BeNull();
         IndexValues.Text("a").Should().Be("a");

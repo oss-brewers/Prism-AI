@@ -390,7 +390,7 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
 /// <param name="invoke">What a call does.</param>
 public sealed class SchemaFunction(string name, string description, string schema, Func<AIFunctionArguments, CancellationToken, Task<string>> invoke) : AIFunction
 {
-    private readonly JsonElement _schema = JsonDocument.Parse(schema).RootElement.Clone();
+    private readonly JsonElement _schema = JsonElement.Parse(schema).Clone();
 
     /// <inheritdoc />
     public override string Name => name;

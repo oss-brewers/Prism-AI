@@ -1,6 +1,11 @@
 {
-  "default": { "line": 85, "branch": 75 },
-  "changedLines": { "line": 90 },
+  "default": {
+    "line": 85,
+    "branch": 75
+  },
+  "changedLines": {
+    "line": 90
+  },
   "groups": {
     "core": {
       "line": 95,
@@ -24,27 +29,33 @@
         "PrismRag.Plugins.Analysis.Standard",
         "PrismRag.Plugins.Nodes"
       ],
-      "excludeNamespaces": ["*.Infrastructure.Migrations*", "*.Endpoints"]
+      "excludeNamespaces": [
+        "*.Infrastructure.Migrations*",
+        "*.Endpoints"
+      ]
     },
     "contracts": {
       "line": 95,
       "branch": 90,
-      "assemblies": ["PrismRag.Abstractions", "PrismRag.Abstractions.Agents"]
+      "assemblies": [
+        "PrismRag.Abstractions",
+        "PrismRag.Abstractions.Agents"
+      ]
     },
     "plugins": {
       "line": 80,
       "branch": 70,
-      "assemblies": ["PrismRag.Plugins.*"]
-    },
-    "adapters": {
-      "line": 80,
-      "branch": 70,
-      "assemblies": ["PrismRag.Adapters.*"]
+      "assemblies": [
+        "PrismRag.Plugins.*"
+      ]
     },
     "web": {
       "line": 80,
       "branch": 70,
-      "paths": ["src/Web/prismrag-web/src/**", "src/Clients/prismrag-client-ts/src/**"],
+      "paths": [
+        "src/Web/prismrag-web/src/**",
+        "src/Clients/prismrag-client-ts/src/**"
+      ],
       "excludeFiles": [
         "**/src/test/**",
         "**/*.d.ts",

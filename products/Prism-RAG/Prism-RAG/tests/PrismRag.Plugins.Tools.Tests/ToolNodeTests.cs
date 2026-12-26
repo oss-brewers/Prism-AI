@@ -98,7 +98,7 @@ public sealed class HttpRequestNodeTests : IDisposable
         var outputs = Outputs(events, "call");
         (outputs.GetProperty("status").GetInt32(), outputs.GetProperty("body").GetProperty("state").GetString(), outputs.GetProperty("truncated").GetBoolean()).Should().Be((200, "open", false));
         var sent = _script.Requests.Single();
-        (sent.Method, sent.Headers["X-Customer"], sent.Query, JsonDocument.Parse(sent.Body).RootElement.GetProperty("item").GetString()).Should().Be(("POST", "ann", "?page=2", "ann"));
+        (sent.Method, sent.Headers["X-Customer"], sent.Query, JsonElement.Parse(sent.Body).GetProperty("item").GetString()).Should().Be(("POST", "ann", "?page=2", "ann"));
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public sealed class RetrievalToolTests
 
         Failures(events).Should().BeEmpty();
         var result = model.Requests[1].Messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Single().Result!.ToString()!;
-        JsonDocument.Parse(result).RootElement[0].GetProperty("id").GetInt32().Should().Be(1);
+        JsonElement.Parse(result)[0].GetProperty("id").GetInt32().Should().Be(1);
         citations.Given.Single().Should().ContainSingle(source => source.Id == 1 && source.DocumentName == "Opening hours");
         Outputs(events, "agent").GetProperty("references").GetProperty("sources")[0].GetProperty("documentName").GetString().Should().Be("Opening hours");
         tools.Requests.Single().Sources.Should().NotBeNull();

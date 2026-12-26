@@ -205,6 +205,6 @@ internal static class QueryNormalizer
         using var stream = typeof(QueryNormalizer).Assembly.GetManifestResourceStream($"PrismRag.Retrieval.Analysis.Resources.interrogatives.{language}.txt")
             ?? throw new InvalidOperationException($"The question words of '{language}' are not bundled.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        return [.. reader.ReadToEnd().Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')).Select(line => Lower(line.Normalize(NormalizationForm.FormKC)))];
+        return [.. reader.ReadToEnd().Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal)).Select(line => Lower(line.Normalize(NormalizationForm.FormKC)))];
     }
 }

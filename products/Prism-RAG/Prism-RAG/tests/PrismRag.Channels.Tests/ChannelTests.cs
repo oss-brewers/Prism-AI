@@ -154,14 +154,14 @@ public sealed class ChannelEndpointsTests(ChannelsApiHost host) : IClassFixture<
         channel.GetProperty("settings").ToString().Should().Be("""{"workspaceName":"A"}""");
         channel.GetProperty("hasSecret").GetBoolean().Should().BeTrue();
         first.Secret.Should().Be("""{"token":"first-token","signing":"first-signing"}""");
-        System.Text.Json.JsonDocument.Parse(first.Settings!).RootElement.EnumerateObject().Select(field => field.Name).Should().Equal("workspaceName");
+        System.Text.Json.JsonElement.Parse(first.Settings!).EnumerateObject().Select(field => field.Name).Should().Equal("workspaceName");
         changed.GetProperty("settings").ToString().Should().Be("""{"workspaceName":"B"}""");
-        System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.EnumerateObject().Select(field => (field.Name, field.Value.GetString()))
+        System.Text.Json.JsonElement.Parse(host.Fields.Secret!).EnumerateObject().Select(field => (field.Name, field.Value.GetString()))
             .Should().BeEquivalentTo([("token", (string?)"second-token"), ("signing", (string?)"first-signing")]);
         var (_, single) = await ChannelsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/channels/{id}", new { name, pluginId = SecretFieldsChannel.Id, targetKind = "assistant", targetId = host.Assistant, secret = "one-value", settings = new { workspaceName = "C" } });
         await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/channels/{id}:enable");
         single.GetProperty("hasSecret").GetBoolean().Should().BeTrue();
-        System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.GetProperty("secret").GetString().Should().Be("one-value", "a single secret joins the fields kept");
+        System.Text.Json.JsonElement.Parse(host.Fields.Secret!).GetProperty("secret").GetString().Should().Be("one-value", "a single secret joins the fields kept");
     }
 
     [Theory]
@@ -198,7 +198,7 @@ public sealed class ChannelEndpointsTests(ChannelsApiHost host) : IClassFixture<
         await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/channels/{id}:enable");
 
         changed.Should().Be(HttpStatusCode.OK, body.ToString());
-        System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.EnumerateObject().Select(field => field.Name).Should().Equal("token");
+        System.Text.Json.JsonElement.Parse(host.Fields.Secret!).EnumerateObject().Select(field => field.Name).Should().Equal("token");
     }
 
     [Fact]
@@ -314,7 +314,7 @@ public sealed class ChannelDispatcherTests
 {
     private static ChannelDispatcher Dispatcher(TimeSpan interval) => new(Options.Create(new ChannelDispatchOptions { MinimumInterval = interval, Backoff = TimeSpan.FromMilliseconds(5) }), TimeProvider.System);
 
-    private static ChannelConfig Config => new("channel-1", JsonDocument.Parse("{}").RootElement) { Credential = new Abstractions.Security.SecretRef("fake-platform-signing-value") };
+    private static ChannelConfig Config => new("channel-1", JsonElement.Parse("{}")) { Credential = new Abstractions.Security.SecretRef("fake-platform-signing-value") };
 
     [Fact]
     public void A_long_answer__is_split_at_paragraphs_lines_sentences_and_words__in_order()

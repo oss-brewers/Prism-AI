@@ -159,7 +159,7 @@ internal static class Pipelines
 {
     public static async Task<string> CreateAsync(PrismRagClient client, string canvas, string sharing = "private", string name = "Custom")
     {
-        var (status, body) = await IngestionApiHost.SendAsync(client, HttpMethod.Post, "api/v1/pipelines", JsonDocument.Parse($$"""{"name":"{{name}}","sharingScope":"{{sharing}}","canvas":{{canvas}}}""").RootElement);
+        var (status, body) = await IngestionApiHost.SendAsync(client, HttpMethod.Post, "api/v1/pipelines", JsonElement.Parse($$"""{"name":"{{name}}","sharingScope":"{{sharing}}","canvas":{{canvas}}}"""));
         status.Should().Be(HttpStatusCode.Created, body.ToString());
         return body.GetProperty("id").GetString()!;
     }
@@ -204,7 +204,7 @@ internal static class Pipelines
             var data = lines.FirstOrDefault(line => line.StartsWith("data: ", StringComparison.Ordinal))?[6..];
             if (type is not null && data is not null)
             {
-                events.Add((type, JsonDocument.Parse(data).RootElement.Clone()));
+                events.Add((type, JsonElement.Parse(data).Clone()));
             }
         }
 
@@ -224,7 +224,7 @@ internal static class Pipelines
 
         using var response = await client.Http.SendAsync(request, cancellation);
         var text = await response.Content.ReadAsStringAsync(cancellation);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     /// <summary>Every record of the host's dataset.</summary>
@@ -368,11 +368,11 @@ public sealed class PipelineEndpointTests
         var id = pipeline.GetProperty("id").GetString()!;
         var (_, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/pipelines/{id}/draft");
         var (renamed, updated) = await IngestionApiHost.SendAsync(owner, HttpMethod.Patch, $"api/v1/pipelines/{id}", new { name = "Contracts", description = "For contracts", sharingScope = "workspace" });
-        var (savedBroken, broken) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{id}/draft", new { canvas = JsonDocument.Parse(PipelineCanvases.Of([PipelineCanvases.Node("begin", "begin")], [])).RootElement });
+        var (savedBroken, broken) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{id}/draft", new { canvas = JsonElement.Parse(PipelineCanvases.Of([PipelineCanvases.Node("begin", "begin")], [])) });
         var (refused, refusal) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/pipelines/{id}:publish", new { });
         var (_, checklist) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/pipelines/{id}:validate");
         var (notPipeline, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{id}/draft", new { canvas = new { schemaVersion = "1.0", kind = "agent", nodes = Array.Empty<object>(), edges = Array.Empty<object>() } });
-        await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{id}/draft", new { canvas = JsonDocument.Parse(PipelineCanvases.Line(PipelineNodeTypes.TitleChunker, new { chunker = "title" })).RootElement });
+        await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{id}/draft", new { canvas = JsonElement.Parse(PipelineCanvases.Line(PipelineNodeTypes.TitleChunker, new { chunker = "title" })) });
         var version = await Pipelines.PublishAsync(owner, id, "First");
         var (_, versions) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/pipelines/{id}/versions");
         var (_, detail) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/pipelines/{id}/versions/1");
@@ -421,9 +421,9 @@ public sealed class PipelineEndpointTests
     {
         await using var host = await IngestionApiHost.StartAsync(realPipeline: true);
         using var owner = await host.OwnerAsync();
-        var canvas = JsonDocument.Parse(PipelineCanvases.Of(
+        var canvas = JsonElement.Parse(PipelineCanvases.Of(
             [PipelineCanvases.Node("begin", "begin"), PipelineCanvases.Node("parse", "parser", new { vision = new { enabled = true, model = "eyes@nowhere@scripted" } }), PipelineCanvases.Node("chunk", "chunker.laws"), PipelineCanvases.Node("index", "indexer")],
-            [PipelineCanvases.Edge("begin", "parse"), PipelineCanvases.Edge("parse", "chunk"), PipelineCanvases.Edge("chunk", "index")])).RootElement;
+            [PipelineCanvases.Edge("begin", "parse"), PipelineCanvases.Edge("parse", "chunk"), PipelineCanvases.Edge("chunk", "index")]));
 
         var (status, body) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/pipelines/import", new { format = PipelineExport.CurrentFormat, name = "Laws", canvas, models = new[] { "summary@nowhere@scripted" } });
         var id = body.GetProperty("pipeline").GetProperty("id").GetString();
@@ -449,7 +449,7 @@ public sealed class DatasetPipelinePinningTests
         var first = (await Pipelines.PublishAsync(owner, pipeline)).GetProperty("id").GetString();
 
         var (pinned, dataset) = await Pipelines.PatchDatasetAsync(owner, $"api/v1/datasets/{host.Dataset}", new { pipelineVersionId = first });
-        await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{pipeline}/draft", new { canvas = JsonDocument.Parse(PipelineCanvases.Line(PipelineNodeTypes.TitleChunker)).RootElement });
+        await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/pipelines/{pipeline}/draft", new { canvas = JsonElement.Parse(PipelineCanvases.Line(PipelineNodeTypes.TitleChunker)) });
         var second = (await Pipelines.PublishAsync(owner, pipeline)).GetProperty("id").GetString();
         var (_, still) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{host.Dataset}");
         var (templateChanged, changed) = await Pipelines.PatchDatasetAsync(owner, $"api/v1/datasets/{host.Dataset}", new { template = "qa" });
@@ -534,7 +534,7 @@ public sealed class PipelineServiceTests
         var user = UserId.Parse(me.GetProperty("id").GetString()!);
         var team = WorkspaceId.Parse(host.Team);
         var missing = IdFactory.System.NewGuid();
-        var canvas = JsonDocument.Parse(PipelineCanvases.Line()).RootElement;
+        var canvas = JsonElement.Parse(PipelineCanvases.Line());
 
         using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(team, user, WorkspaceRole.Owner))
         {
@@ -558,13 +558,13 @@ public sealed class PipelineServiceTests
                 (await tests.PrepareAsync(missing, null, "a.md", new MemoryStream([1]), Cancellation)).IsFailure,
             };
             var badScope = await pipelines.CreateAsync(new CreatePipelineRequest("Scoped") { SharingScope = "everyone" }, Cancellation);
-            var badCanvas = await pipelines.CreateAsync(new CreatePipelineRequest("Bad") { Canvas = JsonDocument.Parse("""{"nodes":"no"}""").RootElement }, Cancellation);
+            var badCanvas = await pipelines.CreateAsync(new CreatePipelineRequest("Bad") { Canvas = JsonElement.Parse("""{"nodes":"no"}""") }, Cancellation);
             var created = (await pipelines.CreateAsync(new CreatePipelineRequest("Edited"), Cancellation)).Value;
             var id = Guid.Parse(created.Id);
             var badUpdateScope = await pipelines.UpdateAsync(id, new UpdatePipelineRequest { SharingScope = "everyone" }, Cancellation);
             var badUpdateName = await pipelines.UpdateAsync(id, new UpdatePipelineRequest { Name = new string('n', 300) }, Cancellation);
-            var badDraft = await pipelines.SaveDraftAsync(id, new SavePipelineDraftRequest(JsonDocument.Parse("""{"nodes":1}""").RootElement), Cancellation);
-            var badImport = await pipelines.ImportAsync(new PipelineExport(PipelineExport.CurrentFormat, "x", null, JsonDocument.Parse("""{"kind":"agent","schemaVersion":"1.0","nodes":[],"edges":[]}""").RootElement, []), Cancellation);
+            var badDraft = await pipelines.SaveDraftAsync(id, new SavePipelineDraftRequest(JsonElement.Parse("""{"nodes":1}""")), Cancellation);
+            var badImport = await pipelines.ImportAsync(new PipelineExport(PipelineExport.CurrentFormat, "x", null, JsonElement.Parse("""{"kind":"agent","schemaVersion":"1.0","nodes":[],"edges":[]}"""), []), Cancellation);
             var tooLong = await pipelines.ImportAsync(new PipelineExport(PipelineExport.CurrentFormat, new string('n', 300), null, canvas, []), Cancellation);
 
             results.Should().AllSatisfy(failed => failed.Should().BeTrue());
@@ -620,7 +620,7 @@ public sealed class PipelineTestOutputTests
     [Fact]
     public void A_failed_run__says_its_detail__or_its_title__or_that_it_failed()
     {
-        static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
+        static JsonElement Json(string text) => JsonElement.Parse(text);
 
         PrismRag.Ingestion.Application.PipelineTestRuns.FailureOf(Json("""{"detail":"No parser.","title":"Failed"}""")).Should().Be("No parser.");
         PrismRag.Ingestion.Application.PipelineTestRuns.FailureOf(Json("""{"title":"The run was cancelled."}""")).Should().Be("The run was cancelled.");

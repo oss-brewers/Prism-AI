@@ -96,7 +96,7 @@ public sealed class ReportTests
 
         var (json, html) = report.Write(folder.Path, BaselineComparer.Compare(SuiteBaseline.Of(Report(0.95)), report));
 
-        JsonDocument.Parse(File.ReadAllText(json)).RootElement.GetProperty("metrics").GetProperty("recall@10").GetDouble().Should().Be(0.9);
+        JsonElement.Parse(File.ReadAllText(json)).GetProperty("metrics").GetProperty("recall@10").GetDouble().Should().Be(0.9);
         var page = File.ReadAllText(html);
         page.Should().Contain("Where &lt;b&gt;?").And.NotContain("<b>?");
         page.Should().Contain("<tr class=\"fail\"><td>recall@10</td><td>0.9000</td><td>0.8500</td><td>0.9500</td>");

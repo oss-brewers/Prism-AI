@@ -194,7 +194,7 @@ internal static partial class MarkerParser
             return false;
         }
 
-        var lineStart = answer.LastIndexOf('\n', Math.Max(0, match.Index - 1)) + 1;
+        var lineStart = answer.LastIndexOf('\n', Math.Max(0, match.Index - 1), StringComparison.Ordinal) + 1;
         return match.Index > lineStart && !string.IsNullOrWhiteSpace(answer[lineStart..match.Index]) && !ListLead().IsMatch(answer[lineStart..match.Index]);
     }
 

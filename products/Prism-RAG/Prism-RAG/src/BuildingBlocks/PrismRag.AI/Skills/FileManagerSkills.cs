@@ -256,7 +256,7 @@ public static class SkillDocument
             return normalised;
         }
 
-        var after = normalised.IndexOf('\n', end + 4);
+        var after = normalised.IndexOf('\n', end + 4, StringComparison.Ordinal);
         return after < 0 ? string.Empty : normalised[(after + 1)..];
     }
 

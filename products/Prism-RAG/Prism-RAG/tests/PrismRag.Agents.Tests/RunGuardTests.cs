@@ -165,7 +165,7 @@ public sealed class RunGuardTests(AgentsHost fixture) : IClassFixture<AgentsHost
         await AgentsHost.UntilStatusAsync(owner, agent, run.Run!, "succeeded");
         using var content = new StringContent("left behind", Encoding.UTF8, "text/plain");
         using var uploaded = await owner.Http.PostAsync(new Uri($"api/v1/agents/{agent}/attachments?name=left.txt", UriKind.Relative), content, Cancellation);
-        var attachment = JsonDocument.Parse(await uploaded.Content.ReadAsStringAsync(Cancellation)).RootElement.GetProperty("id").GetGuid();
+        var attachment = JsonElement.Parse(await uploaded.Content.ReadAsStringAsync(Cancellation)).GetProperty("id").GetGuid();
         await Eventually(async () => (await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/runs/{run.Run}")).Body.GetProperty("finishedAt").ValueKind == JsonValueKind.String);
         await InScopeAsync(fixture.OwnerUser, async services =>
         {

@@ -65,9 +65,9 @@
     "src/Modules/Retrieval/PrismRag.Retrieval/Reading/ChunkReader.cs"
   ],
   "infrastructure-alone": [
-    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -\u003E PrismRag.Identity.Contracts.csproj",
-    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -\u003E PrismRag.Models.Contracts.csproj",
-    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -\u003E PrismRag.Platform.Contracts.csproj"
+    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -> PrismRag.Identity.Contracts.csproj",
+    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -> PrismRag.Models.Contracts.csproj",
+    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -> PrismRag.Platform.Contracts.csproj"
   ],
   "no-provider-client": [
     "src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj",
@@ -78,20 +78,12 @@
     "tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj"
   ],
   "no-agent-framework": [
-    "src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj",
-    "src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj",
-    "src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj",
     "src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj",
     "tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj"
   ],
   "solution-equals-design": [
-    "src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj",
-    "src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj",
-    "src/Adapters/PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj",
-    "src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj",
     "src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj",
     "src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj",
-    "src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql/PrismRag.Infrastructure.Migrations.MySql.csproj",
     "src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj",
     "src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj",
     "src/Modules/Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj",
@@ -127,7 +119,6 @@
     "src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj",
     "src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/PrismRag.Plugins.WorkflowHost.PrismWorkflow.csproj",
     "tests/PrismRag.AI.Tests/PrismRag.AI.Tests.csproj",
-    "tests/PrismRag.Adapters.Tests/PrismRag.Adapters.Tests.csproj",
     "tests/PrismRag.Agents.Tests/PrismRag.Agents.Tests.csproj",
     "tests/PrismRag.Channels.Tests/PrismRag.Channels.Tests.csproj",
     "tests/PrismRag.Conversations.Tests/PrismRag.Conversations.Tests.csproj",

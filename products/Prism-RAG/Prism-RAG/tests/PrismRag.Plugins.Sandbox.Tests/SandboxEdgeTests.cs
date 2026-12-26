@@ -117,7 +117,7 @@ public sealed class CodeRunsTests
         Failures(noBlobs).Should().ContainSingle(failure => failure.Contains("no blob store"));
         Failures(notObject).Should().ContainSingle(failure => failure.StartsWith(CodeRuns.OutputMissingCode, StringComparison.Ordinal));
         Failures(unnamedFiles).Should().BeEmpty();
-        JsonDocument.Parse(unnamedFiles.OfType<NodeCompletedEvent>().Last(completed => completed.NodeId == "code").Outputs!).RootElement.GetProperty("files")[0].GetProperty("name").GetString().Should().Be("left.txt");
+        JsonElement.Parse(unnamedFiles.OfType<NodeCompletedEvent>().Last(completed => completed.NodeId == "code").Outputs!).GetProperty("files")[0].GetProperty("name").GetString().Should().Be("left.txt");
         sandbox.Requests.Should().ContainSingle().Which.Timeout.Should().BeNull("the node gives no time limit, so the sandbox's own holds");
     }
 

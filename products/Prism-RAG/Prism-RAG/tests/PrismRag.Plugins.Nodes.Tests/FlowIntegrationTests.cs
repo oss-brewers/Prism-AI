@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
@@ -73,7 +72,7 @@ public sealed class NodesHost(PostgresFixture server) : IAsyncLifetime
         using var response = await Owner.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var json = response.Content.Headers.ContentType?.MediaType == "application/json" || response.Content.Headers.ContentType?.MediaType == "application/problem+json"
-            ? JsonDocument.Parse(text).RootElement.Clone()
+            ? JsonElement.Parse(text).Clone()
             : default;
         if (response.Headers.ETag?.Tag is { } tag && json.ValueKind == JsonValueKind.Object)
         {
@@ -108,7 +107,7 @@ public sealed class NodesHost(PostgresFixture server) : IAsyncLifetime
             if (lines.FirstOrDefault(line => line.StartsWith("event: ", StringComparison.Ordinal)) is { } type)
             {
                 types.Add(type[7..]);
-                data.Add(JsonDocument.Parse(string.Concat(lines.Where(line => line.StartsWith("data: ", StringComparison.Ordinal)).Select(line => line[6..]))).RootElement.Clone());
+                data.Add(JsonElement.Parse(string.Concat(lines.Where(line => line.StartsWith("data: ", StringComparison.Ordinal)).Select(line => line[6..]))).Clone());
             }
         }
 

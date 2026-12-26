@@ -100,7 +100,7 @@ internal static class AzureSearchCodec
         ReadOnlyMemory<float> vector = default;
         foreach (var (key, node) in document)
         {
-            if (key.StartsWith('@') || AzureSearchLayout.IsInternal(key) || AzureSearchLayout.ScopeKeywords.Contains(key) || key == IndexFields.Generation || node is null)
+            if (key.StartsWith('@', StringComparison.Ordinal) || AzureSearchLayout.IsInternal(key) || AzureSearchLayout.ScopeKeywords.Contains(key) || key == IndexFields.Generation || node is null)
             {
                 continue;
             }

@@ -101,8 +101,8 @@ public sealed class CompletionEventProjectorTests
         }
 
         run.Events.Select(item => item.Id).Should().Equal("1", "2", "3");
-        run.Events.Should().OnlyContain(item => JsonDocument.Parse(item.Data).RootElement.GetProperty("schemaVersion").GetInt32() == CompletionEvents.SchemaVersion);
-        JsonDocument.Parse(run.Events[1].Data).RootElement.TryGetProperty("mode", out _).Should().BeFalse("fields an event does not carry are left out");
+        run.Events.Should().OnlyContain(item => JsonElement.Parse(item.Data).GetProperty("schemaVersion").GetInt32() == CompletionEvents.SchemaVersion);
+        JsonElement.Parse(run.Events[1].Data).TryGetProperty("mode", out _).Should().BeFalse("fields an event does not carry are left out");
         replayed.Should().Equal("2", "3");
     }
 

@@ -169,7 +169,7 @@ public sealed class FakePlatforms : IAsyncDisposable
     {
         using var reader = new StreamReader(context.Request.Body);
         var text = await reader.ReadToEndAsync(context.RequestAborted);
-        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        return text.Length == 0 ? default : JsonElement.Parse(text).Clone();
     }
 
     private static string? Text(JsonElement element, string name) =>
@@ -397,7 +397,7 @@ public sealed class FakePlatforms : IAsyncDisposable
                     break;
                 }
 
-                await onFrame(JsonDocument.Parse(buffer.AsMemory(0, result.Count)).RootElement.Clone());
+                await onFrame(JsonElement.Parse(buffer.AsSpan(0, result.Count)).Clone());
             }
         }
         catch (Exception failure) when (failure is OperationCanceledException or WebSocketException)

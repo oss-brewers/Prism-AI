@@ -122,7 +122,7 @@ public sealed class WebhookSecurityValidatorTests
     [Fact]
     public void The_schema_check__names_each_missing_or_mistyped_field()
     {
-        var schema = JsonDocument.Parse("""{"type":"object","required":["name","count"],"properties":{"name":{"type":"string"},"count":{"type":"integer"},"tags":{"type":"array"},"on":{"type":"boolean"},"score":{"type":"number"},"none":{"type":"null"},"mode":{"enum":["a","b"]},"inner":{"type":"object","required":["id"]}}}""").RootElement;
+        var schema = JsonElement.Parse("""{"type":"object","required":["name","count"],"properties":{"name":{"type":"string"},"count":{"type":"integer"},"tags":{"type":"array"},"on":{"type":"boolean"},"score":{"type":"number"},"none":{"type":"null"},"mode":{"enum":["a","b"]},"inner":{"type":"object","required":["id"]}}}""");
 
         WebhookSchema.Check(schema, Json("""{"name":"x","count":2,"tags":[],"on":true,"score":1.5,"none":null,"mode":"a","inner":{"id":1}}""")).Should().BeEmpty();
         WebhookSchema.Check(schema, Json("""{"count":2.5,"tags":{},"on":1,"score":"x","none":1,"mode":"c","inner":{}}""")).Select(failure => failure.Key).Should()
@@ -134,14 +134,14 @@ public sealed class WebhookSecurityValidatorTests
     [Fact]
     public void The_schema_check__refuses_text_for_a_number_and_a_number_for_text__and_lets_a_type_it_does_not_know_through()
     {
-        var schema = JsonDocument.Parse("""{"type":"object","required":"name","properties":{"name":{"type":"string"},"count":{"type":"integer"},"when":{"type":"date"},"flags":{"type":"array"},"ok":{"type":"boolean"},"meta":{"type":"object"}}}""").RootElement;
+        var schema = JsonElement.Parse("""{"type":"object","required":"name","properties":{"name":{"type":"string"},"count":{"type":"integer"},"when":{"type":"date"},"flags":{"type":"array"},"ok":{"type":"boolean"},"meta":{"type":"object"}}}""");
 
         WebhookSchema.Check(schema, Json("""{"name":5,"count":"2","when":"tomorrow","flags":"none","ok":false,"meta":5}""")).Select(failure => failure.Key).Should()
             .BeEquivalentTo(["body.name", "body.count", "body.flags", "body.meta"], "a required list that is not a list asks for nothing, and an unknown type takes any value");
         WebhookSchema.Check(schema, Json("""{"count":12345678901234,"when":3,"ok":true}""")).Should().BeEmpty();
     }
 
-    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+    private static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
 
     private static HeaderDictionary Headers(params (string Name, string Value)[] headers)
     {
@@ -219,7 +219,7 @@ public sealed class WebhookEndpointTests(AgentsHost fixture) : IClassFixture<Age
         var (agent, webhook, secret) = await Hooks.MakeAsync(owner, new { security = "none" });
 
         var (status, body, headers) = await Hooks.CallAsync(anonymous, Hooks.Path(webhook), body: """{"order":7}""");
-        var run = JsonDocument.Parse(body).RootElement.GetProperty("runId").GetString()!;
+        var run = JsonElement.Parse(body).GetProperty("runId").GetString()!;
         var finished = await AgentsHost.UntilStatusAsync(owner, agent, run, "succeeded", "failed");
         var (_, calls, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/webhooks/{Hooks.Id(webhook)}/calls");
         var (_, sessions, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/sessions");
@@ -247,7 +247,7 @@ public sealed class WebhookEndpointTests(AgentsHost fixture) : IClassFixture<Age
         var (late, lateBody, _) = await Hooks.CallAsync(anonymous, Hooks.Path(slow));
 
         done.Should().Be(HttpStatusCode.OK, answer);
-        var result = JsonDocument.Parse(answer).RootElement;
+        var result = JsonElement.Parse(answer);
         (result.GetProperty("status").GetString(), result.GetProperty("content").GetString()).Should().Be(("succeeded", "hooked"));
         late.Should().Be(HttpStatusCode.Accepted, lateBody);
     }

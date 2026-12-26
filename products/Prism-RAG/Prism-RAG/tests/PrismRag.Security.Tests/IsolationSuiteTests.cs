@@ -785,7 +785,7 @@ internal sealed class ToolCredentialSeeder : IIsolationSeeder
         using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/tool-credentials", new { name, kind = "api-key", value = "seeded-value" }, workspace);
         var text = await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         created.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return new IsolationSeed(name, "credentialId", System.Text.Json.JsonDocument.Parse(text).RootElement.GetProperty("id").GetString());
+        return new IsolationSeed(name, "credentialId", System.Text.Json.JsonElement.Parse(text).GetProperty("id").GetString());
     }
 }
 
@@ -801,7 +801,7 @@ internal sealed class McpServerSeeder : IIsolationSeeder
         using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/mcp-servers", new { name, transport = "http", url = "https://1.1.1.1/mcp" }, workspace);
         var text = await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         created.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return new IsolationSeed(name, "serverId", System.Text.Json.JsonDocument.Parse(text).RootElement.GetProperty("id").GetString());
+        return new IsolationSeed(name, "serverId", System.Text.Json.JsonElement.Parse(text).GetProperty("id").GetString());
     }
 }
 
@@ -1295,7 +1295,7 @@ internal static class SkillSeeds
         using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/skill-spaces", new { name, folderId }, workspace);
         var text = await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         created.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        var space = System.Text.Json.JsonDocument.Parse(text).RootElement;
+        var space = System.Text.Json.JsonElement.Parse(text);
         space.GetProperty("skillCount").GetInt32().Should().Be(1, text);
         return (space.GetProperty("id").GetString()!, name, description);
     }

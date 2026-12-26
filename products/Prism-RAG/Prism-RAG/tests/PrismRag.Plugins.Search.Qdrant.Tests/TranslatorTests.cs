@@ -238,7 +238,7 @@ public sealed class PayloadCodecTests
         object?[] values =
         [
             null, "text", true, 7, 7u, (short)7, ulong.MaxValue, 5UL, 1.5f, 2.5m, instant, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified),
-            Guid.Empty, JsonDocument.Parse("""{"a":[1,2.5,"x",true,null,{"b":false}]}""").RootElement, new Dictionary<string, object?> { ["k"] = 1 },
+            Guid.Empty, JsonElement.Parse("""{"a":[1,2.5,"x",true,null,{"b":false}]}"""), new Dictionary<string, object?> { ["k"] = 1 },
             new Dictionary<string, object?> { ["k"] = 2 }.AsReadOnly(), new System.Collections.Hashtable { ["h"] = "v" }, new[] { 1, 2 }, TimeSpan.FromSeconds(1),
         ];
 

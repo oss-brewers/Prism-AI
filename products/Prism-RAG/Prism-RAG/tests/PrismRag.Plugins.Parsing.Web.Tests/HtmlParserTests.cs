@@ -42,7 +42,7 @@ public sealed class HtmlParserTests
             Document = DocumentId.New(),
             File = new SourceFileInfo("page.html", "html", content.Length),
             Content = content,
-            Options = new ParserOptions { Settings = settings is null ? null : JsonDocument.Parse(settings).RootElement },
+            Options = new ParserOptions { Settings = settings is null ? null : JsonElement.Parse(settings) },
         };
         return await new HtmlParser().ParseAsync(request, new Progress<StageProgress>(), TestContext.Current.CancellationToken);
     }

@@ -298,7 +298,7 @@ public static partial class ReferenceParser
             }
             else if (character is '"' or '\'')
             {
-                var end = body.IndexOf(character, index + 1);
+                var end = body.IndexOf(character, index + 1, StringComparison.Ordinal);
                 if (end < 0)
                 {
                     errors.Add(new ReferenceError(offset + index, "The text opened here is not closed."));
@@ -340,7 +340,7 @@ public static partial class ReferenceParser
                     else if (depth > 0 && current is '"' or '\'')
                     {
                         // A quote that is not closed runs to the end of the body; the step past it below then ends there.
-                        var close = body.IndexOf(current, index + 1);
+                        var close = body.IndexOf(current, index + 1, StringComparison.Ordinal);
                         index = close < 0 ? body.Length - 1 : close;
                     }
 
@@ -409,7 +409,7 @@ public static partial class ReferenceParser
             }
             else if (text[index] == '[')
             {
-                var close = text.IndexOf(']', index);
+                var close = text.IndexOf(']', index, StringComparison.Ordinal);
                 if (close < 0)
                 {
                     errors.Add(new ReferenceError(at, $"The index opened in '{text}' is not closed."));

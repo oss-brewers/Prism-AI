@@ -75,7 +75,7 @@ internal static class Pages
     public const string Root = "tests/PrismRag.Plugins.Parsing.Vision.Tests/Fixtures";
 
     // One page at a time keeps the order of the calls the order of the pages, so that the answers are the same each run.
-    public static ParserOptions Serial { get; } = new() { Settings = JsonDocument.Parse("""{"concurrency":1}""").RootElement };
+    public static ParserOptions Serial { get; } = new() { Settings = JsonElement.Parse("""{"concurrency":1}""") };
 
     public static async Task<(ParsedDocument Document, ScriptedVision Model, RenderedPages Pages)> ParseAsync(string fixture, Func<int, string> answer, ParserOptions? options = null)
     {
@@ -155,7 +155,7 @@ public sealed class VisionPdfParserTests
     [Fact]
     public async Task The_model_and_prompt_settings__are_used_and_pages_go_in_parallel_within_the_bound()
     {
-        var options = new ParserOptions { Settings = JsonDocument.Parse("""{"model":"gpt-4o@main@openai","prompt":"Read the page.","concurrency":2,"dpi":100}""").RootElement, MaximumPages = 3 };
+        var options = new ParserOptions { Settings = JsonElement.Parse("""{"model":"gpt-4o@main@openai","prompt":"Read the page.","concurrency":2,"dpi":100}"""), MaximumPages = 3 };
 
         var (document, model, pages) = await Pages.ParseAsync("chapters.pdf", page => $"Paragraph {page}.", options);
 

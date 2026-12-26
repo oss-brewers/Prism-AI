@@ -20,7 +20,7 @@ public sealed class MemorySearchTests
     /// <summary>A model that turns each user message into an item of the type asked, word for word.</summary>
     private static void Verbatim(MemoryHarness harness, params string[] types) =>
         harness.Chat.Answer = (type, user) => types.Contains(type)
-            ? [.. user.Split('\n').Where(line => line.StartsWith('[')).Select(line => ExtractingChatClient.Item(line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..], [int.Parse(line[1..line.IndexOf(']', StringComparison.Ordinal)], System.Globalization.CultureInfo.InvariantCulture)], type == MemoryTypes.Episodic ? "2026-11-30" : null))]
+            ? [.. user.Split('\n').Where(line => line.StartsWith('[', StringComparison.Ordinal)).Select(line => ExtractingChatClient.Item(line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..], [int.Parse(line[1..line.IndexOf(']', StringComparison.Ordinal)], System.Globalization.CultureInfo.InvariantCulture)], type == MemoryTypes.Episodic ? "2026-11-30" : null))]
             : [];
 
     [Fact]

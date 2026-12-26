@@ -23,7 +23,7 @@ internal sealed class AlternateResponseTransformer : IOpenApiOperationTransforme
                 operation.Responses[status] = response;
             }
 
-            response.Content ??= new Dictionary<string, OpenApiMediaType>();
+            response.Content ??= new Dictionary<string, IOpenApiMediaType>();
             // The body is a component of its own, as the bodies the description finds itself are.
             var schema = await context.GetOrCreateSchemaAsync(alternate.Type, null, cancellationToken).ConfigureAwait(false);
             if (context.Document is { } document)

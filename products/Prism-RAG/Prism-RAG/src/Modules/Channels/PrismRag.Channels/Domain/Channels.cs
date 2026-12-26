@@ -195,7 +195,7 @@ internal sealed class Channel : AggregateRoot<Guid>, IWorkspaceOwned
         TargetKind = kind!;
         TargetId = request.TargetId.Trim();
         GroupMode = mode;
-        Settings = request.Settings is { ValueKind: JsonValueKind.Object } settings ? settings.Clone() : JsonDocument.Parse("{}").RootElement.Clone();
+        Settings = request.Settings is { ValueKind: JsonValueKind.Object } settings ? settings.Clone() : JsonElement.Parse("{}").Clone();
         UpdatedAt = now;
         return Result.Success();
     }

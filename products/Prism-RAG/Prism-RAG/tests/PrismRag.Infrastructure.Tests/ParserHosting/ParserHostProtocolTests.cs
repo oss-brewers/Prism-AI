@@ -20,7 +20,7 @@ public sealed class ParserHostProtocolTests
             File = new ParserHostFile("report.pdf", "pdf", 1234, "application/pdf", new string('a', 64)),
             SourcePath = "/tmp/x/source.pdf",
             OutputDirectory = "/tmp/x/out",
-            Options = new ParserHostParseOptions(JsonDocument.Parse("""{"dpi":200}""").RootElement, "en", 10, RemoveHeadersAndFooters: false),
+            Options = new ParserHostParseOptions(JsonElement.Parse("""{"dpi":200}"""), "en", 10, RemoveHeadersAndFooters: false),
         },
         new AnalyzePageMessage { Id = "op-2", AnalyzerId = "layout.onnx", ImagePath = "/tmp/p.png", OutputDirectory = "/tmp/out", PageIndex = 3, Width = 100, Height = 200, Dpi = 200, Languages = ["de"], RecogniseTables = false },
         new PingMessage { Id = "op-3" },

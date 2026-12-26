@@ -344,7 +344,7 @@ public static partial class OptionsDocumentation
         var name = reference.Contains(':', StringComparison.Ordinal) ? reference[(reference.IndexOf(':', StringComparison.Ordinal) + 1)..] : reference;
         var open = name.IndexOf('(', StringComparison.Ordinal);
         name = open >= 0 ? name[..open] : name;
-        var dot = name.LastIndexOf('.');
+        var dot = name.LastIndexOf('.', StringComparison.Ordinal);
         return dot >= 0 ? name[(dot + 1)..] : name;
     }
 

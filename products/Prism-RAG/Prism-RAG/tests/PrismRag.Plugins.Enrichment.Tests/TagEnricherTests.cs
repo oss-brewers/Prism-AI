@@ -155,6 +155,6 @@ public sealed class TagEnricherTests
 
         descriptor.Id.Should().Be(TagEnricher.EnricherId);
         descriptor.ProducesFields.Should().Equal(IndexFields.Tags, IndexFields.TagFeatures);
-        TagEnricher.TagSet(JsonDocument.Parse(Settings()).RootElement).Should().Be(_source);
+        TagEnricher.TagSet(JsonElement.Parse(Settings())).Should().Be(_source);
     }
 }

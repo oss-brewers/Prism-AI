@@ -135,7 +135,7 @@ internal static class MigrationCommand
 
         if (!Uri.TryCreate(server.TrimEnd('/') + "/", UriKind.Absolute, out var address) || (address.Scheme != Uri.UriSchemeHttps && address.Scheme != Uri.UriSchemeHttp))
         {
-            await environment.Error.WriteLineAsync($"'{server}' is not the address of a deployment, such as https://rag.example.com.").ConfigureAwait(false);
+            await environment.Error.WriteLineAsync($"'{server}' is not the address of a deployment, such as https://rag.example.com.", cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.Usage;
         }
 
@@ -149,7 +149,7 @@ internal static class MigrationCommand
         {
             if (!passwordFromInput)
             {
-                await environment.Error.WriteLineAsync("Give the password on standard input with --password-stdin.").ConfigureAwait(false);
+                await environment.Error.WriteLineAsync("Give the password on standard input with --password-stdin.", cancellationToken).ConfigureAwait(false);
                 return MigrationExitCodes.Usage;
             }
 
@@ -162,7 +162,7 @@ internal static class MigrationCommand
 
         if (string.IsNullOrEmpty(key) && password is null)
         {
-            await environment.Error.WriteLineAsync($"Sign in with --api-key-stdin, {MigrationEnvironment.ApiKeyVariable}, or --email with --password-stdin.").ConfigureAwait(false);
+            await environment.Error.WriteLineAsync($"Sign in with --api-key-stdin, {MigrationEnvironment.ApiKeyVariable}, or --email with --password-stdin.", cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.Usage;
         }
 
@@ -173,7 +173,7 @@ internal static class MigrationCommand
         }
         catch (InvalidDataException failure)
         {
-            await environment.Error.WriteLineAsync(failure.Message).ConfigureAwait(false);
+            await environment.Error.WriteLineAsync(failure.Message, cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.Usage;
         }
 
@@ -187,11 +187,11 @@ internal static class MigrationCommand
         });
         if (await SignInAsync(client, email, password, environment, cancellationToken).ConfigureAwait(false) is { } refused)
         {
-            await environment.Error.WriteLineAsync(refused).ConfigureAwait(false);
+            await environment.Error.WriteLineAsync(refused, cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.NotSignedIn;
         }
 
-        await environment.Error.WriteLineAsync($"Importing {plan!.Steps.Count} steps into {address}; the ledger is {paths.Ledger}.").ConfigureAwait(false);
+        await environment.Error.WriteLineAsync($"Importing {plan!.Steps.Count} steps into {address}; the ledger is {paths.Ledger}.", cancellationToken).ConfigureAwait(false);
         var executor = new ImportExecutor(new ApiImportTarget(client), ledger, environment.TimeProvider);
         var report = await executor.RunAsync(plan, options!, cancellationToken).ConfigureAwait(false);
         Write(report, paths.Report, "Migration report", environment);
@@ -219,7 +219,7 @@ internal static class MigrationCommand
         }
         catch (HttpRequestException failure)
         {
-            await environment.Error.WriteLineAsync($"The deployment could not be reached: {failure.Message}").ConfigureAwait(false);
+            await environment.Error.WriteLineAsync($"The deployment could not be reached: {failure.Message}", cancellationToken).ConfigureAwait(false);
             return "The import did not start.";
         }
     }

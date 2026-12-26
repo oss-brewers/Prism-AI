@@ -16,7 +16,7 @@ internal static class Office
 {
     public const string Root = "tests/PrismRag.Plugins.Parsing.Office.Tests/Fixtures";
 
-    public static ParserOptions Records { get; } = new() { Settings = JsonDocument.Parse("""{"mode":"records"}""").RootElement };
+    public static ParserOptions Records { get; } = new() { Settings = JsonElement.Parse("""{"mode":"records"}""") };
 
     public static async Task<ParsedDocument> ParseAsync(IDocumentParser parser, Stream content, string extension, ParserOptions? options = null, WorkspaceId? workspace = null, DocumentId? document = null)
     {

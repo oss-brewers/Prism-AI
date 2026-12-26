@@ -13,7 +13,7 @@ public sealed class AgenticProgressEdgeTests
 {
     private static readonly AgenticProgressProjector _progress = new(new AgenticHandles());
 
-    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+    private static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
 
     private static string? Describe(string name, Dictionary<string, object?>? arguments) => _progress.Describe(new FunctionCallContent("c1", name, arguments));
 

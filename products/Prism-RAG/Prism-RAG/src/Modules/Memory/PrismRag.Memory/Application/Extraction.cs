@@ -42,7 +42,7 @@ internal static class ExtractionPrompts
     };
 
     /// <summary>The JSON schema of an answer.</summary>
-    public static JsonElement Schema { get; } = JsonDocument.Parse("""
+    public static JsonElement Schema { get; } = JsonElement.Parse("""
         {"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{
           "content":{"type":"string"},
           "sources":{"type":"array","items":{"type":"integer"}},
@@ -51,7 +51,7 @@ internal static class ExtractionPrompts
           "validTo":{"type":["string","null"]}},
           "required":["content","sources","at","validFrom","validTo"],"additionalProperties":false}}},
           "required":["items"],"additionalProperties":false}
-        """).RootElement.Clone();
+        """).Clone();
 
     public static (string System, string User) Defaults(string type) => (_system[type], User);
 
@@ -116,7 +116,7 @@ internal static class ItemExtractor
         }
 
         var start = answer.IndexOf('{', StringComparison.Ordinal);
-        var end = answer.LastIndexOf('}');
+        var end = answer.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return [];

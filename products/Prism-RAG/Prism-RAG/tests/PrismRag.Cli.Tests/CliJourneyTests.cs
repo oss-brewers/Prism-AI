@@ -127,7 +127,7 @@ public sealed class CliJourneyTests : IAsyncLifetime
                     ["name"] = "Greeter 2",
                     ["description"] = null,
                     ["tags"] = Array.Empty<string>(),
-                    ["canvas"] = JsonDocument.Parse(canvas).RootElement,
+                    ["canvas"] = JsonElement.Parse(canvas),
                     ["resources"] = exported.RootElement.GetProperty("resources"),
                 });
                 await File.WriteAllTextAsync(export, edited, TestContext.Current.CancellationToken);

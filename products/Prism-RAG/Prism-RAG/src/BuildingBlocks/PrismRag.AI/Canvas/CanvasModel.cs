@@ -120,5 +120,5 @@ public sealed record CanvasDocument
 internal static class CanvasJson
 {
     /// <summary>An empty JSON object.</summary>
-    public static JsonElement EmptyObject { get; } = JsonDocument.Parse("{}").RootElement.Clone();
+    public static JsonElement EmptyObject { get; } = JsonElement.Parse("{}").Clone();
 }

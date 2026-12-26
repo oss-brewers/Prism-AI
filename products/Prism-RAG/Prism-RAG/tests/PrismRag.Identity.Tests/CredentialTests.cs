@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -212,7 +211,7 @@ internal static class Credentials
     public static async Task<string?> CodeOfAsync(HttpResponseMessage response)
     {
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return body.Length == 0 ? null : JsonDocument.Parse(body).RootElement.GetProperty("code").GetString();
+        return body.Length == 0 ? null : JsonElement.Parse(body).GetProperty("code").GetString();
     }
 
     public static async Task<long> CountAsync(this WorkspaceApi api, string sql)
@@ -432,7 +431,7 @@ public sealed class ApiKeyEndpointsTests(PostgresFixture server) : IAsyncLifetim
         var (browser, _) = await _api.SignedInAsync("priya@example.com", "Priya");
 
         var response = await browser.PostAsync("/api/v1/api-keys", new CreateApiKeyRequest(" ", ["datasets:read", "everything"], TimeProvider.System.GetUtcNow().AddDays(-1), ["no-colon"]));
-        var errors = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Cancellation)).RootElement.GetProperty("errors");
+        var errors = JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation)).GetProperty("errors");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         errors.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(["name", "scopes", "expiresAt", "resourceScope"]);

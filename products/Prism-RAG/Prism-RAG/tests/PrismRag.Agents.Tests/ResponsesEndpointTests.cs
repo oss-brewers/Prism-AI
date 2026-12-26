@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
@@ -22,7 +21,7 @@ public sealed class ResponsesEndpointTests(AgentsHost fixture) : IClassFixture<A
         using var client = await KeyAsync(owner, "chat:use", "agents:run");
 
         var (status, body) = await RespondAsync(client, new { model = $"agent/{agent}", input = "Hi" });
-        var response = JsonDocument.Parse(body).RootElement;
+        var response = JsonElement.Parse(body);
 
         status.Should().Be(HttpStatusCode.OK, body);
         response.GetProperty("object").GetString().Should().Be("response");
@@ -64,11 +63,11 @@ public sealed class ResponsesEndpointTests(AgentsHost fixture) : IClassFixture<A
         using var client = await KeyAsync(owner, "chat:use", "agents:run");
 
         var (_, first) = await RespondAsync(client, new { model = $"agent/{agent}", input = "First" });
-        var session = JsonDocument.Parse(first).RootElement.GetProperty("conversation_id").GetString();
+        var session = JsonElement.Parse(first).GetProperty("conversation_id").GetString();
         var (status, second) = await RespondAsync(client, new { model = $"agent/{agent}", input = "Second", conversation_id = session });
 
         status.Should().Be(HttpStatusCode.OK, second);
-        JsonDocument.Parse(second).RootElement.GetProperty("conversation_id").GetString().Should().Be(session);
+        JsonElement.Parse(second).GetProperty("conversation_id").GetString().Should().Be(session);
     }
 
     [Fact]
@@ -88,12 +87,12 @@ public sealed class ResponsesEndpointTests(AgentsHost fixture) : IClassFixture<A
         var (withoutScope, _) = await RespondAsync(chatOnly, new { model = $"agent/{agent}", input = "Hi" });
 
         model.Should().Be(HttpStatusCode.NotFound);
-        JsonDocument.Parse(modelBody).RootElement.GetProperty("error").GetProperty("param").GetString().Should().Be("model");
+        JsonElement.Parse(modelBody).GetProperty("error").GetProperty("param").GetString().Should().Be("model");
         unpublished.Should().Be(HttpStatusCode.NotFound);
         tools.Should().Be(HttpStatusCode.BadRequest);
         noQuestion.Should().Be(HttpStatusCode.BadRequest);
         unknown.Should().Be(HttpStatusCode.BadRequest);
-        JsonDocument.Parse(unknownBody).RootElement.GetProperty("error").GetProperty("param").GetString().Should().Be("colour");
+        JsonElement.Parse(unknownBody).GetProperty("error").GetProperty("param").GetString().Should().Be("colour");
         withoutScope.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -116,6 +115,6 @@ public sealed class ResponsesEndpointTests(AgentsHost fixture) : IClassFixture<A
     {
         var lines = body.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Where(line => line.StartsWith("data: ", StringComparison.Ordinal)).Select(line => line[6..]).ToList();
         done = lines.Count > 0 && lines[^1] == "[DONE]";
-        return [.. lines.Where(line => line != "[DONE]").Select(line => JsonDocument.Parse(line).RootElement.Clone())];
+        return [.. lines.Where(line => line != "[DONE]").Select(line => JsonElement.Parse(line).Clone())];
     }
 }

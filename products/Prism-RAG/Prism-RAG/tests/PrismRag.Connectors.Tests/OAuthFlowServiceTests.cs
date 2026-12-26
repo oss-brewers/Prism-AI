@@ -49,7 +49,7 @@ public sealed class OAuthFlowServiceTests(ConnectorsApiHost host) : IClassFixtur
             var reference = (string)(await host.ScalarAsync($"SELECT secret_ref FROM data_sources WHERE id = '{source}'"))!;
             kept = await services.GetRequiredService<ISecretStore>().RevealAsync(new SecretRef(reference), TestContext.Current.CancellationToken);
         });
-        JsonDocument.Parse(kept!).RootElement.GetProperty("access_token").GetString().Should().StartWith("token-");
+        JsonElement.Parse(kept!).GetProperty("access_token").GetString().Should().StartWith("token-");
     }
 
     [Fact]

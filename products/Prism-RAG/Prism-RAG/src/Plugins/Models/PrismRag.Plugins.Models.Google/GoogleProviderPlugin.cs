@@ -187,7 +187,7 @@ public sealed class GoogleProviderPlugin(ISecretStore secrets, IProviderHttpClie
             {
                 foreach (var detail in details.EnumerateArray())
                 {
-                    if (detail.TryGetProperty("retryDelay", out var delay) && delay.GetString() is { Length: > 1 } text && text.EndsWith('s')
+                    if (detail.TryGetProperty("retryDelay", out var delay) && delay.GetString() is { Length: > 1 } text && text.EndsWith('s', StringComparison.Ordinal)
                         && double.TryParse(text[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds >= 0)
                     {
                         return TimeSpan.FromSeconds(seconds);

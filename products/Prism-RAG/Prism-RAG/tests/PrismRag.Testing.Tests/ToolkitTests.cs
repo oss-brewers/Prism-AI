@@ -74,7 +74,7 @@ public sealed class FakeSandboxTests
 [Trait("Category", "Unit")]
 public sealed class FakeConnectorSourceTests
 {
-    private static readonly ConnectorConfig _config = new(System.Text.Json.JsonDocument.Parse("{}").RootElement.Clone());
+    private static readonly ConnectorConfig _config = new(System.Text.Json.JsonElement.Parse("{}").Clone());
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -173,7 +173,7 @@ public sealed class FakeConnectorSourceTests
 [Trait("Category", "Unit")]
 public sealed class FakeChannelPlatformTests
 {
-    private static readonly ChannelConfig _config = new("channel-1", System.Text.Json.JsonDocument.Parse("{}").RootElement.Clone());
+    private static readonly ChannelConfig _config = new("channel-1", System.Text.Json.JsonElement.Parse("{}").Clone());
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

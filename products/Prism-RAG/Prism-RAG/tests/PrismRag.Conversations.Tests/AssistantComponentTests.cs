@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Client;
@@ -115,7 +114,7 @@ public class ConversationsHost(PostgresFixture server) : IAsyncLifetime
 
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone(), response.Headers.ETag?.Tag);
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone(), response.Headers.ETag?.Tag);
     }
 
     /// <summary>Creates a dataset as the client, of the embedding model given, shared with the workspace or private.</summary>
@@ -275,7 +274,7 @@ public sealed class AssistantAvatarTests(ConversationsHost fixture) : IClassFixt
         return (response.StatusCode, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken), response.Content.Headers.ContentType?.MediaType);
     }
 
-    private static bool HasAvatar(byte[] body) => JsonDocument.Parse(body).RootElement.GetProperty("hasAvatar").GetBoolean();
+    private static bool HasAvatar(byte[] body) => JsonElement.Parse(body).GetProperty("hasAvatar").GetBoolean();
 
     [Fact]
     public async Task An_image_is_stored__served_as_its_kind__replaced__copied_with_the_assistant__and_removed()
@@ -323,9 +322,9 @@ public sealed class AssistantAvatarTests(ConversationsHost fixture) : IClassFixt
         var (tooLarge, tooLargeBody, _, _) = await PutAsync(owner, path, large);
 
         notImage.Should().Be(HttpStatusCode.BadRequest);
-        JsonDocument.Parse(notImageBody).RootElement.GetProperty("code").GetString().Should().Be(ConversationsErrors.AvatarInvalid);
+        JsonElement.Parse(notImageBody).GetProperty("code").GetString().Should().Be(ConversationsErrors.AvatarInvalid);
         tooLarge.Should().Be(HttpStatusCode.RequestEntityTooLarge);
-        JsonDocument.Parse(tooLargeBody).RootElement.GetProperty("code").GetString().Should().Be(ConversationsErrors.AvatarInvalid);
+        JsonElement.Parse(tooLargeBody).GetProperty("code").GetString().Should().Be(ConversationsErrors.AvatarInvalid);
         (await GetAsync(owner, path)).Status.Should().Be(HttpStatusCode.NotFound);
 
         // Removing an avatar that is not there changes nothing.

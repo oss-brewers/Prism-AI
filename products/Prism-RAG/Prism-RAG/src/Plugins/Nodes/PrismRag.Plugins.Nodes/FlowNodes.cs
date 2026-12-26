@@ -192,7 +192,7 @@ public sealed class MessageNodeFactory() : FlowNodeFactory(new NodeDescriptor
         while (start < text.Length)
         {
             var length = Math.Min(PieceLength, text.Length - start);
-            if (start + length < text.Length && text.LastIndexOf(' ', start + length - 1, length) is var space && space > start)
+            if (start + length < text.Length && text.LastIndexOf(' ', start + length - 1, length, StringComparison.Ordinal) is var space && space > start)
             {
                 length = space - start + 1;
             }

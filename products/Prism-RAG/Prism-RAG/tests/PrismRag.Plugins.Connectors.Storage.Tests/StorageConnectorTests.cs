@@ -198,7 +198,7 @@ public sealed class StorageConnectorTests
         fixture.Store.Assertions.Should().ContainSingle("the token is kept until it nearly expires");
         var parts = fixture.Store.Assertions[0].Split('.');
         parts.Should().HaveCount(3);
-        var claims = JsonDocument.Parse(Convert.FromBase64String(Pad(parts[1]))).RootElement;
+        var claims = JsonElement.Parse(Convert.FromBase64String(Pad(parts[1])));
         (claims.GetProperty("iss").GetString(), claims.GetProperty("scope").GetString(), claims.GetProperty("aud").GetString()).Should().Be(("reader@project.iam.gserviceaccount.com", GoogleCloudStorageConnector.ReadScope, "https://storage.example/token"));
         (await new StreamReader(content).ReadToEndAsync(Cancellation)).Should().Be("content of b");
 

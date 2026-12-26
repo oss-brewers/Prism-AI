@@ -232,7 +232,7 @@ public sealed class PrismWorkflowRuntime : IAsyncDisposable
             IReadOnlyList<HostPendingRequest> pending = status == HostRunStatus.Suspended
                 ? [.. (await Requests.ListForInstanceAsync(instance.InstanceId, cancellationToken).ConfigureAwait(false))
                     .Where(request => request.State == ExternalRequestState.Pending)
-                    .Select(request => new HostPendingRequest(request.RequestId, request.PortId, request.RequestJson is { } json ? JsonDocument.Parse(json).RootElement.Clone() : HostEventMapping.Empty))]
+                    .Select(request => new HostPendingRequest(request.RequestId, request.PortId, request.RequestJson is { } json ? JsonElement.Parse(json).Clone() : HostEventMapping.Empty))]
                 : [];
             return new HostRunState(run, workspace, status, last, pending);
         }

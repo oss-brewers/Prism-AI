@@ -99,12 +99,12 @@ public sealed class HeadingDetectorTests
     [Fact]
     public void The_settings__name_built_in_sets_and_add_their_own()
     {
-        var sets = HeadingDetector.Sets(JsonDocument.Parse("""{"ruleSets":["roman"],"customRuleSets":{"faq":["^Q:\\s"]}}""").RootElement);
+        var sets = HeadingDetector.Sets(JsonElement.Parse("""{"ruleSets":["roman"],"customRuleSets":{"faq":["^Q:\\s"]}}"""));
 
         sets.Select(set => set.Name).Should().Equal("roman", "faq");
         sets[1].LevelOf("Q: How?").Should().Be(1);
         HeadingDetector.Sets(null).Should().HaveCount(4);
-        FluentActions.Invoking(() => HeadingDetector.Sets(JsonDocument.Parse("""{"ruleSets":["klingon"]}""").RootElement)).Should().Throw<PermanentPortException>();
+        FluentActions.Invoking(() => HeadingDetector.Sets(JsonElement.Parse("""{"ruleSets":["klingon"]}"""))).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => HeadingRuleSets.Custom("bad", ["(unclosed"])).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => HeadingRuleSets.Custom("empty", [])).Should().Throw<PermanentPortException>();
     }
@@ -245,7 +245,7 @@ public sealed class TitleChunkerGroupTests
     [InlineData("""{"level":"auto"}""")]
     [InlineData("""{"globalContextTokens":1}""")]
     public void Settings_out_of_range__are_refused(string json) =>
-        FluentActions.Invoking(() => TitleChunkerOptions.From(JsonDocument.Parse(json).RootElement)).Should().Throw<PermanentPortException>();
+        FluentActions.Invoking(() => TitleChunkerOptions.From(JsonElement.Parse(json))).Should().Throw<PermanentPortException>();
 }
 
 [Trait("Category", "Unit")]
@@ -275,7 +275,7 @@ public sealed class ChildSplitterTests
 
     [Fact]
     public void Child_delimiters_that_are_not_valid__are_refused() =>
-        FluentActions.Invoking(() => ChildSplitter.From(JsonDocument.Parse("""{"childDelimiters":"`unclosed"}""").RootElement)).Should().Throw<PermanentPortException>();
+        FluentActions.Invoking(() => ChildSplitter.From(JsonElement.Parse("""{"childDelimiters":"`unclosed"}"""))).Should().Throw<PermanentPortException>();
 }
 
 [Trait("Category", "Unit")]
@@ -316,7 +316,7 @@ public sealed class TitleFixture : PrismRag.Conformance.ChunkerFixture
 {
     public override IChunker Chunker { get; } = new TitleChunker();
 
-    public override JsonElement? Settings { get; } = JsonDocument.Parse("""{"chunkSize":128,"level":1}""").RootElement;
+    public override JsonElement? Settings { get; } = JsonElement.Parse("""{"chunkSize":128,"level":1}""");
 
     public override int TokenBudget => 128;
 
@@ -327,7 +327,7 @@ public sealed class GroupedTitleFixture : PrismRag.Conformance.ChunkerFixture
 {
     public override IChunker Chunker { get; } = new TitleChunker();
 
-    public override JsonElement? Settings { get; } = JsonDocument.Parse("""{"chunkSize":128,"mode":"group","level":"auto","childDelimiters":"\n"}""").RootElement;
+    public override JsonElement? Settings { get; } = JsonElement.Parse("""{"chunkSize":128,"mode":"group","level":"auto","childDelimiters":"\n"}""");
 
     public override int TokenBudget => 128;
 }
@@ -379,7 +379,7 @@ public sealed class TitleChunkerGoldenTests
     {
         var path = SolutionRoot.Combine($"{Root}/{fixture}");
         var document = ParsedDocumentSerializer.Deserialize(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
-        var options = new ChunkerOptions(_document) { Settings = JsonDocument.Parse(_modes[mode]).RootElement };
+        var options = new ChunkerOptions(_document) { Settings = JsonElement.Parse(_modes[mode]) };
 
         var chunks = await Samples.ChunkAsync(new TitleChunker(), document, options);
         var actual = JsonSerializer.Serialize(chunks, _json).ReplaceLineEndings("\n") + "\n";

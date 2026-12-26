@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
@@ -45,12 +44,12 @@ public sealed class AgentCompletionAdapterTests(AgentsHost fixture) : IClassFixt
         using var client = await KeyAsync(owner, "chat:use", "agents:run");
 
         var (_, first) = await ChatAsync(client, new { model = $"agent/{agent}", messages = new[] { new { role = "user", content = "First" } } });
-        var session = JsonDocument.Parse(first).RootElement.GetProperty("conversation_id").GetString();
+        var session = JsonElement.Parse(first).GetProperty("conversation_id").GetString();
         var (status, second) = await ChatAsync(client, new { model = $"agent/{agent}", messages = new[] { new { role = "user", content = "Second" } }, conversation_id = session });
         var (_, detail, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/sessions/{session}");
 
         status.Should().Be(HttpStatusCode.OK, second);
-        var answer = JsonDocument.Parse(second).RootElement;
+        var answer = JsonElement.Parse(second);
         answer.GetProperty("object").GetString().Should().Be("chat.completion");
         answer.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Be("Noted.");
         answer.GetProperty("conversation_id").GetString().Should().Be(session);
@@ -68,7 +67,7 @@ public sealed class AgentCompletionAdapterTests(AgentsHost fixture) : IClassFixt
         using var client = await KeyAsync(owner, "chat:use", "agents:run");
 
         var (status, body) = await ChatAsync(client, new { model = $"agent/{agent}", messages = new[] { new { role = "user", content = "Start" } } });
-        var answer = JsonDocument.Parse(body).RootElement;
+        var answer = JsonElement.Parse(body);
         var pending = answer.GetProperty("pending_request");
         var run = pending.GetProperty("run_id").GetString();
         var reply = await AgentsHost.StreamAsync(owner, HttpMethod.Post, $"api/v1/agents/{agent}/runs/{run}/responses", new { requestId = pending.GetProperty("request_id").GetString(), payload = "blue" });
@@ -108,13 +107,13 @@ public sealed class AgentCompletionAdapterTests(AgentsHost fixture) : IClassFixt
         var (noQuestion, _) = await ChatAsync(client, new { model = $"agent/{agent}", messages = new[] { new { role = "assistant", content = "Hi" } } });
 
         unpublished.Should().Be(HttpStatusCode.NotFound);
-        JsonDocument.Parse(unpublishedBody).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
+        JsonElement.Parse(unpublishedBody).GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
         someoneElses.Should().Be(HttpStatusCode.NotFound);
         unknownSession.Should().Be(HttpStatusCode.NotFound);
-        JsonDocument.Parse(sessionBody).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("agent.session_not_found");
+        JsonElement.Parse(sessionBody).GetProperty("error").GetProperty("code").GetString().Should().Be("agent.session_not_found");
         badSession.Should().Be(HttpStatusCode.NotFound);
         withoutScope.Should().Be(HttpStatusCode.Forbidden, scopeBody);
-        JsonDocument.Parse(scopeBody).RootElement.GetProperty("error").GetProperty("type").GetString().Should().Be("permission_error");
+        JsonElement.Parse(scopeBody).GetProperty("error").GetProperty("type").GetString().Should().Be("permission_error");
         tools.Should().Be(HttpStatusCode.BadRequest);
         choices.Should().Be(HttpStatusCode.BadRequest);
         noQuestion.Should().Be(HttpStatusCode.BadRequest);
@@ -157,13 +156,13 @@ public sealed class AgentCompletionAdapterTests(AgentsHost fixture) : IClassFixt
         using var response = await client.Http.GetAsync(new Uri("openai/v1/models", UriKind.Relative), Cancellation);
         var text = await response.Content.ReadAsStringAsync(Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
-        return [.. JsonDocument.Parse(text).RootElement.GetProperty("data").EnumerateArray().Select(model => model.GetProperty("id").GetString()!)];
+        return [.. JsonElement.Parse(text).GetProperty("data").EnumerateArray().Select(model => model.GetProperty("id").GetString()!)];
     }
 
     private static List<JsonElement> Chunks(string body, out bool done)
     {
         var lines = body.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Where(line => line.StartsWith("data: ", StringComparison.Ordinal)).Select(line => line[6..]).ToList();
         done = lines.Count > 0 && lines[^1] == "[DONE]";
-        return [.. lines.Where(line => line != "[DONE]").Select(line => JsonDocument.Parse(line).RootElement.Clone())];
+        return [.. lines.Where(line => line != "[DONE]").Select(line => JsonElement.Parse(line).Clone())];
     }
 }

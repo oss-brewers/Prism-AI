@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -220,7 +219,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
         var text = File.ReadAllText(Path.Combine(ComposeFixture.SolutionRoot(), "..", "product", "02-functional-requirements.md"));
         var section = text[text.IndexOf("### 1.1 Role matrix", StringComparison.Ordinal)..];
         section = section[..section.IndexOf("\n\n", section.IndexOf("|---", StringComparison.Ordinal), StringComparison.Ordinal)];
-        var lines = section.Split('\n').Where(line => line.StartsWith('|')).Select(line => line.Trim().Trim('|').Split('|').Select(cell => cell.Trim()).ToArray()).ToList();
+        var lines = section.Split('\n').Where(line => line.StartsWith('|', StringComparison.Ordinal)).Select(line => line.Trim().Trim('|').Split('|').Select(cell => cell.Trim()).ToArray()).ToList();
         var roles = lines[0].Skip(1).Select(role => role switch { "Owner" => "owner", "Admin" => "admin", "Editor" => "editor", "Viewer" => "viewer", _ => role }).ToArray();
         roles.Should().Equal("owner", "admin", "editor", "viewer");
         return lines.Skip(2).ToDictionary(
@@ -282,7 +281,7 @@ public sealed partial class JourneyJ8Tests : IAsyncLifetime
 
         using var response = await client.Http.SendAsync(request, Cancellation);
         var text = await response.Content.ReadAsStringAsync(Cancellation);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     private static string Cell((HttpStatusCode Status, JsonElement Body) answer) =>

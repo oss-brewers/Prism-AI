@@ -282,7 +282,7 @@ internal sealed partial class SearchService(IRetrievalService retrieval, IModelR
         }
 
         var start = answer.IndexOf('{', StringComparison.Ordinal);
-        var end = answer.LastIndexOf('}');
+        var end = answer.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return null;

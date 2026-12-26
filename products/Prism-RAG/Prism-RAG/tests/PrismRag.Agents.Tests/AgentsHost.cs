@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -150,7 +149,7 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
 
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone(), response.Headers.ETag?.Tag);
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone(), response.Headers.ETag?.Tag);
     }
 
     /// <summary>Creates an agent as the client and answers its id and entity tag.</summary>
@@ -236,7 +235,7 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
 
             if (type is not null)
             {
-                events.Add(new StreamedEvent(long.Parse(id!, System.Globalization.CultureInfo.InvariantCulture), type, JsonDocument.Parse(data.ToString()).RootElement.Clone()));
+                events.Add(new StreamedEvent(long.Parse(id!, System.Globalization.CultureInfo.InvariantCulture), type, JsonElement.Parse(data.ToString()).Clone()));
             }
         }
 

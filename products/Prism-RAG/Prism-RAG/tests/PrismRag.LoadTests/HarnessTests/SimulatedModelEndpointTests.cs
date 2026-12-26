@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.LoadTests.Harness;
@@ -39,7 +38,7 @@ public sealed class SimulatedModelEndpointTests
 
         TimeProvider.System.GetElapsedTime(started).Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(240));
         lines[^1].Should().Be("[DONE]");
-        var text = string.Concat(lines.SkipLast(1).Select(line => JsonDocument.Parse(line).RootElement.GetProperty("choices")).Where(choices => choices.GetArrayLength() > 0).Select(choices => choices[0].GetProperty("delta").TryGetProperty("content", out var content) ? content.GetString() : string.Empty));
+        var text = string.Concat(lines.SkipLast(1).Select(line => JsonElement.Parse(line).GetProperty("choices")).Where(choices => choices.GetArrayLength() > 0).Select(choices => choices[0].GetProperty("delta").TryGetProperty("content", out var content) ? content.GetString() : string.Empty));
         text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(5);
         var call = model.Calls.Should().ContainKey("q-1").WhoseValue;
         call.TokensEmitted.Should().HaveCount(5);

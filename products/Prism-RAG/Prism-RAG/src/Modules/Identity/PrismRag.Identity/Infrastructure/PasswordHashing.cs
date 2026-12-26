@@ -87,7 +87,7 @@ internal sealed class Argon2PasswordHasher : Application.IPasswordHasher
             return PasswordCheck.Failed;
         }
 
-        return hash.StartsWith('$') ? VerifyArgon2(hash, password) : VerifyPbkdf2(hash, password);
+        return hash.StartsWith('$', StringComparison.Ordinal) ? VerifyArgon2(hash, password) : VerifyPbkdf2(hash, password);
     }
 
     private PasswordCheck VerifyArgon2(string encoded, string password)

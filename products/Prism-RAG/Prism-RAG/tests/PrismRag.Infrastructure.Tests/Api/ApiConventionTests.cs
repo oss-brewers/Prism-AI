@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -60,7 +59,7 @@ internal static class ConventionHost
     }
 
     public static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetProperty("code").GetString();
+        JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).GetProperty("code").GetString();
 
     /// <summary>Signs the request in as the user its header names, if any.</summary>
     private sealed class HeaderUser(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
@@ -132,7 +131,7 @@ public sealed class ValidationFilterTests
         var valid = await app.GetTestClient().PostAsJsonAsync("/api/v1/things", new Thing("box", 3), TestContext.Current.CancellationToken);
 
         invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        JsonDocument.Parse(await invalid.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(["name", "size"]);
+        JsonElement.Parse(await invalid.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(["name", "size"]);
         valid.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 

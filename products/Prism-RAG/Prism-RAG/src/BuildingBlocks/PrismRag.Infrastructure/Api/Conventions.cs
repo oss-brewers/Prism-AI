@@ -151,9 +151,9 @@ public sealed record PageRequest(int Limit, string? Cursor, IReadOnlyList<SortFi
         }
 
         var sort = query.TryGetValue("sort", out var sortText)
-            ? sortText.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(field => field.StartsWith('-') ? new SortField(field[1..], true) : new SortField(field, false)).ToList()
+            ? sortText.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(field => field.StartsWith('-', StringComparison.Ordinal) ? new SortField(field[1..], true) : new SortField(field, false)).ToList()
             : [];
-        var filters = query.Where(pair => pair.Key.StartsWith("filter[", StringComparison.Ordinal) && pair.Key.EndsWith(']'))
+        var filters = query.Where(pair => pair.Key.StartsWith("filter[", StringComparison.Ordinal) && pair.Key.EndsWith(']', StringComparison.Ordinal))
             .ToDictionary(pair => pair.Key["filter[".Length..^1], pair => pair.Value.ToString(), StringComparer.Ordinal);
         var includeTotal = query.TryGetValue("includeTotal", out var totalText) && bool.TryParse(totalText, out var total) && total;
         return ValueTask.FromResult<PageRequest?>(new PageRequest(Math.Min(limit, MaximumLimit), cursor is { Length: > 0 } ? cursor : null, sort, filters, includeTotal));

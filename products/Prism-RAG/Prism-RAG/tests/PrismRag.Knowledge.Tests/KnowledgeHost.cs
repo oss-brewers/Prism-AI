@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
@@ -126,7 +125,7 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
         using var response = await SendRawAsync(client, HttpMethod.Post, "api/v1/datasets", request);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return (JsonDocument.Parse(text).RootElement.Clone(), response.Headers.ETag!.Tag);
+        return (JsonElement.Parse(text).Clone(), response.Headers.ETag!.Tag);
     }
 
     /// <summary>Uploads files to a dataset as a multipart body, and answers the response.</summary>

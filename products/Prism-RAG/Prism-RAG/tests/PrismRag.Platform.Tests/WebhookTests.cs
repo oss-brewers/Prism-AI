@@ -177,7 +177,7 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
         var stamp = long.Parse(signature.Split(',')[0][2..], System.Globalization.CultureInfo.InvariantCulture);
         signature.Should().Be(WebhookDeliveryJobHandler.Signature(created.Secret, stamp, body));
         (headers["X-PrismRag-Event"].ToString(), headers["X-PrismRag-Delivery"].ToString()).Should().Be((WebhookEventTypes.DocumentFailed, delivery.Id.ToString()));
-        var json = JsonDocument.Parse(body).RootElement;
+        var json = JsonElement.Parse(body);
         (json.GetProperty("type").GetString(), json.GetProperty("workspaceId").GetString(), json.GetProperty("data").GetProperty("documentId").GetString(), json.GetProperty("id").GetString())
             .Should().Be((WebhookEventTypes.DocumentFailed, harness.Workspace.ToString(), "d1", delivery.EventId));
         (await harness.DeliveriesAsync()).Single().Status.Should().Be(DeliveryStatuses.Succeeded);
@@ -346,7 +346,7 @@ public sealed class WebhookEventCoverageTests(PostgresFixture server)
         await harness.HandleAsync<MessageFeedbackGiven, GivenFeedback, FeedbackWebhooks>(new MessageFeedbackGiven(workspace, AssistantId.New(), ConversationId.New(), Guid.Empty, harness.User, -1, "Wrong policy."));
 
         var deliveries = await harness.DeliveriesAsync();
-        var data = deliveries.ToDictionary(delivery => delivery.EventType, delivery => JsonDocument.Parse(delivery.Body).RootElement.GetProperty("data"));
+        var data = deliveries.ToDictionary(delivery => delivery.EventType, delivery => JsonElement.Parse(delivery.Body).GetProperty("data"));
 
         deliveries.Select(delivery => delivery.EventType).Should().BeEquivalentTo(WebhookEventTypes.All, "a throttled sync and a cancelled run are none of them");
         data[WebhookEventTypes.DocumentIngested].GetProperty("generation").GetInt32().Should().Be(2);

@@ -111,7 +111,7 @@ public sealed class StandardTextAnalyzer : ITextAnalyzer
             }
             else
             {
-                folded.Append(lower.ToString());
+                folded.Append(lower);
             }
         }
 

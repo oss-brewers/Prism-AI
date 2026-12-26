@@ -148,7 +148,7 @@ internal sealed class GetAssistantAvatarHandler(ConversationsDbContext context, 
             using var buffer = new MemoryStream();
             await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
             var image = buffer.ToArray();
-            return new AvatarImage(image, AssistantAvatars.MediaTypeOf(image) ?? "application/octet-stream", key.Value[(key.Value.LastIndexOf('/') + 1)..]);
+            return new AvatarImage(image, AssistantAvatars.MediaTypeOf(image) ?? "application/octet-stream", key.Value[(key.Value.LastIndexOf('/', StringComparison.Ordinal) + 1)..]);
         }
     }
 }

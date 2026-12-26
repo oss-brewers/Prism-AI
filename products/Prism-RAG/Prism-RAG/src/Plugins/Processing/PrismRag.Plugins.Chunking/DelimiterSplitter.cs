@@ -40,7 +40,7 @@ public sealed class DelimiterSplitter
                 continue;
             }
 
-            var close = delimiters.IndexOf('`', index + 1);
+            var close = delimiters.IndexOf('`', index + 1, StringComparison.Ordinal);
             if (close < 0)
             {
                 error = "A back-quote in the delimiters is not closed; write a delimiter of several characters as `##`.";

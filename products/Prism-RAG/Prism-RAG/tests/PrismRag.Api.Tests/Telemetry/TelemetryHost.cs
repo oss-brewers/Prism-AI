@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -265,7 +264,7 @@ public sealed class TelemetryHost : IAsyncDisposable
         var (request, trace) = Traced(HttpMethod.Post, $"api/v1/datasets/{Dataset}/documents?autoParse=true", body);
         var (status, answer) = await SendAsync(client, request);
         status.Should().Be(HttpStatusCode.Created, answer);
-        return (JsonDocument.Parse(answer).RootElement[0].GetProperty("id").GetString()!, trace);
+        return (JsonElement.Parse(answer)[0].GetProperty("id").GetString()!, trace);
     }
 
     /// <summary>Waits until no document of the dataset is queued or running; answers each one's status.</summary>
@@ -277,7 +276,7 @@ public sealed class TelemetryHost : IAsyncDisposable
             {
                 var (status, body) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{Dataset}/documents?limit=100");
                 status.Should().Be(HttpStatusCode.OK, body);
-                var root = JsonDocument.Parse(body).RootElement;
+                var root = JsonElement.Parse(body);
                 statuses = [.. (root.ValueKind == JsonValueKind.Array ? root : root.GetProperty("items")).EnumerateArray().Select(item => item.GetProperty("status").GetString()!)];
                 return statuses.Count > 0 && statuses.All(item => item is not ("queued" or "running" or "pending"));
             },
@@ -329,9 +328,9 @@ public sealed class TelemetryHost : IAsyncDisposable
         await InstancesAsync(owner);
         var (status, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         status.Should().Be(HttpStatusCode.Created, dataset);
-        Dataset = JsonDocument.Parse(dataset).RootElement.GetProperty("id").GetString()!;
+        Dataset = JsonElement.Parse(dataset).GetProperty("id").GetString()!;
         var (created, assistant) = await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Handbook", chatModel = EchoModel, datasets = new[] { Dataset } });
         created.Should().Be(HttpStatusCode.Created, assistant);
-        Assistant = JsonDocument.Parse(assistant).RootElement.GetProperty("id").GetString()!;
+        Assistant = JsonElement.Parse(assistant).GetProperty("id").GetString()!;
     }
 }

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 using Npgsql;
@@ -58,7 +57,7 @@ public sealed class DatabaseUnavailableTests(PostgresFixture server)
 
         took.Should().BeLessThan(_bound, "a request does not hang on a database that does not answer ({0} after {1})", during.Status, took);
         during.Status.Should().Be(HttpStatusCode.ServiceUnavailable, during.Body);
-        JsonDocument.Parse(during.Body).RootElement.GetProperty("code").GetString().Should().Be("database.unavailable");
+        JsonElement.Parse(during.Body).GetProperty("code").GetString().Should().Be("database.unavailable");
         await Eventually.BecomesTrueAsync(async () => (await DatasetsAsync(client)).Status == HttpStatusCode.OK, "the host works again once the database answers", TimeSpan.FromSeconds(30), cancellationToken: Cancellation);
     }
 

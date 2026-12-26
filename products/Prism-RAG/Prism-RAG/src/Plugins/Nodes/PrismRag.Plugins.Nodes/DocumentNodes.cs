@@ -209,7 +209,7 @@ public static partial class DocumentWriters
         var rest = line;
         while (rest.Length > width)
         {
-            var cut = rest.LastIndexOf(' ', width);
+            var cut = rest.LastIndexOf(' ', width, StringComparison.Ordinal);
             cut = cut <= 0 ? width : cut;
             yield return rest[..cut];
             rest = rest[cut..].TrimStart();

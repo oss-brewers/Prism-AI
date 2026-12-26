@@ -158,7 +158,7 @@ public sealed class TransformerStageExecutorTests
         TransformerNodeFactory.IsEnriched(parent).Should().BeFalse();
         TransformerNodeFactory.IsEnriched(Of(1, "  ")).Should().BeFalse();
         TransformerNodeFactory.IsEnriched(Of(2, "Text.")).Should().BeTrue();
-        TransformerNodeFactory.Enabled(JsonDocument.Parse("""{"keywords":{"count":2},"model":"m@i@p","questions":3}""").RootElement).Select(entry => entry.Id).Should().Equal("keywords");
+        TransformerNodeFactory.Enabled(JsonElement.Parse("""{"keywords":{"count":2},"model":"m@i@p","questions":3}""")).Select(entry => entry.Id).Should().Equal("keywords");
         TransformerNodeFactory.Enabled(default).Should().BeEmpty();
     }
 }

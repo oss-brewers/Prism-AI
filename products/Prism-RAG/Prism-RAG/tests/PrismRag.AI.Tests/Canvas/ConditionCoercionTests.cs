@@ -10,7 +10,7 @@ namespace PrismRag.AI.Tests.Canvas;
 [Trait("Category", "Unit")]
 public sealed class ConditionCoercionTests
 {
-    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+    private static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
 
     [Theory]
     [InlineData("null", true)]

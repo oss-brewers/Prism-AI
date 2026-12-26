@@ -20,7 +20,7 @@ public sealed class EpubParser : IDocumentParser
 
     private const string Stage = "parse";
 
-    private static readonly JsonElement _keepEverything = JsonDocument.Parse("""{"removeBoilerplate":false}""").RootElement.Clone();
+    private static readonly JsonElement _keepEverything = JsonElement.Parse("""{"removeBoilerplate":false}""").Clone();
 
     private readonly HtmlParser _html = new();
 

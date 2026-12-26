@@ -295,7 +295,7 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
         await using var first = cutOff.Subscribe("shared", (received, _) =>
         {
             heldByTheCutOffHost.Add(received.Id);
-            if (received.Id.StartsWith('e'))
+            if (received.Id.StartsWith('e', StringComparison.Ordinal))
             {
                 partition.Cut();
             }
@@ -309,7 +309,7 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
             await bus.PublishAsync(Event(id), Cancellation);
         }
 
-        await Eventually(() => Task.FromResult(heldByTheCutOffHost.Any(id => id.StartsWith('e'))));
+        await Eventually(() => Task.FromResult(heldByTheCutOffHost.Any(id => id.StartsWith('e', StringComparison.Ordinal))));
         var started = TimeProvider.System.GetTimestamp();
         await using var second = bus.Subscribe("shared", (received, _) =>
         {

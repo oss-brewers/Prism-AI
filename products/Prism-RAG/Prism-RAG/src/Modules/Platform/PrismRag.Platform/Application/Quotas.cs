@@ -289,7 +289,7 @@ internal sealed partial class QuotaService(
             }
 
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            await context.Database.ExecuteSqlInterpolatedAsync(
+            await context.Database.ExecuteSqlAsync(
                 $"INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at) VALUES ({workspace.Value}, {quota.Kind.ToString()}, {QuotaCounter.NoPeriod}, 0, {now}) ON CONFLICT (workspace_id, kind, period_start) DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
             await WarnOnceAsync(context, workspace, quota, QuotaCounter.NoPeriod, used, soft, now, cancellationToken).ConfigureAwait(false);
@@ -300,7 +300,7 @@ internal sealed partial class QuotaService(
     // Only the first to mark the period's row warns: the update of a row not yet warned is the lock.
     private async Task WarnOnceAsync(PlatformDbContext context, WorkspaceId workspace, EffectiveQuota quota, DateOnly period, long used, long soft, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var marked = await context.Database.ExecuteSqlInterpolatedAsync(
+        var marked = await context.Database.ExecuteSqlAsync(
             $"UPDATE quota_usage SET warned_at = {now} WHERE workspace_id = {workspace.Value} AND kind = {quota.Kind.ToString()} AND period_start = {period} AND warned_at IS NULL",
             cancellationToken).ConfigureAwait(false);
         if (marked == 0)

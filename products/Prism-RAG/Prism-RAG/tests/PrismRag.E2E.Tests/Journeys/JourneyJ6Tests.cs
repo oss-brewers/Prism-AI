@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using PrismRag.Client;
@@ -155,7 +154,7 @@ public sealed class JourneyJ6Tests : IAsyncLifetime
             var data = block.Split('\n').FirstOrDefault(line => line.StartsWith("data: ", StringComparison.Ordinal))?[6..];
             if (name is not null && data is not null)
             {
-                events.Add((name, JsonDocument.Parse(data).RootElement.Clone()));
+                events.Add((name, JsonElement.Parse(data).Clone()));
             }
         }
 

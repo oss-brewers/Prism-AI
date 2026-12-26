@@ -23,7 +23,7 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Language and framework">
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -46,7 +46,7 @@
     with the healthcheck argument.
   -->
   <PropertyGroup Label="Container images" Condition="'$(IsHostProject)' == 'true'">
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0-noble-chiseled-extra</ContainerBaseImage>
     <ContainerImageTags Condition="'$(ContainerImageTags)' == ''">$(VersionPrefix)</ContainerImageTags>
   </PropertyGroup>
 

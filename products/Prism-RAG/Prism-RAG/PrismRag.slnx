@@ -12,17 +12,10 @@
     <File Path="build/analyzers/BannedSymbols.Console.txt" />
   </Folder>
   <Folder Name="/src/" />
-  <Folder Name="/src/Adapters/">
-    <Project Path="src/Adapters/PrismRag.Adapters.A2A/PrismRag.Adapters.A2A.csproj" />
-    <Project Path="src/Adapters/PrismRag.Adapters.AgUi/PrismRag.Adapters.AgUi.csproj" />
-    <Project Path="src/Adapters/PrismRag.Adapters.Common/PrismRag.Adapters.Common.csproj" />
-    <Project Path="src/Adapters/PrismRag.Adapters.Declarative/PrismRag.Adapters.Declarative.csproj" />
-  </Folder>
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
-    <Project Path="src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql/PrismRag.Infrastructure.Migrations.MySql.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
@@ -245,7 +238,6 @@
     <Project Path="tests/PrismRag.Plugins.Search.VectorData.Tests/PrismRag.Plugins.Search.VectorData.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />
-    <Project Path="tests/PrismRag.Adapters.Tests/PrismRag.Adapters.Tests.csproj" />
     <Project Path="tests/PrismRag.AI.Tests/PrismRag.AI.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Text.Tests/PrismRag.Plugins.Parsing.Text.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Web.Tests/PrismRag.Plugins.Parsing.Web.Tests.csproj" />

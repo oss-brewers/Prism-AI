@@ -18,7 +18,7 @@ public sealed class IndexRecordMapperEdgeTests
 
     private static Chunk Chunk(ChunkKind kind = ChunkKind.Text, int ordinal = 0) => new() { Id = $"c{ordinal}", Kind = kind, Ordinal = ordinal, Text = "Annual leave is 25 days.", TokenCount = 6 };
 
-    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+    private static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
 
     private static IndexRecord Map(Chunk chunk, DocumentIndexContext? document = null) => IndexRecordMapper.Map(chunk, [1, 0, 0, 0], document ?? _document, 3, DateTimeOffset.UnixEpoch);
 

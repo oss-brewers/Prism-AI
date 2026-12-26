@@ -39,6 +39,8 @@ internal static partial class Product
             .Where(package => package.Value.GetProperty("type").GetString() != "Project")
             .Select(package => (Id: package.Name, Version: package.Value.TryGetProperty("resolved", out var resolved) ? resolved.GetString() ?? string.Empty : string.Empty))
             .Where(package => package.Version.Contains('-', StringComparison.Ordinal))
+            // The suite's own components (Prism Gateway) are pre-release until they are published; they come from the local feed.
+            .Where(package => !package.Id.StartsWith("PrismAI.", StringComparison.Ordinal))
             .Select(package => $"{project} resolves the pre-release package {package.Id} {package.Version}.")
             .Distinct(StringComparer.Ordinal)];
     }
@@ -276,7 +278,7 @@ public sealed class PreviewDependencyTests
     {
         var allowed = File.ReadAllLines(Path.Combine(Product.SolutionRoot, "build", "PreviewAdapters.txt"))
             .Select(line => line.Trim())
-            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal))
             .ToArray();
         var lockFiles = Directory.EnumerateFiles(Product.SolutionRoot, "packages.lock.json", SearchOption.AllDirectories)
             .Where(path => !Regex.IsMatch(path, @"[\\/](bin|obj|node_modules|artifacts)[\\/]"))

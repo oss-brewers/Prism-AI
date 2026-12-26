@@ -314,7 +314,7 @@ public sealed class GitHubConnector(IGuardedHttpClientFactory clients, ISecretSt
         JsonElement key;
         try
         {
-            key = JsonDocument.Parse(secret).RootElement.Clone();
+            key = JsonElement.Parse(secret).Clone();
         }
         catch (JsonException)
         {

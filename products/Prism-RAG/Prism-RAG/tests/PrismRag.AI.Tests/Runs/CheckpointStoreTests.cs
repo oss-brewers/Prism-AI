@@ -111,7 +111,7 @@ public sealed class PostgresCheckpointStoreTests
             return await harness.Store.CreateCheckpointAsync(run.ToString(), _value);
         });
 
-        var envelope = JsonDocument.Parse((string)(await RunsServer.ScalarAsync(harness.Database, "SELECT envelope::text FROM workflow_checkpoints WHERE run_id = @run ORDER BY created_at DESC LIMIT 1", ("run", run.Value)))!).RootElement;
+        var envelope = JsonElement.Parse((string)(await RunsServer.ScalarAsync(harness.Database, "SELECT envelope::text FROM workflow_checkpoints WHERE run_id = @run ORDER BY created_at DESC LIMIT 1", ("run", run.Value)))!);
 
         envelope.GetProperty("format").GetString().Should().Be("json");
         envelope.GetProperty("frameworkVersion").GetString().Should().Be(PostgresCheckpointStore.FrameworkVersion).And.NotBe("unknown");

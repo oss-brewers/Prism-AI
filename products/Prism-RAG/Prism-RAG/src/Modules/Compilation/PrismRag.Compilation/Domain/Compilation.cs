@@ -24,7 +24,7 @@ internal sealed class Template : IWorkspaceOwned
     /// <summary>The compiler's settings as JSON, or null for its defaults.</summary>
     public string? Settings { get; set; }
 
-    public TemplateDto ToDto() => new(Kind, GlobalRules, Settings is null ? null : JsonDocument.Parse(Settings).RootElement.Clone());
+    public TemplateDto ToDto() => new(Kind, GlobalRules, Settings is null ? null : JsonElement.Parse(Settings).Clone());
 }
 
 /// <summary>

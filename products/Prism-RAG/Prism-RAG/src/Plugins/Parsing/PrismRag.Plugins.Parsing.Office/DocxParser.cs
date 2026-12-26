@@ -316,7 +316,7 @@ public sealed class DocxParser(IBlobStore blobs) : IDocumentParser
         {
             var name = Find(styleId)?.StyleName?.Val?.Value;
             return name is not null && name.StartsWith("List ", StringComparison.OrdinalIgnoreCase)
-                && int.TryParse(name.AsSpan(name.LastIndexOf(' ') + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number is >= 2 and <= 9
+                && int.TryParse(name.AsSpan(name.LastIndexOf(' ', StringComparison.Ordinal) + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number is >= 2 and <= 9
                 ? number - 1
                 : 0;
         }

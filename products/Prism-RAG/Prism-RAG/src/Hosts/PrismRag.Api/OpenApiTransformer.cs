@@ -145,9 +145,12 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
             .Select(response => response.Value);
         foreach (var response in responses)
         {
-            foreach (var media in (response.Content ?? new Dictionary<string, OpenApiMediaType>()).Where(media => media.Key == "application/problem+json"))
+            foreach (var media in (response.Content ?? new Dictionary<string, IOpenApiMediaType>()).Where(media => media.Key == "application/problem+json"))
             {
-                media.Value.Schema = problem;
+                if (media.Value is OpenApiMediaType editable)
+                {
+                    editable.Schema = problem;
+                }
             }
         }
 

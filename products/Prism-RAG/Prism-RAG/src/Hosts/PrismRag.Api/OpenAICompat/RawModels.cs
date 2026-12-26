@@ -79,7 +79,7 @@ internal static class RawModelCompletionAdapter
 /// <summary>An OpenAI chat request read into the messages and options of <c>Microsoft.Extensions.AI</c>.</summary>
 internal static class RawChatRequest
 {
-    private static readonly JsonElement _emptySchema = JsonDocument.Parse("""{"type":"object","properties":{}}""").RootElement.Clone();
+    private static readonly JsonElement _emptySchema = JsonElement.Parse("""{"type":"object","properties":{}}""").Clone();
 
     /// <summary>The messages, or the error that refuses them.</summary>
     public static (List<ChatMessage>? Messages, IResult? Error) Messages(JsonElement body)

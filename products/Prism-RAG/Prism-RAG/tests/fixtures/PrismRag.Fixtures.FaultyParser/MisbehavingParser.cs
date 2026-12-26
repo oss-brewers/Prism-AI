@@ -78,7 +78,7 @@ public sealed class MisbehavingParser(IBlobStore blobs) : IDocumentParser
         switch (behaviour)
         {
             case "crash":
-                await Console.Error.WriteLineAsync(Diagnostic).ConfigureAwait(false);
+                await Console.Error.WriteLineAsync(Diagnostic, cancellationToken).ConfigureAwait(false);
                 await Console.Error.FlushAsync(cancellationToken).ConfigureAwait(false);
                 Environment.Exit(CrashExitCode);
                 break;

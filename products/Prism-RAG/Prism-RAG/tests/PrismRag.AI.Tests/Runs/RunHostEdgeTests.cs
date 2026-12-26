@@ -74,7 +74,7 @@ public sealed class RunServiceResumeTests
         await start.Should().ThrowAsync<ArgumentException>();
         await observer.OnRestingAsync(new HostRunState(run, workspace, HostRunStatus.Running, 0, []), Cancellation);
         await observer.OnRestingAsync(new HostRunState(RunId.New(), workspace, HostRunStatus.Completed, 0, []), Cancellation);
-        var error = JsonDocument.Parse((string)(await RunsServer.ScalarAsync(replica.Database, "SELECT error::text FROM runs WHERE id = @run", ("run", run.Value)))!).RootElement;
+        var error = JsonElement.Parse((string)(await RunsServer.ScalarAsync(replica.Database, "SELECT error::text FROM runs WHERE id = @run", ("run", run.Value)))!);
 
         (await KitReplica.StatusAsync(replica, run)).Should().Be("failed");
         error.GetProperty("code").GetString().Should().Be("run.start_failed");

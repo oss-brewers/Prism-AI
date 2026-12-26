@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -128,7 +127,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return [.. JsonDocument.Parse(text).RootElement.EnumerateArray().Select(document => document.GetProperty("id").GetString()!)];
+        return [.. JsonElement.Parse(text).EnumerateArray().Select(document => document.GetProperty("id").GetString()!)];
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
@@ -137,7 +136,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     /// <summary>
@@ -174,7 +173,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return JsonDocument.Parse(text).RootElement.EnumerateArray().ToDictionary(document => document.GetProperty("name").GetString()!, document => document.GetProperty("id").GetString()!, StringComparer.Ordinal);
+        return JsonElement.Parse(text).EnumerateArray().ToDictionary(document => document.GetProperty("name").GetString()!, document => document.GetProperty("id").GetString()!, StringComparer.Ordinal);
     }
 
     /// <summary>Waits until no document of the dataset is queued or running, and answers each document as the API shows it, by id.</summary>

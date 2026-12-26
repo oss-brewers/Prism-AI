@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics.Tracing;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
@@ -133,7 +132,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         public static IPEndPoint? Parse(string address)
         {
             var parts = address.Split(':', 3);
-            if (parts.Length < 3 || !parts[2].StartsWith('{'))
+            if (parts.Length < 3 || !parts[2].StartsWith('{', StringComparison.Ordinal))
             {
                 return null;
             }

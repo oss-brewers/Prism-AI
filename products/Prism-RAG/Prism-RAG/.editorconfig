@@ -377,3 +377,8 @@ dotnet_diagnostic.CA2000.severity = none
 # journey J4 asks for the citations of /openai/v1 with it, as a developer using that client does.
 [tests/PrismRag.E2E.Tests/Journeys/JourneyJ4Tests.cs]
 dotnet_diagnostic.SCME0001.severity = none
+
+# The Prism AI Workflow host plugin calls members that Prism AI Workflow has since marked obsolete (CS0618). The plugin
+# is deleted by work package C3.6 of the context layer's plan, so it is not ported to the new members.
+[src/Plugins/WorkflowHost/**.cs]
+dotnet_diagnostic.CS0618.severity = none

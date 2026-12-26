@@ -151,7 +151,7 @@ internal static class ScimFilter
             }
 
             var attribute = tokens[position++];
-            if (attribute.StartsWith('(') || string.Equals(attribute, "not", StringComparison.OrdinalIgnoreCase))
+            if (attribute.StartsWith('(', StringComparison.Ordinal) || string.Equals(attribute, "not", StringComparison.OrdinalIgnoreCase))
             {
                 return Invalid("'not' and parentheses are not supported.");
             }
@@ -207,7 +207,7 @@ internal static class ScimFilter
     // members[value eq "x"] is the comparison members.value eq "x"; emails[type eq "work"].value is the path emails.value.
     private static Result<(ScimComparison Inner, string? Outer)> ValueFilter(string text, int bracket)
     {
-        var close = text.LastIndexOf(']');
+        var close = text.LastIndexOf(']', StringComparison.Ordinal);
         if (close < bracket)
         {
             return Invalid("A value filter needs its closing bracket.");
@@ -233,7 +233,7 @@ internal static class ScimFilter
         }
 
         // The bracket only narrows which value is meant; the comparison after it is on the sub-attribute named.
-        return rest.StartsWith('.') ? (inner.Value[0], parent + rest) : Invalid("A value filter is followed by '.attribute' or nothing.");
+        return rest.StartsWith('.', StringComparison.Ordinal) ? (inner.Value[0], parent + rest) : Invalid("A value filter is followed by '.attribute' or nothing.");
     }
 
     private static Result<object?> Literal(string token)

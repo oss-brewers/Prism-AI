@@ -67,7 +67,7 @@ public sealed class ContainerSandboxConformance(ContainerSandboxFixture fixture)
 
         result.Succeeded.Should().BeTrue(result.StandardError);
         result.StandardOutput.Should().Contain("js");
-        JsonDocument.Parse(result.Result!).RootElement.GetProperty("sum").GetInt32().Should().Be(9);
+        JsonElement.Parse(result.Result!).GetProperty("sum").GetInt32().Should().Be(9);
     }
 
     [Fact]

@@ -22,7 +22,7 @@ internal static class Samples
 
     public static ChunkerOptions Options(string? settings = null, int? limit = null, DocumentId? document = null) => new(document ?? Document0)
     {
-        Settings = settings is null ? null : JsonDocument.Parse(settings).RootElement,
+        Settings = settings is null ? null : JsonElement.Parse(settings),
         CountTokens = Words,
         EmbeddingInputLimit = limit,
     };

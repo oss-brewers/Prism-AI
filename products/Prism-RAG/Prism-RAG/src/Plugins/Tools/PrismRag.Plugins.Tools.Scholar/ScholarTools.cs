@@ -176,7 +176,7 @@ public sealed class ScholarToolProvider : IAgentToolProvider
 
     private static Uri? BaseUrl(JsonElement? settings) =>
         settings is { ValueKind: JsonValueKind.Object } given && given.TryGetProperty("baseUrl", out var value) && Uri.TryCreate(value.GetString(), UriKind.Absolute, out var address)
-            ? (address.AbsoluteUri.EndsWith('/') ? address : new Uri(address.AbsoluteUri + "/"))
+            ? (address.AbsoluteUri.EndsWith('/', StringComparison.Ordinal) ? address : new Uri(address.AbsoluteUri + "/"))
             : null;
 
     private static string? Text(JsonElement value, string property) =>

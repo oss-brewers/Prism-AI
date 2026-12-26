@@ -162,7 +162,7 @@ internal sealed class SourceTree
 
     public IEnumerable<string> SourceFilesOf(string project)
     {
-        var folder = project[..(project.LastIndexOf('/') + 1)];
+        var folder = project[..(project.LastIndexOf('/', StringComparison.Ordinal) + 1)];
         return Files.Where(f => f.StartsWith(folder, StringComparison.Ordinal) && f.EndsWith(".cs", StringComparison.Ordinal) && !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal));
     }
 

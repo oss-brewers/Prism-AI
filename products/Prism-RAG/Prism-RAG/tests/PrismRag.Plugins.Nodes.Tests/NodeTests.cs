@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Nodes.Tests;
 
 internal static class J
 {
-    public static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    public static JsonElement Parse(string json) => JsonElement.Parse(json).Clone();
 
     public static object Condition(string left, string op, object? right = null) => right is null ? new { kind = "condition", left, @operator = op } : new { kind = "condition", left, @operator = op, right };
 

@@ -147,7 +147,7 @@ public sealed class EndpointSecurityTests
     }
 
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync(Cancellation)).RootElement.GetProperty("code").GetString();
+        JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation)).GetProperty("code").GetString();
 
     private sealed class Decisions(PermissionDecision decision) : IPermissionService
     {

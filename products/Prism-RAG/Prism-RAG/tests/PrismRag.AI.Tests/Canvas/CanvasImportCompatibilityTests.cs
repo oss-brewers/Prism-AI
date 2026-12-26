@@ -71,7 +71,7 @@ public sealed class CanvasImportCompatibilityTests
     public void An_export_of_a_supported_version__imports_into_the_current_schema__as_recorded(string version, string file)
     {
         var json = File.ReadAllText(CompatibilityFixtures.Folder("canvas", version, file));
-        JsonDocument.Parse(json).RootElement.GetProperty("schemaVersion").GetString().Should().Be(version, "a fixture sits in the folder of its version");
+        JsonElement.Parse(json).GetProperty("schemaVersion").GetString().Should().Be(version, "a fixture sits in the folder of its version");
 
         var document = CanvasSerializer.Deserialize(json);
         var canonical = CanvasSerializer.Serialize(document);

@@ -94,7 +94,7 @@ internal sealed class UploadInspector(IBlobStore blobs)
                 return $"it holds more than {budget.Limits.MaxArchiveEntries:N0} entries";
             }
 
-            if (entry.FullName.EndsWith('/'))
+            if (entry.FullName.EndsWith('/', StringComparison.Ordinal))
             {
                 continue;
             }

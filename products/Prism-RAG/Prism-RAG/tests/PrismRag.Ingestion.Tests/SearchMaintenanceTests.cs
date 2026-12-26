@@ -129,7 +129,7 @@ internal static class Maintenance
     public static JsonElement Result(JsonElement operation)
     {
         operation.GetProperty("status").GetString().Should().Be("succeeded", operation.ToString());
-        return JsonDocument.Parse(operation.GetProperty("result").GetString()!).RootElement.Clone();
+        return JsonElement.Parse(operation.GetProperty("result").GetString()!).Clone();
     }
 
     /// <summary>The records of a dataset in a store, by id; none when the collection is not there.</summary>

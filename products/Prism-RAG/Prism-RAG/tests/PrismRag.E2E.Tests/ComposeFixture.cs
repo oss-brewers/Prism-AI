@@ -161,7 +161,7 @@ public class ComposeFixture : IAsyncLifetime
     public async Task<JsonElement> InspectAsync(string service)
     {
         var inspected = await DockerAsync(["inspect", await ContainerAsync(service)]);
-        return JsonDocument.Parse(inspected.Output).RootElement[0].Clone();
+        return JsonElement.Parse(inspected.Output)[0].Clone();
     }
 
     /// <summary>

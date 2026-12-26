@@ -206,8 +206,8 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
 
         await DrainAsync(scenario.Dispatcher(bus));
 
-        bus.Names.Where(name => name.StartsWith('a')).Should().Equal("a1", "a2", "a3");
-        bus.Names.Where(name => name.StartsWith('b')).Should().Equal("b1", "b2");
+        bus.Names.Where(name => name.StartsWith('a', StringComparison.Ordinal)).Should().Equal("a1", "a2", "a3");
+        bus.Names.Where(name => name.StartsWith('b', StringComparison.Ordinal)).Should().Equal("b1", "b2");
         (await scenario.CountAsync(Waiting)).Should().Be(0);
     }
 

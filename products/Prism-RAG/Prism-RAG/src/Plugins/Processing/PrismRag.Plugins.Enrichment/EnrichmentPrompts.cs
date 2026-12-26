@@ -170,7 +170,7 @@ public static class StructuredCall
         }
 
         var start = text.IndexOf('{', StringComparison.Ordinal);
-        var end = text.LastIndexOf('}');
+        var end = text.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return null;

@@ -11,7 +11,7 @@ internal static class Data
 {
     public static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
 
-    public static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    public static JsonElement Parse(string json) => JsonElement.Parse(json).Clone();
 }
 
 /// <summary>Data operations (WP-8.10, FR-AGT-024): each operation on an object and on a list of objects.</summary>

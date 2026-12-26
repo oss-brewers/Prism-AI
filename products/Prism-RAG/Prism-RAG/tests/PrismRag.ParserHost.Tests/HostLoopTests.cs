@@ -145,7 +145,7 @@ public sealed class HostLoopTests : IDisposable
             File = new ParserHostFile("notes.txt", "txt", content.Length, "text/plain", new string('c', 64)),
             SourcePath = source,
             OutputDirectory = Path.Combine(_folder, id, "out"),
-            Options = new ParserHostParseOptions(JsonDocument.Parse("""{"mode":"fast"}""").RootElement, "fr", maximumPages, RemoveHeadersAndFooters: false),
+            Options = new ParserHostParseOptions(JsonElement.Parse("""{"mode":"fast"}"""), "fr", maximumPages, RemoveHeadersAndFooters: false),
         };
     }
 

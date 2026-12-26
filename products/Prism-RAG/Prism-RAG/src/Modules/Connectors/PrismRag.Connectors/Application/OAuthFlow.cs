@@ -205,7 +205,7 @@ internal sealed class OAuthFlowService(ConnectorsDbContext context, ConnectorCat
     {
         ArgumentNullException.ThrowIfNull(returnUrl);
         var text = returnUrl.OriginalString;
-        return text.StartsWith('/') && !text.StartsWith("//", StringComparison.Ordinal) && !text.StartsWith("/\\", StringComparison.Ordinal) && !text.Contains(':', StringComparison.Ordinal)
+        return text.StartsWith('/', StringComparison.Ordinal) && !text.StartsWith("//", StringComparison.Ordinal) && !text.StartsWith("/\\", StringComparison.Ordinal) && !text.Contains(':', StringComparison.Ordinal)
             ? new Uri(text, UriKind.Relative)
             : null;
     }

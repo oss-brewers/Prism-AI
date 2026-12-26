@@ -12,12 +12,14 @@
   -->
 
   <PropertyGroup Label="Family versions">
-    <AgentFrameworkVersion>1.28.0</AgentFrameworkVersion>
-    <!-- Microsoft.Extensions.* packages that version independently of the runtime. -->
-    <ExtensionsVersion>11.0.1</ExtensionsVersion>
-    <!-- Packages that ship with the runtime follow the 10.0.x servicing line to match net10.0. -->
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <AgentFrameworkVersion>1.29.0</AgentFrameworkVersion>
+    <!-- Microsoft.Extensions.* packages that version independently of the runtime: 11.1.0, which Prism Gateway needs (C0.6). -->
+    <ExtensionsVersion>11.1.0</ExtensionsVersion>
+    <!-- Packages that ship with the runtime follow the 11.0.x servicing line to match net11.0 (C0.6). -->
+    <AspNetCoreVersion>11.0.1</AspNetCoreVersion>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
+    <!-- Prism Gateway, from build/local-feed of products/Prism-Gateway (build/gateway-feed.ps1) until it is published. -->
+    <PrismGatewayVersion>1.0.0-alpha.1</PrismGatewayVersion>
     <AspireVersion>17.0.0</AspireVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <McpVersion>2.4.0</McpVersion>
@@ -48,8 +50,8 @@
 
   <ItemGroup Label="Agent Framework (preview)">
     <!-- The hosting of the protocol adapters (WP-10.6): previews, confined to PrismRag.Adapters.A2A and .AgUi (build/PreviewAdapters.txt). -->
-    <PackageVersion Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" Version="1.28.0-preview.261106.1" />
-    <PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.28.0-preview.261106.1" />
+    <PackageVersion Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" Version="1.29.0-preview.261207.1" />
+    <PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.29.0-preview.261207.1" />
   </ItemGroup>
 
   <ItemGroup Label="AI abstractions">
@@ -85,15 +87,21 @@
          (Directory.Build.props). Pin both packages here again when they are published. -->
   </ItemGroup>
 
-  <ItemGroup Label="Framework-coupled (10.0.x line)">
+  <ItemGroup Label="Prism Gateway (C0.6, C2.1)">
+    <PackageVersion Include="PrismAI.Gateway.Abstractions" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Stores.PostgreSql" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Framework-coupled (11.0.x line)">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
-    <!-- The relational tier 2 on MySQL (WP-10.3): the maintained MIT fork of the Pomelo provider, the one built for EF Core 10. -->
-    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
+    <!-- EF Core 11's design-time package depends on a pre-release of these analyzers; the migrations project pins the stable one (C0.6). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetCoreVersion)" />
@@ -109,16 +117,16 @@
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
-    <!-- The abstractions the plugin contract exposes. 11.0.0 is what the Agent Framework and Model Context Protocol packages resolve. -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="11.0.0" />
+    <!-- The abstractions the plugin contract exposes, on the 11.0.x line of ASP.NET Core 11 (C0.6). -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(ExtensionsVersion)" />
@@ -158,7 +166,7 @@
     <PackageVersion Include="NATS.Net" Version="3.4.1" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
-      <!-- The SQL tool's MySQL driver (WP-8.10); its PostgreSQL driver is Npgsql above. -->
+      <!-- The SQL tool's MySQL driver (WP-8.10), for databases a tool queries, not Prism-RAG's own store; it leaves with the tool in C3.3. -->
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
 
@@ -172,7 +180,7 @@
     <PackageVersion Include="MimeKit" Version="5.0.0" />
     <PackageVersion Include="VersOne.Epub" Version="3.3.6" />
     <!-- A preview package, confined to the MarkItDown adapter (build/PreviewAdapters.txt; ADR-019). -->
-    <PackageVersion Include="Microsoft.Extensions.DataIngestion.MarkItDown" Version="11.0.0-preview.1.26560.3" />
+    <PackageVersion Include="Microsoft.Extensions.DataIngestion.MarkItDown" Version="11.1.0-preview.1.26607.12" />
     <PackageVersion Include="SkiaSharp" Version="4.157.0" />
     <!-- Must equal the SkiaSharp version: PDFtoImage brings an older one, which SkiaSharp refuses to load on Linux (WP-0.9). -->
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />
@@ -201,6 +209,7 @@
     <PackageVersion Include="Testcontainers" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Azurite" Version="$(TestcontainersVersion)" />
+    <!-- The SQL tool's tests against MySQL (WP-8.10); the tool leaves for Prism AI Studio in C3.3, and this pin with it. -->
     <PackageVersion Include="Testcontainers.MySql" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Nats" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="$(TestcontainersVersion)" />

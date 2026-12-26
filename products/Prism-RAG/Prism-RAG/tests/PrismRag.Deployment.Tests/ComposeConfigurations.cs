@@ -117,7 +117,7 @@ public static partial class Compose
     {
         var (exitCode, output) = await ConfigAsync(configuration);
         exitCode.Should().Be(0, output);
-        return JsonDocument.Parse(output).RootElement.Clone();
+        return JsonElement.Parse(output).Clone();
     }
 
     private static async Task<(int, string)> RunConfigAsync(ComposeConfiguration configuration)

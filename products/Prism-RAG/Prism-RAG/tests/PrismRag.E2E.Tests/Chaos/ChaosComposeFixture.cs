@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -245,7 +244,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         using var response = await SendAsync(replica => Request(method, replica, path, body)) ?? throw new HttpRequestException($"No replica answered {method} {path}.");
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeTrue($"{method} {path} answered {(int)response.StatusCode}: {text}");
-        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        return text.Length == 0 ? default : JsonElement.Parse(text).Clone();
     }
 
     /// <summary>Uploads one text file to the replica given, parsed on arrival; the response's status, or null when it did not answer.</summary>

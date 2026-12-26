@@ -227,7 +227,7 @@ public sealed class WikiCompilerIncrementalTests
         store.Artifacts["wiki/warranty"].SourceChunkIds.Should().ContainSingle();
         context.Deleted.Should().Contain(["wiki/delivery", WikiCompiler.ContributionPrefix + _second]);
         PagesWritten(chat).Should().Be(1);
-        JsonDocument.Parse(store.Artifacts[WikiCompiler.BlueprintKey].Body).RootElement.GetProperty("pages").GetArrayLength().Should().Be(1);
+        JsonElement.Parse(store.Artifacts[WikiCompiler.BlueprintKey].Body).GetProperty("pages").GetArrayLength().Should().Be(1);
     }
 
     [Fact]

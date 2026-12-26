@@ -30,7 +30,7 @@ public sealed class SqlHost : CompletionsHost
     ];
 
     private static DatasetRow Row(int index, string json) =>
-        new(index, JsonDocument.Parse(json).RootElement.EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone(), StringComparer.Ordinal));
+        new(index, JsonElement.Parse(json).EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone(), StringComparer.Ordinal));
 
     /// <summary>A Table-template dataset of the client's, in the workspace given, with a document whose active generation holds the rows.</summary>
     public async Task<(string Dataset, string Document)> TableAsync(PrismRagClient client, string workspace, IReadOnlyList<DatasetRow> rows)
@@ -46,7 +46,7 @@ public sealed class SqlHost : CompletionsHost
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var uploaded = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, uploaded);
-        var document = JsonDocument.Parse(uploaded).RootElement.EnumerateArray().Single().GetProperty("id").GetString()!;
+        var document = JsonElement.Parse(uploaded).EnumerateArray().Single().GetProperty("id").GetString()!;
         await InWorkspaceAsync(workspace, async services =>
         {
             var lifecycle = services.GetRequiredService<IDocumentLifecycle>();

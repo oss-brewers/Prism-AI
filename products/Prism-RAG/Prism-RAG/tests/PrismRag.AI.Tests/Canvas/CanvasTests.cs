@@ -89,9 +89,9 @@ public sealed class CanvasSerializerTests
     public void The_hash__ignores_the_layout__and_changes_with_any_configuration()
     {
         var document = CanvasSerializer.Deserialize(Full);
-        var moved = document with { Layout = JsonDocument.Parse("""{"begin":{"x":99,"y":1}}""").RootElement };
+        var moved = document with { Layout = JsonElement.Parse("""{"begin":{"x":99,"y":1}}""") };
         var unlaid = document with { Layout = null };
-        var changed = document with { Nodes = [document.Nodes[0] with { Config = JsonDocument.Parse("""{"mode":"conversational","greeting":"Hello!"}""").RootElement }, .. document.Nodes.Skip(1)] };
+        var changed = document with { Nodes = [document.Nodes[0] with { Config = JsonElement.Parse("""{"mode":"conversational","greeting":"Hello!"}""") }, .. document.Nodes.Skip(1)] };
 
         var hash = CanvasSerializer.DefinitionHash(document);
 
@@ -438,7 +438,7 @@ public sealed class CanvasGoldenTests
 [Trait("Category", "Unit")]
 public sealed class JsonSchemaCheckerTests
 {
-    private static IReadOnlyList<string> Check(string schema, string value) => JsonSchemaChecker.Check(JsonDocument.Parse(schema).RootElement, JsonDocument.Parse(value).RootElement);
+    private static IReadOnlyList<string> Check(string schema, string value) => JsonSchemaChecker.Check(JsonElement.Parse(schema), JsonElement.Parse(value));
 
     [Theory]
     [InlineData("""{"type":"string","minLength":2,"maxLength":3}""", "\"a\"", "at least 2")]

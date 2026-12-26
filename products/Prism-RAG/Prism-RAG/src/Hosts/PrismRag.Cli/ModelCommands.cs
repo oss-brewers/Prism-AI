@@ -106,7 +106,7 @@ internal static class ModelCommands
                     case "error":
                         if (!json)
                         {
-                            await context.Environment.Out.WriteLineAsync();
+                            await context.Environment.Out.WriteLineAsync(cancellationToken);
                         }
 
                         throw new CliException($"The answer stopped: {data.GetProperty("detail").GetString()} ({data.GetProperty("code").GetString()})");
@@ -129,7 +129,7 @@ internal static class ModelCommands
                         }
                         else
                         {
-                            await context.Environment.Out.WriteLineAsync();
+                            await context.Environment.Out.WriteLineAsync(cancellationToken);
                             context.Output.Message($"{reference}: {UsageLine(usage)}");
                         }
 

@@ -28,7 +28,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return MigratorExitCodes.NoDatabase;
 }
 
-// PostgreSQL, or MySQL for the relational tier 2 (WP-10.3).
+// PostgreSQL, the only provider.
 RelationalProvider provider;
 try
 {
@@ -59,7 +59,7 @@ if (arguments.Wait is { } wait)
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ISeed, SearchCollectionsSeed>();
-builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString, provider));
+builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString));
 builder.Services.AddSingleton(services => new MigrationRunner(
     connectionString,
     MigrationTargets.For(provider, connectionString),

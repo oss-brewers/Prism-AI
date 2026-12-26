@@ -414,7 +414,7 @@ public sealed class RunLimitCompletionTests
 
         events.Single(runEvent => runEvent.Type == RunEventTypes.NodeFailed).Data.GetProperty("code").GetString().Should().Be(RunLimits.StepLimitCode);
         harness.Log.Calls.Should().NotContain("b");
-        JsonDocument.Parse((string)(await harness.ColumnAsync(events[0].Run, "error"))!).RootElement.GetProperty("code").GetString().Should().Be(RunLimits.StepLimitCode);
+        JsonElement.Parse((string)(await harness.ColumnAsync(events[0].Run, "error"))!).GetProperty("code").GetString().Should().Be(RunLimits.StepLimitCode);
     }
 
     [Fact]
@@ -434,7 +434,7 @@ public sealed class RunLimitCompletionTests
         over.Single(runEvent => runEvent.Type == RunEventTypes.NodeFailed).Should().Match<RunEvent>(failed => failed.NodeId == "two" && failed.Data.GetProperty("code").GetString() == RunLimits.TokenLimitCode);
         harness.Log.Calls.Should().NotContain("three");
         under.Single(runEvent => runEvent.Type == RunEventTypes.NodeCompleted && runEvent.NodeId == "one").Data.GetProperty("usage").GetProperty("inputTokens").GetInt64().Should().Be(100);
-        var usage = JsonDocument.Parse((string)(await harness.ColumnAsync(under[0].Run, "usage"))!).RootElement;
+        var usage = JsonElement.Parse((string)(await harness.ColumnAsync(under[0].Run, "usage"))!);
         usage.GetProperty("totalTokens").GetInt64().Should().Be(150);
     }
 
@@ -455,7 +455,7 @@ public sealed class RunLimitCompletionTests
 
         over.Single(runEvent => runEvent.Type == RunEventTypes.NodeFailed).Should().Match<RunEvent>(failed => failed.NodeId == "three" && failed.Data.GetProperty("code").GetString() == RunLimits.TokenLimitCode);
         harness.Log.Calls.Should().NotContain("four");
-        JsonDocument.Parse((string)(await harness.ColumnAsync(under[0].Run, "usage"))!).RootElement.GetProperty("totalTokens").GetInt64().Should().Be(300);
+        JsonElement.Parse((string)(await harness.ColumnAsync(under[0].Run, "usage"))!).GetProperty("totalTokens").GetInt64().Should().Be(300);
     }
 }
 

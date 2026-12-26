@@ -178,7 +178,7 @@ internal sealed class AccountDeletionJobHandler(IdentityDbContext context, IJobS
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // The registration event carried the address and the name; once delivered it is only a record, and it goes.
-        await context.Database.ExecuteSqlInterpolatedAsync(
+        await context.Database.ExecuteSqlAsync(
             $"DELETE FROM outbox_messages WHERE type = {UserRegistered.EventType} AND dispatched_at IS NOT NULL AND payload ->> 'userId' = {user.Id.ToString()}",
             cancellationToken).ConfigureAwait(false);
         await AuditTrail.AppendSuccessAsync(services, "account.deletion_completed", null, user.Id, "user", user.Id.ToString(), null, cancellationToken).ConfigureAwait(false);

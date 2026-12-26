@@ -421,7 +421,7 @@ public sealed class ChunkSequenceTests
     [Fact]
     public void Merged_settings__keep_what_is_given__and_overridden_ones_take_the_values()
     {
-        var given = JsonDocument.Parse("""{"level":3,"chunkSize":64}""").RootElement;
+        var given = JsonElement.Parse("""{"level":3,"chunkSize":64}""");
 
         var merged = TemplateSettings.Merge(given, new Dictionary<string, object?> { ["level"] = 1, ["mode"] = "group" });
         var overridden = TemplateSettings.Override(given, new Dictionary<string, object?> { ["level"] = 1 });
@@ -498,7 +498,7 @@ public sealed class TemplateGoldenTests
     {
         var path = Documents(template).Single(candidate => Path.GetFileName(candidate) == fixture);
         var document = ParsedDocumentSerializer.Deserialize(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
-        var options = new ChunkerOptions(_document) { Settings = JsonDocument.Parse(Settings).RootElement };
+        var options = new ChunkerOptions(_document) { Settings = JsonElement.Parse(Settings) };
 
         var chunks = await Samples.ChunkAsync(Chunkers[template], document, options);
         var actual = JsonSerializer.Serialize(chunks, _json).ReplaceLineEndings("\n") + "\n";
@@ -522,7 +522,7 @@ public abstract class TemplateFixture(string template, int budget = 512, bool pr
 {
     public override IChunker Chunker { get; } = TemplateGoldenTests.Chunkers[template];
 
-    public override JsonElement? Settings { get; } = JsonDocument.Parse($$"""{"chunkSize":{{budget}}}""").RootElement;
+    public override JsonElement? Settings { get; } = JsonElement.Parse($$"""{"chunkSize":{{budget}}}""");
 
     public override int TokenBudget => budget;
 

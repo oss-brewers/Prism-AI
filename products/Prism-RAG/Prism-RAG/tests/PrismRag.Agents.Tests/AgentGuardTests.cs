@@ -27,7 +27,7 @@ public sealed class AgentGuardTests(AgentsHost fixture) : IClassFixture<AgentsHo
     public async Task Every_command_and_query_about_an_agent_that_is_not_there__answers_not_found()
     {
         var workspace = WorkspaceId.Parse(fixture.Team);
-        var canvas = JsonDocument.Parse(Canvases.Agent()).RootElement.Clone();
+        var canvas = JsonElement.Parse(Canvases.Agent()).Clone();
         IReadOnlyList<Func<IDispatcher, Task<Error?>>> calls =
         [
             async dispatcher => (await dispatcher.QueryAsync(new GetAgentQuery(workspace, _missing), default)).ErrorOrNull(),
@@ -79,7 +79,7 @@ public sealed class AgentGuardTests(AgentsHost fixture) : IClassFixture<AgentsHo
         using var owner = await fixture.OwnerAsync();
         var (agent, _) = await AgentsHost.AgentAsync(owner);
         var workspace = WorkspaceId.Parse(fixture.Team);
-        var export = new AgentExport(AgentExport.CurrentFormat, "Imported", null, [], JsonDocument.Parse(Canvases.Agent()).RootElement.Clone(), new AgentExportResources([], [], [], []));
+        var export = new AgentExport(AgentExport.CurrentFormat, "Imported", null, [], JsonElement.Parse(Canvases.Agent()).Clone(), new AgentExportResources([], [], [], []));
 
         foreach (var call in new Func<IDispatcher, Task<Error?>>[]
         {

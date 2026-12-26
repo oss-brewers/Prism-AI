@@ -13,7 +13,7 @@ namespace PrismRag.Abstractions.Tests.Agents;
 
 public sealed class GraphValidationContextTests
 {
-    private static readonly JsonElement _noConfig = JsonDocument.Parse("{}").RootElement.Clone();
+    private static readonly JsonElement _noConfig = JsonElement.Parse("{}").Clone();
 
     [Fact]
     public void Edges__are_found_by_the_node_and_the_port_they_touch()

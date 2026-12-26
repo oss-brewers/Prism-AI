@@ -75,7 +75,7 @@ internal sealed record RunResult(IReadOnlyList<WorkflowEvent> Events)
 
     /// <summary>The outputs a node wrote, as its trace summary has them.</summary>
     public JsonElement Outputs(string node) =>
-        JsonDocument.Parse(Events.OfType<NodeCompletedEvent>().Last(completed => completed.NodeId == node).Outputs ?? "null").RootElement.Clone();
+        JsonElement.Parse(Events.OfType<NodeCompletedEvent>().Last(completed => completed.NodeId == node).Outputs ?? "null").Clone();
 
     /// <summary>The conversation variables the run set, the last value of each.</summary>
     public IReadOnlyDictionary<string, JsonElement> Conversation =>

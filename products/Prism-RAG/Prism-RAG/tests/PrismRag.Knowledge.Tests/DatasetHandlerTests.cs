@@ -72,7 +72,7 @@ public sealed class DatasetHandlerTests(KnowledgeHost fixture) : IClassFixture<K
         using var unknown = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"nowhere@{Instance}@{ScriptedModelProvider.ProviderId}" }, etag);
         using var badScope = await SendRawAsync(owner, HttpMethod.Patch, path, new { sharingScope = "everyone" }, etag);
         using var changed = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"{model}@{Instance}@{ScriptedModelProvider.ProviderId}" }, etag);
-        var body = JsonDocument.Parse(await changed.Content.ReadAsStringAsync(Cancellation)).RootElement;
+        var body = JsonElement.Parse(await changed.Content.ReadAsStringAsync(Cancellation));
         await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
         using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team)))
         {

@@ -195,7 +195,7 @@ public sealed class TokenChunkerOptionsTests
     public void No_settings__give_the_defaults()
     {
         TokenChunkerOptions.From(null).Should().Be(TokenChunkerOptions.Default);
-        TokenChunkerOptions.From(JsonDocument.Parse("[]").RootElement).Should().Be(TokenChunkerOptions.Default);
+        TokenChunkerOptions.From(JsonElement.Parse("[]")).Should().Be(TokenChunkerOptions.Default);
         TokenChunkerOptions.Default.Should().Be(new TokenChunkerOptions(512, 0, "\n!?;。！？；", 0, 0));
         TokenChunkerOptions.Default.Validate().Should().BeEmpty();
     }
@@ -203,7 +203,7 @@ public sealed class TokenChunkerOptionsTests
     [Fact]
     public void Settings__are_read()
     {
-        var options = TokenChunkerOptions.From(JsonDocument.Parse("""{"chunkSize":128,"overlapPercent":25,"delimiters":"`##`","tableContextWindow":64,"imageContextWindow":32}""").RootElement);
+        var options = TokenChunkerOptions.From(JsonElement.Parse("""{"chunkSize":128,"overlapPercent":25,"delimiters":"`##`","tableContextWindow":64,"imageContextWindow":32}"""));
 
         options.Should().Be(new TokenChunkerOptions(128, 25, "`##`", 64, 32));
         options.OverlapTokens.Should().Be(32);
@@ -222,7 +222,7 @@ public sealed class TokenChunkerOptionsTests
     [InlineData("""{"chunkSize":1.5}""", "*whole number*")]
     public void Settings_out_of_range_or_of_the_wrong_type__are_rejected(string settings, string message)
     {
-        var act = () => TokenChunkerOptions.From(JsonDocument.Parse(settings).RootElement);
+        var act = () => TokenChunkerOptions.From(JsonElement.Parse(settings));
 
         act.Should().Throw<PermanentPortException>().WithMessage(message);
     }

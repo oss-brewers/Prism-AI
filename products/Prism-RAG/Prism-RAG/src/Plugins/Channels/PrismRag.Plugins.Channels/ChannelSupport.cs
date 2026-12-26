@@ -42,7 +42,7 @@ internal static class ChannelSupport
         }
 
         var value = await secrets.RevealAsync(reference, cancellationToken).ConfigureAwait(false);
-        if (value.TrimStart().StartsWith('{'))
+        if (value.TrimStart().StartsWith('{', StringComparison.Ordinal))
         {
             try
             {
@@ -140,7 +140,7 @@ internal static class ChannelSupport
     {
         try
         {
-            return text.Length == 0 ? EmptyObject() : JsonDocument.Parse(text).RootElement.Clone();
+            return text.Length == 0 ? EmptyObject() : JsonElement.Parse(text).Clone();
         }
         catch (JsonException)
         {

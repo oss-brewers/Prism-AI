@@ -54,7 +54,7 @@ public sealed class CrossOriginOptions
         foreach (var origin in AllowedOrigins)
         {
             if (!Uri.TryCreate(origin, UriKind.Absolute, out var address) || address.Scheme is not ("https" or "http")
-                || address.PathAndQuery != "/" || origin.EndsWith('/') || !string.IsNullOrEmpty(address.UserInfo))
+                || address.PathAndQuery != "/" || origin.EndsWith('/', StringComparison.Ordinal) || !string.IsNullOrEmpty(address.UserInfo))
             {
                 problems.Add($"{Section}:{nameof(AllowedOrigins)} has '{origin}', which is not an origin such as https://portal.example.com (a scheme and a host, no path, no wildcard).");
             }

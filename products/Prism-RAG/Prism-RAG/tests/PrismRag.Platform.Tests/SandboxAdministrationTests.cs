@@ -362,7 +362,7 @@ public sealed class SandboxAdministrationTests : IDisposable
         await FluentActions.Awaiting(() => admin.TestAsync(new TestSandboxRequest(), cancelled.Token)).Should().ThrowAsync<OperationCanceledException>();
     }
 
-    private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    private static JsonElement Json(string json) => JsonElement.Parse(json).Clone();
 
     private static SaveSandboxConfigurationRequest Request(string settings) => new("alpha") { Settings = Json(settings) };
 

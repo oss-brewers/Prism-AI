@@ -8,7 +8,7 @@ namespace PrismRag.Infrastructure.Hosting;
 /// The settings of a deployment (implementation document 13, section 6), turned into the settings the hosts read. A
 /// container gets its secrets as files and its database as parts, so: <c>PrismRag:Database</c> (<c>Host</c>, <c>Port</c>,
 /// <c>Name</c>, <c>OwnerUser</c>, <c>PasswordFile</c> or <c>Password</c>, and <c>Provider</c>) becomes the connection string
-/// <c>ConnectionStrings:prismrag</c>, for PostgreSQL or, with <c>Provider</c> <c>MySql</c>, MySQL; <c>PrismRag:Security:KeyEncryptionKeyFile</c> becomes the key-encryption key of the secret store's
+/// <c>ConnectionStrings:prismrag</c>, for PostgreSQL; <c>PrismRag:Security:KeyEncryptionKeyFile</c> becomes the key-encryption key of the secret store's
 /// key ring and of the hosts' own (<c>PrismRag:Identity:DataProtection</c>); <c>PrismRag:Security:BootstrapTokenFile</c> becomes the bootstrap code; <c>PrismRag:PublicUrl</c>
 /// becomes the base of the links in e-mails; <c>PrismRag:Telemetry:OtlpEndpoint</c> becomes the OTLP exporter's endpoint.
 /// A setting given directly wins over one derived here.
@@ -49,44 +49,23 @@ public static class DeploymentSettings
         {
             var password = Secret(database["PasswordFile"], DatabaseSection + ":PasswordFile") ?? database["Password"];
             var portGiven = int.TryParse(database["Port"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port);
-            if (provider == RelationalProvider.MySql)
+            var builder = new NpgsqlConnectionStringBuilder
             {
-                // MySqlConnector's keywords; the hosts reference no MySQL driver, so the string is built with the generic builder.
-                var builder = new System.Data.Common.DbConnectionStringBuilder
-                {
-                    ["Server"] = database["Host"],
-                    ["Port"] = portGiven ? port : 3306,
-                    ["Database"] = database["Name"] ?? "prismrag",
-                    ["User ID"] = database["OwnerUser"] ?? database["User"],
-                };
-                if (password is not null)
-                {
-                    builder["Password"] = password;
-                }
+                Host = database["Host"],
+                Port = portGiven ? port : 5432,
+                Database = database["Name"] ?? "prismrag",
+                Username = database["OwnerUser"] ?? database["User"],
+                Password = password,
 
-                derived[connection] = builder.ConnectionString;
-            }
-            else
-            {
-                var builder = new NpgsqlConnectionStringBuilder
-                {
-                    Host = database["Host"],
-                    Port = portGiven ? port : 5432,
-                    Database = database["Name"] ?? "prismrag",
-                    Username = database["OwnerUser"] ?? database["User"],
-                    Password = password,
-
-                    // The images carry no Kerberos library: the driver's attempt at GSS encryption would only log an
-                    // error at every start (D-R1-99). A deployment that needs Kerberos gives the whole connection string.
-                    GssEncryptionMode = GssEncryptionMode.Disable,
-                };
-                derived[connection] = builder.ConnectionString;
-            }
+                // The images carry no Kerberos library: the driver's attempt at GSS encryption would only log an
+                // error at every start (D-R1-99). A deployment that needs Kerberos gives the whole connection string.
+                GssEncryptionMode = GssEncryptionMode.Disable,
+            };
+            derived[connection] = builder.ConnectionString;
         }
 
         // A plugin reads only its own settings, so with the database given as parts the PostgreSQL plugins are given the
         // platform's, as the application model gives it to them, unless a deployment gives one of them a database of its own.
-        // A MySQL database is no PostgreSQL plugin's: each is then given a database of its own, or another plugin is chosen.
         if (provider == RelationalProvider.Postgres && derived.GetValueOrDefault(connection) is { Length: > 0 } platform)
         {
             foreach (var port in PostgresPorts)

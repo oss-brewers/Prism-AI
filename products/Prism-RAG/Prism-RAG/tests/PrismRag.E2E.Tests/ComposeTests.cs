@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.Client.Generated.Models;
@@ -68,7 +67,7 @@ internal static class Journey
             response.IsSuccessStatusCode.Should().BeTrue($"{method} {path} answered {(int)response.StatusCode}: {text}");
         }
 
-        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        return text.Length == 0 ? default : JsonElement.Parse(text).Clone();
     }
 
     /// <summary>
@@ -173,7 +172,7 @@ public sealed class ComposeMinimalSmokeTests(ComposeFixture fixture)
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound, text);
-        JsonDocument.Parse(text).RootElement.GetProperty("title").GetString().Should().Be("Die Ressource wurde nicht gefunden.");
+        JsonElement.Parse(text).GetProperty("title").GetString().Should().Be("Die Ressource wurde nicht gefunden.");
     }
 
     [Fact]

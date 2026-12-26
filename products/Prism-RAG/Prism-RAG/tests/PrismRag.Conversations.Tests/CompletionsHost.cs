@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
@@ -104,7 +103,7 @@ public sealed record CompletionStreamEvent(string Id, string Name, JsonElement D
 
             if (id is not null && name is not null)
             {
-                events.Add(new CompletionStreamEvent(id, name, JsonDocument.Parse(string.Join('\n', data)).RootElement.Clone()));
+                events.Add(new CompletionStreamEvent(id, name, JsonElement.Parse(string.Join('\n', data)).Clone()));
             }
         }
 

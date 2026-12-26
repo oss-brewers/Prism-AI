@@ -124,7 +124,7 @@ internal sealed partial class ContentScanning(
         var fileName = Truncate(upload.FileName, Document.MaximumNameLength);
         var threatName = Truncate(threat, QuarantinedUpload.MaximumThreatLength);
         var scannerName = Truncate(scanner, 100);
-        await context.Database.ExecuteSqlInterpolatedAsync(
+        await context.Database.ExecuteSqlAsync(
             $"INSERT INTO quarantined_uploads (id, workspace_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) VALUES ({id}, {upload.Workspace.Value}, {fileName}, {upload.MediaType}, {upload.Sha256}, {upload.SizeBytes}, {threatName}, {scannerName}, {upload.Source}, {uploadedBy}, {quarantine.ToString()}, {now})",
             cancellationToken).ConfigureAwait(false);
         LogQuarantined(logger, upload.FileName, threatName, scannerName, id);

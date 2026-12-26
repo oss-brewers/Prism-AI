@@ -14,7 +14,7 @@ Invoke-Tool dotnet build $project --configuration $Context.Configuration
 # Chromium-based browsers by channel (chrome, msedge) are the machine's own and are not installed here.
 $engines = @('chromium') + @((($env:PRISMRAG_BROWSER_MATRIX ?? '') -split ',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -in @('firefox', 'webkit') })
 Write-Step "Installing the browsers: $($engines -join ', ')"
-$installer = Join-Path $Context.SolutionRoot "tests/PrismRag.UI.E2E/bin/$($Context.Configuration)/net10.0/playwright.ps1"
+$installer = Join-Path $Context.SolutionRoot "tests/PrismRag.UI.E2E/bin/$($Context.Configuration)/net11.0/playwright.ps1"
 $arguments = @('install') + $engines
 if ($IsLinux) { $arguments += '--with-deps' }
 Invoke-Tool pwsh -NoProfile -File $installer @arguments

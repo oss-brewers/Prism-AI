@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using PrismRag.Api.OpenAICompat;
@@ -39,7 +38,7 @@ public sealed class RawModelCompletionTests : IClassFixture<OpenAIHost>, IDispos
         var tools = new[] { new { type = "function", function = new { name = "get_weather", description = "The weather in a city.", parameters = new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } } } } };
 
         var (status, _, body) = await _fixture.ChatAsync(new { model = OpenAIHost.ChatModel, messages = new object[] { new { role = "system", content = "Be brief." }, new { role = "user", content = "Weather in Paris?" } }, tools, tool_choice = "auto", parallel_tool_calls = false });
-        var first = JsonDocument.Parse(body).RootElement;
+        var first = JsonElement.Parse(body);
         var call = first.GetProperty("choices")[0].GetProperty("message").GetProperty("tool_calls")[0];
         var (_, _, second) = await _fixture.ChatAsync(new
         {
@@ -59,12 +58,12 @@ public sealed class RawModelCompletionTests : IClassFixture<OpenAIHost>, IDispos
         first.GetProperty("choices")[0].GetProperty("finish_reason").GetString().Should().Be("tool_calls");
         call.GetProperty("id").GetString().Should().Be("call_1");
         call.GetProperty("function").GetProperty("name").GetString().Should().Be("get_weather");
-        JsonDocument.Parse(call.GetProperty("function").GetProperty("arguments").GetString()!).RootElement.GetProperty("city").GetString().Should().Be("Paris");
+        JsonElement.Parse(call.GetProperty("function").GetProperty("arguments").GetString()!).GetProperty("city").GetString().Should().Be("Paris");
         var asked = calling.Requests.Single();
         asked.Options!.Tools.Should().ContainSingle().Which.Name.Should().Be("get_weather");
         asked.Options.AllowMultipleToolCalls.Should().BeFalse();
         asked.Messages[0].Role.Should().Be(ChatRole.System);
-        JsonDocument.Parse(second).RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Be("It is sunny in Paris.");
+        JsonElement.Parse(second).GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString().Should().Be("It is sunny in Paris.");
         var followed = answering.Requests.Single();
         followed.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>().Should().ContainSingle().Which.CallId.Should().Be("call_1");
         followed.Messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Should().ContainSingle().Which.Result.Should().Be("Sunny, 24 degrees.");
@@ -123,7 +122,7 @@ public sealed class RawModelCompletionTests : IClassFixture<OpenAIHost>, IDispos
     public async Task A_call__goes_through_the_gateway__and_is_metered_under_the_caller()
     {
         var (status, _, body) = await _fixture.ChatAsync(new { model = OpenAIHost.EchoModel, messages = new[] { new { role = "user", content = "Echo this" } } });
-        var answer = JsonDocument.Parse(body).RootElement;
+        var answer = JsonElement.Parse(body);
         var metered = await MeteredAsync(RawModelCompletionAdapter.Feature);
 
         status.Should().Be(HttpStatusCode.OK, body);
@@ -156,12 +155,12 @@ public sealed class RawModelCompletionTests : IClassFixture<OpenAIHost>, IDispos
         var (embedding, _, _) = await _fixture.ChatAsync(new { model = OpenAIHost.EmbeddingModel, messages });
 
         ((int)failing).Should().BeGreaterThanOrEqualTo(500, failingBody);
-        JsonDocument.Parse(failingBody).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model.unavailable");
+        JsonElement.Parse(failingBody).GetProperty("error").GetProperty("code").GetString().Should().Be("model.unavailable");
         streamFailing.Should().Be(HttpStatusCode.OK);
         OpenAIHost.Chunks(streamBody, out var done).Any(chunk => chunk.TryGetProperty("error", out _)).Should().BeTrue(streamBody);
         done.Should().BeTrue();
         unknown.Should().Be(HttpStatusCode.NotFound);
-        JsonDocument.Parse(unknownBody).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
+        JsonElement.Parse(unknownBody).GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
         otherInstance.Should().Be(HttpStatusCode.NotFound);
         noMessages.Should().Be(HttpStatusCode.BadRequest);
         badRole.Should().Be(HttpStatusCode.BadRequest);
@@ -204,8 +203,8 @@ public sealed class EmbeddingsEndpointTests(OpenAIHost fixture) : IClassFixture<
     {
         var (status, body) = await EmbedAsync(new { model = OpenAIHost.EmbeddingModel, input = new[] { "first text", "second text" } });
         var (_, single) = await EmbedAsync(new { model = OpenAIHost.EmbeddingModel, input = "first text", encoding_format = "base64" });
-        var answer = JsonDocument.Parse(body).RootElement;
-        var encoded = JsonDocument.Parse(single).RootElement.GetProperty("data")[0].GetProperty("embedding").GetString()!;
+        var answer = JsonElement.Parse(body);
+        var encoded = JsonElement.Parse(single).GetProperty("data")[0].GetProperty("embedding").GetString()!;
 
         status.Should().Be(HttpStatusCode.OK, body);
         answer.GetProperty("object").GetString().Should().Be("list");
@@ -237,9 +236,9 @@ public sealed class EmbeddingsEndpointTests(OpenAIHost fixture) : IClassFixture<
         var (notJson, _) = await EmbedAsync("not an object");
 
         withoutScope.Should().Be(HttpStatusCode.Forbidden, scopeBody);
-        JsonDocument.Parse(scopeBody).RootElement.GetProperty("error").GetProperty("type").GetString().Should().Be("permission_error");
+        JsonElement.Parse(scopeBody).GetProperty("error").GetProperty("type").GetString().Should().Be("permission_error");
         unknown.Should().Be(HttpStatusCode.NotFound, unknownBody);
-        JsonDocument.Parse(unknownBody).RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
+        JsonElement.Parse(unknownBody).GetProperty("error").GetProperty("code").GetString().Should().Be("model_not_found");
         assistant.Should().Be(HttpStatusCode.NotFound);
         empty.Should().Be(HttpStatusCode.BadRequest);
         tokens.Should().Be(HttpStatusCode.BadRequest);

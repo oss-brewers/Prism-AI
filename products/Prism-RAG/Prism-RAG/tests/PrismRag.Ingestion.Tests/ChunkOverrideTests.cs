@@ -75,7 +75,7 @@ public sealed class DocumentMetadataTests
         var chunk = new Chunk { Id = $"c{ordinal}", Kind = ChunkKind.Text, Ordinal = ordinal, Text = $"Chunk {ordinal}." };
         if (metadata is not null)
         {
-            chunk.Fields[IndexFields.Metadata] = JsonDocument.Parse(metadata).RootElement.Clone();
+            chunk.Fields[IndexFields.Metadata] = JsonElement.Parse(metadata).Clone();
         }
 
         if (!searchable)
@@ -107,7 +107,7 @@ public sealed class DocumentMetadataTests
     {
         var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "notes.txt", true, 1, "en", "m@i@p", 4, 1)
         {
-            Metadata = new Dictionary<string, JsonElement> { ["department"] = JsonDocument.Parse("\"Finance\"").RootElement.Clone(), ["year"] = JsonDocument.Parse("2023").RootElement.Clone() },
+            Metadata = new Dictionary<string, JsonElement> { ["department"] = JsonElement.Parse("\"Finance\"").Clone(), ["year"] = JsonElement.Parse("2023").Clone() },
         };
         var chunk = Chunk(0, """{"year":2024}""");
         chunk.Fields[IndexFields.IsManual] = true;
@@ -254,7 +254,7 @@ public sealed class ChunkIndexerTests
         var (vectors, again, none, written, empty, missing, unparsed, read, nonsense) = await stages.Harness.InAsync(async services =>
         {
             var indexer = services.GetRequiredService<IChunkIndexer>();
-            var record = Record(document, JsonDocument.Parse("\"alpha, by hand\"").RootElement.Clone());
+            var record = Record(document, JsonElement.Parse("\"alpha, by hand\"").Clone());
             return (
                 await indexer.EmbedAsync(document.Id, [record, Record(document, 42)], null, ct),
                 await indexer.EmbedAsync(document.Id, [record], document.EmbeddingModel, ct),

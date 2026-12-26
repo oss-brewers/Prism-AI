@@ -58,7 +58,7 @@ internal sealed class RuleChatClient : IChatClient
         foreach (var block in prompt[(marker + 1)..].Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
         {
             var lines = block.Split('\n', 2);
-            if (lines.Length == 2 && lines[0].StartsWith('[') && lines[0].EndsWith(']'))
+            if (lines.Length == 2 && lines[0].StartsWith('[', StringComparison.Ordinal) && lines[0].EndsWith(']', StringComparison.Ordinal))
             {
                 passages.Add(lines[1].Trim());
             }
@@ -164,7 +164,7 @@ internal sealed class RuleChatClient : IChatClient
         if (prompt.StartsWith("Write the wiki page", StringComparison.Ordinal))
         {
             var title = prompt.Split('"')[1];
-            var claims = prompt[(prompt.IndexOf("Claims:", StringComparison.Ordinal) + "Claims:".Length)..].Split('\n').Where(line => line.StartsWith('[')).ToList();
+            var claims = prompt[(prompt.IndexOf("Claims:", StringComparison.Ordinal) + "Claims:".Length)..].Split('\n').Where(line => line.StartsWith('[', StringComparison.Ordinal)).ToList();
             var pages = prompt[(prompt.IndexOf("the other pages are: ", StringComparison.Ordinal) + "the other pages are: ".Length)..].Split('.')[0].Split(", ").Where(page => page != "(none)").ToList();
             var cited = string.Join(' ', claims.Select(claim => claim[(claim.IndexOf(']', StringComparison.Ordinal) + 2)..] + " " + claim[..(claim.IndexOf(']', StringComparison.Ordinal) + 1)]));
             var links = pages.Count > 0 ? $" See [[{pages[0]}]] and [[Nowhere Page]]." : string.Empty;

@@ -93,7 +93,7 @@ public sealed class FakeConnectorFixture : ConnectorFixture
 
     public override IDataSourceConnector Connector { get; }
 
-    public override ConnectorConfig Config { get; } = new(JsonDocument.Parse("""{"folder":"/"}""").RootElement.Clone());
+    public override ConnectorConfig Config { get; } = new(JsonElement.Parse("""{"folder":"/"}""").Clone());
 
     public override ConnectorCredential? RenewableCredential =>
         new(ConnectorAuthMethod.OAuth, new SecretRef("""{"access_token":"old"}""")) { ExpiresAt = _source.Clock.GetUtcNow() };
@@ -134,7 +134,7 @@ public sealed class FakeChatChannelFixture : ChannelFixture
 
     public override IChatChannel Channel { get; }
 
-    public override ChannelConfig Config => new("fake-channel", JsonDocument.Parse("{}").RootElement.Clone()) { Credential = new SecretRef(_platform.Secret) };
+    public override ChannelConfig Config => new("fake-channel", JsonElement.Parse("{}").Clone()) { Credential = new SecretRef(_platform.Secret) };
 
     public override IReadOnlyList<(string Conversation, string Text)> Received => _platform.Received;
 
@@ -157,7 +157,7 @@ public sealed class LiveChatChannelFixture : ChannelFixture
 
     public override IChatChannel Channel { get; }
 
-    public override ChannelConfig Config => new("live-channel", JsonDocument.Parse("{}").RootElement.Clone()) { Credential = new SecretRef(_platform.Secret) };
+    public override ChannelConfig Config => new("live-channel", JsonElement.Parse("{}").Clone()) { Credential = new SecretRef(_platform.Secret) };
 
     public override IReadOnlyList<(string Conversation, string Text)> Received => _platform.Received;
 

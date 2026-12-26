@@ -12,7 +12,7 @@ internal static class Pdf
 
     public static string PathOf(string name) => SolutionRoot.Combine($"{Root}/{name}");
 
-    public static ParserOptions Settings(string json, int? maximumPages = null) => new() { Settings = JsonDocument.Parse(json).RootElement, MaximumPages = maximumPages };
+    public static ParserOptions Settings(string json, int? maximumPages = null) => new() { Settings = JsonElement.Parse(json), MaximumPages = maximumPages };
 
     public static async Task<ParsedDocument> ParseAsync(Stream content, ParserOptions? options = null, IProgress<StageProgress>? progress = null)
     {

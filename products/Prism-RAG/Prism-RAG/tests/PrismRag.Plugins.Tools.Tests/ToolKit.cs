@@ -153,7 +153,7 @@ internal static class Lockstep
     public static string Canvas(object[] nodes, object[] edges) => JsonSerializer.Serialize(new { schemaVersion = "1.0", kind = "agent", nodes, edges });
 
     public static JsonElement Outputs(IEnumerable<WorkflowEvent> events, string node) =>
-        JsonDocument.Parse(events.OfType<NodeCompletedEvent>().Last(completed => completed.NodeId == node).Outputs ?? "null").RootElement.Clone();
+        JsonElement.Parse(events.OfType<NodeCompletedEvent>().Last(completed => completed.NodeId == node).Outputs ?? "null").Clone();
 
     public static IReadOnlyList<string> Failures(IEnumerable<WorkflowEvent> events) => [.. events.OfType<NodeFailedEvent>().Select(failed => $"{failed.Code}: {failed.Message}")];
 }
