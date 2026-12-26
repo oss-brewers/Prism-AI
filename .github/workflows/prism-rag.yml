@@ -1,0 +1,81 @@
+# The pipeline of Prism-RAG, the context layer (design/Prism-RAG/implementation, work package C0.4).
+# The plan, requirements and design are in design/Prism-RAG; the code is in products/Prism-RAG/Prism-RAG.
+# Every step calls products/Prism-RAG/Prism-RAG/build.ps1, so a developer runs the same commands locally.
+#
+#   Pull request / push to master or to the plan's branch   ci-pr, then the parity suite
+#   Nightly (03:00 UTC)                                      the same, then ci-nightly
+
+name: Prism-RAG
+
+on:
+  pull_request:
+    paths:
+      - 'products/Prism-RAG/**'
+      - 'design/Prism-RAG/**'
+      - 'tools/prism-rag-*.py'
+      - '.github/workflows/prism-rag.yml'
+  push:
+    branches: [master, prism-studio/implementation, prism-rag/context-layer]
+    paths:
+      - 'products/Prism-RAG/**'
+      - 'design/Prism-RAG/**'
+      - 'tools/prism-rag-*.py'
+      - '.github/workflows/prism-rag.yml'
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prism-rag-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+defaults:
+  run:
+    shell: pwsh
+    working-directory: products/Prism-RAG/Prism-RAG
+
+jobs:
+  pull-request:
+    name: Pull request gates
+    runs-on: ubuntu-latest   # Docker is available for the integration tier
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: products/Prism-RAG/Prism-RAG/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-rag-${{ runner.os }}-${{ hashFiles('products/Prism-RAG/Prism-RAG/Directory.Packages.props', 'products/Prism-RAG/Prism-RAG/**/packages.lock.json') }}
+          restore-keys: nuget-rag-${{ runner.os }}-
+      - name: the plan is consistent
+        working-directory: .
+        run: python3 tools/prism-rag-plan.py --check
+      - name: Prism Gateway's packages into the local feed
+        run: ./build/gateway-feed.ps1
+      - name: ci-pr
+        run: ./build.ps1 ci-pr
+      - name: parity
+        run: ./build.ps1 test-parity
+      - name: nightly suites
+        if: github.event_name == 'schedule'
+        run: ./build.ps1 ci-nightly
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-rag-results
+          path: products/Prism-RAG/Prism-RAG/TestResults/
+          if-no-files-found: ignore

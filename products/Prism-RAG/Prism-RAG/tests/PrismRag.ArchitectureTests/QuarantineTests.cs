@@ -59,7 +59,7 @@ public sealed partial class QuarantineTests
         var repository = TraceabilityTests.Repository();
         var register = File.ReadAllText(Path.Combine(repository, "implementation", "STATUS.md"));
 
-        var problems = Quarantined(Path.Combine(repository, "Prism-RAG"))
+        var problems = Quarantined(Product.SolutionRoot)
             .Select(entry => Problem(entry.Reason, register) is { } problem ? $"{entry.File}: {problem}" : null)
             .OfType<string>()
             .ToList();

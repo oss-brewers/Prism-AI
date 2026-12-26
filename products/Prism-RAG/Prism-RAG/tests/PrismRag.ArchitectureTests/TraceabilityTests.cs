@@ -16,16 +16,33 @@ public sealed partial class TraceabilityTests
     /// </summary>
     private static readonly HashSet<string> _awaitingDecision = new(StringComparer.Ordinal);
 
-    /// <summary>The repository: the folder above the solution that holds the specifications.</summary>
+    /// <summary>
+    /// The folder that holds the platform's specifications (product/ and implementation/). They moved from the
+    /// product folder to its docs/ folder on 2026-12-22, so both places are looked at.
+    /// </summary>
     internal static string Repository()
     {
+        static bool HoldsSpecifications(string folder) =>
+            Directory.Exists(Path.Combine(folder, "product")) && Directory.Exists(Path.Combine(folder, "implementation"));
+
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !(Directory.Exists(Path.Combine(folder.FullName, "product")) && Directory.Exists(Path.Combine(folder.FullName, "implementation"))))
+        while (folder is not null)
         {
+            if (HoldsSpecifications(folder.FullName))
+            {
+                return folder.FullName;
+            }
+
+            var docs = Path.Combine(folder.FullName, "docs");
+            if (HoldsSpecifications(docs))
+            {
+                return docs;
+            }
+
             folder = folder.Parent;
         }
 
-        return folder?.FullName ?? throw new InvalidOperationException("The repository with product/ and implementation/ was not found above the test assembly.");
+        throw new InvalidOperationException("The folder with product/ and implementation/ was not found above the test assembly.");
     }
 
     /// <summary>
@@ -171,7 +188,7 @@ public sealed partial class TraceabilityTests
         var repository = Repository();
         var requirements = P0Requirements(File.ReadAllText(Path.Combine(repository, "product", "02-functional-requirements.md")));
         var matrix = MatrixTests(File.ReadAllText(Path.Combine(repository, "implementation", "12-traceability-matrix.md")));
-        var existing = ExistingTests(Path.Combine(repository, "Prism-RAG"));
+        var existing = ExistingTests(Product.SolutionRoot);
 
         var missing = requirements.Where(id => !matrix.ContainsKey(id)).ToList();
         var untested = requirements.Where(id => matrix.TryGetValue(id, out var named) && !named.Any(existing.Contains)).ToList();
@@ -188,7 +205,7 @@ public sealed partial class TraceabilityTests
         var repository = Repository();
         var requirements = ReleaseOneRequirements(File.ReadAllText(Path.Combine(repository, "product", "02-functional-requirements.md")));
         var matrix = MatrixTests(File.ReadAllText(Path.Combine(repository, "implementation", "12-traceability-matrix.md")));
-        var existing = ExistingTests(Path.Combine(repository, "Prism-RAG"));
+        var existing = ExistingTests(Product.SolutionRoot);
 
         var missing = requirements.Where(id => !matrix.ContainsKey(id)).ToList();
         var untested = requirements.Where(id => matrix.TryGetValue(id, out var named) && !named.Any(existing.Contains)).ToList();
@@ -204,8 +221,8 @@ public sealed partial class TraceabilityTests
         var repository = Repository();
         var requirements = NonFunctionalRequirements(File.ReadAllText(Path.Combine(repository, "product", "03-non-functional-requirements.md")));
         var matrix = MatrixTests(File.ReadAllText(Path.Combine(repository, "implementation", "12-traceability-matrix.md")));
-        var existing = ExistingTests(Path.Combine(repository, "Prism-RAG"));
-        var targets = Directory.EnumerateFiles(Path.Combine(repository, "Prism-RAG", "build", "targets"), "*.ps1")
+        var existing = ExistingTests(Product.SolutionRoot);
+        var targets = Directory.EnumerateFiles(Path.Combine(Product.SolutionRoot, "build", "targets"), "*.ps1")
             .Select(Path.GetFileNameWithoutExtension)
             .OfType<string>()
             .ToHashSet(StringComparer.Ordinal);

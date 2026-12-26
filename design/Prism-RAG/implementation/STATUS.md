@@ -10,7 +10,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
-| C0 Fixed Point and Foundations | 8 | 5.5 | 8 | 0 | 0 | 0 |
+| C0 Fixed Point and Foundations | 8 | 5.5 | 4 | 0 | 0 | 4 |
 | C1 Seams | 8 | 9 | 8 | 0 | 0 | 0 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
@@ -18,7 +18,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 10 | 0 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **58** | **0** | **0** | **0** |
+| **Total** | **58** | **65** | **54** | **0** | **0** | **4** |
 
 ## 2. What must arrive from outside
 
@@ -35,11 +35,11 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| C0.1 | Pre-flight: the platform builds and passes | S | — | Not started | |
-| C0.2 | The fixed point | S | C0.1; the owner's decision 1 | Not started | |
+| C0.1 | Pre-flight: the platform builds and passes | S | — | Done | Record `records/c0.1-preflight.md`: builds at the head only against Prism AI Workflow's .NET 10 source; 2,185 unit tests of the kept code pass (PDF parser intermittent); 788 architecture tests pass after the locator fix of C0.4 |
+| C0.2 | The fixed point | S | C0.1; the owner's decision 1 | Done | Tag `prism-rag-platform-fixed-point` on 3c02b3e1; `build/fixed-point.ps1` (75 files, 20 kits, manifest with SHA-256); `tests/build/FixedPoint.Tests.ps1` 4/4. Branch: deviation of 2026-12-26 |
 | C0.3 | Parity fixtures | M | C0.2 | Not started | |
-| C0.4 | The pipeline, the status file and the target rules | S | C0.2 | Not started | |
-| C0.5 | The untangling spike | S | C0.2 | Not started | |
+| C0.4 | The pipeline, the status file and the target rules | S | C0.2 | Done | `.github/workflows/prism-rag.yml`; `build/targets/status.ps1` reads this file; `TargetRules` with `TargetRules.Known.json` (counts in section 4); `TargetRulesTests` 13/13; the platform's traceability tests find its documents under `docs/`. No push yet: the pipeline's first run waits for one |
+| C0.5 | The untangling spike | S | C0.2 | Done | Record `records/c0.5-spike.md`: the sizes of C1 hold; C1.4 gains Parlot's reference |
 | C0.6 | .NET 11 and the suite's package versions | M | C0.4 | Not started | |
 | C0.7 | The suite's names | M | C0.6 | Not started | |
 | C0.8 | PostgreSQL alone | S | C0.4 | Not started | |
@@ -135,14 +135,14 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 
 | Rule | Starting count | Now | Empty after |
 |---|---|---|---|
-| No knowledge module or kept plugin references `PrismRag.AI` | To be counted by C0.4 | — | C1.6 |
-| No knowledge module references `PrismRag.Abstractions.Agents` | To be counted by C0.4 | — | C1.8 |
-| No knowledge module references the Identity, Models or leaving Platform contracts | To be counted by C0.4 | — | C1.3 |
-| `PrismRag.Infrastructure` references no module's contracts | 14 files | — | C1.3 |
-| No project constructs a provider's model client | To be counted by C0.4 | — | C2.3 |
-| No project references a Microsoft Agent Framework package | To be counted by C0.4 | — | C3.6 |
-| The solution holds exactly the projects of the design | — | — | C3.7 |
-| Every tenant-owned table has `tenant_id` and forced row-level security | — | — | C7.1 |
+| No knowledge module or kept plugin references `PrismRag.AI` | 1 project (`no-ai-reference`) | 1 | C1.6 |
+| No knowledge module references `PrismRag.Abstractions.Agents` | 2 projects (`no-agent-abstractions`) | 2 | C1.8 |
+| No knowledge module references the Identity, Models or leaving Platform contracts | 56 files (`no-leaving-contracts`) | 56 | C1.3 |
+| `PrismRag.Infrastructure` references no module's contracts | 3 project references, 14 files (`infrastructure-alone`) | 3 | C1.3 |
+| No project constructs a provider's model client | 6 projects (`no-provider-client`) | 6 | C2.3 |
+| No project references a Microsoft Agent Framework package | 5 projects (`no-agent-framework`) | 5 | C3.6 |
+| The solution holds exactly the projects of the design | 64 projects that leave (`solution-equals-design`) | 64 | C3.7 |
+| Every tenant-owned table has `tenant_id` and forced row-level security | 79 tables with `workspace_id` (`tenant-column`) | 79 | C7.1 |
 
 ## 5. Deviations
 
@@ -159,7 +159,8 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 
 | Item | Found by | Owner | State |
 |---|---|---|---|
-| Whether the platform's suites pass at the head of `master` | — | C0.1 | Not known: the platform's status says 112 of 131 work packages are in review |
+| Whether the platform's suites pass at the head | — | C0.1 | Answered: the kept code's unit tiers pass; the other tiers run at the end of C0 |
+| The PDF parser's tests fail intermittently on a first run (native library) | C0.1 | C7.4 | Open |
 | Whether a Leiden implementation with a permissive licence is used, or one is written in the plugin | C5.6 | C5.6 | Open |
 | Whether the unused sparse-vector field is declared or its constant removed | C7.2 | C7.2 | Open |
 
