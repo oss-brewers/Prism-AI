@@ -1,6 +1,6 @@
+using PrismRag.Abstractions.Common;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
-using PrismRag.Abstractions.Agents;
 
 namespace PrismRag.AI.Agents;
 

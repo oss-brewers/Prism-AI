@@ -11,14 +11,14 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | C0 Fixed Point and Foundations | 8 | 5.5 | 0 | 0 | 0 | 8 |
-| C1 Seams | 8 | 9 | 6 | 1 | 0 | 1 |
+| C1 Seams | 8 | 9 | 5 | 1 | 0 | 2 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
 | C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 8 | 2 | 0 | 0 |
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 9 | 1 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **45** | **4** | **0** | **9** |
+| **Total** | **58** | **65** | **44** | **4** | **0** | **10** |
 
 ## 2. What must arrive from outside
 
@@ -55,7 +55,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
 | C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Not started | |
 | C1.7 | The Templates module, with the skill index | S | C1.1 | In progress | Module `PrismRag.Templates` and `.Contracts` created, registered in the API host, the worker, the solution and the architecture tests' module list. The skill spaces have not moved yet |
-| C1.8 | Connectors and Compilation without agent abstractions | S | C1.6 | Not started | |
+| C1.8 | Connectors and Compilation without agent abstractions | S | C1.6 | Done | `JsonSchemaChecker` moved (git mv) to `PrismRag.Abstractions/Common` with its tests; Compilation and Connectors no longer reference `PrismRag.Abstractions.Agents`: the second target rule's list is empty. Build green; 777 architecture tests; 28 checker tests |
 
 ### Phase C2 — Models through Prism Gateway
 
@@ -136,7 +136,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | Rule | Starting count | Now | Empty after |
 |---|---|---|---|
 | No knowledge module or kept plugin references `PrismRag.AI` | 1 project (`no-ai-reference`) | 1 | C1.6 |
-| No knowledge module references `PrismRag.Abstractions.Agents` | 2 projects (`no-agent-abstractions`) | 2 | C1.8 |
+| No knowledge module references `PrismRag.Abstractions.Agents` | 2 projects (`no-agent-abstractions`) | 0 (C1.8) | C1.8 |
 | No knowledge module references the Identity, Models or leaving Platform contracts | 56 files (`no-leaving-contracts`) | 41 (C1.2) | C1.3 |
 | `PrismRag.Infrastructure` references no module's contracts | 3 project references, 14 files (`infrastructure-alone`) | 2 (C1.2) | C1.3 |
 | No project constructs a provider's model client | 6 projects (`no-provider-client`) | 6 | C2.3 |

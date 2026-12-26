@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace PrismRag.Abstractions.Agents;
+namespace PrismRag.Abstractions.Common;
 
 /// <summary>
 /// Checks a JSON value against the subset of JSON Schema that node configurations use: <c>type</c> (one or a list),

@@ -100,6 +100,7 @@ PrismRag.Abstractions.Channels.WebhookReply.Equals(PrismRag.Abstractions.Channel
 PrismRag.Abstractions.Channels.WebhookReply.StatusCode.get -> int
 PrismRag.Abstractions.Channels.WebhookReply.StatusCode.init -> void
 PrismRag.Abstractions.Channels.WebhookReply.WebhookReply(int StatusCode, string? Body = null, string? ContentType = null) -> void
+PrismRag.Abstractions.Common.JsonSchemaChecker
 PrismRag.Abstractions.Common.JsonSchemaDocument
 PrismRag.Abstractions.Common.JsonSchemaDocument.Root.get -> System.Text.Json.JsonElement
 PrismRag.Abstractions.Common.ValidationIssue
@@ -3062,6 +3063,8 @@ static PrismRag.Abstractions.Channels.WebhookReply.Text(string! body, string! co
 static PrismRag.Abstractions.Channels.WebhookReply.Unauthorized.get -> PrismRag.Abstractions.Channels.WebhookReply!
 static PrismRag.Abstractions.Channels.WebhookReply.operator !=(PrismRag.Abstractions.Channels.WebhookReply? left, PrismRag.Abstractions.Channels.WebhookReply? right) -> bool
 static PrismRag.Abstractions.Channels.WebhookReply.operator ==(PrismRag.Abstractions.Channels.WebhookReply? left, PrismRag.Abstractions.Channels.WebhookReply? right) -> bool
+static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Common.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Common.JsonSchemaDocument.Empty.get -> PrismRag.Abstractions.Common.JsonSchemaDocument!
 static PrismRag.Abstractions.Common.JsonSchemaDocument.Parse(string! json) -> PrismRag.Abstractions.Common.JsonSchemaDocument!
 static PrismRag.Abstractions.Common.ValidationIssue.operator !=(PrismRag.Abstractions.Common.ValidationIssue? left, PrismRag.Abstractions.Common.ValidationIssue? right) -> bool

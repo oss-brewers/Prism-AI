@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Common;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
@@ -7,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;

@@ -130,7 +130,6 @@ PrismRag.Abstractions.Agents.IWorkflowNodeFactory.Descriptor.get -> PrismRag.Abs
 PrismRag.Abstractions.Agents.IWorkflowNodeFactory.Validate(PrismRag.Abstractions.Agents.NodeDefinition! node, PrismRag.Abstractions.Agents.GraphValidationContext! graph) -> PrismRag.Abstractions.Common.ValidationOutcome!
 PrismRag.Abstractions.Agents.IWorkflowSource
 PrismRag.Abstractions.Agents.IWorkflowSource.BuildAsync(PrismRag.Abstractions.Agents.WorkflowRef! reference, PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Microsoft.Agents.AI.Workflows.Workflow!>
-PrismRag.Abstractions.Agents.JsonSchemaChecker
 PrismRag.Abstractions.Agents.NodeActivation
 PrismRag.Abstractions.Agents.NodeActivation.<Clone>$() -> PrismRag.Abstractions.Agents.NodeActivation!
 PrismRag.Abstractions.Agents.NodeActivation.Deconstruct(out string! FromNodeId, out string! Port, out int Step) -> void
@@ -339,7 +338,6 @@ static PrismRag.Abstractions.Agents.HostRunState.operator !=(PrismRag.Abstractio
 static PrismRag.Abstractions.Agents.HostRunState.operator ==(PrismRag.Abstractions.Agents.HostRunState? left, PrismRag.Abstractions.Agents.HostRunState? right) -> bool
 static PrismRag.Abstractions.Agents.HostStartRequest.operator !=(PrismRag.Abstractions.Agents.HostStartRequest? left, PrismRag.Abstractions.Agents.HostStartRequest? right) -> bool
 static PrismRag.Abstractions.Agents.HostStartRequest.operator ==(PrismRag.Abstractions.Agents.HostStartRequest? left, PrismRag.Abstractions.Agents.HostStartRequest? right) -> bool
-static PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value) -> System.Collections.Generic.IReadOnlyList<string!>!
 static PrismRag.Abstractions.Agents.NodeActivation.operator !=(PrismRag.Abstractions.Agents.NodeActivation? left, PrismRag.Abstractions.Agents.NodeActivation? right) -> bool
 static PrismRag.Abstractions.Agents.NodeActivation.operator ==(PrismRag.Abstractions.Agents.NodeActivation? left, PrismRag.Abstractions.Agents.NodeActivation? right) -> bool
 static PrismRag.Abstractions.Agents.NodeDefinition.operator !=(PrismRag.Abstractions.Agents.NodeDefinition? left, PrismRag.Abstractions.Agents.NodeDefinition? right) -> bool
@@ -387,7 +385,6 @@ PrismRag.Abstractions.Agents.NodeValue.Type.init -> void
 PrismRag.Abstractions.Agents.NodeValueTypes
 static PrismRag.Abstractions.Agents.NodeValue.operator !=(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
 static PrismRag.Abstractions.Agents.NodeValue.operator ==(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
-static PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Abstractions.Agents.HostRunStatus.Expired = 6 -> PrismRag.Abstractions.Agents.HostRunStatus
 PrismRag.Abstractions.Agents.IWorkflowHost.ExpireAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Agents.NodeDescriptor.RequestPorts.get -> System.Collections.Generic.IReadOnlyList<string!>!

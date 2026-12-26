@@ -141,7 +141,7 @@ internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, ISha
 
             if (template.Settings is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } settings)
             {
-                foreach (var problem in PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(schema.Root, settings))
+                foreach (var problem in PrismRag.Abstractions.Common.JsonSchemaChecker.Check(schema.Root, settings))
                 {
                     failures.Add(new($"{field}.settings", problem));
                 }

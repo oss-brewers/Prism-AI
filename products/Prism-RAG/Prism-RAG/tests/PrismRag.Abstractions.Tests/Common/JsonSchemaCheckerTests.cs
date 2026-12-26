@@ -1,7 +1,7 @@
+using PrismRag.Abstractions.Common;
 using System.Text.Json;
-using PrismRag.Abstractions.Agents;
 
-namespace PrismRag.Abstractions.Tests.Agents;
+namespace PrismRag.Abstractions.Tests.Common;
 
 public sealed class JsonSchemaCheckerTests
 {

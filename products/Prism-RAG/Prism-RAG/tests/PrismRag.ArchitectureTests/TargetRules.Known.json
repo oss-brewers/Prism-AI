@@ -2,10 +2,7 @@
   "no-ai-reference": [
     "src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj"
   ],
-  "no-agent-abstractions": [
-    "src/Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj",
-    "src/Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj"
-  ],
+  "no-agent-abstractions": [],
   "no-leaving-contracts": [
     "src/Modules/Compilation/PrismRag.Compilation/Application/TemplateGroups.cs",
     "src/Modules/Compilation/PrismRag.Compilation/Domain/Compilation.cs",
