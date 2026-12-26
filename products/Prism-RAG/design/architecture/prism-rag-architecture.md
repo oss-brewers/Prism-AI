@@ -20,6 +20,7 @@ Three things hold the architecture together.
 |---|---|
 | **One pipeline in, one pipeline out** | Content enters through one line of idempotent stages. Every question leaves through one retrieval pipeline, whatever strategy drives it. Permissions, generations and scores are therefore the same on every path |
 | **Templates are the configuration** | How a kind of content is ingested, what is extracted from it, what is compiled, and how it is retrieved are each a versioned declarative document. A template names the skills that guide a model and the functions that clean its output |
+| **Architectures and domains are data** | A RAG architecture is a profile and a domain's vocabulary is an ontology, both templates. A user picks a built-in profile, sets its parameters and applies it to a dataset; a graph is built in the ontology's types. Prism AI Studio surfaces both through the catalogue and the template routes, and holds no knowledge configuration of its own |
 | **The host supplies the surroundings** | Models come from Prism Gateway. The caller's identity, the audit trail, agentic retrieval and a sandbox for skill scripts are interfaces that a host fills. The core depends on `Microsoft.Extensions.AI` and Prism Gateway's abstractions, and on nothing else of the suite |
 
 ## 2. Where it sits
@@ -114,6 +115,16 @@ A workflow engine is not part of this path. The [change document](../../../../de
 | `sql` | Table datasets | The relational projection of the rows |
 
 Two operations serve everything: `POST /retrieval` returns passages, and `POST /answers` returns a cited answer and stores nothing of the conversation. A third, `POST /citations:attribute`, attributes a text that the caller generated itself.
+
+### 7.1 Architectures as profiles, domains as ontologies
+
+*Added in draft 0.2 (RAG-ONT, RAG-PRF; ADR-R14).*
+
+| Concern | Design |
+|---|---|
+| A domain's vocabulary | An **ontology** template declares entity types (with descriptions, aliases, examples and typed attributes) and relation types (with the entity types they join). Extraction with the target `graph` puts the types in the prompt and narrows the output schema to them; the graph compiler keeps only relations the ontology allows and normalises attributes through supporting functions. An ontology extends another by adding types, so a domain builds on `builtin/general` or `builtin/organisation`. Its version is part of the compilation configuration: changing it recompiles what rests on it, incrementally |
+| A RAG architecture | A **profile** template names the ingestion, ontology, extraction, compilation and retrieval templates of an architecture, with a JSON Schema of the parameters a user may set and where each is written. Applying it to a dataset pins its ingestion templates and creates tenant templates that extend the profile's where parameters differ; a dry run says what would change. Seven profiles ship: `naive`, `hybrid`, `graph`, `corrective`, `agentic`, `structured`, `wiki` |
+| The experience on top | `GET /catalog/profiles` lists each profile with its parameters, its requirements and whether this deployment meets them; `GET /catalog/ontologies` lists the ontologies; templates of every kind are drafted, validated, tried and published through the template routes. Prism AI Studio's context designer is built on these routes alone |
 
 ## 8. Deployment
 

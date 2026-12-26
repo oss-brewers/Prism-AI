@@ -16,7 +16,7 @@ Each is recorded in [document 10](10-architecture-decision-records.md).
 1. **Knowledge only.** No screen, no agent, no run host, no model gateway, no accounts (ADR-R01).
 2. **Models through Prism Gateway, and nothing else of the suite in the core** (ADR-R02).
 3. **Ingestion is a stage runner on the job queue.** No workflow engine (ADR-R03).
-4. **Templates are the configuration.** One versioned document of four kinds (ADR-R04).
+4. **Templates are the configuration.** One versioned document of six kinds: ingestion, extraction, compilation, retrieval, ontology and profile (ADR-R04, ADR-R14).
 5. **Skills guide, functions clean.** A skill is instructions and files; a function is deterministic and pure (ADR-R05).
 6. **Strategies over one pipeline.** Hybrid, graph, corrective, agentic and SQL share recall, ranking and access (ADR-R06).
 7. **A stateless answer.** Prism-RAG generates and cites, and keeps no conversation (ADR-R07).
@@ -24,6 +24,7 @@ Each is recorded in [document 10](10-architecture-decision-records.md).
 9. **The host supplies the surroundings.** Audit, agentic retrieval and script running are host interfaces (ADR-R09).
 10. **Ports, plugins and conformance kits stay** (ADR-R10).
 11. **PostgreSQL alone suffices** (ADR-R11).
+12. **Ontologies and profiles are template kinds.** A domain's vocabulary and a whole RAG architecture are versioned documents that templates name, and a user interface renders a profile's parameters as a form (ADR-R14).
 
 ## The documents
 

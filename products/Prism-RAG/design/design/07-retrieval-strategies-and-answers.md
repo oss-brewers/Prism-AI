@@ -134,6 +134,10 @@ A host interface. The strategy builds the request (the question, the history, th
 
 The platform's SQL question answering (its design 06, section 15), as a strategy: translate the question to one `SELECT` over the dataset's row projection, validate it, execute it read-only with a timeout of 5 seconds and a cap of 200 rows, and return the rows it was computed from as sources. On any failure it falls back to `hybrid` and says so in the trace.
 
+### 4.6 Profiles: architectures to start from
+
+*Added in draft 0.2 (RAG-PRF-1 to RAG-PRF-7).* A strategy is one part of an architecture; a profile is the whole: the ingestion templates, an ontology, extractions, the compilation and the retrieval template with its strategy and answer settings. A built-in profile exists for each strategy (`hybrid`, `graph`, `corrective`, `agentic`, `sql` as `structured`) and for two shapes of content (`naive`, vector only, as a baseline; `wiki`, compiled pages searched beside chunks). The catalogue marks a profile unavailable where the deployment cannot run it (`agentic` without `IAgenticRetriever`, `graph` on a search store without the entity fields), with the reason. Applying a profile is the only write: retrieval itself reads the retrieval template the profile pinned, so a request needs to know nothing of profiles.
+
 ## 5. Answers
 
 `POST /answers` takes the request of section 2 and `answer` overrides the template allows. It streams.

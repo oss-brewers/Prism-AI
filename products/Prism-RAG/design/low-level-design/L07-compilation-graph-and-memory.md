@@ -86,6 +86,8 @@ Produced at ingestion by the extract stage, where the ingestion template lists a
 
 It is cached in `compilation_cache` by the document's chunks hash and the extraction's identity, so that an unchanged document contributes without a model call.
 
+**Under an ontology** (draft 0.2, RAG-ONT): before the contribution is merged, each entity's `type` is classified by `OntologyModel.ClassifyEntity` and each relation by `ClassifyRelation` against its ends' classified types; what is dropped is counted on the compile run (`ontology.mapped`, `ontology.dropped`). An attribute with `normalise` is passed through `IFunctionCatalogue`. The graph and communities compilers take `ontology` (a reference, pinned) and `entityTypes` (a subset of the ontology's names) options; the ontology's identity is in the compilation template's resolved form, and hence in every cache key above.
+
 ### 3.2 Merging
 
 ```

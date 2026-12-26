@@ -6,7 +6,7 @@ The interfaces of Prism-RAG, the hosts that serve them, and how a deployment is 
 
 | Interface | For | State |
 |---|---|---|
-| The REST API, `/api/v1` | Everything | Changed |
+| The REST API, `/rag/v1` (the suite's API conventions; `/api/v1` an alias for one major version) | Everything | Changed |
 | The MCP server, `/mcp` | Agents that speak the protocol | Changed: more tools |
 | In process | A host that embeds Prism-RAG: the same contracts, without HTTP | Changed: published as `PrismAI.RAG.Abstractions` |
 | `PrismAI.RAG.Client`, and TypeScript and Python clients | Code | Changed: generated for the whole API |

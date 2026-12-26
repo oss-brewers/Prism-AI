@@ -6,13 +6,16 @@ The wire shapes of the routes that are new or changed, the events of an answer a
 
 | Topic | Rule | State |
 |---|---|---|
-| Base | `/api/v1`. The tenant is the credential's and is not in any path | Changed |
+| Base | `/rag/v1` (the suite's API conventions, AR-1; draft 0.2 — was `/api/v1`), with `/api/v1` kept as an alias for one major version. Protocol surfaces keep their own paths: `/mcp`, `/health/live`, `/health/ready`, `/openapi/v1.json`, `/scalar`. The tenant is the credential's and is not in any path, save an operator's `/admin/tenants/{tenant}/…` | Changed |
+| Actions | A verb that is not a standard method is `POST /{resource}:{verb}` (`:reapply`, `:apply-profile`, `:test`, `:export`, `:erase`) | Stays: the design already used it |
+| Security | Every operation declares its security scheme and the permission it needs (`rag.<resource>.<action>`, L09, section 3), and has a summary (AR-2) | New |
+| Reference | Scalar at `/scalar` over the description (AR-3) | New |
 | JSON | Camel case; RFC 3339 times in UTC; ISO 8601 durations | Stays |
 | Paging | `?cursor=&limit=`; `{ "items": […], "nextCursor": "…" }` | Stays |
 | Writes | `Idempotency-Key` on a create; `If-Match` with an entity tag on an update | Stays |
 | Long work | `202` with an operation resource | Stays |
 | Streams | Server-sent events, a sequence as `id`, resumption by `Last-Event-ID` where the stream has stored events (ingestion). An answer's stream is not resumable: nothing of it is stored | Stays; the last sentence is new |
-| Errors | Section 7 | Changed |
+| Errors | Section 7. The cross-cutting codes are the suite's shared ones (`auth.unauthenticated`, `auth.forbidden`, `tenant.unresolved`, `tenant.suspended`, `not_found`, `validation.invalid`, `precondition.failed`, `precondition.required`, `idempotency.mismatch`, `rate_limited`, `dependency.unavailable`, `internal`); every other code is in one of Prism-RAG's areas: `dataset`, `document`, `source`, `upload`, `template`, `skill`, `retrieval`, `strategy`, `citation`, `memory`, and `profile` and `ontology` with draft 0.2 (AR-5) | Changed |
 | YAML | A template may be sent and fetched as `application/yaml` | New |
 | Tracing | `traceparent` is continued; every answer has `X-Trace-Id` | Stays |
 

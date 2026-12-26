@@ -52,6 +52,7 @@ CREATE TABLE prism_rag.datasets (                          -- changed
     embedding_dimensions integer NOT NULL,
     priority integer NOT NULL DEFAULT 0 CHECK (priority BETWEEN 0 AND 100),
     settings jsonb NOT NULL DEFAULT '{}',                   -- metadata field definitions, tag source, ingestion log retention; was parsing_mode
+    profile varchar(300),                                   -- new in draft 0.2: the profile last applied, pinned (builtin/graph@sha256:…); informative, the pins decide
     stats jsonb NOT NULL DEFAULT '{}', is_tag_source boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, deleted_at timestamptz);
 CREATE UNIQUE INDEX ux_datasets_name ON prism_rag.datasets (tenant_id, owner_subject, name_key) WHERE deleted_at IS NULL;

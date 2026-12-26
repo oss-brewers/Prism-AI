@@ -90,6 +90,17 @@ IsAllowedAsync(p, action, resource):
 | `sources.manage` | `sources.manage` | — |
 | `keys.manage`, `limits.manage`, `tenant.erase`, `tenant.export`, `index.maintain`, `webhooks.manage` | `knowledge.admin` | — |
 
+**Permission names** (draft 0.2, the suite's API conventions): the tenant-wide permissions are written in the suite's form `rag.<resource>.<action>`. The names above map one to one, and a token may carry either form for one major version:
+
+| Above | Suite form |
+|---|---|
+| `knowledge.read_all` | `rag.knowledge.read` |
+| `knowledge.write_all` | `rag.knowledge.write` |
+| `knowledge.create` | `rag.knowledge.create` |
+| `templates.publish` | `rag.templates.publish` |
+| `sources.manage` | `rag.sources.manage` |
+| `knowledge.admin` | `rag.admin.manage` |
+
 `ReadableDatasetsAsync(p, among)` is one query: the datasets of the tenant (row-level security has already limited them) that are owned by the subject, or shared with the tenant, or granted to one of `p.AccessPrincipals`, or all of them when `p` has `knowledge.read_all`; intersected with `among` and with `p.DatasetScope`.
 
 A refusal is `403 access.forbidden` for an action on something the caller can see, and `404` for a read of something it cannot (RAG-ACC-7). Each refusal is an audit record `access.denied`.

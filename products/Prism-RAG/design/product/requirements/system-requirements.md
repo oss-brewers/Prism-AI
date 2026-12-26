@@ -334,6 +334,7 @@ Section 7.21 lists what Prism-RAG needs of other components that they do not yet
 | RAG-API-7 | Errors are problem details with a stable code and a flag that says whether a retry can succeed. Streams are server-sent events that can be resumed | Must |
 | RAG-API-8 | Events of a tenant (a document ingested or failed, a sync finished) are delivered to outbound webhooks, signed | Should |
 | RAG-API-9 | An external retrieval route answers in the form that third-party LLM application platforms expect of a knowledge source | Should |
+| RAG-API-10 | The API follows the suite's API conventions (the suite API-surface design, section 6): the base path `/rag/v1`, actions as `POST /{resource}:{verb}`, permissions named `rag.<resource>.<action>`, the shared error codes and Prism-RAG's own areas, `limit` and `cursor` paging, operations for long work, the shared stream envelope, security and a summary declared on every operation, and a reference page at `/scalar`. Added in draft 0.2 | Must |
 
 ### 7.18 Operations
 

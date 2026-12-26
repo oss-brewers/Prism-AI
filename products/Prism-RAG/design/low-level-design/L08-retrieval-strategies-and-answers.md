@@ -84,7 +84,7 @@ public Task<Result<RetrievalResponse>> RetrieveAsync(StrategyContext c, Cancella
 
 ## 4. `graph`
 
-Settings: `mode` (`local`, `global`, `mixed`; default `local`), `entities` (8), `neighbours` (10 for an entity), `depth` (1), `share` (0.4), `level` (1), `communities` (20), `mapBatch` (5), `pointThreshold` (0.3), `maxTokens` (8,000).
+Settings: `entityTypes` (none: every type; else entity records of these types only, added in draft 0.2 for an ontology's graph), `mode` (`local`, `global`, `mixed`; default `local`), `entities` (8), `neighbours` (10 for an entity), `depth` (1), `share` (0.4), `level` (1), `communities` (20), `mapBatch` (5), `pointThreshold` (0.3), `maxTokens` (8,000).
 
 ```
 Local(c):

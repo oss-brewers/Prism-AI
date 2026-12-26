@@ -59,6 +59,10 @@ The algorithms of tree, page index, mind map, timeline, wiki and the navigation 
 | Merge | The dataset's graph is the merge of its documents' contributions. A changed document replaces its contribution; a removed one subtracts it. An entity with no remaining source is removed | Stays |
 | Index | Each entity is a record of kind `entity`: its name as the title, its type, its merged description as the text, embedded. It carries the union of the access of its source documents (section 2.4) | New |
 
+### 2.1.1 Under a domain ontology
+
+*Added in draft 0.2 (RAG-ONT-1 to RAG-ONT-6).* An extraction with the target `graph` may name an ontology, and the graph and communities compilers take it as their `ontology` option. The model is given the ontology's types and its output schema allows only their names; a type it gives anyway is mapped to a declared type by name or alias, ignoring case and separators, and otherwise dropped and counted (or kept as `Other`, or failed, by the ontology's rules). A relation is kept only between entity types its relation type allows, both ways for a symmetric one. An attribute that names a supporting function is normalised through it. The ontology's identity is part of the compilation template's resolved form, so a new version recompiles exactly the documents and communities that rest on it.
+
 ### 2.2 Communities
 
 A compiler of dataset scope, `compilation.communities`, that runs after `graph`.
