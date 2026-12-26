@@ -3301,7 +3301,8 @@
       "PolicyView": {
         "required": [
           "policy",
-          "effective"
+          "effective",
+          "deployment"
         ],
         "type": "object",
         "properties": {
@@ -3317,6 +3318,9 @@
             "$ref": "#/components/schemas/WorkspacePolicy"
           },
           "effective": {
+            "$ref": "#/components/schemas/EffectivePolicy"
+          },
+          "deployment": {
             "$ref": "#/components/schemas/EffectivePolicy"
           },
           "projection": {

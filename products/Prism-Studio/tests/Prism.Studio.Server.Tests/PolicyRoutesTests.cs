@@ -24,6 +24,9 @@ public sealed class PolicyRoutesTests(PostgreSqlFixture postgres)
         body.GetProperty("version").GetInt32().Should().Be(0);
         body.GetProperty("effective").GetProperty("maxRisk").GetString().Should().Be(Risks.StateChanging);
         body.GetProperty("effective").GetProperty("limitCeiling").GetProperty("maxSteps").GetInt32().Should().Be(50);
+        // T13.10: the deployment's bounds alone, which the editor shows beside each field.
+        body.GetProperty("deployment").GetProperty("maxRisk").GetString().Should().Be(Risks.StateChanging);
+        body.GetProperty("deployment").GetProperty("limitCeiling").GetProperty("maxSteps").GetInt32().Should().Be(50);
         response.Headers.ETag!.Tag.Should().Be("\"0\"");
     }
 

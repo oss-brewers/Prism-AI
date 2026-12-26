@@ -1,13 +1,14 @@
-// Settings (design 12, section 6.12): the workspace, members and groups, keys and embed tokens, policy, retention. T13.3 builds members and
-// groups; T13.10 builds the rest, which until then introduce themselves.
-import { KeyRegular, BuildingRegular, ClockRegular, ShieldTaskRegular } from '@fluentui/react-icons';
+// Settings (design 12, section 6.12): the workspace, members and groups, keys and embed tokens, policy, retention.
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { TextKey } from '@/i18n/i18n';
 import { Page } from '@/ui/Page';
 import { makeStyles, Tab, TabList, tokens } from '@/ui/primitives';
-import { EmptyState } from '@/ui/States';
+import KeysPage from './KeysPage';
 import MembersPage from './MembersPage';
+import PolicyPage from './PolicyPage';
+import RetentionPage from './RetentionPage';
+import WorkspacePage from './WorkspacePage';
 
 const sections: readonly { id: string; title: TextKey }[] = [
   { id: 'workspace', title: 'settings.workspace' },
@@ -17,19 +18,9 @@ const sections: readonly { id: string; title: TextKey }[] = [
   { id: 'retention', title: 'settings.retention' },
 ];
 
-const later = { workspace: BuildingRegular, keys: KeyRegular, policy: ShieldTaskRegular, retention: ClockRegular } as const;
-
 const useStyles = makeStyles({
   tabs: { marginBlockEnd: tokens.spacingVerticalL },
 });
-
-function Later({ id }: { id: keyof typeof later }) {
-  const { t } = useTranslation();
-  const texts: Record<keyof typeof later, TextKey> = {
-    workspace: 'settings.workspaceIntro', keys: 'settings.keysIntro', policy: 'settings.policyIntro', retention: 'settings.retentionIntro',
-  };
-  return <EmptyState icon={later[id]} title={t(sections.find((s) => s.id === id)!.title)} body={t(texts[id])} />;
-}
 
 export default function SettingsArea() {
   const { t } = useTranslation();
@@ -46,8 +37,11 @@ export default function SettingsArea() {
       </TabList>
       <Routes>
         <Route index element={<Navigate to="members" replace />} />
+        <Route path="workspace" element={<WorkspacePage />} />
         <Route path="members" element={<MembersPage />} />
-        {(Object.keys(later) as (keyof typeof later)[]).map((id) => <Route key={id} path={id} element={<Later id={id} />} />)}
+        <Route path="keys" element={<KeysPage />} />
+        <Route path="policy" element={<PolicyPage />} />
+        <Route path="retention" element={<RetentionPage />} />
       </Routes>
     </Page>
   );

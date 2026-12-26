@@ -163,6 +163,13 @@ export interface ModelEntry {
   typicalCall?: { cost: number; currency: string };
 }
 
+/** How long a workspace keeps what its runs leave behind (design 12, section 6.12), in days; null keeps it until deleted. */
+export interface Retention {
+  runsDays: number | null;
+  sessionsDays: number | null;
+  transcriptsDays: number | null;
+}
+
 /** The workspace's model settings (design 12, section 6.9): its version guards a concurrent edit. A connection's credential is never read back. */
 export interface ModelSettings {
   version: number;
@@ -582,6 +589,11 @@ export interface pendingPaths {
     parameters: Params<Ws & { grant: string }>;
     delete: Act<Params<Ws & { grant: string }>>;
   };
+  '/api/v1/workspaces/{workspace}/retention': {
+    parameters: Params<Ws>;
+    get: Read<Params<Ws>, Retention>;
+    put: Write<Params<Ws>, Retention, Retention>;
+  };
   '/api/v1/workspaces/{workspace}/policy:preview': {
     parameters: Params<Ws>;
     post: Write<Params<Ws>, Record<string, unknown>, { affected: { app: string; version: number; rule: string }[] }>;
@@ -926,6 +938,8 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/grants/{grant}', servedBy: 'T4.3' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
+  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/policy:preview', servedBy: 'T9.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },

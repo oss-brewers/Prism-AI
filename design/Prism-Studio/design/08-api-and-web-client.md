@@ -29,7 +29,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | `/auth/*`, `/me`, `/me/*` | Sign-in (password, passkey, identity providers, the second factor), the current user, their profile, second factors, passkeys and sessions. Outside a workspace |
 | `GET, POST /workspaces`; `GET, PATCH, DELETE /workspaces/{workspace}` | Workspaces. A delete is an operation |
 | `/members`, `/invitations`, `/groups`, `/grants`, `/api-keys` | Who is in a workspace and what they may do |
-| `GET, PUT /policy`; `POST /policy:preview` | The workspace's policy. The preview lists the live versions a change would affect |
+| `GET, PUT /policy`, `/policy/history`; `POST /policy:preview`; `GET, PUT /retention` | The workspace's policy. The preview lists the live versions a change would affect. How long runs, sessions and transcripts are kept |
 | `GET /provisioning`; `POST /provisioning:retry` | Whether each component took the workspace's settings; try a failed step again now |
 | `/scim/v2/*` | Provisioning, with its own tokens |
 

@@ -21,6 +21,10 @@ public sealed record PolicyView
     /// <summary>The policy in force: the deployment's and the workspace's combined.</summary>
     public required EffectivePolicy Effective { get; init; }
 
+    /// <summary>The deployment's bounds alone (the deployment's policy combined with an empty one): no field of the workspace's may go beyond
+    /// them, and the editor shows each beside its field (design 12, section 6.12).</summary>
+    public required EffectivePolicy Deployment { get; init; }
+
     /// <summary>Where each component stands with it: a target that is not <c>applied</c> is "not yet in effect" (T4.6).</summary>
     public IReadOnlyList<ProjectionStateView> Projection { get; init; } = [];
 }
@@ -61,7 +65,11 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
             states.AddRange(await reader.ReadAsync(ct));
         }
 
-        return new PolicyView { Version = version, Policy = policy, Effective = PolicyCombiner.Combine(store.Deployment, policy, version), Projection = states };
+        return new PolicyView
+        {
+            Version = version, Policy = policy, Effective = PolicyCombiner.Combine(store.Deployment, policy, version),
+            Deployment = PolicyCombiner.Combine(store.Deployment, new WorkspacePolicy(), version), Projection = states,
+        };
     }
 
     /// <summary>Saves a new version: refused when the caller may not manage the policy, when a value is malformed, when it is wider than the

@@ -90,11 +90,11 @@ describe('Members', () => {
     expect(screen.getByRole('combobox', { name: 'Role of group Finance Leads' })).toHaveValue('admin');
   });
 
-  it('shows the other settings sections, which introduce themselves for now', async () => {
+  it('opens the other settings sections from their tabs', async () => {
     const { user, router } = renderApp('/w/default/settings');
     await waitFor(() => expect(router.state.location.pathname).toBe('/w/default/settings/members'));
     await user.click(await screen.findByRole('tab', { name: 'Policy' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/w/default/settings/policy'));
-    expect(await screen.findByText('What designs in this workspace may use and do, within the deployment\'s bounds.')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Highest risk allowed' })).toBeInTheDocument();
   });
 });

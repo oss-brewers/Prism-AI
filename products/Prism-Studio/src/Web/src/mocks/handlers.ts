@@ -343,9 +343,33 @@ const workspaceRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
 };
 
 /** One step further on each read, so that a test can follow a creation without waiting. */
+/** The policy as GET /policy answers: the workspace's own, the combination in force, the deployment's bounds and each component's state. */
+function policyView(row: Row): Record<string, unknown> {
+  const policy = row.policy as { tools?: { maxRisk?: string }; limitCeiling?: Record<string, number> };
+  const deployment = row.deployment as { maxRisk: string; limitCeiling: Record<string, number> } & Record<string, unknown>;
+  const order = ['ReadOnly', 'StateChanging', 'Destructive'];
+  const lower = (a?: string, b?: string) => (a && b ? order[Math.min(order.indexOf(a), order.indexOf(b))] : a ?? b);
+  const ceiling = Object.fromEntries(Object.keys({ ...deployment.limitCeiling, ...policy.limitCeiling }).map((k) => [k, Math.min(deployment.limitCeiling[k] ?? Infinity, policy.limitCeiling?.[k] ?? Infinity)]));
+  return {
+    version: row.version, policy, deployment,
+    effective: { ...deployment, version: row.version, maxRisk: lower(deployment.maxRisk, policy.tools?.maxRisk), limitCeiling: ceiling },
+    projection: row.projection ?? [],
+  };
+}
+
 function provisioning(workspace: string): Response {
   const ws = db.find('workspaces', workspace);
   if (!ws) return problem('studio.not_found', 'There is no such workspace.');
+  const deletion = db.list('operations', workspace).find((o) => o.kind === 'delete');
+  if (deletion) {
+    // A deletion is followed to its end: each read moves it a step, and the last one removes the workspace.
+    const steps = ['apps', 'runs', 'components', 'data', 'deleted'];
+    const done = Math.min(steps.length, Number(deletion.done) + 1);
+    db.update('operations', deletion.id, { done });
+    const finished = done === steps.length;
+    const at = String(deletion.createdAt);
+    return HttpResponse.json({ workspace, state: finished ? 'deleted' : 'deleting', targets: [], operation: { id: deletion.id, workspace, kind: 'delete', state: finished ? 'completed' : 'running', steps: steps.slice(0, done).map((step) => ({ step, outcome: 'done', at })), createdAt: at, ...(finished ? { completedAt: at } : {}) } });
+  }
   const operation = db.list('operations', workspace).find((o) => o.kind === 'create');
   if (!operation) return HttpResponse.json({ workspace, state: ws.state, targets: [], operation: null });
   const at = String(operation.createdAt);
@@ -589,6 +613,20 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     return app ? HttpResponse.json({ name: app.name, greeting: `Hello! Ask ${String(app.name)} anything.` }) : problem('studio.auth.token_invalid', 'This link is not valid.', 401);
   },
   'GET /api/v1/workspaces/{workspace}/inbox/events': () => openStreamResponse(),
+  'GET /api/v1/workspaces/{workspace}/retention': (_r, p) => {
+    const { id: _i, workspace: _w, ...r } = db.find('retention', p.workspace!) ?? { id: '', workspace: '', runsDays: null, sessionsDays: null, transcriptsDays: null };
+    return HttpResponse.json(r);
+  },
+  'PUT /api/v1/workspaces/{workspace}/retention': async (request, p) => {
+    const sent = await body(request);
+    const { id: _i, workspace: _w, ...r } = db.update('retention', p.workspace!, sent)!;
+    return HttpResponse.json(r);
+  },
+  'POST /api/v1/workspaces/{workspace}/policy:preview': async (request) => {
+    const sent = await body(request) as { tools?: { maxRisk?: string } };
+    // Lowering the tools' risk affects the live apps whose agents call state-changing tools.
+    return HttpResponse.json({ affected: sent.tools?.maxRisk === 'ReadOnly' ? [{ app: 'triage-api', version: 7, rule: 'tools.maxRisk' }] : [] });
+  },
   // The catalogue (design 12, section 6.9)
   'GET /api/v1/workspaces/{workspace}/models/settings': (_r, p) => {
     const { id: _i, workspace: _w, ...settings } = db.find('modelSettings', p.workspace!)!;
@@ -729,6 +767,42 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
       const value = `${prefix}_${Math.random().toString(36).slice(2, 18)}`;
       const { workspace: _w, value: _v, ...credential } = db.insert('embedTokens', { workspace: params.workspace, app: sent.app, name: sent.name ?? 'Embed token', prefix, origins: sent.origins ?? [], createdAt: new Date().toISOString(), createdBy: 'Dana Ilić', value });
       return HttpResponse.json({ value, credential }, { status: 201 });
+    },
+  },
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/policy'), resolve: (params) => {
+    const row = db.find('policies', params.workspace!);
+    if (!row) return problem('studio.not_found', 'No such workspace.');
+    return HttpResponse.json(policyView(row), { headers: { ETag: `"${String(row.version)}"` } });
+  } },
+  {
+    method: 'PUT', ...compile('/api/v1/workspaces/{workspace}/policy'),
+    resolve: async (params, _url, request) => {
+      const row = db.find('policies', params.workspace!)!;
+      const match = request.headers.get('If-Match')?.replace(/"/g, '');
+      if (match !== undefined && match !== String(row.version)) return problem('studio.policy.version_changed', 'The policy changed since you read it.', 412);
+      const sent = await body(request) as { limitCeiling?: Record<string, number>; tools?: { maxRisk?: string } };
+      const bound = (row.deployment as { limitCeiling: Record<string, number> }).limitCeiling;
+      const beyond = Object.entries(sent.limitCeiling ?? {}).filter(([k, v]) => typeof v === 'number' && bound[k] !== undefined && v > bound[k]!);
+      if (beyond.length > 0) {
+        return problem('studio.policy.exceeds_deployment', 'The policy is wider than the deployment allows.', 400, {
+          errors: beyond.map(([k]) => ({ field: `limitCeiling.${k}`, code: 'exceeds_deployment', message: `The deployment allows at most ${bound[k]}.` })), details: { rule: `limitCeiling.${beyond[0]![0]}` },
+        });
+      }
+      const version = Number(row.version) + 1;
+      const updated = db.update('policies', row.id, { policy: sent, version })!;
+      db.insert('policyHistory', { workspace: params.workspace, version, policy: sent, changedBy: 'Dana Ilić', changedAt: new Date().toISOString() });
+      return HttpResponse.json(policyView(updated), { headers: { ETag: `"${version}"` } });
+    },
+  },
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/policy/history'), resolve: (params) => HttpResponse.json(db.list('policyHistory', params.workspace).sort((a, b) => Number(b.version) - Number(a.version)).map(({ id: _i, workspace: _w, ...h }) => h)) },
+  {
+    method: 'DELETE', ...compile('/api/v1/workspaces/{workspace}'),
+    resolve: (params) => {
+      const ws = db.find('workspaces', params.workspace!);
+      if (!ws) return problem('studio.not_found', 'There is no such workspace.');
+      db.update('workspaces', ws.id, { state: 'deleting' });
+      const operation = db.insert('operations', { workspace: params.workspace, kind: 'delete', done: 0, createdAt: new Date().toISOString() });
+      return HttpResponse.json({ id: operation.id, workspace: params.workspace, kind: 'delete', state: 'running', steps: [], createdAt: operation.createdAt }, { status: 202 });
     },
   },
   { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/secrets'), resolve: (params) => HttpResponse.json(db.list('secrets', params.workspace).map(({ workspace: _w, id: _i, ...x }) => x)) },

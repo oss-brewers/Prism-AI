@@ -83,6 +83,17 @@ export function seed(): Record<string, Row[]> {
       { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent', solution: 'support' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
       { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
     ],
+    policies: [
+      { id: ws, workspace: ws, version: 2,
+        policy: { tools: { maxRisk: 'StateChanging', allowedHosts: null }, limitCeiling: { maxSteps: 40, maxCost: 2 }, sandbox: { allowed: true, minimumIsolation: 'container' }, approvals: { byRisk: { StateChanging: { required: true, requireApprovers: 1 } } }, captureContent: true, testsObeyPolicy: true, buildersMayDecideOwnTests: true, publishing: { secondApprover: false, approvers: [] } },
+        deployment: { version: 0, maxRisk: 'Destructive', limitCeiling: { maxSteps: 50, maxCost: 5 }, sandboxAllowed: true, minimumIsolation: 'process', contextAllowed: true, captureContent: true, permittedConnections: ['openai', 'local'], permittedModels: null, approvals: { Destructive: { required: true, requireApprovers: 1 } } },
+        projection: [{ target: 'agents', state: 'applied' }, { target: 'workflow', state: 'pending', lastError: 'Prism AI Workflow did not answer; retrying.' }] },
+    ],
+    policyHistory: [
+      { id: 'ph2', workspace: ws, version: 2, policy: { tools: { maxRisk: 'StateChanging' }, limitCeiling: { maxSteps: 40, maxCost: 2 } }, changedBy: 'Dana Ilić', changedAt: at(300) },
+      { id: 'ph1', workspace: ws, version: 1, policy: { tools: { maxRisk: 'Destructive' }, limitCeiling: { maxSteps: 50 } }, changedBy: 'Dana Ilić', changedAt: at(5_000) },
+    ],
+    retention: [{ id: ws, workspace: ws, runsDays: 90, sessionsDays: 30, transcriptsDays: null }],
     modelSettings: [
       { id: ws, workspace: ws, version: 3,
         connections: [{ name: 'openai', provider: 'OpenAI', endpoint: 'https://api.openai.com/v1', credentialSet: true }, { name: 'local', provider: 'Ollama', endpoint: 'http://models.internal:11434', credentialSet: false }],
@@ -136,7 +147,7 @@ export function seed(): Record<string, Row[]> {
       { id: 'msg_b', session: 'ses_1', role: 'assistant', text: 'I am checking your order **A-1009**.', at: at(19) },
     ],
     keys: [
-      { id: 'key_1', workspace: ws, name: 'Billing backend', prefix: 'psk_7f3a', createdAt: at(4_000), createdBy: 'Dana Ilić', apps: ['app_api'], permissions: [] },
+      { id: 'key_1', workspace: ws, name: 'Billing backend', prefix: 'psk_7f3a', createdAt: at(140 * 24 * 60), createdBy: 'Dana Ilić', apps: ['app_api'], permissions: [] },
     ],
     embedTokens: [
       { id: 'emb_1', workspace: ws, app: 'app_chat', name: 'Help centre', prefix: 'pet_91c2', origins: ['https://help.contoso.example'], createdAt: at(2_500), createdBy: 'Dana Ilić', value: 'pet_91c2_demo' },
