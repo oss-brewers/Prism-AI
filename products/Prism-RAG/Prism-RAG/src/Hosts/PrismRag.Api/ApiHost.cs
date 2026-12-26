@@ -13,6 +13,7 @@ using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Localization;
+using PrismRag.Infrastructure.Models;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Telemetry;
@@ -57,6 +58,7 @@ internal static partial class ApiHost
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
         builder.Services.AddPlatformModule();
         builder.Services.AddModelsModule(builder.Configuration);
+        builder.Services.AddPrismRagModelPath(builder.Configuration);
         builder.Services.AddKnowledgeModule(builder.Configuration);
         builder.Services.AddIngestionModule(builder.Configuration);
         builder.Services.AddRetrievalModule(builder.Configuration);

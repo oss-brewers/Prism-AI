@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (296)
+### NuGet packages (298)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -152,7 +152,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.DependencyModel | 11.0.1 | MIT |
 | Microsoft.Extensions.Diagnostics | 11.0.1 | MIT |
 | Microsoft.Extensions.Diagnostics.ExceptionSummarization | 11.1.0 | MIT |
-| Microsoft.Extensions.Diagnostics.HealthChecks | 11.0.0 | MIT |
+| Microsoft.Extensions.Diagnostics.HealthChecks | 11.0.1 | MIT |
 | Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Features | 11.0.1 | MIT |
 | Microsoft.Extensions.FileProviders.Physical | 11.0.1 | MIT |
@@ -252,7 +252,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | Polly.RateLimiting | 8.7.0 | BSD-3-Clause |
 | PolyType | 1.3.1 | MIT |
+| PrismAI.Gateway | 1.0.0-alpha.1 | Apache-2.0 |
 | PrismAI.Gateway.Abstractions | 1.0.0-alpha.1 | Apache-2.0 |
+| PrismAI.Gateway.Stores.PostgreSql | 1.0.0-alpha.1 | Apache-2.0 |
 | Qdrant.Client | 1.20.0 | Apache-2.0 |
 | QRCoder | 1.8.0 | MIT |
 | RabbitMQ.Client | 7.3.0 | Apache-2.0 OR MPL-2.0 |
@@ -581,7 +583,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (152)
+### NuGet packages (153)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -706,6 +708,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | NSwag.Core | 13.16.1 | MIT |
 | OpenTelemetry.Api | 1.18.0 | Apache-2.0 |
 | OssBrewers.Prism.Flowline | 1.1.0 | MIT |
+| PrismAI.Gateway.Testing | 1.0.0-alpha.1 | Apache-2.0 |
 | RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |
 | RandomDataGenerator.Net | 1.0.19.1 | MIT |
 | Scriban.Signed | 7.5.3 | BSD-2-Clause |

@@ -30,6 +30,9 @@
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <!-- The span and log processors, and the per-workspace OTLP exporters of the trace export (WP-9.8). -->
     <PackageReference Include="OpenTelemetry" />
+    <!-- Prism Gateway, the path to every model from C2.1 (ADR-R03). -->
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
 

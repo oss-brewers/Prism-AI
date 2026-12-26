@@ -45,11 +45,11 @@ internal sealed class PlatformDesignTimeFactory : IDesignTimeDbContextFactory<Pl
 
 /// <summary>Builds the models module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
-internal sealed class ModelsDesignTimeFactory : IDesignTimeDbContextFactory<Models.Infrastructure.ModelsDbContext>
+internal sealed class ModelsDesignTimeFactory : IDesignTimeDbContextFactory<PrismRag.Models.Infrastructure.ModelsDbContext>
 {
     /// <inheritdoc />
-    public Models.Infrastructure.ModelsDbContext CreateDbContext(string[] args) =>
-        (Models.Infrastructure.ModelsDbContext)ModuleContexts.Models(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+    public PrismRag.Models.Infrastructure.ModelsDbContext CreateDbContext(string[] args) =>
+        (PrismRag.Models.Infrastructure.ModelsDbContext)ModuleContexts.Models(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
 /// <summary>Builds the knowledge module's context for the <c>dotnet ef</c> tool.</summary>
@@ -282,9 +282,9 @@ public static class ModuleContexts
 
     /// <summary>The models module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Models(string connectionString) =>
-        new Models.Infrastructure.ModelsDbContext(
-            (DbContextOptions<Models.Infrastructure.ModelsDbContext>)new DbContextOptionsBuilder<Models.Infrastructure.ModelsDbContext>()
-                .UsePrismRagPostgres<Models.Infrastructure.ModelsDbContext>(connectionString, MigrationsAssembly.Name)
+        new PrismRag.Models.Infrastructure.ModelsDbContext(
+            (DbContextOptions<PrismRag.Models.Infrastructure.ModelsDbContext>)new DbContextOptionsBuilder<PrismRag.Models.Infrastructure.ModelsDbContext>()
+                .UsePrismRagPostgres<PrismRag.Models.Infrastructure.ModelsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The platform module's context on the database, with this assembly's migrations.</summary>

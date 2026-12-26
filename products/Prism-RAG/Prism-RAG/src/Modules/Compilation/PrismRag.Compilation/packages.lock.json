@@ -76,11 +76,6 @@
         "resolved": "11.1.0",
         "contentHash": "6E2nXUjeEE90Q4LqXcFJydB84bCBld0Agef7eWQGp9uJW2qW5gxwSU7zGlYilOSeaW6VRUB/a0G18BhAIMBFQA=="
       },
-      "Microsoft.Extensions.FileSystemGlobbing": {
-        "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "Ycwu/y22NK/ZyJpaFRJc4FB88mjOnsttk2AVHaKgEeShq0vodXZ4FJErpMM2Jju3r3t/2VYWrcHuIxj3ZT/aow=="
-      },
       "Microsoft.Extensions.Http": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -203,8 +198,8 @@
       },
       "System.Numerics.Tensors": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "thx6y1hMzB6LumB/aLcZoLHWq8wr+dbldk/FiNghyT+4ynxo9u2oCTFfb5iDMDG6hykDXLorXuaf4EPEij2BBg=="
+        "resolved": "11.0.1",
+        "contentHash": "uPSmX+cg54OfWRVcMgadiGC7UaZ4GE06YraiR0AFKbwafCq95qCJq+apW7BU2cgN3CDp4jJhKNCStTukRSeX9Q=="
       },
       "System.Threading.RateLimiting": {
         "type": "Transitive",
@@ -219,25 +214,10 @@
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
-      "PrismAI.RAG.Abstractions.Agents": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Agents.AI.Abstractions": "[1.29.0, )",
-          "Microsoft.Agents.AI.Workflows": "[1.29.0, )",
-          "PrismAI.RAG.Abstractions": "[0.1.0, )"
-        }
-      },
       "PrismAI.RAG.SharedKernel": {
         "type": "Project"
       },
       "prismrag.compilation.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.identity.contracts": {
         "type": "Project",
         "dependencies": {
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
@@ -257,29 +237,15 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
           "OpenTelemetry": "[1.21.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismRag.Identity.Contracts": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )"
+          "PrismAI.Gateway": "[1.0.0-alpha.1, )",
+          "PrismAI.Gateway.Stores.PostgreSql": "[1.0.0-alpha.1, )",
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
       },
       "prismrag.knowledge.contracts": {
         "type": "Project",
         "dependencies": {
           "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.models.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
-        }
-      },
-      "prismrag.platform.contracts": {
-        "type": "Project",
-        "dependencies": {
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
@@ -298,49 +264,6 @@
         "requested": "[12.2.0, )",
         "resolved": "12.2.0",
         "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
-      },
-      "Microsoft.Agents.AI": {
-        "type": "CentralTransitive",
-        "requested": "[1.29.0, )",
-        "resolved": "1.29.0",
-        "contentHash": "yjw9Xf126GoETTt8203tPx3CP7H+/Xra7Q02NzWGXRdFF4xtx3RXwlsFE8bZ11ZJyA+pkEXPPnVQVKhFDmdWRw==",
-        "dependencies": {
-          "Microsoft.Agents.AI.Abstractions": "1.29.0",
-          "Microsoft.Extensions.AI": "11.0.1",
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1",
-          "Microsoft.Extensions.AI.Evaluation": "11.0.1",
-          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
-          "Microsoft.Extensions.FileSystemGlobbing": "11.0.0",
-          "Microsoft.Extensions.VectorData.Abstractions": "11.0.1",
-          "Microsoft.ML.Tokenizers": "2.0.0"
-        }
-      },
-      "Microsoft.Agents.AI.Abstractions": {
-        "type": "CentralTransitive",
-        "requested": "[1.29.0, )",
-        "resolved": "1.29.0",
-        "contentHash": "HClPxhauCjHe9tJFUjtuEmnSIu3Y0aMiYJS4vJGh/6AuvP/yDqsFYhdQO/RjV1Gcz0w9rBoo7xvgD88eBJbXlg==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1"
-        }
-      },
-      "Microsoft.Agents.AI.Workflows": {
-        "type": "CentralTransitive",
-        "requested": "[1.29.0, )",
-        "resolved": "1.29.0",
-        "contentHash": "deS78YNrWroMeQrqo8+VfM9+y0z7Ep1Oje5fhsRO7WnqS0do4tQCJTgXyaXnpjtUCIRTDGZuNQN4u6F9q4apUg==",
-        "dependencies": {
-          "Microsoft.Agents.AI": "1.29.0",
-          "Microsoft.Agents.AI.Abstractions": "1.29.0",
-          "Microsoft.Extensions.AI": "11.0.1",
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1",
-          "Microsoft.Extensions.AI.Evaluation": "11.0.1",
-          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
-          "Microsoft.Extensions.FileSystemGlobbing": "11.0.0",
-          "Microsoft.Extensions.VectorData.Abstractions": "11.0.1",
-          "Microsoft.ML.Tokenizers": "2.0.0",
-          "OpenTelemetry.Api": "1.21.0"
-        }
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",
@@ -368,11 +291,11 @@
       "Microsoft.Extensions.AI": {
         "type": "CentralTransitive",
         "requested": "[11.1.0, )",
-        "resolved": "11.0.1",
-        "contentHash": "MP6zzZzPseaXu0DtZFCkPCWPXLTu7JY28ciyxqSoeDOP5Raf+wJT8+HapyLfXaI7F1CXpyr5PgiCQEE0CeVCqw==",
+        "resolved": "11.1.0",
+        "contentHash": "Rst5gVdfCSwfd1/gk7XxtYjuSYLKGobCah8fvPbBkVL5yonD2DCgkeahcAziBijNvEyiiJFiehClkeDEGtrYiQ==",
         "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1",
-          "System.Numerics.Tensors": "11.0.0"
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "System.Numerics.Tensors": "11.0.1"
         }
       },
       "Microsoft.Extensions.AI.Abstractions": {
@@ -380,15 +303,6 @@
         "requested": "[11.1.0, )",
         "resolved": "11.1.0",
         "contentHash": "LM+MEQoOk7r+QPXSWPePg6WY9qYKLa2kDyzsV6lkpoMCSifrrO5+XlqFmOPKRnqRQKjssVznBtRc2KkAC9U23A=="
-      },
-      "Microsoft.Extensions.AI.Evaluation": {
-        "type": "CentralTransitive",
-        "requested": "[11.1.0, )",
-        "resolved": "11.0.1",
-        "contentHash": "VMLKzf4tYR8r+cQcudWH08TRyW9EgLg0fyPGp+LU7SDxelKmEaOurG0n+wgtRio7LaE2cU3n/39BCjDjIdAwzQ==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1"
-        }
       },
       "Microsoft.Extensions.Configuration": {
         "type": "CentralTransitive",
@@ -411,6 +325,15 @@
         "resolved": "11.0.1",
         "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ=="
       },
+      "Microsoft.Extensions.Diagnostics.HealthChecks": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "GFnMVxxjK+2kV0WWHe+mHEALHNGo7GHLhbBiB7fa/QZovB3Pf189Mgb7ps2BGUxL8Fz9jLRbJgIaiwsbZG7HyQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.1"
+        }
+      },
       "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",
@@ -426,15 +349,6 @@
           "Microsoft.Extensions.Http.Diagnostics": "11.1.0",
           "Microsoft.Extensions.ObjectPool": "11.0.1",
           "Microsoft.Extensions.Resilience": "11.1.0"
-        }
-      },
-      "Microsoft.Extensions.VectorData.Abstractions": {
-        "type": "CentralTransitive",
-        "requested": "[11.1.0, )",
-        "resolved": "11.0.1",
-        "contentHash": "lPenFckDbo9a6Gz9oKBJGgmVYW0zUCC7gBTSzG3sNiBFgStf4pBDD197FIfDZDuoZo8jWmmHjGEHTZiDLlBgnw==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.0.1"
         }
       },
       "Microsoft.ML.Tokenizers": {
@@ -496,6 +410,48 @@
         "contentHash": "Xo/3lqiZhv+an00t5N9Jxt3U2vIOcY6/bu0wo5LiQrrRIwd/8dv9FdlIVB3k3ypiyG1VkbCXhWH1tiC48HQS4w==",
         "dependencies": {
           "OpenTelemetry": "1.21.0"
+        }
+      },
+      "PrismAI.Gateway": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-alpha.1, )",
+        "resolved": "1.0.0-alpha.1",
+        "contentHash": "gFgP9t+uiJ+WNQz0q0scOr57Mwttn8n7PnRLzWSBMp5U1HBtWKkN/YZKRTt8a8DfomG9Oi+xxXf1dnAqguiH3Q==",
+        "dependencies": {
+          "Microsoft.Extensions.AI": "11.1.0",
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
+          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "PrismAI.Gateway.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-alpha.1, )",
+        "resolved": "1.0.0-alpha.1",
+        "contentHash": "gqoxclO7I2b3Xka2JYUdPxPJq/tJisUs7Co2PMMyQ1CteNOUn07T+LYxKMrC0ZRSKXL2BAqbgJ9HDgGxNvZv+A==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.1"
+        }
+      },
+      "PrismAI.Gateway.Stores.PostgreSql": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-alpha.1, )",
+        "resolved": "1.0.0-alpha.1",
+        "contentHash": "JD8zdwMRHVII80enjGHV1Wp7y8eZ3ddnVSrxXm7XDKPdb7HZgkmIdPkwjFI3LViBKruAGJYNQiDcDmmmfg54Bw==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
+          "Npgsql": "10.0.4",
+          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1"
         }
       }
     }

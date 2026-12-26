@@ -18,6 +18,7 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <!-- Property tests of the token counters and budgets (WP-2.4). -->
     <PackageReference Include="CsCheck" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
   </ItemGroup>
 
   <ItemGroup>

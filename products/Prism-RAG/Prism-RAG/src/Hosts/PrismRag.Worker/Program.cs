@@ -7,6 +7,7 @@ using PrismRag.Connectors;
 using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Hosting;
+using PrismRag.Infrastructure.Models;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
@@ -36,6 +37,7 @@ builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, Hos
 builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
 builder.Services.AddPlatformModule();
 builder.Services.AddModelsModule(builder.Configuration);
+builder.Services.AddPrismRagModelPath(builder.Configuration);
 builder.Services.AddKnowledgeModule(builder.Configuration);
 builder.Services.AddIngestionModule(builder.Configuration);
 builder.Services.AddRetrievalModule(builder.Configuration);

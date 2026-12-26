@@ -1029,6 +1029,8 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
           "OpenTelemetry": "[1.21.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
+          "PrismAI.Gateway": "[1.0.0-alpha.1, )",
+          "PrismAI.Gateway.Stores.PostgreSql": "[1.0.0-alpha.1, )",
           "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
       },
@@ -2210,6 +2212,18 @@
           "bblanchon.PDFium.macOS": "152.0.7961"
         }
       },
+      "PrismAI.Gateway": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-alpha.1, )",
+        "resolved": "1.0.0-alpha.1",
+        "contentHash": "gFgP9t+uiJ+WNQz0q0scOr57Mwttn8n7PnRLzWSBMp5U1HBtWKkN/YZKRTt8a8DfomG9Oi+xxXf1dnAqguiH3Q==",
+        "dependencies": {
+          "Microsoft.Extensions.AI": "11.1.0",
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
       "PrismAI.Gateway.Abstractions": {
         "type": "CentralTransitive",
         "requested": "[1.0.0-alpha.1, )",
@@ -2217,6 +2231,17 @@
         "contentHash": "gqoxclO7I2b3Xka2JYUdPxPJq/tJisUs7Co2PMMyQ1CteNOUn07T+LYxKMrC0ZRSKXL2BAqbgJ9HDgGxNvZv+A==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0"
+        }
+      },
+      "PrismAI.Gateway.Stores.PostgreSql": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-alpha.1, )",
+        "resolved": "1.0.0-alpha.1",
+        "contentHash": "JD8zdwMRHVII80enjGHV1Wp7y8eZ3ddnVSrxXm7XDKPdb7HZgkmIdPkwjFI3LViBKruAGJYNQiDcDmmmfg54Bw==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Npgsql": "10.0.4",
+          "PrismAI.Gateway.Abstractions": "1.0.0-alpha.1"
         }
       },
       "Qdrant.Client": {
