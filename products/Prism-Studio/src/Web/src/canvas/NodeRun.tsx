@@ -8,7 +8,7 @@ import type { NodeRunState } from '@/lib/runState';
 import { Button, Caption1, Field, makeStyles, MessageBar, MessageBarBody, Text, Textarea, tokens } from '@/ui/primitives';
 import { useDesignService } from './services';
 import { useCanvas } from './store';
-import { useTestRun } from './useTestRun';
+import { useRunStream } from '@/lib/useRunStream';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gap: tokens.spacingVerticalS, borderTop: `1px solid ${tokens.colorNeutralStroke2}`, paddingBlockStart: tokens.spacingVerticalM },
@@ -41,7 +41,7 @@ export function NodeRun({ id }: { id: string }) {
   const context = useDesignService();
   const kind = useCanvas((s) => s.base.kind);
   const last = useCanvas((s) => s.overlay[id]);
-  const single = useTestRun(context?.service);
+  const single = useRunStream(context?.service?.resume);
   const [input, setInput] = useState('{}');
   const [invalid, setInvalid] = useState(false);
   const alone = single.state.nodes[id];

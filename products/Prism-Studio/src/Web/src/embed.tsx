@@ -1,31 +1,77 @@
-// The embedded chat's entry (L10, sections 2 and 12): a bundle of its own that talks only to the public app routes, without the workspace's
-// session, and imports nothing from app/ or features/ other than features/chat/conversation (T13.7 writes the conversation).
-import { FluentProvider, Spinner, Text, webLightTheme } from '@fluentui/react-components';
-import { StrictMode, useEffect, useState } from 'react';
+// The embedded chat's entry (L10, sections 2 and 12; design 12, section 6.6): a bundle of its own that talks only to the public app routes
+// with its token, without the workspace's session, and imports nothing from app/ or other features: only features/chat/Conversation, the
+// design system and the client. The site's colours come with the app; nothing of the workspace beyond the app is shown.
+import { FluentProvider, Spinner, Text, webLightTheme, type Theme } from '@fluentui/react-components';
+import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
-import { api } from '@/api/client';
+import { api, buildRequest, upload } from '@/api/client';
+import type { Attachment } from '@/api/pending';
+import { Conversation, type ChatTransport } from '@/features/chat/Conversation';
 import { initText } from '@/i18n/i18n';
 
-function tokenFromAddress(): string | undefined {
-  const token = new URLSearchParams(window.location.search).get('token') ?? window.location.hash.replace(/^#/, '');
+export function tokenFromAddress(location: Pick<Location, 'search' | 'hash'> = window.location): string | undefined {
+  const token = new URLSearchParams(location.search).get('token') ?? location.hash.replace(/^#/, '');
   return token === '' ? undefined : token;
 }
 
-function Embed() {
+/** The public routes of one token, and nothing else (EmbedIsolation.test.ts). */
+export function publicTransport(token: string): ChatTransport {
+  const base = `/api/v1/public/apps/${encodeURIComponent(token)}`;
+  return {
+    send: (turn, session) => () => buildRequest(`${base}/messages`, {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ ...turn, ...(session ? { session } : {}) }),
+    }),
+    upload: (file, onProgress, signal) => upload<Attachment>(`${base}/attachments`, file, onProgress, signal),
+  };
+}
+
+const hex = /^#[0-9a-fA-F]{6}$/;
+
+/** The site's colour for the brand slots, when it gives a valid one. */
+export function siteTheme(colours: Record<string, string> | undefined): Theme {
+  const brand = colours?.brand;
+  if (!brand || !hex.test(brand)) return webLightTheme;
+  return { ...webLightTheme, colorBrandBackground: brand, colorBrandBackgroundHover: brand, colorBrandBackgroundPressed: brand, colorBrandForeground1: brand, colorBrandStroke1: brand, colorCompoundBrandBackground: brand };
+}
+
+function Embed({ onTheme }: { onTheme: (theme: Theme) => void }) {
   const { t } = useTranslation();
   const token = tokenFromAddress();
-  const [name, setName] = useState<string>();
+  const [app, setApp] = useState<{ name: string; greeting?: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const transport = useMemo(() => (token ? publicTransport(token) : null), [token]);
   useEffect(() => {
-    if (token === undefined) return;
+    if (token === undefined) return undefined;
     const controller = new AbortController();
-    api.GET('/api/v1/public/apps/{token}', { params: { path: { token } }, signal: controller.signal })
-      .then((r) => setName(r.data?.name))
-      .catch(() => undefined);
+    api.GET('/api/v1/public/apps/{token}', { params: { path: { token } }, signal: controller.signal, credentials: 'omit' })
+      .then((r) => {
+        if (!r.data) return;
+        setApp({ name: r.data.name, ...(r.data.greeting ? { greeting: r.data.greeting } : {}) });
+        onTheme(siteTheme(r.data.theme));
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [token]);
-  if (token === undefined) return <Text role="alert">{t('embed.noToken')}</Text>;
-  return name === undefined ? <Spinner label={t('embed.loading')} /> : <Text as="h1" size={500}>{name}</Text>;
+  }, [token, onTheme]);
+  if (token === undefined || !transport) return <Text role="alert">{t('embed.noToken')}</Text>;
+  if (failed) return <Text role="alert">{t('embed.unavailable')}</Text>;
+  if (app === null) return <Spinner label={t('embed.loading')} />;
+  return (
+    <main style={{ height: '100vh', display: 'grid', gridTemplateRows: 'auto 1fr' }} aria-label={app.name}>
+      <Text as="h1" size={500} weight="semibold" style={{ padding: '12px 16px' }}>{app.name}</Text>
+      <Conversation transport={transport} greeting={app.greeting} />
+    </main>
+  );
+}
+
+export function EmbedRoot() {
+  const [theme, setTheme] = useState<Theme>(webLightTheme);
+  return (
+    <FluentProvider theme={theme}>
+      <Embed onTheme={setTheme} />
+    </FluentProvider>
+  );
 }
 
 async function start(): Promise<void> {
@@ -38,11 +84,9 @@ async function start(): Promise<void> {
   if (root === null) throw new Error('embed.html has no #root.');
   createRoot(root).render(
     <StrictMode>
-      <FluentProvider theme={webLightTheme}>
-        <Embed />
-      </FluentProvider>
+      <EmbedRoot />
     </StrictMode>,
   );
 }
 
-void start();
+if (typeof document !== 'undefined' && document.getElementById('root') !== null && !import.meta.env.VITEST) void start();

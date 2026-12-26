@@ -34,7 +34,7 @@ import { CanvasStoreContext, createCanvasStore, useCanvas, useCanvasStore, type 
 import { changedNodes, DraftSync, mergeNodes, type SaveAnswer, type SyncState } from './sync/draftSync';
 import { deviceCopy, type LocalCopy, type LocalDraft } from './sync/localCopy';
 import { TestPane, Timeline } from './TestPane';
-import { useTestRun } from './useTestRun';
+import { useRunStream } from '@/lib/useRunStream';
 import { validate } from './validation/validate';
 import { VersionsPanel } from './VersionsPanel';
 
@@ -157,7 +157,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   const [sync, setSync] = useState<SyncState>({ status: 'saved', baseHash: props.baseHash, savedRevision: 0 });
   const [drawer, setDrawer] = useState<Drawer | null>('checklist');
   const [publishing, setPublishing] = useState(false);
-  const run = useTestRun(props.service);
+  const run = useRunStream(props.service?.resume);
   const running = isActive(run.state);
   const [restorable, setRestorable] = useState<LocalDraft | null>(null);
   const [choosing, setChoosing] = useState(false);

@@ -275,7 +275,8 @@ export interface App {
   slug: string;
   name: string;
   kind: 'chat' | 'api' | 'search' | 'flow';
-  design: { id: string; slug: string; kind: DesignKind };
+  /** The design it runs, with its solution's slug for the design's versions. */
+  design: { id: string; slug: string; kind: DesignKind; solution: string };
   liveVersion?: number;
   enabled: boolean;
   updatedAt: string;
@@ -288,6 +289,24 @@ export interface ChatSession {
   startedAt: string;
   lastMessageAt: string;
   state: 'idle' | 'running' | 'waiting';
+}
+
+/** A message of a conversation, as GET …/messages gives it (L09, section 3.1). */
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  at: string;
+  runId?: string;
+  attachments?: { blob: string; name: string }[];
+}
+
+/** An uploaded attachment, for a chat turn's `attachments` (L09, section 3.1). */
+export interface Attachment {
+  blob: string;
+  name: string;
+  sizeBytes: number;
+  mediaType: string;
 }
 
 export interface ChatTurn {
@@ -633,8 +652,12 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': {
     parameters: Params<Ws & { app: string; session: string }>;
-    get: Read<Params<Ws & { app: string; session: string }, PageQuery>, Page<Item>>;
+    get: Read<Params<Ws & { app: string; session: string }, PageQuery>, Page<ChatMessage>>;
     post: Stream<Params<Ws & { app: string; session: string }>, ChatTurn>;
+  };
+  '/api/v1/workspaces/{workspace}/apps/{app}/attachments': {
+    parameters: Params<Ws & { app: string }>;
+    post: Write<Params<Ws & { app: string }>, Record<string, never>, Attachment, 201>;
   };
   '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel': {
     parameters: Params<Ws & { app: string; session: string }>;
@@ -669,6 +692,10 @@ export interface pendingPaths {
   '/api/v1/public/apps/{token}': {
     parameters: Params<{ token: string }>;
     get: Read<Params<{ token: string }>, { name: string; greeting?: string; theme?: Record<string, string> }>;
+  };
+  '/api/v1/public/apps/{token}/attachments': {
+    parameters: Params<{ token: string }>;
+    post: Write<Params<{ token: string }>, Record<string, never>, Attachment, 201>;
   };
   '/api/v1/public/apps/{token}/messages': {
     parameters: Params<{ token: string }>;
@@ -846,6 +873,8 @@ export const pendingRoutes = [
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/channels', servedBy: 'T9.6' },
   { method: 'GET', path: '/api/v1/public/apps/{token}', servedBy: 'T9.2' },
   { method: 'POST', path: '/api/v1/public/apps/{token}/messages', servedBy: 'T9.2' },
+  { method: 'POST', path: '/api/v1/public/apps/{token}/attachments', servedBy: 'T9.2' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/attachments', servedBy: 'T9.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/usage/sums', servedBy: 'T11.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/audit', servedBy: 'T11.4' },

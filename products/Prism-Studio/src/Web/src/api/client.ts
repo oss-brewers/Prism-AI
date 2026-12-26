@@ -131,6 +131,40 @@ export async function sendRequest(req: Request): Promise<Response> {
   return response;
 }
 
+/**
+ * Uploads a file as multipart form data with its progress (0 to 1). XMLHttpRequest reports an upload's progress where fetch cannot; it
+ * carries the same headers as every request. With a configured fetch (a test, a host's own transport) the upload goes through it and
+ * reports its progress only at the end.
+ */
+export async function upload<T>(path: string, file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  // The headers come from a request without the body; the body goes as it is, so that no copy of the file is made.
+  const req = prepare(buildRequest(path, { method: 'POST' }));
+  if (settings.fetch || typeof XMLHttpRequest === 'undefined') {
+    const response = await sendRequest(new Request(req.url, { method: 'POST', headers: req.headers, body: form, credentials: req.credentials, ...(signal ? { signal } : {}) }));
+    onProgress(1);
+    return (await response.json()) as T;
+  }
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', req.url);
+    xhr.withCredentials = false;
+    req.headers.forEach((value, name) => { if (name.toLowerCase() !== 'content-type') xhr.setRequestHeader(name, value); });
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total); };
+    xhr.onerror = () => reject(unreachable(new Error('The upload could not reach Studio.')));
+    xhr.onabort = () => reject(new DOMException('The upload was stopped.', 'AbortError'));
+    xhr.onload = () => {
+      const response = new Response(xhr.responseText, { status: xhr.status, headers: { 'Content-Type': xhr.getResponseHeader('Content-Type') ?? 'application/json' } });
+      if (!response.ok) { void toApiError(response).then(reject); return; }
+      onProgress(1);
+      resolve(JSON.parse(xhr.responseText || 'null') as T);
+    };
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(form);
+  });
+}
+
 /** A key for a create: made once per form submission and kept across its retries (L09, section 1). */
 export function idempotencyKey(): string {
   return crypto.randomUUID();

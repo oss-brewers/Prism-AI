@@ -103,7 +103,7 @@ async function body(request: Request): Promise<Record<string, unknown>> {
 }
 
 /** A scripted run as server-sent events (L09, section 4), typed out at a reading pace. */
-export function runStream(text: string, pace = 0): Response {
+export function runStream(text: string, pace = 0, extra: Record<string, unknown> = {}): Response {
   const encoder = new TextEncoder();
   const runId = `run_${Date.now().toString(36)}`;
   let seq = 0;
@@ -113,7 +113,7 @@ export function runStream(text: string, pace = 0): Response {
   };
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      controller.enqueue(frame('run.started', { runId, design: 'intake', version: 8, mode: 'test' }));
+      controller.enqueue(frame('run.started', { runId, design: 'intake', version: 8, mode: 'test', ...extra }));
       for (const word of text.split(/(?<= )/)) {
         if (pace > 0) await new Promise((r) => setTimeout(r, pace));
         controller.enqueue(frame('content.delta', { text: word, messageId: 'msg_1' }));
@@ -152,6 +152,15 @@ export function testRunStream(nodes: readonly { id: string; name?: string }[], t
     },
   });
   return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } });
+}
+
+/** An uploaded file, as the attachment routes answer for it. */
+async function attachment(request: Request): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof Blob)) return problem('studio.validation', 'No file was sent.', 422);
+  const name = (file as File).name || 'file';
+  return HttpResponse.json({ blob: `blob_${Math.random().toString(36).slice(2, 10)}`, name, sizeBytes: file.size, mediaType: file.type || 'application/octet-stream' }, { status: 201 });
 }
 
 type Resolver = (request: Request, params: Record<string, string>, url: URL, route: PendingRoute) => Promise<Response> | Response;
@@ -508,7 +517,51 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const forHash = typeof sent.baseHash === 'string' ? sent.baseHash : String(design?.documentHash ?? '');
     return HttpResponse.json({ forHash, passesRun: [1, 2, 3, 4, 5, 6], counts: { error: 0, warning: 0, info: 0 }, findings: [] });
   },
-  'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': () => runStream('Your refund was issued on 12 December.'),
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': async (request, p) => {
+    const app = db.find('apps', p.app!, p.workspace);
+    if (!app) return problem('studio.not_found', 'No such app.');
+    const { text } = await body(request) as { text?: string };
+    const now = new Date().toISOString();
+    let session = p.session === 'new' ? undefined : db.find('sessions', p.session!, p.workspace);
+    session ??= db.insert('sessions', { app: app.id, workspace: p.workspace, title: String(text ?? '').slice(0, 60) || 'New conversation', startedAt: now, lastMessageAt: now, state: 'idle' });
+    const answer = 'Your refund was issued on 12 December.';
+    db.insert('messages', { session: session.id, role: 'user', text: String(text ?? ''), at: now });
+    db.insert('messages', { session: session.id, role: 'assistant', text: answer, at: now });
+    return runStream(answer, 0, { sessionId: session.id });
+  },
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/messages': (_r, p) =>
+    HttpResponse.json({ items: db.list('messages').filter((m) => m.session === p.session).map(({ session: _s, ...m }) => m) }),
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}:cancel': () => new Response(null, { status: 204 }),
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/attachments': async (request) => attachment(request),
+  'POST /api/v1/public/apps/{token}/attachments': async (request) => attachment(request),
+  'GET /api/v1/public/apps/{token}': (_r, p) => {
+    const token = db.list('embedTokens').find((e) => e.value === p.token);
+    const app = token ? db.find('apps', String(token.app)) : undefined;
+    return app ? HttpResponse.json({ name: app.name, greeting: `Hello! Ask ${String(app.name)} anything.` }) : problem('studio.auth.token_invalid', 'This link is not valid.', 401);
+  },
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/live/history': (_r, p, url) => {
+    const app = db.find('apps', p.app!, p.workspace);
+    return page(db.list('liveHistory').filter((h) => h.app === app?.id).map(({ app: _a, ...h }) => h), url);
+  },
+  'GET /api/v1/workspaces/{workspace}/runs': (_r, p, url) => {
+    const app = url.searchParams.get('app');
+    const found = app ? db.find('apps', app, p.workspace) : undefined;
+    return page(db.list('runs', p.workspace).filter((r) => !app || (r.app as { id?: string } | undefined)?.id === found?.id).map(({ workspace: _w, ...r }) => r), url);
+  },
+  'POST /api/v1/workspaces/{workspace}/apps': async (request, p) => {
+    const sent = await body(request) as { name?: string; kind?: string; design?: string; slug?: string };
+    const design = db.list('designs', p.workspace).find((d) => d.slug === sent.design || d.id === sent.design);
+    if (!design) return problem('studio.validation', 'Choose a design.', 422, { errors: [{ field: 'design', code: 'required', message: 'Choose a design.' }] });
+    const solution = db.find('solutions', String(design.solution));
+    const now = new Date().toISOString();
+    const slug = String(sent.slug ?? sent.name ?? 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const { workspace: _w, ...app } = db.insert('apps', {
+      workspace: p.workspace, slug, name: sent.name, kind: sent.kind ?? 'chat', enabled: true, updatedAt: now,
+      design: { id: design.id, slug: design.slug, kind: design.kind, solution: solution?.slug ?? '' },
+      ...(design.latestVersion ? { liveVersion: design.latestVersion } : {}),
+    });
+    return HttpResponse.json(app, { status: 201 });
+  },
   'POST /api/v1/workspaces/{workspace}/playground/completions': () => runStream('Hello from the playground.'),
   'POST /api/v1/public/apps/{token}/messages': () => runStream('Hello from the embedded chat.'),
   'GET /api/v1/workspaces/{workspace}/system/health': () => HttpResponse.json({
@@ -526,7 +579,30 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
  * Test doubles for routes Studio serves (L10, section 10): what a pending route's mock becomes once its package serves it. They answer in
  * tests and in dev:mock, where there is no host, and never in `npm run dev`, where the host answers.
  */
-const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (params: Record<string, string>, url: URL) => Response }[] = [
+const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (params: Record<string, string>, url: URL, request: Request) => Response | Promise<Response> }[] = [
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/keys'), resolve: (params) => HttpResponse.json(db.list('keys', params.workspace).map(({ workspace: _w, ...k }) => k)) },
+  {
+    method: 'POST', ...compile('/api/v1/workspaces/{workspace}/keys'),
+    resolve: async (params, _url, request) => {
+      const sent = await body(request) as { name?: string; apps?: string[]; permissions?: string[] };
+      const prefix = `psk_${Math.random().toString(36).slice(2, 6)}`;
+      const { workspace: _w, ...credential } = db.insert('keys', { workspace: params.workspace, name: sent.name ?? 'Key', prefix, apps: sent.apps ?? [], permissions: sent.permissions ?? [], createdAt: new Date().toISOString(), createdBy: 'Dana Ilić' });
+      return HttpResponse.json({ value: `${prefix}_${Math.random().toString(36).slice(2, 18)}`, credential }, { status: 201 });
+    },
+  },
+  { method: 'DELETE', ...compile('/api/v1/workspaces/{workspace}/keys/{id}'), resolve: (params) => (db.remove('keys', params.id!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'No such key.')) },
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/embed-tokens'), resolve: (params) => HttpResponse.json(db.list('embedTokens', params.workspace).map(({ workspace: _w, value: _v, ...e }) => e)) },
+  {
+    method: 'POST', ...compile('/api/v1/workspaces/{workspace}/embed-tokens'),
+    resolve: async (params, _url, request) => {
+      const sent = await body(request) as { name?: string; app?: string; origins?: string[] };
+      const prefix = `pet_${Math.random().toString(36).slice(2, 6)}`;
+      const value = `${prefix}_${Math.random().toString(36).slice(2, 18)}`;
+      const { workspace: _w, value: _v, ...credential } = db.insert('embedTokens', { workspace: params.workspace, app: sent.app, name: sent.name ?? 'Embed token', prefix, origins: sent.origins ?? [], createdAt: new Date().toISOString(), createdBy: 'Dana Ilić', value });
+      return HttpResponse.json({ value, credential }, { status: 201 });
+    },
+  },
+  { method: 'DELETE', ...compile('/api/v1/workspaces/{workspace}/embed-tokens/{id}'), resolve: (params) => (db.remove('embedTokens', params.id!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'No such token.')) },
   { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/provisioning'), resolve: (params) => provisioning(params.workspace!) },
   {
     method: 'POST', ...compile('/api/v1/workspaces/{workspace}/inbox/{id}/decision'),
@@ -544,11 +620,11 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
   },
 ];
 
-function double(method: string, url: URL): Response | undefined {
+function double(method: string, url: URL, request: Request): Response | Promise<Response> | undefined {
   for (const d of doubles) {
     if (d.method !== method) continue;
     const m = d.pattern.exec(url.pathname);
-    if (m) return d.resolve(Object.fromEntries(d.names.map((n, i) => [n, decodeURIComponent(m[i + 1]!)])), url);
+    if (m) return d.resolve(Object.fromEntries(d.names.map((n, i) => [n, decodeURIComponent(m[i + 1]!)])), url, request);
   }
   return undefined;
 }
@@ -607,7 +683,7 @@ export function createHandlers(options: MockOptions = {}): HttpHandler[] {
     http.all('*', async ({ request }) => {
       const url = new URL(request.url);
       const found = match(request.method, url.pathname);
-      const doubled = !found && options.doubles ? double(request.method, url) : undefined;
+      const doubled = !found && options.doubles ? double(request.method, url, request) : undefined;
       if (!found && !doubled && !(options.described && url.pathname.startsWith('/api/'))) return undefined;
       if (options.latency) {
         const [min, max] = options.latency;

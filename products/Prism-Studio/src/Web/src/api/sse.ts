@@ -219,8 +219,10 @@ export function openStream<T>(
   void (async () => {
     let next: Request | undefined = first;
     let attempt = 0;
+    let failure: unknown;
     while (next !== undefined && !closed) {
       const before = seen;
+      failure = undefined;
       try {
         const outcome = await read(next);
         if (outcome === 'ended') {
@@ -239,14 +241,17 @@ export function openStream<T>(
           finish('error', error);
           return;
         }
+        failure = error;
       }
       if (attempt >= maxRetries) {
-        finish('error');
+        finish('error', failure);
         return;
       }
       next = resume(lastEventId);
       if (next === undefined) {
-        finish('reconnect');
+        // Nothing to resume from (a POST before its run began): a failure ends the stream as the failure it was.
+        if (failure !== undefined) finish('error', failure);
+        else finish('reconnect');
         return;
       }
       try {

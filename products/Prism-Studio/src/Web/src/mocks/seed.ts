@@ -77,9 +77,23 @@ export function seed(): Record<string, Row[]> {
       { id: 'ver_intake_7', design: 'dsg_intake', number: 7, documentHash: 'h-intake-51', publishedAt: at(3_000), publishedBy: sam },
     ],
     apps: [
-      { id: 'app_chat', slug: 'support-chat', workspace: ws, name: 'Support chat', kind: 'chat', design: { id: 'dsg_intake', slug: 'intake', kind: 'flow' }, liveVersion: 8, enabled: true, updatedAt: at(300) },
-      { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
-      { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
+      { id: 'app_chat', slug: 'support-chat', workspace: ws, name: 'Support chat', kind: 'chat', design: { id: 'dsg_intake', slug: 'intake', kind: 'flow', solution: 'support' }, liveVersion: 8, enabled: true, updatedAt: at(300) },
+      { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent', solution: 'support' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
+      { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
+    ],
+    liveHistory: [
+      { id: 'lh_1', app: 'app_chat', version: 8, at: at(300), by: sam, reason: 'Adds the refund branch.' },
+      { id: 'lh_2', app: 'app_chat', version: 7, at: at(3_000), by: sam },
+    ],
+    messages: [
+      { id: 'msg_a', session: 'ses_1', role: 'user', text: 'Where is my refund?', at: at(20) },
+      { id: 'msg_b', session: 'ses_1', role: 'assistant', text: 'I am checking your order **A-1009**.', at: at(19) },
+    ],
+    keys: [
+      { id: 'key_1', workspace: ws, name: 'Billing backend', prefix: 'psk_7f3a', createdAt: at(4_000), createdBy: 'Dana Ilić', apps: ['app_api'], permissions: [] },
+    ],
+    embedTokens: [
+      { id: 'emb_1', workspace: ws, app: 'app_chat', name: 'Help centre', prefix: 'pet_91c2', origins: ['https://help.contoso.example'], createdAt: at(2_500), createdBy: 'Dana Ilić', value: 'pet_91c2_demo' },
     ],
     sessions: [
       { id: 'ses_1', app: 'app_chat', workspace: ws, title: 'Where is my refund?', startedAt: at(20), lastMessageAt: at(18), state: 'waiting' },

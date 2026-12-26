@@ -14,7 +14,7 @@ import { ErrorState } from '@/ui/States';
 import type { CanvasKind } from './document';
 import type { DesignService } from './services';
 import { useCanvas, useCanvasStore } from './store';
-import type { TestRun } from './useTestRun';
+import type { RunStream } from '@/lib/useRunStream';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: tokens.spacingHorizontalL, padding: tokens.spacingHorizontalM, minHeight: 0 },
@@ -123,7 +123,7 @@ function RequestCard({ request, service }: { request: PendingRequest; service: D
 export interface TestPaneProps {
   service: DesignService;
   kind: CanvasKind;
-  run: TestRun;
+  run: RunStream;
   /** Saves what is unsaved and gives the hash of the draft to test. */
   prepare: () => Promise<string>;
 }

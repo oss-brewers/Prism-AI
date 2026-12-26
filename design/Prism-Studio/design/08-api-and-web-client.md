@@ -71,7 +71,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | Route | Purpose |
 |---|---|
 | `GET, POST /apps`; `GET, PATCH, DELETE /apps/{app}`; `PUT /apps/{app}/live`; `GET /apps/{app}/live/history` | Apps and their live versions |
-| `/apps/{app}/sessions`, `…/sessions/{session}/messages`, `:cancel`, `/inputs/{requestId}`, `/feedback` | Chat |
+| `/apps/{app}/sessions`, `…/sessions/{session}/messages`, `:cancel`, `/inputs/{requestId}`, `/feedback`, `/apps/{app}/attachments` | Chat |
 | `POST /apps/{app}/runs`; `GET /runs`, `/runs/{run}`, `/runs/{run}/events`, `/runs/{run}/trace`; `POST /runs/{run}/cancel`, `/suspend`, `/resume`, `/rerun` | Runs |
 | `POST …/designs/{design}/draft:run`; `POST …/draft/nodes/{node}:run` | A test run of a draft; one node alone |
 | `GET /inbox`; `POST /inbox/{item}/decision`, `/answer` | Everything that waits for a person |

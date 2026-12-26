@@ -1,10 +1,10 @@
-// A test run's stream held as RunState (L10, section 14): events are buffered and applied once per animation frame, a dropped connection
-// resumes from the run's events with the last id, and closing the pane or starting again closes the stream.
+// A run's stream held as RunState (L10, section 14), for the chat, the canvas's test and anything else that streams a run: events are
+// buffered and applied once per animation frame, a dropped connection resumes from the run's events with the last id, and unmounting or
+// starting again closes the stream. A refusal is kept as it came (a limit's wait included) for the error state to say.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { openStream, type ServerEvent } from '@/api/sse';
 import { isApiError } from '@/api/problems';
 import { applyRunEvent, idleRun, type RunEvent, type RunState } from '@/lib/runState';
-import type { DesignService } from './services';
 
 const nextFrame = (run: () => void): (() => void) => {
   if (typeof requestAnimationFrame === 'function') {
@@ -15,16 +15,22 @@ const nextFrame = (run: () => void): (() => void) => {
   return () => clearTimeout(id);
 };
 
-export interface TestRun {
+export interface RunStream {
   state: RunState;
+  /** The refusal or failure that ended the stream, as it came: an ApiError with its problem, for ErrorState. */
+  failure: unknown;
   /** Starts a run from the request that streams it; a run already going is closed first. */
   start(request: () => Request): void;
   stop(): void;
   reset(): void;
 }
 
-export function useTestRun(service: DesignService | undefined): TestRun {
+/** How to resume a run's events after a drop: the request for the run's events from the last id, or none. */
+export type Resume = (runId: string, lastEventId: string | undefined) => Request;
+
+export function useRunStream(resume?: Resume): RunStream {
   const [state, setState] = useState<RunState>(idleRun);
+  const [failure, setFailure] = useState<unknown>(null);
   const stream = useRef<{ close(): void } | null>(null);
   const buffer = useRef<ServerEvent<RunEvent>[]>([]);
   const cancelFrame = useRef<(() => void) | null>(null);
@@ -52,6 +58,7 @@ export function useTestRun(service: DesignService | undefined): TestRun {
     close();
     buffer.current = [];
     runId.current = undefined;
+    setFailure(null);
     setState({ ...idleRun, status: 'running' });
     stream.current = openStream<RunEvent>(request, {
       onEvent: (e) => {
@@ -60,7 +67,13 @@ export function useTestRun(service: DesignService | undefined): TestRun {
       },
       onClose: (reason, error) => {
         flush();
-        if (reason !== 'error') return;
+        if (reason === 'done') return;
+        if (reason === 'reconnect') {
+          // The connection ended before the run did and cannot be resumed: the run's outcome is unknown here.
+          setState((s) => (s.status === 'running' ? applyRunEvent(s, { event: 'run.failed', data: { code: 'studio.run.disconnected', message: '', retryable: true } }) : s));
+          return;
+        }
+        setFailure(error ?? null);
         const problem = isApiError(error) ? error.problem : undefined;
         setState((s) => applyRunEvent(s, {
           event: 'run.failed',
@@ -68,9 +81,9 @@ export function useTestRun(service: DesignService | undefined): TestRun {
         }));
       },
     }, {
-      reconnect: (lastEventId) => (service && runId.current ? service.resume(runId.current, lastEventId) : undefined),
+      reconnect: (lastEventId) => (resume && runId.current ? resume(runId.current, lastEventId) : undefined),
     });
-  }, [close, flush, push, service]);
+  }, [close, flush, push, resume]);
 
   const stop = useCallback(() => {
     close();
@@ -79,9 +92,10 @@ export function useTestRun(service: DesignService | undefined): TestRun {
 
   const reset = useCallback(() => {
     close();
+    setFailure(null);
     setState(idleRun);
   }, [close]);
 
   useEffect(() => close, [close]);
-  return { state, start, stop, reset };
+  return { state, failure, start, stop, reset };
 }

@@ -373,7 +373,8 @@
   },
   "embed": {
     "loading": "Loading the chat…",
-    "noToken": "This chat has no address. Ask whoever gave you the page for a new link."
+    "noToken": "This chat has no address. Ask whoever gave you the page for a new link.",
+    "unavailable": "This chat isn't available. Its link may have been withdrawn."
   },
   "role": {
     "owner": "Owner",
@@ -1073,5 +1074,157 @@
     "draftFailed": "The model could not draft the instructions.",
     "try": "Try it",
     "tryHint": "Sends a message to the saved draft."
+  },
+  "apps": {
+    "kind": {
+      "chat": "Chat",
+      "api": "API",
+      "search": "Search",
+      "flow": "Flow"
+    },
+    "liveVersion": "Live: version {{version}}",
+    "notLive": "Not live yet",
+    "changed": "Changed {{when}}",
+    "chat": "Chat",
+    "chatNamed": "Chat with {{name}}",
+    "enable": "Enable",
+    "disable": "Disable",
+    "disableTitle": "Disable {{name}}?",
+    "disableBody": "People and calls can't use the app until it is enabled again. Its versions and settings are kept.",
+    "new": {
+      "title": "New app",
+      "create": "Create app",
+      "name": "Name",
+      "nameRequired": "Give the app a name.",
+      "kind": "Kind",
+      "design": "Design",
+      "designHint": "Its latest published version goes live.",
+      "chooseDesign": "Choose a design"
+    },
+    "tab": {
+      "overview": "Overview",
+      "runs": "Runs",
+      "sessions": "Sessions",
+      "access": "Access",
+      "settings": "Settings"
+    },
+    "overview": {
+      "runsWhat": "What it runs",
+      "reach": "How to reach it",
+      "link": "Link",
+      "embed": "Embed it in a site (make an embed token under Access)",
+      "api": "Call it by API (make a key under Access)",
+      "recent": "Recent runs"
+    },
+    "runs": {
+      "none": "No runs yet.",
+      "run": "Run {{id}}",
+      "version": "version {{version}}"
+    },
+    "sessions": {
+      "none": "No conversations yet"
+    },
+    "settings": {
+      "name": "Name",
+      "save": "Save",
+      "saved": "Saved"
+    },
+    "setLive": {
+      "action": "Set live",
+      "title": "Set a version of {{name}} live",
+      "submit": "Set live",
+      "version": "Version",
+      "option": "Version {{version}}, {{when}}",
+      "liveNow": "live now",
+      "noVersions": "The design has no published version yet.",
+      "difference": "Difference from the live version",
+      "against": "Version {{version}} against version {{live}}, live now",
+      "added": "Added: {{name}}",
+      "removed": "Removed: {{name}}",
+      "reason": "Reason (optional)",
+      "history": "History",
+      "historyItem": "Version {{version}}, set by {{name}} {{when}}",
+      "rollBack": "Roll back",
+      "rollBackTo": "Roll back to version {{version}}",
+      "gate": "Gate: {{set}}. Result: {{result}}.",
+      "done": "Version {{version}} is live.",
+      "pending": "The workspace asks a second person to approve this. The change waits in their inbox."
+    },
+    "access": {
+      "keys": "Keys",
+      "tokens": "Embed tokens",
+      "makeKey": "Make a key",
+      "makeToken": "Make an embed token",
+      "make": "Make",
+      "name": "Name",
+      "newKey": "Your new key",
+      "newToken": "Your new embed token",
+      "noKeys": "No key may call this app.",
+      "noTokens": "No site embeds this app.",
+      "keyLine": "{{prefix}}… · made by {{name}} {{when}}",
+      "origins": "Sites: {{origins}}",
+      "originsLabel": "Sites that may embed it",
+      "originsHint": "One origin per line, such as https://help.example.com.",
+      "originsInvalid": "Enter at least one origin, each like https://help.example.com. Not valid: {{origins}}",
+      "revoke": "Revoke",
+      "revokeNamed": "Revoke {{name}}",
+      "revokeTitle": "Revoke {{name}}?",
+      "revokeBody": "Anything using it stops working at once. This can't be undone."
+    }
+  },
+  "chat": {
+    "title": "Conversation with {{name}}",
+    "conversations": "Conversations",
+    "new": "New conversation",
+    "showConversations": "Show conversations",
+    "hideConversations": "Hide conversations",
+    "messages": "Messages",
+    "composer": "Message",
+    "placeholder": "Ask something…",
+    "send": "Send",
+    "stop": "Stop",
+    "stopped": "Stopped",
+    "stoppedNote": "You stopped this answer.",
+    "retry": "Try again",
+    "failed": "The answer failed.",
+    "answered": "Answered",
+    "thinking": "Thinking…",
+    "waiting": "Waiting for something outside this conversation.",
+    "showReasoning": "Show reasoning",
+    "hideReasoning": "Hide reasoning",
+    "tools": "Tool calls",
+    "tool": {
+      "running": "Calling {{name}}…",
+      "ok": "Called {{name}}",
+      "error": "{{name}} failed",
+      "denied": "{{name}} was refused"
+    },
+    "sources": "Sources",
+    "source": "[{{n}}] {{name}}",
+    "pages": "p. {{pages}}",
+    "feedback": {
+      "title": "Was this helpful?",
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "comment": "What was wrong?",
+      "send": "Send",
+      "thanks": "Thanks for the feedback."
+    },
+    "approval": {
+      "title": "Approval needed",
+      "approve": "Approve",
+      "reject": "Reject",
+      "waitingFor": "Waiting for approval by {{people}}"
+    },
+    "question": {
+      "title": "A question for you",
+      "inInbox": "Answer it from the inbox."
+    },
+    "attach": "Attach files",
+    "attachments": "Attachments",
+    "removeAttachment": "Remove {{name}}",
+    "uploading": "Uploading {{name}}",
+    "uploadFailed": "The upload failed.",
+    "dropHere": "Drop files to attach them"
   }
 }

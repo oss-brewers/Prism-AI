@@ -11,10 +11,11 @@ import { ChooseWorkspace, LastWorkspace, NotFound, RequireArea, RequireSession, 
 import { RouteError } from './RouteError';
 import { Shell } from './Shell';
 
-const modules: Readonly<Record<AreaId | 'auth' | 'workspaces', LazyExoticComponent<ComponentType>>> = {
+const modules: Readonly<Record<AreaId | 'auth' | 'workspaces' | 'chat', LazyExoticComponent<ComponentType>>> = {
   home: lazy(() => import('@/features/home/HomeArea')),
   solutions: lazy(() => import('@/features/solutions/SolutionsArea')),
   apps: lazy(() => import('@/features/apps/AppsArea')),
+  chat: lazy(() => import('@/features/chat/ChatArea')),
   inbox: lazy(() => import('@/features/inbox/InboxArea')),
   runs: lazy(() => import('@/features/runs/RunsArea')),
   catalogue: lazy(() => import('@/features/catalogue/CatalogueArea')),
@@ -33,7 +34,7 @@ function Loading() {
   return shown ? <SkeletonBlock lines={6} label={t('app.loading')} /> : null;
 }
 
-function Lazy({ module }: { module: AreaId | 'auth' | 'workspaces' }) {
+function Lazy({ module }: { module: AreaId | 'auth' | 'workspaces' | 'chat' }) {
   const Module = modules[module];
   return (
     <Suspense fallback={<Loading />}>
@@ -89,6 +90,8 @@ export const routes: RouteObject[] = [
               element: <Shell />,
               children: [
                 { index: true, element: <AreaRoute id="home" />, errorElement: <RouteError /> },
+                // An app's chat is its own module, so that the apps area and the chat stay apart (L10, section 2).
+                { path: 'apps/:app/chat/*', element: <RequireArea area={areaById('apps')}><Lazy module="chat" /></RequireArea>, errorElement: <RouteError /> },
                 ...workspaceAreas,
                 { path: '*', element: <NotFound /> },
               ],

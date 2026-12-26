@@ -10,7 +10,7 @@ import { WideDialog } from '@/ui/Dialogs';
 import type { FieldSchema } from './SchemaForm';
 import { useDesignService } from './services';
 import { useCanvas } from './store';
-import { useTestRun } from './useTestRun';
+import { useRunStream } from '@/lib/useRunStream';
 import { VariablePicker } from './VariablePicker';
 
 const useStyles = makeStyles({
@@ -45,8 +45,8 @@ export function InstructionsEditor({ id, field, modelField, label }: { id: strin
   const config = useCanvas((s) => s.nodes.find((n) => n.id === id)?.data.node.config);
   const readOnly = useCanvas((s) => s.readOnly);
   const updateConfig = useCanvas((s) => s.updateConfig);
-  const drafting = useTestRun(context?.service);
-  const trying = useTestRun(context?.service);
+  const drafting = useRunStream(context?.service?.resume);
+  const trying = useRunStream(context?.service?.resume);
   const text = typeof config?.[field] === 'string' ? (config[field] as string) : '';
   const model = modelField && typeof config?.[modelField] === 'string' ? (config[modelField] as string) : undefined;
   const set = (value: string) => updateConfig(id, { ...(config ?? {}), [field]: value }, field);
