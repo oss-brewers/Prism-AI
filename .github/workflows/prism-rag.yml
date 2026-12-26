@@ -1,5 +1,5 @@
-# The pipeline of Prism-RAG, the context layer (design/Prism-RAG/implementation, work package C0.4).
-# The plan, requirements and design are in design/Prism-RAG; the code is in products/Prism-RAG/Prism-RAG.
+# The pipeline of Prism-RAG, the context layer (products/Prism-RAG/design/implementation, work package C0.4).
+# The plan, requirements and design are in products/Prism-RAG/design; the code is in products/Prism-RAG/Prism-RAG.
 # Every step calls products/Prism-RAG/Prism-RAG/build.ps1, so a developer runs the same commands locally.
 #
 #   Pull request / push to master or to the plan's branch   ci-pr, then the parity suite
@@ -11,14 +11,12 @@ on:
   pull_request:
     paths:
       - 'products/Prism-RAG/**'
-      - 'design/Prism-RAG/**'
       - 'tools/prism-rag-*.py'
       - '.github/workflows/prism-rag.yml'
   push:
     branches: [master, prism-studio/implementation, prism-rag/context-layer]
     paths:
       - 'products/Prism-RAG/**'
-      - 'design/Prism-RAG/**'
       - 'tools/prism-rag-*.py'
       - '.github/workflows/prism-rag.yml'
   schedule:

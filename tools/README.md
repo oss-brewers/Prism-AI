@@ -6,7 +6,7 @@ Every script that the suite's documents use: the design documents under `design/
 
 | Script | Makes | From |
 |---|---|---|
-| `prism-design-diagrams.py` | Every diagram drawn in Mermaid: the `.svg` beside each `.mmd` in an `images` folder of `design/`, of `products/<product>/docs`, or of `products/Prism-RAG/Prism-RAG/docs` | The `.mmd` sources. `--check` fails when an SVG is stale or a document still holds a Mermaid block; `extract` moves new Mermaid blocks out of the documents |
+| `prism-design-diagrams.py` | Every diagram drawn in Mermaid: the `.svg` beside each `.mmd` in an `images` folder of `design/`, of `products/<product>/docs`, of `products/Prism-RAG/design`, or of `products/Prism-RAG/Prism-RAG/docs` | The `.mmd` sources. `--check` fails when an SVG is stale or a document still holds a Mermaid block; `extract` moves new Mermaid blocks out of the documents |
 | `prism-suite-overview.py` | `design/architecture/images/prism-suite-overview.svg` | The script |
 | `prism-suite-figures.py` | The other figures of the suite architecture, in `design/architecture/images` | The script |
 | `prism-suite-page.py` | `design/architecture/prism-suite-at-a-glance.html` | The suite's SVG figures |
@@ -22,7 +22,7 @@ The suite's, Prism-Agents' and Prism Gateway's figures are drawn by Python in th
 | `prism-gateway-plan.py` | Prism Gateway's plan; `design/Prism-Gateway/implementation/09-traceability-matrix.md` |
 | `prism-gateway-traceability.py` | `design/Prism-Gateway/design/11-requirements-traceability.md` |
 | `prism-gateway-docs.py` | The generated reference pages of `products/Prism-Gateway/docs`, against the source. Run by the Gateway's pipeline with `--check` |
-| `prism-rag-plan.py` | Prism-RAG's context-layer plan; `design/Prism-RAG/implementation/09-traceability-matrix.md` |
+| `prism-rag-plan.py` | Prism-RAG's context-layer plan; `products/Prism-RAG/design/implementation/09-traceability-matrix.md` |
 | `prism-studio-plan.py` | Prism AI Studio's plan; `design/Prism-Studio/implementation/14-traceability-matrix.md` |
 
 Each takes `--check`, which writes nothing and fails when a generated file would change or the plan is inconsistent.

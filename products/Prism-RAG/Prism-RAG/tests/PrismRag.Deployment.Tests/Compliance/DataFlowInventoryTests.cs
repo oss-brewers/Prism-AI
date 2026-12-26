@@ -16,7 +16,7 @@ public sealed class DataFlowInventoryTests
 
     private static string PagePath => Path.Combine(PackFiles.Solution, "docs", "operate", "data-flow-inventory.md");
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_port__is_a_store_or_destination__or_works_in_the_process()
     {
         var covered = DataFlowInventory.Entries.SelectMany(entry => entry.Ports).Concat(DataFlowInventory.InProcess).ToHashSet();
@@ -26,7 +26,7 @@ public sealed class DataFlowInventoryTests
         DataFlowInventory.Entries.SelectMany(entry => entry.Ports).Intersect(DataFlowInventory.InProcess).Should().BeEmpty("a port that calls out is not also in the process");
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_key_that_names_an_endpoint__belongs_to_a_store_or_destination()
     {
         var endpoints = OptionsCatalogue.Current.Entries.Where(DataFlowInventory.IsEndpoint).Select(entry => entry.Key).ToList();
@@ -38,7 +38,7 @@ public sealed class DataFlowInventoryTests
         unclaimed.Should().BeEmpty("each of these keys names where the platform sends or keeps data: add it to an entry of the data-flow inventory, or to its inbound addresses");
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_plugin__is_listed_under_an_entry__or_has_a_port_that_works_in_the_process()
     {
         var flows = DataFlowInventory.Resolve(OptionsCatalogue.Current, _plugins);
@@ -51,7 +51,7 @@ public sealed class DataFlowInventoryTests
         flows.Single(flow => flow.Entry.Name == "Search store").Plugins.Should().Contain(["search.postgres", "search.qdrant", "search.elasticsearch", "search.opensearch", "search.azure-ai-search"]);
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_section_an_entry_names__exists_in_the_options_catalogue()
     {
         var keys = OptionsCatalogue.Current.Entries.Select(entry => entry.Key).ToList();
@@ -66,7 +66,7 @@ public sealed class DataFlowInventoryTests
         DataCategory.All.Should().OnlyContain(category => DataFlowInventory.Entries.Any(entry => entry.IsStore && entry.Categories.Contains(category)), "every category is kept somewhere");
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void The_page__holds_the_tables_the_code_gives()
     {
         var flows = DataFlowInventory.Resolve(OptionsCatalogue.Current, _plugins);

@@ -56,8 +56,8 @@ public sealed partial class QuarantineTests
     [Fact]
     public void Every_quarantined_test__names_its_day__and_a_defect_of_the_register()
     {
-        var repository = TraceabilityTests.Repository();
-        var register = File.ReadAllText(Path.Combine(repository, "implementation", "STATUS.md"));
+        // The register is the open items of the context layer's STATUS.md (products/Prism-RAG/design, since 2026-12-26).
+        var register = File.ReadAllText(Path.Combine(Product.SolutionRoot, "..", "design", "implementation", "STATUS.md"));
 
         var problems = Quarantined(Product.SolutionRoot)
             .Select(entry => Problem(entry.Reason, register) is { } problem ? $"{entry.File}: {problem}" : null)

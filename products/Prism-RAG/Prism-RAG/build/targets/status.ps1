@@ -4,8 +4,8 @@
     Keeps the summary of the context layer's STATUS.md consistent with its work-package rows (work package C0.4).
 
 .DESCRIPTION
-    The plan of the context layer is in design/Prism-RAG/implementation, found relative to this product folder
-    (products/Prism-RAG/Prism-RAG -> ../../../design/Prism-RAG). Its STATUS.md has a table of work packages per phase
+    The plan of the context layer is in products/Prism-RAG/design/implementation, beside the solution
+    (products/Prism-RAG/Prism-RAG -> ../design). Its STATUS.md has a table of work packages per phase
     (| WP | Title | Size | Depends on | Status | Evidence |) and a summary table (section 1) that counts them.
 
     Without -Check, the summary's counts are rewritten from the rows. With -Check, nothing is written: the script
@@ -27,7 +27,7 @@ $ErrorActionPreference = 'Stop'
 if ($null -ne $Context -and $Context.Check) { $Check = $true }
 
 $solutionRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$trackerPath = [System.IO.Path]::GetFullPath((Join-Path $solutionRoot '../../../design/Prism-RAG/implementation/STATUS.md'))
+$trackerPath = [System.IO.Path]::GetFullPath((Join-Path $solutionRoot '../design/implementation/STATUS.md'))
 if (-not (Test-Path -LiteralPath $trackerPath)) {
     Write-Host "status: the plan's STATUS.md was not found at $trackerPath (it exists only in the monorepo)."
     exit 0
