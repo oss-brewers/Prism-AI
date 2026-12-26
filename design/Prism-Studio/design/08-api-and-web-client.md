@@ -87,8 +87,8 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | `GET /usage`, `/usage/sums` | From the model plane |
 | `GET /audit`, `POST /audit:export`, `POST /audit:verify` | From the agent plane |
 | `/evaluation-sets`, `…/runs`, `…/comparison` | Evaluation |
-| `GET /system/health`, `/system/components` | Each component's reachability and version |
-| `/admin/workspaces`, `/admin/policy`, `/admin/usage` | The operator's, outside a workspace |
+| `GET /system/health`, `/system/components`; `GET /operations/{id}` | Each component's reachability and version. An operation's state (an export, a deletion) |
+| `/admin/workspaces`, `/admin/workspaces/{workspace}`, `:suspend`, `:resume`, `/admin/policy`, `/admin/usage` | The operator's, outside a workspace |
 | `/webhook-subscriptions` | Outbound webhooks |
 | `GET /runtime/artefacts/{workspace}/{kind}/{name}/{version}`, `/runtime/blobs/{workspace}/{hash}` | For a runtime host that reads artefacts over HTTP. A service credential, and nothing else may call it |
 

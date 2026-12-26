@@ -44,13 +44,14 @@ const useStyles = makeStyles({
   empty: { padding: tokens.spacingHorizontalL, color: tokens.colorNeutralForeground3 },
 });
 
-function ranked(entries: readonly PaletteEntry[], query: string): PaletteEntry[] {
-  if (query.trim() === '') return [...entries];
+/** An object found only by letters in order (a word of its description) is noise among many objects: it must match at least within a word. */
+export const objectMinimumScore = 60;
+
+function scored(entries: readonly PaletteEntry[], query: string, minimum = 0): { e: PaletteEntry; score: number }[] {
   return entries
     .map((e) => ({ e, score: matchScore(query, e.title, ...(e.keywords ?? []), e.subtitle ?? '') }))
-    .filter((x): x is { e: PaletteEntry; score: number } => x.score !== null)
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.e);
+    .filter((x): x is { e: PaletteEntry; score: number } => x.score !== null && x.score >= minimum)
+    .sort((a, b) => b.score - a.score);
 }
 
 export function CommandPalette({ open, onClose, actions, recent, findObjects }: CommandPaletteProps) {
@@ -72,10 +73,13 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
       if (recent.length > 0) result.push({ label: t('palette.recent'), entries: recent.slice(0, 8) });
       result.push({ label: t('palette.actions'), entries: actions.slice(0, maxPerGroup) });
     } else {
-      const objects = ranked(findObjects(query), query).slice(0, maxPerGroup);
-      const matched = ranked(actions, query).slice(0, maxPerGroup);
-      if (objects.length > 0) result.push({ label: t('palette.objects'), entries: objects });
-      if (matched.length > 0) result.push({ label: t('palette.actions'), entries: matched });
+      const objects = scored(findObjects(query), query, objectMinimumScore).slice(0, maxPerGroup);
+      const matched = scored(actions, query).slice(0, maxPerGroup);
+      const objectGroup = { label: t('palette.objects'), entries: objects.map((x) => x.e) };
+      const actionGroup = { label: t('palette.actions'), entries: matched.map((x) => x.e) };
+      // The group with the better match comes first; on a tie, objects, which are what the person is looking for by name.
+      const objectsFirst = (objects[0]?.score ?? -1) >= (matched[0]?.score ?? -1);
+      for (const group of objectsFirst ? [objectGroup, actionGroup] : [actionGroup, objectGroup]) if (group.entries.length > 0) result.push(group);
     }
     return result;
   }, [query, actions, recent, findObjects, t]);

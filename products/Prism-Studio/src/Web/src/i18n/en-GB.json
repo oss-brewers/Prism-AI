@@ -72,17 +72,13 @@
       "intro": "Datasets, documents and retrieval tests for the context layers of your designs."
     },
     "operate": {
-      "title": "Operate",
-      "firstUse": "How the workspace runs",
-      "intro": "Usage and cost, the audit trail, evaluation and health."
+      "title": "Operate"
     },
     "settings": {
       "title": "Settings"
     },
     "admin": {
-      "title": "Admin",
-      "firstUse": "The deployment",
-      "intro": "Workspaces, the deployment's policy and usage across workspaces."
+      "title": "Admin"
     },
     "account": {
       "title": "Account"
@@ -1682,5 +1678,139 @@
       "deleteBody": "Anything that uses it stops working.",
       "inUse": "Still used by {{users}}. Change those first."
     }
+  },
+  "operate": {
+    "tab": {
+      "usage": "Usage",
+      "audit": "Audit",
+      "evaluation": "Evaluation",
+      "health": "Health"
+    },
+    "usage": {
+      "period": "Period",
+      "periods": {
+        "week": "Last 7 days",
+        "month": "Last 30 days",
+        "quarter": "Last 90 days"
+      },
+      "byLabel": "Summed by",
+      "by": {
+        "model": "Model",
+        "app": "App",
+        "design": "Design",
+        "person": "Person"
+      },
+      "export": "Export",
+      "overTime": "Cost over time",
+      "chartLabel": "Cost by day; a day marked ? has calls whose price is unknown",
+      "total": "Total",
+      "totalIs": "Total: {{value}}",
+      "unpricedNote": "{{calls}} calls used a model without a price; their cost is not in the total.",
+      "unpricedOnly": "unknown ({{calls}} calls unpriced)",
+      "plusUnpriced": "plus {{calls}} unpriced calls",
+      "unpricedDay": "cost unknown ({{calls}} unpriced calls)",
+      "table": "Usage",
+      "cost": "Cost",
+      "tokens": "Tokens",
+      "tokenPair": "{{input}} in, {{output}} out",
+      "calls": "Calls",
+      "none": "No usage in this period"
+    },
+    "audit": {
+      "filters": "Filters",
+      "action": "Action",
+      "actor": "Person or key",
+      "export": "Export",
+      "verify": "Verify the chain",
+      "exporting": "Exporting the records…",
+      "exportProgress": "Export's progress",
+      "exported": "The export is ready.",
+      "download": "Download",
+      "exportFailed": "The export failed.",
+      "intact_one": "The chain is intact: {{count}} record checked.",
+      "intact_other": "The chain is intact: {{count}} records checked.",
+      "broken": "The chain is broken at {{at}} ({{count}} records checked).",
+      "records": "Audit records",
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "onWhat": "On what",
+      "outcome": "Outcome",
+      "details": "Details",
+      "none": "No records match"
+    },
+    "eval": {
+      "none": "No evaluation sets yet",
+      "set": "Set",
+      "setLine": "{{design}} · {{cases}} cases",
+      "version": "Version to evaluate",
+      "run": "Run",
+      "runs": "Runs",
+      "runOf": "Run of version {{version}}",
+      "progress": "Progress",
+      "passed": "{{passed}} of {{total}} passed ({{percent}})",
+      "cases": "Cases",
+      "pass": "Passed",
+      "fail": "Failed",
+      "state": {
+        "queued": "Queued",
+        "running": "Running",
+        "succeeded": "Finished",
+        "failed": "Failed"
+      },
+      "compareFrom": "Compare",
+      "compareTo": "with",
+      "compare": "Compare",
+      "comparison": "Comparison",
+      "same": "Same: {{result}}",
+      "nowPasses": "Now passes",
+      "nowFails": "Now fails"
+    },
+    "health": {
+      "components": "Components",
+      "reachable": "Reachable",
+      "unreachable": "Not reachable",
+      "version": "version {{version}}",
+      "supported": "supported",
+      "unsupported": "not a supported version",
+      "affects": "Affects: {{what}}",
+      "ok": "Working"
+    }
+  },
+  "admin": {
+    "tab": {
+      "workspaces": "Workspaces",
+      "policy": "Deployment policy",
+      "usage": "Usage"
+    },
+    "workspaces": "Workspaces",
+    "none": "Nothing here yet",
+    "column": {
+      "name": "Workspace",
+      "state": "State",
+      "owners": "Owners",
+      "members": "Members",
+      "usage": "Use this month",
+      "actions": "Actions"
+    },
+    "suspend": "Suspend",
+    "resume": "Resume",
+    "delete": "Delete",
+    "suspendNamed": "Suspend {{name}}",
+    "resumeNamed": "Resume {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "suspendTitle": "Suspend {{name}}?",
+    "suspendBody": "Its apps stop answering and its members can't sign in to it until it is resumed. Nothing is deleted.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "Everything in the workspace goes for good. Type its address to confirm.",
+    "done": {
+      "suspend": "{{name}} suspended",
+      "resume": "{{name}} resumed",
+      "delete": "{{name}} is being deleted"
+    },
+    "policy": "The deployment's policy",
+    "policyIntro": "Read-only: it is the deployment's configuration. Every workspace's policy is kept within it.",
+    "usage": "Usage across workspaces",
+    "unknownCost": "unknown ({{calls}} calls unpriced)"
   }
 }

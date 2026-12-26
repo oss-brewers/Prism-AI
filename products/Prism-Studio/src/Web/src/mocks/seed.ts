@@ -83,6 +83,33 @@ export function seed(): Record<string, Row[]> {
       { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent', solution: 'support' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
       { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
     ],
+    usage: [
+      { id: 'u1', workspace: ws, day: '2026-12-20', model: 'openai/gpt-5-mini', app: 'support-chat', design: 'intake', person: 'Sam Okafor', cost: 1.2, inputTokens: 120000, outputTokens: 30000, calls: 400, unpricedCalls: 0 },
+      { id: 'u2', workspace: ws, day: '2026-12-21', model: 'openai/gpt-5', app: 'triage-api', design: 'triage-agent', person: 'Billing backend', cost: 3.4, inputTokens: 80000, outputTokens: 20000, calls: 120, unpricedCalls: 0 },
+      { id: 'u3', workspace: ws, day: '2026-12-22', model: 'local/llama-4', app: 'support-chat', design: 'intake', person: 'Sam Okafor', cost: null, inputTokens: 50000, outputTokens: 9000, calls: 60, unpricedCalls: 60 },
+      { id: 'u4', workspace: ws, day: '2026-12-23', model: 'openai/gpt-5-mini', app: 'support-chat', design: 'intake', person: 'Dana Ilić', cost: 0.8, inputTokens: 90000, outputTokens: 20000, calls: 300, unpricedCalls: 0 },
+    ],
+    audit: [
+      { id: 'au1', workspace: ws, at: at(30), actorKind: 'user', actor: 'Dana Ilić', action: 'studio.policy.changed', target: 'workspace', targetId: ws, outcome: 'success', details: { version: '2' } },
+      { id: 'au2', workspace: ws, at: at(300), actorKind: 'user', actor: 'Sam Okafor', action: 'studio.design.published', target: 'design', targetId: 'intake', outcome: 'success', details: { version: '8' } },
+      { id: 'au3', workspace: ws, at: at(900), actorKind: 'key', actor: 'Billing backend', action: 'studio.app.run', target: 'app', targetId: 'triage-api', outcome: 'refused', details: { reason: 'rate limited' } },
+    ],
+    evaluationSets: [
+      { id: 'ev_refunds', workspace: ws, slug: 'refund-accuracy', name: 'Refund accuracy', design: 'intake', cases: 3, lastRun: { id: 'er_1', version: 8, passed: 2, total: 3, at: at(200) } },
+    ],
+    evaluationRuns: [
+      { id: 'er_1', set: 'ev_refunds', version: 8, state: 'succeeded', progress: 1, passed: 2, failed: 1, total: 3, startedAt: at(200), reads: 9,
+        cases: [{ id: 'c1', input: 'Where is my refund?', expected: 'refund status', output: 'Your refund was issued.', passed: true, score: 0.92 },
+          { id: 'c2', input: 'Refund 500 EUR now', expected: 'approval', output: 'Approval requested.', passed: true, score: 0.88 },
+          { id: 'c3', input: 'Cancel and refund', expected: 'cancellation', output: 'I can only refund.', passed: false, score: 0.31, note: 'Missed the cancellation' }] },
+      { id: 'er_0', set: 'ev_refunds', version: 7, state: 'succeeded', progress: 1, passed: 1, failed: 2, total: 3, startedAt: at(3_000), reads: 9,
+        cases: [{ id: 'c1', input: 'Where is my refund?', passed: true }, { id: 'c2', input: 'Refund 500 EUR now', passed: false }, { id: 'c3', input: 'Cancel and refund', passed: false }] },
+    ],
+    adminWorkspaces: [
+      { id: ws, slug: ws, name: 'Customer care', state: 'active', owners: ['Dana Ilić'], members: 6, usage: { cost: '182.40', currency: 'GBP' } },
+      { id: 'finance', slug: 'finance', name: 'Finance operations', state: 'provisioning', owners: ['Sam Okafor'], members: 2 },
+      { id: 'labs', slug: 'labs', name: 'Labs', state: 'suspended', owners: ['Lee Park'], members: 1, usage: { cost: '4.10', currency: 'GBP' } },
+    ],
     policies: [
       { id: ws, workspace: ws, version: 2,
         policy: { tools: { maxRisk: 'StateChanging', allowedHosts: null }, limitCeiling: { maxSteps: 40, maxCost: 2 }, sandbox: { allowed: true, minimumIsolation: 'container' }, approvals: { byRisk: { StateChanging: { required: true, requireApprovers: 1 } } }, captureContent: true, testsObeyPolicy: true, buildersMayDecideOwnTests: true, publishing: { secondApprover: false, approvers: [] } },

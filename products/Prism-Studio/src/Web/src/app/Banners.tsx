@@ -12,12 +12,6 @@ export const healthIntervalMs = 60_000;
 
 const Banner = lazy(() => import('@/ui/Banner'));
 
-interface Component {
-  id: string;
-  name?: string;
-  status?: string;
-}
-
 function HealthBanner({ workspace }: { workspace: string }) {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -29,7 +23,7 @@ function HealthBanner({ workspace }: { workspace: string }) {
   });
   const data = health.data;
   if (!data || data.status === 'healthy') return null;
-  const affected = (data.components as Component[]).filter((c) => c.status !== 'healthy').map((c) => c.name ?? c.id);
+  const affected = data.components.filter((c) => c.status !== 'healthy').map((c) => c.name);
   const signature = `${data.status}:${affected.join(',')}`;
   if (dismissed === signature) return null;
   return (

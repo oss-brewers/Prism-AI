@@ -613,6 +613,92 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     return app ? HttpResponse.json({ name: app.name, greeting: `Hello! Ask ${String(app.name)} anything.` }) : problem('studio.auth.token_invalid', 'This link is not valid.', 401);
   },
   'GET /api/v1/workspaces/{workspace}/inbox/events': () => openStreamResponse(),
+  // Operate (design 12, section 6.11)
+  'GET /api/v1/workspaces/{workspace}/usage': (_r, p, url) => {
+    const days = new Map<string, { cost: number | null; inputTokens: number; outputTokens: number; unpricedCalls: number }>();
+    for (const u of db.list('usage', p.workspace)) {
+      const d = days.get(String(u.day)) ?? { cost: null as number | null, inputTokens: 0, outputTokens: 0, unpricedCalls: 0 };
+      days.set(String(u.day), { cost: u.cost === null ? d.cost : (d.cost ?? 0) + Number(u.cost), inputTokens: d.inputTokens + Number(u.inputTokens), outputTokens: d.outputTokens + Number(u.outputTokens), unpricedCalls: d.unpricedCalls + Number(u.unpricedCalls) });
+    }
+    return page([...days.entries()].map(([day, d]) => ({ id: day, day, cost: d.cost === null ? null : d.cost.toFixed(4), currency: 'GBP', inputTokens: d.inputTokens, outputTokens: d.outputTokens, unpricedCalls: d.unpricedCalls })), url);
+  },
+  'GET /api/v1/workspaces/{workspace}/usage/sums': (_r, p, url) => {
+    const by = (url.searchParams.get('by') ?? 'model') as 'model' | 'app' | 'design' | 'person';
+    const rows = new Map<string, { cost: number; priced: boolean; inputTokens: number; outputTokens: number; calls: number; unpricedCalls: number }>();
+    const total = { cost: 0, priced: true, inputTokens: 0, outputTokens: 0, calls: 0, unpricedCalls: 0 };
+    for (const u of db.list('usage', p.workspace)) {
+      const k = String(u[by]);
+      const r = rows.get(k) ?? { cost: 0, priced: true, inputTokens: 0, outputTokens: 0, calls: 0, unpricedCalls: 0 };
+      for (const acc of [r, total]) {
+        if (u.cost === null) acc.priced = acc === r ? false : acc.priced; else acc.cost += Number(u.cost);
+        acc.inputTokens += Number(u.inputTokens); acc.outputTokens += Number(u.outputTokens); acc.calls += Number(u.calls); acc.unpricedCalls += Number(u.unpricedCalls);
+      }
+      rows.set(k, r);
+    }
+    const view = (key: string, r: typeof total) => ({ key, label: key, cost: r.priced || r.cost > 0 ? r.cost.toFixed(4) : null, inputTokens: r.inputTokens, outputTokens: r.outputTokens, calls: r.calls, unpricedCalls: r.unpricedCalls });
+    return HttpResponse.json({ currency: 'GBP', rows: [...rows.entries()].map(([k, r]) => view(k, r)), total: view('total', total) });
+  },
+  'GET /api/v1/workspaces/{workspace}/audit': (_r, p, url) => {
+    const action = url.searchParams.get('action');
+    const actor = url.searchParams.get('actor');
+    return page(db.list('audit', p.workspace).filter((a) => (!action || String(a.action).includes(action)) && (!actor || a.actor === actor)).map(({ workspace: _w, ...a }) => a), url);
+  },
+  'POST /api/v1/workspaces/{workspace}/audit:export': (_r, p) => {
+    const operation = db.insert('operations', { workspace: p.workspace, kind: 'audit-export', done: 0, createdAt: new Date().toISOString() });
+    return HttpResponse.json({ id: operation.id, state: 'queued', progress: 0 }, { status: 202 });
+  },
+  'GET /api/v1/workspaces/{workspace}/operations/{id}': (_r, p) => {
+    const operation = db.find('operations', p.id!, p.workspace);
+    if (!operation) return problem('studio.not_found', 'No such operation.');
+    const done = Math.min(3, Number(operation.done ?? 0) + 1);
+    db.update('operations', operation.id, { done });
+    return HttpResponse.json(done >= 3
+      ? { id: operation.id, state: 'succeeded', progress: 1, result: { link: `/api/v1/workspaces/${String(p.workspace)}/exports/${operation.id}.jsonl` } }
+      : { id: operation.id, state: 'running', progress: done / 3 });
+  },
+  'POST /api/v1/workspaces/{workspace}/audit:verify': (_r, p) => HttpResponse.json({ valid: true, checked: db.list('audit', p.workspace).length }),
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets': (_r, p, url) => page(db.list('evaluationSets', p.workspace).map(({ workspace: _w, ...x }) => x), url),
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs': (_r, p, url) => {
+    const set = db.list('evaluationSets', p.workspace).find((x) => x.slug === p.set);
+    return page(db.list('evaluationRuns').filter((r) => r.set === set?.id).map(({ set: _s, reads: _r2, cases: _c, ...r }) => r), url);
+  },
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs': async (request, p) => {
+    const set = db.list('evaluationSets', p.workspace).find((x) => x.slug === p.set);
+    if (!set) return problem('studio.not_found', 'No such set.');
+    const { version } = await body(request) as { version?: number };
+    const { set: _s, reads: _r, ...run } = db.insert('evaluationRuns', { set: set.id, version: version ?? 8, state: 'running', progress: 0, passed: 0, failed: 0, total: Number(set.cases), startedAt: new Date().toISOString(), reads: 0 });
+    return HttpResponse.json(run, { status: 202 });
+  },
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}': (_r, p) => {
+    const run = db.find('evaluationRuns', p.run!);
+    if (!run) return problem('studio.not_found', 'No such run.');
+    if (run.state === 'running') {
+      const reads = Number(run.reads) + 1;
+      const total = Number(run.total);
+      const doneCases = Math.min(total, reads);
+      const finished = doneCases === total;
+      db.update('evaluationRuns', run.id, { reads, progress: doneCases / total, passed: doneCases, failed: 0, state: finished ? 'succeeded' : 'running',
+        ...(finished ? { cases: Array.from({ length: total }, (_, i) => ({ id: `c${i + 1}`, input: `Case ${i + 1}`, passed: true, score: 0.9 })) } : {}) });
+    }
+    const { set: _s, reads: _r2, ...view } = db.find('evaluationRuns', p.run!)!;
+    return HttpResponse.json(view);
+  },
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison': (_r, _p, url) => {
+    const a = db.find('evaluationRuns', url.searchParams.get('from') ?? '');
+    const b = db.find('evaluationRuns', url.searchParams.get('to') ?? '');
+    const cases = ((b?.cases ?? []) as { id: string; input: string; passed: boolean }[]).map((c) => ({ id: c.id, input: c.input, to: c.passed, from: ((a?.cases ?? []) as { id: string; passed: boolean }[]).find((x) => x.id === c.id)?.passed ?? false }));
+    return HttpResponse.json({ cases });
+  },
+  // Admin (design 12, section 6.13)
+  'GET /api/v1/admin/workspaces': (_r, _p, url) => page(db.list('adminWorkspaces'), url),
+  'POST /api/v1/admin/workspaces/{workspace}:suspend': (_r, p) => HttpResponse.json(db.update('adminWorkspaces', p.workspace!, { state: 'suspended' })),
+  'POST /api/v1/admin/workspaces/{workspace}:resume': (_r, p) => HttpResponse.json(db.update('adminWorkspaces', p.workspace!, { state: 'active' })),
+  'DELETE /api/v1/admin/workspaces/{workspace}': (_r, p) => {
+    db.update('adminWorkspaces', p.workspace!, { state: 'deleting' });
+    return HttpResponse.json({ id: `op_${p.workspace}`, state: 'running' }, { status: 202 });
+  },
+  'GET /api/v1/admin/policy': () => HttpResponse.json({ tools: { maxRisk: 'Destructive' }, limitCeiling: { maxSteps: 50, maxCost: 5 }, sandbox: { allowed: true, minimumIsolation: 'process' }, captureContent: true }),
+  'GET /api/v1/admin/usage': (_r, _p, url) => page(db.list('adminWorkspaces').map((w) => ({ id: w.id, key: w.slug, label: w.name, cost: (w.usage as { cost?: string } | undefined)?.cost ?? null, inputTokens: 0, outputTokens: 0, calls: 0, unpricedCalls: w.usage ? 0 : 12 })), url),
   'GET /api/v1/workspaces/{workspace}/retention': (_r, p) => {
     const { id: _i, workspace: _w, ...r } = db.find('retention', p.workspace!) ?? { id: '', workspace: '', runsDays: null, sessionsDays: null, transcriptsDays: null };
     return HttpResponse.json(r);
@@ -734,10 +820,10 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'GET /api/v1/workspaces/{workspace}/system/health': () => HttpResponse.json({
     status: 'healthy',
     components: [
-      { id: 'agents', name: 'Prism-Agents', status: 'healthy' },
-      { id: 'workflow', name: 'Prism AI Workflow', status: 'healthy' },
-      { id: 'gateway', name: 'Prism Gateway', status: 'healthy' },
-      { id: 'rag', name: 'Prism-RAG', status: 'healthy' },
+      { name: 'Prism-Agents', status: 'healthy', reachable: true, version: '3.4.1', supported: true },
+      { name: 'Prism AI Workflow', status: 'healthy', reachable: true, version: '2.1.0', supported: true },
+      { name: 'Prism Gateway', status: 'healthy', reachable: true, version: '1.9.2', supported: true },
+      { name: 'Prism-RAG', status: 'healthy', reachable: true, version: '5.0.3', supported: true },
     ],
   }),
 };

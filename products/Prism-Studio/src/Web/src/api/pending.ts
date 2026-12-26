@@ -163,6 +163,80 @@ export interface ModelEntry {
   typicalCall?: { cost: number; currency: string };
 }
 
+/** Use over time (design 12, section 6.11): a day's cost and tokens; a cost the model plane could not price is absent, its calls counted. */
+export interface UsagePoint {
+  day: string;
+  cost?: string | null;
+  currency: string;
+  inputTokens: number;
+  outputTokens: number;
+  unpricedCalls: number;
+}
+
+/** Use summed by model, app, design or person. */
+export interface UsageSum {
+  key: string;
+  label: string;
+  cost?: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  calls: number;
+  unpricedCalls: number;
+}
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actorKind: string;
+  actor: string;
+  action: string;
+  target: string;
+  targetId: string;
+  outcome: string;
+  details?: Record<string, string>;
+}
+
+export interface EvaluationSet {
+  id: string;
+  slug: string;
+  name: string;
+  design: string;
+  cases: number;
+  lastRun?: { id: string; version: number; passed: number; total: number; at: string };
+}
+
+export interface EvaluationRun {
+  id: string;
+  version: number;
+  state: 'queued' | 'running' | 'succeeded' | 'failed';
+  progress: number;
+  passed: number;
+  failed: number;
+  total: number;
+  startedAt: string;
+  cases?: { id: string; input: string; expected?: string; output?: string; passed: boolean; score?: number; note?: string }[];
+}
+
+export interface HealthComponent {
+  name: string;
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  reachable: boolean;
+  version?: string;
+  supported: boolean;
+  /** What a degraded component affects, in words. */
+  affects?: string[];
+}
+
+/** A workspace as the operator sees it (design 12, section 6.13). */
+export interface AdminWorkspace {
+  slug: string;
+  name: string;
+  state: 'provisioning' | 'active' | 'suspended' | 'deleting';
+  owners: string[];
+  members: number;
+  usage?: { cost?: string | null; currency: string };
+}
+
 /** How long a workspace keeps what its runs leave behind (design 12, section 6.12), in days; null keeps it until deleted. */
 export interface Retention {
   runsDays: number | null;
@@ -843,15 +917,19 @@ export interface pendingPaths {
   // Operate (design 08, section 2.5)
   '/api/v1/workspaces/{workspace}/usage': {
     parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
-    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, Page<Item>>;
+    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, Page<UsagePoint>>;
   };
   '/api/v1/workspaces/{workspace}/usage/sums': {
     parameters: Params<Ws, { from?: string; to?: string; by?: string }>;
-    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, { currency: string; rows: Item[] }>;
+    get: Read<Params<Ws, { from?: string; to?: string; by?: string }>, { currency: string; rows: UsageSum[]; total: UsageSum }>;
   };
   '/api/v1/workspaces/{workspace}/audit': {
     parameters: Params<Ws, PageQuery & { action?: string; actor?: string }>;
-    get: Read<Params<Ws, PageQuery & { action?: string; actor?: string }>, Page<Item>>;
+    get: Read<Params<Ws, PageQuery & { action?: string; actor?: string }>, Page<AuditEntry>>;
+  };
+  '/api/v1/workspaces/{workspace}/operations/{id}': {
+    parameters: Params<Ws & { id: string }>;
+    get: Read<Params<Ws & { id: string }>, Operation>;
   };
   '/api/v1/workspaces/{workspace}/audit:export': {
     parameters: Params<Ws>;
@@ -863,17 +941,25 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/evaluation-sets': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, { name: string; design: string }, Item, 201>;
+    get: Read<Params<Ws>, Page<EvaluationSet>>;
+    post: Write<Params<Ws>, { name: string; design: string }, EvaluationSet, 201>;
   };
   '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs': {
     parameters: Params<Ws & { set: string }>;
-    get: Read<Params<Ws & { set: string }>, Page<Item>>;
-    post: Write<Params<Ws & { set: string }>, { version: number }, Operation, 202>;
+    get: Read<Params<Ws & { set: string }>, Page<EvaluationRun>>;
+    post: Write<Params<Ws & { set: string }>, { version: number }, EvaluationRun, 202>;
+  };
+  '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}': {
+    parameters: Params<Ws & { set: string; run: string }>;
+    get: Read<Params<Ws & { set: string; run: string }>, EvaluationRun>;
+  };
+  '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison': {
+    parameters: Params<Ws & { set: string }, { from: string; to: string }>;
+    get: Read<Params<Ws & { set: string }, { from: string; to: string }>, { cases: { id: string; input: string; from: boolean; to: boolean }[] }>;
   };
   '/api/v1/workspaces/{workspace}/system/health': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws>, { status: 'healthy' | 'degraded' | 'unhealthy'; components: Item[] }>;
+    get: Read<Params<Ws>, { status: 'healthy' | 'degraded' | 'unhealthy'; components: HealthComponent[] }>;
   };
   '/api/v1/workspaces/{workspace}/system/components': { parameters: Params<Ws>; get: Read<Params<Ws>, Page<Item>> };
   '/api/v1/workspaces/{workspace}/webhook-subscriptions': {
@@ -881,8 +967,12 @@ export interface pendingPaths {
     get: Read<Params<Ws>, Page<Item>>;
     post: Write<Params<Ws>, { url: string; events: string[] }, Item, 201>;
   };
-  '/api/v1/admin/workspaces': { parameters: Params<never>; get: Read<Params<never, PageQuery>, Page<Workspace>> };
-  '/api/v1/admin/usage': { parameters: Params<never>; get: Read<Params<never, { from?: string; to?: string }>, Page<Item>> };
+  '/api/v1/admin/workspaces': { parameters: Params<never>; get: Read<Params<never, PageQuery>, Page<AdminWorkspace>> };
+  '/api/v1/admin/workspaces/{workspace}': { parameters: Params<Ws>; delete: Write<Params<Ws>, Record<string, never>, Operation, 202> };
+  '/api/v1/admin/workspaces/{workspace}:suspend': { parameters: Params<Ws>; post: Write<Params<Ws>, { reason?: string }, AdminWorkspace> };
+  '/api/v1/admin/workspaces/{workspace}:resume': { parameters: Params<Ws>; post: Write<Params<Ws>, Record<string, never>, AdminWorkspace> };
+  '/api/v1/admin/policy': { parameters: Params<never>; get: Read<Params<never>, Record<string, unknown>> };
+  '/api/v1/admin/usage': { parameters: Params<never>; get: Read<Params<never, { from?: string; to?: string }>, Page<UsageSum>> };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -1032,6 +1122,13 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
   { method: 'GET', path: '/api/v1/admin/workspaces', servedBy: 'T11.4' },
   { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.4' },
+  { method: 'DELETE', path: '/api/v1/admin/workspaces/{workspace}', servedBy: 'T11.4' },
+  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:suspend', servedBy: 'T11.4' },
+  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:resume', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/admin/policy', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/operations/{id}', servedBy: 'T11.4' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', servedBy: 'T11.5' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', servedBy: 'T11.5' },
 ] as const satisfies readonly PendingRoute[];
 
 // The compiler holds the list and the interface in step: every (method, path) of one is in the other.

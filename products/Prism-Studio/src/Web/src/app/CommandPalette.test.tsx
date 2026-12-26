@@ -29,8 +29,8 @@ describe('The command palette', () => {
     await screen.findByRole('heading', { level: 1, name: 'Home' });
     client.setQueryData(key('default', 'solutions', 'list'), { items: [{ id: 'sol_support', slug: 'support', name: 'Support assistant', description: 'Answers customers' }] });
     await user.click(screen.getByRole('button', { name: 'Search or run a command…' }));
-    await user.keyboard('supp');
-    expect(options()).toContain('Support assistantAnswers customers');
+    await user.keyboard('support a');
+    expect(options()[0]).toBe('Support assistantAnswers customers');
     await user.keyboard('{ArrowDown}{ArrowUp}{Enter}');
     await waitFor(() => expect(router.state.location.pathname).toBe('/w/default/solutions/support'));
     expect(usePreferences.getState().recent[0]?.title).toBe('Support assistant');
