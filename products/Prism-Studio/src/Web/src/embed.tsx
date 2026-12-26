@@ -76,7 +76,9 @@ export function EmbedRoot() {
 
 async function start(): Promise<void> {
   initText();
-  if (import.meta.env.DEV) {
+  // The mock server: in development, and in the optimised build of mode "mock" that the timed browser journey measures. A production
+  // build (mode production) leaves it out entirely, which scripts/size.mjs checks.
+  if (import.meta.env.DEV || import.meta.env.MODE === 'mock') {
     const { startMockServer } = await import('@/mocks/browser');
     await startMockServer({ described: import.meta.env.MODE === 'mock' });
   }

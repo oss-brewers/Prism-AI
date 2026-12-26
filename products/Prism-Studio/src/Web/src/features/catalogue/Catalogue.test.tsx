@@ -47,8 +47,8 @@ describe('Catalogue', () => {
     expect(treeOf(['b.md', 'a/x.md', 'a/y.md']).map((n) => n.name)).toEqual(['a', 'b.md']);
     renderApp('/w/default/catalogue/skills');
     const skill = await screen.findByRole('region', { name: 'House tone' });
-    const tree = within(skill).getByRole('tree', { name: 'Files of House tone' });
-    expect(within(tree).getByRole('treeitem', { name: 'examples' })).toHaveTextContent('refund.md');
+    const files = within(skill).getByRole('list', { name: 'Files of House tone' });
+    expect(within(files).getByRole('list', { name: 'In examples' })).toHaveTextContent('refund.md');
     expect(await within(skill).findByText(/added examples\/apology\.md · changed SKILL\.md/)).toBeInTheDocument();
   });
 

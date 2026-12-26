@@ -9,23 +9,29 @@ import { areaById, areas, type AreaId } from './areas';
 import { useShortcutBindings } from './commands';
 import { ChooseWorkspace, LastWorkspace, NotFound, RequireArea, RequireSession, RequireWorkspace } from './guards';
 import { RouteError } from './RouteError';
+import { loadAreaTexts } from '@/i18n/i18n';
 import { Shell } from './Shell';
 
+/** A lazy module that renders once its code and the areas' texts are both loaded (L10, section 13). */
+function area(load: () => Promise<{ default: ComponentType }>): LazyExoticComponent<ComponentType> {
+  return lazy(() => Promise.all([load(), loadAreaTexts()]).then(([module]) => module));
+}
+
 const modules: Readonly<Record<AreaId | 'auth' | 'workspaces' | 'chat', LazyExoticComponent<ComponentType>>> = {
-  home: lazy(() => import('@/features/home/HomeArea')),
-  solutions: lazy(() => import('@/features/solutions/SolutionsArea')),
-  apps: lazy(() => import('@/features/apps/AppsArea')),
-  chat: lazy(() => import('@/features/chat/ChatArea')),
-  inbox: lazy(() => import('@/features/inbox/InboxArea')),
-  runs: lazy(() => import('@/features/runs/RunsArea')),
-  catalogue: lazy(() => import('@/features/catalogue/CatalogueArea')),
-  context: lazy(() => import('@/features/context/ContextArea')),
-  operate: lazy(() => import('@/features/operate/OperateArea')),
-  settings: lazy(() => import('@/features/settings/SettingsArea')),
-  admin: lazy(() => import('@/features/admin/AdminArea')),
-  account: lazy(() => import('@/features/account/AccountArea')),
-  auth: lazy(() => import('@/features/auth/SignInPage')),
-  workspaces: lazy(() => import('@/features/auth/WorkspacesPage')),
+  home: area(() => import('@/features/home/HomeArea')),
+  solutions: area(() => import('@/features/solutions/SolutionsArea')),
+  apps: area(() => import('@/features/apps/AppsArea')),
+  chat: area(() => import('@/features/chat/ChatArea')),
+  inbox: area(() => import('@/features/inbox/InboxArea')),
+  runs: area(() => import('@/features/runs/RunsArea')),
+  catalogue: area(() => import('@/features/catalogue/CatalogueArea')),
+  context: area(() => import('@/features/context/ContextArea')),
+  operate: area(() => import('@/features/operate/OperateArea')),
+  settings: area(() => import('@/features/settings/SettingsArea')),
+  admin: area(() => import('@/features/admin/AdminArea')),
+  account: area(() => import('@/features/account/AccountArea')),
+  auth: area(() => import('@/features/auth/SignInPage')),
+  workspaces: area(() => import('@/features/auth/WorkspacesPage')),
 };
 
 function Loading() {

@@ -209,7 +209,7 @@ export default function SolutionsList() {
               <RouterLink to={s.slug} className={styles.link}><Text weight="semibold" size={400}>{s.name}</Text></RouterLink>
               {s.description && <Text className={styles.muted}>{s.description}</Text>}
               <KindCounts designs={designsOf(s)} />
-              <Text size={200} className={styles.muted}>{t('solutions.changed', { when: formatRelative(s.updatedAt), name: s.updatedBy.name })}</Text>
+              <Text size={200} className={styles.muted}>{t('solutions.changed', { when: formatRelative(s.updatedAt), name: s.updatedBy?.name ?? '' })}</Text>
             </Card>
           </li>
         ))}

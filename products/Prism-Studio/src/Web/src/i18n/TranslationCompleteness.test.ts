@@ -6,7 +6,12 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { web } from '@/test/contract';
-import catalogue from './en-GB.json';
+import core from './en-GB.json';
+import areas from './en-GB.areas.json';
+
+// The two files are one catalogue: no namespace in both.
+const catalogue: Record<string, unknown> = { ...core, ...areas };
+const overlap = Object.keys(core).filter((k) => k in areas);
 
 function leaves(node: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' && v !== null ? leaves(v as Record<string, unknown>, `${prefix}${k}.`) : [`${prefix}${k}`]));
@@ -36,6 +41,10 @@ for (const file of sources(join(web, 'src'))) {
 }
 
 describe('The catalogue', () => {
+  it('keeps each namespace in one of its two files', () => {
+    expect(overlap).toEqual([]);
+  });
+
   it('has every key the source names', () => {
     const missing = [...used].filter((k) => !keys.has(k));
     expect(missing).toEqual([]);

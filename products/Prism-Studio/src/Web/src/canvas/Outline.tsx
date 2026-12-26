@@ -8,7 +8,7 @@ import { Button, Caption1, Field, makeStyles, Select, Text, tokens } from '@/ui/
 import { defaultPort } from './document';
 import { exhaustedTypes, outputPorts } from './catalogue';
 import { rememberType } from './Palette';
-import { useCanvas } from './store';
+import { useCanvas, useCanvasStore } from './store';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gap: tokens.spacingVerticalM, padding: tokens.spacingHorizontalM },
@@ -26,7 +26,7 @@ function ConnectRow({ source, onDone }: { source: string; onDone: () => void }) 
   const styles = useStyles();
   const nodes = useCanvas((s) => s.nodes);
   const catalogue = useCanvas((s) => s.catalogue);
-  const { check, connect } = useCanvas((s) => s);
+  const { check, connect } = useCanvasStore().getState();
   const node = nodes.find((n) => n.id === source)!;
   const ports = outputPorts(catalogue.get(node.data.node.type), node.data.node.config);
   const [port, setPort] = useState(ports.includes(defaultPort) || ports.length === 0 ? defaultPort : ports[0]!);
@@ -67,7 +67,7 @@ export function Outline({ onAdd, initialConnect = null }: { onAdd: (typeId: stri
   const edges = useCanvas((s) => s.edges);
   const catalogue = useCanvas((s) => s.catalogue);
   const readOnly = useCanvas((s) => s.readOnly);
-  const { openConfig, removeNodes, select, focus } = useCanvas((s) => s);
+  const { openConfig, removeNodes, select, focus } = useCanvasStore().getState();
   const [type, setType] = useState('');
   const [connecting, setConnecting] = useState<string | null>(initialConnect);
   const exhausted = exhaustedTypes(catalogue, nodes.map((n) => n.data.node));

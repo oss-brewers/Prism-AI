@@ -40,7 +40,7 @@ $targets = [ordered]@{
     'test-web'             = @{ Does = "The web client's tests (Vitest, with coverage)"; From = 'T13.1'; Ready = $true }
     'web-lint'             = @{ Does = "The web client's lint and type check"; From = 'T13.1'; Ready = $true }
     'web-build'            = @{ Does = "The web client's build, its size budgets and the production bundle's check"; From = 'T13.1'; Ready = $true }
-    'test-browser'         = @{ Does = 'Browser journeys against the end-to-end host'; From = 'T13.13'; Ready = $false }
+    'test-browser'         = @{ Does = 'Browser journeys: against the mock server, the timed canvas against the optimised build, and against the end-to-end host when STUDIO_E2E_HOST is set'; From = 'T13.13'; Ready = $true }
     'test-load'            = @{ Does = 'The performance requirements'; From = 'T12.5'; Ready = $false }
     'arch'                 = @{ Does = 'The architecture tests'; From = 'T0.3'; Ready = $true }
     'openapi-check'        = @{ Does = 'The generated OpenAPI description against the committed one'; From = 'T3.5'; Ready = $true }
@@ -169,6 +169,12 @@ switch ($Target) {
     'test-web' { Invoke-Web 'test' }
     'web-lint' { Invoke-Web 'lint' }
     'web-build' { Invoke-Web 'build' }
+    'test-browser' {
+        # Playwright's Chromium for the version the client pins; a machine that has it already downloads nothing.
+        Push-Location (Join-Path $PSScriptRoot 'src/Web')
+        try { Invoke-Step 'playwright install chromium' { npx playwright install chromium | Out-Host } } finally { Pop-Location }
+        Invoke-Web 'e2e'
+    }
     'arch' {
         $Project = 'Prism.Studio.ArchitectureTests'
         Invoke-Tests @() 'arch'

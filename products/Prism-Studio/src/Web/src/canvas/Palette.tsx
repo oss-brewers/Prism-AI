@@ -1,7 +1,7 @@
 // The palette (design 12, section 6.4; STU-CNV-3): the catalogue's types for this kind, grouped and searched, recently used first. An entry
 // that cannot be used says why: the workspace withholds it, a capability is missing, or the kind allows one and it is placed. An entry is
 // dragged to the canvas (L10, section 7) or added with Enter at the focused place.
-import { useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useState, type DragEvent, type KeyboardEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NodeDescriptor } from '@/api/pending';
 import { readJson, writeJson } from '@/lib/storage';
@@ -20,6 +20,7 @@ const useStyles = makeStyles({
   group: { display: 'grid', gap: tokens.spacingVerticalXXS },
   heading: { color: tokens.colorNeutralForeground3, paddingInline: tokens.spacingHorizontalXS },
   list: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalXXS },
+  item: { display: 'block' },
   entry: {
     display: 'grid', padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`, borderRadius: tokens.borderRadiusMedium, cursor: 'grab',
     border: `1px solid ${tokens.colorNeutralStroke2}`, backgroundColor: tokens.colorNeutralBackground1,
@@ -45,10 +46,11 @@ export function Palette({ categories, onAdd }: PaletteProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const catalogue = useCanvas((s) => s.catalogue);
-  const nodes = useCanvas((s) => s.nodes);
+  // The placed types, as one string: a move changes the nodes but not this, so the palette does not draw again on every drag step.
+  const placed = useCanvas((s) => s.nodes.map((n) => n.data.node.type).join('\n'));
   const readOnly = useCanvas((s) => s.readOnly);
   const [query, setQuery] = useState('');
-  const exhausted = exhaustedTypes(catalogue, nodes.map((n) => n.data.node));
+  const exhausted = useMemo(() => exhaustedTypes(catalogue, placed === '' ? [] : placed.split('\n').map((type, i) => ({ id: String(i), type }))), [catalogue, placed]);
   const recent = (readJson<string[]>('local', recentKey) ?? []).filter((id) => catalogue.has(id));
 
   const reasonOf = (d: NodeDescriptor): string | null => {
@@ -81,9 +83,9 @@ export function Palette({ categories, onAdd }: PaletteProps) {
             <ul className={styles.list}>
               {g.items.map((d) => {
                 const reason = reasonOf(d);
+                // The button is an element of its own inside the list item, so that the list keeps its items (role on li breaks both).
                 const entry = (
-                  <li
-                    key={`${g.id}-${d.typeId}`}
+                  <div
                     tabIndex={0}
                     role="button"
                     aria-disabled={reason !== null}
@@ -92,19 +94,24 @@ export function Palette({ categories, onAdd }: PaletteProps) {
                     className={mergeClasses(styles.entry, reason !== null && styles.disabled)}
                     draggable={reason === null}
                     data-type-id={d.typeId}
-                    onDragStart={(e: DragEvent<HTMLLIElement>) => {
+                    onDragStart={(e: DragEvent<HTMLDivElement>) => {
                       e.dataTransfer.setData(nodeTypeFormat, d.typeId);
                       e.dataTransfer.setData('text/plain', d.displayName);
                       e.dataTransfer.effectAllowed = 'copy';
                     }}
-                    onKeyDown={(e: KeyboardEvent<HTMLLIElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(d); } }}
-                    onDoubleClick={() => add(d)}
+                    onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(d); } }}
+                    onClick={() => add(d)}
                   >
                     <Text weight="semibold">{d.displayName}</Text>
-                    <Caption1 className={styles.muted}>{reason ?? d.description}</Caption1>
+                  </div>
+                );
+                // The entry shows its name, which its accessible name contains; what it does, or why it cannot be used, is its description
+                // and shows on hover.
+                return (
+                  <li key={`${g.id}-${d.typeId}`} className={styles.item}>
+                    <Tooltip content={reason ?? d.description} relationship={reason === null ? 'inaccessible' : 'description'}>{entry}</Tooltip>
                   </li>
                 );
-                return reason === null ? entry : <Tooltip key={`${g.id}-${d.typeId}`} content={reason} relationship="description">{entry}</Tooltip>;
               })}
             </ul>
           </section>

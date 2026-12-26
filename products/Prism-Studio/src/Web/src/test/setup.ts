@@ -7,7 +7,8 @@ import * as axeMatchers from 'vitest-axe/matchers';
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 import { configureClient } from '@/api/client';
 import { usePaletteState } from '@/app/commands';
-import { initText } from '@/i18n/i18n';
+import areaTexts from '@/i18n/en-GB.areas.json';
+import { addAreaTexts, initText } from '@/i18n/i18n';
 import { usePreferences } from '@/lib/preferences';
 import { resetDatabase } from '@/mocks/db';
 import { resetWindowFileDrag } from '@/ui/DropZone';
@@ -16,6 +17,8 @@ import { server, testOrigin } from './server';
 
 expect.extend(axeMatchers);
 initText();
+// The areas' texts are there from the start in tests: a component is rendered without its area's lazy loading.
+addAreaTexts(areaTexts);
 // The first render of a file loads its lazy areas through the transform; under the whole suite's load that can pass a second.
 configure({ asyncUtilTimeout: 15_000 });
 

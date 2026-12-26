@@ -11,16 +11,18 @@
     "api:types": "openapi-typescript ../../openapi/v1.json -o src/api/schema.gen.ts",
     "dev": "vite",
     "dev:mock": "vite --mode mock",
-    "prebuild": "npm run api:types",
+    "prebuild": "npm run api:types && npm run api:context-types",
     "build": "tsc --noEmit && vite build && node scripts/size.mjs",
-    "prelint": "npm run api:types",
+    "prelint": "npm run api:types && npm run api:context-types",
     "lint": "eslint . --max-warnings 0 && tsc --noEmit",
-    "pretest": "npm run api:types",
+    "pretest": "npm run api:types && npm run api:context-types",
     "test": "node scripts/vitest.mjs run --coverage",
     "test:watch": "node scripts/vitest.mjs",
     "e2e": "playwright test",
     "size": "node scripts/size.mjs",
-    "api:context-types": "openapi-typescript ../../../Prism-RAG/Prism-RAG/openapi/v1.json -o src/api/context.gen.ts"
+    "api:context-types": "openapi-typescript ../../../Prism-RAG/Prism-RAG/openapi/v1.json -o src/api/context.gen.ts",
+    "build:mock": "vite build --mode mock --outDir dist-mock",
+    "preview:mock": "vite preview --mode mock --outDir dist-mock --port 5175 --strictPort"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",

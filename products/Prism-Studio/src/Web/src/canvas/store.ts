@@ -8,7 +8,7 @@ import { useStore } from 'zustand';
 import { attachmentPort, defaultConfig, hubOf, outputPorts, visualType, type Catalogue } from './catalogue';
 import { verdict, type ConnectionRequest, type Verdict } from './connect';
 import { agentLayout } from './layout/kinds';
-import { defaultPort, newNodeId, type CanvasDocument, type CanvasNodeDocument, type LayoutEntry } from './document';
+import { defaultPort, newNodeId, type CanvasDocument, type CanvasGraphDocument, type CanvasNodeDocument, type LayoutEntry } from './document';
 import { edgeId, toDocument, toFlow, type DocumentBase, type LinkEdge, type StepNode } from './serializer';
 import type { NodeRunState } from '@/lib/runState';
 import type { Estimate } from './estimates';
@@ -42,6 +42,8 @@ export interface CanvasState extends Snapshot {
   past: Patch[];
   future: Patch[];
   revision: number;
+  /** Like revision, but a move leaves it: what reads the document's content (validation, estimates) follows this, not every drag step. */
+  contentRevision: number;
   savedRevision: number;
   readOnly: ReadOnly;
   /** The client's findings (passes 1 to 4), and the server's last ones with the hash they are for (L10, section 6.8). */
@@ -69,6 +71,8 @@ export interface CanvasState extends Snapshot {
   paste(text: string, at?: LayoutEntry): string[];
   updateConfig(id: string, config: Record<string, unknown>, field?: string): void;
   rename(id: string, name: string): void;
+  /** A container's body replaced as one undoable change (the body's own canvas, design 12, section 6.4). */
+  updateBody(id: string, body: CanvasGraphDocument & { layout?: Record<string, LayoutEntry> }): void;
   setPositions(positions: Record<string, LayoutEntry>, coalesce?: string): void;
   moveBy(ids: readonly string[], dx: number, dy: number): void;
   updateSettings(settings: Record<string, unknown>): void;
@@ -78,6 +82,10 @@ export interface CanvasState extends Snapshot {
   select(ids: readonly string[]): void;
   focus(id: string | null): void;
   openConfig(id: string | null): void;
+  /** Opens a step's panel with its name selected for typing (double-click to rename). */
+  requestRename(id: string): void;
+  /** Rises with each rename request; the panel selects the name when it changes. */
+  renameRequest: number;
   markSaved(revision: number): void;
   setReadOnly(mode: ReadOnly): void;
   setFindings(findings: CanvasFinding[]): void;
@@ -115,7 +123,7 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
       const last = s.past[s.past.length - 1];
       const fold = key !== undefined && last?.key === key && at - last.at <= coalesceMs;
       const past = fold ? [...s.past.slice(0, -1), { ...last, after, at }] : [...s.past, { label, before, after, at, ...(key ? { key } : {}) }];
-      set({ ...after, past: past.slice(-historyBound), future: [], revision: s.revision + 1 });
+      set({ ...after, past: past.slice(-historyBound), future: [], revision: s.revision + 1, contentRevision: label === 'move' ? s.contentRevision : s.contentRevision + 1 });
       return true;
     };
     const taken = () => new Set(get().nodes.map((n) => n.id));
@@ -145,6 +153,8 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
       past: [],
       future: [],
       revision: 0,
+      contentRevision: 0,
+      renameRequest: 0,
       savedRevision: 0,
       readOnly: false,
       findings: [],
@@ -155,7 +165,7 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
       document: () => toDocument(get().base, get().nodes, get().edges),
       load: (next) => {
         const flow = toFlow(next, get().catalogue);
-        set({ ...flow, past: [], future: [], revision: 0, savedRevision: 0, selection: new Set(), focused: null, configOpen: null });
+        set({ ...flow, past: [], future: [], revision: 0, contentRevision: get().contentRevision + 1, savedRevision: 0, selection: new Set(), focused: null, configOpen: null });
       },
       replaceDocument: (next, label) => {
         const flow = toFlow(next, get().catalogue);
@@ -267,6 +277,10 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
         const s = get();
         change(`rename ${id}`, { nodes: s.nodes.map((n) => (n.id === id ? { ...n, data: { node: { ...n.data.node, name } } } : n)) });
       },
+      updateBody: (id, body) => {
+        const s = get();
+        change(`body ${id}`, { nodes: s.nodes.map((n) => (n.id === id ? { ...n, data: { node: { ...n.data.node, body } } } : n)) });
+      },
       setPositions: (positions, coalesce) => {
         const s = get();
         change('move', { nodes: s.nodes.map((n) => (positions[n.id] ? { ...n, position: positions[n.id]! } : n)) }, coalesce);
@@ -283,18 +297,19 @@ export function createCanvasStore(document: CanvasDocument, catalogue: Catalogue
         const s = get();
         const last = s.past[s.past.length - 1];
         if (!last || s.readOnly !== false) return;
-        set({ ...last.before, past: s.past.slice(0, -1), future: [last, ...s.future], revision: s.revision + 1 });
+        set({ ...last.before, past: s.past.slice(0, -1), future: [last, ...s.future], revision: s.revision + 1, contentRevision: s.contentRevision + 1 });
       },
       redo: () => {
         const s = get();
         const next = s.future[0];
         if (!next || s.readOnly !== false) return;
         const { key: _key, ...redone } = next;
-        set({ ...next.after, past: [...s.past, redone].slice(-historyBound), future: s.future.slice(1), revision: s.revision + 1 });
+        set({ ...next.after, past: [...s.past, redone].slice(-historyBound), future: s.future.slice(1), revision: s.revision + 1, contentRevision: s.contentRevision + 1 });
       },
       select: (ids) => set({ selection: new Set(ids) }),
       focus: (id) => set({ focused: id }),
       openConfig: (id) => set({ configOpen: id }),
+      requestRename: (id) => set({ configOpen: id, renameRequest: get().renameRequest + 1 }),
       markSaved: (revision) => set({ savedRevision: revision }),
       setReadOnly: (readOnly) => set({ readOnly }),
       setFindings: (findings) => set({ findings }),

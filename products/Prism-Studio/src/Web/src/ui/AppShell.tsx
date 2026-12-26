@@ -3,28 +3,34 @@
 // and the content, which scrolls on its own. Skip links lead to the content and to the navigation; the landmarks are the banner, the
 // navigation and main.
 import {
-  Button, CounterBadge, makeStyles, Menu, MenuDivider, MenuGroup,
-  MenuGroupHeader, MenuItem, MenuItemRadio, MenuList, MenuPopover, MenuTrigger, mergeClasses, Popover, PopoverSurface,
-  PopoverTrigger, Text, tokens, Tooltip, type MenuProps,
+  Button, CounterBadge, makeStyles, mergeClasses, Popover, PopoverSurface, PopoverTrigger, Text, tokens, Tooltip,
 } from '@fluentui/react-components';
 import {
   AlertRegular, ChevronDownRegular, NavigationRegular, PanelLeftContractRegular, PanelLeftExpandRegular,
   QuestionCircleRegular, SearchRegular, type FluentIcon,
 } from '@fluentui/react-icons';
-import { lazy, Suspense, useState, type ReactElement, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { usePreferences } from '@/lib/preferences';
 import { breakpoints, useMinWidth } from './media';
-import { afterMenuCloses, type MenuAction } from './Menus';
+import type { MenuAction } from './Menus';
 import { formatShortcut } from './shortcuts';
 import { StatusBadge, type Status } from './StatusBadge';
 
 const NavDrawer = lazy(() => import('./NavDrawer'));
+const loadShellMenus = () => import('./ShellMenus');
+const HelpMenu = lazy(() => loadShellMenus().then((m) => ({ default: m.HelpMenu })));
+const AccountButton = lazy(() => loadShellMenus().then((m) => ({ default: m.AccountButton })));
+
+/** A menu's button before the menu's code has arrived: the same name and look; a press opens the menu when it comes. */
+function WaitingMenuButton({ label, icon, circular = false, onOpen }: { label: string; icon: ReactElement; circular?: boolean; onOpen: () => void }) {
+  return <Button appearance="subtle" shape={circular ? 'circular' : 'rounded'} icon={icon} aria-label={label} aria-haspopup="menu" onClick={onOpen} />;
+}
 const WorkspaceList = lazy(() => import('./WorkspaceList'));
 
 /** A person's initials in a circle: the account button's face, without a picture to load. */
-function initialsOf(name: string): string {
+export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '')).toUpperCase();
 }
@@ -89,7 +95,8 @@ const useStyles = makeStyles({
     flexGrow: 1, maxWidth: '480px', marginInline: 'auto', justifyContent: 'space-between', color: tokens.colorNeutralForeground3, fontWeight: tokens.fontWeightRegular,
   },
   paletteText: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, overflow: 'hidden', whiteSpace: 'nowrap' },
-  keys: { fontFamily: tokens.fontFamilyMonospace, color: tokens.colorNeutralForeground3 },
+  // The shortcut and the initials are drawn as generated content: decoration that is no part of the button's text or name.
+  keys: { fontFamily: tokens.fontFamilyMonospace, color: tokens.colorNeutralForeground3, '::before': { content: 'attr(data-keys)' } },
   topActions: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXS, flexShrink: 0 },
   inboxButton: { position: 'relative' },
   inboxCount: { position: 'absolute', top: '2px', insetInlineEnd: '2px' },
@@ -108,7 +115,7 @@ const useStyles = makeStyles({
   initials: {
     display: 'inline-grid', placeItems: 'center', width: '28px', height: '28px', borderRadius: tokens.borderRadiusCircular,
     backgroundColor: tokens.colorBrandBackground, color: tokens.colorNeutralForegroundOnBrand, fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightSemibold,
+    fontWeight: tokens.fontWeightSemibold, '::before': { content: 'attr(data-initials)' },
   },
   navLink: {
     display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalM, minHeight: '40px', paddingInline: tokens.spacingHorizontalS,
@@ -217,40 +224,10 @@ export function NavRail({ items, current, expanded, onToggle, onNavigate, drawer
   );
 }
 
-function AccountButton({ account }: { account: AccountMenu }) {
-  const { t } = useTranslation();
-  const styles = useStyles();
-  const checked: MenuProps['checkedValues'] = Object.fromEntries((account.choices ?? []).map((c) => [c.name, [c.value]]));
-  return (
-    <Menu checkedValues={checked} onCheckedValueChange={(_, d) => account.choices?.find((c) => c.name === d.name)?.onChange(d.checkedItems[0] ?? '')}>
-      <MenuTrigger disableButtonEnhancement>
-        <Tooltip content={t('shell.account', { name: account.name })} relationship="label">
-          <Button appearance="subtle" shape="circular" icon={<span className={styles.initials} aria-hidden>{initialsOf(account.name)}</span>} />
-        </Tooltip>
-      </MenuTrigger>
-      <MenuPopover>
-        <MenuList>
-          {account.sections.map((section, i) => (
-            <MenuGroup key={section.label ?? i}>
-              {i > 0 && <MenuDivider />}
-              {section.label !== undefined && <MenuGroupHeader>{section.label}</MenuGroupHeader>}
-              {section.actions.map((a) => <MenuItem key={a.id} icon={(a.icon as ReactElement | undefined) ?? null} onClick={afterMenuCloses(a.onSelect)} disabled={a.disabled ?? false}>{a.label}</MenuItem>)}
-            </MenuGroup>
-          ))}
-          {(account.choices ?? []).map((c) => (
-            <MenuGroup key={c.name}>
-              <MenuDivider />
-              <MenuGroupHeader>{c.label}</MenuGroupHeader>
-              {c.options.map((o) => <MenuItemRadio key={o.value} name={c.name} value={o.value}>{o.label}</MenuItemRadio>)}
-            </MenuGroup>
-          ))}
-        </MenuList>
-      </MenuPopover>
-    </Menu>
-  );
-}
-
 export function TopBar({ workspaces, workspace, onSwitchWorkspace, onOpenPalette, paletteShortcut, inbox, help, account, onOpenNav }: Omit<AppShellProps, 'nav' | 'current' | 'children' | 'banners'> & { onOpenNav?: () => void }) {
+  // The header's menus are a chunk of their own (L10, section 13): fetched as soon as the shell is up, opened from the moment they are there.
+  const [openMenu, setOpenMenu] = useState<'help' | 'account' | null>(null);
+  useEffect(() => { void loadShellMenus(); }, []);
   const { t } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
@@ -269,7 +246,7 @@ export function TopBar({ workspaces, workspace, onSwitchWorkspace, onOpenPalette
       <WorkspaceSwitcher workspaces={workspaces} current={workspace} onSwitch={onSwitchWorkspace} />
       <Button className={styles.paletteField} onClick={onOpenPalette} aria-keyshortcuts={paletteShortcut.replace('$mod', 'Control')} aria-label={t('shell.palette')}>
         <span className={styles.paletteText}><SearchRegular aria-hidden />{wide && t('shell.palette')}</span>
-        {wide && <span className={styles.keys} aria-hidden>{formatShortcut(paletteShortcut)}</span>}
+        {wide && <span className={styles.keys} data-keys={formatShortcut(paletteShortcut)} aria-hidden />}
       </Button>
       <div className={styles.topActions}>
         {inbox && (
@@ -280,19 +257,13 @@ export function TopBar({ workspaces, workspace, onSwitchWorkspace, onOpenPalette
             </Button>
           </Tooltip>
         )}
-        <Menu>
-          <MenuTrigger disableButtonEnhancement>
-            <Tooltip content={t('shell.help')} relationship="label">
-              <Button appearance="subtle" icon={<QuestionCircleRegular />} />
-            </Tooltip>
-          </MenuTrigger>
-          <MenuPopover>
-            <MenuList>
-              {help.map((a) => <MenuItem key={a.id} onClick={afterMenuCloses(a.onSelect)} secondaryContent={a.shortcut === undefined ? null : formatShortcut(a.shortcut)}>{a.label}</MenuItem>)}
-            </MenuList>
-          </MenuPopover>
-        </Menu>
-        <AccountButton account={account} />
+        <Suspense fallback={<WaitingMenuButton label={t('shell.help')} icon={<QuestionCircleRegular />} onOpen={() => setOpenMenu('help')} />}>
+          <HelpMenu help={help} open={openMenu === 'help'} onOpenChange={(open) => setOpenMenu(open ? 'help' : null)} />
+        </Suspense>
+        <Suspense fallback={<WaitingMenuButton label={t('shell.account', { name: account.name })} circular
+          icon={<span className={styles.initials} data-initials={initialsOf(account.name)} aria-hidden />} onOpen={() => setOpenMenu('account')} />}>
+          <AccountButton account={account} open={openMenu === 'account'} onOpenChange={(open) => setOpenMenu(open ? 'account' : null)} />
+        </Suspense>
       </div>
     </header>
   );

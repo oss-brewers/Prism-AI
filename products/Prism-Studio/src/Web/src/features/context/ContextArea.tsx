@@ -107,13 +107,15 @@ function Documents({ ws, binding, datasetId }: { ws: string; binding: string; da
             const state = live[d.id]?.status ?? d.status;
             const fraction = live[d.id]?.progress ?? progressOf(state);
             return (
-              <li key={d.id} className={styles.card} role="group" aria-label={d.name}>
+              <li key={d.id}>
+                <div className={styles.card} role="group" aria-label={d.name}>
                 <div className={styles.item}>
                   <RouterLink to={`/w/${ws}/context/datasets/${datasetId}/documents/${d.id}?binding=${encodeURIComponent(binding)}`}><Text weight="semibold">{d.name}</Text></RouterLink>
                   <Badge appearance="tint" color={state === 'indexed' ? 'success' : state === 'failed' ? 'danger' : 'informative'}>{t(`context.documents.state.${['queued', 'parsing', 'chunking', 'embedding', 'indexing', 'indexed', 'failed'].includes(state) ? (state as 'queued') : 'other'}`)}</Badge>
                 </div>
                 <Caption1 className={styles.muted}>{formatBytes(Number(d.sizeBytes))} · {t('context.documents.chunks', { count: Number(d.stats.chunks) })} · {formatRelative(d.updatedAt)}</Caption1>
                 {fraction !== undefined && state !== 'indexed' && state !== 'failed' && <ProgressBar value={fraction} max={1} aria-label={t('context.documents.progressOf', { name: d.name })} />}
+                </div>
               </li>
             );
           })}

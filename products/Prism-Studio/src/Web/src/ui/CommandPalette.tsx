@@ -33,6 +33,8 @@ const useStyles = makeStyles({
   surface: { padding: 0, maxWidth: '640px', width: 'calc(100vw - 32px)', alignSelf: 'flex-start', marginBlockStart: '10vh' },
   input: { width: '100%', borderRadius: 0, borderBottom: `1px solid ${tokens.colorNeutralStroke2}` },
   list: { listStyleType: 'none', margin: 0, padding: tokens.spacingVerticalXS, maxHeight: '60vh', overflowY: 'auto' },
+  // A group inside the scrolling list does not scroll itself: one scrolling region, driven by the active option.
+  group: { listStyleType: 'none', margin: 0, padding: 0 },
   heading: { display: 'block', padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM} ${tokens.spacingVerticalXXS}`, color: tokens.colorNeutralForeground3 },
   option: {
     display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
@@ -128,7 +130,7 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
           {groups.map((g) => (
             <li key={g.label} role="presentation">
               <Caption1 className={styles.heading} aria-hidden>{g.label}</Caption1>
-              <ul role="group" aria-label={g.label} className={styles.list}>
+              <ul role="group" aria-label={g.label} className={styles.group}>
                 {g.entries.map((entry) => {
                   index += 1;
                   const i = index;

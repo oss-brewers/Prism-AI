@@ -22,6 +22,8 @@ const useStyles = makeStyles({
   grow: { flexGrow: 1, minWidth: 0 },
   list: { listStyleType: 'none', margin: 0, padding: tokens.spacingHorizontalXS, overflowY: 'auto', display: 'grid', alignContent: 'start', gap: '2px' },
   item: { width: '100%', justifyContent: 'start', textAlign: 'start', display: 'grid', justifyItems: 'start' },
+  // The page's heading for assistive technology; the conversation is what is seen.
+  hidden: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', margin: 0 },
 });
 
 export function chatTransport(workspace: string, app: string): ChatTransport {
@@ -101,7 +103,8 @@ function Chat() {
           </ul>
         )}
       </nav>
-      <main aria-label={t('chat.title', { name })} style={{ minHeight: 0 }}>
+      <section aria-label={t('chat.title', { name })} style={{ minHeight: 0, position: 'relative' }}>
+        <h1 className={styles.hidden}>{t('chat.title', { name })}</h1>
         {session !== undefined && history.isPending ? <SkeletonBlock lines={6} label={t('app.loading')} /> : history.error ? <ErrorState error={history.error} /> : (
           <Conversation key={session ?? 'new'} transport={transport} session={session} history={history.data?.items ?? []}
             showContent={atLeast(workspace.role, 'builder')}
@@ -111,7 +114,7 @@ function Chat() {
               window.history.replaceState(window.history.state, '', `/w/${ws}/apps/${app}/chat/${id}`);
             }} />
         )}
-      </main>
+      </section>
     </div>
   );
 }

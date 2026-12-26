@@ -193,7 +193,7 @@ export function FlowCanvas({ onRequestConnect }: { onRequestConnect: (nodeId: st
           if (ids.join() !== current.join()) store.getState().select(ids);
         }}
         onNodeClick={(_, n) => { store.getState().focus(n.id); }}
-        onNodeDoubleClick={(_, n) => store.getState().openConfig(n.id)}
+        onNodeDoubleClick={(_, n) => store.getState().requestRename(n.id)}
         onNodeDragStart={(e, _n, dragged) => {
           // Alt-drag duplicates: the copies are left where the originals were.
           dragStart.current = e.altKey ? Object.fromEntries(dragged.map((d) => [d.id, { ...d.position }])) : null;

@@ -412,6 +412,13 @@ function person(): { id: string; name: string } {
 }
 
 const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'POST /api/v1/workspaces/{workspace}/solutions': async (request, p) => {
+    const sent = await body(request) as { name?: string; description?: string; slug?: string };
+    const now = new Date().toISOString();
+    const name = String(sent.name ?? 'Solution');
+    const { workspace: _w, ...row } = db.insert('solutions', { workspace: p.workspace, slug: freshSlug('solutions', String(sent.slug ?? slugOf(name)), p.workspace), name, description: sent.description ?? '', designs: 0, apps: 0, updatedAt: now, updatedBy: person() });
+    return HttpResponse.json(row, { status: 201 });
+  },
   'GET /api/v1/workspaces/{workspace}/models/catalogue': (_r, p) => HttpResponse.json({ items: db.list('models', p.workspace).map(({ workspace: _w, ...rest }) => rest) }),
   'GET /api/v1/workspaces/{workspace}/gallery': (_r, _p, url) => {
     const kind = url.searchParams.get('kind');

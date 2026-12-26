@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Caption1, makeStyles, Text, tokens } from '@/ui/primitives';
 import type { CanvasFinding } from './validation/validate';
 import { rules } from './validation/rules';
-import { useCanvas } from './store';
+import { useCanvas, useCanvasStore } from './store';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gap: tokens.spacingVerticalS, padding: tokens.spacingHorizontalM },
@@ -29,7 +29,7 @@ export function Checklist({ savedHash }: { savedHash: string | undefined }) {
   const findings = useCanvas((s) => s.findings);
   const server = useCanvas((s) => s.serverFindings);
   const nodes = useCanvas((s) => s.nodes);
-  const { select, openConfig, focus } = useCanvas((s) => s);
+  const { select, openConfig, focus } = useCanvasStore().getState();
   // The server's passes repeat the client's 1 to 4; only what the client did not find is added.
   const fromServer = (server && server.forHash === savedHash ? server.items : [])
     .filter((s) => !findings.some((c) => c.code === s.code && c.nodeId === s.nodeId && c.pointer === s.pointer));

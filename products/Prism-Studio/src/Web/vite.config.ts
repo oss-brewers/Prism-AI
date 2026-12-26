@@ -7,13 +7,17 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 // The mock server's worker lives in public/ for development; a production build does not ship it (L10, section 12).
 function withoutMockWorker(): Plugin {
   let outDir = 'dist';
+  let keep = false;
   return {
     name: 'prism-studio:without-mock-worker',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
+      keep = config.mode === 'mock';
     },
     closeBundle() {
+      // The mock-mode build (for the timed browser journey) keeps its worker; a production build never ships it.
+      if (keep) return;
       rmSync(fileURLToPath(new URL(`./${outDir}/mockServiceWorker.js`, import.meta.url)), { force: true });
     },
   };
@@ -30,6 +34,12 @@ export default defineConfig(({ mode }) => {
     define: {
       // A production build carries no development credential (L10, section 12).
       __STUDIO_DEV_CREDENTIAL__: JSON.stringify(mode === 'production' ? false : true),
+    },
+    // The modules the client imports only when first needed (the canvas, the code themes) are bundled up front in development, so that
+    // the first page that asks for one does not make the server reload every open page (the browser tier runs pages in parallel).
+    optimizeDeps: {
+      include: ['@xyflow/react', '@dagrejs/dagre', 'shiki/core', 'shiki/engine/javascript', 'shiki/themes/github-light-high-contrast.mjs', 'shiki/themes/github-dark-high-contrast.mjs',
+        'shiki/langs/bash.mjs', 'shiki/langs/csharp.mjs', 'shiki/langs/http.mjs', 'shiki/langs/javascript.mjs', 'shiki/langs/json.mjs', 'shiki/langs/markdown.mjs', 'shiki/langs/python.mjs', 'shiki/langs/sql.mjs', 'shiki/langs/typescript.mjs', 'shiki/langs/xml.mjs', 'shiki/langs/yaml.mjs'],
     },
     server: {
       port: 5173,

@@ -19,9 +19,12 @@ export function useDensity(): Density {
   return useContext(DensityContext);
 }
 
+// The layout is on an element inside the provider, not on the provider's class: Fluent gives that class to every portal's mount node, and a
+// full-height layout there stretched each tooltip's portal over the page.
 const useStyles = makeStyles({
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
 });
+const fill = { height: '100%' } as const;
 
 export function StudioProvider({ children }: { children: ReactNode }) {
   const choice = usePreferences((s) => s.theme);
@@ -39,8 +42,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   return (
     <ThemeModeContext.Provider value={mode}>
       <DensityContext.Provider value={density}>
-        <FluentProvider theme={themes[mode]} className={styles.root} data-density={density}>
-          {children}
+        <FluentProvider theme={themes[mode]} style={fill} data-density={density}>
+          <div className={styles.root}>
+            {children}
+          </div>
           <StudioToaster />
         </FluentProvider>
       </DensityContext.Provider>

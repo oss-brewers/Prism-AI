@@ -50,12 +50,18 @@ export function KindBar() {
   const { t } = useTranslation();
   const styles = useStyles();
   const kind = useCanvas((s) => s.base.kind);
-  const nodes = useCanvas((s) => s.nodes);
-  const edges = useCanvas((s) => s.edges);
+  // The budget reads the document's content, which a move does not change: it follows the content's revision, not every drag step.
+  const content = useCanvas((s) => s.contentRevision);
+  const store = useCanvasStore();
   const estimates = useCanvas((s) => s.estimates);
   const readOnly = useCanvas((s) => s.readOnly);
   const { settings, setPattern } = useSettings();
-  const budget = useMemo(() => budgetOf(kind, nodes.map((n) => n.data.node), edges.map((e) => e.data!.edge), settings, estimates), [kind, nodes, edges, settings, estimates]);
+  const budget = useMemo(() => {
+    const s = store.getState();
+    return budgetOf(kind, s.nodes.map((n) => n.data.node), s.edges.map((e) => e.data!.edge), settings, estimates);
+  // content is the trigger: the nodes and edges are read from the store when it changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, content, settings, estimates, store]);
   const pattern = typeof settings?.pattern === 'string' ? settings.pattern : undefined;
   if (kind !== 'team' && !budget.cost) return null;
 

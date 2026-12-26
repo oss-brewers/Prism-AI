@@ -91,7 +91,8 @@ export function ModelSettingsPage() {
           <Subtitle2 as="h2">{t('catalogue.models.connections')}</Subtitle2>
           <ul className={styles.list} aria-label={t('catalogue.models.connections')}>
             {current.connections.map((c, i) => (
-              <li key={c.name} className={styles.card} role="group" aria-label={c.name}>
+              <li key={c.name}>
+                <div className={styles.card} role="group" aria-label={c.name}>
                 <div className={styles.row}>
                   <Text weight="semibold" className={styles.grow}>{c.name} · {c.provider}</Text>
                   <Button size="small" icon={<PlugConnectedRegular />} onClick={() => void check(c.name)}>{t('catalogue.models.check')}</Button>
@@ -105,6 +106,7 @@ export function ModelSettingsPage() {
                     aria-label={c.credentialSet ? t('catalogue.models.replaceCredentialOf', { name: c.name }) : t('catalogue.models.setCredentialOf', { name: c.name })}
                     style={{ padding: '6px 8px', border: `1px solid ${tokens.colorNeutralStroke1}`, borderRadius: 4 }} onChange={() => { if (!draft) setDraft(current); }} />
                 </Field>
+                </div>
               </li>
             ))}
           </ul>

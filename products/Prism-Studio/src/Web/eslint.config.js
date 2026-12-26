@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint';
 const features = ['home', 'auth', 'solutions', 'designs', 'apps', 'chat', 'inbox', 'runs', 'catalogue', 'context', 'operate', 'settings', 'admin', 'account'];
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', 'src/api/schema.gen.ts', 'public/mockServiceWorker.js', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'dist-mock', 'dist-analyse', 'coverage', 'node_modules', 'src/api/schema.gen.ts', 'src/api/context.gen.ts', 'public/mockServiceWorker.js', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

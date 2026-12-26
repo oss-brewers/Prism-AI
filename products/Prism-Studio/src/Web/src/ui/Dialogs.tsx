@@ -29,6 +29,9 @@ function track() {
   }, true);
 }
 
+// Tracked from the start: a dialog that mounts only when it opens must still know what had focus before it.
+if (typeof document !== 'undefined') track();
+
 const dialogSelector = '[role="dialog"],[role="alertdialog"]';
 
 function insideAnotherDialog(element: Element | null): boolean {

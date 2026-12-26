@@ -38,7 +38,8 @@ const loaded = new Set<string>();
 
 function core(): Promise<HighlighterCore> {
   highlighter ??= createHighlighterCore({
-    themes: [import('shiki/themes/github-light.mjs'), import('shiki/themes/github-dark.mjs')],
+    // The high-contrast pair: every token meets 4.5:1 on its background (STU-UX-3; the AccessibilitySuite checks it).
+    themes: [import('shiki/themes/github-light-high-contrast.mjs'), import('shiki/themes/github-dark-high-contrast.mjs')],
     langs: [],
     engine: createJavaScriptRegexEngine(),
   });
@@ -54,6 +55,6 @@ export async function highlight(code: string, language: string, dark: boolean): 
     await h.loadLanguage((await languages[name]!()).default);
     loaded.add(name);
   }
-  const tree = h.codeToHast(code, { lang: name, theme: dark ? 'github-dark' : 'github-light' });
+  const tree = h.codeToHast(code, { lang: name, theme: dark ? 'github-dark-high-contrast' : 'github-light-high-contrast' });
   return toJsxRuntime(tree, { Fragment, jsx, jsxs });
 }

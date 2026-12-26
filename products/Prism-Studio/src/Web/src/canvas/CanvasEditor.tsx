@@ -17,6 +17,7 @@ import { Badge, Button, Card, Caption1, Checkbox, makeStyles, MessageBar, Messag
 import { FormDialog } from '@/ui/Dialogs';
 import type { Status } from '@/ui/StatusBadge';
 import { indexCatalogue, visualType } from './catalogue';
+import { CanvasSearch } from './CanvasSearch';
 import { Checklist } from './Checklist';
 import { ConfigPanel } from './ConfigPanel';
 import type { CanvasDocument } from './document';
@@ -79,8 +80,9 @@ const useStyles = makeStyles({
   main: { display: 'grid', gridTemplateColumns: '260px 1fr auto', minHeight: 0 },
   palette: { borderRight: `1px solid ${tokens.colorNeutralStroke2}`, minHeight: 0 },
   panel: { width: '380px', borderLeft: `1px solid ${tokens.colorNeutralStroke2}`, minHeight: 0 },
-  canvas: { display: 'grid', gridTemplateRows: 'auto auto 1fr', minHeight: 0 },
-  surface: { position: 'relative', minHeight: 0 },
+  // A column, not a grid of three rows: the kind's bar is often absent, and a grid would then place the canvas in its empty row.
+  canvas: { display: 'flex', flexDirection: 'column', minHeight: 0 },
+  surface: { position: 'relative', minHeight: 0, flexGrow: 1, flexBasis: 0 },
   empty: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', zIndex: 5, pointerEvents: 'none' },
   emptyCard: { pointerEvents: 'auto', maxWidth: '560px', display: 'grid', gap: tokens.spacingVerticalM, padding: tokens.spacingHorizontalXL },
   templates: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalS },
@@ -100,12 +102,14 @@ interface ToolbarProps {
   onPublish?: (() => void) | undefined;
   onActivate?: (() => void) | undefined;
   canPublish: boolean;
+  searching: boolean;
+  onSearching: (open: boolean) => void;
 }
 
-function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, onActivate, canPublish }: ToolbarProps) {
+function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, onActivate, canPublish, searching, onSearching }: ToolbarProps) {
   const { t } = useTranslation();
   const styles = useStyles();
-  const { undo, redo } = useCanvas((s) => s);
+  const { undo, redo } = useCanvasStore().getState();
   const canUndo = useCanvas((s) => s.past.length > 0 && s.readOnly === false);
   const canRedo = useCanvas((s) => s.future.length > 0 && s.readOnly === false);
   const readOnly = useCanvas((s) => s.readOnly);
@@ -114,6 +118,7 @@ function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, o
       <Tooltip content={t('canvas.undo')} relationship="label"><Button appearance="subtle" icon={<ArrowUndoRegular />} disabled={!canUndo} onClick={undo} /></Tooltip>
       <Tooltip content={t('canvas.redo')} relationship="label"><Button appearance="subtle" icon={<ArrowRedoRegular />} disabled={!canRedo} onClick={redo} /></Tooltip>
       <Button appearance="subtle" icon={<FlowchartRegular />} disabled={readOnly !== false} onClick={onTidy}>{t('canvas.tidy')}</Button>
+      <CanvasSearch open={searching} onOpenChange={onSearching} />
       <span className={styles.grow} />
       <Button appearance="subtle" icon={<ErrorCircleRegular />} onClick={onShowChecklist}>
         {t('canvas.checklistCount', { errors: checklistCount.errors, warnings: checklistCount.warnings })}
@@ -155,15 +160,17 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   const store = useCanvasStore();
   const flow = useReactFlow();
   const wide = useMinWidth(breakpoints.medium);
-  const nodes = useCanvas((s) => s.nodes);
+  // The count, not the nodes: the editor does not draw again on every drag step.
+  const nodeCount = useCanvas((s) => s.nodes.length);
   const configOpen = useCanvas((s) => s.configOpen);
-  const revision = useCanvas((s) => s.revision);
+  const revision = useCanvas((s) => s.contentRevision);
   const findings = useCanvas((s) => s.findings);
   const readOnly = useCanvas((s) => s.readOnly);
   const [sync, setSync] = useState<SyncState>({ status: 'saved', baseHash: props.baseHash, savedRevision: 0 });
   const [drawer, setDrawer] = useState<Drawer | null>('checklist');
   const [publishing, setPublishing] = useState(false);
   const [activating, setActivating] = useState(false);
+  const [searching, setSearching] = useState(false);
   const run = useRunStream(props.service?.resume);
   const running = isActive(run.state);
   const [restorable, setRestorable] = useState<LocalDraft | null>(null);
@@ -257,6 +264,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
     { id: 'canvas-fit', title: t('canvas.fit'), shortcut: '0', group: 'screen', run: () => void flow.fitView({ duration: 0 }) },
     { id: 'canvas-tidy', title: t('canvas.tidy'), group: 'screen', when: () => store.getState().readOnly === false, run: () => void doTidy() },
     { id: 'canvas-outline', title: t('canvas.outline.title'), group: 'screen', run: () => setDrawer('outline') },
+    { id: 'canvas-search', title: t('canvas.search.title'), shortcut: '$mod+f', allowInInput: false, group: 'screen', run: () => setSearching(true) },
     ...(props.service ? [
       { id: 'canvas-test', title: t('test.test'), shortcut: 't', group: 'screen' as const, run: () => setDrawer('test') },
       { id: 'canvas-publish', title: t('publish.publish'), group: 'screen' as const, when: () => !props.viewOnly && !props.heldBy, run: () => setPublishing(true) },
@@ -270,12 +278,14 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   // A context layer's binding and its datasets, read from the document by their schema's annotation rather than a type's name.
   const binding = useCanvas((s) => s.base.settings?.binding);
   const contextBinding = typeof binding === 'string' && binding ? binding : 'main';
-  const contextDatasets = useMemo(() => nodes.flatMap((n) => {
+  const contextDatasets = useMemo(() => store.getState().nodes.flatMap((n) => {
     const descriptor = store.getState().catalogue.get(n.data.node.type);
     const fields = Object.entries((descriptor?.configSchema.properties ?? {}) as Record<string, Record<string, unknown>>).filter(([name, p]) => name === 'dataset' || p['x-accepts'] === 'dataset').map(([name]) => name);
     return fields.map((f) => n.data.node.config?.[f]).filter((v): v is string => typeof v === 'string' && v !== '');
-  }), [nodes, store]);
-  const empty = nodes.length === 0 && readOnly === false && !choosePattern;
+  // revision is the trigger: the document's content changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [revision, store]);
+  const empty = nodeCount === 0 && readOnly === false && !choosePattern;
   const anchor = [...store.getState().catalogue.values()].find((d) => d.typeId === 'begin' || visualType(d) === 'hub');
   const conflict = sync.status === 'conflict' && sync.theirs !== undefined;
 
@@ -325,7 +335,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
             onTest={props.service ? () => setDrawer('test') : undefined}
             onPublish={props.service && !props.viewOnly ? () => setPublishing(true) : undefined}
             onActivate={props.service && !props.viewOnly && kind === 'context' ? () => setActivating(true) : undefined}
-            canPublish={!props.heldBy && !running} />
+            canPublish={!props.heldBy && !running} searching={searching} onSearching={setSearching} />
           <KindBar />
           <div className={styles.surface}>
             <div style={{ position: 'absolute', inset: 0 }}>
@@ -339,7 +349,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
             )}
           </div>
         </div>
-        {configOpen && <div className={styles.panel}><ConfigPanel designs={props.designs} /></div>}
+        {configOpen && <div className={styles.panel}><ConfigPanel designs={props.designs} categories={props.categories} /></div>}
       </div>
       <section className={styles.drawer} aria-label={t('canvas.drawer')}>
         <div className={styles.drawerHead}>

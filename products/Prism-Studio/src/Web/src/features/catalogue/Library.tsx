@@ -45,14 +45,16 @@ export function treeOf(paths: readonly string[]): TreeNode[] {
   return sort(root).children;
 }
 
-function Tree({ nodes }: { nodes: TreeNode[] }) {
+/** Files as nested lists: a folder's name, then the list of what it holds. */
+function Tree({ nodes, label }: { nodes: TreeNode[]; label: string }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   return (
-    <ul className={styles.tree} role="group">
+    <ul className={styles.tree} aria-label={label}>
       {nodes.map((n) => (
-        <li key={n.path} role="treeitem" aria-label={n.name} aria-expanded={n.children.length > 0 ? true : undefined}>
+        <li key={n.path}>
           {n.children.length > 0 ? <FolderRegular aria-hidden /> : <DocumentRegular aria-hidden />} {n.name}
-          {n.children.length > 0 && <Tree nodes={n.children} />}
+          {n.children.length > 0 && <Tree nodes={n.children} label={t('catalogue.skills.inFolder', { name: n.name })} />}
         </li>
       ))}
     </ul>
@@ -70,7 +72,7 @@ function SkillCard({ skill, ws }: { skill: Skill; ws: string }) {
     <Card className={styles.card} role="region" aria-label={skill.name}>
       <Subtitle2 as="h2">{skill.name}</Subtitle2>
       <Caption1>{t('catalogue.skills.version', { version: skill.latestVersion })}</Caption1>
-      <div role="tree" aria-label={t('catalogue.skills.files', { name: skill.name })}><Tree nodes={treeOf(skill.files)} /></div>
+      <Tree nodes={treeOf(skill.files)} label={t('catalogue.skills.files', { name: skill.name })} />
       <Text weight="semibold">{t('catalogue.skills.versions')}</Text>
       {versions.isPending ? <SkeletonRows rows={2} label={t('app.loading')} /> : (
         <ul className={styles.list} aria-label={t('catalogue.skills.versionsOf', { name: skill.name })}>

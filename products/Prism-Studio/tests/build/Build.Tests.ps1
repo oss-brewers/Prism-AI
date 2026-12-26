@@ -31,9 +31,9 @@ Describe 'build.ps1' {
     }
 
     It 'says which work package brings a target that has not arrived' {
-        $result = Invoke-Build $root 'test-browser'
+        $result = Invoke-Build $root 'test-load'
         $result.ExitCode | Should Not Be 0
-        $result.Output | Should Match 'arrives with T9\.2'
+        $result.Output | Should Match 'arrives with T12\.5'
     }
 
     It 'refuses an unknown target' {
