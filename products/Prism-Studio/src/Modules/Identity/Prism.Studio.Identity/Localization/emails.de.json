@@ -1,0 +1,14 @@
+{
+  "registerExists.subject": "Jemand hat versucht, sich mit Ihrer Adresse zu registrieren",
+  "registerExists.body": "Es gibt bereits ein Konto mit dieser Adresse. Wenn Sie das waren, melden Sie sich an oder setzen Sie Ihr Passwort zurück. Wenn nicht, müssen Sie nichts tun.",
+  "confirm.subject": "Bestätigen Sie Ihre E-Mail-Adresse",
+  "confirm.body": "Bestätigen Sie Ihre Adresse, indem Sie diesen Link öffnen: {link}",
+  "reset.subject": "Setzen Sie Ihr Passwort zurück",
+  "reset.body": "Legen Sie innerhalb von {minutes} Minuten ein neues Passwort fest, indem Sie diesen Link öffnen: {link}\n\nWenn Sie dies nicht angefordert haben, müssen Sie nichts tun; Ihr Passwort bleibt unverändert.",
+  "invitation.subject": "Sie sind zu {workspace} eingeladen",
+  "invitation.body": "Sie sind eingeladen, dem Arbeitsbereich {workspace} als {role} beizutreten. Nehmen Sie die Einladung innerhalb von {days} Tagen an, indem Sie diesen Link öffnen: {link}",
+  "role.viewer": "Betrachter",
+  "role.editor": "Bearbeiter",
+  "role.admin": "Administrator",
+  "role.owner": "Eigentümer"
+}
