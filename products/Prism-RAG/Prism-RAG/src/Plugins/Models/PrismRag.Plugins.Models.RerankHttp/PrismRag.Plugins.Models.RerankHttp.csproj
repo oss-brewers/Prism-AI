@@ -10,4 +10,9 @@
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
   </ItemGroup>
 
+  <!-- The client is also Prism Gateway's reranking provider until the gateway ships one (C2.2, RAG-DEP-1). -->
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway.Abstractions" />
+  </ItemGroup>
+
 </Project>

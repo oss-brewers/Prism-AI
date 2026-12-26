@@ -4,6 +4,8 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Models;
@@ -30,6 +32,9 @@ public sealed class ModelsRerankHttpPlugin() : PrismRagPluginBase(PluginId, "Rer
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddModelProvider<HttpRerankProviderPlugin>();
+
+        // On the gateway path (C2.1) the same client serves Prism Gateway's reranking models (C2.2).
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<Prism.Gateway.Providers.IModelProvider, GatewayRerankProvider>());
     }
 }
 

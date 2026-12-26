@@ -2332,6 +2332,7 @@
       "prismrag.plugins.models.rerankhttp": {
         "type": "Project",
         "dependencies": {
+          "PrismAI.Gateway.Abstractions": "[1.0.0-alpha.1, )",
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
         }
       },

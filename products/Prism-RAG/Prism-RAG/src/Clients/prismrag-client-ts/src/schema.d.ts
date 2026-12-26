@@ -10690,7 +10690,7 @@ export interface components {
             stream?: boolean;
         };
         /**
-         * @description Copies every blob of the store the hosts use into another (WP-9.6, `prismrag admin storage migrate`), each read back
+         * @description Copies every blob of the store the hosts use into another (WP-9.6, `prism-rag admin storage migrate`), each read back
          *     and verified by its hash; a migration started again skips what the target holds already.
          */
         StorageMigrationRequest: {

@@ -330,6 +330,12 @@ internal sealed class IngestionJobHandler(
 
         var now = clock.GetUtcNow();
         var detail = result.Message ?? "The run failed.";
+        var transient = result.End == StageRunEnd.Transient && !context.IsLastAttempt;
+        if (!transient)
+        {
+            StageTelemetry.RunEnded(result.End switch { StageRunEnd.Succeeded => "succeeded", StageRunEnd.Cancelled => "cancelled", _ => "failed" }, now - (run.StartedAt ?? now));
+        }
+
         switch (result.End)
         {
             case StageRunEnd.Succeeded:

@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Ingestion.Pipeline;
 using System.Text.Json;
 using PrismRag.Abstractions.Errors;
@@ -85,6 +88,9 @@ internal sealed class StageRunner(IngestionStageRegistry registry, IServiceProvi
 
             await observer.StartedAsync(planned, cancellationToken).ConfigureAwait(false);
             var started = clock.GetTimestamp();
+            using var span = StageTelemetry.Source.StartActivity($"ingestion.stage {planned.Stage}");
+            span?.SetTag("prism.rag.stage", planned.Stage);
+            span?.SetTag("node_type", planned.NodeType);
             for (var attempt = 0; ; attempt++)
             {
                 try
@@ -93,10 +99,12 @@ internal sealed class StageRunner(IngestionStageRegistry registry, IServiceProvi
                     var outcome = await stage.RunAsync(execution, cancellationToken).ConfigureAwait(false);
                     handoff = outcome.Handoff;
                     await observer.CompletedAsync(planned, outcome, Elapsed(started), cancellationToken).ConfigureAwait(false);
+                    StageTelemetry.Record(planned, outcome.Reused ? "skipped" : "succeeded", clock.GetElapsedTime(started), span);
                     break;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
+                    StageTelemetry.Record(planned, "cancelled", clock.GetElapsedTime(started), span);
                     return new StageRunResult(StageRunEnd.Cancelled, planned.Stage);
                 }
                 catch (Exception exception) when (MayPass(exception) && attempt < options.Retries)
@@ -106,6 +114,7 @@ internal sealed class StageRunner(IngestionStageRegistry registry, IServiceProvi
                 catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     await observer.FailedAsync(planned, exception.Message, Elapsed(started), CancellationToken.None).ConfigureAwait(false);
+                    StageTelemetry.Record(planned, "failed", clock.GetElapsedTime(started), span, exception);
                     return new StageRunResult(MayPass(exception) ? StageRunEnd.Transient : StageRunEnd.Failed, planned.Stage, exception.Message);
                 }
             }
@@ -132,4 +141,48 @@ internal sealed class StageRunner(IngestionStageRegistry registry, IServiceProvi
     }
 
     private long Elapsed(long started) => (long)clock.GetElapsedTime(started).TotalMilliseconds;
+}
+
+/// <summary>
+/// The stage runner's spans and its stage durations, under the runs' source and meter of the telemetry catalogue
+/// (<c>Prism.Rag.Runs</c>, <c>prism.rag.runs.node.duration</c>): the names the workflow engine gave ingestion's stages,
+/// so dashboards and the trace of an upload read the same on both engines.
+/// </summary>
+internal static class StageTelemetry
+{
+    /// <summary>The source of a stage's span.</summary>
+    public static ActivitySource Source { get; } = new(TelemetryCatalog.RunsMeter);
+
+    private static readonly Meter _meter = new(TelemetryCatalog.RunsMeter);
+
+    private static readonly Histogram<double> _duration = _meter.CreateHistogram<double>("prism.rag.runs.node.duration", "s", "How long a node of a run took, by its type and outcome: the duration of each ingestion stage.");
+
+    private static readonly Counter<long> _ended = _meter.CreateCounter<long>("prism.rag.runs.ended", "{run}", "Runs that came to rest, by kind and status.");
+
+    private static readonly Histogram<double> _runDuration = _meter.CreateHistogram<double>("prism.rag.runs.duration", "s", "How long a run took from its start to its rest, by kind and status.");
+
+    /// <summary>Records that an ingestion run came to rest, as a run of the kind <c>pipeline</c>.</summary>
+    public static void RunEnded(string status, TimeSpan duration)
+    {
+        KeyValuePair<string, object?>[] tags = [new("kind", "pipeline"), new("status", status)];
+        _ended.Add(1, tags);
+        _runDuration.Record(duration.TotalSeconds, tags);
+    }
+
+    /// <summary>Records how a stage ended.</summary>
+    public static void Record(PlannedStage stage, string outcome, TimeSpan duration, Activity? span, Exception? failure = null)
+    {
+        _duration.Record(duration.TotalSeconds, new KeyValuePair<string, object?>("node_type", stage.NodeType), new KeyValuePair<string, object?>("outcome", outcome));
+        if (span is null)
+        {
+            return;
+        }
+
+        span.SetTag("outcome", outcome);
+        if (failure is not null)
+        {
+            span.SetStatus(ActivityStatusCode.Error, failure.GetType().Name);
+            span.SetTag("error.type", failure.GetType().Name);
+        }
+    }
 }

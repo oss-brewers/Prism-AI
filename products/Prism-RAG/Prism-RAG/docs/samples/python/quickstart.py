@@ -1,12 +1,12 @@
-# Upload a document, wait for its ingestion, and ask an assistant about it. Run with PRISMRAG_URL and
-# PRISMRAG_API_KEY set, after pip install prismrag-client: python quickstart.py <dataset-id> <assistant-id> <file>
+# Upload a document, wait for its ingestion, and ask an assistant about it. Run with PRISM_RAG_URL and
+# PRISM_RAG_API_KEY set, after pip install prismrag-client: python quickstart.py <dataset-id> <assistant-id> <file>
 import hashlib, os, sys, time
 
 import prismrag_client as prism
 from prismrag_client.events import stream_events
 
 dataset, assistant, path = sys.argv[1:4]
-configuration = prism.Configuration(host=os.environ["PRISMRAG_URL"], access_token=os.environ["PRISMRAG_API_KEY"])
+configuration = prism.Configuration(host=os.environ["PRISM_RAG_URL"], access_token=os.environ["PRISM_RAG_API_KEY"])
 with prism.ApiClient(configuration) as client:
     knowledge = prism.KnowledgeApi(client)
     data = open(path, "rb").read()
