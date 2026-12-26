@@ -1,0 +1,71 @@
+// The panel of the selected node (design 12, section 6.4): its name, its findings at the top, and its settings from its schema. An edit is one
+// undoable change per field (coalesced while typing), and validation of the node runs at once.
+import { DeleteRegular, DismissRegular } from '@fluentui/react-icons';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { announce } from '@/lib/announce';
+import { Button, Caption1, Field, Input, makeStyles, MessageBar, MessageBarBody, Subtitle2, Text, tokens, Tooltip } from '@/ui/primitives';
+import { messageOf } from './Checklist';
+import { SchemaForm, type DesignOption, type FieldSchema } from './SchemaForm';
+import { useCanvas } from './store';
+
+const useStyles = makeStyles({
+  root: { display: 'grid', alignContent: 'start', gap: tokens.spacingVerticalM, padding: tokens.spacingHorizontalM, overflowY: 'auto', height: '100%', boxSizing: 'border-box' },
+  head: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
+  grow: { flexGrow: 1, minWidth: 0 },
+  findings: { margin: 0, paddingInlineStart: tokens.spacingHorizontalL },
+});
+
+export function ConfigPanel({ designs }: { designs: readonly DesignOption[] }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const id = useCanvas((s) => s.configOpen);
+  const node = useCanvas((s) => s.nodes.find((n) => n.id === s.configOpen)?.data.node);
+  const descriptor = useCanvas((s) => (node ? s.catalogue.get(node.type) : undefined));
+  const allFindings = useCanvas((s) => s.findings);
+  const findings = useMemo(() => allFindings.filter((f) => f.nodeId === id), [allFindings, id]);
+  const readOnly = useCanvas((s) => s.readOnly);
+  const { updateConfig, rename, removeNodes, openConfig } = useCanvas((s) => s);
+  if (!id || !node) return null;
+  const errors: Record<string, string> = {};
+  for (const f of findings) {
+    const field = f.pointer?.split('/config/')[1]?.split('/')[0];
+    if (field) errors[field] = messageOf(t as never, f);
+  }
+  return (
+    <aside className={styles.root} aria-label={t('canvas.panel.title', { name: node.name ?? node.id })}>
+      <div className={styles.head}>
+        <div className={styles.grow}>
+          <Subtitle2 as="h2">{node.name ?? node.id}</Subtitle2>
+          <Caption1 block>{descriptor?.displayName ?? node.type}</Caption1>
+        </div>
+        <Tooltip content={t('canvas.panel.close')} relationship="label">
+          <Button appearance="subtle" icon={<DismissRegular />} onClick={() => openConfig(null)} />
+        </Tooltip>
+      </div>
+      {findings.length > 0 && (
+        <MessageBar intent={findings.some((f) => f.severity === 'error') ? 'error' : 'warning'} layout="multiline">
+          <MessageBarBody>
+            <ul className={styles.findings}>
+              {findings.map((f, i) => <li key={`${f.code}-${i}`}>{messageOf(t as never, f)}</li>)}
+            </ul>
+          </MessageBarBody>
+        </MessageBar>
+      )}
+      <fieldset disabled={readOnly !== false} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: tokens.spacingVerticalM }}>
+        <Field label={t('canvas.panel.name')}>
+          <Input value={node.name ?? ''} onChange={(_, d) => rename(id, d.value)} />
+        </Field>
+        {descriptor ? (
+          <SchemaForm nodeId={id} schema={descriptor.configSchema as FieldSchema} value={node.config ?? {}} designs={designs} errors={errors}
+            onChange={(config, field) => updateConfig(id, config, field)} />
+        ) : <Text>{t('canvas.panel.unknown', { type: node.type })}</Text>}
+      </fieldset>
+      {readOnly === false && (
+        <Button icon={<DeleteRegular />} onClick={() => { removeNodes([id]); announce(t('canvas.announce.removed', { name: node.name ?? node.id })); }}>
+          {t('canvas.panel.delete')}
+        </Button>
+      )}
+    </aside>
+  );
+}

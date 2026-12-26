@@ -1,0 +1,75 @@
+{
+  "name": "flow-body",
+  "description": "A loop whose body reads the loop and the start, and a node outside that reads into the body and the loop.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "config": {
+          "mode": "conversational"
+        }
+      },
+      {
+        "id": "repeat",
+        "type": "loop",
+        "config": {
+          "maxIterations": 3
+        },
+        "body": {
+          "nodes": [
+            {
+              "id": "inner",
+              "type": "message",
+              "config": {
+                "text": "{{loop.index}} {{begin.query}}"
+              }
+            }
+          ],
+          "edges": []
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "config": {
+          "text": "{{inner.text}} {{loop.index}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "repeat"
+      },
+      {
+        "from": "repeat",
+        "to": "reply"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-405",
+      "nodeId": "reply",
+      "pointer": "/nodes/2/config/text"
+    },
+    {
+      "code": "CNV-411",
+      "nodeId": "reply",
+      "pointer": "/nodes/2/config/text"
+    }
+  ]
+}

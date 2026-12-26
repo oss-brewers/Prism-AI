@@ -137,8 +137,8 @@ describe('NewDesign', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Helper');
     await user.click(within(dialog).getByRole('button', { name: 'Create design' }));
     await user.click(await screen.findByRole('button', { name: 'Use the Support agent template' }));
-    expect(await screen.findByText('Started from Support agent')).toBeInTheDocument();
-    expect(Number(db.find('designs', 'helper')!.draftRevision)).toBe(2);
+    // The template is a change to the draft, saved by the canvas's autosave.
+    await waitFor(() => expect(Number(db.find('designs', 'helper')!.draftRevision)).toBe(2), { timeout: 5000 });
   });
 });
 

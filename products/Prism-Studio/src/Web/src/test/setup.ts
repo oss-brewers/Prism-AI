@@ -32,6 +32,19 @@ if (typeof window !== 'undefined') {
   Element.prototype.setPointerCapture ??= () => undefined;
   Element.prototype.releasePointerCapture ??= () => undefined;
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+  // What React Flow measures with in a browser.
+  class Matrix {
+    m22: number;
+    constructor(transform?: string) {
+      const scale = /scale\(([0-9.]+)\)/.exec(transform ?? '');
+      this.m22 = scale ? Number(scale[1]) : 1;
+    }
+  }
+  globalThis.DOMMatrixReadOnly ??= Matrix as unknown as typeof DOMMatrixReadOnly;
+  Object.defineProperties(HTMLElement.prototype, {
+    offsetWidth: { configurable: true, get() { return 200; } },
+    offsetHeight: { configurable: true, get() { return 80; } },
+  });
 }
 
 beforeAll(() => {

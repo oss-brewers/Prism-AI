@@ -161,15 +161,16 @@ export interface ModelEntry {
   connection: string;
 }
 
-/** A design's document, version 2.0 (L03). The canvas package types it fully. */
+/** A design's document, schema 2.0 (design 03, section 1; L03). canvas/document.ts types it fully. */
 export interface DesignDocument {
   schemaVersion: string;
   kind: DesignKind;
-  settings: Record<string, unknown>;
-  variables: Record<string, unknown>;
-  nodes: { id: string; type: string; name?: string; config?: Record<string, unknown>; [field: string]: unknown }[];
-  edges: { id: string; source: string; target: string; sourcePort?: string; targetPort?: string }[];
-  layout: Record<string, unknown>;
+  settings?: Record<string, unknown>;
+  variables?: { conversation?: { key: string; type?: string; default?: unknown }[]; environment?: { key: string; secret?: boolean; credential?: string }[] };
+  nodes: { id: string; type: string; name?: string; config?: Record<string, unknown>; body?: { nodes: unknown[]; edges: unknown[] }; [field: string]: unknown }[];
+  edges: { from: string; to: string; port?: string; [field: string]: unknown }[];
+  layout?: Record<string, { x: number; y: number }>;
+  [field: string]: unknown;
 }
 
 export interface Finding {

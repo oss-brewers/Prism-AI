@@ -9,7 +9,7 @@ const dana = { id: 'usr_dana', name: 'Dana Ilić' };
 const sam = { id: 'usr_sam', name: 'Sam Okafor' };
 
 function emptyDocument(kind: string) {
-  return { schemaVersion: '2.0', kind, settings: {}, variables: {}, nodes: [], edges: [], layout: {} };
+  return { schemaVersion: '2.0', kind, settings: {}, variables: { conversation: [], environment: [] }, nodes: [], edges: [], layout: {} };
 }
 
 export function seed(): Record<string, Row[]> {

@@ -1,0 +1,111 @@
+{
+  "name": "context",
+  "description": "Stages out of order, a connection across the lanes, and a route without a dataset.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "context",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "ds",
+        "type": "dataset",
+        "config": {
+          "dataset": "handbook"
+        }
+      },
+      {
+        "id": "r1",
+        "type": "route"
+      },
+      {
+        "id": "p",
+        "type": "parse"
+      },
+      {
+        "id": "c",
+        "type": "chunk"
+      },
+      {
+        "id": "i",
+        "type": "index"
+      },
+      {
+        "id": "s",
+        "type": "strategy",
+        "config": {
+          "strategy": "hybrid"
+        }
+      },
+      {
+        "id": "a",
+        "type": "answer-settings"
+      },
+      {
+        "id": "r2",
+        "type": "route"
+      }
+    ],
+    "edges": [
+      {
+        "from": "ds",
+        "to": "r1"
+      },
+      {
+        "from": "r1",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "p"
+      },
+      {
+        "from": "p",
+        "to": "i"
+      },
+      {
+        "from": "s",
+        "to": "a"
+      },
+      {
+        "from": "i",
+        "to": "s"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-230",
+      "nodeId": "i",
+      "pointer": "/edges/5"
+    },
+    {
+      "code": "CNV-231",
+      "nodeId": "r1",
+      "pointer": "/nodes/1"
+    },
+    {
+      "code": "CNV-203",
+      "nodeId": "r2",
+      "pointer": "/nodes/7"
+    },
+    {
+      "code": "CNV-231",
+      "nodeId": "r2",
+      "pointer": "/nodes/7"
+    },
+    {
+      "code": "CNV-233",
+      "nodeId": "r2",
+      "pointer": "/nodes/7"
+    }
+  ]
+}

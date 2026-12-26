@@ -1,0 +1,55 @@
+{
+  "name": "agent-valid",
+  "description": "An agent with a tool and a guardrail.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "agent",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "agent",
+        "type": "agent",
+        "name": "Support",
+        "config": {
+          "instructions": "Help customers.",
+          "model": "default"
+        }
+      },
+      {
+        "id": "orders",
+        "type": "tool",
+        "config": {
+          "tool": "orders-lookup"
+        }
+      },
+      {
+        "id": "pii",
+        "type": "guardrail",
+        "config": {
+          "guardrail": "pii-mask",
+          "stage": "input"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "orders",
+        "to": "agent"
+      },
+      {
+        "from": "pii",
+        "to": "agent"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": []
+}

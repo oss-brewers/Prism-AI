@@ -1,0 +1,1753 @@
+{
+  "categories": [
+    {
+      "id": "control",
+      "name": "Control"
+    },
+    {
+      "id": "ai",
+      "name": "Ai"
+    },
+    {
+      "id": "logic",
+      "name": "Logic"
+    },
+    {
+      "id": "people",
+      "name": "People"
+    },
+    {
+      "id": "integration",
+      "name": "Integration"
+    },
+    {
+      "id": "output",
+      "name": "Output"
+    },
+    {
+      "id": "data",
+      "name": "Data"
+    },
+    {
+      "id": "context",
+      "name": "Context"
+    },
+    {
+      "id": "attachments",
+      "name": "Attachments"
+    },
+    {
+      "id": "team",
+      "name": "Team"
+    },
+    {
+      "id": "ingestion",
+      "name": "Ingestion"
+    },
+    {
+      "id": "retrieval",
+      "name": "Retrieval"
+    }
+  ],
+  "kinds": {
+    "flow": [
+      {
+        "typeId": "begin",
+        "typeVersion": "1",
+        "displayName": "Start",
+        "description": "Where a run begins: the question, the files and who asked.",
+        "category": "control",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "conversational",
+                "workflow"
+              ],
+              "default": "conversational",
+              "title": "Mode"
+            }
+          }
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": false,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "query",
+            "type": "string"
+          },
+          {
+            "name": "files",
+            "type": "array"
+          }
+        ],
+        "uiHints": {
+          "icon": "play"
+        }
+      },
+      {
+        "typeId": "agent",
+        "typeVersion": "1",
+        "displayName": "Agent",
+        "description": "An agent or a team of the solution answers.",
+        "category": "ai",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "design": {
+              "type": "string",
+              "title": "Design",
+              "x-accepts": "design:agent,team"
+            },
+            "prompt": {
+              "type": "string",
+              "title": "Input",
+              "x-accepts": "template",
+              "default": "{{sys.query}}"
+            },
+            "onError": {
+              "type": "object",
+              "x-advanced": true,
+              "properties": {
+                "retries": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "default": 0
+                },
+                "delayMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300000,
+                  "default": 0
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "fail",
+                    "default",
+                    "branch"
+                  ],
+                  "default": "fail"
+                }
+              }
+            }
+          },
+          "required": [
+            "design"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          },
+          {
+            "name": "error",
+            "dataType": "object"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "text",
+            "type": "string"
+          },
+          {
+            "name": "usage",
+            "type": "object"
+          }
+        ],
+        "uiHints": {
+          "icon": "bot",
+          "answers": "true"
+        }
+      },
+      {
+        "typeId": "switch",
+        "typeVersion": "1",
+        "displayName": "Switch",
+        "description": "Chooses a branch by rules.",
+        "category": "logic",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "cases": {
+              "type": "array",
+              "title": "Cases",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "port": {
+                    "type": "string"
+                  },
+                  "rule": {
+                    "type": "object",
+                    "x-accepts": "rule"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "else",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "configuredOutputs": "/cases",
+        "outputValues": [
+          {
+            "name": "case",
+            "type": "string"
+          }
+        ],
+        "uiHints": {
+          "icon": "branch"
+        }
+      },
+      {
+        "typeId": "approval",
+        "typeVersion": "1",
+        "displayName": "Approval",
+        "description": "Waits for a person to approve.",
+        "category": "people",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "title": "What to approve",
+              "x-accepts": "template"
+            },
+            "assignees": {
+              "type": "array",
+              "title": "Who decides",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "title"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "approved",
+            "dataType": "any"
+          },
+          {
+            "name": "rejected",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [
+          "approval"
+        ],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "decision",
+            "type": "string"
+          },
+          {
+            "name": "comment",
+            "type": "string"
+          }
+        ],
+        "uiHints": {
+          "icon": "person"
+        }
+      },
+      {
+        "typeId": "http-request",
+        "typeVersion": "1",
+        "displayName": "HTTP request",
+        "description": "Calls an address on the web.",
+        "category": "integration",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "title": "Address",
+              "x-accepts": "template"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE"
+              ],
+              "default": "GET",
+              "title": "Method"
+            },
+            "onError": {
+              "type": "object",
+              "x-advanced": true,
+              "properties": {
+                "retries": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "default": 0
+                },
+                "delayMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300000,
+                  "default": 0
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "fail",
+                    "default",
+                    "branch"
+                  ],
+                  "default": "fail"
+                }
+              }
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          },
+          {
+            "name": "error",
+            "dataType": "object"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "status",
+            "type": "number"
+          },
+          {
+            "name": "body",
+            "type": "any"
+          }
+        ],
+        "uiHints": {
+          "icon": "globe"
+        }
+      },
+      {
+        "typeId": "message",
+        "typeVersion": "1",
+        "displayName": "Message",
+        "description": "Says something to the person.",
+        "category": "output",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "title": "Text",
+              "x-accepts": "template"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [],
+        "uiHints": {
+          "icon": "chat",
+          "answers": "true"
+        }
+      },
+      {
+        "typeId": "variable-assigner",
+        "typeVersion": "1",
+        "displayName": "Set variable",
+        "description": "Writes a conversation variable.",
+        "category": "data",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "variable": {
+              "type": "string",
+              "title": "Variable"
+            },
+            "value": {
+              "type": "string",
+              "title": "Value",
+              "x-accepts": "reference"
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [],
+        "uiHints": {
+          "icon": "variable"
+        }
+      },
+      {
+        "typeId": "loop",
+        "typeVersion": "1",
+        "displayName": "Loop",
+        "description": "Repeats its steps until a rule holds.",
+        "category": "control",
+        "kinds": [
+          "flow"
+        ],
+        "role": "container",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "maxIterations": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "title": "At most"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "iterations",
+            "type": "number"
+          }
+        ],
+        "uiHints": {
+          "icon": "loop",
+          "bodyScope": "loop"
+        }
+      },
+      {
+        "typeId": "retrieve",
+        "typeVersion": "1",
+        "displayName": "Retrieve",
+        "description": "Finds passages in a context layer.",
+        "category": "context",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "type": "string",
+              "title": "Context layer",
+              "x-accepts": "design:context"
+            },
+            "query": {
+              "type": "string",
+              "title": "Question",
+              "x-accepts": "template",
+              "default": "{{sys.query}}"
+            }
+          },
+          "required": [
+            "layer"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [
+          "context"
+        ],
+        "repeatable": true,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "passages",
+            "type": "array"
+          }
+        ],
+        "uiHints": {
+          "icon": "database"
+        }
+      },
+      {
+        "typeId": "code",
+        "typeVersion": "1",
+        "displayName": "Code",
+        "description": "Runs code in a sandbox.",
+        "category": "integration",
+        "kinds": [
+          "flow"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "title": "Code",
+              "x-editor": "code"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          },
+          {
+            "name": "error",
+            "dataType": "object"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [
+          "sandbox"
+        ],
+        "repeatable": true,
+        "enabled": false,
+        "disabledReason": "The workspace's policy allows no sandbox.",
+        "outputValues": [
+          {
+            "name": "result",
+            "type": "any"
+          }
+        ],
+        "uiHints": {
+          "icon": "code"
+        }
+      }
+    ],
+    "agent": [
+      {
+        "typeId": "agent",
+        "typeVersion": "1",
+        "displayName": "Agent",
+        "description": "The model, its instructions and its limits.",
+        "category": "ai",
+        "kinds": [
+          "agent"
+        ],
+        "role": "hub",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "instructions": {
+              "type": "string",
+              "title": "Instructions",
+              "x-accepts": "template"
+            },
+            "model": {
+              "type": "string",
+              "title": "Model",
+              "x-accepts": "model:chat"
+            }
+          },
+          "required": [
+            "instructions",
+            "model"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "tools",
+            "dataType": "tools"
+          },
+          {
+            "name": "context",
+            "dataType": "context"
+          },
+          {
+            "name": "skills",
+            "dataType": "skills"
+          },
+          {
+            "name": "guardrails",
+            "dataType": "guardrails"
+          },
+          {
+            "name": "sandbox",
+            "dataType": "sandbox"
+          },
+          {
+            "name": "delegates",
+            "dataType": "delegates"
+          },
+          {
+            "name": "handoffs",
+            "dataType": "handoffs"
+          }
+        ],
+        "outputs": [],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": false,
+        "enabled": true,
+        "outputValues": [
+          {
+            "name": "text",
+            "type": "string"
+          }
+        ],
+        "uiHints": {
+          "icon": "bot",
+          "single": "sandbox",
+          "multiple": "tools,context,skills,guardrails,delegates,handoffs"
+        }
+      },
+      {
+        "typeId": "tool",
+        "typeVersion": "1",
+        "displayName": "Tool",
+        "description": "A tool of the catalogue.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "title": "Tool",
+              "x-accepts": "catalogue:tool"
+            },
+            "approval": {
+              "type": "boolean",
+              "title": "Ask before each call",
+              "default": false
+            }
+          },
+          "required": [
+            "tool"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "tools"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "tools",
+          "side": "right",
+          "icon": "tools"
+        }
+      },
+      {
+        "typeId": "mcp-server",
+        "typeVersion": "1",
+        "displayName": "MCP server",
+        "description": "Tools of a registered MCP server.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "server": {
+              "type": "string",
+              "title": "Server",
+              "x-accepts": "catalogue:mcp-server"
+            }
+          },
+          "required": [
+            "server"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "tools"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "tools",
+          "side": "right",
+          "icon": "tools"
+        }
+      },
+      {
+        "typeId": "knowledge",
+        "typeVersion": "1",
+        "displayName": "Knowledge",
+        "description": "A context layer the agent retrieves from.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "type": "string",
+              "title": "Context layer",
+              "x-accepts": "design:context"
+            }
+          },
+          "required": [
+            "layer"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "context"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [
+          "context"
+        ],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "context",
+          "side": "left",
+          "icon": "context"
+        }
+      },
+      {
+        "typeId": "skill",
+        "typeVersion": "1",
+        "displayName": "Skill",
+        "description": "A skill of the catalogue.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "skill": {
+              "type": "string",
+              "title": "Skill",
+              "x-accepts": "catalogue:skill"
+            }
+          },
+          "required": [
+            "skill"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "skills"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "skills",
+          "side": "bottom",
+          "icon": "skills"
+        }
+      },
+      {
+        "typeId": "guardrail",
+        "typeVersion": "1",
+        "displayName": "Guardrail",
+        "description": "Checks input, tool calls or output.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "guardrail": {
+              "type": "string",
+              "title": "Guardrail",
+              "x-accepts": "catalogue:guardrail"
+            },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "input",
+                "tool-call",
+                "output"
+              ],
+              "default": "input",
+              "title": "Stage"
+            }
+          },
+          "required": [
+            "guardrail"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "guardrails"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "guardrails",
+          "side": "top",
+          "icon": "guardrails"
+        }
+      },
+      {
+        "typeId": "sandbox",
+        "typeVersion": "1",
+        "displayName": "Sandbox",
+        "description": "Where the agent may run code.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "type": "string",
+              "title": "Profile",
+              "x-accepts": "catalogue:sandbox"
+            }
+          },
+          "required": [
+            "profile"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "sandbox"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [
+          "sandbox"
+        ],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "sandbox",
+          "side": "bottom",
+          "icon": "sandbox"
+        }
+      },
+      {
+        "typeId": "delegate",
+        "typeVersion": "1",
+        "displayName": "Delegate",
+        "description": "Another agent or team the agent may ask.",
+        "category": "attachments",
+        "kinds": [
+          "agent"
+        ],
+        "role": "attachment",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "design": {
+              "type": "string",
+              "title": "Design",
+              "x-accepts": "design:agent,team"
+            },
+            "description": {
+              "type": "string",
+              "title": "When to ask"
+            }
+          },
+          "required": [
+            "design"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "attach",
+            "dataType": "delegates"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "port": "delegates",
+          "side": "right",
+          "icon": "delegates"
+        }
+      }
+    ],
+    "team": [
+      {
+        "typeId": "lead",
+        "typeVersion": "1",
+        "displayName": "Lead",
+        "description": "Delegates to the members.",
+        "category": "team",
+        "kinds": [
+          "team"
+        ],
+        "role": "member",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "design": {
+              "type": "string",
+              "title": "Design",
+              "x-accepts": "design:agent,team"
+            }
+          },
+          "required": [
+            "design"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": false,
+        "enabled": true,
+        "uiHints": {
+          "teamRole": "lead",
+          "icon": "person"
+        }
+      },
+      {
+        "typeId": "entry",
+        "typeVersion": "1",
+        "displayName": "Entry",
+        "description": "Takes the conversation first.",
+        "category": "team",
+        "kinds": [
+          "team"
+        ],
+        "role": "member",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "design": {
+              "type": "string",
+              "title": "Design",
+              "x-accepts": "design:agent,team"
+            }
+          },
+          "required": [
+            "design"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": false,
+        "enabled": true,
+        "uiHints": {
+          "teamRole": "entry",
+          "icon": "person"
+        }
+      },
+      {
+        "typeId": "member",
+        "typeVersion": "1",
+        "displayName": "Member",
+        "description": "An agent or a team of the solution.",
+        "category": "team",
+        "kinds": [
+          "team"
+        ],
+        "role": "member",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "design": {
+              "type": "string",
+              "title": "Design",
+              "x-accepts": "design:agent,team"
+            }
+          },
+          "required": [
+            "design"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "teamRole": "member",
+          "icon": "person"
+        }
+      },
+      {
+        "typeId": "combine",
+        "typeVersion": "1",
+        "displayName": "Combine",
+        "description": "Merges what concurrent members said.",
+        "category": "team",
+        "kinds": [
+          "team"
+        ],
+        "role": "member",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "rule": {
+              "type": "string",
+              "enum": [
+                "concatenate",
+                "first",
+                "vote"
+              ],
+              "default": "concatenate",
+              "title": "Rule"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": false,
+        "enabled": true,
+        "uiHints": {
+          "teamRole": "combine",
+          "icon": "person"
+        }
+      },
+      {
+        "typeId": "manager",
+        "typeVersion": "1",
+        "displayName": "Manager",
+        "description": "Chooses who speaks next.",
+        "category": "team",
+        "kinds": [
+          "team"
+        ],
+        "role": "member",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "rule": {
+              "type": "string",
+              "enum": [
+                "round-robin"
+              ],
+              "default": "round-robin",
+              "title": "Rule"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": false,
+        "enabled": true,
+        "uiHints": {
+          "teamRole": "manager",
+          "icon": "person"
+        }
+      }
+    ],
+    "context": [
+      {
+        "typeId": "dataset",
+        "typeVersion": "1",
+        "displayName": "Dataset",
+        "description": "Where documents are kept and indexed.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "dataset": {
+              "type": "string",
+              "title": "Dataset"
+            }
+          },
+          "required": [
+            "dataset"
+          ]
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "source": "true",
+          "icon": "database"
+        }
+      },
+      {
+        "typeId": "route",
+        "typeVersion": "1",
+        "displayName": "Route",
+        "description": "Which documents take this path.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "match": {
+              "type": "object",
+              "title": "Which documents",
+              "x-accepts": "rule"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "route": "true",
+          "icon": "branch"
+        }
+      },
+      {
+        "typeId": "parse",
+        "typeVersion": "1",
+        "displayName": "Parse",
+        "description": "Reads documents into text and structure.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "1",
+          "icon": "stage",
+          "stageRequired": "true"
+        }
+      },
+      {
+        "typeId": "chunk",
+        "typeVersion": "1",
+        "displayName": "Chunk",
+        "description": "Splits text into passages.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "2",
+          "icon": "stage",
+          "stageRequired": "true"
+        }
+      },
+      {
+        "typeId": "enrich",
+        "typeVersion": "1",
+        "displayName": "Enrich",
+        "description": "Adds summaries, keywords or questions.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "3",
+          "icon": "stage"
+        }
+      },
+      {
+        "typeId": "extract",
+        "typeVersion": "1",
+        "displayName": "Extract",
+        "description": "Pulls fields out of documents.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "4",
+          "icon": "stage"
+        }
+      },
+      {
+        "typeId": "compile",
+        "typeVersion": "1",
+        "displayName": "Compile",
+        "description": "Builds pages, graphs or tables.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "5",
+          "icon": "stage"
+        }
+      },
+      {
+        "typeId": "embed",
+        "typeVersion": "1",
+        "displayName": "Embed",
+        "description": "Turns passages into vectors.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "6",
+          "icon": "stage"
+        }
+      },
+      {
+        "typeId": "index",
+        "typeVersion": "1",
+        "displayName": "Index",
+        "description": "Makes passages searchable.",
+        "category": "ingestion",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "ingestion",
+          "stage": "7",
+          "icon": "stage",
+          "stageRequired": "true"
+        }
+      },
+      {
+        "typeId": "strategy",
+        "typeVersion": "1",
+        "displayName": "Strategy",
+        "description": "How questions find passages.",
+        "category": "retrieval",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "enum": [
+                "hybrid",
+                "graph",
+                "corrective",
+                "agentic",
+                "sql"
+              ],
+              "default": "hybrid",
+              "title": "Strategy"
+            }
+          }
+        },
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "retrieval",
+          "icon": "search"
+        }
+      },
+      {
+        "typeId": "answer-settings",
+        "typeVersion": "1",
+        "displayName": "Answer settings",
+        "description": "Instructions and citations for cited answers.",
+        "category": "retrieval",
+        "kinds": [
+          "context"
+        ],
+        "role": "step",
+        "provider": "studio",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "instructions": {
+              "type": "string",
+              "title": "Instructions",
+              "x-accepts": "template"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "name": "in",
+            "dataType": "any"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "default",
+            "dataType": "any"
+          }
+        ],
+        "requestPorts": [],
+        "requires": [],
+        "repeatable": true,
+        "enabled": true,
+        "uiHints": {
+          "lane": "retrieval",
+          "icon": "chat"
+        }
+      }
+    ]
+  }
+}

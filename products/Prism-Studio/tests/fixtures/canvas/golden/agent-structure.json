@@ -1,0 +1,87 @@
+{
+  "name": "agent-structure",
+  "description": "An attachment connected to nothing, one connected to another attachment, and a second sandbox.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "agent",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "agent",
+        "type": "agent",
+        "config": {
+          "instructions": "Help.",
+          "model": "default"
+        }
+      },
+      {
+        "id": "t1",
+        "type": "tool",
+        "config": {
+          "tool": "orders-lookup"
+        }
+      },
+      {
+        "id": "k1",
+        "type": "skill",
+        "config": {
+          "skill": "refunds"
+        }
+      },
+      {
+        "id": "s1",
+        "type": "sandbox",
+        "config": {
+          "profile": "small"
+        }
+      },
+      {
+        "id": "s2",
+        "type": "sandbox",
+        "config": {
+          "profile": "large"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "k1",
+        "to": "t1"
+      },
+      {
+        "from": "s1",
+        "to": "agent"
+      },
+      {
+        "from": "s2",
+        "to": "agent"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-211",
+      "nodeId": "k1",
+      "pointer": "/nodes/2"
+    },
+    {
+      "code": "CNV-212",
+      "nodeId": "s2",
+      "pointer": "/nodes/4"
+    },
+    {
+      "code": "CNV-211",
+      "nodeId": "t1",
+      "pointer": "/nodes/1"
+    }
+  ]
+}

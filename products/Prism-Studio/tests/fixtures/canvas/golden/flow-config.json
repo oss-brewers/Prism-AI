@@ -1,0 +1,85 @@
+{
+  "name": "flow-config",
+  "description": "A type the catalogue does not know, a missing required field, a value outside its enumeration, and an error policy that branches to nothing.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "config": {
+          "mode": "conversational"
+        }
+      },
+      {
+        "id": "x",
+        "type": "mystery"
+      },
+      {
+        "id": "web",
+        "type": "http-request",
+        "config": {
+          "method": "PATCH",
+          "onError": {
+            "retries": 20,
+            "action": "branch"
+          }
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "config": {
+          "text": "ok"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "x"
+      },
+      {
+        "from": "begin",
+        "to": "web"
+      },
+      {
+        "from": "web",
+        "to": "reply"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-303",
+      "nodeId": "web",
+      "pointer": "/nodes/2/config/method"
+    },
+    {
+      "code": "CNV-305",
+      "nodeId": "web",
+      "pointer": "/nodes/2/config/onError"
+    },
+    {
+      "code": "CNV-303",
+      "nodeId": "web",
+      "pointer": "/nodes/2/config/url"
+    },
+    {
+      "code": "CNV-301",
+      "nodeId": "x",
+      "pointer": "/nodes/1/type"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "name": "flow-structure",
+  "description": "Edges to a missing node and by a missing port, a node nothing reaches, and a cycle outside a loop.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "config": {
+          "mode": "conversational"
+        }
+      },
+      {
+        "id": "a",
+        "type": "message",
+        "config": {
+          "text": "hi"
+        }
+      },
+      {
+        "id": "b",
+        "type": "message",
+        "config": {
+          "text": "x"
+        }
+      },
+      {
+        "id": "orphan",
+        "type": "message",
+        "config": {
+          "text": "o"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "a"
+      },
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "a"
+      },
+      {
+        "from": "begin",
+        "to": "ghost"
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "port": "nope"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-202",
+      "nodeId": "a",
+      "pointer": "/edges/4"
+    },
+    {
+      "code": "CNV-207",
+      "nodeId": "b",
+      "pointer": "/edges/2"
+    },
+    {
+      "code": "CNV-201",
+      "nodeId": "begin",
+      "pointer": "/edges/3"
+    },
+    {
+      "code": "CNV-203",
+      "nodeId": "orphan",
+      "pointer": "/nodes/3"
+    },
+    {
+      "code": "CNV-206",
+      "nodeId": "orphan",
+      "pointer": "/nodes/3"
+    }
+  ]
+}

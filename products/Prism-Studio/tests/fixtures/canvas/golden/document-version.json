@@ -1,0 +1,31 @@
+{
+  "name": "document-version",
+  "description": "A schema version this library does not read.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      }
+    ],
+    "edges": [],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-102",
+      "pointer": "/schemaVersion"
+    }
+  ]
+}

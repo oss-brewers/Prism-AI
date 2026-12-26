@@ -1,0 +1,145 @@
+{
+  "name": "flow-references",
+  "description": "References that never run first, may be empty, refer to themselves, are undeclared, do not parse, or name a value the node does not give.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [
+        {
+          "key": "ticket",
+          "type": "object"
+        }
+      ],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "config": {
+          "mode": "conversational"
+        }
+      },
+      {
+        "id": "check",
+        "type": "switch",
+        "config": {
+          "cases": [
+            {
+              "port": "yes",
+              "rule": {
+                "all": [
+                  {
+                    "left": "{{sys.query}}",
+                    "operator": "is_not_empty"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "lookup",
+        "type": "http-request",
+        "config": {
+          "url": "https://orders.example/{{sys.query}}"
+        }
+      },
+      {
+        "id": "later",
+        "type": "agent",
+        "config": {
+          "design": "triage-agent",
+          "prompt": "{{lookup.headers}}"
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "config": {
+          "text": "{{lookup.body}} {{after.text}} {{reply.text}} {{conv.missing}} {{sys.nope}} {{oops"
+        }
+      },
+      {
+        "id": "after",
+        "type": "message",
+        "config": {
+          "text": "done"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "check"
+      },
+      {
+        "from": "check",
+        "to": "lookup",
+        "port": "yes"
+      },
+      {
+        "from": "check",
+        "to": "reply",
+        "port": "else"
+      },
+      {
+        "from": "lookup",
+        "to": "later"
+      },
+      {
+        "from": "later",
+        "to": "reply"
+      },
+      {
+        "from": "reply",
+        "to": "after"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-407",
+      "nodeId": "later",
+      "pointer": "/nodes/3/config/prompt"
+    },
+    {
+      "code": "CNV-401",
+      "nodeId": "reply",
+      "pointer": "/nodes/4/config/text"
+    },
+    {
+      "code": "CNV-402",
+      "nodeId": "reply",
+      "pointer": "/nodes/4/config/text"
+    },
+    {
+      "code": "CNV-404",
+      "nodeId": "reply",
+      "pointer": "/nodes/4/config/text"
+    },
+    {
+      "code": "CNV-409",
+      "nodeId": "reply",
+      "pointer": "/nodes/4/config/text"
+    },
+    {
+      "code": "CNV-410",
+      "nodeId": "reply",
+      "pointer": "/nodes/4/config/text"
+    },
+    {
+      "code": "CNV-410",
+      "nodeId": "reply",
+      "pointer": "/nodes/4/config/text"
+    }
+  ]
+}

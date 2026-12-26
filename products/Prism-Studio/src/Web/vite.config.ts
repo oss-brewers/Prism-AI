@@ -33,6 +33,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
+      // The mock server reads the shared canvas fixtures (tests/fixtures/canvas) beside the client.
+      fs: { allow: ['.', '../../tests/fixtures'] },
       proxy: mode === 'mock' ? {} : {
         '/api': { target: host, changeOrigin: false },
         '/.well-known': { target: host, changeOrigin: false },

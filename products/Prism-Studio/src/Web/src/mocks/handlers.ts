@@ -4,6 +4,7 @@
 // each screen's package gives it one. Latency (200–800 ms in the browser) and failures on demand (?mock-fail=<code>) are simulated.
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { pendingRoutes, type Method, type PendingRoute } from '../api/pending';
+import catalogueFixture from '../../../../tests/fixtures/canvas/catalogue.json';
 import { db, type Row } from './db';
 
 export interface MockOptions {
@@ -385,13 +386,13 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const row = db.find('workspaces', p.workspace!);
     return row ? HttpResponse.json(row) : problem('studio.not_found', 'No such workspace.');
   },
-  'GET /api/v1/workspaces/{workspace}/catalog/nodes': (_r, p, url) => {
-    const kind = url.searchParams.get('kind');
-    const nodes = db.list('catalogue', p.workspace).filter((n) => kind === null || (n.kinds as string[]).includes(kind));
+  'GET /api/v1/workspaces/{workspace}/catalog/nodes': (_r, _p, url) => {
+    // The shared fixture catalogue (tests/fixtures/canvas), which the golden documents are validated against.
+    const kind = (url.searchParams.get('kind') ?? 'flow') as keyof typeof catalogueFixture.kinds;
+    const nodes = catalogueFixture.kinds[kind] ?? [];
     return HttpResponse.json({
       etag: 'W/"cat-mock"', capabilities: { context: true, sandbox: true, bindings: ['main'] },
-      categories: [{ id: 'ai', name: 'AI' }, { id: 'logic', name: 'Logic' }, { id: 'people', name: 'People' }, { id: 'context', name: 'Context' }],
-      nodes: nodes.map(({ id: _id, workspace: _w, ...n }) => n),
+      categories: catalogueFixture.categories, nodes,
     }, { headers: { ETag: 'W/"cat-mock"' } });
   },
   'GET /api/v1/workspaces/{workspace}/catalog/capabilities': () => HttpResponse.json({ context: true, sandbox: true, bindings: ['main'] }),
@@ -403,11 +404,22 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
       upgradedFrom: null, findings: { forHash: design.documentHash, items: [] }, updatedBy: design.updatedBy, updatedAt: design.updatedAt,
     });
   },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock': (_r, p) => {
+    const design = db.find('designs', p.design!, p.workspace);
+    if (!design) return problem('studio.not_found', 'No such design.');
+    const holder = design.lockedBy as { id: string; name: string } | undefined;
+    const me = db.list('me')[0]!;
+    if (holder && holder.id !== me.id) return problem('studio.design.locked', `${holder.name} is editing this design.`, 423, { details: { holder: holder.name } });
+    return HttpResponse.json({ holder: { id: me.id, name: me.name }, until: new Date(Date.now() + 120_000).toISOString(), mine: true });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock': () => new Response(null, { status: 204 }),
   'PUT /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft': async (request, p) => {
     const design = db.find('designs', p.design!, p.workspace);
     if (!design) return problem('studio.not_found', 'No such design.');
     const { baseHash, document } = await body(request);
-    if (baseHash !== design.documentHash) return problem('studio.design.draft_changed', 'Someone saved this draft since you opened it.', 409);
+    if (baseHash !== design.documentHash) {
+      return problem('studio.design.draft_changed', 'Someone saved this draft since you opened it.', 409, { current: { document: design.document, documentHash: design.documentHash, revision: design.draftRevision } });
+    }
     const revision = Number(design.draftRevision) + 1;
     const documentHash = `h-${design.slug}-${revision}`;
     const updatedAt = new Date().toISOString();
