@@ -111,6 +111,7 @@ internal sealed class StageRunConfiguration : IEntityTypeConfiguration<StageRun>
         builder.Property(stage => stage.Counters).HasColumnType("jsonb");
         builder.Property(stage => stage.Warnings).HasColumnType("jsonb");
         builder.Property(stage => stage.ResultBlob).HasMaxLength(1024);
+        builder.Property(stage => stage.StageKey).HasMaxLength(64);
         builder.Property(stage => stage.Error).HasMaxLength(4000);
     }
 }

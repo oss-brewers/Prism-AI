@@ -47,6 +47,20 @@ public static class IngestionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, TransformerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, CompilerNodeFactory>());
+
+        // The stages (C1.4): the stage runner runs the built-in pipelines with them, without the workflow engine, unless
+        // Prism:Rag:Ingestion:Engine is "workflow"; the nodes above run the same stages for the workflow engine.
+        services.AddSingleton<Stages.IIngestionStage>(new BeginNodeFactory.BeginStage());
+        services.AddSingleton<Stages.IIngestionStage>(new ParserNodeFactory.ParseStage());
+        services.AddSingleton<Stages.IIngestionStage>(new ChunkerNodeFactory.ChunkStage(PrismRag.AI.Canvas.PipelineNodeTypes.TokenChunker, "token"));
+        services.AddSingleton<Stages.IIngestionStage>(new ChunkerNodeFactory.ChunkStage(PrismRag.AI.Canvas.PipelineNodeTypes.TitleChunker, "title"));
+        services.AddSingleton<Stages.IIngestionStage>(new TransformerNodeFactory.EnrichStage());
+        services.AddSingleton<Stages.IIngestionStage>(new CompilerNodeFactory.CompileStage());
+        services.AddSingleton<Stages.IIngestionStage>(new IndexerNodeFactory.IndexStage());
+        services.TryAddSingleton(provider => new Stages.IngestionStageRegistry(provider.GetServices<Stages.IIngestionStage>()));
+        services.TryAddSingleton(Stages.IngestionEngineOptions.From(configuration));
+        services.TryAddSingleton(configuration.GetSection(Stages.StageRunnerOptions.Section).Get<Stages.StageRunnerOptions>() ?? new Stages.StageRunnerOptions());
+        services.TryAddSingleton<Stages.StageRunner>();
         // The parser host (WP-5.1): parsers that ask for isolation run in a pool of supervised child processes.
         services.AddParserHosting(configuration);
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());

@@ -96,6 +96,12 @@ internal sealed class IngestionApiHost : IAsyncDisposable
                 {
                     builder.Services.AddSingleton(factory);
                 }
+
+                builder.Services.RemoveAll<PrismRag.Ingestion.Stages.IIngestionStage>();
+                foreach (var stage in TestPipelines.Stages(log))
+                {
+                    builder.Services.AddSingleton(stage);
+                }
             },
         }, TestContext.Current.CancellationToken);
         var api = new IngestionApiHost(host, log);

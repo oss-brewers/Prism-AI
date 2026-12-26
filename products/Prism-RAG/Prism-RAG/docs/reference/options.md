@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-695 keys.
+698 keys.
 
 ## Environment variables
 
@@ -182,6 +182,7 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Ingestion:Cancellation:CheckInterval` | a duration, `[d.]hh:mm:ss` | `00:00:05` | How often a worker running an ingestion run looks whether a cancel was asked for. |
 | `Prism:Rag:Ingestion:EmbeddingCache:Interval` | a duration, `[d.]hh:mm:ss` | `06:00:00` | How often the old vectors are removed. |
 | `Prism:Rag:Ingestion:EmbeddingCache:MaxAge` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a cached vector is kept after it was made. |
+| `Prism:Rag:Ingestion:Engine` | text | — | The engine that runs the built-in pipelines: `stages` (the default), the stage runner; `workflow`, the workflow engine, until it is removed. |
 | `Prism:Rag:Ingestion:Images:MaximumImageBytes` | a whole number | `33554432` | The largest image a run keeps, in bytes. |
 | `Prism:Rag:Ingestion:Images:MaximumImages` | a whole number | `1024` | The images a run keeps. |
 | `Prism:Rag:Ingestion:Images:MaximumRunBytes` | a whole number | `1073741824` | The bytes of all the images a run keeps. |
@@ -189,6 +190,8 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `Prism:Rag:Ingestion:Indexing:GuardDelay` | a duration, `[d.]hh:mm:ss` | `00:00:03` | How long a document stays in the transition set before its first record is written and after its last old one is removed: longer than the transition set is cached. |
 | `Prism:Rag:Ingestion:Indexing:UpsertBatchSize` | a whole number | `500` | The records upserted at a time. |
 | `Prism:Rag:Ingestion:LogRetention:Interval` | a duration, `[d.]hh:mm:ss` | `06:00:00` | How often the scheduler prunes the ingestion log. |
+| `Prism:Rag:Ingestion:Stages:Retries` | a whole number | `0` | How often a stage that failed for a reason that may pass is tried again in place before the job is delivered again. |
+| `Prism:Rag:Ingestion:Stages:RetryDelay` | a duration, `[d.]hh:mm:ss` | `00:00:01` | The wait before such a try. |
 
 ## `Prism:Rag:Jobs`
 

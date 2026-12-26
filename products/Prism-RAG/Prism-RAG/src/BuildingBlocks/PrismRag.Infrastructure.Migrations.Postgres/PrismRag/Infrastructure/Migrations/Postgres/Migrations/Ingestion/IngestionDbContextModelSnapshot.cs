@@ -413,6 +413,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                         .HasColumnType("character varying(50)")
                         .HasColumnName("stage");
 
+                    b.Property<string>("StageKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("stage_key");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");

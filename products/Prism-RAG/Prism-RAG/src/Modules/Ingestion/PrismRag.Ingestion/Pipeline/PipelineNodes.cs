@@ -15,6 +15,7 @@ using PrismRag.Infrastructure.Documents;
 using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Contracts;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
 
@@ -65,20 +66,22 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new BeginExecutor(context.ExecutorId, node.Id, context.Services);
+        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new BeginStage());
     }
 
-    private sealed class BeginExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
+    internal sealed class BeginStage : IIngestionStage
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        public string NodeType => PipelineNodeTypes.Begin;
+
+        public async ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
         {
-            var context = execution.Context;
-            var input = await context.ReadStateAsync<JsonElement>(RunInputExecutor.StateKey, RunInputExecutor.StateScope, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(execution);
+            var services = execution.Services;
+            var input = execution.Input;
             if (input.ValueKind == JsonValueKind.Object && input.TryGetProperty("test", out var sample) && sample.ValueKind == JsonValueKind.Object)
             {
                 // A test run's sample is no document of a dataset: nothing of a dataset is touched (FR-ING-031).
-                await PipelineTestSample.Read(sample, (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-                return NodeResult.Default;
+                return new StageOutcome(PipelineTestSample.Read(sample, (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()));
             }
 
             if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("document", out var documentValue) || !DocumentId.TryParse(documentValue.GetString(), out var documentId))
@@ -94,7 +97,7 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
             var document = await documents.FindAsync(documentId, cancellationToken).ConfigureAwait(false)
                 ?? throw new PermanentPortException($"The document {documentId} does not exist any more.");
             await documents.BeginGenerationAsync(documentId, generation, configHash, cancellationToken).ConfigureAwait(false);
-            await new StageHandoff
+            return new StageOutcome(new StageHandoff
             {
                 Document = documentId,
                 Generation = generation,
@@ -106,8 +109,7 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
                 ContentHash = document.Sha256,
                 StartedAt = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
                 Trigger = trigger,
-            }.WriteAsync(context, cancellationToken).ConfigureAwait(false);
-            return NodeResult.Default;
+            });
         }
     }
 }
@@ -128,15 +130,19 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new ParserExecutor(context.ExecutorId, node, context.Services);
+        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new ParseStage());
     }
 
-    private sealed class ParserExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
+    internal sealed class ParseStage : IIngestionStage
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        public string NodeType => PipelineNodeTypes.Parser;
+
+        public async ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
         {
-            var context = execution.Context;
-            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(execution);
+            var services = execution.Services;
+            var config = execution.Config;
+            var handoff = execution.RequiredHandoff;
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var blobs = services.GetRequiredService<IBlobStore>();
             var store = new StageResultStore(blobs);
@@ -148,18 +154,19 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
             var extension = Path.GetExtension(handoff.FileName).TrimStart('.').ToLowerInvariant();
 #pragma warning restore CA1308
             var file = new SourceFileInfo(handoff.FileName, extension, handoff.SizeBytes, handoff.MediaType);
-            var options = ParseOptions(node.Config);
-            var selected = new ParserSelector(new ParserRegistry(services.GetServices<IDocumentParser>())).Select(file, options, new ParserChoice(Text(node.Config, "parserId")))
+            var options = ParseOptions(config);
+            var selected = new ParserSelector(new ParserRegistry(services.GetServices<IDocumentParser>())).Select(file, options, new ParserChoice(Text(config, "parserId")))
                 ?? throw new PermanentPortException($"No parser reads files of the format '{extension}'.");
 
             // A parser that asks for the parser host runs there (WP-5.1); any other runs here.
             var parser = services.GetService<ParserExecution>()?.For(selected) ?? selected;
-            var key = StageResultStore.Key(handoff.ContentHash, parser.Descriptor.Id, parser.Descriptor.Version, node.Config.GetRawText());
+            var key = StageResultStore.Key(handoff.ContentHash, parser.Descriptor.Id, parser.Descriptor.Version, config.GetRawText());
             var location = StageResultStore.Location(workspace, handoff.Document, "parse", key, ResultName);
 
             ParsedDocument parsed;
             string hash;
-            if (await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false))
+            var reused = await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false);
+            if (reused)
             {
                 var stored = await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false);
                 parsed = ParsedDocumentSerializer.Deserialize(Encoding.UTF8.GetString(stored));
@@ -167,11 +174,11 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
             }
             else
             {
-                parsed = await ParseAsync(context, blobs, workspace, handoff, file, options, parser, resolver, cancellationToken).ConfigureAwait(false);
+                parsed = await ParseAsync(execution, blobs, workspace, handoff, file, options, parser, resolver, cancellationToken).ConfigureAwait(false);
 
                 // The images within the run's limits, then their descriptions (WP-5.5); the stored result holds both.
                 parsed = await new ImageAssetStore(blobs, services.GetService<ImageLimits>() ?? new ImageLimits()).ApplyAsync(parsed, cancellationToken).ConfigureAwait(false);
-                var vision = VisionOptions.From(node.Config);
+                var vision = VisionOptions.From(config);
                 if (vision.Enabled)
                 {
                     parsed = await new VisionEnhancementStep(resolver ?? throw new PermanentPortException("Vision enhancement needs the model gateway, which this host does not have."), blobs).EnhanceAsync(parsed, vision, workspace, handoff.Document, cancellationToken).ConfigureAwait(false);
@@ -197,18 +204,19 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
                 }
             }
 
-            await (handoff with
+            return new StageOutcome(handoff with
             {
                 Parsed = location.ToString(),
                 ParsedHash = hash,
                 Counters = handoff.Counters with { Pages = parsed.Info.PageCount ?? 0, Blocks = parsed.Blocks.Count },
                 Warnings = [.. handoff.Warnings, .. parsed.Warnings],
-            }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-            return NodeResult.Default;
+            })
+            { Reused = reused, Key = key };
         }
 
-        private async Task<ParsedDocument> ParseAsync(IWorkflowContext context, IBlobStore blobs, WorkspaceId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, IModelResolver? resolver, CancellationToken cancellationToken)
+        private static async Task<ParsedDocument> ParseAsync(StageExecution execution, IBlobStore blobs, WorkspaceId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, IModelResolver? resolver, CancellationToken cancellationToken)
         {
+            var services = execution.Services;
             var temporary = Path.Combine(Path.GetTempPath(), $"prismrag-parse-{Guid.CreateVersion7():N}{Path.GetExtension(handoff.FileName)}");
             try
             {
@@ -233,7 +241,7 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
                     var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options, Models = models, Pages = pages }, progress, cancellationToken).ConfigureAwait(false);
                     foreach (var report in reports)
                     {
-                        await context.AddEventAsync(new StageProgressEvent(NodeId, "parse", report.Fraction, report.Message), cancellationToken).ConfigureAwait(false);
+                        await execution.ReportAsync(report, cancellationToken).ConfigureAwait(false);
                     }
 
                     return parsed;
@@ -294,7 +302,7 @@ internal class ChunkerNodeFactory : PipelineNodeFactory
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new ChunkerExecutor(context.ExecutorId, node, context.Services, _defaultChunker);
+        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new ChunkStage(Descriptor.TypeId, _defaultChunker));
     }
 
     /// <summary>The chunks of a stage result.</summary>
@@ -307,12 +315,16 @@ internal class ChunkerNodeFactory : PipelineNodeFactory
         }
     }
 
-    private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services, string defaultChunker) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
+    internal sealed class ChunkStage(string nodeType, string defaultChunker) : IIngestionStage
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        public string NodeType => nodeType;
+
+        public async ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
         {
-            var context = execution.Context;
-            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(execution);
+            var services = execution.Services;
+            var config = execution.Config;
+            var handoff = execution.RequiredHandoff;
             if (handoff.Parsed is null)
             {
                 throw new PermanentPortException("The chunker comes after the parser, which left no parsed document.");
@@ -320,16 +332,17 @@ internal class ChunkerNodeFactory : PipelineNodeFactory
 
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var store = new StageResultStore(services.GetRequiredService<IBlobStore>());
-            var chunkerId = Text(node.Config, "chunker") ?? defaultChunker;
+            var chunkerId = Text(config, "chunker") ?? defaultChunker;
             var chunker = services.GetServices<IChunker>().FirstOrDefault(candidate => candidate.Descriptor.Id == chunkerId)
                 ?? throw new PermanentPortException($"There is no chunker '{chunkerId}'.");
-            var settings = Settings(node.Config);
+            var settings = Settings(config);
             var key = StageResultStore.Key(handoff.ParsedHash, chunker.Descriptor.Id, chunker.GetType().Assembly.GetName().Version?.ToString(), settings.GetRawText());
             var location = StageResultStore.Location(workspace, handoff.Document, "chunk", key, ResultName);
 
             byte[] content;
             string hash;
-            if (await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false))
+            var reused = await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false);
+            if (reused)
             {
                 content = await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false);
                 hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content));
@@ -349,14 +362,14 @@ internal class ChunkerNodeFactory : PipelineNodeFactory
             }
 
             var chunks = ReadChunks(content).ToList();
-            await (handoff with
+            return new StageOutcome(handoff with
             {
                 Chunks = location.ToString(),
                 ChunksHash = hash,
                 Counters = handoff.Counters with { Chunks = chunks.Count, Tokens = chunks.Sum(chunk => (long)chunk.TokenCount) },
                 Warnings = [.. handoff.Warnings, .. Warnings(chunks)],
-            }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-            return NodeResult.Default;
+            })
+            { Reused = reused, Key = key };
         }
 
         // One warning per code the chunker gave its chunks, with how many it gave it to.
@@ -398,7 +411,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new IndexerExecutor(context.ExecutorId, node, context.Services);
+        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new IndexStage());
     }
 
     /// <summary>The indexer settings of a node's configuration, with the defaults of a dataset for what it does not set.</summary>
@@ -411,12 +424,16 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
         return new IndexerSettings(weight, fields);
     }
 
-    private sealed class IndexerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
+    internal sealed class IndexStage : IIngestionStage
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        public string NodeType => PipelineNodeTypes.Indexer;
+
+        public async ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
         {
-            var context = execution.Context;
-            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(execution);
+            var services = execution.Services;
+            var config = execution.Config;
+            var handoff = execution.RequiredHandoff;
             if (handoff.Chunks is null)
             {
                 throw new PermanentPortException("The indexer comes after a chunker, which left no chunks.");
@@ -430,7 +447,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
                 var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
                 using var written = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(handoff, PipelineTestSample.Json));
                 await provider.GetRequiredService<IBlobStore>().PutAsync(PipelineTestSample.HandoffKey(workspace, handoff.Document), written, new BlobPutOptions { ContentType = "application/json" }, cancellationToken).ConfigureAwait(false);
-                return NodeResult.Default;
+                return new StageOutcome(handoff);
             }
 
             var lifecycle = provider.GetRequiredService<IDocumentLifecycle>();
@@ -459,7 +476,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
             {
                 // The document joined the transition set when Begin started the generation; no record is written before the guard delay.
                 await switcher.GuardAsync(cancellationToken).ConfigureAwait(false);
-                var embedding = await provider.GetRequiredService<Indexing.ChunkEmbedder>().BeginAsync(document, SettingsOf(node.Config), options.EmbeddingBatchSize, cancellationToken).ConfigureAwait(false);
+                var embedding = await provider.GetRequiredService<Indexing.ChunkEmbedder>().BeginAsync(document, SettingsOf(config), options.EmbeddingBatchSize, cancellationToken).ConfigureAwait(false);
                 foreach (var batch in chunks.Chunk(options.UpsertBatchSize))
                 {
                     var embedded = await embedding.EmbedAsync(batch, cancellationToken).ConfigureAwait(false);
@@ -505,8 +522,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
             {
                 warnings.Add(new StageWarning(Indexing.ChunkEmbedder.FieldMissingWarning, $"{fellBack} chunk{(fellBack == 1 ? string.Empty : "s")} had none of the fields the dataset embeds, and were embedded by their text."));
             }
-            await (handoff with { Warnings = warnings }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-            return NodeResult.Default;
+            return new StageOutcome(handoff with { Warnings = warnings });
         }
     }
 }

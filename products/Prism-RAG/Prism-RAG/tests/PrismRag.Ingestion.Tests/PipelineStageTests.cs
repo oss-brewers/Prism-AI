@@ -126,6 +126,19 @@ internal sealed class ProbeIndexerFactory(ConcurrentQueue<StageHandoff> seen) : 
     }
 }
 
+/// <summary>The stage runner's probe in place of the indexer (C1.4): it keeps the hand-off it is given.</summary>
+internal sealed class ProbeIndexStage(ConcurrentQueue<StageHandoff> seen) : PrismRag.Ingestion.Stages.IIngestionStage
+{
+    public string NodeType => PipelineNodeTypes.Indexer;
+
+    public ValueTask<PrismRag.Ingestion.Stages.StageOutcome> RunAsync(PrismRag.Ingestion.Stages.StageExecution execution, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(execution);
+        seen.Enqueue(execution.RequiredHandoff);
+        return ValueTask.FromResult(new PrismRag.Ingestion.Stages.StageOutcome(execution.RequiredHandoff));
+    }
+}
+
 /// <summary>The harness with the module's own stages, the counting parser and chunker, and a probe in place of the indexer.</summary>
 internal sealed class StageHarness : IAsyncDisposable
 {
@@ -163,6 +176,7 @@ internal sealed class StageHarness : IAsyncDisposable
                 var indexer = services.Single(descriptor => descriptor.ImplementationType == typeof(IndexerNodeFactory));
                 services.Remove(indexer);
                 services.AddSingleton<IWorkflowNodeFactory>(new ProbeIndexerFactory(seen));
+                services.AddSingleton<PrismRag.Ingestion.Stages.IIngestionStage>(new ProbeIndexStage(seen));
             }
 
             configure?.Invoke(services);
@@ -457,7 +471,8 @@ public sealed class ParserStageExecutorTests
     [Fact]
     public async Task A_document__is_parsed_and_its_result_stored__with_progress__and_its_temporary_file_removed()
     {
-        await using var stages = await StageHarness.CreateAsync();
+        // The parser's progress events are the workflow run's; the stage runner keeps no run event log (C1.4).
+        await using var stages = await StageHarness.CreateAsync(settings: Engines.Of(PrismRag.Ingestion.Stages.IngestionEngineOptions.Workflow));
         var document = await stages.DocumentAsync("first line\nsecond line\n");
         var before = TemporaryFiles();
 

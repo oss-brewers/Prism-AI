@@ -331,11 +331,54 @@ internal sealed class StageNodeFactory(string typeId, StageLog log) : IWorkflowN
     }
 }
 
+/// <summary>
+/// The stage runner's stand-in for <see cref="StageNodeFactory"/> (C1.4): a stage that records that it ran and does what
+/// its node's configuration says, so that the same test pipelines run on both engines.
+/// </summary>
+internal sealed class StubStage(string nodeType, StageLog log) : PrismRag.Ingestion.Stages.IIngestionStage
+{
+    public string NodeType => nodeType;
+
+    public async ValueTask<PrismRag.Ingestion.Stages.StageOutcome> RunAsync(PrismRag.Ingestion.Stages.StageExecution execution, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(execution);
+        log.Calls.Enqueue(execution.NodeId);
+        if (execution.Config.ValueKind == System.Text.Json.JsonValueKind.Object && execution.Config.TryGetProperty("gate", out var gate))
+        {
+            var held = log.Gate(gate.GetString()!);
+            held.Entered.TrySetResult();
+            await held.Released.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (execution.Config.ValueKind == System.Text.Json.JsonValueKind.Object && execution.Config.TryGetProperty("fail", out var fail))
+        {
+            throw fail.GetString() == "transient"
+                ? new TransientPortException("The parser service is not reachable for now.")
+                : new PermanentPortException("The file is damaged.");
+        }
+
+        return new PrismRag.Ingestion.Stages.StageOutcome(execution.Handoff ?? new Pipeline.StageHandoff
+        {
+            Document = DocumentId.New(),
+            Generation = 1,
+            ConfigHash = "stub",
+            Source = "stub",
+            FileName = "stub.txt",
+            MediaType = "text/plain",
+            SizeBytes = 0,
+            ContentHash = "stub",
+        });
+    }
+}
+
 /// <summary>Test pipelines by template: <c>ok</c>, <c>transient</c>, <c>permanent</c>, and <c>gated-*</c>, whose parser waits at a gate of that name.</summary>
 internal sealed class TestPipelines : IPipelineCatalog
 {
-    public static IEnumerable<IWorkflowNodeFactory> Factories(StageLog log) =>
-        [.. new[] { PipelineNodeTypes.Begin, PipelineNodeTypes.Parser, PipelineNodeTypes.TokenChunker, PipelineNodeTypes.Indexer }.Select(type => new StageNodeFactory(type, log))];
+    private static readonly string[] _types = [PipelineNodeTypes.Begin, PipelineNodeTypes.Parser, PipelineNodeTypes.TokenChunker, PipelineNodeTypes.Indexer];
+
+    public static IEnumerable<IWorkflowNodeFactory> Factories(StageLog log) => [.. _types.Select(type => new StageNodeFactory(type, log))];
+
+    public static IEnumerable<PrismRag.Ingestion.Stages.IIngestionStage> Stages(StageLog log) => [.. _types.Select(type => new StubStage(type, log))];
 
     public string RefFor(EffectiveConfiguration configuration)
     {
@@ -421,6 +464,8 @@ internal sealed class IngestionHarness : IAsyncDisposable
         services.AddSingleton<IDocumentLifecycle>(documents);
         var models = new FakeModels(documents.EmbeddingDimensions);
         services.AddSingleton<PrismRag.Models.Contracts.IPlatformModelResolver>(models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IDocumentModels>(models);
         if (!realStages)
         {
             services.AddSingleton<IPipelineCatalog, TestPipelines>();
@@ -436,6 +481,12 @@ internal sealed class IngestionHarness : IAsyncDisposable
             foreach (var factory in TestPipelines.Factories(log))
             {
                 services.AddSingleton(factory);
+            }
+
+            services.RemoveAll<PrismRag.Ingestion.Stages.IIngestionStage>();
+            foreach (var stage in TestPipelines.Stages(log))
+            {
+                services.AddSingleton(stage);
             }
         }
 

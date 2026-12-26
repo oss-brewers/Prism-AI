@@ -175,10 +175,19 @@ internal sealed class IngestionRun : AggregateRoot<Guid>, IWorkspaceOwned
     }
 
     /// <summary>A stage finished; the progress is the share of the pipeline's stages that have, and never goes back.</summary>
-    public void StageCompleted(string stage, long durationMs, int totalStages, DateTimeOffset at)
+    public void StageCompleted(string stage, long durationMs, int totalStages, DateTimeOffset at, string? stageKey = null, bool skipped = false)
     {
-        (_stages.FindLast(run => run.Stage == stage) ?? Started(stage, at)).Complete(durationMs, at);
-        var done = _stages.Where(run => run.Status == StageRunStatus.Succeeded).Select(run => run.Stage).Distinct(StringComparer.Ordinal).Count();
+        var run = _stages.FindLast(candidate => candidate.Stage == stage) ?? Started(stage, at);
+        if (skipped)
+        {
+            run.Skip(durationMs, at, stageKey);
+        }
+        else
+        {
+            run.Complete(durationMs, at, stageKey);
+        }
+
+        var done = _stages.Where(candidate => candidate.Status is StageRunStatus.Succeeded or StageRunStatus.Skipped).Select(candidate => candidate.Stage).Distinct(StringComparer.Ordinal).Count();
         Progress = Math.Max(Progress, totalStages <= 0 ? 0 : Math.Min(99, done * 100 / totalStages));
     }
 
@@ -295,6 +304,9 @@ internal enum StageRunStatus
     Running = 0,
     Succeeded = 1,
     Failed = 2,
+
+    /// <summary>The stage found its result stored under its key, and did not do its work again (C1.4).</summary>
+    Skipped = 3,
 }
 
 /// <summary>One stage of one attempt of a run (table <c>ingestion_stage_runs</c>), with its timings.</summary>
@@ -324,6 +336,9 @@ internal sealed class StageRun : IWorkspaceOwned
 
     public string? ResultBlob { get; private set; }
 
+    /// <summary>The key of the stage's result (L05, section 2), by which a later run finds it; null for a stage that stores none.</summary>
+    public string? StageKey { get; private set; }
+
     public string Warnings { get; private set; } = "[]";
 
     public string? Error { get; private set; }
@@ -331,11 +346,21 @@ internal sealed class StageRun : IWorkspaceOwned
     public static StageRun Start(Guid run, WorkspaceId workspace, string stage, int position, DateTimeOffset at) =>
         new() { RunId = run, WorkspaceId = workspace, Stage = stage, Position = position, Status = StageRunStatus.Running, StartedAt = at };
 
-    public void Complete(long durationMs, DateTimeOffset at)
+    public void Complete(long durationMs, DateTimeOffset at, string? stageKey = null)
     {
         Status = StageRunStatus.Succeeded;
         DurationMs = durationMs;
         FinishedAt = at;
+        StageKey = stageKey ?? StageKey;
+    }
+
+    /// <summary>Marks the stage as skipped: its result was found stored under its key.</summary>
+    public void Skip(long durationMs, DateTimeOffset at, string? stageKey)
+    {
+        Status = StageRunStatus.Skipped;
+        DurationMs = durationMs;
+        FinishedAt = at;
+        StageKey = stageKey ?? StageKey;
     }
 
     public void Fail(string error, long durationMs, DateTimeOffset at)

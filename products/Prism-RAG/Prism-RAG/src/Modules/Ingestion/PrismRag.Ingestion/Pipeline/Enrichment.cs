@@ -200,7 +200,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new TransformerExecutor(context.ExecutorId, node, context.Services);
+        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new EnrichStage());
     }
 
     /// <summary>The enrichers a node's settings enable, each with its own settings.</summary>
@@ -251,39 +251,43 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
             ? Math.Clamp(number, minimum, maximum)
             : fallback;
 
-    private sealed class TransformerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
+    internal sealed class EnrichStage : Stages.IIngestionStage
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        public string NodeType => PipelineNodeTypes.Transformer;
+
+        public async ValueTask<Stages.StageOutcome> RunAsync(Stages.StageExecution execution, CancellationToken cancellationToken)
         {
-            var context = execution.Context;
-            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(execution);
+            var services = execution.Services;
+            var config = execution.Config;
+            var handoff = execution.RequiredHandoff;
             if (handoff.Chunks is null)
             {
                 throw new PermanentPortException("The transformer comes after a chunker, which left no chunks.");
             }
 
-            var enabled = Enabled(node.Config);
+            var enabled = Enabled(config);
             if (enabled.Count == 0)
             {
-                await handoff.WriteAsync(context, cancellationToken).ConfigureAwait(false);
-                return NodeResult.Default;
+                return new Stages.StageOutcome(handoff);
             }
 
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var blobs = services.GetRequiredService<IBlobStore>();
             var store = new StageResultStore(blobs);
-            var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "transformer", typeof(TransformerNodeFactory).Assembly.GetName().Version?.ToString(), node.Config.GetRawText());
+            var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "transformer", typeof(TransformerNodeFactory).Assembly.GetName().Version?.ToString(), config.GetRawText());
             var location = StageResultStore.Location(workspace, handoff.Document, "enrich", key, ResultName);
             var warnings = new List<StageWarning>();
             string hash;
-            if (await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false))
+            var reused = await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false);
+            if (reused)
             {
                 hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false)));
             }
             else
             {
                 var chunks = ChunkerNodeFactory.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
-                await EnrichAsync(handoff, chunks, enabled, warnings, cancellationToken).ConfigureAwait(false);
+                await EnrichAsync(execution, handoff, chunks, enabled, warnings, cancellationToken).ConfigureAwait(false);
                 using var lines = new MemoryStream();
                 foreach (var chunk in chunks)
                 {
@@ -294,19 +298,20 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
                 hash = await store.WriteAsync(location, lines.ToArray(), cancellationToken).ConfigureAwait(false);
             }
 
-            await (handoff with
+            return new Stages.StageOutcome(handoff with
             {
                 Unenriched = handoff.Unenriched ?? handoff.Chunks,
                 Chunks = location.ToString(),
                 ChunksHash = hash,
                 Warnings = [.. handoff.Warnings, .. warnings],
-            }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-            return NodeResult.Default;
+            })
+            { Reused = reused, Key = key };
         }
 
-        private async Task EnrichAsync(StageHandoff handoff, List<Chunk> chunks, IReadOnlyList<(string Id, JsonElement Settings)> enabled, List<StageWarning> warnings, CancellationToken cancellationToken)
+        private static async Task EnrichAsync(Stages.StageExecution execution, StageHandoff handoff, List<Chunk> chunks, IReadOnlyList<(string Id, JsonElement Settings)> enabled, List<StageWarning> warnings, CancellationToken cancellationToken)
         {
-            await using var scope = services.CreateAsyncScope();
+            var config = execution.Config;
+            await using var scope = execution.Services.CreateAsyncScope();
             var provider = scope.ServiceProvider;
             var workspace = WorkspaceScope.CurrentWorkspace!.Value;
             // A test run's sample belongs to no dataset (FR-ING-031).
@@ -317,13 +322,13 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
             var models = provider.GetRequiredService<IModelResolver>();
             var cache = provider.GetRequiredService<IEnrichmentCache>();
             var enrichers = provider.GetServices<IChunkEnricher>().ToList();
-            var required = node.Config.TryGetProperty("required", out var flag) && flag.ValueKind == JsonValueKind.True;
-            var modelText = node.Config.TryGetProperty("model", out var modelValue) && modelValue.ValueKind == JsonValueKind.String ? modelValue.GetString() : null;
+            var required = config.TryGetProperty("required", out var flag) && flag.ValueKind == JsonValueKind.True;
+            var modelText = config.TryGetProperty("model", out var modelValue) && modelValue.ValueKind == JsonValueKind.String ? modelValue.GetString() : null;
             string? model = modelText is { Length: > 0 } && ModelTarget.IsValid(modelText) ? modelText : null;
             var targets = chunks.Where(IsEnriched).ToList();
-            var batchSize = Number(node.Config, "batchSize", 16, 1, 64);
-            var characters = Number(node.Config, "batchCharacters", 24_000, 1000, 200_000);
-            var concurrency = Number(node.Config, "concurrency", 4, 1, 8);
+            var batchSize = Number(config, "batchSize", 16, 1, 64);
+            var characters = Number(config, "batchCharacters", 24_000, 1000, 200_000);
+            var concurrency = Number(config, "concurrency", 4, 1, 8);
             foreach (var (id, settings) in enabled)
             {
                 var enricher = enrichers.FirstOrDefault(candidate => candidate.Descriptor.Id == id);

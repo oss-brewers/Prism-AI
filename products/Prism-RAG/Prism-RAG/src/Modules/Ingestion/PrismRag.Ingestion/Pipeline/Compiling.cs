@@ -37,7 +37,7 @@ internal sealed class CompilerNodeFactory() : PipelineNodeFactory(PipelineNodeTy
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new CompilerStageExecutor(context.ExecutorId, node, context.Services);
+        return new StageNodeExecutor(context.ExecutorId, node, context.Services, new CompileStage());
     }
 
     /// <summary>The template group a node's settings name, or null when they name none that is valid.</summary>
@@ -52,13 +52,17 @@ internal sealed class CompilerNodeFactory() : PipelineNodeFactory(PipelineNodeTy
             ? model
             : null;
 
-    /// <summary>The executor of the stage: reads the chunks, asks for the document's compilation, and adds its records.</summary>
-    internal sealed class CompilerStageExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>(), steps: services.GetService<RunStepCounter>())
+    /// <summary>The stage: reads the chunks, asks for the document's compilation, and adds its records.</summary>
+    internal sealed class CompileStage : Stages.IIngestionStage
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        public string NodeType => PipelineNodeTypes.Compiler;
+
+        public async ValueTask<Stages.StageOutcome> RunAsync(Stages.StageExecution execution, CancellationToken cancellationToken)
         {
-            var context = execution.Context;
-            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(execution);
+            var services = execution.Services;
+            var config = execution.Config;
+            var handoff = execution.RequiredHandoff;
             if (handoff.Chunks is null)
             {
                 throw new PermanentPortException("The compiler comes after a chunker, which left no chunks.");
@@ -66,11 +70,10 @@ internal sealed class CompilerNodeFactory() : PipelineNodeFactory(PipelineNodeTy
 
             if (handoff.Test)
             {
-                await handoff.WriteAsync(context, cancellationToken).ConfigureAwait(false);
-                return NodeResult.Default;
+                return new Stages.StageOutcome(handoff);
             }
 
-            var group = TemplateGroup(node.Config) ?? throw new PermanentPortException("The compiler names no template group.");
+            var group = TemplateGroup(config) ?? throw new PermanentPortException("The compiler names no template group.");
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var store = new StageResultStore(services.GetRequiredService<IBlobStore>());
             var chunks = ChunkerNodeFactory.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
@@ -83,15 +86,14 @@ internal sealed class CompilerNodeFactory() : PipelineNodeFactory(PipelineNodeTy
                     ?? throw new PermanentPortException("The pipeline has a compiler, and this host has no Compilation module.");
                 var document = await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
                     ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
-                var request = new DocumentCompilationRequest(workspace, document.Dataset, handoff.Document, document.Name, handoff.Generation, group, chunks) { ChatModel = ChatModel(node.Config) };
+                var request = new DocumentCompilationRequest(workspace, document.Dataset, handoff.Document, document.Name, handoff.Generation, group, chunks) { ChatModel = ChatModel(config) };
                 var result = await compilation.CompileAsync(request, cancellationToken).ConfigureAwait(false);
                 outcome = result.IsSuccess ? result.Value : throw new PermanentPortException(result.Error.Message);
             }
 
             if (outcome.Records.Count == 0)
             {
-                await (handoff with { Warnings = [.. handoff.Warnings, .. outcome.Warnings] }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-                return NodeResult.Default;
+                return new Stages.StageOutcome(handoff with { Warnings = [.. handoff.Warnings, .. outcome.Warnings] });
             }
 
             // The records go with the chunks into the generation the Indexer writes; the file is the generation's own.
@@ -102,17 +104,17 @@ internal sealed class CompilerNodeFactory() : PipelineNodeFactory(PipelineNodeTy
                 lines.WriteByte((byte)'\n');
             }
 
-            var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "compiler", handoff.Generation.ToString(System.Globalization.CultureInfo.InvariantCulture), node.Config.GetRawText());
+            var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "compiler", handoff.Generation.ToString(System.Globalization.CultureInfo.InvariantCulture), config.GetRawText());
             var location = StageResultStore.Location(workspace, handoff.Document, "compile", key, ResultName);
             var hash = await store.WriteAsync(location, lines.ToArray(), cancellationToken).ConfigureAwait(false);
-            await (handoff with
+            return new Stages.StageOutcome(handoff with
             {
                 Unenriched = handoff.Unenriched ?? handoff.Chunks,
                 Chunks = location.ToString(),
                 ChunksHash = hash,
                 Warnings = [.. handoff.Warnings, .. outcome.Warnings],
-            }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
-            return NodeResult.Default;
+            })
+            { Key = key };
         }
     }
 }

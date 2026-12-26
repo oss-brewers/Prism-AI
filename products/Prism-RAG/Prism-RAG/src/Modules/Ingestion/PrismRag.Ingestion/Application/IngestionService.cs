@@ -37,7 +37,7 @@ internal static class IngestionViews
 
     public static IngestionStageDto ToDto(StageRun stage) => new(
         stage.Stage,
-        stage.Status switch { StageRunStatus.Running => "running", StageRunStatus.Succeeded => "succeeded", _ => "failed" },
+        stage.Status switch { StageRunStatus.Running => "running", StageRunStatus.Succeeded => "succeeded", StageRunStatus.Skipped => "skipped", _ => "failed" },
         stage.StartedAt,
         stage.FinishedAt,
         stage.DurationMs,

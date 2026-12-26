@@ -9,6 +9,7 @@ using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Infrastructure;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
 
@@ -205,6 +206,9 @@ internal sealed class IngestionJobHandler(
     IWorkflowRunService runs,
     CancellationRegistry cancellations,
     TimeProvider clock,
+    StageRunner stageRunner,
+    IngestionStageRegistry stageRegistry,
+    IngestionEngineOptions engine,
     IHostApplicationLifetime? lifetime = null) : IJobHandler<IngestionJob>
 {
     /// <summary>The longest a handler waits, once its host is stopping, for its worker to stop too.</summary>
@@ -241,6 +245,14 @@ internal sealed class IngestionJobHandler(
         var canvas = await PipelineDefinitionSource.ResolveAsync(pipelines, Context, configuration, cancellationToken).ConfigureAwait(false);
         var totalStages = canvas?.Nodes.Count ?? 1;
         var stages = IngestionEventProjector.StagesOf(canvas);
+        // A built-in pipeline runs on the stage runner (C1.4) unless the engine is "workflow"; a custom canvas pipeline
+        // keeps running on the workflow engine until C4.4.
+        if (engine.Engine == IngestionEngineOptions.Stages && configuration.Mode.PipelineVersionId is null && canvas is not null
+            && StageOrder.Of(canvas) is { } plan && stageRegistry.Covers(plan))
+        {
+            return await RunStagesAsync(run, plan, pipelineRef, configuration, context, cancellationToken).ConfigureAwait(false);
+        }
+
         var workflow = new WorkflowRef(PipelineDefinitionSource.DefinitionOf(run.Id), canvas is null ? "none" : CanvasSerializer.DefinitionHash(canvas), RunKind.Pipeline);
 
         // A run that was running when its worker was lost goes on with its workflow run.
@@ -275,6 +287,103 @@ internal sealed class IngestionJobHandler(
         }
 
         return await SettleAsync(run, outcome, context, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Runs the stages of a built-in pipeline with the stage runner, and settles the run as the workflow engine's would be.
+    // A run that a lost worker held starts again: every stage whose result is stored finds it, so no model call repeats.
+    private async Task<JobOutcome> RunStagesAsync(IngestionRun run, IReadOnlyList<PlannedStage> plan, string pipelineRef, EffectiveConfiguration configuration, JobContext context, CancellationToken cancellationToken)
+    {
+        if (run.Status == IngestionRunStatus.Running)
+        {
+            run.Requeue();
+        }
+
+        // The run keeps an id in workflow_run_id until C3.6 drops the column; no workflow run has it.
+        run.Begin(RunId.New(_ids), pipelineRef, configuration.ConfigHash, clock.GetUtcNow());
+        recorder.Log(run, "info", null, $"Started, attempt {run.Attempt}.", clock.GetUtcNow());
+        await recorder.SaveAsync(run, DocumentIngestionStatus.Running, cancellationToken).ConfigureAwait(false);
+        var input = JsonSerializer.SerializeToElement(new { ingestionRun = run.Id, document = run.DocumentId, dataset = run.DatasetId, generation = run.TargetGeneration, configHash = run.ConfigHash, trigger = run.Trigger });
+
+        StageRunResult result;
+        using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        using (var watching = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            var watcher = cancellations.WatchAsync(run.Id, run.WorkspaceId, () => cancel.CancelAsync(), watching.Token);
+            try
+            {
+                result = await stageRunner.RunAsync(plan, input, new RunObserver(run, recorder, clock, plan.Count), cancel.Token).ConfigureAwait(false);
+            }
+            finally
+            {
+                await watching.CancelAsync().ConfigureAwait(false);
+                await watcher.ConfigureAwait(false);
+            }
+        }
+
+        // The host is stopping, or the lease was lost: the run is left running for the next worker, as on the workflow engine.
+        var stopping = lifetime?.ApplicationStopping.IsCancellationRequested == true;
+        if ((cancellationToken.IsCancellationRequested || stopping) && result.End != StageRunEnd.Succeeded)
+        {
+            await Task.Delay(ShutdownWindow, clock, cancellationToken).ConfigureAwait(false);
+            return JobOutcome.Retry("The host stopped while the run was in progress; the next worker carries it on.");
+        }
+
+        var now = clock.GetUtcNow();
+        var detail = result.Message ?? "The run failed.";
+        switch (result.End)
+        {
+            case StageRunEnd.Succeeded:
+                run.Succeed(now);
+                recorder.Log(run, "info", null, "Succeeded.", now);
+                await recorder.SaveAsync(run, DocumentIngestionStatus.Succeeded, cancellationToken).ConfigureAwait(false);
+                return JobOutcome.Completed;
+            case StageRunEnd.Cancelled:
+                run.RequestCancel(now);
+                run.Cancel(now);
+                recorder.Log(run, "info", run.Stage, "Cancelled.", now);
+                await recorder.SaveAsync(run, DocumentIngestionStatus.Cancelled, CancellationToken.None).ConfigureAwait(false);
+                return JobOutcome.Cancelled;
+            case StageRunEnd.Transient when !context.IsLastAttempt:
+                run.Requeue();
+                recorder.Log(run, "warning", run.Stage, $"Failed for a reason that may pass; it is tried again: {detail}", now);
+                await recorder.SaveAsync(run, null, cancellationToken).ConfigureAwait(false);
+                return JobOutcome.Retry(detail);
+            default:
+                run.Fail(detail, now);
+                recorder.Log(run, "error", run.Stage, $"Failed: {detail}", now);
+                await recorder.SaveAsync(run, DocumentIngestionStatus.Failed, cancellationToken).ConfigureAwait(false);
+                return JobOutcome.Completed;
+        }
+    }
+
+    // What the stage runner tells, written to the run's stages and log as the workflow engine's events are.
+    private sealed class RunObserver(IngestionRun run, IngestionRecorder recorder, TimeProvider clock, int totalStages) : IStageObserver
+    {
+        public async ValueTask StartedAsync(PlannedStage stage, CancellationToken cancellationToken)
+        {
+            var now = clock.GetUtcNow();
+            run.StageStarted(stage.Stage, now);
+            recorder.Log(run, "info", stage.Stage, $"{Title(stage.Stage)} started.", now);
+            await recorder.SaveAsync(run, null, cancellationToken).ConfigureAwait(false);
+        }
+
+        public async ValueTask CompletedAsync(PlannedStage stage, StageOutcome outcome, long durationMs, CancellationToken cancellationToken)
+        {
+            var now = clock.GetUtcNow();
+            run.StageCompleted(stage.Stage, durationMs, totalStages, now, outcome.Key, outcome.Reused);
+            recorder.Log(run, "info", stage.Stage, outcome.Reused ? $"{Title(stage.Stage)} skipped: its result was stored." : $"{Title(stage.Stage)} finished in {durationMs} ms.", now);
+            await recorder.SaveAsync(run, null, cancellationToken).ConfigureAwait(false);
+        }
+
+        public async ValueTask FailedAsync(PlannedStage stage, string message, long durationMs, CancellationToken cancellationToken)
+        {
+            var now = clock.GetUtcNow();
+            run.StageFailed(stage.Stage, message, durationMs, now);
+            recorder.Log(run, "error", stage.Stage, $"{Title(stage.Stage)} failed: {message}", now);
+            await recorder.SaveAsync(run, null, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static string Title(string stage) => stage.Length == 0 ? stage : char.ToUpperInvariant(stage[0]) + stage[1..];
     }
 
     // Follows a workflow run to its end, projecting its events; the last event, or null when the run gave none.

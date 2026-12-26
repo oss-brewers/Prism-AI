@@ -4,6 +4,7 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Testing.Infrastructure;
 
@@ -14,10 +15,12 @@ public sealed class IngestionJobHandlerTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task A_success__marks_the_run_and_the_document_succeeded__and_publishes_that_the_document_was_ingested()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_success__marks_the_run_and_the_document_succeeded__and_publishes_that_the_document_was_ingested(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("ok")).Single();
 
         var outcome = await harness.HandleAsync(run);
@@ -37,10 +40,12 @@ public sealed class IngestionJobHandlerTests
         (await harness.HandleAsync(run)).Should().Be(JobOutcome.Completed, "a run that has ended is done again as nothing");
     }
 
-    [Fact]
-    public async Task A_failure_that_may_pass__is_retried_by_the_policy__then_fails_the_run_on_the_last_attempt()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_failure_that_may_pass__is_retried_by_the_policy__then_fails_the_run_on_the_last_attempt(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("transient")).Single();
 
         var first = await harness.HandleAsync(run, attempt: 1, maximumAttempts: 2);
@@ -58,10 +63,12 @@ public sealed class IngestionJobHandlerTests
         (await harness.OutboxAsync(DocumentIngestionFailed.EventType)).Should().Be(1);
     }
 
-    [Fact]
-    public async Task A_permanent_failure__fails_the_run_with_its_stage_and_message()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_permanent_failure__fails_the_run_with_its_stage_and_message(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("permanent")).Single();
 
         var outcome = await harness.HandleAsync(run);
@@ -77,10 +84,12 @@ public sealed class IngestionJobHandlerTests
         (await harness.MessagesAsync(run)).Should().Contain("Parse failed: The file is damaged.");
     }
 
-    [Fact]
-    public async Task A_cancel__stops_a_running_run_within_seconds__and_leaves_the_previous_generation_active()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_cancel__stops_a_running_run_within_seconds__and_leaves_the_previous_generation_active(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var document = harness.Documents.Add(harness.Dataset, "gated-cancel", activeGeneration: 3);
         var run = (await harness.InAsync(services => services.GetRequiredService<IIngestionService>().StartAsync(harness.Dataset, new IngestionDocumentsRequest([document.Id]), IngestionTriggers.Manual, Cancellation))).Value.Single().Id;
 
@@ -99,10 +108,12 @@ public sealed class IngestionJobHandlerTests
         harness.Log.Count("chunk").Should().Be(0);
     }
 
-    [Fact]
-    public async Task A_cancel_flag__seen_by_the_watcher__stops_the_run_too()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_cancel_flag__seen_by_the_watcher__stops_the_run_too(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("gated-flag")).Single();
 
         var handling = harness.HandleAsync(run);
@@ -114,10 +125,12 @@ public sealed class IngestionJobHandlerTests
         (await harness.RunAsync(run)).Status.Should().Be(IngestionRunStatus.Cancelled);
     }
 
-    [Fact]
-    public async Task A_host_stopping_mid_run__gives_the_job_back__and_leaves_the_run_running_for_the_next_worker()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_host_stopping_mid_run__gives_the_job_back__and_leaves_the_run_running_for_the_next_worker(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("gated-stop")).Single();
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
 
@@ -133,10 +146,12 @@ public sealed class IngestionJobHandlerTests
         harness.Documents.StatusOf(left.DocumentId).Should().Be(DocumentIngestionStatus.Running);
     }
 
-    [Fact]
-    public async Task A_run_cancelled_before_it_began__or_whose_document_was_deleted__ends_without_running()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_run_cancelled_before_it_began__or_whose_document_was_deleted__ends_without_running(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var runs = await harness.StartAsync("ok", "ok");
         var deleted = (await harness.RunAsync(runs[1])).DocumentId;
         await IngestionServer.ScalarAsync(harness.Database, "UPDATE ingestion_runs SET cancel_requested = true WHERE id = @run", ("run", runs[0]));
@@ -150,10 +165,12 @@ public sealed class IngestionJobHandlerTests
         (await harness.HandleAsync(Guid.CreateVersion7())).Should().Be(JobOutcome.Completed, "a run that does not exist is nothing to do");
     }
 
-    [Fact]
-    public async Task A_pipeline_that_does_not_exist__fails_the_run()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_pipeline_that_does_not_exist__fails_the_run(string engine)
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("unknown-template")).Single();
 
         var outcome = await harness.HandleAsync(run);
@@ -164,11 +181,14 @@ public sealed class IngestionJobHandlerTests
         failed.Error.Should().Contain("no definition");
     }
 
-    [Fact]
-    public async Task The_lease__is_renewed_while_a_long_stage_runs__so_the_job_runs_once()
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task The_lease__is_renewed_while_a_long_stage_runs__so_the_job_runs_once(string engine)
     {
         await using var harness = await IngestionHarness.CreateAsync(new Dictionary<string, string?>
         {
+            [IngestionEngineOptions.Key] = engine,
             ["Prism:Rag:Host:Roles"] = "ingestion",
             ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "1",
             ["Prism:Rag:Jobs:Queues:ingestion:VisibilityTimeout"] = "00:00:01.500",
@@ -196,7 +216,7 @@ public sealed class IngestionResumeTests
     [Fact]
     public async Task A_run_whose_worker_was_lost__goes_on_with_its_workflow_run()
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(IngestionEngineOptions.Workflow));
         var run = (await harness.StartAsync("ok")).Single();
         await harness.HandleAsync(run);
         await IngestionServer.ScalarAsync(harness.Database, "UPDATE ingestion_runs SET status = 'running' WHERE id = @run", ("run", run));
@@ -211,9 +231,28 @@ public sealed class IngestionResumeTests
     }
 
     [Fact]
-    public async Task A_retry__runs_the_failed_run_again_as_itself__with_its_attempt_counted_and_its_history_kept()
+    public async Task A_run_whose_worker_was_lost__on_the_stage_runner__runs_its_stages_again_as_a_new_attempt()
     {
-        await using var harness = await IngestionHarness.CreateAsync();
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(IngestionEngineOptions.Stages));
+        var run = (await harness.StartAsync("ok")).Single();
+        await harness.HandleAsync(run);
+        await IngestionServer.ScalarAsync(harness.Database, "UPDATE ingestion_runs SET status = 'running' WHERE id = @run", ("run", run));
+
+        var outcome = await harness.HandleAsync(run, attempt: 2);
+        var again = await harness.RunAsync(run);
+
+        outcome.Should().Be(JobOutcome.Completed);
+        again.Status.Should().Be(IngestionRunStatus.Succeeded);
+        again.Attempt.Should().Be(2, "the stages run again; those whose results are stored find them (ResumeTests)");
+        harness.Log.Count("parse").Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(IngestionEngineOptions.Stages)]
+    [InlineData(IngestionEngineOptions.Workflow)]
+    public async Task A_retry__runs_the_failed_run_again_as_itself__with_its_attempt_counted_and_its_history_kept(string engine)
+    {
+        await using var harness = await IngestionHarness.CreateAsync(Engines.Of(engine));
         var run = (await harness.StartAsync("permanent")).Single();
         await harness.HandleAsync(run);
         var document = (await harness.RunAsync(run)).DocumentId;
@@ -228,4 +267,10 @@ public sealed class IngestionResumeTests
         (await IngestionServer.CountAsync(harness.Database, "SELECT count(*) FROM ingestion_runs")).Should().Be(1);
         (await harness.MessagesAsync(run)).Should().Contain("Retry queued.");
     }
+}
+
+/// <summary>The harness settings that choose the ingestion engine.</summary>
+internal static class Engines
+{
+    public static IReadOnlyDictionary<string, string?> Of(string engine) => new Dictionary<string, string?> { [IngestionEngineOptions.Key] = engine };
 }

@@ -19,6 +19,7 @@ public sealed class SchemaVersionPinTests
         ("1.16", "20261206174738_RunTraceParent"),
         ("1.17", "20261207125525_DocumentAccess"),
         ("1.18", "20261211160206_HostKeyRing"),
+        ("1.19", "20261226182857_StageKeys"),
     ];
 
     [Fact]

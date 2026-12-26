@@ -91,7 +91,7 @@ public sealed class TransformerStageExecutorTests
         keywords.Settings.Should().OnlyContain(settings => settings!.Value.GetProperty("count").GetInt32() == 3 && settings.Value.GetProperty("prompt").GetString() == "Mine: {{ chunks }}");
         questions.Batches.Should().BeEmpty("the dataset does not ask for questions");
         chunks.Should().HaveCount(40).And.OnlyContain(chunk => chunk.Fields.ContainsKey("keywords") && !chunk.Fields.ContainsKey("questions"));
-        stages.Harness.Models.Uses.Should().Contain(use => use.Feature == "ingestion.enrichment.keywords" && use.ResourceId == document.Id.ToString(), "the model's cost is metered to the document");
+        stages.Harness.Models.Uses.Should().Contain(use => use.Feature == "ingestion.enrich.keywords" && use.ResourceId == document.Id.ToString(), "the model's cost is metered to the document");
         stages.Seen.Single().Unenriched.Should().NotBeNull().And.NotBe(stages.Seen.Single().Chunks);
     }
 
@@ -291,7 +291,7 @@ public sealed class EnrichmentEndToEndTests
         var recorded = false;
         for (var attempt = 0; attempt < 60 && !recorded; attempt++)
         {
-            (_, last) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/workspaces/{host.Team}/usage?feature=ingestion.enrichment.questions");
+            (_, last) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/workspaces/{host.Team}/usage?feature=ingestion.enrich.questions");
             recorded = last.ValueKind == JsonValueKind.Object && last.TryGetProperty("lines", out var lines) && lines.GetArrayLength() > 0;
             if (!recorded)
             {
