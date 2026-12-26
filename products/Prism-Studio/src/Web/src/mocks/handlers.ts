@@ -82,7 +82,7 @@ function collectionOf(path: string): string {
   return literal[literal.length - 1] ?? '';
 }
 
-const parents: Record<string, string> = { solution: 'solution', app: 'app' };
+const parents: Record<string, string> = { solution: 'solution', app: 'app', design: 'design' };
 
 function page(items: Row[], url: URL): Response {
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 50)));
@@ -613,6 +613,28 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     return app ? HttpResponse.json({ name: app.name, greeting: `Hello! Ask ${String(app.name)} anything.` }) : problem('studio.auth.token_invalid', 'This link is not valid.', 401);
   },
   'GET /api/v1/workspaces/{workspace}/inbox/events': () => openStreamResponse(),
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate': async (request, p) => {
+    const row = db.find('designs', p.design!, p.workspace);
+    if (!row) return problem('studio.not_found', 'No such design.');
+    const { version } = await body(request) as { version?: number };
+    db.update('designs', row.id, { activeVersion: version });
+    const operation = db.insert('operations', { workspace: p.workspace, kind: 'activate', done: 0, createdAt: new Date().toISOString() });
+    return HttpResponse.json({ id: operation.id, state: 'running', progress: 0 }, { status: 202 });
+  },
+  'POST /api/v1/workspaces/{workspace}/context-bindings/{binding}:check': (_r, p) => {
+    const b = db.find('context-bindings', p.binding!);
+    return HttpResponse.json(b?.state === 'reachable' ? { ok: true, version: b.version } : { ok: false, message: String(b?.message ?? 'It did not answer.') });
+  },
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample': async (request) => {
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    const name = file instanceof Blob ? ((file as File).name || 'sample') : 'sample';
+    return HttpResponse.json({ document: name, stages: [
+      { nodeId: 'parse', stage: '1', label: 'Parse', summary: '3 pages, 2 tables', items: ['Page 1: Refund policy', 'Page 2: Time limits', 'Table: Refund amounts'] },
+      { nodeId: 'chunk', stage: '2', label: 'Chunk', summary: '12 chunks of about 400 tokens', items: ['Refunds are issued within 14 days…', 'Damaged items are refunded in full…'] },
+      { nodeId: 'index', stage: '7', label: 'Index', summary: '12 chunks indexed', items: ['keyword and vector index'] },
+    ] });
+  },
   // Operate (design 12, section 6.11)
   'GET /api/v1/workspaces/{workspace}/usage': (_r, p, url) => {
     const days = new Map<string, { cost: number | null; inputTokens: number; outputTokens: number; unpricedCalls: number }>();
@@ -1091,10 +1113,66 @@ function failure(url: URL, options: MockOptions): Response | undefined {
   return code ? problem(code, `A failure asked for by mock-fail: ${code}.`) : undefined;
 }
 
+/** The context component's own API as Studio forwards it (L06, section 7.2): the paths the Context area uses, over the seeded rows. */
+async function forwarded(request: Request, binding: string, path: string, url: URL): Promise<Response | undefined> {
+  const b = db.find('context-bindings', binding);
+  if (!b) return problem('studio.not_found', 'No such binding.');
+  if (b.state === 'unreachable') return problem('studio.context.unavailable', 'The context component did not answer.', 503, { retryable: true });
+  const m = (pattern: RegExp) => pattern.exec(path);
+  const strip = ({ workspace: _w, ...r }: Row) => r;
+  let g: RegExpExecArray | null;
+  if (request.method === 'GET' && path === '/api/v1/datasets') return HttpResponse.json({ items: db.list('ragDatasets').map(strip), nextCursor: null, total: db.list('ragDatasets').length });
+  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents$/))) {
+    const items = db.list('ragDocuments').filter((d) => d.datasetId === g![1]);
+    return HttpResponse.json({ items, nextCursor: null, total: items.length });
+  }
+  if (request.method === 'POST' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents$/))) {
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    const name = file instanceof Blob ? ((file as File).name || 'file') : 'file';
+    const doc = db.insert('ragDocuments', { datasetId: g[1], name, mediaType: (file as Blob | null)?.type ?? 'application/octet-stream', sizeBytes: (file as Blob | null)?.size ?? 0, status: 'queued', enabled: true, activeGeneration: 0, stats: { pages: 0, chunks: 0, tokens: 0 }, uploadedBy: 'Dana Ilić', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    return HttpResponse.json([doc], { status: 201 });
+  }
+  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/events$/))) return openStreamResponse();
+  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents\/([^/]+)$/))) {
+    const doc = db.find('ragDocuments', g[2]!);
+    return doc ? HttpResponse.json(doc) : problem('studio.not_found', 'No such document.');
+  }
+  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/documents\/([^/]+)\/chunks$/))) {
+    const items = db.list('ragChunks').filter((c) => c.document === g![2]).map(({ document: _d, ...c }) => c);
+    return HttpResponse.json({ items, nextCursor: null, total: items.length });
+  }
+  if (request.method === 'GET' && (g = m(/^\/api\/v1\/datasets\/([^/]+)\/artifacts$/))) {
+    const items = db.list('ragArtifacts').filter((a) => a.datasetId === g![1]).map(({ datasetId: _d, ...a }) => a);
+    return HttpResponse.json({ items, nextCursor: null, total: items.length });
+  }
+  if (request.method === 'GET' && m(/^\/api\/v1\/datasets\/([^/]+)\/artifacts\/graph$/)) {
+    return HttpResponse.json({ nodes: [{ id: 'n1', name: 'Refund', type: 'concept', description: '', sources: 2 }, { id: 'n2', name: 'Damage', type: 'concept', description: '', sources: 1 }, { id: 'n3', name: 'Delivery', type: 'concept', description: '', sources: 1 }], edges: [{ from: 'n2', to: 'n1', relation: 'leads to', weight: 1 }] });
+  }
+  if (request.method === 'GET' && path === '/api/v1/memories') return HttpResponse.json(db.list('ragMemories'));
+  if (request.method === 'GET' && (g = m(/^\/api\/v1\/memories\/([^/]+)\/items$/))) {
+    const items = db.list('ragMemoryItems').filter((i) => i.memory === g![1]).map(({ memory: _m, ...i }) => i);
+    return HttpResponse.json({ items, nextCursor: null, total: items.length });
+  }
+  if (request.method === 'GET' && path === '/api/v1/data-sources') return HttpResponse.json(db.list('ragSources'));
+  if (request.method === 'POST' && path === '/api/v1/retrieval') {
+    const sent = await body(request) as { question?: string };
+    const chunks = db.list('ragChunks').map((c, i) => ({ id: c.id, kind: 'text', text: c.text, highlightedText: null, document: c.document, documentName: db.find('ragDocuments', String(c.document))?.name ?? '', dataset: 'ds_policies', pages: c.pages, positions: [], imageRef: null, headingPath: c.headingPath, metadata: {}, sourceUrl: null, relevance: 0.9 - i * 0.2, keywordSimilarity: 0.5, semanticSimilarity: 0.8 - i * 0.1, featureBoost: 0 }));
+    return HttpResponse.json({ chunks, documents: [], total: chunks.length, trace: { query: String(sent.question ?? ''), steps: [{ id: 'keyword', order: 1, durationMs: 4, candidates: 2, notes: [] }, { id: 'semantic', order: 2, durationMs: 11, candidates: 2, notes: [] }, { id: 'fusion', order: 3, durationMs: 1, candidates: 2, notes: ['weighted, keyword 0.3'] }] }, embeddingModel: 'text-embedding-3-small' });
+  }
+  if (request.method === 'POST' && path === '/api/v1/retrieval/comparison') {
+    return HttpResponse.json({ chunks: [{ chunk: 'ch_1', text: 'Refunds are issued within 14 days of the return arriving.', documentName: 'Refund policy.pdf', firstRank: 1, secondRank: 2, delta: -1 }, { chunk: 'ch_2', text: 'Damaged items are refunded in full, including delivery.', documentName: 'Refund policy.pdf', firstRank: 2, secondRank: 1, delta: 1 }] });
+  }
+  void url;
+  return problem('studio.not_found', 'The forwarded route is not on the allow-list.');
+}
+
 export function createHandlers(options: MockOptions = {}): HttpHandler[] {
   return [
     http.all('*', async ({ request }) => {
       const url = new URL(request.url);
+      const context = /^\/api\/v1\/workspaces\/[^/]+\/context\/([^/]+)(\/api\/v1\/.*)$/.exec(url.pathname);
+      if (context) return forwarded(request, decodeURIComponent(context[1]!), context[2]!, url);
       const found = match(request.method, url.pathname);
       const doubled = !found && options.doubles ? double(request.method, url, request) : undefined;
       if (!found && !doubled && !(options.described && url.pathname.startsWith('/api/'))) return undefined;

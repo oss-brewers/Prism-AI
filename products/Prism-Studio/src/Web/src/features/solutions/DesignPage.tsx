@@ -117,6 +117,7 @@ export default function DesignPage() {
         heldBy={heldBy}
         viewOnly={!canBuild}
         service={service}
+        activeVersion={item.data.activeVersion}
         models={models.data?.items}
         onPublished={() => {
           void client.invalidateQueries({ queryKey: key(ws, 'designs') });

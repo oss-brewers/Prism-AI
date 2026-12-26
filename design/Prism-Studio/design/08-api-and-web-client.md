@@ -43,6 +43,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | `GET, POST /solutions/{solution}/designs`; `GET, PATCH, DELETE …/designs/{design}` | Designs |
 | `GET, PUT …/designs/{design}/draft` | The draft. `PUT` carries the hash it started from |
 | `POST …/draft:validate` | The checklist |
+| `POST …/draft:sample` | For a context layer: its draft over one document, each stage's result (the sample pane) |
 | `POST …/draft:lock`, `:unlock`; `GET …/draft/history` | The advisory lock; earlier saves |
 | `POST …/designs/{design}:publish` | Publishes. Answers with the version, or the findings |
 | `GET …/designs/{design}/versions`; `GET …/versions/{n}`; `POST …/versions/{n}:restore` | Versions |

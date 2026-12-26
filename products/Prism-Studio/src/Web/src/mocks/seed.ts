@@ -60,7 +60,7 @@ export function seed(): Record<string, Row[]> {
       { id: 'dsg_intake', slug: 'intake', workspace: ws, solution: 'sol_support', name: 'Intake', kind: 'flow', latestVersion: 8, draftRevision: 63, updatedAt: at(30), updatedBy: sam, document: emptyDocument('flow'), documentHash: 'h-intake-63' },
       { id: 'dsg_desk', slug: 'desk-team', workspace: ws, solution: 'sol_support', name: 'Service desk team', kind: 'team', draftRevision: 5, updatedAt: at(600), updatedBy: dana, document: emptyDocument('team'), documentHash: 'h-desk-5' },
       { id: 'dsg_invoice', slug: 'invoice-flow', workspace: ws, solution: 'sol_invoices', name: 'Invoice flow', kind: 'flow', latestVersion: 2, draftRevision: 12, updatedAt: at(1_500), updatedBy: sam, document: emptyDocument('flow'), documentHash: 'h-invoice-12' },
-      { id: 'dsg_policies', slug: 'policies', workspace: ws, solution: 'sol_handbook', name: 'Policies', kind: 'context', latestVersion: 1, draftRevision: 3, updatedAt: at(9_000), updatedBy: dana, document: emptyDocument('context'), documentHash: 'h-policies-3' },
+      { id: 'dsg_policies', slug: 'policies', workspace: ws, solution: 'sol_handbook', name: 'Policies', kind: 'context', latestVersion: 2, activeVersion: 1, draftRevision: 3, updatedAt: at(9_000), updatedBy: dana, document: emptyDocument('context'), documentHash: 'h-policies-3' },
     ],
     models: [
       { id: 'openai/gpt-5-mini', workspace: ws, name: 'GPT-5 mini', connection: 'openai', typicalCall: { cost: 0.0008, currency: 'GBP' } },
@@ -75,6 +75,8 @@ export function seed(): Record<string, Row[]> {
       { id: 'tpl_approval', name: 'Approval flow', kind: 'flow', description: 'Routes a request to a person for approval and acts on the answer.', document: emptyDocument('flow') },
     ],
     versions: [
+      { id: 'ver_policies_2', design: 'dsg_policies', number: 2, documentHash: 'h-policies-2', publishedAt: at(100), publishedBy: dana, document: { schemaVersion: '2.0', kind: 'context', settings: { binding: 'main' }, variables: { conversation: [], environment: [] }, nodes: [{ id: 'policies', type: 'dataset', name: 'Policies', config: { dataset: 'ds_policies' } }, { id: 'parse', type: 'parse', name: 'Parse', config: { plugin: 'layout' } }, { id: 'chunk', type: 'chunk', name: 'Chunk', config: { plugin: 'semantic' } }, { id: 'index', type: 'index', name: 'Index', config: { plugin: 'hybrid' } }], edges: [] } },
+      { id: 'ver_policies_1', design: 'dsg_policies', number: 1, documentHash: 'h-policies-1', publishedAt: at(4_000), publishedBy: dana, document: { schemaVersion: '2.0', kind: 'context', settings: { binding: 'main' }, variables: { conversation: [], environment: [] }, nodes: [{ id: 'policies', type: 'dataset', name: 'Policies', config: { dataset: 'ds_policies' } }, { id: 'parse', type: 'parse', name: 'Parse', config: { plugin: 'text' } }, { id: 'index', type: 'index', name: 'Index', config: { plugin: 'hybrid' } }], edges: [] } },
       { id: 'ver_intake_8', design: 'dsg_intake', number: 8, documentHash: 'h-intake-60', publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.' },
       { id: 'ver_intake_7', design: 'dsg_intake', number: 7, documentHash: 'h-intake-51', publishedAt: at(3_000), publishedBy: sam },
     ],
@@ -82,6 +84,30 @@ export function seed(): Record<string, Row[]> {
       { id: 'app_chat', slug: 'support-chat', workspace: ws, name: 'Support chat', kind: 'chat', design: { id: 'dsg_intake', slug: 'intake', kind: 'flow', solution: 'support' }, liveVersion: 8, enabled: true, updatedAt: at(300) },
       { id: 'app_api', slug: 'triage-api', workspace: ws, name: 'Triage API', kind: 'api', design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent', solution: 'support' }, liveVersion: 7, enabled: true, updatedAt: at(2_000) },
       { id: 'app_invoices', slug: 'invoice-intake', workspace: ws, name: 'Invoice intake', kind: 'flow', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: false, updatedAt: at(1_500) },
+    ],
+    'context-bindings': [{ id: 'main', workspace: ws, name: 'Main knowledge', url: 'https://context.internal', state: 'reachable', version: '5.0.3' }],
+    ragDatasets: [
+      { id: 'ds_policies', name: 'Policies', description: 'Refund and delivery policies.', language: 'en', sharingScope: 'workspace', ownerUserId: 'usr_dana', embeddingModel: 'text-embedding-3-small', embeddingDimensions: 1536, priority: 0, parsingMode: 'general', stats: { documents: 2, chunks: 48, tokens: 21000 }, createdAt: at(9_000), updatedAt: at(60) },
+    ],
+    ragDocuments: [
+      { id: 'doc_refunds', datasetId: 'ds_policies', name: 'Refund policy.pdf', mediaType: 'application/pdf', sizeBytes: 182000, status: 'indexed', enabled: true, activeGeneration: 1, stats: { pages: 6, chunks: 30, tokens: 12000 }, uploadedBy: 'Dana Ilić', createdAt: at(9_000), updatedAt: at(60) },
+      { id: 'doc_delivery', datasetId: 'ds_policies', name: 'Delivery terms.docx', mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', sizeBytes: 64000, status: 'parsing', enabled: true, activeGeneration: 0, stats: { pages: 3, chunks: 0, tokens: 0 }, uploadedBy: 'Sam Okafor', createdAt: at(5), updatedAt: at(1) },
+    ],
+    ragChunks: [
+      { id: 'ch_1', document: 'doc_refunds', ordinal: 1, kind: 'text', text: 'Refunds are issued within 14 days of the return arriving.', tokenCount: 12, pages: [2], headingPath: ['Refunds'], available: true, manual: false },
+      { id: 'ch_2', document: 'doc_refunds', ordinal: 2, kind: 'text', text: 'Damaged items are refunded in full, including delivery.', tokenCount: 10, pages: [3], headingPath: ['Refunds', 'Damage'], available: true, manual: false },
+    ],
+    ragArtifacts: [
+      { id: 'ar_1', datasetId: 'ds_policies', kind: 'summary', key: 'refunds', title: 'Refunds in brief', document: 'doc_refunds', summary: 'Refunds within 14 days; damaged items in full.', manual: false, updatedAt: at(60), updatedReason: null, parent: null },
+    ],
+    ragMemories: [
+      { id: 'mem_support', name: 'Support memory', description: 'What customers told the assistant.', embeddingModel: 'text-embedding-3-small', chatModel: null, types: ['fact'], sizeLimitBytes: 10485760, sizeBytes: 2048, forgettingPolicy: 'fifo', isolation: 'user', extraction: {}, sharingScope: 'workspace', ownerUserId: 'usr_dana', locked: false, messages: 12, items: 2, createdAt: at(4_000), updatedAt: at(30) },
+    ],
+    ragMemoryItems: [
+      { id: 'mi_1', memory: 'mem_support', type: 'fact', content: 'Prefers email over phone.', sourceMessageIds: [], endUser: 'cust_17', agentId: null, sessionId: null, at: at(30), validFrom: null, validTo: null, forgotten: false, sizeBytes: 26, createdAt: at(30), updatedAt: at(30) },
+    ],
+    ragSources: [
+      { id: 'src_sp', name: 'Policies site', connectorId: 'sharepoint', settings: {}, status: 'active', authMethod: 'oauth', hasCredential: true, createdAt: at(8_000), updatedAt: at(120) },
     ],
     usage: [
       { id: 'u1', workspace: ws, day: '2026-12-20', model: 'openai/gpt-5-mini', app: 'support-chat', design: 'intake', person: 'Sam Okafor', cost: 1.2, inputTokens: 120000, outputTokens: 30000, calls: 400, unpricedCalls: 0 },

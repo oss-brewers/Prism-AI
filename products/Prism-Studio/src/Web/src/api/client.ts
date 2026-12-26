@@ -4,6 +4,7 @@
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 import type { pendingPaths } from './pending';
 import { ApiError, isAbort, toApiError, unreachable } from './problems';
+import type { paths as ContextPaths } from './context.gen';
 import type { paths } from './schema.gen';
 
 export type StudioPaths = paths & pendingPaths;
@@ -103,6 +104,25 @@ export let api: Client<StudioPaths> = create();
 export function configureClient(options: ClientOptions): void {
   settings = { ...options };
   api = create();
+}
+
+/**
+ * A client for a context binding's own API, forwarded by Studio (design 05, section 3.4; L06, section 7.2): its paths and types are the
+ * context component's description (context.gen.ts), under /api/v1/workspaces/{workspace}/context/{binding}. Same headers, same problems.
+ */
+export function contextClient(workspace: string, binding: string): Client<ContextPaths> {
+  const client = createClient<ContextPaths>({
+    baseUrl: `${settings.baseUrl ?? ''}/api/v1/workspaces/${encodeURIComponent(workspace)}/context/${encodeURIComponent(binding)}`,
+    credentials: 'same-origin',
+    fetch: send,
+  });
+  client.use(middleware);
+  return client;
+}
+
+/** The address of a forwarded path, for a stream or an upload. */
+export function contextPath(workspace: string, binding: string, path: string): string {
+  return `/api/v1/workspaces/${encodeURIComponent(workspace)}/context/${encodeURIComponent(binding)}${path}`;
 }
 
 /** A raw request for what openapi-fetch does not model: a stream (sse.ts) or a file. Same headers, same problems. */

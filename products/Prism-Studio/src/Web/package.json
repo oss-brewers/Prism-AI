@@ -19,7 +19,8 @@
     "test": "node scripts/vitest.mjs run --coverage",
     "test:watch": "node scripts/vitest.mjs",
     "e2e": "playwright test",
-    "size": "node scripts/size.mjs"
+    "size": "node scripts/size.mjs",
+    "api:context-types": "openapi-typescript ../../../Prism-RAG/Prism-RAG/openapi/v1.json -o src/api/context.gen.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",

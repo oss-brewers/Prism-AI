@@ -139,6 +139,8 @@ export interface Design {
   kind: DesignKind;
   solution: string;
   latestVersion?: number;
+  /** For a context layer, the version whose templates are current (`:activate`). */
+  activeVersion?: number;
   draftRevision: number;
   updatedAt: string;
   updatedBy: Person;
@@ -235,6 +237,22 @@ export interface AdminWorkspace {
   owners: string[];
   members: number;
   usage?: { cost?: string | null; currency: string };
+}
+
+/** A connection to a context component (design 08, section 2.3): its state is checked, and an unreachable one is said in a banner. */
+export interface ContextBinding {
+  id: string;
+  name: string;
+  url?: string;
+  state: 'reachable' | 'unreachable' | 'unsupported' | 'unknown';
+  version?: string;
+  message?: string;
+}
+
+/** A context layer's draft run over one document (the sample pane): each stage's result in order. */
+export interface DraftSample {
+  document: string;
+  stages: { nodeId: string; stage: string; label: string; summary: string; items: string[] }[];
 }
 
 /** How long a workspace keeps what its runs leave behind (design 12, section 6.12), in days; null keeps it until deleted. */
@@ -826,8 +844,12 @@ export interface pendingPaths {
   };
   '/api/v1/workspaces/{workspace}/context-bindings': {
     parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Item>>;
-    post: Write<Params<Ws>, Record<string, unknown>, Item, 201>;
+    get: Read<Params<Ws>, Page<ContextBinding>>;
+    post: Write<Params<Ws>, Record<string, unknown>, ContextBinding, 201>;
+  };
+  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample': {
+    parameters: Params<Ws & { solution: string; design: string }>;
+    post: Write<Params<Ws & { solution: string; design: string }>, Record<string, never>, DraftSample>;
   };
   '/api/v1/workspaces/{workspace}/context-bindings/{binding}:check': {
     parameters: Params<Ws & { binding: string }>;
@@ -1029,6 +1051,7 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/grants/{grant}', servedBy: 'T4.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
+  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' },
   { method: 'PUT', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/policy:preview', servedBy: 'T9.3' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },

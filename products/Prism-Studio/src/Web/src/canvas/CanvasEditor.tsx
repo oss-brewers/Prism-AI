@@ -28,6 +28,8 @@ import { KindBar, PatternChooser } from './KindBar';
 import { Outline } from './Outline';
 import { Palette } from './Palette';
 import { PublishDialog } from './PublishDialog';
+import { ActivateDialog, SamplePane } from './ContextPanes';
+import { RetrievalTry } from './RetrievalTry';
 import type { DesignOption } from './SchemaForm';
 import { DesignServiceContext, type DesignService } from './services';
 import { CanvasStoreContext, createCanvasStore, useCanvas, useCanvasStore, type CanvasStore } from './store';
@@ -61,9 +63,11 @@ export interface CanvasEditorProps {
   /** The workspace's models with their prices, for the estimates on nodes. */
   models?: readonly ModelEntry[] | undefined;
   onPublished?: (publication: Publication) => void;
+  /** For a context layer, the version whose templates are current. */
+  activeVersion?: number | undefined;
 }
 
-type Drawer = 'checklist' | 'test' | 'run' | 'versions' | 'outline';
+type Drawer = 'checklist' | 'test' | 'run' | 'versions' | 'outline' | 'sample' | 'retrieve';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gridTemplateRows: 'auto auto 1fr auto', height: '100%', minHeight: 0 },
@@ -94,10 +98,11 @@ interface ToolbarProps {
   onShowChecklist: () => void;
   onTest?: (() => void) | undefined;
   onPublish?: (() => void) | undefined;
+  onActivate?: (() => void) | undefined;
   canPublish: boolean;
 }
 
-function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, canPublish }: ToolbarProps) {
+function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, onActivate, canPublish }: ToolbarProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const { undo, redo } = useCanvas((s) => s);
@@ -114,6 +119,7 @@ function Toolbar({ onTidy, checklistCount, onShowChecklist, onTest, onPublish, c
         {t('canvas.checklistCount', { errors: checklistCount.errors, warnings: checklistCount.warnings })}
       </Button>
       {onTest && <Button appearance="subtle" icon={<PlayRegular />} onClick={onTest}>{t('test.test')}</Button>}
+      {onActivate && <Button appearance="subtle" onClick={onActivate}>{t('contextCanvas.activate.action')}</Button>}
       {onPublish && <Button appearance="primary" icon={<CloudArrowUpRegular />} disabled={!canPublish} onClick={onPublish}>{t('publish.publish')}</Button>}
     </div>
   );
@@ -157,6 +163,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   const [sync, setSync] = useState<SyncState>({ status: 'saved', baseHash: props.baseHash, savedRevision: 0 });
   const [drawer, setDrawer] = useState<Drawer | null>('checklist');
   const [publishing, setPublishing] = useState(false);
+  const [activating, setActivating] = useState(false);
   const run = useRunStream(props.service?.resume);
   const running = isActive(run.state);
   const [restorable, setRestorable] = useState<LocalDraft | null>(null);
@@ -260,6 +267,14 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   const kind = useCanvas((s) => s.base.kind);
   const pattern = useCanvas((s) => s.base.settings?.pattern);
   const choosePattern = kind === 'team' && typeof pattern !== 'string' && readOnly === false;
+  // A context layer's binding and its datasets, read from the document by their schema's annotation rather than a type's name.
+  const binding = useCanvas((s) => s.base.settings?.binding);
+  const contextBinding = typeof binding === 'string' && binding ? binding : 'main';
+  const contextDatasets = useMemo(() => nodes.flatMap((n) => {
+    const descriptor = store.getState().catalogue.get(n.data.node.type);
+    const fields = Object.entries((descriptor?.configSchema.properties ?? {}) as Record<string, Record<string, unknown>>).filter(([name, p]) => name === 'dataset' || p['x-accepts'] === 'dataset').map(([name]) => name);
+    return fields.map((f) => n.data.node.config?.[f]).filter((v): v is string => typeof v === 'string' && v !== '');
+  }), [nodes, store]);
   const empty = nodes.length === 0 && readOnly === false && !choosePattern;
   const anchor = [...store.getState().catalogue.values()].find((d) => d.typeId === 'begin' || visualType(d) === 'hub');
   const conflict = sync.status === 'conflict' && sync.theirs !== undefined;
@@ -309,6 +324,7 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
           <Toolbar onTidy={() => void doTidy()} checklistCount={counts} onShowChecklist={() => setDrawer('checklist')}
             onTest={props.service ? () => setDrawer('test') : undefined}
             onPublish={props.service && !props.viewOnly ? () => setPublishing(true) : undefined}
+            onActivate={props.service && !props.viewOnly && kind === 'context' ? () => setActivating(true) : undefined}
             canPublish={!props.heldBy && !running} />
           <KindBar />
           <div className={styles.surface}>
@@ -332,6 +348,8 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
             {props.service && <Tab value="test">{t('test.title')}</Tab>}
             {props.service && <Tab value="run">{t('test.timeline.title')}</Tab>}
             {props.service && <Tab value="versions">{t('versions.title')}</Tab>}
+            {props.service && kind === 'context' && <Tab value="sample">{t('contextCanvas.sample.title')}</Tab>}
+            {props.service && kind === 'context' && <Tab value="retrieve">{t('contextCanvas.retrieve')}</Tab>}
             <Tab value="outline">{t('canvas.outline.title')}</Tab>
           </TabList>
           <span className={styles.grow} />
@@ -346,9 +364,16 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
             {drawer === 'test' && props.service && <TestPane service={props.service} kind={kind} run={run} prepare={prepare} />}
             {drawer === 'run' && <div style={{ padding: tokens.spacingHorizontalM }}><Timeline state={run.state} /></div>}
             {drawer === 'versions' && props.service && <VersionsPanel service={props.service} />}
+            {drawer === 'sample' && props.service && <SamplePane service={props.service} />}
+            {drawer === 'retrieve' && props.service && (
+              <div style={{ padding: tokens.spacingHorizontalM }}>
+                <RetrievalTry ws={props.service.workspace} binding={contextBinding} datasets={contextDatasets} />
+              </div>
+            )}
           </div>
         )}
       </section>
+      {props.service && activating && <ActivateDialog service={props.service} activeVersion={props.activeVersion} onClose={() => setActivating(false)} />}
       {props.service && publishing && (
         <PublishDialog open={publishing} service={props.service} prepare={prepare} onClose={() => setPublishing(false)}
           onPublished={(publication) => props.onPublished?.(publication)} />

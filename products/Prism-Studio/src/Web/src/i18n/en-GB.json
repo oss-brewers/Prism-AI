@@ -67,9 +67,7 @@
       "title": "Catalogue"
     },
     "context": {
-      "title": "Context",
-      "firstUse": "Context layers",
-      "intro": "Datasets, documents and retrieval tests for the context layers of your designs."
+      "title": "Context"
     },
     "operate": {
       "title": "Operate"
@@ -539,6 +537,19 @@
       "affectsNone": "No live app is affected.",
       "affected": "Affected apps",
       "affectedApp": "{{app}}, version {{version}} ({{rule}})"
+    },
+    "bindings": "Context bindings",
+    "bindingsPage": {
+      "check": "Check",
+      "ok": "Reached, version {{version}}",
+      "failed": "It could not be reached.",
+      "version": "version {{version}}",
+      "state": {
+        "reachable": "Reachable",
+        "unreachable": "Unreachable",
+        "unsupported": "Unsupported version",
+        "unknown": "Not checked"
+      }
     }
   },
   "members": {
@@ -1812,5 +1823,107 @@
     "policyIntro": "Read-only: it is the deployment's configuration. Every workspace's policy is kept within it.",
     "usage": "Usage across workspaces",
     "unknownCost": "unknown ({{calls}} calls unpriced)"
+  },
+  "context": {
+    "binding": "Binding",
+    "noBinding": "No context binding",
+    "noBindingBody": "An administrator connects the workspace to the context component under Settings.",
+    "unreachable": "{{name}} can't be reached",
+    "unreachableBody": "Datasets and retrieval tests wait until it answers again. Designs and apps that don't use it carry on.",
+    "tab": {
+      "datasets": "Datasets",
+      "sources": "Sources",
+      "memories": "Memories",
+      "retrieval": "Retrieval test"
+    },
+    "datasets": {
+      "title": "Datasets",
+      "none": "No datasets yet",
+      "stats": "{{documents}} documents · {{chunks}} chunks",
+      "back": "All datasets"
+    },
+    "documents": {
+      "title": "Documents",
+      "none": "No documents yet",
+      "drop_one": "Drop to upload {{count}} file",
+      "drop_other": "Drop to upload {{count}} files",
+      "choose": "Choose files",
+      "uploading": "Uploading {{name}}",
+      "uploaded": "{{name}} uploaded",
+      "chunks_one": "{{count}} chunk",
+      "chunks_other": "{{count}} chunks",
+      "progressOf": "Ingestion of {{name}}",
+      "state": {
+        "queued": "Queued",
+        "parsing": "Parsing",
+        "chunking": "Chunking",
+        "embedding": "Embedding",
+        "indexing": "Indexing",
+        "indexed": "Ready",
+        "failed": "Failed",
+        "other": "In progress"
+      },
+      "passages": "Passages",
+      "passageLine": "Page {{pages}} · {{heading}}"
+    },
+    "artifacts": {
+      "title": "Artifacts",
+      "graph": "Graph",
+      "graphSize": "{{nodes}} concepts, {{edges}} relations",
+      "edge": "{{from}} {{relation}} {{to}}"
+    },
+    "sources": {
+      "none": "No sources yet",
+      "line": "{{status}} · changed {{when}}"
+    },
+    "memories": {
+      "none": "No memories yet",
+      "line": "{{items}} items from {{messages}} messages",
+      "show": "Show items",
+      "hide": "Hide items",
+      "itemsOf": "Items of {{name}}"
+    },
+    "retrieval": {
+      "title": "Retrieval test",
+      "question": "Question",
+      "keywordWeight": "Keyword weight",
+      "otherWeight": "Compare with a keyword weight of",
+      "search": "Search",
+      "results": "Chunks found",
+      "chunkLine": "{{document}}, page {{pages}} · relevance {{score}}",
+      "trace": "How it searched",
+      "stepLine": "{{candidates}} candidates in {{ms}} ms",
+      "compare": "Compare",
+      "comparison": "Ranks compared",
+      "ranks": "rank {{first}} → {{second}}"
+    }
+  },
+  "contextCanvas": {
+    "sample": {
+      "title": "Sample",
+      "drop_one": "Drop to sample {{count}} document",
+      "drop_other": "Drop to sample {{count}} documents",
+      "choose": "Choose a document",
+      "running": "Running the draft over the document",
+      "pinned": "Pinned: {{name}}",
+      "again": "Run again",
+      "stages": "Stages",
+      "previous": "Previous stage",
+      "next": "Next stage",
+      "stageOf": "Stage {{n}} of {{count}}",
+      "result": "Result of {{stage}}"
+    },
+    "retrieve": "Try",
+    "activate": {
+      "action": "Activate",
+      "title": "Activate a version",
+      "submit": "Activate",
+      "current": "Version {{version}} is current.",
+      "noneCurrent": "No version is current yet.",
+      "version": "Version",
+      "preview": "What changes",
+      "reprocess": "Documents are processed again with the new templates; retrieval keeps the current ones until that is done.",
+      "started": "Version {{version}} is being activated."
+    }
   }
 }
