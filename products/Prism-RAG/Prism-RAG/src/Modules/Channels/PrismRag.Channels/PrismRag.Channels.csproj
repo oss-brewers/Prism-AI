@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
     <ProjectReference Include="../PrismRag.Channels.Contracts/PrismRag.Channels.Contracts.csproj" />
     <ProjectReference Include="../../Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
     <ProjectReference Include="../../Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />

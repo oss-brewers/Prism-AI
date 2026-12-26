@@ -31,4 +31,8 @@
     <None Remove="Generated/kiota-lock.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -1,6 +1,6 @@
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Platform.Contracts;
+namespace PrismRag.Abstractions.Operations;
 
 /// <summary>What a retention period applies to (FR-ADM-012; design document 02, section 11).</summary>
 public enum RetentionCategory
@@ -292,4 +292,21 @@ public static class DataLifecycleErrorCodes
 
     /// <summary>The kind of a deletion check is not <c>document</c>, <c>dataset</c> or <c>workspace</c>, or its id does not parse.</summary>
     public const string InvalidTarget = "deletion.invalid_target";
+}
+
+/// <summary>
+/// Removes what a module keeps of a deleted workspace outside its tables: the index records of its datasets and
+/// memories, by their scope. The workspace's deletion job (WP-9.1) runs every registered eraser before it removes the
+/// workspace's blobs by their prefix and its rows by <c>workspace_id</c> (design document 02, section 11).
+/// </summary>
+public interface IWorkspaceDataEraser
+{
+    /// <summary>A name for the logs and the audit record.</summary>
+    string Name { get; }
+
+    /// <summary>
+    /// Removes what the module keeps of the workspace outside its rows, in a system scope; the rows are still there to
+    /// read. It can run again after a failure, so it removes what is left and does not fail on what is gone.
+    /// </summary>
+    Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken);
 }

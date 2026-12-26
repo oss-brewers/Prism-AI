@@ -96,7 +96,7 @@ public static class WorkspaceScope
 /// <see cref="KnowledgeScope"/> of in-process work: the knowledge side's <see cref="IKnowledgeContext"/> (C1.1), and the
 /// platform's workspace context, which the modules that leave read until the Identity module takes it over (C1.3).
 /// </summary>
-public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Identity.Contracts.IWorkspaceContext
+public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Abstractions.Access.IWorkspaceContext
 {
     /// <inheritdoc cref="IKnowledgeContext.Current" />
     public WorkspaceId? Current => WorkspaceScope.CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;

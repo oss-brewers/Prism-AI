@@ -13,7 +13,6 @@ using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Conversations;
 using PrismRag.AI.Runs;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Documents;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Messaging;

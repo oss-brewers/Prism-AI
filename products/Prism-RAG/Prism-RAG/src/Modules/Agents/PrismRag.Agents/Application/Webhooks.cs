@@ -12,7 +12,6 @@ using PrismRag.Abstractions.Security;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

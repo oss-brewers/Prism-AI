@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
@@ -10,7 +11,6 @@ using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;

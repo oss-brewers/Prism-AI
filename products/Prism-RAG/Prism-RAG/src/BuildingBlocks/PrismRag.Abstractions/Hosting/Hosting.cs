@@ -64,3 +64,45 @@ public interface IPrincipalDirectory
     /// <param name="cancellationToken">Cancels the lookup.</param>
     ValueTask<IReadOnlyList<string>> ResolveAsync(WorkspaceId tenant, IReadOnlyCollection<string> sourcePrincipals, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Where the knowledge side's audit records go (L01, section 6; L09, section 8): the host's audit store, or the log by
+/// default. Records carry no content and no secret.
+/// </summary>
+public interface IKnowledgeAuditSink
+{
+    /// <summary>Writes a record.</summary>
+    /// <param name="record">The record.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    ValueTask WriteAsync(KnowledgeAuditRecord record, CancellationToken cancellationToken);
+}
+
+/// <summary>An audit record of the knowledge side, in the suite's shape (L01, section 6).</summary>
+/// <param name="Tenant">The tenant it happened in, if any.</param>
+/// <param name="ActorKind">The kind of actor: <c>user</c>, <c>key</c>, <c>app</c>, <c>service</c>, <c>system</c>.</param>
+/// <param name="ActorId">The actor's subject, if known.</param>
+/// <param name="Action">What was done, such as <c>dataset.sharing_change</c>.</param>
+/// <param name="TargetKind">The kind of thing it was done to.</param>
+/// <param name="TargetId">The thing's identifier.</param>
+/// <param name="Outcome"><see cref="Success"/> or <see cref="Failure"/>.</param>
+/// <param name="At">When.</param>
+public sealed record KnowledgeAuditRecord(WorkspaceId? Tenant, string ActorKind, string? ActorId, string Action, string? TargetKind, string? TargetId, string Outcome, DateTimeOffset At)
+{
+    /// <summary>The outcome of an action that succeeded.</summary>
+    public const string Success = "success";
+
+    /// <summary>The outcome of an action that failed.</summary>
+    public const string Failure = "failure";
+
+    /// <summary>The trace the action belongs to, if any.</summary>
+    public string? TraceId { get; init; }
+
+    /// <summary>The run the action belongs to, if any.</summary>
+    public string? RunId { get; init; }
+
+    /// <summary>The client's address, for a request.</summary>
+    public string? SourceAddress { get; init; }
+
+    /// <summary>More about it, as a flat map; never content or a secret.</summary>
+    public IReadOnlyDictionary<string, string> Details { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+}

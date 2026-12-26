@@ -7,7 +7,6 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using PrismRag.Agents.Contracts;
 using PrismRag.Conversations.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;

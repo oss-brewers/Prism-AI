@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,6 @@ using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

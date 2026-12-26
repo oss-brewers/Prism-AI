@@ -10,7 +10,6 @@ using PrismRag.Abstractions.Messaging;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;

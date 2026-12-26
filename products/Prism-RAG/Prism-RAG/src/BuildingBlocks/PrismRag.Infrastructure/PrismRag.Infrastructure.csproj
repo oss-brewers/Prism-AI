@@ -35,9 +35,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
-    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
     <!-- For the audit filter and the runtime settings the conventions of WP-1.11 read. -->
-    <ProjectReference Include="../../Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
     <!-- The token counter contracts the counters of Text implement (WP-2.4). -->
   </ItemGroup>
 

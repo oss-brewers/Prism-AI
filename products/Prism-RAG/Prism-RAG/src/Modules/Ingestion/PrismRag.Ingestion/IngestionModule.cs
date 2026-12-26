@@ -89,7 +89,7 @@ public static class IngestionModule
 
         // Custom pipelines (WP-6.13): their drafts, versions and test runs, and the versions datasets pin.
         services.AddScoped<Pipelines>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, PipelineExportContributor>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IWorkspaceExportContributor, PipelineExportContributor>());
         services.AddScoped<PipelineTestRuns>();
         services.TryAddSingleton<PipelineTestCanvases>();
         services.AddScoped<IResourceRefResolver, PipelineRefResolver>();

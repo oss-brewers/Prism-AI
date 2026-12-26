@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Errors;
@@ -7,7 +8,6 @@ using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Ingestion.Maintenance;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Models.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

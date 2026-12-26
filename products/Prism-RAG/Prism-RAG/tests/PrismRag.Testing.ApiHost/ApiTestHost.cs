@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
@@ -14,7 +15,6 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Platform.Contracts;
 using PrismRag.Plugins.Sdk;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;

@@ -12,7 +12,6 @@ using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Agents;
 using PrismRag.AI.Canvas;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Http;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

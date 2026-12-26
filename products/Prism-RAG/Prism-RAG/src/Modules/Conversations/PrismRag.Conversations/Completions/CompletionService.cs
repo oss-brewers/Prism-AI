@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -13,7 +14,6 @@ using PrismRag.Conversations.Application;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;
 using PrismRag.Conversations.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Infrastructure.Text;

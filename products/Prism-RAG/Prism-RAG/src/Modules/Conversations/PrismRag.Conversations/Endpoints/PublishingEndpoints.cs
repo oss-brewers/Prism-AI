@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
@@ -10,7 +11,6 @@ using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Endpoints;

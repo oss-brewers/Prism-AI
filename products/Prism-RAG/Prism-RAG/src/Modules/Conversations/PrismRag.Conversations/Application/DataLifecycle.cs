@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Conversations.Infrastructure;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Application;

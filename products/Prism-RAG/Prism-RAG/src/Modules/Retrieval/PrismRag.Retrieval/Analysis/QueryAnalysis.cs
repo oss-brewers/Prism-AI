@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Operations;
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Text;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Analysis;

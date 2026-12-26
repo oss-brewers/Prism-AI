@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
@@ -5,8 +6,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Identity.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Infrastructure.Api;
@@ -155,7 +154,7 @@ public sealed class AuditEndpointFilter : IEndpointFilter
         ArgumentNullException.ThrowIfNull(next);
         var answer = await next(context).ConfigureAwait(false);
         var http = context.HttpContext;
-        if (http.GetEndpoint()?.Metadata.GetMetadata<AuditedEndpoint>() is not { } audited || http.RequestServices.GetService<IAuditLog>() is not { } log)
+        if (http.GetEndpoint()?.Metadata.GetMetadata<AuditedEndpoint>() is not { } audited || http.RequestServices.GetService<IKnowledgeAuditSink>() is not { } log)
         {
             return answer;
         }
@@ -182,16 +181,23 @@ public sealed class AuditEndpointFilter : IEndpointFilter
             details["sharingScope"] = sharing;
         }
 
-        await log.AppendAsync(
-            new AuditRecord(
-                action,
-                status < 400 && failure is null ? AuditRecord.Success : AuditRecord.Failure,
+        var actor = AuditContext.ActorOf(http) ?? (UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user) ? user : null);
+        var clock = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
+        await log.WriteAsync(
+            new KnowledgeAuditRecord(
                 workspace,
-                AuditContext.ActorOf(http) ?? (UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var actor) ? actor : null),
+                actor is null ? "system" : "user",
+                actor?.ToString(),
+                action,
                 audited.TargetKind,
                 target,
-                http.Connection.RemoteIpAddress?.ToString(),
-                details),
+                status < 400 && failure is null ? KnowledgeAuditRecord.Success : KnowledgeAuditRecord.Failure,
+                clock.GetUtcNow())
+            {
+                SourceAddress = http.Connection.RemoteIpAddress?.ToString(),
+                TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
+                Details = details,
+            },
             CancellationToken.None).ConfigureAwait(false);
         return answer;
     }
@@ -217,9 +223,15 @@ public static class AuditTrail
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
-        if (services.GetService<IAuditLog>() is { } log)
+        if (services.GetService<IKnowledgeAuditSink>() is { } log)
         {
-            await log.AppendAsync(new AuditRecord(action, AuditRecord.Success, workspace, actor, targetKind, targetId, Details: details), cancellationToken).ConfigureAwait(false);
+            var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
+            await log.WriteAsync(
+                new KnowledgeAuditRecord(workspace, actor is null ? "system" : "user", actor?.ToString(), action, targetKind, targetId, KnowledgeAuditRecord.Success, clock.GetUtcNow())
+                {
+                    Details = details ?? new Dictionary<string, string>(StringComparer.Ordinal),
+                },
+                cancellationToken).ConfigureAwait(false);
         }
     }
 }

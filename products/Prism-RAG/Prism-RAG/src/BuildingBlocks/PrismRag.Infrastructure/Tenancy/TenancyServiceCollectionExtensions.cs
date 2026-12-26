@@ -14,7 +14,7 @@ public static class TenancyServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<WorkspaceContext>();
         services.TryAddSingleton<IKnowledgeContext>(provider => provider.GetRequiredService<WorkspaceContext>());
-        services.TryAddSingleton<PrismRag.Identity.Contracts.IWorkspaceContext>(provider => provider.GetRequiredService<WorkspaceContext>());
+        services.TryAddSingleton<PrismRag.Abstractions.Access.IWorkspaceContext>(provider => provider.GetRequiredService<WorkspaceContext>());
         services.TryAddSingleton<ISystemScopeAuditor, LoggingSystemScopeAuditor>();
         services.TryAddSingleton<SystemScope>();
         services.TryAddSingleton<WorkspaceResolutionMiddleware>();

@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
 using PrismRag.Models.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Gateway;

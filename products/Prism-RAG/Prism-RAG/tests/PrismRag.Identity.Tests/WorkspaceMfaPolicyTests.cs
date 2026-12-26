@@ -190,7 +190,7 @@ public sealed class WorkspaceMfaPolicyTests(PostgresFixture server) : IAsyncLife
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/workspaces/{team}/members");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-        request.Headers.Add(PrismRag.Identity.Contracts.WorkspaceHeaders.WorkspaceId, team.ToString());
+        request.Headers.Add(PrismRag.Abstractions.Access.WorkspaceHeaders.WorkspaceId, team.ToString());
         return await client.SendAsync(request, Cancellation);
     }
 }

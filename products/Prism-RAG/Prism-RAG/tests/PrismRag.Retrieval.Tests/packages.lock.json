@@ -1834,7 +1834,8 @@
       "PrismAI.RAG.Client": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Kiota.Bundle": "[2.2.0, )"
+          "Microsoft.Kiota.Bundle": "[2.2.0, )",
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
       },
       "PrismAI.RAG.Conformance": {
@@ -1881,15 +1882,18 @@
           "Cronos": "[0.11.1, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents.Contracts": "[0.1.0, )",
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",
+          "PrismRag.Platform.Contracts": "[0.1.0, )",
           "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.agents.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
@@ -1997,6 +2001,7 @@
           "PrismRag.Agents.Contracts": "[0.1.0, )",
           "PrismRag.Channels.Contracts": "[0.1.0, )",
           "PrismRag.Conversations.Contracts": "[0.1.0, )",
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )"
         }
       },
@@ -2009,7 +2014,6 @@
       "prismrag.compilation": {
         "type": "Project",
         "dependencies": {
-          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
           "PrismRag.Compilation.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )"
@@ -2026,7 +2030,6 @@
         "type": "Project",
         "dependencies": {
           "Cronos": "[0.11.1, )",
-          "PrismAI.RAG.Abstractions.Agents": "[0.1.0, )",
           "PrismRag.Connectors.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )"
@@ -2044,8 +2047,10 @@
         "dependencies": {
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Conversations.Contracts": "[0.1.0, )",
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",
+          "PrismRag.Platform.Contracts": "[0.1.0, )",
           "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
       },
@@ -2085,9 +2090,7 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
           "OpenTelemetry": "[1.21.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
-          "PrismAI.RAG.Abstractions": "[0.1.0, )",
-          "PrismRag.Identity.Contracts": "[0.1.0, )",
-          "PrismRag.Platform.Contracts": "[0.1.0, )"
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
       },
       "prismrag.infrastructure.migrations.postgres": {
@@ -2130,8 +2133,10 @@
       "prismrag.knowledge": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Knowledge.Contracts": "[0.1.0, )"
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
+          "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.knowledge.contracts": {
@@ -2158,8 +2163,10 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.AI": "[11.1.0, )",
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
-          "PrismRag.Models.Contracts": "[0.1.0, )"
+          "PrismRag.Models.Contracts": "[0.1.0, )",
+          "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.models.contracts": {
@@ -2189,6 +2196,7 @@
       "prismrag.platform": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )"
         }

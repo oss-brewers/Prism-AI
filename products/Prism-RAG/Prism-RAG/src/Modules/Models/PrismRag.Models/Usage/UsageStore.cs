@@ -15,7 +15,6 @@ using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Infrastructure;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

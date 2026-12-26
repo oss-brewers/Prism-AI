@@ -9,7 +9,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Security;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;

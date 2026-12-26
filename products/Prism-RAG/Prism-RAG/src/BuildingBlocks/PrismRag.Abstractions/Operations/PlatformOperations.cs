@@ -1,6 +1,6 @@
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Platform.Contracts;
+namespace PrismRag.Abstractions.Operations;
 
 /// <summary>
 /// Long-running operations (design document 02, section 4.10): work a request starts and a client follows at

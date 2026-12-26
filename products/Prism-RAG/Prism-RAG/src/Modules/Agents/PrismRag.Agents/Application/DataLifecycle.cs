@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Agents.Application;

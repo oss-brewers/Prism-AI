@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Domain;

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

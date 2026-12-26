@@ -8,7 +8,6 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Knowledge.Application;

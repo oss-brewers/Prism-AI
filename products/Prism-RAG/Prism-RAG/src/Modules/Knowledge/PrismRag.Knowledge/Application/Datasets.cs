@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,6 @@ using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;

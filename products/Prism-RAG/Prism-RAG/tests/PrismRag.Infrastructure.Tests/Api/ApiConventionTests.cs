@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using System.Net;
 using System.Security.Claims;
@@ -18,7 +19,6 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Infrastructure.Tests.Persistence;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;

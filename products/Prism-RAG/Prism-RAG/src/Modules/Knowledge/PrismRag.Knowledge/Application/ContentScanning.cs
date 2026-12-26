@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -64,7 +64,7 @@ internal sealed partial class ContentScanning(
     IOptions<ContentScanningOptions> options,
     TimeProvider timeProvider,
     ILogger<ContentScanning> logger,
-    IAuditLog? audit = null)
+    IKnowledgeAuditSink? audit = null)
 {
     private readonly IReadOnlyList<IContentScanner> _scanners = [.. scanners];
 
@@ -99,7 +99,7 @@ internal sealed partial class ContentScanning(
                 }
 
                 LogKeptUnscanned(logger, upload.FileName, name, exception);
-                await AuditAsync("upload.scan_skipped", AuditRecord.Failure, upload, null, new Dictionary<string, string> { ["scanner"] = name, ["reason"] = exception.GetType().Name }, cancellationToken).ConfigureAwait(false);
+                await AuditAsync("upload.scan_skipped", KnowledgeAuditRecord.Failure, upload, null, new Dictionary<string, string> { ["scanner"] = name, ["reason"] = exception.GetType().Name }, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -128,7 +128,7 @@ internal sealed partial class ContentScanning(
             $"INSERT INTO quarantined_uploads (id, workspace_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) VALUES ({id}, {upload.Workspace.Value}, {fileName}, {upload.MediaType}, {upload.Sha256}, {upload.SizeBytes}, {threatName}, {scannerName}, {upload.Source}, {uploadedBy}, {quarantine.ToString()}, {now})",
             cancellationToken).ConfigureAwait(false);
         LogQuarantined(logger, upload.FileName, threatName, scannerName, id);
-        await AuditAsync("upload.quarantined", AuditRecord.Success, upload, id, new Dictionary<string, string> { ["threat"] = threatName, ["scanner"] = scannerName, ["sha256"] = upload.Sha256 }, cancellationToken).ConfigureAwait(false);
+        await AuditAsync("upload.quarantined", KnowledgeAuditRecord.Success, upload, id, new Dictionary<string, string> { ["threat"] = threatName, ["scanner"] = scannerName, ["sha256"] = upload.Sha256 }, cancellationToken).ConfigureAwait(false);
         return Error.Unprocessable(UploadErrorCodes.Quarantined, $"{upload.FileName} was flagged by the malware scanner ({threatName}) and quarantined as {id}; it was not kept.");
     }
 
@@ -141,7 +141,7 @@ internal sealed partial class ContentScanning(
 
         details["fileName"] = upload.FileName;
         details["source"] = upload.Source;
-        await audit.AppendAsync(new AuditRecord(action, outcome, upload.Workspace, workspace.User, "upload", target?.ToString(), null, details), cancellationToken).ConfigureAwait(false);
+        await audit.WriteAsync(new KnowledgeAuditRecord(upload.Workspace, workspace.User is null ? "system" : "user", workspace.User?.ToString(), action, "upload", target?.ToString(), outcome, timeProvider.GetUtcNow()) { Details = details }, cancellationToken).ConfigureAwait(false);
     }
 
     private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];

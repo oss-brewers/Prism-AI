@@ -39,9 +39,9 @@ public static class ConversationsModule
 
         // Retention and export (WP-9.3): conversations and deleted assistants past the workspace's periods, and the
         // assistants and conversations of a workspace export.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, ConversationPurger>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, DeletedAssistantPurger>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, ConversationExportContributor>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IRetentionPurger, ConversationPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IRetentionPurger, DeletedAssistantPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IWorkspaceExportContributor, ConversationExportContributor>());
 
         // The completions (WP-4.8): the agent factory, the answers being given, and their routes.
         services.TryAddSingleton<AgentFactory>();

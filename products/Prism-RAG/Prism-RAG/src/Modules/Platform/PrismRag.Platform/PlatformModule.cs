@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -41,6 +42,7 @@ public static class PlatformModule
         if (services.Any(descriptor => descriptor.ServiceType == typeof(PersistenceOptions)))
         {
             services.AddSingleton<IAuditLog, AuditLogWriter>();
+            services.TryAddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink, PlatformAuditSink>();
 
             // The audit log is kept whole; its partitions are made ahead and never dropped.
             services.AddPartitionedTable(AuditTables.Events, monthsAhead: 3, retentionMonths: null);

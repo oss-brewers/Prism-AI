@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Access;
 using System.Text;
 using Microsoft.Extensions.Options;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.AI.Agents;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Http;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -7,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
 

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -6,7 +7,6 @@ using PrismRag.Abstractions.Security;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Platform.Administration;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Platform.Endpoints;

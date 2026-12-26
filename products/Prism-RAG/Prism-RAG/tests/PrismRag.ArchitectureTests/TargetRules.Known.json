@@ -4,25 +4,12 @@
   ],
   "no-agent-abstractions": [],
   "no-leaving-contracts": [
-    "src/Modules/Ingestion/PrismRag.Ingestion/Application/DataLifecycle.cs",
-    "src/Modules/Ingestion/PrismRag.Ingestion/Application/IngestionProgress.cs",
-    "src/Modules/Ingestion/PrismRag.Ingestion/Application/IngestionService.cs",
-    "src/Modules/Ingestion/PrismRag.Ingestion/Maintenance/SearchMaintenance.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Application/ContentScanning.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Application/DataLifecycle.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Application/Datasets.cs",
     "src/Modules/Knowledge/PrismRag.Knowledge/Application/DocumentAccess.cs",
     "src/Modules/Knowledge/PrismRag.Knowledge/Domain/DocumentAcl.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Endpoints/FileEndpoints.cs",
     "src/Modules/Knowledge/PrismRag.Knowledge/Endpoints/KnowledgeEndpoints.cs",
-    "src/Modules/Knowledge/PrismRag.Knowledge/Infrastructure/KnowledgeInfrastructure.cs",
-    "src/Modules/Retrieval/PrismRag.Retrieval/Analysis/QueryAnalysis.cs",
     "src/Modules/Retrieval/PrismRag.Retrieval/Pipeline/AccessSteps.cs"
   ],
-  "infrastructure-alone": [
-    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -\u003E PrismRag.Identity.Contracts.csproj",
-    "src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj -\u003E PrismRag.Platform.Contracts.csproj"
-  ],
+  "infrastructure-alone": [],
   "no-provider-client": [
     "src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj",
     "src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj",

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -11,7 +12,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

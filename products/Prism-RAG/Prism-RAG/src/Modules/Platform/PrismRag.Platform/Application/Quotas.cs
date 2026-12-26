@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -9,7 +10,6 @@ using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Domain;
 using PrismRag.Platform.Infrastructure;
 using PrismRag.SharedKernel;

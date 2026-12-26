@@ -15,6 +15,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <ProjectReference Include="../../Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
     <ProjectReference Include="../PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
     <ProjectReference Include="../../Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
     <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />

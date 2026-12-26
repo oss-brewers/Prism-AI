@@ -1,7 +1,7 @@
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Platform.Contracts;
+namespace PrismRag.Abstractions.Operations;
 
 /// <summary>Where a setting may be set: for the whole platform, for one workspace, or both, a workspace's value winning.</summary>
 [Flags]

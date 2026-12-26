@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
@@ -5,7 +6,6 @@ using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Ingestion.Pipeline;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

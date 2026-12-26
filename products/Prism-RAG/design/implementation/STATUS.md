@@ -11,14 +11,14 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
 | C0 Fixed Point and Foundations | 8 | 5.5 | 0 | 0 | 0 | 8 |
-| C1 Seams | 8 | 9 | 4 | 1 | 0 | 3 |
+| C1 Seams | 8 | 9 | 3 | 1 | 0 | 4 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
 | C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 8 | 2 | 0 | 0 |
 | C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 9 | 1 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **43** | **4** | **0** | **11** |
+| **Total** | **58** | **65** | **42** | **4** | **0** | **12** |
 
 ## 2. What must arrive from outside
 
@@ -50,7 +50,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|
 | C1.1 | The caller: a knowledge context in place of the workspace context | L | C0.7 | Done | `PrismRag.Abstractions/Access`: `KnowledgePrincipal`, `PrincipalKind`, `IKnowledgeContext`, `KnowledgeScope`, and `Permission`, `ResourceRef`, `ResourceKey`, `IShareable`, `PermissionDecision`, `PermissionErrorCodes` moved from the Identity contracts; `PrismRag.Abstractions/Hosting`: `IPrincipalAccessor`, `IKnowledgeAuthorizer`, `IPrincipalDirectory`. `IdentityKnowledgeBridge` implements them over the permission service. The knowledge modules and the infrastructure use `IKnowledgeContext` and `IKnowledgeAuthorizer`; the endpoint filter decides through the authoriser. Usings of the leaving contracts 41 → 14 (the rest is lifecycle for C1.3, the source directory for C6.3, embed grants and claim names for C3.4). Tests: `KnowledgeScopeTests` 5, the bridge over the whole role matrix; build green; 777 architecture tests |
 | C1.2 | The model resolver in the abstractions | M | C0.7 | Done | `IModelResolver` (`ChatAsync`, `EmbeddingAsync`, `RerankerAsync`, `DescribeAsync` → `ModelFacts`), `ModelUse`, `ModelLane`, `ModelKind`, `ModelTargets`, `ModelTarget`, `ModelFeatures`, `ModelUnavailableException`, the token-counter interfaces and `IDocumentModels` in `PrismRag.Abstractions/Models`. The platform's resolver is `IPlatformModelResolver`, which implements them by default members (stored three-part references; routes and defaults go to its defaults). Knowledge call sites name features of `ModelFeatures`; the embedding cache keys on the resolved reference. No knowledge module references `PrismRag.Models.Contracts`. `ModelUseTests`; build green; 777 architecture tests |
-| C1.3 | Platform services behind interfaces; the infrastructure stands alone | M | C1.1, C1.2 | Not started | |
+| C1.3 | Platform services behind interfaces; the infrastructure stands alone | M | C1.1, C1.2 | Done | `PrismRag.Abstractions/Operations`: the settings, limits (`IQuotaService` and its kinds), operations and data lifecycle (erasers, export contributors, deletion probes), moved with git mv from the Platform contracts and the Identity contracts; `PrismRag.Abstractions/Hosting`: `IKnowledgeAuditSink`, `KnowledgeAuditRecord`, with `PlatformAuditSink` over the hash-chained log; claim names, credential kinds, headers and the platform's workspace-context interfaces in `PrismRag.Abstractions/Access` (transitional, until C3.4). `PrismRag.Infrastructure` references `PrismRag.Abstractions` alone of the solution's projects: the fourth target rule is absolute, the third is down to 4 files. Tests: `AuditSinkTests`, `InfrastructureIndependenceTests`; build green; 772 architecture tests |
 | C1.4 | The stage runner | L | C0.3, C1.2 | Not started | |
 | C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
 | C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Not started | |
@@ -137,8 +137,8 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 |---|---|---|---|
 | No knowledge module or kept plugin references `PrismRag.AI` | 1 project (`no-ai-reference`) | 1 | C1.6 |
 | No knowledge module references `PrismRag.Abstractions.Agents` | 2 projects (`no-agent-abstractions`) | 0 (C1.8) | C1.8 |
-| No knowledge module references the Identity, Models or leaving Platform contracts | 56 files (`no-leaving-contracts`) | 14 (C1.1) | C1.3 |
-| `PrismRag.Infrastructure` references no module's contracts | 3 project references, 14 files (`infrastructure-alone`) | 2 (C1.2) | C1.3 |
+| No knowledge module references the Identity, Models or leaving Platform contracts | 56 files (`no-leaving-contracts`) | 4 (C1.3): the source-principal directory and the caller's access principals (C6.3), embed grants (C3.4) | C1.3 |
+| `PrismRag.Infrastructure` references no module's contracts | 3 project references, 14 files (`infrastructure-alone`) | 0 (C1.3) | C1.3 |
 | No project constructs a provider's model client | 6 projects (`no-provider-client`) | 6 | C2.3 |
 | No project references a Microsoft Agent Framework package | 5 projects (`no-agent-framework`) | 5 | C3.6 |
 | The solution holds exactly the projects of the design | 64 projects that leave (`solution-equals-design`) | 64 | C3.7 |
@@ -164,6 +164,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | 2026-12-26 | C1.2 | The platform's resolver keeps its name space and becomes `IPlatformModelResolver`, implementing the knowledge side's `IModelResolver` and a stopgap `IDocumentModels` (speech and document recognition, which C2.2 moves into the parsers) through default interface members, so that every existing implementation and test fake serves the new interface without change. A route or a `default:` target resolves to the platform's default until C2.1; `connection/model` is refused until then. The query steps' features are `retrieval.rewrite`, `retrieval.filter` and `retrieval.expand`; enrichment's prefix is `ingestion.enrich.` | L01, section 5 (the transition) |
 | 2026-12-26 | C1.1 | `IKnowledgeAuthorizer` has the decision members the knowledge modules use today (`DecideAsync` with forbidden and not found, `CanAsync`, `EnsureAsync`, `FilterReadable`, `FilterReadableAsync`) over the platform's eight `Permission` families, which moved to `PrismRag.Abstractions/Access` with `ResourceRef`, `ResourceKey`, `IShareable` and the decision type. L01's `IsAllowedAsync(principal, action, …)` and L09's action names arrive with the Access module's authoriser (C3.4), which maps them onto these members. `WorkspaceContext` in the infrastructure serves both contexts until C1.3. Six files keep a using of the Identity contracts: lifecycle (C1.3), the source-principal directory (C6.3), embed grants and claim names (C3.4) | L01, section 6 (transition) |
 | 2026-12-26 | Plan | At the owner's request the design set moved from the suite's `design/Prism-RAG` into the product, as `products/Prism-RAG/design`, and is Prism-RAG's design, aligned with the suite. The platform's as-built documents (`products/Prism-RAG/docs`) were removed; links to them name the document at the tag `prism-rag-platform-fixed-point`. `tools/prism-rag-plan.py`, `tools/prism-design-diagrams.py`, the status target and the pipeline follow the new place. The platform's traceability, quarantine-register and evidence-pack tests read those documents and are retired with them | This folder; C7.5 no longer rewrites the platform's documents, only the guides under `Prism-RAG/docs` |
+| 2026-12-26 | C1.3 | The limits keep the platform's names (`IQuotaService`, `QuotaKind`) in `PrismRag.Abstractions/Operations`; C3.5 cuts them to the tenant limits of the design (`ITenantLimits`). The workspace resolution middleware and the registration setting stay in the infrastructure, which needs only abstractions now (the platform's workspace-context interfaces moved to `Access` as transitional types); C3.4 replaces the middleware with the Access module's. The request protection's two codes are the infrastructure's own constants, with the same values | Phase C1, C1.3 |
 | 2026-12-26 | C0.8 | `MySqlConnector` and `Testcontainers.MySql` stay until C3.3: the SQL tool, which leaves with the tool plugins, queries a user's own MySQL databases. Prism-RAG's store is PostgreSQL alone | `Directory.Packages.props` comments |
 | 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 

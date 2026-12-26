@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.Platform.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Ranking;
 using PrismRag.SharedKernel.Ids;

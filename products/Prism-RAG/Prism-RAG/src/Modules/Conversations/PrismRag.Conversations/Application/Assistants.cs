@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;
 using PrismRag.Conversations.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;

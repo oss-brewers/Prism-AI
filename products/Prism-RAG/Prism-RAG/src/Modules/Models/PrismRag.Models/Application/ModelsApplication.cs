@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Security;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Domain;

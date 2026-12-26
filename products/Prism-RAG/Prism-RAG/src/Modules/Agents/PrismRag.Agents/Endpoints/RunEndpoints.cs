@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
 using PrismRag.AI.Runs;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel.Ids;
 using PageRequest = PrismRag.Infrastructure.Api.PageRequest;

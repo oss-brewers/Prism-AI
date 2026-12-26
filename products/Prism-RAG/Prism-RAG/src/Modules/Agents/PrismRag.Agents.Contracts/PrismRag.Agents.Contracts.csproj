@@ -6,6 +6,7 @@
   -->
 
   <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
   </ItemGroup>
 

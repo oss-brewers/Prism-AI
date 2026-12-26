@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel.Ids;
 

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
@@ -8,7 +9,6 @@ using PrismRag.Abstractions.Search;
 using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Models.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

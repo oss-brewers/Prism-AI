@@ -285,8 +285,8 @@ public sealed class IngestionServiceEdgeTests
         var clock = new FakeTimeProvider(TimeProvider.System.GetUtcNow());
         var options = new IngestionLogRetentionOptions { Interval = TimeSpan.FromMinutes(5) };
         var scheduler = new RoleGate(HostRoleOptions.FromConfiguration(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [HostRoleOptions.Setting] = "scheduler" }).Build(), HostKind.Worker));
-        using var elsewhere = new IngestionLogRetentionJob(harness.Provider.GetRequiredService<IServiceScopeFactory>(), harness.Provider.GetRequiredService<SystemScope>(), harness.Provider.GetRequiredService<PrismRag.Platform.Contracts.ISettings>(), options, clock, NullLogger<IngestionLogRetentionJob>.Instance);
-        using var here = new IngestionLogRetentionJob(harness.Provider.GetRequiredService<IServiceScopeFactory>(), harness.Provider.GetRequiredService<SystemScope>(), harness.Provider.GetRequiredService<PrismRag.Platform.Contracts.ISettings>(), options, clock, NullLogger<IngestionLogRetentionJob>.Instance, scheduler);
+        using var elsewhere = new IngestionLogRetentionJob(harness.Provider.GetRequiredService<IServiceScopeFactory>(), harness.Provider.GetRequiredService<SystemScope>(), harness.Provider.GetRequiredService<PrismRag.Abstractions.Operations.ISettings>(), options, clock, NullLogger<IngestionLogRetentionJob>.Instance);
+        using var here = new IngestionLogRetentionJob(harness.Provider.GetRequiredService<IServiceScopeFactory>(), harness.Provider.GetRequiredService<SystemScope>(), harness.Provider.GetRequiredService<PrismRag.Abstractions.Operations.ISettings>(), options, clock, NullLogger<IngestionLogRetentionJob>.Instance, scheduler);
 
         await elsewhere.StartAsync(Cancellation);
         await elsewhere.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5), Cancellation);

@@ -105,13 +105,13 @@ public static class KnowledgeModule
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
         services.AddScoped<IResourceRefResolver, DocumentRefResolver>();
         services.AddScoped<DocumentWorkspace>();
-        services.AddScoped<PrismRag.Identity.Contracts.IWorkspaceDataEraser, KnowledgeIndexEraser>();
+        services.AddScoped<PrismRag.Abstractions.Operations.IWorkspaceDataEraser, KnowledgeIndexEraser>();
 
         // Quotas, deletion checks and export (WP-9.3): storage and documents measured, what a deletion left looked for,
         // and the datasets of a workspace export.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IQuotaMeasure, KnowledgeQuotaMeasure>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IDeletionProbe, KnowledgeDeletionProbe>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, KnowledgeExportContributor>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, KnowledgeQuotaMeasure>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IDeletionProbe, KnowledgeDeletionProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IWorkspaceExportContributor, KnowledgeExportContributor>());
         services.AddEndpointModule<KnowledgeEndpointModule>();
         services.AddEndpointModule<FileEndpointModule>();
         return services;

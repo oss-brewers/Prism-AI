@@ -95,3 +95,16 @@ public sealed partial class ModelUseTests
     [GeneratedRegex(@"new ModelUse\((?<feature>[^,)]+(\([^()]*\))?)")]
     private static partial Regex ModelUseRegex();
 }
+
+/// <summary>The infrastructure stands alone (C1.3): it references no module's contracts, by project or by assembly.</summary>
+public sealed class InfrastructureIndependenceTests
+{
+    [Fact]
+    public void The_infrastructure_assembly__references_no_module()
+    {
+        var infrastructure = Product.Assemblies.Single(assembly => assembly.GetName().Name == "PrismRag.Infrastructure");
+        var modules = ArchitectureRules.Modules.SelectMany(module => new[] { $"PrismRag.{module}", $"PrismRag.{module}.Contracts" }).ToHashSet(StringComparer.Ordinal);
+
+        Assert.DoesNotContain(infrastructure.GetReferencedAssemblies(), reference => reference.Name is not null && modules.Contains(reference.Name));
+    }
+}

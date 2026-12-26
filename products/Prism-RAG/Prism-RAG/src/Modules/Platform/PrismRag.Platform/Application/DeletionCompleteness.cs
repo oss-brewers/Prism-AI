@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Operations;
 using Npgsql;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Application;

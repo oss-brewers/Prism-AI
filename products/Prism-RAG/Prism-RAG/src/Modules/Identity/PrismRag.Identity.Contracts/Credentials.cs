@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -124,18 +125,3 @@ public static class CredentialErrorCodes
     public const string EmbedTokenNotFound = "embed_token.not_found";
 }
 
-/// <summary>The kinds of credential a request can carry, as <see cref="PrismRagClaimTypes.Credential"/> names them.</summary>
-public static class CredentialKinds
-{
-    /// <summary>A browser session.</summary>
-    public const string Session = "session";
-
-    /// <summary>An API key.</summary>
-    public const string ApiKey = "api_key";
-
-    /// <summary>An embed token.</summary>
-    public const string EmbedToken = "embed_token";
-
-    /// <summary>An identity provider's provisioning token, which opens the SCIM endpoints only (FR-ID-007).</summary>
-    public const string ScimToken = "scim_token";
-}

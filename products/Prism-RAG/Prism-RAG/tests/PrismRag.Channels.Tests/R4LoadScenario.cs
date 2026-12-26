@@ -1,9 +1,9 @@
+using PrismRag.Abstractions.Operations;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Infrastructure.Api;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Channels.Tests;

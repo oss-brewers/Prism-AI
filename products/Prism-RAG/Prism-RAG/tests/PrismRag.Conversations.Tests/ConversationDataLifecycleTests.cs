@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,6 @@ using PrismRag.Conversations.Infrastructure;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Tests;

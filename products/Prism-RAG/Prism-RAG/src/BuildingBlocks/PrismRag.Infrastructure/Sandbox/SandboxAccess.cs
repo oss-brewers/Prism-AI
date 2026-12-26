@@ -8,7 +8,6 @@ using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Security;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Platform.Contracts;
 
 namespace PrismRag.Infrastructure.Sandbox;
 

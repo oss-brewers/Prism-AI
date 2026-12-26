@@ -426,7 +426,7 @@ internal sealed class IngestionHarness : IAsyncDisposable
             services.AddSingleton<IPipelineCatalog, TestPipelines>();
         }
 
-        services.AddSingleton<PrismRag.Platform.Contracts.ISettings, DefaultSettings>();
+        services.AddSingleton<PrismRag.Abstractions.Operations.ISettings, DefaultSettings>();
         services.AddPrismRagJobs(configuration);
         services.AddIngestionModule(configuration);
         if (!realStages)
@@ -503,11 +503,11 @@ internal sealed class IngestionHarness : IAsyncDisposable
     }
 
     // The settings' defaults, standing for the Platform module.
-    private sealed class DefaultSettings : PrismRag.Platform.Contracts.ISettings
+    private sealed class DefaultSettings : PrismRag.Abstractions.Operations.ISettings
     {
-        public Task<T> GetAsync<T>(PrismRag.Platform.Contracts.SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
+        public Task<T> GetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
 
-        public Task<SharedKernel.Result> SetAsync<T>(PrismRag.Platform.Contracts.SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+        public Task<SharedKernel.Result> SetAsync<T>(PrismRag.Abstractions.Operations.SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

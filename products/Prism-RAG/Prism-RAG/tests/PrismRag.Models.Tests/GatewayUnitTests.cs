@@ -9,7 +9,6 @@ using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Security;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Gateway;
-using PrismRag.Platform.Contracts;
 using PrismRag.Plugins.Sdk;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using PrismRag.Identity.Application;

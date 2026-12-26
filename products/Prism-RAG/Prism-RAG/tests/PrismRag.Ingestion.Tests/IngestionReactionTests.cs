@@ -1,10 +1,10 @@
+using PrismRag.Abstractions.Operations;
 using System.Text.Json;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Pipeline;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

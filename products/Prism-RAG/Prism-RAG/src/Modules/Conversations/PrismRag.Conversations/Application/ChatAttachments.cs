@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,6 @@ using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;
 using PrismRag.Conversations.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Documents;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

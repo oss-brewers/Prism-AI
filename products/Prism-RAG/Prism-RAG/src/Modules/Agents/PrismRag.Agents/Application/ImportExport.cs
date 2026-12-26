@@ -4,7 +4,6 @@ using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Canvas;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;

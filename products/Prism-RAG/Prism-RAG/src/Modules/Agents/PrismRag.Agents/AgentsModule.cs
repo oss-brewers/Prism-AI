@@ -60,11 +60,11 @@ public static class AgentsModule
         // Quotas, retention and export (WP-9.3): the runs a quota admits, the runs going, the purge of runs, sessions and
         // deleted agents past the workspace's retention, and the agents of a workspace export.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IRunQuota, QuotaRunAdmission>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IQuotaMeasure, ConcurrentRunMeasure>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, AgentRunHistoryPurger>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, AgentSessionPurger>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, DeletedAgentPurger>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, AgentExportContributor>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, ConcurrentRunMeasure>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IRetentionPurger, AgentRunHistoryPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IRetentionPurger, AgentSessionPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IRetentionPurger, DeletedAgentPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IWorkspaceExportContributor, AgentExportContributor>());
 
         // The tool framework (WP-6.8): the catalogue, the credentials, and the activator that makes an Agent node's tools.
         services.AddGuardedHttp(configuration);

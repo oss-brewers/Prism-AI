@@ -1,7 +1,7 @@
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
-namespace PrismRag.Platform.Contracts;
+namespace PrismRag.Abstractions.Operations;
 
 /// <summary>What a quota of a workspace limits (FR-ADM-007).</summary>
 public enum QuotaKind

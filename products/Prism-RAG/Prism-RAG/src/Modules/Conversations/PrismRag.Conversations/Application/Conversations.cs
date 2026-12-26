@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,6 @@ using PrismRag.AI.Conversations;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;
 using PrismRag.Conversations.Infrastructure;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;

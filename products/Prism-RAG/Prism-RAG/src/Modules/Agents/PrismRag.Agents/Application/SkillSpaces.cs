@@ -7,7 +7,6 @@ using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Skills;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;

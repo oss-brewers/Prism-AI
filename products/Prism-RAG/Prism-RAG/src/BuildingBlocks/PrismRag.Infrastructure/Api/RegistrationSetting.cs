@@ -1,5 +1,5 @@
+using PrismRag.Abstractions.Operations;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Platform.Contracts;
 
 namespace PrismRag.Infrastructure.Api;
 

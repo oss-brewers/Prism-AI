@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,7 +7,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using PrismRag.Abstractions.Security;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Telemetry;

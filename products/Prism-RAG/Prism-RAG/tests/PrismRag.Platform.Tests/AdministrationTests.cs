@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +14,6 @@ using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Platform.Administration;
-using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Infrastructure;
 using PrismRag.Platform.Tests;
 using PrismRag.SharedKernel;

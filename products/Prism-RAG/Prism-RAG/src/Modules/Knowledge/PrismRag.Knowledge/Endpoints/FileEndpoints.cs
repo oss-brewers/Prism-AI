@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -10,7 +11,6 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Knowledge.Endpoints;

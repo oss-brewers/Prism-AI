@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
@@ -11,7 +12,6 @@ using PrismRag.Abstractions.Messaging;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 
 namespace PrismRag.Infrastructure.Jobs;
 

@@ -5,7 +5,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Infrastructure;
 using PrismRag.Models.Usage;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using static PrismRag.Models.Tests.ModelsHost;

@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -5,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Agents.Contracts;
 using PrismRag.Client;
 using PrismRag.Infrastructure.Api;
-using PrismRag.Platform.Contracts;
 
 namespace PrismRag.Agents.Tests;
 

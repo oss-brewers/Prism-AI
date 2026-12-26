@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using System.IO.Compression;
 using System.Text;
 using Microsoft.Extensions.Configuration;
@@ -136,7 +137,7 @@ public sealed class TraceExportCheckTests
         new[] { read.Error, set.Error, deleted.Error, tested.Error }.Should().AllSatisfy(error => error.Code.Should().Be(TraceExportErrorCodes.WorkspaceMismatch));
     }
 
-    private sealed class Acting(WorkspaceId workspace) : Identity.Contracts.IWorkspaceContext
+    private sealed class Acting(WorkspaceId workspace) : PrismRag.Abstractions.Access.IWorkspaceContext
     {
         public WorkspaceId? Current => workspace;
 

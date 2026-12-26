@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
@@ -7,7 +8,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Identity.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Infrastructure.Api;
@@ -56,7 +56,7 @@ public static class RequestProtection
         var context = invocation.HttpContext;
         if (!context.Request.IsHttps && !AllowsPlainHttp(context.RequestServices.GetRequiredService<IConfiguration>(), context.RequestServices.GetRequiredService<IHostEnvironment>()))
         {
-            return Error.Validation(IdentityErrorCodes.HttpsRequired, "Use HTTPS: credentials are not accepted over plain HTTP.").ToProblem();
+            return Error.Validation(RequestProtectionCodes.HttpsRequired, "Use HTTPS: credentials are not accepted over plain HTTP.").ToProblem();
         }
 
         return await next(invocation).ConfigureAwait(false);
@@ -78,10 +78,20 @@ public static class RequestProtection
             }
             catch (AntiforgeryValidationException)
             {
-                return Error.Validation(IdentityErrorCodes.AntiforgeryFailed, $"Send the anti-forgery token from GET /api/v1/auth/antiforgery in the {AntiforgeryHeader} header.").ToProblem();
+                return Error.Validation(RequestProtectionCodes.AntiforgeryFailed, $"Send the anti-forgery token from GET /api/v1/auth/antiforgery in the {AntiforgeryHeader} header.").ToProblem();
             }
         }
 
         return await next(invocation).ConfigureAwait(false);
     }
+}
+
+/// <summary>The codes the request protection answers with (the values the Identity module used before C1.3).</summary>
+public static class RequestProtectionCodes
+{
+    /// <summary>The request was not made over HTTPS.</summary>
+    public const string HttpsRequired = "auth.https_required";
+
+    /// <summary>The request's antiforgery token was missing or wrong.</summary>
+    public const string AntiforgeryFailed = "auth.antiforgery_failed";
 }

@@ -160,7 +160,8 @@
       "PrismAI.RAG.Client": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Kiota.Bundle": "[2.2.0, )"
+          "Microsoft.Kiota.Bundle": "[2.2.0, )",
+          "PrismAI.RAG.Abstractions": "[0.1.0, )"
         }
       },
       "PrismAI.RAG.Plugins.Sdk": {

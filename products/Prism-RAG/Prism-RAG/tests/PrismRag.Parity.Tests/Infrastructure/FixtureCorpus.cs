@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using System.Text.Json;
@@ -14,7 +15,6 @@ using PrismRag.Infrastructure.Text;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Models.Contracts;
 using PrismRag.Parity.Tests.Pipelines;
-using PrismRag.Platform.Contracts;
 using PrismRag.Plugins.Analysis.Standard;
 using PrismRag.Retrieval;
 using PrismRag.SharedKernel;

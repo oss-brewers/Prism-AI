@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Access;
 using System.Globalization;
 using Microsoft.AspNetCore.Builder;
@@ -6,9 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 

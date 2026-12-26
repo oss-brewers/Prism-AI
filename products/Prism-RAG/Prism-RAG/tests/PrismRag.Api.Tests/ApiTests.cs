@@ -259,7 +259,7 @@ public sealed class OpenApiDocumentTests
         components.GetProperty("schemas").GetProperty("Problem").GetProperty("properties").EnumerateObject().Select(property => property.Name).Should().Contain(["code", "traceId", "errors"]);
         var codes = ErrorCodeCatalog.Of(typeof(ApiHost).Assembly);
         document.GetProperty("x-error-codes").EnumerateArray().Select(code => code.GetString()).Should().Equal(codes);
-        codes.Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Platform.Contracts.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
+        codes.Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
 
         // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31).
         codes.Should().Contain("agent.declarative_invalid");

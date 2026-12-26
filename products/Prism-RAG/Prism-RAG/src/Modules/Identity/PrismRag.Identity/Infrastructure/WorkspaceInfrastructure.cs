@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Access;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
-using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;

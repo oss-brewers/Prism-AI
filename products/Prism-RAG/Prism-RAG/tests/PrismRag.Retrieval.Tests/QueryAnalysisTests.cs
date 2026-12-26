@@ -1,8 +1,8 @@
+using PrismRag.Abstractions.Operations;
 using System.Text.Json;
 using CsCheck;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Platform.Contracts;
 using PrismRag.Plugins.Analysis.Standard;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.SharedKernel;

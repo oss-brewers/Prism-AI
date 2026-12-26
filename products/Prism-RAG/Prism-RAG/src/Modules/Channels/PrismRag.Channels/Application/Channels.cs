@@ -18,7 +18,6 @@ using PrismRag.Channels.Contracts;
 using PrismRag.Channels.Domain;
 using PrismRag.Channels.Infrastructure;
 using PrismRag.Conversations.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;

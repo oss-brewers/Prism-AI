@@ -140,7 +140,7 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
 /// The index records of a deleted workspace's memories, removed by their scope when the workspace's deletion job runs
 /// (design document 02, section 11). The job runs in the workspace's scope, so the memories read are that workspace's.
 /// </summary>
-internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Identity.Contracts.IWorkspaceDataEraser
+internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Abstractions.Operations.IWorkspaceDataEraser
 {
     public string Name => "memory.index";
 
