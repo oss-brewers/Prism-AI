@@ -315,6 +315,50 @@ export interface ChatTurn {
   fields?: Record<string, unknown>;
 }
 
+/** An item of the inbox, as L09 section 3.4 gives it (the served view is narrower until T3.5 widens it). */
+export interface InboxEntry {
+  id: string;
+  kind: 'toolApproval' | 'stepApproval' | 'question' | 'change' | string;
+  runId: string;
+  requestId?: string;
+  app?: string;
+  design?: string;
+  nodeId?: string;
+  title?: string;
+  request?: {
+    details?: string;
+    allowModification?: boolean;
+    tool?: string;
+    risk?: 'ReadOnly' | 'StateChanging' | 'Destructive' | string;
+    arguments?: Record<string, unknown>;
+    /** The tool's input schema, for Approve with changes. */
+    schema?: Record<string, unknown>;
+    /** A question's prompt and the schema of its answer. */
+    prompt?: string;
+  } | null;
+  assignees?: string[];
+  requireApprovers?: number;
+  decidedBy?: { name: string; decision: string; at: string }[];
+  policy?: string;
+  raisedAt?: string;
+  expiresAt?: string;
+  onExpiry?: string;
+  canDecide?: boolean;
+}
+
+/** A step of a run's trace (L09, section 3.3): a node's activation, a model call, a tool call or a child run, with its own steps. */
+export interface TraceStep {
+  id: string;
+  kind: 'node' | 'model' | 'tool' | 'run' | 'retrieval' | string;
+  name: string;
+  status: string;
+  durationMs?: number;
+  usage?: { inputTokens?: number; outputTokens?: number; cost?: string; currency?: string };
+  input?: unknown;
+  output?: unknown;
+  steps?: TraceStep[];
+}
+
 export interface RunSummary {
   id: string;
   status: 'queued' | 'running' | 'waiting' | 'suspended' | 'completed' | 'failed' | 'cancelled' | 'expired';
@@ -325,12 +369,17 @@ export interface RunSummary {
   trigger: string;
   startedAt: string;
   finishedAt?: string;
+  startedBy?: { kind: string; id: string; name?: string };
+  /** A cost the components did not report is absent, and shown as "—", never as zero. */
+  usage?: { cost?: string; currency?: string; inputTokens?: number; outputTokens?: number };
 }
 
 /** L09, section 3.3: a run's per-node record for the overlay. */
 export interface Trace {
   runId: string;
-  nodes: { nodeId: string; activations: { status: string; port?: string; durationMs?: number; retries?: number }[] }[];
+  nodes: { nodeId: string; activations: { status: string; port?: string; durationMs?: number; retries?: number; usage?: { cost?: string; currency?: string }; input?: unknown; output?: unknown }[] }[];
+  /** The tree of steps: model calls, tool calls and child runs (a team's members) with their own steps. */
+  steps?: TraceStep[];
 }
 
 export interface Problem extends Omit<ApiErrorShape, 'retryAfterSeconds' | 'extensions'> {
@@ -371,6 +420,13 @@ type Act<P> = {
 };
 
 /** An operation answered with an event stream (L09, section 4). */
+/** A GET that answers an event stream (L09, section 5). */
+type Events<P> = {
+  parameters: P;
+  requestBody?: never;
+  responses: { 200: { headers: Headers; content: { 'text/event-stream': string } } } & Failure;
+};
+
 type Stream<P, B> = {
   parameters: P;
   requestBody: { content: Json<B> };
@@ -671,6 +727,10 @@ export interface pendingPaths {
     parameters: Params<Ws>;
     get: Read<Params<Ws, PageQuery & { app?: string; status?: string }>, Page<RunSummary>>;
   };
+  '/api/v1/workspaces/{workspace}/inbox/events': {
+    parameters: Params<Ws>;
+    get: Events<Params<Ws>>;
+  };
   '/api/v1/workspaces/{workspace}/runs/{run}/trace': {
     parameters: Params<Ws & { run: string }>;
     get: Read<Params<Ws & { run: string }>, Trace>;
@@ -866,6 +926,7 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}/feedback', servedBy: 'T9.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs', servedBy: 'T11.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/runs/{run}/trace', servedBy: 'T11.1' },
+  { method: 'GET', path: '/api/v1/workspaces/{workspace}/inbox/events', servedBy: 'T11.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/runs/{run}/rerun', servedBy: 'T11.1' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/apps/{app}/schedules', servedBy: 'T9.4' },

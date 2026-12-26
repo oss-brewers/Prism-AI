@@ -1226,5 +1226,144 @@
     "uploading": "Uploading {{name}}",
     "uploadFailed": "The upload failed.",
     "dropHere": "Drop files to attach them"
+  },
+  "inbox": {
+    "items": "Waiting for a decision",
+    "audience": "Whose",
+    "for": {
+      "all": "All I may see",
+      "mine": "Assigned to me",
+      "groups": "Assigned to my groups"
+    },
+    "byApp": "App",
+    "anyApp": "Any app",
+    "byKind": "Kind",
+    "anyKind": "Any kind",
+    "kind": {
+      "toolApproval": "Tool approval",
+      "stepApproval": "Step approval",
+      "question": "Question",
+      "other": "Other"
+    },
+    "risk": {
+      "readOnly": "Read-only",
+      "stateChanging": "Changes something",
+      "destructive": "Destructive"
+    },
+    "select": "Select {{title}}",
+    "app": "App",
+    "run": "Run",
+    "tool": "Tool",
+    "why": "Why it waits",
+    "who": "Who may decide",
+    "expires": "Expires",
+    "onExpiry": "then: {{action}}",
+    "arguments": "Arguments",
+    "showJson": "Show as JSON",
+    "json": "Values (JSON)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveWithChanges": "Approve with changes",
+    "changeTitle": "Approve with changes",
+    "answer": "Answer",
+    "answered": "Answered",
+    "approved": "Approved: {{title}}",
+    "rejected": "Rejected: {{title}}",
+    "reason": "Reason",
+    "rejectTitle": "Reject with a reason",
+    "rejectManyTitle_one": "Reject {{count}} item",
+    "rejectManyTitle_other": "Reject {{count}} items",
+    "approveAll": "Approve all",
+    "rejectAll": "Reject all",
+    "oneToolOnly": "Choose items of one tool to decide them together.",
+    "alreadyDecided": "Already decided by {{person}}: {{title}}",
+    "someone": "someone else",
+    "decidedBy": "Decided by {{people}}.",
+    "cannotDecide": "You can see this but not decide it.",
+    "next": "Next item",
+    "previous": "Previous item"
+  },
+  "runs": {
+    "title": "Run {{id}}",
+    "filters": "Filters",
+    "filter": {
+      "app": "App",
+      "anyApp": "Any app",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "mode": "Mode",
+      "anyMode": "Live or test",
+      "time": "Time",
+      "anyTime": "Any time"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "waiting": "Waiting",
+      "suspended": "Suspended",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    },
+    "mode": {
+      "live": "Live",
+      "test": "Test"
+    },
+    "time": {
+      "day": "Last 24 hours",
+      "week": "Last 7 days",
+      "month": "Last 30 days"
+    },
+    "column": {
+      "run": "Run",
+      "app": "App",
+      "design": "Design",
+      "by": "Started by",
+      "status": "Status",
+      "duration": "Duration",
+      "cost": "Cost",
+      "started": "Started"
+    },
+    "version": "version {{version}}",
+    "app": "App",
+    "design": "Design",
+    "startedBy": "Started by {{name}} on {{when}}",
+    "cost": "Cost",
+    "duration": "Duration",
+    "suspend": "Suspend",
+    "resume": "Resume",
+    "cancel": "Cancel run",
+    "cancelTitle": "Cancel run {{id}}?",
+    "cancelBody": "The run stops where it is. What it did so far stays done.",
+    "rerun": "Run again",
+    "tab": {
+      "timeline": "Timeline",
+      "trace": "Trace",
+      "conversation": "Conversation",
+      "canvas": "Canvas"
+    },
+    "timeline": {
+      "empty": "No events yet."
+    },
+    "openConversation": "Open the conversation",
+    "canvasOf": "The canvas of version {{version}}",
+    "trace": {
+      "empty": "No trace yet.",
+      "cost": "Cost",
+      "tokens": "{{input}} in, {{output}} out",
+      "show": "Input and output",
+      "hide": "Hide",
+      "expand": "Show the steps of {{name}}",
+      "collapse": "Hide the steps of {{name}}",
+      "kind": {
+        "node": "Step",
+        "model": "Model call",
+        "tool": "Tool call",
+        "run": "Run",
+        "retrieval": "Retrieval",
+        "other": "Other"
+      }
+    }
   }
 }

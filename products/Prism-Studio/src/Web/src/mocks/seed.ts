@@ -100,11 +100,34 @@ export function seed(): Record<string, Row[]> {
       { id: 'ses_2', app: 'app_chat', workspace: ws, title: 'Change of address', startedAt: at(200), lastMessageAt: at(195), state: 'idle' },
     ],
     runs: [
-      { id: 'run_01', workspace: ws, status: 'waiting', app: { id: 'app_chat', slug: 'support-chat' }, design: { id: 'dsg_intake', slug: 'intake', kind: 'flow' }, version: 8, mode: 'live', trigger: 'chat', startedAt: at(20) },
-      { id: 'run_02', workspace: ws, status: 'completed', app: { id: 'app_api', slug: 'triage-api' }, design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent' }, version: 7, mode: 'live', trigger: 'api', startedAt: at(45), finishedAt: at(44) },
-      { id: 'run_03', workspace: ws, status: 'failed', app: { id: 'app_invoices', slug: 'invoice-intake' }, design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow' }, version: 2, mode: 'live', trigger: 'schedule', startedAt: at(700), finishedAt: at(699) },
+      { id: 'run_01', workspace: ws, status: 'waiting', app: { id: 'app_chat', slug: 'support-chat' }, design: { id: 'dsg_intake', slug: 'intake', kind: 'flow' }, version: 8, mode: 'live', trigger: 'chat', startedAt: at(20), startedBy: { kind: 'user', id: 'usr_sam', name: 'Sam Okafor' } },
+      { id: 'run_02', workspace: ws, status: 'completed', app: { id: 'app_api', slug: 'triage-api' }, design: { id: 'dsg_triage', slug: 'triage-agent', kind: 'agent' }, version: 7, mode: 'live', trigger: 'api', startedAt: at(45), finishedAt: at(44), startedBy: { kind: 'key', id: 'key_1', name: 'Billing backend' }, usage: { cost: '0.0042', currency: 'GBP', inputTokens: 1840, outputTokens: 212 } },
+      { id: 'run_03', workspace: ws, status: 'failed', app: { id: 'app_invoices', slug: 'invoice-intake' }, design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow' }, version: 2, mode: 'live', trigger: 'schedule', startedAt: at(700), finishedAt: at(699), startedBy: { kind: 'schedule', id: 'sch_1', name: 'Every morning' } },
+      { id: 'run_04', workspace: ws, status: 'completed', design: { id: 'dsg_desk', slug: 'desk-team', kind: 'team' }, version: 1, mode: 'test', trigger: 'test', startedAt: at(90), finishedAt: at(89), startedBy: { kind: 'user', id: 'usr_dana', name: 'Dana Ilić' }, usage: { cost: '0.0180', currency: 'GBP', inputTokens: 5200, outputTokens: 900 } },
+    ],
+    traces: [
+      {
+        id: 'run_04', runId: 'run_04', nodes: [], steps: [
+          { id: 's1', kind: 'run', name: 'Lead: triage-agent', status: 'completed', durationMs: 4100, usage: { cost: '0.0060', currency: 'GBP' }, steps: [
+            { id: 's1a', kind: 'model', name: 'GPT-5 mini', status: 'completed', durationMs: 900, usage: { inputTokens: 1200, outputTokens: 180, cost: '0.0010', currency: 'GBP' }, input: 'Customer asks about a refund', output: 'Delegate to billing' },
+            { id: 's1b', kind: 'run', name: 'Member: billing-agent', status: 'completed', durationMs: 2400, usage: { cost: '0.0120', currency: 'GBP' }, steps: [
+              { id: 's1b1', kind: 'tool', name: 'lookup-order', status: 'completed', durationMs: 300, input: { order: 'A-1009' }, output: { status: 'refunded' } },
+              { id: 's1b2', kind: 'model', name: 'GPT-5', status: 'completed', durationMs: 1800, usage: { inputTokens: 2400, outputTokens: 400, cost: '0.0120', currency: 'GBP' } },
+            ] },
+          ] },
+        ],
+      },
+      {
+        id: 'run_01', runId: 'run_01', nodes: [
+          { nodeId: 'begin', activations: [{ status: 'completed', port: 'default', durationMs: 5 }] },
+          { nodeId: 'refund-ok', activations: [{ status: 'waiting', durationMs: 0 }] },
+        ],
+      },
     ],
     inbox: [
+      { id: 'ag:pe_1', workspace: ws, kind: 'toolApproval', runId: 'run_02', app: 'triage-api', design: 'triage-agent', nodeId: 'agent', title: 'Issue a refund of 40.00 EUR', request: { tool: 'issue-refund', risk: 'StateChanging', arguments: { order: 'A-1012', amount: 40, reason: 'Late delivery' }, schema: { type: 'object', properties: { order: { type: 'string', title: 'Order' }, amount: { type: 'number', title: 'Amount' }, reason: { type: 'string', title: 'Reason' } } }, allowModification: true }, assignees: ['group:finance'], requireApprovers: 1, decidedBy: [], policy: 'State-changing tools wait for approval', raisedAt: at(8), expiresAt: at(-600), onExpiry: 'reject', canDecide: true },
+      { id: 'ag:pe_2', workspace: ws, kind: 'toolApproval', runId: 'run_02', app: 'triage-api', design: 'triage-agent', nodeId: 'agent', title: 'Issue a refund of 15.00 EUR', request: { tool: 'issue-refund', risk: 'StateChanging', arguments: { order: 'A-1013', amount: 15, reason: 'Damaged' }, allowModification: true }, assignees: ['group:finance'], requireApprovers: 1, decidedBy: [], policy: 'State-changing tools wait for approval', raisedAt: at(6), expiresAt: at(-600), onExpiry: 'reject', canDecide: true },
+      { id: 'wf:in_7', workspace: ws, kind: 'question', runId: 'run_01', app: 'support-chat', design: 'intake', nodeId: 'ask-order', title: 'Which order is this about?', request: { prompt: 'Which order is this about?', schema: { type: 'object', properties: { order: { type: 'string', title: 'Order number' } }, required: ['order'] } }, assignees: ['user:usr_dana'], raisedAt: at(4), canDecide: true },
       { id: 'wf:ap_91', workspace: ws, kind: 'stepApproval', runId: 'run_01', app: 'support-chat', design: 'intake', nodeId: 'refund-ok', title: 'Approve a refund of 240.00 EUR', request: { details: 'Order A-1009, damaged in transit.', allowModification: false }, assignees: ['group:finance'], requireApprovers: 1, decidedBy: [], policy: 'Approval step of the flow', raisedAt: at(19), expiresAt: at(-1_440), onExpiry: 'reject', canDecide: true },
     ],
     catalogue: [

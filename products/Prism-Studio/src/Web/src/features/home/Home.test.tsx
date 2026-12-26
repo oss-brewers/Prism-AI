@@ -47,6 +47,8 @@ describe('Getting started', () => {
 
 describe('Home', () => {
   it('decides what waits for me from here', async () => {
+    // Only the flow's approval waits, so that deciding it empties the list.
+    for (const id of ['ag:pe_1', 'ag:pe_2', 'wf:in_7']) db.remove('inbox', id);
     const { user } = renderApp('/w/default');
     await user.click(await screen.findByRole('button', { name: 'Approve: Order A-1009, damaged in transit.' }));
     expect(await screen.findByText('Approved')).toBeInTheDocument();

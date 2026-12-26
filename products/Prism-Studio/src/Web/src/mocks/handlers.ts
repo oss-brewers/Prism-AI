@@ -154,6 +154,37 @@ export function testRunStream(nodes: readonly { id: string; name?: string }[], t
   return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } });
 }
 
+/** A stream that stays open and sends nothing until the test or the page closes it (an inbox with nothing new). */
+function openStreamResponse(): Response {
+  return new Response(new ReadableStream<Uint8Array>({ start() { /* held open */ } }), { headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+/** A run's events as they would have been recorded, for the run page's timeline: finite for a finished run, held open for one that waits. */
+function runEvents(run: Row): Response {
+  const encoder = new TextEncoder();
+  const lines: [string, Record<string, unknown>][] = [['run.started', { runId: run.id, design: (run.design as { slug?: string })?.slug, version: run.version, mode: run.mode }]];
+  const trace = db.list('traces').find((tr) => tr.runId === run.id);
+  for (const n of (trace?.nodes as { nodeId: string; activations: { status: string; port?: string; durationMs?: number }[] }[] | undefined) ?? []) {
+    lines.push(['node.started', { nodeId: n.nodeId, step: 1 }]);
+    for (const a of n.activations) if (a.status === 'completed') lines.push(['node.completed', { nodeId: n.nodeId, port: a.port ?? 'default', durationMs: a.durationMs ?? 0 }]);
+  }
+  if (run.status === 'completed') lines.push(['message.completed', { messageId: 'm', text: 'Done.' }], ['run.completed', { runId: run.id, status: 'completed', durationMs: 1000 }]);
+  if (run.status === 'failed') lines.push(['run.failed', { runId: run.id, code: 'tool.unreachable', message: 'The invoice service did not answer.', retryable: true }]);
+  if (run.status === 'waiting') lines.push(['run.suspended', { reason: 'approval', waitingFor: [] }]);
+  const done = ['completed', 'failed', 'cancelled'].includes(String(run.status));
+  return new Response(new ReadableStream<Uint8Array>({
+    start(controller) {
+      lines.forEach(([event, data], i) => controller.enqueue(encoder.encode(`id: ${i + 1}.0\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`)));
+      if (done) controller.close();
+    },
+  }), { headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+function runView(run: Row): Record<string, unknown> {
+  const { workspace: _w, ...rest } = run;
+  return { component: (run.design as { kind?: string })?.kind === 'flow' ? 'workflow' : 'agents', ...rest, links: { events: `/api/v1/workspaces/${String(run.workspace)}/runs/${run.id}/events` } };
+}
+
 /** An uploaded file, as the attachment routes answer for it. */
 async function attachment(request: Request): Promise<Response> {
   const form = await request.formData().catch(() => null);
@@ -539,6 +570,19 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const app = token ? db.find('apps', String(token.app)) : undefined;
     return app ? HttpResponse.json({ name: app.name, greeting: `Hello! Ask ${String(app.name)} anything.` }) : problem('studio.auth.token_invalid', 'This link is not valid.', 401);
   },
+  'GET /api/v1/workspaces/{workspace}/inbox/events': () => openStreamResponse(),
+  'GET /api/v1/workspaces/{workspace}/runs/{run}/trace': (_r, p) => {
+    const trace = db.list('traces').find((tr) => tr.runId === p.run);
+    return HttpResponse.json(trace ? (({ id: _i, ...rest }) => rest)(trace) : { runId: p.run, nodes: [] });
+  },
+  'POST /api/v1/workspaces/{workspace}/runs/{run}/rerun': async (request, p) => {
+    const run = db.find('runs', p.run!, p.workspace);
+    if (!run) return problem('studio.not_found', 'No such run.');
+    const { version } = await body(request) as { version?: number };
+    const { workspace: _w, usage: _u, finishedAt: _f, id: _id, ...copy } = run;
+    const { workspace: _w2, ...fresh } = db.insert('runs', { ...copy, workspace: p.workspace, status: 'running', version: version ?? run.version, startedAt: new Date().toISOString(), trigger: 'rerun' });
+    return HttpResponse.json(fresh, { status: 202 });
+  },
   'GET /api/v1/workspaces/{workspace}/apps/{app}/live/history': (_r, p, url) => {
     const app = db.find('apps', p.app!, p.workspace);
     return page(db.list('liveHistory').filter((h) => h.app === app?.id).map(({ app: _a, ...h }) => h), url);
@@ -600,6 +644,32 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
       const value = `${prefix}_${Math.random().toString(36).slice(2, 18)}`;
       const { workspace: _w, value: _v, ...credential } = db.insert('embedTokens', { workspace: params.workspace, app: sent.app, name: sent.name ?? 'Embed token', prefix, origins: sent.origins ?? [], createdAt: new Date().toISOString(), createdBy: 'Dana Ilić', value });
       return HttpResponse.json({ value, credential }, { status: 201 });
+    },
+  },
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/runs/{run}'), resolve: (params) => {
+    const run = db.find('runs', params.run!, params.workspace);
+    return run ? HttpResponse.json(runView(run)) : problem('studio.not_found', 'No such run.');
+  } },
+  { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/runs/{run}/events'), resolve: (params) => {
+    const run = db.find('runs', params.run!, params.workspace);
+    return run ? runEvents(run) : problem('studio.not_found', 'No such run.');
+  } },
+  ...(['cancel', 'suspend', 'resume'] as const).map((action) => ({
+    method: 'POST' as Method, ...compile(`/api/v1/workspaces/{workspace}/runs/{run}/${action}`),
+    resolve: (params: Record<string, string>) => {
+      const run = db.find('runs', params.run!, params.workspace);
+      if (!run) return problem('studio.not_found', 'No such run.');
+      const status = { cancel: 'cancelled', suspend: 'suspended', resume: 'running' }[action];
+      return HttpResponse.json(runView(db.update('runs', run.id, { status, ...(action === 'cancel' ? { finishedAt: new Date().toISOString() } : {}) })!));
+    },
+  })),
+  {
+    method: 'POST', ...compile('/api/v1/workspaces/{workspace}/inbox/{id}/answer'),
+    resolve: (params) => {
+      const item = db.find('inbox', params.id!, params.workspace);
+      if (!item) return problem('studio.inbox.already_decided', 'Someone already answered this.', 409, { details: { person: 'Someone' } });
+      db.remove('inbox', item.id);
+      return new Response(null, { status: 204 });
     },
   },
   { method: 'DELETE', ...compile('/api/v1/workspaces/{workspace}/embed-tokens/{id}'), resolve: (params) => (db.remove('embedTokens', params.id!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'No such token.')) },

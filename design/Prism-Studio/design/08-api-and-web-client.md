@@ -74,7 +74,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | `/apps/{app}/sessions`, `…/sessions/{session}/messages`, `:cancel`, `/inputs/{requestId}`, `/feedback`, `/apps/{app}/attachments` | Chat |
 | `POST /apps/{app}/runs`; `GET /runs`, `/runs/{run}`, `/runs/{run}/events`, `/runs/{run}/trace`; `POST /runs/{run}/cancel`, `/suspend`, `/resume`, `/rerun` | Runs |
 | `POST …/designs/{design}/draft:run`; `POST …/draft/nodes/{node}:run` | A test run of a draft; one node alone |
-| `GET /inbox`; `POST /inbox/{item}/decision`, `/answer` | Everything that waits for a person |
+| `GET /inbox`, `/inbox/events`; `POST /inbox/{item}/decision`, `/answer` | Everything that waits for a person |
 | `/apps/{app}/schedules`, `/apps/{app}/webhook`, `/channels` | Triggers and channels |
 | `/hooks/apps/{token}`, `/hooks/channels/{channel}` | Inbound calls. Outside the workspace prefix and the session |
 | `/public/apps/{token}/*` | The embedded chat and search pages' interface |
