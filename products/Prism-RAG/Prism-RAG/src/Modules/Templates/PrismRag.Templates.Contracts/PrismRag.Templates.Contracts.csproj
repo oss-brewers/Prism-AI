@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Templates module (design/Prism-RAG, design 04 and low-level design L04; work packages C1.7, C4.1):
+    the template document and its kinds, references, the canonical form and identity, resolved templates, and the
+    services other modules and hosts call (templates, the skill library, the function catalogue).
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Templates.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

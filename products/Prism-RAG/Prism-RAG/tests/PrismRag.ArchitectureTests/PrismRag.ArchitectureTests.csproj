@@ -21,6 +21,8 @@
     <ProjectReference Include="../../src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
     <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Templates/PrismRag.Templates.Contracts/PrismRag.Templates.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Templates/PrismRag.Templates/PrismRag.Templates.csproj" />
     <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
     <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion.Contracts/PrismRag.Ingestion.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />

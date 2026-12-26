@@ -1,0 +1,17 @@
+template: prism.rag/1.0
+kind: profile
+name: builtin/structured
+architecture: structured
+description: Questions over tables - spreadsheets and CSV files become row-projected datasets that are asked in SQL, with hybrid search as the fallback.
+summary: Text-to-SQL over table datasets, hybrid as fallback.
+requires: [RowProjection]
+parameters:
+  type: object
+  properties:
+    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: "Passages an answer is written from" }
+ingestion: [builtin/table@1]
+retrieval: builtin/structured@1
+bindings:
+  chatModel: [ "retrieval:/answer/model", "retrieval:/sql/model" ]
+  topK: [ "retrieval:/settings/topK" ]

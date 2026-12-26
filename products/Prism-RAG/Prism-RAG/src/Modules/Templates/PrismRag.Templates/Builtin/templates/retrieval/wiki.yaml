@@ -1,0 +1,8 @@
+template: prism.rag/1.0
+kind: retrieval
+name: builtin/wiki
+description: Compiled wiki pages searched beside chunks.
+strategy: hybrid
+settings: { mode: hybrid, topK: 8, rerank: true, kinds: [chunk, wiki] }
+answer:
+  citations: { markers: true }

@@ -1,0 +1,25 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "manual",
+  "document": "corpus/documents/arden-field-recorder-user-guide.docx",
+  "documentSha256": "00eaa91bcd1f261c13410adc79b74c9d144514a249408cd65130a308b502b11f",
+  "documentId": "doc_0193f1a0000170008000000000000005",
+  "parser": "office.docx",
+  "chunker": "manual",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "o5btkpmri7zvnqjihhf4ycqhq2",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "007217fb6c92003068ada772d13b1d3b9455e87f931ac372d298460610397343",
+      "headingPath": [],
+      "pages": []
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.ai/schemas/rag/templates/profile.json",
+  "title": "Prism-RAG profile template",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "pattern": "^prism\\.rag/1\\.[0-9]+$"
+    },
+    "kind": {
+      "const": "profile"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(builtin/)?[a-z][a-z0-9._-]{0,99}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "extends": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "architecture": {
+      "enum": [
+        "naive",
+        "hybrid",
+        "graph",
+        "corrective",
+        "agentic",
+        "structured",
+        "wiki",
+        "custom"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "Graph",
+          "Communities",
+          "GraderModel",
+          "HostRetriever",
+          "RowProjection",
+          "WebSearch"
+        ]
+      }
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "ingestion": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "minItems": 1
+    },
+    "ontology": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "extraction": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "compilation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "retrieval": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^(ingestion|extraction|compilation|retrieval|ontology):/.*$"
+        }
+      }
+    }
+  },
+  "required": [
+    "template",
+    "kind",
+    "ingestion",
+    "retrieval"
+  ],
+  "additionalProperties": true
+}

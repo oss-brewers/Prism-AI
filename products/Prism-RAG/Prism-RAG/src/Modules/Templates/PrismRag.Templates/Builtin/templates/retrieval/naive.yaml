@@ -1,0 +1,8 @@
+template: prism.rag/1.0
+kind: retrieval
+name: builtin/naive
+description: Dense retrieval only.
+strategy: hybrid
+settings: { mode: vector, topK: 6, rerank: false, keywordWeight: 0 }
+answer:
+  citations: { markers: true }

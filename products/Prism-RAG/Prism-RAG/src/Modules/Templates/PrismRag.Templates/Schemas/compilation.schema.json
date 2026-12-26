@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.ai/schemas/rag/templates/compilation.json",
+  "title": "Prism-RAG compilation template",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "pattern": "^prism\\.rag/1\\.[0-9]+$"
+    },
+    "kind": {
+      "const": "compilation"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(builtin/)?[a-z][a-z0-9._-]{0,99}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "extends": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "compilers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "compiler": {
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "document",
+              "dataset"
+            ]
+          },
+          "extraction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "claims": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "ontology": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "entityTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "compiler"
+        ],
+        "additionalProperties": true
+      },
+      "minItems": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "A model target: route:<name>, default:<kind>, connection/model"
+    },
+    "quietPeriodSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+    }
+  },
+  "required": [
+    "template",
+    "kind"
+  ],
+  "additionalProperties": true
+}

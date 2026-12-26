@@ -1,0 +1,75 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "paper",
+  "document": "parity/documents/research-paper.md",
+  "documentSha256": "1ff5cd7fef0ec33263498ff8f99cdcbe2ce6652821c104ed219529807675e8ea",
+  "documentId": "doc_0193f1a0000170008000000000000006",
+  "parser": "text.markdown",
+  "chunker": "paper",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "7zdxic5bndamfd5pnpkz7bvxhz",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "24471f5dbdf13e6de6b6dac122af8502af078d7b144a51b5350ae25d9ed46e3c",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "da7dqxuxipv4e3hs2zzmov7jmz",
+      "kind": "Text",
+      "ordinal": 1,
+      "textSha256": "35f77e8e41cc8a2be3fb2a472eb692f01ca6b32a337b0d83085aad210f6e7995",
+      "headingPath": [
+        "1 Introduction"
+      ],
+      "pages": []
+    },
+    {
+      "id": "3hsolyv5a4ed2upsb3uz4nzc43",
+      "kind": "Text",
+      "ordinal": 2,
+      "textSha256": "805eceddffd5d4db137cad9f074d0cfb44c6c04818c7ce5f53daf07e780fadb6",
+      "headingPath": [
+        "2 Method"
+      ],
+      "pages": []
+    },
+    {
+      "id": "rdo3rmbqajznujiibvqmsrkwa6",
+      "kind": "Text",
+      "ordinal": 3,
+      "textSha256": "7c99f6a0f82a8068dd93f6e83e6bbdd260f0e623d1f53f74a0431f06ee8d167f",
+      "headingPath": [
+        "3 Results"
+      ],
+      "pages": []
+    },
+    {
+      "id": "qj54gcfdvpqgfsaqb4qcyrfmk7",
+      "kind": "Text",
+      "ordinal": 4,
+      "textSha256": "54a5b9eae987abb613567764482d06ae306b6f507f21f2e0f05c0deeea67f7cf",
+      "headingPath": [
+        "4 Conclusion"
+      ],
+      "pages": []
+    },
+    {
+      "id": "2phy2ag5byxp7qmyelvctsjfdh",
+      "kind": "Text",
+      "ordinal": 5,
+      "textSha256": "e989246981bb81bb08540eb72e2ffa30f3f6e41616d4e9c2761d5199e8bd6259",
+      "headingPath": [
+        "References"
+      ],
+      "pages": []
+    }
+  ]
+}

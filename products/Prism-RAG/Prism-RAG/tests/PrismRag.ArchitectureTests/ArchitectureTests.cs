@@ -107,7 +107,7 @@ public sealed class ModuleBoundaryTests
         ArchitectureRules.ModuleCycles(designed).Should().BeEmpty();
         ArchitectureRules.AllowedModuleDependencies.Keys.Concat(ArchitectureRules.AllowedModuleDependencies.Values.SelectMany(modules => modules))
             .Should().OnlyContain(module => ArchitectureRules.Modules.Contains(module));
-        ArchitectureRules.Modules.Should().HaveCount(12).And.OnlyHaveUniqueItems();
+        ArchitectureRules.Modules.Should().HaveCount(13).And.OnlyHaveUniqueItems();
     }
 
     [Fact]

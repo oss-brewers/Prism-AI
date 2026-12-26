@@ -1,0 +1,65 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "table",
+  "document": "corpus/documents/bexley-air-purifier-specifications.csv",
+  "documentSha256": "cc3d09f98b4c8ccedcf8f2c08eb8c10b3ce26bee19abdfb828bc14ea08bf9ed6",
+  "documentId": "doc_0193f1a0000170008000000000000004",
+  "parser": "text.csv",
+  "chunker": "table",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "h6fmwzalfismic6amiegc2qwxa",
+      "kind": "Record",
+      "ordinal": 0,
+      "textSha256": "b42f71ee5499fb9c99151e26df1ffc15a0b2df9d0859c4c8154a406375be021c",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "uiq3tbo5re36iu4uyg3n3r6job",
+      "kind": "Record",
+      "ordinal": 1,
+      "textSha256": "39c967c8e9b5988ee55ceaaa2c524c3c5569bcba8bac5023d2ae083d8f2743bf",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "5eym3nxvs5jp5je24iryblx5nr",
+      "kind": "Record",
+      "ordinal": 2,
+      "textSha256": "fe7d690321bfcd4b28b0dc5dc2f4fd02b051f7364c350ff4830e844d8eb3ff83",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "r6nabwlfx2lt2xqa2vuzkoows7",
+      "kind": "Record",
+      "ordinal": 3,
+      "textSha256": "869ebe46b8f42fe83f22235a7cff7f828bf375ab3aad37b64231c3e447be342d",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "44xdte5wmbbbicbbpsxgmdhdve",
+      "kind": "Record",
+      "ordinal": 4,
+      "textSha256": "a00ed9154d59d4f7bba091b15dd330a30c923d177a1f2ceca135de7386a1ce40",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "g2oit66tolb5iycp73czh7seis",
+      "kind": "Record",
+      "ordinal": 5,
+      "textSha256": "105d71301883be52031fa517f452c935d1202d683221d98700a8847a315932cd",
+      "headingPath": [],
+      "pages": []
+    }
+  ]
+}

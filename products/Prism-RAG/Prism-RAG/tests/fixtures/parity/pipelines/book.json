@@ -1,0 +1,27 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "book",
+  "document": "parity/documents/field-handbook.md",
+  "documentSha256": "6d23548b3fcd66c83038e5c84548fc36308c0a59b1a8869e8f8e8219dd532539",
+  "documentId": "doc_0193f1a0000170008000000000000007",
+  "parser": "text.markdown",
+  "chunker": "book",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "jnwsxhccmvg7yngqbhdeyn6aem",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "565396e08bcba94fb4663a1be642376c75a96e278d4154b57127a1026aba79b1",
+      "headingPath": [
+        "The Field Handbook"
+      ],
+      "pages": []
+    }
+  ]
+}

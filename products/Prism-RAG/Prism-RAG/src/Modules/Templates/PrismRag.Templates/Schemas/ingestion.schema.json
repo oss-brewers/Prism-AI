@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.ai/schemas/rag/templates/ingestion.json",
+  "title": "Prism-RAG ingestion template",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "pattern": "^prism\\.rag/1\\.[0-9]+$"
+    },
+    "kind": {
+      "const": "ingestion"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(builtin/)?[a-z][a-z0-9._-]{0,99}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "extends": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "match": {
+      "type": "object",
+      "properties": {
+        "mediaTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9.+-]+/([a-z0-9.+-]+|\\*)$"
+          }
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "operator": {
+                    "enum": [
+                      "is",
+                      "is_not",
+                      "contains",
+                      "not_contains",
+                      "starts_with",
+                      "ends_with",
+                      "gt",
+                      "gte",
+                      "lt",
+                      "lte",
+                      "in",
+                      "not_in",
+                      "exists",
+                      "not_exists",
+                      "before",
+                      "after"
+                    ]
+                  },
+                  "value": {}
+                },
+                "required": [
+                  "key",
+                  "operator"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "any": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "operator": {
+                    "enum": [
+                      "is",
+                      "is_not",
+                      "contains",
+                      "not_contains",
+                      "starts_with",
+                      "ends_with",
+                      "gt",
+                      "gte",
+                      "lt",
+                      "lte",
+                      "in",
+                      "not_in",
+                      "exists",
+                      "not_exists",
+                      "before",
+                      "after"
+                    ]
+                  },
+                  "value": {}
+                },
+                "required": [
+                  "key",
+                  "operator"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "stages": {
+      "type": "object",
+      "properties": {
+        "parse": {
+          "type": "object",
+          "properties": {
+            "parser": {
+              "type": "string"
+            },
+            "isolation": {
+              "enum": [
+                "auto",
+                "in-process",
+                "host"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "chunk": {
+          "type": "object",
+          "properties": {
+            "chunker": {
+              "type": "string"
+            },
+            "apply": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]*@[1-9][0-9]*$",
+                "description": "A function reference id@version"
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        "enrich": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "enricher": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "A model target: route:<name>, default:<kind>, connection/model"
+              }
+            },
+            "additionalProperties": true
+          },
+          "maxItems": 16
+        },
+        "extract": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "maxItems": 16
+        },
+        "compile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "embed": {
+          "type": "object",
+          "properties": {
+            "fields": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "indexText",
+                  "text",
+                  "questions",
+                  "summary",
+                  "keywords"
+                ]
+              },
+              "minItems": 1
+            },
+            "filenameWeight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "index": {
+          "type": "object",
+          "properties": {
+            "batchSize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "rowProjection": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "models": {
+      "type": "object",
+      "properties": {
+        "chat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "A model target: route:<name>, default:<kind>, connection/model"
+        },
+        "embedding": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "A model target: route:<name>, default:<kind>, connection/model"
+        },
+        "vision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "A model target: route:<name>, default:<kind>, connection/model"
+        }
+      },
+      "additionalProperties": false
+    },
+    "budgets": {
+      "type": "object",
+      "properties": {
+        "pages": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "images": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "template",
+    "kind"
+  ],
+  "additionalProperties": true
+}

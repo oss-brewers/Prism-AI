@@ -1,0 +1,19 @@
+From: Service Desk <service@example.org>
+To: Field Team <field@example.org>
+Subject: Planned maintenance of the recorder archive
+Date: Mon, 07 Dec 2026 08:30:00 +0000
+Message-ID: <parity-notice-1@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello all,
+
+The recorder archive will be unavailable on Saturday 12 December from 06:00 to 10:00 while its disks are replaced.
+
+Recordings uploaded during that time are queued on your device and sent once the archive is back.
+
+If you need a recording urgently on Saturday, copy it to a memory card before 06:00.
+
+Thank you,
+The Service Desk

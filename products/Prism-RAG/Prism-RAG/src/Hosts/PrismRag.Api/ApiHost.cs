@@ -20,6 +20,7 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
 using PrismRag.Memory;
+using PrismRag.Templates;
 using PrismRag.Models;
 using PrismRag.Platform;
 using PrismRag.Retrieval;
@@ -63,6 +64,7 @@ internal static partial class ApiHost
         builder.Services.AddAgentsModule(builder.Configuration);
         builder.Services.AddCompilationModule(builder.Configuration);
         builder.Services.AddMemoryModule(builder.Configuration);
+        builder.Services.AddTemplatesModule(builder.Configuration);
         builder.Services.AddConnectorsModule(builder.Configuration);
         builder.Services.AddChannelsModule(builder.Configuration);
         builder.Services.AddPrismRagMcpServer(builder.Configuration);

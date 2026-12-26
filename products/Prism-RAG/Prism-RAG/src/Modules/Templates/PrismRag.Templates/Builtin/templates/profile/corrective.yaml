@@ -1,0 +1,21 @@
+template: prism.rag/1.0
+kind: profile
+name: builtin/corrective
+architecture: corrective
+description: Corrective RAG - retrieved passages are graded, the question is refined or rewritten when they fall short, and the answer is checked against its sources.
+summary: Graded retrieval with rewrite rounds and a checked answer.
+requires: [GraderModel]
+parameters:
+  type: object
+  properties:
+    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: "Passages an answer is written from" }
+    graderModel: { type: string, description: "The model that grades passages and checks the answer", x-prism-ref: model }
+    maxRounds: { type: integer, minimum: 1, maximum: 3, default: 2, description: "Correction rounds at most" }
+ingestion: [builtin/general@1]
+retrieval: builtin/corrective@1
+bindings:
+  chatModel: [ "retrieval:/answer/model" ]
+  topK: [ "retrieval:/settings/topK" ]
+  graderModel: [ "retrieval:/corrective/graderModel" ]
+  maxRounds: [ "retrieval:/corrective/maxRounds" ]

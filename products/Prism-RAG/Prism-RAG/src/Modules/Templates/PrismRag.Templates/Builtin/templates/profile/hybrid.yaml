@@ -1,0 +1,19 @@
+template: prism.rag/1.0
+kind: profile
+name: builtin/hybrid
+architecture: hybrid
+description: Keyword and vector search fused and reranked - the default for most document collections.
+summary: Hybrid retrieval with rank fusion and reranking, cited answers.
+requires: []
+parameters:
+  type: object
+  properties:
+    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: "Passages an answer is written from" }
+    rerankModel: { type: string, description: "The reranking model; none to skip reranking", x-prism-ref: model }
+ingestion: [builtin/general@1]
+retrieval: builtin/hybrid@1
+bindings:
+  chatModel: [ "retrieval:/answer/model" ]
+  topK: [ "retrieval:/settings/topK" ]
+  rerankModel: [ "retrieval:/settings/rerankModel" ]

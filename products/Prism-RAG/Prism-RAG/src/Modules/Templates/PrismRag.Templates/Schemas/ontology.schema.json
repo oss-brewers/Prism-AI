@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.ai/schemas/rag/templates/ontology.json",
+  "title": "Prism-RAG ontology template",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "pattern": "^prism\\.rag/1\\.[0-9]+$"
+    },
+    "kind": {
+      "const": "ontology"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(builtin/)?[a-z][a-z0-9._-]{0,99}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "extends": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "entityTypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9_]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 10
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][A-Za-z0-9_]{0,63}$"
+                },
+                "type": {
+                  "enum": [
+                    "string",
+                    "number",
+                    "integer",
+                    "boolean",
+                    "date"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "normalise": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]*@[1-9][0-9]*$",
+                  "description": "A function reference id@version"
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "relationTypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "symmetric": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 300
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "unknownEntityType": {
+          "enum": [
+            "map-or-drop",
+            "keep-as-other",
+            "fail"
+          ]
+        },
+        "unknownRelationType": {
+          "enum": [
+            "drop",
+            "keep",
+            "fail"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "template",
+    "kind"
+  ],
+  "additionalProperties": true
+}

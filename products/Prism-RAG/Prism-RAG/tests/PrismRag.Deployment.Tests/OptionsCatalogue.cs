@@ -113,14 +113,14 @@ public sealed class OptionsCatalogue
                 {
                     var value = (string)field.GetRawConstantValue()!;
                     var isSection = _sectionFields.Contains(field.Name, StringComparer.Ordinal) && !(type.IsAbstract && type.IsSealed);
-                    if (isSection && (value.StartsWith("PrismRag:", StringComparison.Ordinal) || type.Name.EndsWith("Options", StringComparison.Ordinal)))
+                    if (isSection && (value.StartsWith("Prism:Rag:", StringComparison.Ordinal) || type.Name.EndsWith("Options", StringComparison.Ordinal)))
                     {
                         foreach (var (key, path) in Keys(type, depth: 0))
                         {
                             Add($"{value}:{key}", type.FullName!, type, path);
                         }
                     }
-                    else if (value.StartsWith("PrismRag:", StringComparison.Ordinal) && !value.Contains(' ', StringComparison.Ordinal))
+                    else if (value.StartsWith("Prism:Rag:", StringComparison.Ordinal) && !value.Contains(' ', StringComparison.Ordinal))
                     {
                         Add(value, type.FullName!, constant: field);
                     }

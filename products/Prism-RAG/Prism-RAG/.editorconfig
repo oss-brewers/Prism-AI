@@ -382,3 +382,8 @@ dotnet_diagnostic.SCME0001.severity = none
 # is deleted by work package C3.6 of the context layer's plan, so it is not ported to the new members.
 [src/Plugins/WorkflowHost/**.cs]
 dotnet_diagnostic.CS0618.severity = none
+
+# A template finding's location is a JSON Pointer (RFC 6901), named Pointer as the low-level design names it (L04,
+# section 5); it is not the pointer type CA1720 means.
+[src/Modules/Templates/PrismRag.Templates.Contracts/**.cs]
+dotnet_diagnostic.CA1720.severity = none

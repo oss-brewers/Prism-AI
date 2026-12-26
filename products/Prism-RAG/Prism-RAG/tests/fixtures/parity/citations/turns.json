@@ -1,0 +1,856 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "embedding": "hash, 64 dimensions",
+  "turns": [
+    {
+      "turn": "one-marker",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The recorder has a 1-year warranty from the date of purchase [ID:1]."
+      ],
+      "answer": "The recorder has a 1-year warranty from the date of purchase [ID:1].",
+      "text": "The recorder has a 1-year warranty from the date of purchase.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 61,
+          "sources": [
+            1
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        }
+      ],
+      "inline": "The recorder has a 1-year warranty from the date of purchase [1]."
+    },
+    {
+      "turn": "markers-side-by-side",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Hold the pairing button for 3 seconds [ID:2][ID:1]. The warranty runs for a year [ID:1]."
+      ],
+      "answer": "Hold the pairing button for 3 seconds [ID:2][ID:1]. The warranty runs for a year [ID:1].",
+      "text": "Hold the pairing button for 3 seconds. The warranty runs for a year.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 38,
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "start": 39,
+          "end": 68,
+          "sources": [
+            1
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "Hold the pairing button for 3 seconds [1][2]. The warranty runs for a year [1]."
+    },
+    {
+      "turn": "several-in-one-bracket",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Pair it by holding the button for 3 seconds, and it is covered for a year [ID:1, ID:2]."
+      ],
+      "answer": "Pair it by holding the button for 3 seconds, and it is covered for a year [ID:1, ID:2].",
+      "text": "Pair it by holding the button for 3 seconds, and it is covered for a year.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 74,
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "Pair it by holding the button for 3 seconds, and it is covered for a year [1][2]."
+    },
+    {
+      "turn": "bare-number",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Firmware 2.0.0 came out in January 2026 [3]."
+      ],
+      "answer": "Firmware 2.0.0 came out in January 2026 [3].",
+      "text": "Firmware 2.0.0 came out in January 2026.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 40,
+          "sources": [
+            3
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 3,
+          "chunkId": "chunk-3"
+        }
+      ],
+      "inline": "Firmware 2.0.0 came out in January 2026 [3]."
+    },
+    {
+      "turn": "unknown-source",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The recorder is waterproof to 30 metres [ID:7]. Its warranty lasts a year [ID:1]."
+      ],
+      "answer": "The recorder is waterproof to 30 metres [ID:7]. Its warranty lasts a year [ID:1].",
+      "text": "The recorder is waterproof to 30 metres. Its warranty lasts a year.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 40,
+          "sources": [
+            2
+          ]
+        },
+        {
+          "start": 41,
+          "end": 67,
+          "sources": [
+            1
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "The recorder is waterproof to 30 metres [2]. Its warranty lasts a year [1]."
+    },
+    {
+      "turn": "similarity",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+      ],
+      "answer": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.",
+      "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 125,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue [2]."
+    },
+    {
+      "turn": "unrelated-sentence",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Bread rises faster in a warm kitchen than in a cold one, as every baker knows."
+      ],
+      "answer": "Bread rises faster in a warm kitchen than in a cold one, as every baker knows.",
+      "text": "Bread rises faster in a warm kitchen than in a cold one, as every baker knows.",
+      "spans": [],
+      "citedSources": [],
+      "inline": "Bread rises faster in a warm kitchen than in a cold one, as every baker knows."
+    },
+    {
+      "turn": "marker-in-code-block",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Use this request:\n\n```\nGET /devices/[1]/pair\n```\n\nThe button is held for 3 seconds [ID:2]."
+      ],
+      "answer": "Use this request:\n\n```\nGET /devices/[1]/pair\n```\n\nThe button is held for 3 seconds [ID:2].",
+      "text": "Use this request:\n\n```\nGET /devices/[1]/pair\n```\n\nThe button is held for 3 seconds.",
+      "spans": [
+        {
+          "start": 50,
+          "end": 83,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "Use this request:\n\n```\nGET /devices/[1]/pair\n```\n\nThe button is held for 3 seconds [2]."
+    },
+    {
+      "turn": "marker-in-inline-code",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Call `pair([2])` and hold the button for 3 seconds [ID:2]."
+      ],
+      "answer": "Call `pair([2])` and hold the button for 3 seconds [ID:2].",
+      "text": "Call `pair([2])` and hold the button for 3 seconds.",
+      "spans": [
+        {
+          "start": 17,
+          "end": 51,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "Call `pair([2])` and hold the button for 3 seconds [2]."
+    },
+    {
+      "turn": "table",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "| Item | Value |\n|---|---|\n| Warranty | 1 year [1] |\n| Pairing | 3 seconds [2] |\n\nBoth come from the manual [ID:1][ID:2]."
+      ],
+      "answer": "| Item | Value |\n|---|---|\n| Warranty | 1 year [1] |\n| Pairing | 3 seconds [2] |\n\nBoth come from the manual [ID:1][ID:2].",
+      "text": "| Item | Value |\n|---|---|\n| Warranty | 1 year [1] |\n| Pairing | 3 seconds [2] |\n\nBoth come from the manual.",
+      "spans": [
+        {
+          "start": 82,
+          "end": 108,
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "| Item | Value |\n|---|---|\n| Warranty | 1 year [1] |\n| Pairing | 3 seconds [2] |\n\nBoth come from the manual [1][2]."
+    },
+    {
+      "turn": "footnote-and-list",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Two facts matter:\n\n1. [2] Hold the pairing button for 3 seconds.\n2. The warranty runs for a year.[1]\n\n[1]: The warranty leaflet."
+      ],
+      "answer": "Two facts matter:\n\n1. [2] Hold the pairing button for 3 seconds.\n2. The warranty runs for a year.[1]\n\n[1]: The warranty leaflet.",
+      "text": "Two facts matter:\n\n1. [2] Hold the pairing button for 3 seconds.\n2. The warranty runs for a year.[1]\n\n[1]: The warranty leaflet.",
+      "spans": [
+        {
+          "start": 19,
+          "end": 64,
+          "sources": [
+            2
+          ]
+        },
+        {
+          "start": 65,
+          "end": 100,
+          "sources": [
+            1
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "Two facts matter:\n\n1. [2] Hold the pairing button for 3 seconds [2].\n2. The warranty runs for a year.[1] [1]\n\n[1]: The warranty leaflet."
+    },
+    {
+      "turn": "link",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "See [1](https://example.org/manual) for the pairing steps, which take 3 seconds [ID:2]."
+      ],
+      "answer": "See [1](https://example.org/manual) for the pairing steps, which take 3 seconds [ID:2].",
+      "text": "See [1](https://example.org/manual) for the pairing steps, which take 3 seconds.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 80,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "See [1](https://example.org/manual) for the pairing steps, which take 3 seconds [2]."
+    },
+    {
+      "turn": "citations-off",
+      "mode": "knowledge",
+      "citations": false,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The warranty runs for a year [ID:1]. Pairing takes 3 seconds [ID:2]."
+      ],
+      "answer": "The warranty runs for a year [ID:1]. Pairing takes 3 seconds [ID:2].",
+      "text": "The warranty runs for a year. Pairing takes 3 seconds.",
+      "spans": [],
+      "citedSources": [],
+      "inline": "The warranty runs for a year. Pairing takes 3 seconds."
+    },
+    {
+      "turn": "no-sources",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [],
+      "output": [
+        "I could not find that in the knowledge base [ID:1]."
+      ],
+      "answer": "I could not find that in the knowledge base [ID:1].",
+      "text": "I could not find that in the knowledge base.",
+      "spans": [],
+      "citedSources": [],
+      "inline": "I could not find that in the knowledge base."
+    },
+    {
+      "turn": "agentic",
+      "mode": "agentic",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The firmware was updated to 2.0.0 in January 2026 [ID:3]. To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+      ],
+      "answer": "The firmware was updated to 2.0.0 in January 2026 [ID:3]. To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.",
+      "text": "The firmware was updated to 2.0.0 in January 2026. To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 50,
+          "sources": [
+            3
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 3,
+          "chunkId": "chunk-3"
+        }
+      ],
+      "inline": "The firmware was updated to 2.0.0 in January 2026 [3]. To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+    },
+    {
+      "turn": "marker-split-across-pieces",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The warranty runs for one year ",
+        "[ID:",
+        "1] and pairing takes three seconds [I",
+        "D:2]."
+      ],
+      "answer": "The warranty runs for one year [ID:1] and pairing takes three seconds [ID:2].",
+      "text": "The warranty runs for one year and pairing takes three seconds.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 63,
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "The warranty runs for one year and pairing takes three seconds [1][2]."
+    },
+    {
+      "turn": "control-characters",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The warranty\u0007 runs for a year [ID:1].\u0000 Pairing\ttakes 3 seconds [ID:2].\r\n"
+      ],
+      "answer": "The warranty runs for a year [ID:1]. Pairing\ttakes 3 seconds [ID:2].\r\n",
+      "text": "The warranty runs for a year. Pairing\ttakes 3 seconds.\r\n",
+      "spans": [
+        {
+          "start": 0,
+          "end": 29,
+          "sources": [
+            1
+          ]
+        },
+        {
+          "start": 30,
+          "end": 54,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "The warranty runs for a year [1]. Pairing\ttakes 3 seconds [2].\r\n"
+    },
+    {
+      "turn": "mixed",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        },
+        {
+          "id": 4,
+          "text": "Replace the cartridge of the Kelsall Water Filter every 6 months or after 1000 litres."
+        }
+      ],
+      "output": [
+        "The Arden recorder has a 1-year warranty [ID:1]. ",
+        "Replace the cartridge of the Kelsall Water Filter every 6 months or after 1000 litres. ",
+        "Firmware 2.0.0 was released in January 2026 [ID:3]."
+      ],
+      "answer": "The Arden recorder has a 1-year warranty [ID:1]. Replace the cartridge of the Kelsall Water Filter every 6 months or after 1000 litres. Firmware 2.0.0 was released in January 2026 [ID:3].",
+      "text": "The Arden recorder has a 1-year warranty. Replace the cartridge of the Kelsall Water Filter every 6 months or after 1000 litres. Firmware 2.0.0 was released in January 2026.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 41,
+          "sources": [
+            1
+          ]
+        },
+        {
+          "start": 42,
+          "end": 128,
+          "sources": [
+            4
+          ]
+        },
+        {
+          "start": 129,
+          "end": 173,
+          "sources": [
+            3
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 3,
+          "chunkId": "chunk-3"
+        },
+        {
+          "id": 4,
+          "chunkId": "chunk-4"
+        }
+      ],
+      "inline": "The Arden recorder has a 1-year warranty [1]. Replace the cartridge of the Kelsall Water Filter every 6 months or after 1000 litres [4]. Firmware 2.0.0 was released in January 2026 [3]."
+    },
+    {
+      "turn": "lower-case-id",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "Hold the button for 3 seconds until the light flashes blue [id: 2]."
+      ],
+      "answer": "Hold the button for 3 seconds until the light flashes blue [id: 2].",
+      "text": "Hold the button for 3 seconds until the light flashes blue.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 59,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "Hold the button for 3 seconds until the light flashes blue [2]."
+    },
+    {
+      "turn": "marker-at-sentence-start",
+      "mode": "knowledge",
+      "citations": true,
+      "sources": [
+        {
+          "id": 1,
+          "text": "The Arden Field Recorder is covered by a 1-year warranty from the date of purchase."
+        },
+        {
+          "id": 2,
+          "text": "To pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue."
+        },
+        {
+          "id": 3,
+          "text": "Firmware 2.0.0 for the Arden Field Recorder was released in January 2026."
+        }
+      ],
+      "output": [
+        "The warranty lasts a year. [ID:1] Pairing takes 3 seconds. [ID:2]"
+      ],
+      "answer": "The warranty lasts a year. [ID:1] Pairing takes 3 seconds. [ID:2]",
+      "text": "The warranty lasts a year. Pairing takes 3 seconds.",
+      "spans": [
+        {
+          "start": 0,
+          "end": 26,
+          "sources": [
+            1
+          ]
+        },
+        {
+          "start": 27,
+          "end": 51,
+          "sources": [
+            2
+          ]
+        }
+      ],
+      "citedSources": [
+        {
+          "id": 1,
+          "chunkId": "chunk-1"
+        },
+        {
+          "id": 2,
+          "chunkId": "chunk-2"
+        }
+      ],
+      "inline": "The warranty lasts a year [1]. Pairing takes 3 seconds [2]."
+    }
+  ]
+}

@@ -233,7 +233,7 @@ public sealed class PlatformCommandsTests
         try
         {
             var configuration = Directory.CreateDirectory(Path.Combine(folder.FullName, "host"));
-            await File.WriteAllTextAsync(Path.Combine(configuration.FullName, "appsettings.json"), """{"PrismRag":{"Mode":"test"}}""", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(configuration.FullName, "appsettings.json"), """{"Prism":{"Rag":{"Mode":"test"}}}""", TestContext.Current.CancellationToken);
             using var deployment = new ScriptedDeployment()
                 .Json("GET /api/v1/system/info", """{"product":"Prism-RAG","version":"1.0.0"}""")
                 .Problem("GET /api/v1/admin/status", HttpStatusCode.Forbidden, "auth.forbidden", "Platform administrators only.")

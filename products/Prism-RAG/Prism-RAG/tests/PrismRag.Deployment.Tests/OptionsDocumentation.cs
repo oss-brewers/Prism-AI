@@ -126,7 +126,7 @@ public static partial class OptionsDocumentation
             return "Environment variables";
         }
 
-        var length = parts is ["PrismRag", "Plugins", "Catalogue", _, ..] ? 4 : parts is ["PrismRag", "Plugins", _, ..] ? 3 : 2;
+        var length = parts is ["Prism", "Rag", "Plugins", "Catalogue", _, ..] ? 5 : parts is ["Prism", "Rag", "Plugins", _, ..] ? 4 : 3;
         return string.Join(':', parts.Take(Math.Min(length, parts.Length - 1)));
     }
 

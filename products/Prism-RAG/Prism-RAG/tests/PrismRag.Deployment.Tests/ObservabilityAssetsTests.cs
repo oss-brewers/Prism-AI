@@ -82,6 +82,6 @@ public sealed partial class ObservabilityAssetsTests
 
     private static IEnumerable<string> Metrics(string expression) => MetricName().Matches(expression).Select(match => match.Value).Where(name => !_labels.Contains(name));
 
-    [GeneratedRegex(@"\b(?:prismrag|gen_ai|http_server)_[a-z0-9_]+\b")]
+    [GeneratedRegex(@"\b(?:prism_rag|gen_ai|http_server)_[a-z0-9_]+\b")]
     private static partial Regex MetricName();
 }

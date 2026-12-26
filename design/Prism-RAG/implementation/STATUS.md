@@ -10,15 +10,15 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Phase | Work packages | Engineer-weeks | Not started | In progress | In review | Done |
 |---|---|---|---|---|---|---|
-| C0 Fixed Point and Foundations | 8 | 5.5 | 1 | 0 | 0 | 7 |
-| C1 Seams | 8 | 9 | 8 | 0 | 0 | 0 |
+| C0 Fixed Point and Foundations | 8 | 5.5 | 0 | 0 | 0 | 8 |
+| C1 Seams | 8 | 9 | 7 | 1 | 0 | 0 |
 | C2 Models through Prism Gateway | 3 | 2 | 3 | 0 | 0 | 0 |
 | C3 The Carve-out | 7 | 8.5 | 7 | 0 | 0 | 0 |
-| C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 10 | 0 | 0 | 0 |
-| C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 10 | 0 | 0 | 0 |
+| C4 Templates, Skills, Functions and Ontologies | 10 | 14 | 8 | 2 | 0 | 0 |
+| C5 Retrieval Strategies, Answers and Profiles | 10 | 13.5 | 9 | 1 | 0 | 0 |
 | C6 Access and the Contract | 6 | 6.5 | 6 | 0 | 0 | 0 |
 | C7 Baseline and Release | 6 | 6 | 6 | 0 | 0 | 0 |
-| **Total** | **58** | **65** | **51** | **0** | **0** | **7** |
+| **Total** | **58** | **65** | **46** | **4** | **0** | **8** |
 
 ## 2. What must arrive from outside
 
@@ -37,7 +37,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 |---|---|---|---|---|---|
 | C0.1 | Pre-flight: the platform builds and passes | S | — | Done | Record `records/c0.1-preflight.md`: builds at the head only against Prism AI Workflow's .NET 10 source; 2,185 unit tests of the kept code pass (PDF parser intermittent); 788 architecture tests pass after the locator fix of C0.4 |
 | C0.2 | The fixed point | S | C0.1; the owner's decision 1 | Done | Tag `prism-rag-platform-fixed-point` on 3c02b3e1; `build/fixed-point.ps1` (75 files, 20 kits, manifest with SHA-256); `tests/build/FixedPoint.Tests.ps1` 4/4. Branch: deviation of 2026-12-26 |
-| C0.3 | Parity fixtures | M | C0.2 | Not started | |
+| C0.3 | Parity fixtures | M | C0.2 | Done | `tests/PrismRag.Parity.Tests` (19 tests, Unit, offline) and `tests/fixtures/parity` (18 fixtures, each naming the fixed-point tag): (a) the 13 built-in pipelines' chunks, (b) the metadata enricher with scripted answers (7 cases), (c) 20 turns through the completion projector and the citation service, (d) 26 calls of the agentic tools, (e) 50 questions' rankings through `IRetrievalService`. Recorded twice, identical; `build/targets/test-parity.ps1` (`-Update` records). Deviations in section 5 |
 | C0.4 | The pipeline, the status file and the target rules | S | C0.2 | Done | `.github/workflows/prism-rag.yml`; `build/targets/status.ps1` reads this file; `TargetRules` with `TargetRules.Known.json` (counts in section 4); `TargetRulesTests` 13/13; the platform's traceability tests find its documents under `docs/`. No push yet: the pipeline's first run waits for one |
 | C0.5 | The untangling spike | S | C0.2 | Done | Record `records/c0.5-spike.md`: the sizes of C1 hold; C1.4 gains Parlot's reference |
 | C0.6 | .NET 11 and the suite's package versions | M | C0.4 | Done | net11.0, SDK 11.0.100; Agent Framework 1.29.0 (previews 1.29.0-preview.261207.1); Microsoft.Extensions.AI 11.1.0; ASP.NET Core and EF Core 11.0.1, Npgsql 11.0.0; nuget.config gains Prism Gateway's local feed and `build/gateway-feed.ps1` fills it; lock files and notices regenerated; .NET 11 analyzer findings fixed (CA1307, CA2016, CA2026, IDE0005, OpenAPI model types). The A2A, AG-UI and declarative adapters deleted now (deviation). Solution builds with warnings as errors; 753 architecture tests pass |
@@ -54,7 +54,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C1.4 | The stage runner | L | C0.3, C1.2 | Not started | |
 | C1.5 | The answer service | M | C0.3, C1.2 | Not started | |
 | C1.6 | The toolset and the citation registry in the Retrieval module | M | C0.3 | Not started | |
-| C1.7 | The Templates module, with the skill index | S | C1.1 | Not started | |
+| C1.7 | The Templates module, with the skill index | S | C1.1 | In progress | Module `PrismRag.Templates` and `.Contracts` created, registered in the API host, the worker, the solution and the architecture tests' module list. The skill spaces have not moved yet |
 | C1.8 | Connectors and Compilation without agent abstractions | S | C1.6 | Not started | |
 
 ### Phase C2 — Models through Prism Gateway
@@ -81,7 +81,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | WP | Title | Size | Depends on | Status | Evidence |
 |---|---|---|---|---|---|
-| C4.1 | The template document, canonical form and identity | M | C1.7 | Not started | |
+| C4.1 | The template document, canonical form and identity | M | C1.7 | In progress | `PrismRag.Templates.Contracts`: `TemplateKind` (six kinds), `TemplateDocument`, `TemplateReference`, `TemplateCanonical` (RFC 8785), `ResolvedTemplate`; `PrismRag.Templates/Engine`: `TemplateMerge`, `TemplateDefaults`, `TemplateYaml`, `TemplateReader`, the six kinds' JSON Schemas. 44 tests. Open: `EffectiveConfiguration` on `TemplateCanonical` |
 | C4.2 | The store, the life cycle and the routes | M | C4.1, C3.4 | Not started | |
 | C4.3 | Validation and the catalogue | L | C4.2 | Not started | |
 | C4.4 | Ingestion templates, with parity | L | C4.3, C3.2 | Not started | |
@@ -90,7 +90,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C4.7 | The extract stage | L | C4.4, C4.5, C4.6 | Not started | |
 | C4.8 | Compilation templates; compilers and memory on extraction | M | C4.7 | Not started | |
 | C4.9 | Trying, exporting and the command line | M | C4.7 | Not started | |
-| C4.10 | Domain ontologies | M | C4.8 | Not started | |
+| C4.10 | Domain ontologies | M | C4.8 | In progress | `OntologyModel` (classification by name and alias, relation constraints, prompt block, schema narrowing, TPL-641/642), ontology inheritance by name, built-in ontologies `general`, `organisation`, `legal`, `biomedical`; tests. Open: the extract stage and graph compiler use, `catalog/ontologies` |
 
 ### Phase C5 — Retrieval Strategies, Answers and Profiles
 
@@ -105,7 +105,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | C5.7 | Agentic retrieval through the host, and the published toolset | M | C5.1, C1.6 | Not started | |
 | C5.8 | SQL as a strategy; wiki pages as records | S | C5.1 | Not started | |
 | C5.9 | Evaluation by strategy | M | C5.3, C5.5 | Not started | |
-| C5.10 | RAG profiles and the Studio surface | M | C4.10, C5.6, C5.7, C5.8 | Not started | |
+| C5.10 | RAG profiles and the Studio surface | M | C4.10, C5.6, C5.7, C5.8 | In progress | `ProfileModel` (parameters, defaults, `{{parameter}}`, bindings, plan, TPL-651 to 653), seven built-in profiles and the retrieval templates they name; tests (71 in the Templates tests in all). Open: `ProfileApplier`, the routes |
 
 ### Phase C6 — Access and the Contract
 
@@ -157,6 +157,10 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 | 2026-12-26 | C0.6 | The rule that only listed projects resolve pre-release packages exempts the suite's own packages (`PrismAI.*`): Prism Gateway is 1.0.0-alpha.1 in the local feed until it is published, and every host takes it from C2.1. EF Core 11's design-time package brings a pre-release analyzer, pinned to the stable 5.9.0 in the migrations project | `ArchitectureTests.PreviewViolations`; `build/targets/deps-check.ps1` |
 | 2026-12-26 | C0.6 | The Prism AI Workflow host plugin uses members that Prism AI Workflow has marked obsolete; CS0618 is suppressed for that folder in `.editorconfig`, with the reason, until C3.6 deletes the plugin. The hosts' base image is pinned by tag (`aspnet:11.0-noble-chiseled-extra`), not yet by digest: C7.3 pins it | `.editorconfig`; `Directory.Build.props` |
 | 2026-12-26 | C0.7 | The row-level security settings (`prismrag.workspace_id`, `prismrag.scope`), the connection-string name `prismrag`, embedded-resource names and the data-protection key ring's name are not renamed here: the first change with C6.1, the others are not suite contract. No span carries `prism.session.id` yet: the knowledge side has no session until answers get a route (C5.2). Package identifiers were already under `PrismAI.RAG` | Phase C0, C0.7 |
+| 2026-12-26 | C0.3 | One test project records and compares (the switch `PRISM_RAG_PARITY_RECORD=1`, or `test-parity -Update`) in place of a separate recorder. Internal platform types are reached by reflection, so no source file changed; the parser and chunker nodes' few lines are reproduced, not run through the workflow engine. Class (c) covers the completion service's projector and citation steps, not retrieval, the prompt or persistence; class (d) leaves out `run_script` and the navigation tools. (d) and (e) build their index from a committed chunk snapshot, `corpus/chunks.json` | Phase C0, C0.3 |
+| 2026-12-26 | C4.1 | `TemplateCanonical` is in `PrismRag.Templates.Contracts`, not in the module's engine: the ingestion module's configuration hash must use it, and a module references another only through its contracts. `TemplateVersionId` is in the same contracts, not the shared kernel | L04, section 2 (code placement) |
+| 2026-12-26 | C4.10 | An ontology that extends another adds to it: `entityTypes` and `relationTypes` are merged by name. The general merge rule (lists replace) would make a domain ontology lose its parent's types | L04, section 1.5 |
+| 2026-12-26 | Plan | The template engine core (C4.1), the ontology model (C4.10) and the profile model (C5.10), with their built-in templates, were written during phase C0 beside C0.3, as new projects that touch nothing a running package used. They stay *In progress* until their integration work, which keeps the plan's order | This file |
 | 2026-12-26 | C0.8 | `MySqlConnector` and `Testcontainers.MySql` stay until C3.3: the SQL tool, which leaves with the tool plugins, queries a user's own MySQL databases. Prism-RAG's store is PostgreSQL alone | `Directory.Packages.props` comments |
 | 2026-12-26 | C0.1 | The head of the branch does not build as it stands: `PrismRag.Plugins.WorkflowHost.PrismWorkflow` references Prism AI Workflow's source, which moved to .NET 11 on 2026-12-23. The pre-flight builds against Prism AI Workflow's source at commit 86d71bec, its last on .NET 10 | `records/c0.1-preflight.md` |
 
@@ -166,6 +170,7 @@ The lists of known violations of `TargetRules` ([document 00](00-baseline-and-bo
 |---|---|---|---|
 | Whether the platform's suites pass at the head | — | C0.1 | Answered: the kept code's unit tiers pass; the other tiers run at the end of C0 |
 | The PDF parser's tests fail intermittently on a first run (native library) | C0.1 | C7.4 | Open |
+| Four tests of `PrismRag.AI.Tests` fail on Agent Framework 1.29 (a reused workflow's executors, a regular expression's time-out, a run metric): code that C3.6 deletes, so not ported | End of C0 | C3.6 | Open: goes with the code |
 | Whether a Leiden implementation with a permissive licence is used, or one is written in the plugin | C5.6 | C5.6 | Open |
 | Whether the unused sparse-vector field is declared or its constant removed | C7.2 | C7.2 | Open |
 

@@ -75,7 +75,7 @@ public sealed class CommandTreeTests
             await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), """
                 {
                   "ConnectionStrings": { "prismrag": "Host=db;Username=prismrag;Password=hunter2" },
-                  "PrismRag": { "Identity": { "Registration": "Invitation", "BootstrapCode": "one-time" }, "Hosts": [ "api", "worker" ] }
+                  "Prism": { "Rag": { "Identity": { "Registration": "Invitation", "BootstrapCode": "one-time" }, "Hosts": [ "api", "worker" ] } }
                 }
                 """, TestContext.Current.CancellationToken);
             using var cli = new CliRunner(variables: new Dictionary<string, string>
@@ -258,8 +258,8 @@ public sealed class CommandTreeTests
         var folder = Directory.CreateTempSubdirectory("prismrag-config-").FullName;
         try
         {
-            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), """{ "PrismRag": { "Mode": "base", "Empty": null } }""", TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.Staging.json"), """{ "PrismRag": { "Mode": "staging", "Limit": 5, "On": true } }""", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), """{ "Prism": { "Rag": { "Mode": "base", "Empty": null } } }""", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.Staging.json"), """{ "Prism": { "Rag": { "Mode": "staging", "Limit": 5, "On": true } } }""", TestContext.Current.CancellationToken);
             using var dotnet = new CliRunner(variables: new Dictionary<string, string> { ["DOTNET_ENVIRONMENT"] = "Staging" }) { WorkingDirectory = folder };
             using var aspnet = new CliRunner(variables: new Dictionary<string, string> { ["ASPNETCORE_ENVIRONMENT"] = "Staging" }) { WorkingDirectory = folder };
 
@@ -292,7 +292,7 @@ public sealed class CommandTreeTests
             var standard = CliEnvironment.FromProcess();
 
             named.ConfigurationDirectory.Should().Be(Path.Combine(Path.GetTempPath(), "prismrag-elsewhere"));
-            standard.ConfigurationDirectory.Should().EndWith("prismrag");
+            standard.ConfigurationDirectory.Should().EndWith("prism-rag");
             standard.Variable("PRISM_RAG_NO_SUCH_VARIABLE").Should().BeNull();
         }
         finally

@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: retrieval
+name: builtin/graph
+description: Graph retrieval over entities and community reports.
+strategy: graph
+settings: { topK: 8 }
+graph: { mode: mixed, share: 0.5, depth: 1 }
+answer:
+  citations: { markers: true }

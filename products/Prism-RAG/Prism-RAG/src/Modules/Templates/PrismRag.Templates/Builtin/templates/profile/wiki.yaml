@@ -1,0 +1,18 @@
+template: prism.rag/1.0
+kind: profile
+name: builtin/wiki
+architecture: wiki
+description: A compiled wiki - documents are compiled into topic pages with their sources, and questions are answered from the pages and the chunks together.
+summary: Compiled topic pages searched beside chunks.
+requires: []
+parameters:
+  type: object
+  properties:
+    chatModel: { type: string, description: "The model that writes answers; the deployment's default when empty", x-prism-ref: model }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: "Passages an answer is written from" }
+ingestion: [builtin/general@1]
+compilation: builtin/wiki@1
+retrieval: builtin/wiki@1
+bindings:
+  chatModel: [ "retrieval:/answer/model" ]
+  topK: [ "retrieval:/settings/topK" ]

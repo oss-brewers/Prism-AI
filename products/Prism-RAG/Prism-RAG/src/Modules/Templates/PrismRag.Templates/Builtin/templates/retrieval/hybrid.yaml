@@ -1,0 +1,8 @@
+template: prism.rag/1.0
+kind: retrieval
+name: builtin/hybrid
+description: Keyword and vector search, fused and reranked.
+strategy: hybrid
+settings: { mode: hybrid, topK: 8, rerank: true }
+answer:
+  citations: { markers: true }

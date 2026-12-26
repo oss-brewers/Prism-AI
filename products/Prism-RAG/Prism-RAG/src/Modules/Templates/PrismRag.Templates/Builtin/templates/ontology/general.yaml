@@ -1,0 +1,42 @@
+template: prism.rag/1.0
+kind: ontology
+name: builtin/general
+description: A general vocabulary for documents of any domain. The base the specialised ontologies extend.
+entityTypes:
+  - name: Person
+    description: A named human being
+    aliases: [individual, people, human]
+    attributes:
+      - { name: role, type: string, description: "Their role or title, as the text gives it" }
+  - name: Organisation
+    description: A company, institution, agency, team or other named group
+    aliases: [organization, company, institution, agency, group, firm]
+  - name: Place
+    description: A named location, such as a country, city, site or address
+    aliases: [location, country, city, site, address]
+  - name: Event
+    description: Something that happened or will happen at a time
+    aliases: [incident, meeting, occurrence]
+    attributes:
+      - { name: date, type: date, normalise: dates.normalise@1 }
+  - name: Concept
+    description: An idea, topic, method or term the text defines or discusses
+    aliases: [topic, idea, term, method, theme]
+  - name: Product
+    description: A named product, service, system or model
+    aliases: [service, system, tool, device, software]
+  - name: Document
+    description: A named document, standard, law, policy or publication
+    aliases: [publication, standard, policy, report, law]
+relationTypes:
+  - { name: WORKS_FOR, description: "A person is employed by or works for an organisation", from: [Person], to: [Organisation] }
+  - { name: MEMBER_OF, description: "A person or organisation belongs to an organisation", from: [Person, Organisation], to: [Organisation] }
+  - { name: LOCATED_IN, description: "Something is situated in a place", from: [Person, Organisation, Event, Place, Product], to: [Place] }
+  - { name: PARTICIPATED_IN, description: "A person or organisation took part in an event", from: [Person, Organisation], to: [Event] }
+  - { name: PRODUCES, description: "An organisation makes or provides a product", from: [Organisation], to: [Product] }
+  - { name: AUTHORED, description: "A person or organisation wrote or issued a document", from: [Person, Organisation], to: [Document] }
+  - { name: MENTIONS, description: "A document refers to something", from: [Document], to: [Person, Organisation, Place, Event, Concept, Product, Document] }
+  - { name: RELATED_TO, description: "A general relation the other types do not cover", from: [Person, Organisation, Place, Event, Concept, Product, Document], to: [Person, Organisation, Place, Event, Concept, Product, Document], symmetric: true }
+rules:
+  unknownEntityType: map-or-drop
+  unknownRelationType: drop

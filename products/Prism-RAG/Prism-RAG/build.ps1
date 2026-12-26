@@ -72,6 +72,7 @@ $targets = [ordered]@{
     'test-scale'       = @{ Does = 'Large-scale validation: the scale corpus on each search store, 10,000 workspaces, autoscaled ingestion (PRISM_RAG_SCALE_PROFILE)'; From = 'WP-10.4' }
     'test-ui'          = @{ Does = 'Browser journeys against the API host serving the built web client'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline (-Project layout: the layout page set)'; From = 'WP-4.11' }
+    'test-parity'      = @{ Does = 'Parity suite against the fixtures of the fixed point (C0.3)'; From = 'C0.3' }
     'test-release'     = @{ Does = 'The upgrade test and the restore drill on Compose deployments of the built images'; From = 'WP-9.12' }
     'test-build'       = @{ Does = 'Tests of these build scripts'; From = 'WP-0.2' }
     'arch'             = @{ Does = 'Architecture tests and the framework probe'; From = 'WP-0.6' }

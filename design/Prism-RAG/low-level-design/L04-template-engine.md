@@ -80,6 +80,8 @@ Every template has the same head.
 
 An extraction template names it as `ontology`; a compilation template's `graph` and `communities` compilers as their `ontology` option, and may set `entityTypes` to limit them.
 
+Inheritance of an ontology adds to its parent (refinement of section 3, 2026-12-26): `entityTypes` and `relationTypes` are merged by `name`. A child's entry replaces the parent's entry of the same name, and the child's other entries come after the parent's. Every other member follows section 3.
+
 ### 1.6 Profile
 
 | Property | Type | Rule |

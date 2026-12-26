@@ -11,6 +11,7 @@ using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
 using PrismRag.Memory;
+using PrismRag.Templates;
 using PrismRag.Models;
 using PrismRag.Platform;
 using PrismRag.Retrieval;
@@ -42,6 +43,7 @@ builder.Services.AddConversationsModule();
 builder.Services.AddAgentsModule(builder.Configuration);
 builder.Services.AddCompilationModule(builder.Configuration);
 builder.Services.AddMemoryModule(builder.Configuration);
+builder.Services.AddTemplatesModule(builder.Configuration);
 builder.Services.AddConnectorsModule(builder.Configuration);
 builder.Services.AddChannelsModule(builder.Configuration);
 

@@ -1225,7 +1225,8 @@
           "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
           "PrismRag.Plugins.WorkflowHost.PrismWorkflow": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
-          "PrismRag.ServiceDefaults": "[0.1.0, )"
+          "PrismRag.ServiceDefaults": "[0.1.0, )",
+          "PrismRag.Templates": "[0.1.0, )"
         }
       },
       "prismrag.channels": {
@@ -1921,6 +1922,20 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
+        }
+      },
+      "prismrag.templates": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )",
+          "YamlDotNet": "[18.1.2, )"
+        }
+      },
+      "prismrag.templates.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.testing.apihost": {
@@ -2671,6 +2686,12 @@
         "dependencies": {
           "xunit.v3.common": "[4.0.3]"
         }
+      },
+      "YamlDotNet": {
+        "type": "CentralTransitive",
+        "requested": "[18.1.2, )",
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       }
     }
   }

@@ -15,7 +15,7 @@ public static class PackFiles
     public static string Solution { get; } = Find(folder => File.Exists(Path.Combine(folder, "PrismRag.slnx")), "PrismRag.slnx");
 
     /// <summary>The repository, which holds the specifications above the solution.</summary>
-    public static string Repository { get; } = Find(folder => Directory.Exists(Path.Combine(folder, "product")) && Directory.Exists(Path.Combine(folder, "implementation")), "product/ and implementation/");
+    public static string Repository { get; } = Specifications();
 
     /// <summary>Writes a file of the pack in its run; returns the path, or null when the run is not the pack's.</summary>
     public static string? Write(string relativePath, string content)
@@ -29,6 +29,29 @@ public static class PackFiles
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content.ReplaceLineEndings("\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         return path;
+    }
+
+    /// <summary>The folder with the platform's product/ and implementation/: beside the solution, or under docs/ since 2026-12-22.</summary>
+    private static string Specifications()
+    {
+        static bool Holds(string folder) => Directory.Exists(Path.Combine(folder, "product")) && Directory.Exists(Path.Combine(folder, "implementation"));
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null)
+        {
+            if (Holds(folder.FullName))
+            {
+                return folder.FullName;
+            }
+
+            if (Holds(Path.Combine(folder.FullName, "docs")))
+            {
+                return Path.Combine(folder.FullName, "docs");
+            }
+
+            folder = folder.Parent;
+        }
+
+        throw new InvalidOperationException("The folder with product/ and implementation/ was not found above the tests.");
     }
 
     private static string Find(Func<string, bool> holds, string what)

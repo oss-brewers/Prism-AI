@@ -1,0 +1,21 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "one",
+  "document": "corpus/documents/bexley-air-purifier-release-notes.txt",
+  "documentSha256": "102d7a9d66b16e1cbe3d653f25fb6ab306f66b6cbb56d348eb0748b25d2190db",
+  "documentId": "doc_0193f1a0000170008000000000000002",
+  "parser": "text.plain",
+  "chunker": "one",
+  "chunkerSettings": {},
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "6rmufuzpld4pp6nedsffjb6qvy",
+      "kind": "Whole",
+      "ordinal": 0,
+      "textSha256": "0c83ca74d6aff19651f29e5a72e380204665eda9adf6521d8fbc8adf6e4fbb49",
+      "headingPath": [],
+      "pages": []
+    }
+  ]
+}

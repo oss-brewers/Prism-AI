@@ -19,11 +19,11 @@ internal sealed record AssemblyNode(string Name, IReadOnlyList<string> Reference
 /// </summary>
 internal static class ArchitectureRules
 {
-    /// <summary>The twelve modules.</summary>
+    /// <summary>The modules: the platform's twelve and the Templates module of the context layer (C1.7).</summary>
     public static readonly string[] Modules =
     [
         "Identity", "Models", "Knowledge", "Ingestion", "Compilation", "Retrieval",
-        "Conversations", "Agents", "Memory", "Connectors", "Channels", "Platform",
+        "Conversations", "Agents", "Memory", "Connectors", "Channels", "Platform", "Templates",
     ];
 
     /// <summary>The modules every module may depend on.</summary>
