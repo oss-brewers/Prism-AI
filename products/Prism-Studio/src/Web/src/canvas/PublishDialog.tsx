@@ -17,12 +17,6 @@ const useStyles = makeStyles({
 });
 
 /** The policy's findings: those the server's passes 5 and 6 give (design 03, section 9), which the client cannot check. */
-/** A server finding in words: the client's text for a rule it knows, the server's message otherwise. */
-function textOf(t: (key: never, values?: Record<string, string>) => string, f: Finding): string {
-  const text = messageOf(t, f);
-  return text === f.code && f.message ? f.message : text;
-}
-
 const isPolicy = (f: Finding) => /^(POL|STU-POL|CNV-5|CNV-6)/.test(f.code) || f.arguments?.rule !== undefined;
 
 export interface PublishDialogProps {
@@ -86,7 +80,7 @@ export function PublishDialog({ open, service, prepare, onClose, onPublished }: 
           {outcome.liveIn.length > 0 && <Text>{t('publish.liveIn', { apps: outcome.liveIn.join(', ') })}</Text>}
           {outcome.publication.warnings.length > 0 && (
             <ul className={styles.list} aria-label={t('publish.warnings')}>
-              {outcome.publication.warnings.map((w, i) => <li key={`${w.code}-${i}`}>{textOf(t as never, w)}</li>)}
+              {outcome.publication.warnings.map((w, i) => <li key={`${w.code}-${i}`}>{messageOf(t as never, w)}</li>)}
             </ul>
           )}
         </>
@@ -105,7 +99,7 @@ export function PublishDialog({ open, service, prepare, onClose, onPublished }: 
               <ul className={styles.list}>
                 {policy.map((f, i) => (
                   <li key={`${f.code}-${i}`}>
-                    {textOf(t as never, f)}
+                    {messageOf(t as never, f)}
                     {f.arguments?.rule !== undefined && <Caption1 block>{t('publish.rule', { rule: f.arguments.rule })}</Caption1>}
                   </li>
                 ))}

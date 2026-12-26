@@ -184,6 +184,17 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
     store.getState().setReadOnly(props.viewOnly ? 'version' : props.heldBy ? 'locked' : !wide ? 'narrow' : running ? 'running' : false);
   }, [props.heldBy, props.viewOnly, store, wide, running]);
 
+  // After an accepted save the server's passes run on the saved draft (L10, section 6.8); the checklist shows them for that hash.
+  useEffect(() => {
+    if (!props.service || sync.status !== 'saved' || sync.savedRevision === 0) return undefined;
+    let live = true;
+    props.service.validate(sync.baseHash).then(
+      (r) => { if (live) store.getState().setServerFindings({ forHash: r.forHash, items: r.findings }); },
+      () => undefined,
+    );
+    return () => { live = false; };
+  }, [props.service, sync.status, sync.baseHash, sync.savedRevision, store]);
+
   // The overlay follows the test run; the estimates follow the document and the models' prices.
   useEffect(() => { store.getState().setOverlay(run.state.nodes); }, [run.state.nodes, store]);
   useEffect(() => {

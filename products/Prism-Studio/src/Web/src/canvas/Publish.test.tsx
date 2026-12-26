@@ -1,6 +1,6 @@
 // Publishing and versions against the mock server (design 12, section 6.4): Publish disabled while the checklist has an error; the policy's
 // findings named with their rules; a version published and set live in the apps chosen; and a version's difference from the draft, restored.
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks/db';
@@ -69,6 +69,25 @@ describe('Publish', () => {
     expect(db.list('versions').find((v) => v.number === 9)!.notes).toBe('Greets the customer.');
     await user.click(within(done).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('The server\'s findings', () => {
+  it('runs the server\'s passes after a save and adds what the client did not find to the checklist', async () => {
+    const asked: unknown[] = [];
+    server.use(http.post(/\/designs\/intake\/draft:validate$/, async ({ request }) => {
+      const sent = await request.json() as { baseHash: string };
+      asked.push(sent);
+      return HttpResponse.json({ forHash: sent.baseHash, passesRun: [1, 2, 3, 4, 5, 6, 7], counts: { error: 0, warning: 1, info: 0 },
+        findings: [{ code: 'POL-310', severity: 'warning', nodeId: 'reply', message: 'Outside addresses are called without an approval.', arguments: { rule: 'outbound-calls' } }] });
+    }));
+    const { user } = await open(flow);
+    await user.click(screen.getByRole('button', { name: 'Tidy' }));
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument();
+    await act(async () => { await new Promise((r) => setTimeout(r, 1700)); });
+    await waitFor(() => expect(asked).toEqual([{ baseHash: 'h-intake-64' }]));
+    await user.click(screen.getByRole('tab', { name: /Checklist/ }));
+    expect(await screen.findByRole('region', { name: 'Checklist' })).toHaveTextContent('Outside addresses are called without an approval.');
   });
 });
 

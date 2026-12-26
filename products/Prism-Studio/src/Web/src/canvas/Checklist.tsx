@@ -17,9 +17,10 @@ const useStyles = makeStyles({
   muted: { color: tokens.colorNeutralForeground3 },
 });
 
-export function messageOf(t: (key: never, values?: Record<string, string>) => string, finding: CanvasFinding): string {
+/** A finding in words: the client's text for a rule it knows; for one only the server knows (passes 5 to 7), the server's own message. */
+export function messageOf(t: (key: never, values?: Record<string, string>) => string, finding: CanvasFinding & { message?: string }): string {
   const rule = rules[finding.code];
-  return rule ? t(rule.text as never, finding.arguments ?? {}) : finding.code;
+  return rule ? t(rule.text as never, finding.arguments ?? {}) : finding.message || finding.code;
 }
 
 export function Checklist({ savedHash }: { savedHash: string | undefined }) {
@@ -29,7 +30,9 @@ export function Checklist({ savedHash }: { savedHash: string | undefined }) {
   const server = useCanvas((s) => s.serverFindings);
   const nodes = useCanvas((s) => s.nodes);
   const { select, openConfig, focus } = useCanvas((s) => s);
-  const fromServer = server && server.forHash === savedHash ? server.items : [];
+  // The server's passes repeat the client's 1 to 4; only what the client did not find is added.
+  const fromServer = (server && server.forHash === savedHash ? server.items : [])
+    .filter((s) => !findings.some((c) => c.code === s.code && c.nodeId === s.nodeId && c.pointer === s.pointer));
   const all = [...findings, ...fromServer];
   const nameOf = (id: string | undefined) => (id === undefined ? t('canvas.checklist.design') : nodes.find((n) => n.id === id)?.data.node.name ?? id);
   const pick = (f: CanvasFinding) => {
