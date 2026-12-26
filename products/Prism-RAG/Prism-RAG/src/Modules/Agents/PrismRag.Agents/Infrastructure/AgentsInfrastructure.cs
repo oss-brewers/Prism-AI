@@ -67,7 +67,7 @@ internal sealed class AgentConfiguration : IEntityTypeConfiguration<Agent>
         builder.Property(agent => agent.Description).HasMaxLength(Agent.MaximumDescriptionLength);
         builder.Property(agent => agent.Kind).HasMaxLength(20);
         builder.Property(agent => agent.SharingScope).HasConversion<string>().HasMaxLength(20);
-        builder.Property(agent => agent.Tags).HasColumnType("text[]");
+        builder.PrimitiveCollection(agent => agent.Tags).HasColumnType("text[]");
         builder.Property(agent => agent.Draft).HasColumnType("jsonb");
         builder.Property(agent => agent.DraftHash).HasMaxLength(64);
         builder.HasIndex(agent => new { agent.WorkspaceId, agent.DeletedAt, agent.UpdatedAt });
@@ -137,7 +137,7 @@ internal sealed class SessionMessageConfiguration : IEntityTypeConfiguration<Ses
         builder.HasKey(message => message.Id);
         builder.Property(message => message.Id).ValueGeneratedNever();
         builder.Property(message => message.Role).HasMaxLength(20);
-        builder.Property(message => message.Attachments).HasColumnType("uuid[]");
+        builder.PrimitiveCollection(message => message.Attachments).HasColumnType("uuid[]");
         builder.HasIndex(message => new { message.SessionId, message.Seq }).IsUnique();
         builder.HasIndex(message => new { message.RunId, message.Role }).IsUnique().HasFilter("run_id IS NOT NULL");
         builder.HasOne<AgentSession>().WithMany().HasForeignKey(message => message.SessionId).OnDelete(DeleteBehavior.Cascade);
@@ -248,8 +248,8 @@ internal sealed class IndexedSkillConfiguration : IEntityTypeConfiguration<Index
         builder.Property(skill => skill.Name).HasMaxLength(IndexedSkill.MaximumNameLength);
         builder.Property(skill => skill.Description).HasMaxLength(IndexedSkill.MaximumDescriptionLength);
         builder.Property(skill => skill.Folder).HasMaxLength(2000);
-        builder.Property(skill => skill.Resources).HasColumnType("text[]");
-        builder.Property(skill => skill.Scripts).HasColumnType("text[]");
+        builder.PrimitiveCollection(skill => skill.Resources).HasColumnType("text[]");
+        builder.PrimitiveCollection(skill => skill.Scripts).HasColumnType("text[]");
         builder.Property(skill => skill.License).HasMaxLength(200);
         builder.Property(skill => skill.Compatibility).HasMaxLength(500);
         builder.HasIndex(skill => new { skill.SpaceId, skill.Name }).IsUnique();

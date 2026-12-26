@@ -261,8 +261,8 @@ public sealed class OpenApiDocumentTests
         document.GetProperty("x-error-codes").EnumerateArray().Select(code => code.GetString()).Should().Equal(codes);
         codes.Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
 
-        // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31).
-        codes.Should().Contain("agent.declarative_invalid");
+        // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31). The only
+        // plugin that declared codes, the declarative agent adapter, was deleted in C0.6; ErrorCodeCatalog still walks them.
     }
 
     [Fact]

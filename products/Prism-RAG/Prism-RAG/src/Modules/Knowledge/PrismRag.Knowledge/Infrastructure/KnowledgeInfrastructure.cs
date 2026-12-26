@@ -146,7 +146,8 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Overrides).AsNullableJson();
         builder.Property(document => document.Metadata).AsJson();
         builder.Property(document => document.Access).AsNullableJson();
-        builder.Property(document => document.AccessPrincipals);
+        // A primitive collection, not a property: EF Core 11 translates no array operator over a column mapped with Property.
+        builder.PrimitiveCollection(document => document.AccessPrincipals);
         builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });

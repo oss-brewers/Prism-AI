@@ -28,8 +28,9 @@ internal sealed class DocumentReadAccess(KnowledgeDbContext context, IAccessPrin
             return documents;
         }
 
+        // Enumerable.Contains by name: under C# 14 an array's Contains binds to the span overload, which EF cannot translate.
         var mine = caller.Principals.ToArray();
-        return documents.Where(document => document.AccessPrincipals == null || document.AccessPrincipals.Any(principal => mine.Contains(principal)));
+        return documents.Where(document => document.AccessPrincipals == null || document.AccessPrincipals.Any(principal => Enumerable.Contains(mine, principal)));
     }
 
     public async ValueTask<bool> MayReadAsync(string documentId, CancellationToken cancellationToken)
