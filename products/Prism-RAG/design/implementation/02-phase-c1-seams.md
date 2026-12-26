@@ -74,10 +74,10 @@
 | | |
 |---|---|
 | Starts from | `Modules/Conversations/PrismRag.Conversations/Completions/CompletionService.cs` (668 lines): the short-circuit, the budget, source formatting, generation, the citation call; `Modules/Retrieval/PrismRag.Retrieval/Citations/Citations.cs` |
-| Code | In the Retrieval module: `IAnswerService`, `AnswerRequest`, `AnswerEvent` and its cases (L01, section 4.2), and `AnswerService` (L08, section 8), written from the completion service's steps 2 to 7, with a chat client from `IModelResolver` and the feature `answers.generate`, and no agent. The marker buffer. No route yet: C5.2 adds it. `CompletionService` is changed to call `IAnswerService` for those steps and to keep what is an assistant's: loading the assistant and the conversation, persistence, the title job, the run registry |
-| Tests | `AnswerServiceTests`: empty retrieval with and without `emptyResponse`; the budget's arithmetic at three window sizes; sources that do not fit are left out in rank order; markers are never streamed · `Parity.Tests`, class (c): for the 20 recorded turns, the citations and the final text equal the recording, both through `IAnswerService` directly and through the changed `CompletionService` · the existing `PrismRag.Conversations.Tests` |
+| Code | In the Retrieval module: `IAnswerService`, `AnswerRequest`, `AnswerEvent` and its cases (L01, section 4.2), and `AnswerService` (L08, section 8), written from the completion service's steps 2 to 7, with a chat client from `IModelResolver` and the feature `answers.generate`, and no agent. The marker buffer. No route yet: C5.2 adds it. `CompletionService` is left as it is: it leaves with the Conversations module in C3.3, and Prism AI Studio's assistants then call the answer route (deviation of 2026-12-26) |
+| Tests | `AnswerServiceTests`: empty retrieval with and without `emptyResponse`; the budget's arithmetic at three window sizes; sources that do not fit are left out in rank order; markers are never streamed · `Parity.Tests`, class (c): for the 20 recorded turns, the citations and the final text equal the recording, through `IAnswerService` directly, for the 19 knowledge turns (the agentic turn is an agent's) · the existing `PrismRag.Conversations.Tests` |
 | Verify | `test-unit`, `test-component`, `test-parity`, `test-eval` |
-| Done when | The completion service holds no budgeting, source formatting or citation code of its own, and its tests and the parity class pass |
+| Done when | The answer service gives the recorded citations and final text for every knowledge turn of parity class (c), and its tests pass |
 
 ### C1.6 — The toolset and the citation registry in the Retrieval module
 
