@@ -415,14 +415,14 @@ public sealed class CanvasGoldenTests
         var mermaid = compiled.Workflow.ToMermaidString().ReplaceLineEndings("\n");
         var golden = Path.Combine(AppContext.BaseDirectory, "Canvas", "Golden", $"{name}.mmd");
 
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             var source = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Canvas", "Golden", $"{name}.mmd");
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
             File.WriteAllText(source, mermaid);
         }
 
-        File.Exists(golden).Should().BeTrue($"the golden file of '{name}' exists; set PRISMRAG_UPDATE_GOLDEN=1 to write it");
+        File.Exists(golden).Should().BeTrue($"the golden file of '{name}' exists; set PRISM_RAG_UPDATE_GOLDEN=1 to write it");
         mermaid.Should().Be(File.ReadAllText(golden).ReplaceLineEndings("\n"));
     }
 

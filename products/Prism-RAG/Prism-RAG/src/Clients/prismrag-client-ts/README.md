@@ -10,13 +10,13 @@ npm install @prismrag/client
 
 ## Connect
 
-Create an API key in the web client or with `prismrag key create`, and keep it in configuration or an environment
+Create an API key in the web client or with `prism-rag key create`, and keep it in configuration or an environment
 variable: never in the code. A key belongs to one workspace; a session's caller names one with `workspace`.
 
 ```ts
 import { createPrismRag } from '@prismrag/client';
 
-const prism = createPrismRag({ baseUrl: 'https://rag.example.com', apiKey: process.env.PRISMRAG_API_KEY });
+const prism = createPrismRag({ baseUrl: 'https://rag.example.com', apiKey: process.env.PRISM_RAG_API_KEY });
 
 const { data } = await prism.api.GET('/api/v1/datasets');
 ```
@@ -60,7 +60,7 @@ API, such as a dataset's progress, and resumes it with `Last-Event-ID` when its 
 ## Quick start
 
 `docs/samples/typescript/quickstart.ts` in the repository uploads a document, waits for its ingestion and asks about it
-in 22 lines: `node quickstart.ts <dataset-id> <assistant-id> <file>`, with `PRISMRAG_URL` and `PRISMRAG_API_KEY` set.
+in 22 lines: `node quickstart.ts <dataset-id> <assistant-id> <file>`, with `PRISM_RAG_URL` and `PRISM_RAG_API_KEY` set.
 
 ## Licence
 

@@ -35,15 +35,15 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
     /// <summary>The settings that enable the plugin and select it for every port it serves, for a test that builds a configuration.</summary>
     public static IReadOnlyDictionary<string, string?> Settings { get; } = new Dictionary<string, string?>(StringComparer.Ordinal)
     {
-        ["PrismRag:Plugins:Load:Enabled:0"] = PluginId,
-        ["PrismRag:Plugins:SearchIndex:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:BlobStore:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:JobQueue:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:EventBus:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:Leases:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:SecretStore:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:Sandbox:Provider"] = ProviderKey,
-        ["PrismRag:Plugins:WorkflowHost:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:Load:Enabled:0"] = PluginId,
+        ["Prism:Rag:Plugins:SearchIndex:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:BlobStore:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:JobQueue:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:EventBus:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:Leases:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:SecretStore:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:Sandbox:Provider"] = ProviderKey,
+        ["Prism:Rag:Plugins:WorkflowHost:Provider"] = ProviderKey,
     };
 
     /// <inheritdoc />

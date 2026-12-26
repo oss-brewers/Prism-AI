@@ -35,9 +35,9 @@ public sealed class TemplateHost : IAsyncLifetime
         await _server.InitializeAsync();
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
-            ["PrismRag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
-            ["PrismRag:Plugins:Load:Enabled:8"] = WebToolsPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:8"] = WebToolsPlugin.PluginId,
         };
         _host = await ApiTestHost.StartAsync(
             _server,

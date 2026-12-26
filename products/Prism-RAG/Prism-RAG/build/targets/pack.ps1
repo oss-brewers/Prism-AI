@@ -4,12 +4,12 @@
 #   (PrismAI.RAG.Plugins.Sdk, PrismAI.RAG.Abstractions, PrismAI.RAG.Abstractions.Agents, PrismAI.RAG.SharedKernel), the test
 #   toolkit and the conformance kits, which plugin authors reference, the .NET client (PrismAI.RAG.Client) and the CLI as
 #   a .NET tool (PrismAI.RAG.Cli);
-# - the CLI as a self-contained single-file binary for each runtime of PRISMRAG_CLI_RUNTIMES (runtime identifiers
+# - the CLI as a self-contained single-file binary for each runtime of PRISM_RAG_CLI_RUNTIMES (runtime identifiers
 #   separated by commas; this machine's runtime when not set), archived in artifacts/packages/cli;
 # - the npm package of the TypeScript client (@prismrag/client) in artifacts/packages/npm, compiled to ES modules with
 #   declarations by src/Clients/prismrag-client-ts/scripts/pack.mjs.
 #
-# PRISMRAG_VERSION names the version of the npm package and of the binaries' archives; the NuGet packages carry the
+# PRISM_RAG_VERSION names the version of the npm package and of the binaries' archives; the NuGet packages carry the
 # version the build gives them. The release workflow publishes them for a tag. The Python client is generated and built
 # by the python-client target.
 param([Parameter(Mandatory)][hashtable]$Context)
@@ -42,11 +42,11 @@ foreach ($expected in 'PrismAI.RAG.SharedKernel', 'PrismAI.RAG.Abstractions', 'P
 Write-Host "Packed $($packages.Count) package(s): $(($packages | ForEach-Object Name) -join ', ')."
 
 Write-Step 'Publishing the CLI as self-contained binaries'
-$runtimes = if ($env:PRISMRAG_CLI_RUNTIMES) { @($env:PRISMRAG_CLI_RUNTIMES -split '[,\s]+' | Where-Object { $_ }) } else {
+$runtimes = if ($env:PRISM_RAG_CLI_RUNTIMES) { @($env:PRISM_RAG_CLI_RUNTIMES -split '[,\s]+' | Where-Object { $_ }) } else {
     @([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)
 }
 $cli = Join-Path $Context.SolutionRoot 'src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj'
-$version = if ($env:PRISMRAG_VERSION) { $env:PRISMRAG_VERSION -replace '^v', '' } else {
+$version = if ($env:PRISM_RAG_VERSION) { $env:PRISM_RAG_VERSION -replace '^v', '' } else {
     [regex]::Match([System.IO.File]::ReadAllText((Join-Path $Context.SolutionRoot 'Directory.Build.props')), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
 }
 $archives = Join-Path $output 'cli'

@@ -237,12 +237,12 @@ public sealed class ScaleProfileTests
     {
         var variables = new Dictionary<string, string>
         {
-            ["PRISMRAG_SCALE_CHUNKS"] = "5_000_000",
-            ["PRISMRAG_SCALE_WORKSPACES"] = "2000",
-            ["PRISMRAG_SCALE_STORES"] = "Qdrant, opensearch",
-            ["PRISMRAG_SCALE_SETTINGS"] = "HnswM=24; Shards=4",
-            ["PRISMRAG_SCALE_REUSE"] = "1",
-            ["PRISMRAG_SCALE_MEMORY_GB"] = "12",
+            ["PRISM_RAG_SCALE_CHUNKS"] = "5_000_000",
+            ["PRISM_RAG_SCALE_WORKSPACES"] = "2000",
+            ["PRISM_RAG_SCALE_STORES"] = "Qdrant, opensearch",
+            ["PRISM_RAG_SCALE_SETTINGS"] = "HnswM=24; Shards=4",
+            ["PRISM_RAG_SCALE_REUSE"] = "1",
+            ["PRISM_RAG_SCALE_MEMORY_GB"] = "12",
         };
 
         var profile = ScaleProfile.Local.With(variables.GetValueOrDefault);
@@ -258,9 +258,9 @@ public sealed class ScaleProfileTests
     }
 
     [Theory]
-    [InlineData("PRISMRAG_SCALE_STORES", "mongo")]
-    [InlineData("PRISMRAG_SCALE_CHUNKS", "lots")]
-    [InlineData("PRISMRAG_SCALE_SETTINGS", "HnswM")]
+    [InlineData("PRISM_RAG_SCALE_STORES", "mongo")]
+    [InlineData("PRISM_RAG_SCALE_CHUNKS", "lots")]
+    [InlineData("PRISM_RAG_SCALE_SETTINGS", "HnswM")]
     public void A_variable_that_cannot_be_read__is_refused(string variable, string value)
     {
         var act = () => ScaleProfile.Smoke.With(name => name == variable ? value : null);

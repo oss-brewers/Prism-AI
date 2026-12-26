@@ -125,7 +125,7 @@ public sealed class CjkTextAnalyzerTests
     public void The_plugin__registers_the_analyser_for_its_languages()
     {
         var services = new ServiceCollection();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:0"] = AnalysisCjkPlugin.PluginId }).Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:0"] = AnalysisCjkPlugin.PluginId }).Build();
 
         services.AddPrismRagPlugins(configuration, new Environment(), PluginCatalog.FromAssemblies(typeof(AnalysisCjkPlugin).Assembly));
         using var provider = services.BuildServiceProvider();

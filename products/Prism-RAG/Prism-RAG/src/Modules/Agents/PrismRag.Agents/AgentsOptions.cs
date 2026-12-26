@@ -4,7 +4,7 @@ namespace PrismRag.Agents;
 internal sealed record AgentsOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Agents";
+    public const string Section = "Prism:Rag:Agents";
 
     /// <summary>The most tokens of a session's history a run is given as <c>sys.history</c>, counted roughly, four characters a token.</summary>
     public int HistoryTokenBudget { get; init; } = 4000;

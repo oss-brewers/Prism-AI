@@ -198,12 +198,12 @@ public sealed class GoogleProviderPluginTests : IDisposable
 
 /// <summary>
 /// One call per capability against the real Gemini API (the Live tier: run by hand or on a schedule, never in a merge).
-/// They run only when <c>PRISMRAG_LIVE_GOOGLE_API_KEY</c> holds a key.
+/// They run only when <c>PRISM_RAG_LIVE_GOOGLE_API_KEY</c> holds a key.
 /// </summary>
 [Trait("Category", "Live")]
 public sealed class GoogleLiveSmokeTests : IDisposable
 {
-    private const string KeyVariable = "PRISMRAG_LIVE_GOOGLE_API_KEY";
+    private const string KeyVariable = "PRISM_RAG_LIVE_GOOGLE_API_KEY";
 
     private readonly InMemorySecretStore _secrets = new();
 

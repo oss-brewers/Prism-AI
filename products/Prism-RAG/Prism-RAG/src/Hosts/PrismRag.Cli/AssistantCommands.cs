@@ -28,7 +28,7 @@ internal static class AssistantCommands
     private static Argument<string> AssistantArgument() => new("assistant") { Description = "The assistant's id or name." };
 
     internal static Task<string> AssistantIdAsync(Api api, string named, CancellationToken cancellationToken) =>
-        api.IdOfAsync("api/v1/assistants?limit=200", named, "assistant", "prismrag assistant list", cancellationToken);
+        api.IdOfAsync("api/v1/assistants?limit=200", named, "assistant", "prism-rag assistant list", cancellationToken);
 
     private static Command List(CliEnvironment environment)
     {

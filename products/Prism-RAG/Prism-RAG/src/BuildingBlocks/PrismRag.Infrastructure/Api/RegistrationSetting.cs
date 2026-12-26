@@ -17,7 +17,7 @@ public static class RegistrationSetting
         "identity.registration",
         string.Empty,
         SettingScope.Platform,
-        "Who may register an account themselves: closed, open or invitation-only; empty keeps the mode the hosts were configured with (PrismRag:Identity:Registration).",
+        "Who may register an account themselves: closed, open or invitation-only; empty keeps the mode the hosts were configured with (Prism:Rag:Identity:Registration).",
         value => Choices.Contains(value, StringComparer.Ordinal) ? null : "Choose closed, open or invitation-only, or nothing for the configured mode.")
     {
         Choices = Choices,

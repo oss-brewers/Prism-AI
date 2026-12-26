@@ -117,17 +117,17 @@ internal sealed class RunsReplica : IAsyncDisposable
         var settings = new Dictionary<string, string?>(InMemoryPlugin.Settings, StringComparer.Ordinal)
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Plugins:Load:Enabled:1"] = InProcessWorkflowHostPlugin.PluginId,
-            ["PrismRag:Plugins:WorkflowHost:Provider"] = InProcessWorkflowHostPlugin.ProviderKey,
-            ["PrismRag:Plugins:WorkflowHost:Options:Replica"] = name,
-            ["PrismRag:Plugins:WorkflowHost:Options:LeaseDuration"] = options.LeaseDuration.ToString("c", CultureInfo.InvariantCulture),
-            ["PrismRag:Plugins:WorkflowHost:Options:PollInterval"] = options.PollInterval.ToString("c", CultureInfo.InvariantCulture),
-            ["PrismRag:Plugins:WorkflowHost:Options:SegmentTimeLimit"] = options.SegmentTimeLimit.ToString("c", CultureInfo.InvariantCulture),
-            ["PrismRag:Host:Roles"] = options.RunsRole ? "runs" : "ingestion",
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = InProcessWorkflowHostPlugin.PluginId,
+            ["Prism:Rag:Plugins:WorkflowHost:Provider"] = InProcessWorkflowHostPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:WorkflowHost:Options:Replica"] = name,
+            ["Prism:Rag:Plugins:WorkflowHost:Options:LeaseDuration"] = options.LeaseDuration.ToString("c", CultureInfo.InvariantCulture),
+            ["Prism:Rag:Plugins:WorkflowHost:Options:PollInterval"] = options.PollInterval.ToString("c", CultureInfo.InvariantCulture),
+            ["Prism:Rag:Plugins:WorkflowHost:Options:SegmentTimeLimit"] = options.SegmentTimeLimit.ToString("c", CultureInfo.InvariantCulture),
+            ["Prism:Rag:Host:Roles"] = options.RunsRole ? "runs" : "ingestion",
         };
         if (name is null)
         {
-            settings.Remove("PrismRag:Plugins:WorkflowHost:Options:Replica");
+            settings.Remove("Prism:Rag:Plugins:WorkflowHost:Options:Replica");
         }
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

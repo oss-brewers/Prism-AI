@@ -7,7 +7,7 @@ namespace PrismRag.Ingestion.Contracts;
 public sealed record SearchMigrationRequest(string Target);
 
 /// <summary>
-/// Copies every blob of the store the hosts use into another (WP-9.6, <c>prismrag admin storage migrate</c>), each read back
+/// Copies every blob of the store the hosts use into another (WP-9.6, <c>prism-rag admin storage migrate</c>), each read back
 /// and verified by its hash; a migration started again skips what the target holds already.
 /// </summary>
 /// <param name="Target">The provider key of the store to copy into, such as <c>s3</c>; its plugin must be enabled.</param>

@@ -12,15 +12,15 @@ namespace PrismRag.AI.Runs;
 public static class RunMetrics
 {
     /// <summary>The meter's name, and the activity source's.</summary>
-    public const string MeterName = "PrismRag.Runs";
+    public const string MeterName = "Prism.Rag.Runs";
 
     /// <summary>The source of the spans of run segments, each continuing the trace of what started the run.</summary>
     public static readonly ActivitySource Source = new(MeterName);
 
     private static readonly Meter _meter = new(MeterName);
-    private static readonly Histogram<double> _node = _meter.CreateHistogram<double>("prismrag.runs.node.duration", "s", "How long a node of a run took, by its type and outcome.");
-    private static readonly Counter<long> _ended = _meter.CreateCounter<long>("prismrag.runs.ended", "{run}", "Runs that came to rest, by kind and status.");
-    private static readonly Histogram<double> _duration = _meter.CreateHistogram<double>("prismrag.runs.duration", "s", "How long a run took from its start to its rest, by kind and status.");
+    private static readonly Histogram<double> _node = _meter.CreateHistogram<double>("prism.rag.runs.node.duration", "s", "How long a node of a run took, by its type and outcome.");
+    private static readonly Counter<long> _ended = _meter.CreateCounter<long>("prism.rag.runs.ended", "{run}", "Runs that came to rest, by kind and status.");
+    private static readonly Histogram<double> _duration = _meter.CreateHistogram<double>("prism.rag.runs.duration", "s", "How long a run took from its start to its rest, by kind and status.");
 
     /// <summary>
     /// Turns on the Agent Framework's tracing of a workflow under <see cref="Source"/>: a span for the session, each run of

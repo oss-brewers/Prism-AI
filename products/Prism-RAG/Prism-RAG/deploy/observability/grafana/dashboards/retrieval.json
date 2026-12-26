@@ -60,7 +60,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_retrieval_duration_milliseconds_count[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_retrieval_duration_milliseconds_count[$__rate_interval]))",
           "legendFormat": "retrievals",
           "refId": "A"
         }
@@ -103,7 +103,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(prismrag_retrieval_duration_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(prism_rag_retrieval_duration_milliseconds_bucket[$__rate_interval])))",
           "legendFormat": "p50",
           "refId": "A"
         },
@@ -112,7 +112,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(prismrag_retrieval_duration_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(prism_rag_retrieval_duration_milliseconds_bucket[$__rate_interval])))",
           "legendFormat": "p95",
           "refId": "B"
         }
@@ -155,7 +155,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, step) (rate(prismrag_retrieval_step_duration_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, step) (rate(prism_rag_retrieval_step_duration_milliseconds_bucket[$__rate_interval])))",
           "legendFormat": "{{step}}",
           "refId": "A"
         }
@@ -198,7 +198,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_retrieval_results_sum[$__rate_interval])) / sum (rate(prismrag_retrieval_results_count[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_retrieval_results_sum[$__rate_interval])) / sum (rate(prism_rag_retrieval_results_count[$__rate_interval]))",
           "legendFormat": "results",
           "refId": "A"
         },
@@ -207,7 +207,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_retrieval_candidates_sum[$__rate_interval])) / sum (rate(prismrag_retrieval_candidates_count[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_retrieval_candidates_sum[$__rate_interval])) / sum (rate(prism_rag_retrieval_candidates_count[$__rate_interval]))",
           "legendFormat": "candidates",
           "refId": "B"
         }
@@ -250,7 +250,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_retrieval_empty_total[$__rate_interval])) / sum (rate(prismrag_retrieval_results_count[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_retrieval_empty_total[$__rate_interval])) / sum (rate(prism_rag_retrieval_results_count[$__rate_interval]))",
           "legendFormat": "empty",
           "refId": "A"
         }
@@ -293,7 +293,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_retrieval_cache_lookups_total{outcome!=\"miss\"}[$__rate_interval])) / sum (rate(prismrag_retrieval_cache_lookups_total[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_retrieval_cache_lookups_total{outcome!=\"miss\"}[$__rate_interval])) / sum (rate(prism_rag_retrieval_cache_lookups_total[$__rate_interval]))",
           "legendFormat": "hits",
           "refId": "A"
         },
@@ -302,7 +302,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_retrieval_cache_lookups_total{outcome=\"shared\"}[$__rate_interval])) / sum (rate(prismrag_retrieval_cache_lookups_total[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_retrieval_cache_lookups_total{outcome=\"shared\"}[$__rate_interval])) / sum (rate(prism_rag_retrieval_cache_lookups_total[$__rate_interval]))",
           "legendFormat": "from the shared cache",
           "refId": "B"
         }

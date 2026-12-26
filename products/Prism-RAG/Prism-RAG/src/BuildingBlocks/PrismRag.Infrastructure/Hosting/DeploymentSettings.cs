@@ -6,32 +6,32 @@ namespace PrismRag.Infrastructure.Hosting;
 
 /// <summary>
 /// The settings of a deployment (implementation document 13, section 6), turned into the settings the hosts read. A
-/// container gets its secrets as files and its database as parts, so: <c>PrismRag:Database</c> (<c>Host</c>, <c>Port</c>,
+/// container gets its secrets as files and its database as parts, so: <c>Prism:Rag:Database</c> (<c>Host</c>, <c>Port</c>,
 /// <c>Name</c>, <c>OwnerUser</c>, <c>PasswordFile</c> or <c>Password</c>, and <c>Provider</c>) becomes the connection string
-/// <c>ConnectionStrings:prismrag</c>, for PostgreSQL; <c>PrismRag:Security:KeyEncryptionKeyFile</c> becomes the key-encryption key of the secret store's
-/// key ring and of the hosts' own (<c>PrismRag:Identity:DataProtection</c>); <c>PrismRag:Security:BootstrapTokenFile</c> becomes the bootstrap code; <c>PrismRag:PublicUrl</c>
-/// becomes the base of the links in e-mails; <c>PrismRag:Telemetry:OtlpEndpoint</c> becomes the OTLP exporter's endpoint.
+/// <c>ConnectionStrings:prismrag</c>, for PostgreSQL; <c>Prism:Rag:Security:KeyEncryptionKeyFile</c> becomes the key-encryption key of the secret store's
+/// key ring and of the hosts' own (<c>Prism:Rag:Identity:DataProtection</c>); <c>Prism:Rag:Security:BootstrapTokenFile</c> becomes the bootstrap code; <c>Prism:Rag:PublicUrl</c>
+/// becomes the base of the links in e-mails; <c>Prism:Rag:Telemetry:OtlpEndpoint</c> becomes the OTLP exporter's endpoint.
 /// A setting given directly wins over one derived here.
 /// </summary>
 public static class DeploymentSettings
 {
     /// <summary>The database as parts: <c>Host</c>, <c>Port</c>, <c>Name</c>, <c>OwnerUser</c>, <c>PasswordFile</c> or <c>Password</c>.</summary>
-    public const string DatabaseSection = "PrismRag:Database";
+    public const string DatabaseSection = "Prism:Rag:Database";
 
     /// <summary>The file of the key-encryption key of the secret store's key ring and of the hosts' own: 32 bytes, base64-encoded.</summary>
-    public const string KeyEncryptionKeyFile = "PrismRag:Security:KeyEncryptionKeyFile";
+    public const string KeyEncryptionKeyFile = "Prism:Rag:Security:KeyEncryptionKeyFile";
 
     /// <summary>The settings of the hosts' own Data Protection key ring, which the key-encryption key also protects.</summary>
-    public const string HostKeyRingSection = "PrismRag:Identity:DataProtection";
+    public const string HostKeyRingSection = "Prism:Rag:Identity:DataProtection";
 
     /// <summary>The file of the bootstrap code, which creates the first administrator.</summary>
-    public const string BootstrapTokenFile = "PrismRag:Security:BootstrapTokenFile";
+    public const string BootstrapTokenFile = "Prism:Rag:Security:BootstrapTokenFile";
 
     /// <summary>The address users reach the deployment at.</summary>
-    public const string PublicUrl = "PrismRag:PublicUrl";
+    public const string PublicUrl = "Prism:Rag:PublicUrl";
 
     /// <summary>Where traces, metrics and logs are exported to, over OTLP.</summary>
-    public const string OtlpEndpoint = "PrismRag:Telemetry:OtlpEndpoint";
+    public const string OtlpEndpoint = "Prism:Rag:Telemetry:OtlpEndpoint";
 
     /// <summary>The ports whose PostgreSQL plugins read a connection string of their own: the queue (with the bus and leases), the secret store and the search store.</summary>
     public static IReadOnlyList<string> PostgresPorts { get; } = ["JobQueue", "SecretStore", "SearchIndex"];
@@ -70,7 +70,7 @@ public static class DeploymentSettings
         {
             foreach (var port in PostgresPorts)
             {
-                var setting = $"PrismRag:Plugins:{port}:Options:ConnectionString";
+                var setting = $"Prism:Rag:Plugins:{port}:Options:ConnectionString";
                 if (string.IsNullOrWhiteSpace(configuration[setting]))
                 {
                     derived[setting] = platform;
@@ -80,10 +80,10 @@ public static class DeploymentSettings
 
         if (Secret(configuration[KeyEncryptionKeyFile], KeyEncryptionKeyFile) is { } key)
         {
-            if (string.IsNullOrWhiteSpace(configuration["PrismRag:Plugins:SecretStore:Options:Key"]))
+            if (string.IsNullOrWhiteSpace(configuration["Prism:Rag:Plugins:SecretStore:Options:Key"]))
             {
-                derived["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key";
-                derived["PrismRag:Plugins:SecretStore:Options:Key"] = key;
+                derived["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key";
+                derived["Prism:Rag:Plugins:SecretStore:Options:Key"] = key;
             }
 
             // The hosts' own key ring (session cookies, anti-forgery, embed tokens) is encrypted with the same key, unless a
@@ -95,14 +95,14 @@ public static class DeploymentSettings
             }
         }
 
-        if (Secret(configuration[BootstrapTokenFile], BootstrapTokenFile) is { } token && string.IsNullOrWhiteSpace(configuration["PrismRag:Identity:BootstrapCode"]))
+        if (Secret(configuration[BootstrapTokenFile], BootstrapTokenFile) is { } token && string.IsNullOrWhiteSpace(configuration["Prism:Rag:Identity:BootstrapCode"]))
         {
-            derived["PrismRag:Identity:BootstrapCode"] = token;
+            derived["Prism:Rag:Identity:BootstrapCode"] = token;
         }
 
-        if (configuration[PublicUrl] is { Length: > 0 } url && string.IsNullOrWhiteSpace(configuration["PrismRag:Identity:PublicBaseUrl"]))
+        if (configuration[PublicUrl] is { Length: > 0 } url && string.IsNullOrWhiteSpace(configuration["Prism:Rag:Identity:PublicBaseUrl"]))
         {
-            derived["PrismRag:Identity:PublicBaseUrl"] = url;
+            derived["Prism:Rag:Identity:PublicBaseUrl"] = url;
         }
 
         if (configuration[OtlpEndpoint] is { Length: > 0 } endpoint && string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))

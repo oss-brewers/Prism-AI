@@ -26,8 +26,8 @@ PrismRag.Plugins.Sdk.ReasoningNormalizer.Flush() -> System.Collections.Generic.I
 PrismRag.Plugins.Sdk.ReasoningNormalizer.Push(string! chunk) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIContent!>!
 PrismRag.Plugins.Sdk.ReasoningNormalizer.ReasoningNormalizer(string! openTag = "<think>", string! closeTag = "</think>") -> void
 abstract PrismRag.Plugins.Sdk.PrismRagPluginBase.Register(PrismRag.Abstractions.Plugins.IPluginBuilder! builder) -> void
-const PrismRag.Plugins.Sdk.PluginTelemetry.Prefix = "PrismRag.Plugin." -> string!
-const PrismRag.Plugins.Sdk.PluginTelemetry.Wildcard = "PrismRag.Plugin.*" -> string!
+const PrismRag.Plugins.Sdk.PluginTelemetry.Prefix = "Prism.Rag.Plugin." -> string!
+const PrismRag.Plugins.Sdk.PluginTelemetry.Wildcard = "Prism.Rag.Plugin.*" -> string!
 override PrismRag.Plugins.Sdk.PluginSchema.Equals(object? obj) -> bool
 override PrismRag.Plugins.Sdk.PluginSchema.GetHashCode() -> int
 override PrismRag.Plugins.Sdk.PluginSchema.ToString() -> string!

@@ -48,9 +48,9 @@ public sealed class FaultyParserInstallation : IDisposable
     /// <summary>The settings that enable the plugin, at the given place of the enabled list, from the folder.</summary>
     public IReadOnlyDictionary<string, string?> Settings(int enabledIndex = 0) => new Dictionary<string, string?>
     {
-        [$"PrismRag:Plugins:Load:Enabled:{enabledIndex}"] = PluginId,
-        ["PrismRag:Plugins:Load:DynamicDirectory"] = Directory,
-        ["PrismRag:Plugins:Load:AllowList:0"] = Hash,
+        [$"Prism:Rag:Plugins:Load:Enabled:{enabledIndex}"] = PluginId,
+        ["Prism:Rag:Plugins:Load:DynamicDirectory"] = Directory,
+        ["Prism:Rag:Plugins:Load:AllowList:0"] = Hash,
     };
 
     /// <inheritdoc />

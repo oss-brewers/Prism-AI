@@ -34,7 +34,7 @@ public class CompletionsHost(PostgresFixture server) : ConversationsHost(server)
     /// <summary>The settings of the host, such as the completion options.</summary>
     protected virtual IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?>
     {
-        ["PrismRag:Conversations:Completions:DisconnectGrace"] = "00:00:00.200",
+        ["Prism:Rag:Conversations:Completions:DisconnectGrace"] = "00:00:00.200",
     };
 
     protected override ApiTestHostOptions Options => new()

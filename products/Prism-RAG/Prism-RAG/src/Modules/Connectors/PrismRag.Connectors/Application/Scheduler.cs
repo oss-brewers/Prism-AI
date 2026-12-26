@@ -13,10 +13,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Connectors.Application;
 
-/// <summary>How the sync scheduler looks for due links, under <c>PrismRag:Connectors:Scheduler</c>.</summary>
+/// <summary>How the sync scheduler looks for due links, under <c>Prism:Rag:Connectors:Scheduler</c>.</summary>
 internal sealed class SyncSchedulerOptions
 {
-    public const string Section = "PrismRag:Connectors:Scheduler";
+    public const string Section = "Prism:Rag:Connectors:Scheduler";
 
     /// <summary>How often the scheduler looks for links whose sync or prune is due.</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(30);

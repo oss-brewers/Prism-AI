@@ -24,7 +24,7 @@ builder.AddServiceDefaults();
 var connectionString = builder.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}, or PrismRag:Database:Host with its Name, OwnerUser and PasswordFile." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
+    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}, or Prism:Rag:Database:Host with its Name, OwnerUser and PasswordFile." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
     return MigratorExitCodes.NoDatabase;
 }
 

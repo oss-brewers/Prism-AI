@@ -2,7 +2,7 @@ namespace PrismRag.Abstractions.Plugins;
 
 /// <summary>
 /// The name of a port. A plugin lists the ports it implements in its manifest, and configuration selects a
-/// provider for an infrastructure port under <c>PrismRag:Plugins:&lt;port&gt;:Provider</c>.
+/// provider for an infrastructure port under <c>Prism:Rag:Plugins:&lt;port&gt;:Provider</c>.
 /// </summary>
 /// <param name="Value">The name as it appears in configuration, for example <c>SearchIndex</c>.</param>
 public readonly record struct PortId(string Value)

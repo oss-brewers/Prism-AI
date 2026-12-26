@@ -29,7 +29,7 @@ public static class PluginBuilderAgentExtensions
     }
 
     /// <summary>
-    /// Registers a workflow host under a provider key. The setting <c>PrismRag:Plugins:WorkflowHost:Provider</c> selects
+    /// Registers a workflow host under a provider key. The setting <c>Prism:Rag:Plugins:WorkflowHost:Provider</c> selects
     /// the one that <see cref="IWorkflowHost"/> resolves to.
     /// </summary>
     public static IPluginBuilder AddWorkflowHost<T>(this IPluginBuilder builder, string key)

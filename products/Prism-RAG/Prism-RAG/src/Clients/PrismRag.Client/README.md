@@ -9,7 +9,7 @@ dotnet add package PrismAI.RAG.Client
 
 ## Connect
 
-Create an API key in the web client or with `prismrag key create`, and keep it in configuration or an environment
+Create an API key in the web client or with `prism-rag key create`, and keep it in configuration or an environment
 variable: never in the code. A key belongs to one workspace; a session's caller names one with `Workspace`.
 
 ```csharp
@@ -18,7 +18,7 @@ using PrismRag.Client;
 using var client = PrismRagClient.Create(new PrismRagClientOptions
 {
     BaseAddress = new Uri("https://rag.example.com"),
-    ApiKey = Environment.GetEnvironmentVariable("PRISMRAG_API_KEY"), // <your-api-key>
+    ApiKey = Environment.GetEnvironmentVariable("PRISM_RAG_API_KEY"), // <your-api-key>
 });
 
 var datasets = await client.V1.Datasets.GetAsync();
@@ -73,7 +73,7 @@ await foreach (var item in client.Agents.RunAsync("<agent-id>", "Where is order 
 ## Samples
 
 `samples/quickstart.cs` in this package uploads a document, waits for its ingestion and asks about it in 25 lines; run it
-with `dotnet run quickstart.cs -- <dataset-id> <assistant-id> <file>` and `PRISMRAG_URL` and `PRISMRAG_API_KEY` set.
+with `dotnet run quickstart.cs -- <dataset-id> <assistant-id> <file>` and `PRISM_RAG_URL` and `PRISM_RAG_API_KEY` set.
 
 ## Licence
 

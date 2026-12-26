@@ -14,7 +14,7 @@ internal static class CompletionCommands
     {
         ["bash"] = (
             """
-            # prismrag completion for bash: add to ~/.bashrc, or save as /etc/bash_completion.d/prismrag
+            # prism-rag completion for bash: add to ~/.bashrc, or save as /etc/bash_completion.d/prismrag
             _prismrag_complete()
             {
                 local IFS=$'\n'
@@ -24,10 +24,10 @@ internal static class CompletionCommands
             }
             complete -o default -F _prismrag_complete prismrag
             """,
-            "prismrag completion bash >> ~/.bashrc"),
+            "prism-rag completion bash >> ~/.bashrc"),
         ["zsh"] = (
             """
-            # prismrag completion for zsh: add to ~/.zshrc
+            # prism-rag completion for zsh: add to ~/.zshrc
             _prismrag_complete()
             {
                 local -a completions
@@ -36,16 +36,16 @@ internal static class CompletionCommands
             }
             compdef _prismrag_complete prismrag
             """,
-            "prismrag completion zsh >> ~/.zshrc"),
+            "prism-rag completion zsh >> ~/.zshrc"),
         ["fish"] = (
             """
-            # prismrag completion for fish: save as ~/.config/fish/completions/prismrag.fish
+            # prism-rag completion for fish: save as ~/.config/fish/completions/prismrag.fish
             complete -c prismrag -f -a '(prismrag "[suggest:"(string length -- (commandline -cp))"]" (commandline -cp) 2>/dev/null)'
             """,
-            "prismrag completion fish > ~/.config/fish/completions/prismrag.fish"),
+            "prism-rag completion fish > ~/.config/fish/completions/prismrag.fish"),
         ["pwsh"] = (
             """
-            # prismrag completion for PowerShell: add to $PROFILE
+            # prism-rag completion for PowerShell: add to $PROFILE
             Register-ArgumentCompleter -Native -CommandName prismrag -ScriptBlock {
                 param($wordToComplete, $commandAst, $cursorPosition)
                 prismrag "[suggest:$cursorPosition]" "$commandAst" 2>$null | ForEach-Object {
@@ -53,7 +53,7 @@ internal static class CompletionCommands
                 }
             }
             """,
-            "prismrag completion pwsh >> $PROFILE"),
+            "prism-rag completion pwsh >> $PROFILE"),
     };
 
     public static Command Build(CliEnvironment environment)

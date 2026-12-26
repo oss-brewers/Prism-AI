@@ -52,13 +52,13 @@ public sealed class ContainerGoldenGraphs
 
     private static void Check(string file, string mermaid)
     {
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Golden", file), mermaid);
         }
 
         var golden = Path.Combine(AppContext.BaseDirectory, "Golden", file);
-        File.Exists(golden).Should().BeTrue($"the golden file {file} exists; set PRISMRAG_UPDATE_GOLDEN=1 to write it");
+        File.Exists(golden).Should().BeTrue($"the golden file {file} exists; set PRISM_RAG_UPDATE_GOLDEN=1 to write it");
         mermaid.Should().Be(File.ReadAllText(golden).ReplaceLineEndings("\n"));
     }
 }

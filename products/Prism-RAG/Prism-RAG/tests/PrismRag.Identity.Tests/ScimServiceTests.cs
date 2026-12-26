@@ -24,7 +24,7 @@ public sealed class ScimServiceTests(PostgresFixture server) : IAsyncLifetime
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() =>
-        _harness = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        _harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
 
     public async ValueTask DisposeAsync() => await _harness.DisposeAsync();
 

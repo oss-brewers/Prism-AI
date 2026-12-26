@@ -111,7 +111,7 @@ internal static class SourceCommands
             using var api = DatasetCommands.Api.Connect(context);
             var created = await api.SendAsync(HttpMethod.Post, "api/v1/data-sources", new { name = context.Parsed.GetValue(name), connectorId = context.Parsed.GetValue(connector), settings, credential }, cancellationToken: cancellationToken);
             var id = Text(created, "id");
-            context.Output.Result(created, $"Added the data source {Text(created, "name")} ({id}). Test it: prismrag source test {id}"
+            context.Output.Result(created, $"Added the data source {Text(created, "name")} ({id}). Test it: prism-rag source test {id}"
                 + (Text(created, "authMethod") is null && credential is null ? $"{Environment.NewLine}A source that signs in with OAuth is signed in from its page in the web client." : string.Empty));
             return CliExitCodes.Success;
         }));
@@ -201,7 +201,7 @@ internal static class SourceCommands
             using var api = DatasetCommands.Api.Connect(context);
             var chosen = context.Parsed.GetValue(action)!;
             var answer = await api.SendAsync(HttpMethod.Post, $"api/v1/data-sources/{context.Parsed.GetValue(source)}/links/{context.Parsed.GetValue(link)}:{chosen}", cancellationToken: cancellationToken);
-            context.Output.Result(answer, $"Asked for a {Text(answer, "kind")} of the link. Follow it: prismrag source link logs {context.Parsed.GetValue(source)}");
+            context.Output.Result(answer, $"Asked for a {Text(answer, "kind")} of the link. Follow it: prism-rag source link logs {context.Parsed.GetValue(source)}");
             return CliExitCodes.Success;
         }));
         return command;

@@ -50,7 +50,7 @@ public sealed class GeneratedClientSmokeTests
 
             await File.WriteAllTextAsync(Path.Combine(folder.FullName, "list.mjs"), """
                 import { createPrismRag } from '@prismrag/client';
-                const prism = createPrismRag({ baseUrl: process.env.PRISMRAG_URL, apiKey: process.env.PRISMRAG_API_KEY });
+                const prism = createPrismRag({ baseUrl: process.env.PRISM_RAG_URL, apiKey: process.env.PRISM_RAG_API_KEY });
                 const { data } = await prism.api.GET('/api/v1/datasets');
                 console.log(data.items.map((dataset) => dataset.name).join(','));
                 """, Cancellation);
@@ -91,7 +91,7 @@ public sealed class GeneratedClientSmokeTests
                 import os
                 import prismrag_client as prism
 
-                configuration = prism.Configuration(host=os.environ["PRISMRAG_URL"], access_token=os.environ["PRISMRAG_API_KEY"])
+                configuration = prism.Configuration(host=os.environ["PRISM_RAG_URL"], access_token=os.environ["PRISM_RAG_API_KEY"])
                 with prism.ApiClient(configuration) as client:
                     print(",".join(dataset.name for dataset in prism.KnowledgeApi(client).list_datasets().items))
                 """, Cancellation);

@@ -28,7 +28,7 @@ internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceCon
 
         var current = workspace.Current ?? throw new InvalidOperationException("A retrieval runs in a workspace.");
         using var activity = RetrievalMetrics.Source.StartActivity("retrieve");
-        activity?.SetTag("prismrag.retrieval.datasets", request.Datasets.Count);
+        activity?.SetTag("prism.rag.retrieval.datasets", request.Datasets.Count);
         var started = _clock.GetTimestamp();
         var context = new RetrievalContext(current, request.Question) { User = workspace.User };
         var run = new RetrievalRun(request);
@@ -36,7 +36,7 @@ internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceCon
         var trace = await pipeline.RunAsync(context, cancellationToken).ConfigureAwait(false);
         if (run.Error is { } error)
         {
-            activity?.SetTag("prismrag.error.code", error.Code);
+            activity?.SetTag("prism.rag.error.code", error.Code);
             activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
             return error;
         }
@@ -44,7 +44,7 @@ internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceCon
         var response = (run.Response ?? new RetrievalResponse([], [], 0, null)) with { EmbeddingModel = run.EmbeddingModel is { Length: > 0 } model ? model : null };
         metrics.Returned(response.Chunks.Count);
         metrics.Took(_clock.GetElapsedTime(started).TotalMilliseconds);
-        activity?.SetTag("prismrag.retrieval.results", response.Chunks.Count);
+        activity?.SetTag("prism.rag.retrieval.results", response.Chunks.Count);
         return request.IncludeTrace ? response with { Trace = new RetrievalTrace(run.Analysis?.Normalized ?? context.Query, trace) } : response;
     }
 

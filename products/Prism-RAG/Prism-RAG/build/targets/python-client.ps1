@@ -5,13 +5,13 @@
 # joins the generated package, and the package's README replaces the generated one. Building the wheel needs Python 3.9 or
 # later on the PATH (the release pipeline sets it up); pip fetches setuptools for the build. The generated client depends on
 # urllib3, pydantic, python-dateutil and typing-extensions: permissive licences, typing-extensions' being the PSF licence of
-# Python itself. PRISMRAG_VERSION names the package's version, Directory.Build.props' VersionPrefix otherwise.
+# Python itself. PRISM_RAG_VERSION names the package's version, Directory.Build.props' VersionPrefix otherwise.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 Import-Module (Join-Path $Context.SolutionRoot 'build/lib/Tools.psm1') -Force
 Import-Module (Join-Path $Context.SolutionRoot 'build/lib/OpenApi30.psm1') -Force
 
-$version = if ($env:PRISMRAG_VERSION) { $env:PRISMRAG_VERSION -replace '^v', '' } else {
+$version = if ($env:PRISM_RAG_VERSION) { $env:PRISM_RAG_VERSION -replace '^v', '' } else {
     [regex]::Match([System.IO.File]::ReadAllText((Join-Path $Context.SolutionRoot 'Directory.Build.props')), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
 }
 $work = Join-Path $Context.ArtifactsRoot 'python'

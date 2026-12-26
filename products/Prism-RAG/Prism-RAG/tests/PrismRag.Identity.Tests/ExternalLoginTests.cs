@@ -38,11 +38,11 @@ public sealed class ExternalLoginTests(PostgresFixture server) : IAsyncLifetime
         _database = await IdentityHarness.MigratedDatabaseAsync(server);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
         builder.WebHost.UseTestServer();
-        const string Providers = "PrismRag:Identity:ExternalProviders";
+        const string Providers = "Prism:Rag:Identity:ExternalProviders";
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = _database,
-            ["PrismRag:Identity:Registration"] = "Open",
+            ["Prism:Rag:Identity:Registration"] = "Open",
             [$"{Providers}:corp:Kind"] = "Oidc",
             [$"{Providers}:corp:DisplayName"] = "Corporate sign-in",
             [$"{Providers}:corp:Authority"] = FakeIdentityProvider.Authority,

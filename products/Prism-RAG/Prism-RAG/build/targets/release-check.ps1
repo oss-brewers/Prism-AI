@@ -6,7 +6,7 @@
 # that is missing.
 #
 # Some criteria are not tests: a defect count, an independent penetration test, a 72-hour soak on the scale profile. The
-# release manager attests them in PRISMRAG_RELEASE_ATTESTATIONS, a list of criterion ids separated by commas (the
+# release manager attests them in PRISM_RAG_RELEASE_ATTESTATIONS, a list of criterion ids separated by commas (the
 # release pipeline reads it from the repository variable RELEASE_ATTESTATIONS); an unattested one fails the check.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -111,7 +111,7 @@ $r3 = [ordered]@{
     'E3-9 Every shipped agent template runs green in the regression suite'        = @{ Tests = @('TemplateRegressionTests') }
     'R3 The restore drill reproduces retrieval (FR-ADM-010)'                      = @{ Tests = @('RestoreDrillTests'); Files = @('deploy/backup/prismrag-backup.sh', 'deploy/backup/compose.backup.yaml') }
 }
-$attested = @(($env:PRISMRAG_RELEASE_ATTESTATIONS ?? '') -split '[,\s]+' | Where-Object { $_ })
+$attested = @(($env:PRISM_RAG_RELEASE_ATTESTATIONS ?? '') -split '[,\s]+' | Where-Object { $_ })
 $r3Missing = foreach ($criterion in $r3.Keys) {
     $id = ($criterion -split ' ')[0]
     $shown = $r3[$criterion]
@@ -121,7 +121,7 @@ $r3Missing = foreach ($criterion in $r3.Keys) {
     foreach ($file in @($shown['Files'] | Where-Object { $_ })) {
         if (-not (Test-Path -LiteralPath (Join-Path $Context.SolutionRoot $file))) { "${criterion}: no $file" }
     }
-    if ($shown['Attested'] -and $id -notin $attested) { "${criterion}: not attested in PRISMRAG_RELEASE_ATTESTATIONS" }
+    if ($shown['Attested'] -and $id -notin $attested) { "${criterion}: not attested in PRISM_RAG_RELEASE_ATTESTATIONS" }
 }
 
 if ($r3Missing) {
@@ -204,7 +204,7 @@ $r5Missing = foreach ($criterion in $r5.Keys) {
     foreach ($file in @($shown['Files'] | Where-Object { $_ })) {
         if (-not (Test-Path -LiteralPath (Join-Path $Context.SolutionRoot $file))) { "${criterion}: no $file" }
     }
-    if ($shown['Attested'] -and $id -notin $attested) { "${criterion}: not attested in PRISMRAG_RELEASE_ATTESTATIONS" }
+    if ($shown['Attested'] -and $id -notin $attested) { "${criterion}: not attested in PRISM_RAG_RELEASE_ATTESTATIONS" }
 }
 
 if ($r5Missing) {

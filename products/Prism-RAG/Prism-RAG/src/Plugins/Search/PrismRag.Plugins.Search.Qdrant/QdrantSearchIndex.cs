@@ -268,7 +268,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
             if (records.Count > provider.Options.MaximumOrderedScan)
             {
                 throw new PermanentPortException(
-                    $"An ordered scan of more than {provider.Options.MaximumOrderedScan} records is refused: narrow it with a filter, or raise PrismRag:Plugins:Catalogue:search.qdrant:MaximumOrderedScan.");
+                    $"An ordered scan of more than {provider.Options.MaximumOrderedScan} records is refused: narrow it with a filter, or raise Prism:Rag:Plugins:Catalogue:search.qdrant:MaximumOrderedScan.");
             }
         }
 

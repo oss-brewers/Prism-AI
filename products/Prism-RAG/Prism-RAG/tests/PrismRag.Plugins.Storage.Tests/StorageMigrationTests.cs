@@ -9,7 +9,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Plugins.Storage.Tests;
 
 /// <summary>
-/// <c>prismrag admin storage migrate</c> (WP-9.6): the blobs of a file-system store copied into an S3-compatible one, each
+/// <c>prism-rag admin storage migrate</c> (WP-9.6): the blobs of a file-system store copied into an S3-compatible one, each
 /// verified by its hash; a migration that stopped carries on where it was, and a copy that reads back different fails.
 /// </summary>
 [Trait("Category", "Integration")]

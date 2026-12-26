@@ -49,7 +49,7 @@ public sealed class McpHost : IAsyncLifetime
     {
         _host = await ApiTestHost.StartAsync(await _server.Value, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
         using (var anonymous = Connect())

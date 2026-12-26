@@ -50,7 +50,7 @@ public sealed class RetrievalFullPipelineTests
         completions.Reranker = reranker;
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure, extra: new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly, .. PrismRag.Testing.ApiHost.ScriptedCompletions.Plugins]);
         using var owner = await host.OwnerAsync();
         using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))

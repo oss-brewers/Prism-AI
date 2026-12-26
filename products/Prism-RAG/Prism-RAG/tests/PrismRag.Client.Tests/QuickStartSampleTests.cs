@@ -21,7 +21,7 @@ public sealed class QuickStartSampleTests
         var lines = await File.ReadAllLinesAsync(Path.Combine(SampleDeployment.SolutionRoot.FullName, "docs", "samples", sample), Cancellation);
 
         lines.Length.Should().BeLessThanOrEqualTo(30);
-        lines.Should().Contain(line => line.Contains("PRISMRAG_API_KEY", StringComparison.Ordinal), "the key comes from the environment");
+        lines.Should().Contain(line => line.Contains("PRISM_RAG_API_KEY", StringComparison.Ordinal), "the key comes from the environment");
         lines.Should().NotContain(line => line.Contains("prismrag_", StringComparison.Ordinal) && !line.Contains("prismrag_client", StringComparison.Ordinal), "no key is written in a sample");
     }
 

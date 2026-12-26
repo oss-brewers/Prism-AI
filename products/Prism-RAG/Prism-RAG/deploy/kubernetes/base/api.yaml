@@ -71,7 +71,7 @@ spec:
             - name: ASPNETCORE_HTTP_PORTS
               value: '8080'
             # The API alone: it serves no job queue, so every document is parsed and indexed by the ingestion workers.
-            - name: PrismRag__Host__Roles
+            - name: Prism__Rag__Host__Roles
               value: api
           ports:
             - name: http

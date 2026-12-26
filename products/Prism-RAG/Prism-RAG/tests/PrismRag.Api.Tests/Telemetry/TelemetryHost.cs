@@ -175,17 +175,17 @@ public sealed class TelemetryHost : IAsyncDisposable
         var capture = new TelemetryCapture();
         var all = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["PrismRag:Host:Roles"] = "ingestion",
-            ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-            ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-            ["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin",
-            ["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard",
+            ["Prism:Rag:Host:Roles"] = "ingestion",
+            ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+            ["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin",
+            ["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard",
 
             // The built-in workflow host, as a deployment runs, rather than the test toolkit's.
-            ["PrismRag:Plugins:Load:Enabled:8"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.PluginId,
-            ["PrismRag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
-            ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
+            ["Prism:Rag:Plugins:Load:Enabled:8"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.PluginId,
+            ["Prism:Rag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
+            ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
         };
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {

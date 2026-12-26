@@ -14,7 +14,7 @@ namespace PrismRag.Infrastructure.Sandbox;
 
 /// <summary>
 /// The runtime settings of the code sandbox (FR-ADM-004): which provider runs code, and its settings. An empty provider
-/// falls back to the deployment's <c>PrismRag:Plugins:Sandbox:Provider</c>.
+/// falls back to the deployment's <c>Prism:Rag:Plugins:Sandbox:Provider</c>.
 /// </summary>
 public static class SandboxSettings
 {

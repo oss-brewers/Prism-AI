@@ -203,7 +203,7 @@ public sealed class OllamaProviderPluginTests : IDisposable
 
 /// <summary>
 /// A small model in an Ollama container answers a prompt and embeds a text. It is opt-in: it runs only when
-/// <c>PRISMRAG_OLLAMA_SMOKE_URL</c> names a server, such as one the nightly pipeline starts with a model pulled.
+/// <c>PRISM_RAG_OLLAMA_SMOKE_URL</c> names a server, such as one the nightly pipeline starts with a model pulled.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class OllamaContainerSmokeTests : IDisposable
@@ -216,8 +216,8 @@ public sealed class OllamaContainerSmokeTests : IDisposable
 
     private (OllamaProviderPlugin Plugin, ProviderInstance Instance) Connect()
     {
-        var url = Environment.GetEnvironmentVariable("PRISMRAG_OLLAMA_SMOKE_URL");
-        Assert.SkipWhen(string.IsNullOrWhiteSpace(url), "PRISMRAG_OLLAMA_SMOKE_URL names no Ollama server.");
+        var url = Environment.GetEnvironmentVariable("PRISM_RAG_OLLAMA_SMOKE_URL");
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(url), "PRISM_RAG_OLLAMA_SMOKE_URL names no Ollama server.");
         return (new OllamaProviderPlugin(_secrets), new ProviderInstance { Id = "smoke", ProviderId = OllamaProviderPlugin.ProviderId, Endpoint = new Uri(url!) });
     }
 

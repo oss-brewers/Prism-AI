@@ -17,7 +17,7 @@ namespace PrismRag.Plugins.Models.OpenAICompatible;
 /// <summary>The provider of any endpoint that speaks the OpenAI API, under the provider id <c>openai-compatible</c> (FR-MOD-017).</summary>
 public sealed class ModelsOpenAICompatiblePlugin() : PrismRagPluginBase(PluginId, "OpenAI-compatible models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.openai-compatible";
 
     /// <inheritdoc />
@@ -67,7 +67,7 @@ public sealed class OpenAICompatibleProviderPlugin(OpenAIConnection connection) 
     public const string ProviderId = "openai-compatible";
 
     /// <summary>The key under which an estimated usage is marked approximate, in <see cref="UsageDetails.AdditionalCounts"/>.</summary>
-    public const string ApproximateUsage = "prismrag.approximate";
+    public const string ApproximateUsage = "prism.rag.approximate";
 
     /// <inheritdoc />
     public ModelProviderDescriptor Descriptor { get; } = new()

@@ -168,10 +168,10 @@ internal static class AgentSchedulesLimits
     public const int MaximumQueryLength = 32_000;
 }
 
-/// <summary>The schedule runner's settings (section <c>PrismRag:Agents:Schedules</c>).</summary>
+/// <summary>The schedule runner's settings (section <c>Prism:Rag:Agents:Schedules</c>).</summary>
 internal sealed class ScheduleRunnerOptions
 {
-    public const string Section = "PrismRag:Agents:Schedules";
+    public const string Section = "Prism:Rag:Agents:Schedules";
 
     /// <summary>How often the runner looks for due schedules; a run starts within this of its time.</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(15);

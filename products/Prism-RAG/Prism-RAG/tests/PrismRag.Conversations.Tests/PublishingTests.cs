@@ -19,8 +19,8 @@ public sealed class AttachmentsHost(PostgresFixture server) : CompletionsHost(se
 {
     protected override IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?>(base.Settings)
     {
-        ["PrismRag:Plugins:Load:Enabled:6"] = "parsing.text",
-        ["PrismRag:Plugins:Load:Enabled:7"] = "parsing.pdf",
+        ["Prism:Rag:Plugins:Load:Enabled:6"] = "parsing.text",
+        ["Prism:Rag:Plugins:Load:Enabled:7"] = "parsing.pdf",
     };
 
     protected override ApiTestHostOptions Options

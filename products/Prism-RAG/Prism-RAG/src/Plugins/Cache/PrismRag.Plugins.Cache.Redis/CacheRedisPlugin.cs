@@ -12,10 +12,10 @@ namespace PrismRag.Plugins.Cache.Redis;
 /// <summary>The distributed cache and the lease provider on Redis or Valkey, under the provider key <c>redis</c> for both ports.</summary>
 public sealed class CacheRedisPlugin() : PrismRagPluginBase(PluginId, "Redis cache and leases", PortId.Cache, PortId.Leases)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "cache.redis";
 
-    /// <summary>The provider key of both ports, as it is set in <c>PrismRag:Plugins:Cache:Provider</c> and <c>PrismRag:Plugins:Leases:Provider</c>.</summary>
+    /// <summary>The provider key of both ports, as it is set in <c>Prism:Rag:Plugins:Cache:Provider</c> and <c>Prism:Rag:Plugins:Leases:Provider</c>.</summary>
     public const string ProviderKey = "redis";
 
     /// <inheritdoc />

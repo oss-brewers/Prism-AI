@@ -7,10 +7,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Gateway;
 
-/// <summary>How the gateway behaves, under <c>PrismRag:Models:Gateway</c>.</summary>
+/// <summary>How the gateway behaves, under <c>Prism:Rag:Models:Gateway</c>.</summary>
 internal sealed class GatewayOptions
 {
-    public const string Section = "PrismRag:Models:Gateway";
+    public const string Section = "Prism:Rag:Models:Gateway";
 
     /// <summary>
     /// The deployment's switch for recording prompts and completions in telemetry. Content is recorded only where a

@@ -16,7 +16,7 @@ public sealed class BackupComposeFixture : ComposeFixture
 
     protected override IReadOnlyList<string> ExtraFiles => [Path.Combine(_scripts, "compose.backup.yaml")];
 
-    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["PRISMRAG_BACKUP_SCRIPTS"] = _scripts };
+    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["PRISM_RAG_BACKUP_SCRIPTS"] = _scripts };
 
     /// <summary>Runs a command of the script in the postgres service, as the postgres user; its last line of output.</summary>
     public Task<string> InPostgresAsync(params string[] arguments) =>

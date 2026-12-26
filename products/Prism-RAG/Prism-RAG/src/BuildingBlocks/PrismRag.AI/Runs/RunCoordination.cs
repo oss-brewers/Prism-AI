@@ -17,7 +17,7 @@ namespace PrismRag.AI.Runs;
 public sealed record RunOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Runs";
+    public const string Section = "Prism:Rag:Runs";
 
     /// <summary>The most runs of one workspace that may be queued or running at once; none unless set. Child runs are not counted.</summary>
     public int? MaximumConcurrentRunsPerWorkspace { get; init; }

@@ -9,7 +9,7 @@ groups:
   - name: prismrag
     rules:
       - alert: PrismRagQueueAgeHigh
-        expr: max by (queue) (prismrag_jobs_queue_age_seconds) > 300
+        expr: max by (queue) (prism_rag_jobs_queue_age_seconds) > 300
         for: 5m
         labels:
           severity: warning
@@ -18,7 +18,7 @@ groups:
           description: 'The oldest ready job of {{ $labels.queue }} has waited {{ $value | humanizeDuration }}. The workers serving the queue are too few, stopped or failing.'
 
       - alert: PrismRagQueueAgeCritical
-        expr: max by (queue) (prismrag_jobs_queue_age_seconds) > 1800
+        expr: max by (queue) (prism_rag_jobs_queue_age_seconds) > 1800
         for: 5m
         labels:
           severity: critical
@@ -38,7 +38,7 @@ groups:
           description: '{{ $value | humanizePercentage }} of the requests answered with a 5xx status over the last 5 minutes.'
 
       - alert: PrismRagProviderCircuitOpen
-        expr: max by (provider_instance) (prismrag_provider_circuit_open) == 1
+        expr: max by (provider_instance) (prism_rag_provider_circuit_open) == 1
         for: 2m
         labels:
           severity: warning
@@ -58,7 +58,7 @@ groups:
           description: '{{ $value | humanizePercentage }} of the model calls failed over the last 5 minutes.'
 
       - alert: PrismRagDeadLetters
-        expr: max by (queue) (prismrag_jobs_queue_dead) > 0
+        expr: max by (queue) (prism_rag_jobs_queue_dead) > 0
         for: 5m
         labels:
           severity: warning
@@ -67,7 +67,7 @@ groups:
           description: 'Jobs that failed every attempt wait in the admin console (Jobs), to be re-driven or discarded.'
 
       - alert: PrismRagUsageRecordsDropped
-        expr: sum by (job) (increase(prismrag_models_usage_dropped_total[15m])) > 0
+        expr: sum by (job) (increase(prism_rag_models_usage_dropped_total[15m])) > 0
         labels:
           severity: warning
         annotations:
@@ -75,7 +75,7 @@ groups:
           description: 'The usage sink could not keep up; the usage reports miss {{ $value }} model calls.'
 
       - alert: PrismRagDiskSpaceLow
-        expr: min by (job, instance) (prismrag_host_disk_available_bytes / prismrag_host_disk_capacity_bytes) < 0.1
+        expr: min by (job, instance) (prism_rag_host_disk_available_bytes / prism_rag_host_disk_capacity_bytes) < 0.1
         for: 10m
         labels:
           severity: warning
@@ -84,7 +84,7 @@ groups:
           description: 'Parsing writes its temporary files there. The volumes of the database and the object store are watched by the platform that hosts them.'
 
       - alert: PrismRagMemoryHigh
-        expr: max by (job, instance) (prismrag_host_memory_used_bytes / prismrag_host_memory_limit_bytes) > 0.9
+        expr: max by (job, instance) (prism_rag_host_memory_used_bytes / prism_rag_host_memory_limit_bytes) > 0.9
         for: 10m
         labels:
           severity: warning

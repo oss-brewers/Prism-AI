@@ -6,7 +6,7 @@ namespace PrismRag.Api.Tests;
 
 /// <summary>
 /// The node reference of the documentation (WP-6.17): generated from the descriptors of every node type the platform
-/// builds, so that it covers every entry of the catalogue. With <c>PRISMRAG_UPDATE_DOCS=1</c> the test writes the page
+/// builds, so that it covers every entry of the catalogue. With <c>PRISM_RAG_UPDATE_DOCS=1</c> the test writes the page
 /// instead of comparing it.
 /// </summary>
 [Trait("Category", "Unit")]
@@ -43,7 +43,7 @@ public sealed class NodeReferenceDocTests
         var descriptors = Descriptors();
         var page = NodeReference.Render(descriptors);
         var path = PagePath();
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_DOCS") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_DOCS") == "1")
         {
             File.WriteAllText(path, page);
         }
@@ -54,6 +54,6 @@ public sealed class NodeReferenceDocTests
             page.Should().Contain($"(`{descriptor.TypeId}`)", "the reference covers {0}", descriptor.TypeId);
         }
 
-        File.ReadAllText(path).ReplaceLineEndings("\n").Should().Be(page, "docs/reference/nodes.md is generated: run this test with PRISMRAG_UPDATE_DOCS=1 to write it again");
+        File.ReadAllText(path).ReplaceLineEndings("\n").Should().Be(page, "docs/reference/nodes.md is generated: run this test with PRISM_RAG_UPDATE_DOCS=1 to write it again");
     }
 }

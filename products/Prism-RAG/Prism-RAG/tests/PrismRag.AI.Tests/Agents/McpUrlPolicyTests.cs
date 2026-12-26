@@ -23,9 +23,9 @@ public sealed class McpUrlPolicyTests
     [Fact]
     public void A_command__is_started_only_where_processes_are_allowed_and_it_is_listed()
     {
-        McpUrlPolicy.StdioProblem("npx", Stdio(allowed: false, "npx")).Should().Be("MCP servers started as processes are not allowed on this host: the operator sets PrismRag:Agents:Mcp:AllowStdio.");
+        McpUrlPolicy.StdioProblem("npx", Stdio(allowed: false, "npx")).Should().Be("MCP servers started as processes are not allowed on this host: the operator sets Prism:Rag:Agents:Mcp:AllowStdio.");
         McpUrlPolicy.StdioProblem("npx", Stdio(allowed: true, "uvx", "npx")).Should().BeNull();
-        McpUrlPolicy.StdioProblem("NPX", Stdio(allowed: true, "npx")).Should().Be("The command 'NPX' is not one the operator lists in PrismRag:Agents:Mcp:StdioCommands.");
+        McpUrlPolicy.StdioProblem("NPX", Stdio(allowed: true, "npx")).Should().Be("The command 'NPX' is not one the operator lists in Prism:Rag:Agents:Mcp:StdioCommands.");
         McpUrlPolicy.StdioProblem("sh", Stdio(allowed: true, "npx")).Should().NotBeNull();
         McpUrlPolicy.StdioProblem("npx", Stdio(allowed: true)).Should().NotBeNull();
     }

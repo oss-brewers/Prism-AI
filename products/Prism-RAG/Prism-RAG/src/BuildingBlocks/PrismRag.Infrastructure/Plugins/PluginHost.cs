@@ -14,7 +14,7 @@ namespace PrismRag.Infrastructure.Plugins;
 public static class PluginHost
 {
     /// <summary>The section that holds the settings of the plugins.</summary>
-    public const string PluginsSection = "PrismRag:Plugins";
+    public const string PluginsSection = "Prism:Rag:Plugins";
 
     private const string EnabledSetting = $"{PluginLoadOptions.SectionPath}:{nameof(PluginLoadOptions.Enabled)}";
 
@@ -92,7 +92,7 @@ public static class PluginHost
     }
 
     /// <summary>
-    /// The settings of a plugin: its section under <c>PrismRag:Plugins:Catalogue</c>, overlaid by the
+    /// The settings of a plugin: its section under <c>Prism:Rag:Plugins:Catalogue</c>, overlaid by the
     /// <c>Options</c> of every infrastructure port it implements. A plugin sees nothing else.
     /// </summary>
     internal static IConfiguration SettingsOf(PluginManifest manifest, IConfiguration configuration)

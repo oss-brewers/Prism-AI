@@ -261,10 +261,10 @@ public sealed class QdrantStoreTests : IAsyncLifetime
         services.AddLogging();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SearchQdrantPlugin.PluginId,
-            ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard",
-            ["PrismRag:Plugins:SearchIndex:Provider"] = SearchQdrantPlugin.ProviderKey,
-            ["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = endpoint.ToString(),
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SearchQdrantPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard",
+            ["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchQdrantPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"] = endpoint.ToString(),
         }).Build();
         services.AddPrismRagPlugins(configuration, new Environment(), PluginCatalog.FromAssemblies(typeof(SearchQdrantPlugin).Assembly, typeof(Analysis.Standard.StandardTextAnalyzer).Assembly));
         await using var provider = services.BuildServiceProvider();

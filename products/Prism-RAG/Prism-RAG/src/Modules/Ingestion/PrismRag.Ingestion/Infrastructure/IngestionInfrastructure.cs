@@ -151,7 +151,7 @@ internal sealed class IngestionEventMapper : IIntegrationEventMapper
 internal sealed record CancellationOptions
 {
     /// <summary>The configuration section these options are read from.</summary>
-    public const string Section = "PrismRag:Ingestion:Cancellation";
+    public const string Section = "Prism:Rag:Ingestion:Cancellation";
 
     /// <summary>How often a worker running an ingestion run looks whether a cancel was asked for.</summary>
     public TimeSpan CheckInterval { get; init; } = TimeSpan.FromSeconds(5);

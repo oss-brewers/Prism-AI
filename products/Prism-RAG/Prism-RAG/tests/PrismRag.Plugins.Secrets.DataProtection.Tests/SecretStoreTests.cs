@@ -182,7 +182,7 @@ public sealed partial class DataProtectionSecretStoreTests
         using var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, meterListener) =>
         {
-            if (instrument.Name == "prismrag.secrets.reveals")
+            if (instrument.Name == "prism.rag.secrets.reveals")
             {
                 meterListener.EnableMeasurementEvents(instrument);
             }
@@ -240,11 +240,11 @@ public sealed partial class DataProtectionSecretStoreTests
     {
         var settings = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SecretsDataProtectionPlugin.PluginId,
-            ["PrismRag:Plugins:SecretStore:Provider"] = SecretsDataProtectionPlugin.ProviderKey,
-            ["PrismRag:Plugins:SecretStore:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = keyEncryption,
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = keyEncryption == "Key" ? SecretsServer.NewKey() : null,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SecretsDataProtectionPlugin.PluginId,
+            ["Prism:Rag:Plugins:SecretStore:Provider"] = SecretsDataProtectionPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = keyEncryption,
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = keyEncryption == "Key" ? SecretsServer.NewKey() : null,
         };
         var hostEnvironment = new TestEnvironment(environment);
         var services = new ServiceCollection();

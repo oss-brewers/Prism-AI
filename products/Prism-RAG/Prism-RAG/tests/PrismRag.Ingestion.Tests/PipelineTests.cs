@@ -332,7 +332,7 @@ public sealed class PipelineTestRunEnrichmentTests
     {
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, extra: new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly]);
         using var owner = await host.OwnerAsync();
         (await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = PrismRag.Testing.Models.ScriptedModelProvider.ProviderId, name = "echo", apiKey = PrismRag.Testing.Models.ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } })).Status.Should().Be(HttpStatusCode.Created);

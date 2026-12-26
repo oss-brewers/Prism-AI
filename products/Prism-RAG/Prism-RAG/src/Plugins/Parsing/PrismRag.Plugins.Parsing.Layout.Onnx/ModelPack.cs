@@ -371,7 +371,7 @@ public static class ModelPackLoader
         if (verification.Files.FirstOrDefault(file => file.State != ModelFileState.Verified) is { File: { } failing, State: var state })
         {
             var problem = state == ModelFileState.Missing ? "is missing" : "does not have the checksum of the manifest";
-            throw new ModelPackException($"The model pack '{pack}' in '{verification.Directory}' cannot be used: the file '{failing.File}' {problem}. Install the pack with 'prismrag admin models install {pack}'.");
+            throw new ModelPackException($"The model pack '{pack}' in '{verification.Directory}' cannot be used: the file '{failing.File}' {problem}. Install the pack with 'prism-rag admin models install {pack}'.");
         }
 
         return (verification.Manifest, verification.Directory);

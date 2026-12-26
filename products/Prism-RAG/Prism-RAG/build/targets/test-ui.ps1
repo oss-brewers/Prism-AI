@@ -12,7 +12,7 @@ Invoke-Tool dotnet build $project --configuration $Context.Configuration
 
 # Chromium always; Firefox and WebKit too when the browser matrix asks for them (BrowserMatrixTests, WP-9.11). The
 # Chromium-based browsers by channel (chrome, msedge) are the machine's own and are not installed here.
-$engines = @('chromium') + @((($env:PRISMRAG_BROWSER_MATRIX ?? '') -split ',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -in @('firefox', 'webkit') })
+$engines = @('chromium') + @((($env:PRISM_RAG_BROWSER_MATRIX ?? '') -split ',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -in @('firefox', 'webkit') })
 Write-Step "Installing the browsers: $($engines -join ', ')"
 $installer = Join-Path $Context.SolutionRoot "tests/PrismRag.UI.E2E/bin/$($Context.Configuration)/net11.0/playwright.ps1"
 $arguments = @('install') + $engines

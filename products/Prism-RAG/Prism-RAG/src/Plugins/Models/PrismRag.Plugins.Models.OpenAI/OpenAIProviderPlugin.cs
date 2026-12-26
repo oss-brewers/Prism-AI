@@ -14,7 +14,7 @@ namespace PrismRag.Plugins.Models.OpenAI;
 /// <summary>The OpenAI model provider, under the provider id <c>openai</c> (FR-MOD-001, FR-MOD-011).</summary>
 public sealed class ModelsOpenAIPlugin() : PrismRagPluginBase(PluginId, "OpenAI models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.openai";
 
     /// <inheritdoc />

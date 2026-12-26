@@ -7,7 +7,7 @@
 # commit, when a linked test fails or is missing, when a file the tests write is missing, or when a scan fails; the pack
 # stays on disk either way, with what failed in its index.
 #
-# PRISMRAG_PENTEST_REPORT may name the report of an independent penetration test (NFR-SEC-017); it is copied into the
+# PRISM_RAG_PENTEST_REPORT may name the report of an independent penetration test (NFR-SEC-017); it is copied into the
 # pack. Without it the pack says that the test has not been performed.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -47,8 +47,8 @@ Write-Host "Commit $commit ($describe); the pack goes to $pack."
 Write-Step 'Building the solution'
 Invoke-Tool dotnet build $Context.Solution --no-restore -warnaserror --nologo --configuration $Context.Configuration
 
-$previous = $env:PRISMRAG_EVIDENCE_DIR
-$env:PRISMRAG_EVIDENCE_DIR = $pack
+$previous = $env:PRISM_RAG_EVIDENCE_DIR
+$env:PRISM_RAG_EVIDENCE_DIR = $pack
 try {
     Write-Step 'Checking the links of the controls mapping and generating the data-flow inventory'
     $deployment = Resolve-TestProject $Context 'PrismRag.Deployment.Tests'
@@ -70,7 +70,7 @@ try {
     }
 }
 finally {
-    $env:PRISMRAG_EVIDENCE_DIR = $previous
+    $env:PRISM_RAG_EVIDENCE_DIR = $previous
 }
 
 Write-Step 'Reading the test reports'
@@ -100,8 +100,8 @@ if (Test-Path -LiteralPath $sboms) {
 Write-Step 'Adding the penetration test and the threat-model review'
 Copy-Item -LiteralPath (Join-Path $solution 'docs/operate/penetration-test.md') -Destination (Join-Path $pack 'security/penetration-test-brief.md')
 Copy-Item -LiteralPath (Join-Path $solution 'docs/architecture/threat-model-review.md') -Destination (Join-Path $pack 'security/threat-model-review.md')
-$penetration = if ($env:PRISMRAG_PENTEST_REPORT -and (Test-Path -LiteralPath $env:PRISMRAG_PENTEST_REPORT)) {
-    Copy-Item -LiteralPath $env:PRISMRAG_PENTEST_REPORT -Destination (Join-Path $pack "security/penetration-test-report$([System.IO.Path]::GetExtension($env:PRISMRAG_PENTEST_REPORT))")
+$penetration = if ($env:PRISM_RAG_PENTEST_REPORT -and (Test-Path -LiteralPath $env:PRISM_RAG_PENTEST_REPORT)) {
+    Copy-Item -LiteralPath $env:PRISM_RAG_PENTEST_REPORT -Destination (Join-Path $pack "security/penetration-test-report$([System.IO.Path]::GetExtension($env:PRISM_RAG_PENTEST_REPORT))")
     'The report of the independent penetration test is in this folder; its findings decide NFR-SEC-017.'
 }
 else {

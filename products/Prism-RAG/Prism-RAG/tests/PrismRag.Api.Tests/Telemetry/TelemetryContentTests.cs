@@ -79,7 +79,7 @@ public sealed class TelemetryContentTests(PostgresFixture server)
     {
         await using var host = await TelemetryHost.StartAsync(
             server,
-            new Dictionary<string, string?> { ["PrismRag:Models:Gateway:CaptureContent"] = "true" },
+            new Dictionary<string, string?> { ["Prism:Rag:Models:Gateway:CaptureContent"] = "true" },
             builder => builder.Services.AddSingleton<IRedactor>(new WordRedactor("vermilion")));
         using var owner = await host.OwnerAsync();
 

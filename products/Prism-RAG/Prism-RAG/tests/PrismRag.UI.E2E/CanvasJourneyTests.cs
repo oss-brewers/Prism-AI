@@ -36,7 +36,7 @@ public sealed class CanvasFixture : IAsyncLifetime
         await _server.InitializeAsync();
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
         };
         _host = await ApiTestHost.StartAsync(
             _server,

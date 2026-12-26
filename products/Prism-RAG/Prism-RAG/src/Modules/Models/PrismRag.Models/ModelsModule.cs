@@ -29,8 +29,8 @@ public static class ModelsModule
 {
     /// <summary>
     /// Registers the module: its context, the catalogue of the installed model-provider plugins, the discovery cache and
-    /// connection checks, the handlers, the operator's platform defaults (<c>PrismRag:Models</c>), the model resolver
-    /// (<see cref="Contracts.IModelResolver"/>) and its client cache, the gateway (<c>PrismRag:Models:Gateway</c>) with the
+    /// connection checks, the handlers, the operator's platform defaults (<c>Prism:Rag:Models</c>), the model resolver
+    /// (<see cref="Contracts.IModelResolver"/>) and its client cache, the gateway (<c>Prism:Rag:Models:Gateway</c>) with the
     /// usage queue and its flush service, the usage store with its daily roll-up on the scheduler role, the token counters (<see cref="ITokenCounterProvider"/>), and the routes.
     /// </summary>
     public static IServiceCollection AddModelsModule(this IServiceCollection services, IConfiguration configuration)

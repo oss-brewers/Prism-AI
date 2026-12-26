@@ -54,9 +54,9 @@ public sealed class OpenSearchPluginTests
         services.AddLogging();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SearchOpenSearchPlugin.PluginId,
-            ["PrismRag:Plugins:SearchIndex:Provider"] = SearchOpenSearchPlugin.ProviderKey,
-            ["PrismRag:Plugins:Catalogue:search.opensearch:Endpoint"] = endpoint.ToString(),
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SearchOpenSearchPlugin.PluginId,
+            ["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchOpenSearchPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Catalogue:search.opensearch:Endpoint"] = endpoint.ToString(),
         }).Build();
         services.AddPrismRagPlugins(configuration, new Environment(), PluginCatalog.FromAssemblies(typeof(SearchOpenSearchPlugin).Assembly));
         await using var provider = services.BuildServiceProvider();

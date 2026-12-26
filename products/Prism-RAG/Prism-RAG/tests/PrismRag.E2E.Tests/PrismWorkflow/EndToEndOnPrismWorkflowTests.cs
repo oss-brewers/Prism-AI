@@ -12,7 +12,7 @@ using static PrismRag.E2E.Tests.Journeys.JourneySupport;
 namespace PrismRag.E2E.Tests.PrismWorkflow;
 
 /// <summary>
-/// The platform end to end with <c>PrismRag:Plugins:WorkflowHost:Provider</c> set to <c>prismworkflow</c> (WP-6.18): the
+/// The platform end to end with <c>Prism:Rag:Plugins:WorkflowHost:Provider</c> set to <c>prismworkflow</c> (WP-6.18): the
 /// ingestion scenario of Phase 3 completes, its pipelines run as Prism Workflow instances; and an agent run through the run API
 /// of WP-6.4 streams its content, suspends for input, resumes on the reply and completes, and is then found by its run id
 /// through Prism Workflow's own instance interface (FR-EXT-010).
@@ -35,13 +35,13 @@ public sealed class EndToEndOnPrismWorkflowTests : IAsyncLifetime
             _script,
             new Dictionary<string, string?>
             {
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
-                ["PrismRag:Plugins:WorkflowHost:Options:InstanceInterface"] = "true",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                ["Prism:Rag:Plugins:WorkflowHost:Options:InstanceInterface"] = "true",
             },
             [typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly, typeof(NodesPlugin).Assembly]);
     }

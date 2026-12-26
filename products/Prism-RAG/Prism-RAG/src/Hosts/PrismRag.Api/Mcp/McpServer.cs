@@ -3,11 +3,11 @@ using PrismRag.Infrastructure.Api;
 
 namespace PrismRag.Api.Mcp;
 
-/// <summary>The MCP server's settings (section <c>PrismRag:Mcp</c>).</summary>
+/// <summary>The MCP server's settings (section <c>Prism:Rag:Mcp</c>).</summary>
 internal sealed class McpServerSettings
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Mcp";
+    public const string Section = "Prism:Rag:Mcp";
 
     /// <summary>Whether <c>/mcp</c> is served; on by default.</summary>
     public bool Enabled { get; set; } = true;

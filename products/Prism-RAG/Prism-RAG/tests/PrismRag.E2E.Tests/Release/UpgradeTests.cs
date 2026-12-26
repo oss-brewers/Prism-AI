@@ -9,27 +9,27 @@ namespace PrismRag.E2E.Tests.Release;
 /// <summary>
 /// The upgrade harness (WP-9.12): the Minimal profile at the previous release, with two API containers behind a load
 /// balancer that sends each request to the first healthy one, as replicas behind an ingress are. The previous release's
-/// images are those of <c>PRISMRAG_UPGRADE_FROM</c>, pulled from <c>PRISMRAG_IMAGE_PREFIX</c> when this machine does not
-/// have them; the release under test is <c>PRISMRAG_VERSION</c>, whose images <c>./build.ps1 images</c> made. Without
-/// <c>PRISMRAG_UPGRADE_FROM</c> the harness rolls the release under test onto itself, which is what a first release can do.
+/// images are those of <c>PRISM_RAG_UPGRADE_FROM</c>, pulled from <c>PRISM_RAG_IMAGE_PREFIX</c> when this machine does not
+/// have them; the release under test is <c>PRISM_RAG_VERSION</c>, whose images <c>./build.ps1 images</c> made. Without
+/// <c>PRISM_RAG_UPGRADE_FROM</c> the harness rolls the release under test onto itself, which is what a first release can do.
 /// </summary>
 public sealed class UpgradeComposeFixture : ComposeFixture
 {
     /// <summary>The release under test.</summary>
-    public string Next { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public string Next { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
 
     /// <summary>The previous release, the one the deployment starts at.</summary>
-    public override string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_UPGRADE_FROM") is { Length: > 0 } from
+    public override string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_UPGRADE_FROM") is { Length: > 0 } from
         ? from
-        : Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+        : Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
 
-    private static string Prefix => Environment.GetEnvironmentVariable("PRISMRAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : "prismrag";
+    private static string Prefix => Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : "prismrag";
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
-        ["PRISMRAG_NEXT_VERSION"] = Next,
-        ["PRISMRAG_IMAGE_PREFIX"] = Prefix,
-        ["PRISMRAG_INGESTION_CONCURRENCY"] = "1",
+        ["PRISM_RAG_NEXT_VERSION"] = Next,
+        ["PRISM_RAG_IMAGE_PREFIX"] = Prefix,
+        ["PRISM_RAG_INGESTION_CONCURRENCY"] = "1",
     };
 
     // The application's port moves from the API container to the load balancer; the migrator and a second API container of
@@ -40,28 +40,28 @@ public sealed class UpgradeComposeFixture : ComposeFixture
             ports: !reset []
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
           migrator-next:
             extends: { file: compose.yaml, service: migrator }
-            image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISMRAG_NEXT_VERSION:?set PRISMRAG_NEXT_VERSION}
+            image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
             profiles: [next]
             depends_on: !reset
               postgres: { condition: service_healthy }
           prismrag-next:
             extends: { file: compose.yaml, service: prismrag }
-            image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/api:${PRISMRAG_NEXT_VERSION:?set PRISMRAG_NEXT_VERSION}
+            image: ${PRISM_RAG_IMAGE_PREFIX:-prismrag}/api:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
             profiles: [next]
             depends_on: !reset
               postgres: { condition: service_healthy }
             ports: !reset []
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
           lb:
             image: ${CADDY_IMAGE:-caddy:2.11-alpine}
             depends_on:
               prismrag: { condition: service_healthy }
-            ports: ['${PRISMRAG_HTTP_PORT}:8080']
+            ports: ['${PRISM_RAG_HTTP_PORT}:8080']
             configs: [{ source: caddyfile, target: /etc/caddy/Caddyfile }]
             networks: [backend]
         configs:
@@ -102,7 +102,7 @@ public sealed class UpgradeComposeFixture : ComposeFixture
             return;
         }
 
-        var pulled = pull ? await DockerAsync(["pull", image]) : new CommandResult(1, $"{image} is the release under test: build it with ./build.ps1 images (PRISMRAG_VERSION).");
+        var pulled = pull ? await DockerAsync(["pull", image]) : new CommandResult(1, $"{image} is the release under test: build it with ./build.ps1 images (PRISM_RAG_VERSION).");
         pulled.ExitCode.Should().Be(0, pulled.Output);
     }
 }

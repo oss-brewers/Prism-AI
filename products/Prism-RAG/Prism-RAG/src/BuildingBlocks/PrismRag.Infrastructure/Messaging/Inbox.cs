@@ -96,7 +96,7 @@ public sealed class IntegrationEventHandlingException : Exception
 public sealed partial class EventSubscriptionHost : IHostedService
 {
     /// <summary>The name of the source of the consumer activities, for listeners.</summary>
-    public const string SourceName = "PrismRag.Messaging";
+    public const string SourceName = "Prism.Rag.Messaging";
 
     /// <summary>The source of the consumer activities.</summary>
     public static readonly ActivitySource Source = new(SourceName);

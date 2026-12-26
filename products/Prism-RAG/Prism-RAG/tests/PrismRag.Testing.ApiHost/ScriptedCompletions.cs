@@ -61,7 +61,7 @@ public sealed class ScriptedCompletions
     /// <summary>The settings that enable <see cref="Plugins"/>.</summary>
     public static IReadOnlyDictionary<string, string?> Settings { get; } = new Dictionary<string, string?>
     {
-        ["PrismRag:Plugins:Load:Enabled:5"] = "analysis.standard",
+        ["Prism:Rag:Plugins:Load:Enabled:5"] = "analysis.standard",
     };
 
     /// <summary>Replaces the host's model resolver and retrieval with the scripted ones.</summary>

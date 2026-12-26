@@ -70,69 +70,69 @@ public static class TelemetryCatalog
     public const string AspNetCoreMeter = "Microsoft.AspNetCore.Hosting";
 
     /// <summary>The meter, and source, of the model gateway: its own instruments and the generative-AI ones of <c>Microsoft.Extensions.AI</c>.</summary>
-    public const string ModelsMeter = "PrismRag.Models";
+    public const string ModelsMeter = "Prism.Rag.Models";
 
     /// <summary>The meter of the job queues and workers.</summary>
-    public const string JobsMeter = "PrismRag.Jobs";
+    public const string JobsMeter = "Prism.Rag.Jobs";
 
     /// <summary>The meter, and source, of retrieval.</summary>
-    public const string RetrievalMeter = "PrismRag.Retrieval";
+    public const string RetrievalMeter = "Prism.Rag.Retrieval";
 
     /// <summary>The meter of workflow runs: ingestion pipelines, agents and canvas workflows.</summary>
-    public const string RunsMeter = "PrismRag.Runs";
+    public const string RunsMeter = "Prism.Rag.Runs";
 
     /// <summary>The meter of a host's own resources.</summary>
-    public const string HostMeter = "PrismRag.Host";
+    public const string HostMeter = "Prism.Rag.Host";
 
     /// <summary>The meter of the model providers' circuits.</summary>
-    public const string ResilienceMeter = "PrismRag.Resilience";
+    public const string ResilienceMeter = "Prism.Rag.Resilience";
 
     /// <summary>The meter of the Data Protection secret store, a plugin's.</summary>
-    public const string SecretsMeter = "PrismRag.Plugin.secrets.dataprotection";
+    public const string SecretsMeter = "Prism.Rag.Plugin.secrets.dataprotection";
 
     /// <summary>The sources of the spans the hosts record.</summary>
     public static IReadOnlyList<TelemetrySourceEntry> Sources { get; } =
     [
         new("Microsoft.AspNetCore", "Each request the API answers, with its route and status."),
         new("System.Net.Http", "Each outbound call, its address without the query's values and a credential in the path."),
-        new("PrismRag.Dispatching", "Each command and query a request or a job sends, with its kind and the code of a failure."),
-        new("PrismRag.Messaging", "Each integration event a consumer handles, continuing the trace of the change that raised it."),
-        new("PrismRag.Jobs", "Each job a worker runs, continuing the trace of the request that queued it."),
+        new("Prism.Rag.Dispatching", "Each command and query a request or a job sends, with its kind and the code of a failure."),
+        new("Prism.Rag.Messaging", "Each integration event a consumer handles, continuing the trace of the change that raised it."),
+        new("Prism.Rag.Jobs", "Each job a worker runs, continuing the trace of the request that queued it."),
         new(RunsMeter, "Each segment of a workflow run (an ingestion pipeline, an agent, a canvas workflow), continuing the trace of what started the run on whichever replica executes it."),
-        new("PrismRag.Retrieval", "Each retrieval, with the datasets searched and the number of results."),
-        new("PrismRag.Conversations", "Each chat turn of an assistant."),
-        new("PrismRag.Agents", "Each agent invocation, after the generative-AI conventions."),
+        new("Prism.Rag.Retrieval", "Each retrieval, with the datasets searched and the number of results."),
+        new("Prism.Rag.Conversations", "Each chat turn of an assistant."),
+        new("Prism.Rag.Agents", "Each agent invocation, after the generative-AI conventions."),
         new(ModelsMeter, "Each model call (chat, embeddings), after the generative-AI conventions: operation, provider, model, tokens."),
-        new("PrismRag.Plugin.*", "The spans of a plugin, under its id."),
+        new("Prism.Rag.Plugin.*", "The spans of a plugin, under its id."),
     ];
 
     /// <summary>Every instrument the hosts emit.</summary>
     public static IReadOnlyList<TelemetryInstrument> Instruments { get; } =
     [
         new(AspNetCoreMeter, "http.server.request.duration", InstrumentKind.Histogram, "s", "The duration of each request, by route, method and status: rate, latency and errors per endpoint.", ["http.route", "http.request.method", "http.response.status_code", "error.type"]),
-        new(JobsMeter, "prismrag.jobs.queue.depth", InstrumentKind.Gauge, "{job}", "Jobs ready to be leased, by queue.", ["queue"]),
-        new(JobsMeter, "prismrag.jobs.queue.age", InstrumentKind.Gauge, "s", "How long the oldest ready job of a queue has waited.", ["queue"]),
-        new(JobsMeter, "prismrag.jobs.queue.dead", InstrumentKind.Gauge, "{job}", "Jobs set aside as dead letters, by queue.", ["queue"]),
-        new(JobsMeter, "prismrag.jobs.duration", InstrumentKind.Histogram, "s", "How long a job ran, by queue, type and outcome.", ["queue", "job_type", "outcome"]),
-        new(JobsMeter, "prismrag.jobs.outcomes", InstrumentKind.Counter, "{job}", "Jobs that ended, by queue, type and outcome.", ["queue", "job_type", "outcome"]),
-        new(RunsMeter, "prismrag.runs.node.duration", InstrumentKind.Histogram, "s", "How long a node of a run took, by its type and outcome: the duration of each ingestion stage.", ["node_type", "outcome"]),
-        new(RunsMeter, "prismrag.runs.ended", InstrumentKind.Counter, "{run}", "Runs that came to rest, by kind and status.", ["kind", "status"]),
-        new(RunsMeter, "prismrag.runs.duration", InstrumentKind.Histogram, "s", "How long a run took from its start to its rest, by kind and status.", ["kind", "status"]),
+        new(JobsMeter, "prism.rag.jobs.queue.depth", InstrumentKind.Gauge, "{job}", "Jobs ready to be leased, by queue.", ["queue"]),
+        new(JobsMeter, "prism.rag.jobs.queue.age", InstrumentKind.Gauge, "s", "How long the oldest ready job of a queue has waited.", ["queue"]),
+        new(JobsMeter, "prism.rag.jobs.queue.dead", InstrumentKind.Gauge, "{job}", "Jobs set aside as dead letters, by queue.", ["queue"]),
+        new(JobsMeter, "prism.rag.jobs.duration", InstrumentKind.Histogram, "s", "How long a job ran, by queue, type and outcome.", ["queue", "job_type", "outcome"]),
+        new(JobsMeter, "prism.rag.jobs.outcomes", InstrumentKind.Counter, "{job}", "Jobs that ended, by queue, type and outcome.", ["queue", "job_type", "outcome"]),
+        new(RunsMeter, "prism.rag.runs.node.duration", InstrumentKind.Histogram, "s", "How long a node of a run took, by its type and outcome: the duration of each ingestion stage.", ["node_type", "outcome"]),
+        new(RunsMeter, "prism.rag.runs.ended", InstrumentKind.Counter, "{run}", "Runs that came to rest, by kind and status.", ["kind", "status"]),
+        new(RunsMeter, "prism.rag.runs.duration", InstrumentKind.Histogram, "s", "How long a run took from its start to its rest, by kind and status.", ["kind", "status"]),
         new(ModelsMeter, "gen_ai.client.operation.duration", InstrumentKind.Histogram, "s", "The duration of each model call, by operation, provider and model; a failure carries its error type.", ["gen_ai.operation.name", "gen_ai.provider.name", "gen_ai.request.model", "error.type"]),
         new(ModelsMeter, "gen_ai.client.token.usage", InstrumentKind.Histogram, "{token}", "The tokens of each model call, input and output, by provider and model.", ["gen_ai.operation.name", "gen_ai.provider.name", "gen_ai.request.model", "gen_ai.token.type"]),
-        new(ModelsMeter, "prismrag.models.usage.dropped", InstrumentKind.Counter, "{record}", "Usage records dropped because the sink could not keep up.", [], Conditional: true),
-        new(ResilienceMeter, "prismrag.provider.circuit.open", InstrumentKind.Gauge, "{circuit}", "1 while the circuit of a model provider instance is open (calls refused), 0 otherwise; for each instance a breaker reported.", ["provider_instance", "state"], Conditional: true),
-        new(RetrievalMeter, "prismrag.retrieval.duration", InstrumentKind.Histogram, "ms", "How long a retrieval took, from the question to the page of results.", []),
-        new(RetrievalMeter, "prismrag.retrieval.step.duration", InstrumentKind.Histogram, "ms", "How long a step of the retrieval pipeline took, without the steps after it.", ["step"]),
-        new(RetrievalMeter, "prismrag.retrieval.candidates", InstrumentKind.Histogram, "{chunk}", "How many candidates recall found.", []),
-        new(RetrievalMeter, "prismrag.retrieval.results", InstrumentKind.Histogram, "{chunk}", "How many results a retrieval returned: its hits.", []),
-        new(RetrievalMeter, "prismrag.retrieval.empty", InstrumentKind.Counter, "{retrieval}", "Retrievals that returned no result.", []),
-        new(RetrievalMeter, "prismrag.retrieval.cache.lookups", InstrumentKind.Counter, "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared (the second level) or miss.", ["outcome"]),
-        new(HostMeter, "prismrag.host.memory.used", InstrumentKind.Gauge, "By", "The host process's working set.", []),
-        new(HostMeter, "prismrag.host.memory.limit", InstrumentKind.Gauge, "By", "The memory the process may use: the container's limit, or the machine's memory.", []),
-        new(HostMeter, "prismrag.host.disk.available", InstrumentKind.Gauge, "By", "The free space of the disk the host writes its temporary files to.", ["path"]),
-        new(HostMeter, "prismrag.host.disk.capacity", InstrumentKind.Gauge, "By", "The size of the disk the host writes its temporary files to.", ["path"]),
-        new(SecretsMeter, "prismrag.secrets.reveals", InstrumentKind.Counter, "{reveal}", "Secrets the Data Protection store revealed.", [], Conditional: true),
+        new(ModelsMeter, "prism.rag.models.usage.dropped", InstrumentKind.Counter, "{record}", "Usage records dropped because the sink could not keep up.", [], Conditional: true),
+        new(ResilienceMeter, "prism.rag.provider.circuit.open", InstrumentKind.Gauge, "{circuit}", "1 while the circuit of a model provider instance is open (calls refused), 0 otherwise; for each instance a breaker reported.", ["provider_instance", "state"], Conditional: true),
+        new(RetrievalMeter, "prism.rag.retrieval.duration", InstrumentKind.Histogram, "ms", "How long a retrieval took, from the question to the page of results.", []),
+        new(RetrievalMeter, "prism.rag.retrieval.step.duration", InstrumentKind.Histogram, "ms", "How long a step of the retrieval pipeline took, without the steps after it.", ["step"]),
+        new(RetrievalMeter, "prism.rag.retrieval.candidates", InstrumentKind.Histogram, "{chunk}", "How many candidates recall found.", []),
+        new(RetrievalMeter, "prism.rag.retrieval.results", InstrumentKind.Histogram, "{chunk}", "How many results a retrieval returned: its hits.", []),
+        new(RetrievalMeter, "prism.rag.retrieval.empty", InstrumentKind.Counter, "{retrieval}", "Retrievals that returned no result.", []),
+        new(RetrievalMeter, "prism.rag.retrieval.cache.lookups", InstrumentKind.Counter, "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared (the second level) or miss.", ["outcome"]),
+        new(HostMeter, "prism.rag.host.memory.used", InstrumentKind.Gauge, "By", "The host process's working set.", []),
+        new(HostMeter, "prism.rag.host.memory.limit", InstrumentKind.Gauge, "By", "The memory the process may use: the container's limit, or the machine's memory.", []),
+        new(HostMeter, "prism.rag.host.disk.available", InstrumentKind.Gauge, "By", "The free space of the disk the host writes its temporary files to.", ["path"]),
+        new(HostMeter, "prism.rag.host.disk.capacity", InstrumentKind.Gauge, "By", "The size of the disk the host writes its temporary files to.", ["path"]),
+        new(SecretsMeter, "prism.rag.secrets.reveals", InstrumentKind.Counter, "{reveal}", "Secrets the Data Protection store revealed.", [], Conditional: true),
     ];
 
     /// <summary>The meters of <see cref="Instruments"/>.</summary>

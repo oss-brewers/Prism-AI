@@ -457,7 +457,7 @@ public sealed class SeededViolationTests
                 "net10.0": {
                   "Stable.Package": { "type": "Direct", "resolved": "1.2.3" },
                   "Preview.Package": { "type": "Transitive", "resolved": "2.0.0-preview.4" },
-                  "prismrag.sharedkernel": { "type": "Project" }
+                  "prism.rag.sharedkernel": { "type": "Project" }
                 }
               }
             }

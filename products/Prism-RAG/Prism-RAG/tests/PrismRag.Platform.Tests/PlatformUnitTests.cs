@@ -337,8 +337,8 @@ public sealed class DependencyHealthTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SickQueuePlugin.PluginId,
-            ["PrismRag:Plugins:JobQueue:Provider"] = SickQueuePlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SickQueuePlugin.PluginId,
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = SickQueuePlugin.ProviderKey,
         }).Build();
         var services = new ServiceCollection();
         var registry = PluginHost.Load(services, configuration, new HostingEnvironment { EnvironmentName = "Test", ContentRootPath = AppContext.BaseDirectory }, PluginCatalog.FromAssemblies(typeof(SickQueuePlugin).Assembly), PluginLoadOptions.FromConfiguration(configuration));

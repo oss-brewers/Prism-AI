@@ -280,7 +280,7 @@ internal static class DatasetCommands
 
             if (TimeProvider.System.GetUtcNow() > until)
             {
-                throw new CliException($"The documents had not finished after {timeout}; see prismrag document list {dataset}.");
+                throw new CliException($"The documents had not finished after {timeout}; see prism-rag document list {dataset}.");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
@@ -702,7 +702,7 @@ internal static class DatasetCommands
                 found = datasets.FirstOrDefault(dataset => string.Equals(Text(dataset, "name"), named, StringComparison.OrdinalIgnoreCase));
             }
 
-            return Text(found, "id") ?? throw new CliException($"There is no dataset '{named}' in the current workspace; see prismrag dataset list.");
+            return Text(found, "id") ?? throw new CliException($"There is no dataset '{named}' in the current workspace; see prism-rag dataset list.");
         }
 
         public async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body = null, EntityTagHeaderValue? ifMatch = null, CancellationToken cancellationToken = default)
@@ -778,7 +778,7 @@ internal static class DatasetCommands
 
             var message = $"{detail ?? $"The request failed with {(int)response.StatusCode}."}{(code is null ? string.Empty : $" ({code})")}";
             throw response.StatusCode == HttpStatusCode.Unauthorized
-                ? new CliException($"{message}{Environment.NewLine}Sign in again: prismrag auth login", CliExitCodes.NotSignedIn)
+                ? new CliException($"{message}{Environment.NewLine}Sign in again: prism-rag auth login", CliExitCodes.NotSignedIn)
                 : new CliException(message);
         }
     }

@@ -50,7 +50,7 @@ internal sealed class WorkspaceApi : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Identity:Registration"] = "Open",
+            ["Prism:Rag:Identity:Registration"] = "Open",
         });
         builder.Services.AddProblemDetails();
         builder.Services.AddPrismRagTenancy();

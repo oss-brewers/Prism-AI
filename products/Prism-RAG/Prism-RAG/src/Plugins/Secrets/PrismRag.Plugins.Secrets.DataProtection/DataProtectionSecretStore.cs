@@ -49,7 +49,7 @@ internal sealed partial class DataProtectionSecretStore : ISecretStore, IDisposa
         _isProduction = environment.IsProduction();
         _protection = Protection.Build(options, _isProduction, _source);
         _meter = new Meter(PluginTelemetry.SourceName(SecretsDataProtectionPlugin.PluginId));
-        _reveals = _meter.CreateCounter<long>("prismrag.secrets.reveals", "{reveal}", "Secrets revealed.");
+        _reveals = _meter.CreateCounter<long>("prism.rag.secrets.reveals", "{reveal}", "Secrets revealed.");
     }
 
     /// <summary>The purpose a secret of a scope is encrypted with.</summary>

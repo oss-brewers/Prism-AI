@@ -17,11 +17,11 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Agents.Application;
 
-/// <summary>The deployment's settings of agent webhooks (<c>PrismRag:Agents:Webhooks</c>).</summary>
+/// <summary>The deployment's settings of agent webhooks (<c>Prism:Rag:Agents:Webhooks</c>).</summary>
 internal sealed class WebhookOptions
 {
     /// <summary>The section of the settings.</summary>
-    public const string Section = "PrismRag:Agents:Webhooks";
+    public const string Section = "Prism:Rag:Agents:Webhooks";
 
     /// <summary>
     /// The proxies (addresses or CIDR ranges) whose <c>X-Forwarded-For</c> is believed; a call from any other address is

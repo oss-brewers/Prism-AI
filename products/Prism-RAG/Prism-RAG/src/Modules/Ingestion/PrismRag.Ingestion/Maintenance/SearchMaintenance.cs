@@ -163,7 +163,7 @@ internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOper
         }
 
         return services.GetKeyedService<IBlobStore>(request.Target) is null
-            ? Error.NotFound(SearchMaintenanceErrorCodes.StorageUnknownTarget, $"No enabled plugin registers a blob store under the key {request.Target}. Enable its plugin in PrismRag:Plugins:Load:Enabled and configure it.")
+            ? Error.NotFound(SearchMaintenanceErrorCodes.StorageUnknownTarget, $"No enabled plugin registers a blob store under the key {request.Target}. Enable its plugin in Prism:Rag:Plugins:Load:Enabled and configure it.")
             : await StartAsync(SearchOperationKinds.MigrateStorage, null, request, cancellationToken).ConfigureAwait(false);
     }
 
@@ -366,7 +366,7 @@ internal sealed class SearchMaintenance(
         }
 
         return services.GetKeyedService<ISearchIndexProvider>(target) is null
-            ? Error.NotFound(SearchMaintenanceErrorCodes.UnknownTarget, $"No enabled plugin registers a search store under the key {target}. Enable its plugin in PrismRag:Plugins:Load:Enabled and configure it.")
+            ? Error.NotFound(SearchMaintenanceErrorCodes.UnknownTarget, $"No enabled plugin registers a search store under the key {target}. Enable its plugin in Prism:Rag:Plugins:Load:Enabled and configure it.")
             : null;
     }
 

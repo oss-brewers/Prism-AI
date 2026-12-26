@@ -13,7 +13,7 @@ namespace PrismRag.Infrastructure.Telemetry;
 public static class TelemetryAttributes
 {
     /// <summary>The workspace the work belongs to, on every span and log record made inside a workspace scope.</summary>
-    public const string Workspace = "prismrag.workspace.id";
+    public const string Workspace = "prism.tenant.id";
 
     /// <summary>The attribute that makes a span a generative-AI span (an operation such as <c>chat</c> or <c>embeddings</c>).</summary>
     public const string GenAiOperation = "gen_ai.operation.name";
@@ -130,10 +130,10 @@ public sealed class HostResourceMetrics : IDisposable
     {
         var temp = Path.GetTempPath();
         var path = new KeyValuePair<string, object?>("path", "temp");
-        _meter.CreateObservableGauge("prismrag.host.memory.used", () => Environment.WorkingSet, "By", "The host process's working set.");
-        _meter.CreateObservableGauge("prismrag.host.memory.limit", () => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, "By", "The memory the process may use.");
-        _meter.CreateObservableGauge("prismrag.host.disk.available", () => Disk(temp, drive => drive.AvailableFreeSpace, path), "By", "The free space of the disk of the temporary files.");
-        _meter.CreateObservableGauge("prismrag.host.disk.capacity", () => Disk(temp, drive => drive.TotalSize, path), "By", "The size of the disk of the temporary files.");
+        _meter.CreateObservableGauge("prism.rag.host.memory.used", () => Environment.WorkingSet, "By", "The host process's working set.");
+        _meter.CreateObservableGauge("prism.rag.host.memory.limit", () => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, "By", "The memory the process may use.");
+        _meter.CreateObservableGauge("prism.rag.host.disk.available", () => Disk(temp, drive => drive.AvailableFreeSpace, path), "By", "The free space of the disk of the temporary files.");
+        _meter.CreateObservableGauge("prism.rag.host.disk.capacity", () => Disk(temp, drive => drive.TotalSize, path), "By", "The size of the disk of the temporary files.");
     }
 
     /// <inheritdoc />

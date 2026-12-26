@@ -25,7 +25,7 @@ namespace PrismRag.Ingestion.Indexing;
 /// <summary>The settings of the Indexer stage (design document 05, section 11).</summary>
 internal sealed record IndexingOptions
 {
-    public const string Section = "PrismRag:Ingestion:Indexing";
+    public const string Section = "Prism:Rag:Ingestion:Indexing";
 
     /// <summary>How long a document stays in the transition set before its first record is written and after its last old one is removed: longer than the transition set is cached.</summary>
     public TimeSpan GuardDelay { get; init; } = TimeSpan.FromSeconds(3);
@@ -40,7 +40,7 @@ internal sealed record IndexingOptions
 /// <summary>The settings of the embedding cache.</summary>
 internal sealed record EmbeddingCacheOptions
 {
-    public const string Section = "PrismRag:Ingestion:EmbeddingCache";
+    public const string Section = "Prism:Rag:Ingestion:EmbeddingCache";
 
     /// <summary>How long a cached vector is kept after it was made.</summary>
     public TimeSpan MaxAge { get; init; } = TimeSpan.FromDays(90);

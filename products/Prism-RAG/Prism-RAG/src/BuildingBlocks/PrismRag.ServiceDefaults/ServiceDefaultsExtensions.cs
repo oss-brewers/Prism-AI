@@ -28,7 +28,10 @@ public static class ServiceDefaultsExtensions
     public const string LiveTag = "live";
 
     /// <summary>Every activity source and meter of the product starts with this, plugins included.</summary>
-    public const string TelemetryWildcard = "PrismRag.*";
+    public const string TelemetryWildcard = "Prism.Rag.*";
+
+    /// <summary>The service name the hosts report, unless the deployment sets <c>OTEL_SERVICE_NAME</c> (the suite's names, C0.7).</summary>
+    public const string ServiceName = "prism-rag";
 
     /// <summary>Adds telemetry, the default health checks, service discovery and resilient HTTP clients.</summary>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
@@ -38,6 +41,7 @@ public static class ServiceDefaultsExtensions
 
         builder.ConfigureOpenTelemetry();
         builder.AddDefaultHealthChecks();
+        builder.Services.AddHostedService<LegacyConfigurationCheck>();
 
         builder.Services.AddServiceDiscovery();
         builder.Services.ConfigureHttpClientDefaults(http =>
@@ -70,6 +74,11 @@ public static class ServiceDefaultsExtensions
             // unless the deployment names the instance itself.
             .ConfigureResource(resource =>
             {
+                if (string.IsNullOrWhiteSpace(builder.Configuration["OTEL_SERVICE_NAME"]))
+                {
+                    resource.AddService(ServiceName);
+                }
+
                 if (builder.Configuration["OTEL_RESOURCE_ATTRIBUTES"]?.Contains("service.instance.id", StringComparison.Ordinal) != true)
                 {
                     resource.AddAttributes([new KeyValuePair<string, object>("service.instance.id", Environment.MachineName)]);

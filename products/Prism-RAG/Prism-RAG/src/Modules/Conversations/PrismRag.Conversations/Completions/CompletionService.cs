@@ -59,7 +59,7 @@ internal sealed record EditAndResendCommand(WorkspaceId Workspace, AssistantId A
 internal sealed partial class CompletionService(IServiceScopeFactory scopes, CompletionRuns runs, IWorkspaceContext workspace, TimeProvider timeProvider, IOptions<CompletionOptions> options, ILogger<CompletionService> logger)
 {
     /// <summary>The source of the completion traces; a turn is one trace from retrieval to the stored answer.</summary>
-    public static readonly ActivitySource Telemetry = new("PrismRag.Conversations");
+    public static readonly ActivitySource Telemetry = new("Prism.Rag.Conversations");
 
     /// <summary>The feature the model calls are counted against.</summary>
     public const string Feature = "chat.completion";
@@ -103,8 +103,8 @@ internal sealed partial class CompletionService(IServiceScopeFactory scopes, Com
     private async Task ExecuteAsync(CompletionCommand command, ConversationId conversationId, UserId user, WorkspaceRole? role, Activity? parent, CompletionRun run)
     {
         using var activity = Telemetry.StartActivity("chat.completion", ActivityKind.Internal, parent?.Context ?? default);
-        activity?.SetTag("prismrag.assistant", command.Assistant.ToString());
-        activity?.SetTag("prismrag.conversation", conversationId.ToString());
+        activity?.SetTag("prism.rag.assistant", command.Assistant.ToString());
+        activity?.SetTag("prism.rag.conversation", conversationId.ToString());
         try
         {
             await using var scope = scopes.CreateAsyncScope();

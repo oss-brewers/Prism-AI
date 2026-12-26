@@ -32,7 +32,7 @@ public static class IdentityModule
 {
     /// <summary>
     /// Registers the module: its context, handlers, password hasher, email sender, bootstrap code, and cookie
-    /// authentication with sessions kept on the server, plus anti-forgery. Settings come from <c>PrismRag:Identity</c>.
+    /// authentication with sessions kept on the server, plus anti-forgery. Settings come from <c>Prism:Rag:Identity</c>.
     /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {

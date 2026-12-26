@@ -44,8 +44,8 @@ public sealed class MemoryApiHost : IAsyncLifetime
             Plugins = [.. ScriptedCompletions.Plugins, typeof(NodesPlugin).Assembly],
             Settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
             {
-                ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
-                ["PrismRag:Jobs:Queues:memory:Concurrency"] = "1",
+                ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+                ["Prism:Rag:Jobs:Queues:memory:Concurrency"] = "1",
             },
             Configure = Script.Configure,
         }, cancellation);

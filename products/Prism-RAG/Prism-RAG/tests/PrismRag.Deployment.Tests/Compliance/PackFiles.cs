@@ -4,12 +4,12 @@ namespace PrismRag.Deployment.Tests.Compliance;
 
 /// <summary>
 /// The folders the evidence pack's tests read (the solution and the repository above it) and the one they write to in the
-/// pack's run: <c>PRISMRAG_EVIDENCE_DIR</c>, which <c>./build.ps1 evidence-pack</c> sets. Without it nothing is written.
+/// pack's run: <c>PRISM_RAG_EVIDENCE_DIR</c>, which <c>./build.ps1 evidence-pack</c> sets. Without it nothing is written.
 /// </summary>
 public static class PackFiles
 {
     /// <summary>The variable that names the pack's folder.</summary>
-    public const string Variable = "PRISMRAG_EVIDENCE_DIR";
+    public const string Variable = "PRISM_RAG_EVIDENCE_DIR";
 
     /// <summary>The solution folder, which holds <c>PrismRag.slnx</c>.</summary>
     public static string Solution { get; } = Find(folder => File.Exists(Path.Combine(folder, "PrismRag.slnx")), "PrismRag.slnx");

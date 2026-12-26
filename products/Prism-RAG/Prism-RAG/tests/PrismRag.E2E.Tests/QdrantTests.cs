@@ -11,7 +11,7 @@ using PrismRag.Testing.Models;
 namespace PrismRag.E2E.Tests;
 
 /// <summary>
-/// The whole application model with Qdrant as its search store (<c>PrismRag:AppHost:Search=qdrant</c>): PostgreSQL, Qdrant in
+/// The whole application model with Qdrant as its search store (<c>Prism:Rag:AppHost:Search=qdrant</c>): PostgreSQL, Qdrant in
 /// a container, the API host and the worker, each with the Qdrant plugin enabled and selected; and the first administrator's
 /// one-time code, so that a journey can sign in.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class QdrantApplicationFixture : IAsyncLifetime
     {
         var builder = await DistributedApplicationTestingBuilder.CreateAsync(
             typeof(AppHostAssembly),
-            ["--PrismRag:AppHost:Web=false", "--PrismRag:AppHost:Search=qdrant", $"--PrismRag:AppHost:BootstrapCode={BootstrapCode}"]);
+            ["--Prism:Rag:AppHost:Web=false", "--Prism:Rag:AppHost:Search=qdrant", $"--Prism:Rag:AppHost:BootstrapCode={BootstrapCode}"]);
         _application = await builder.BuildAsync();
         await _application.StartAsync().WaitAsync(_startTimeout);
         foreach (var resource in new[] { "qdrant", "api", "worker" })

@@ -20,7 +20,7 @@ public sealed class HorizontalScaleScenario(LoadEnvironment environment)
         var cancellation = TestContext.Current.CancellationToken;
         var profile = environment.Profile;
         var deployment = environment.Deployment;
-        deployment.CanScale.Should().BeTrue("the scenario sets the replicas (PRISMRAG_LOAD_SCALE_COMMAND for a deployment)");
+        deployment.CanScale.Should().BeTrue("the scenario sets the replicas (PRISM_RAG_LOAD_SCALE_COMMAND for a deployment)");
         var reference = await environment.ReferenceAsync(cancellation);
         var questions = ReferenceCorpus.Questions(profile.Corpus, 1_000).ToList();
         var recorder = environment.Session.Recorder;

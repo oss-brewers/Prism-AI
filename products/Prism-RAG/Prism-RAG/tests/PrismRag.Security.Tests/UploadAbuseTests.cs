@@ -30,9 +30,9 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
             // Limits small enough for fixtures of a few megabytes; the defaults are tested in the inspector's own sizes.
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Knowledge:Uploads:MaxArchiveEntries"] = "500",
-                ["PrismRag:Knowledge:Uploads:MaxArchiveExpandedBytes"] = (16L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = (4L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Prism:Rag:Knowledge:Uploads:MaxArchiveEntries"] = "500",
+                ["Prism:Rag:Knowledge:Uploads:MaxArchiveExpandedBytes"] = (16L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Prism:Rag:Knowledge:Uploads:MaxFileBytes"] = (4L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
             },
         });
         _owner = await _host.SignUpAsync("uploader");

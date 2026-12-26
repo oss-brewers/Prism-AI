@@ -28,7 +28,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _harness = await IdentityHarness.WithSecretsAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        _harness = await IdentityHarness.WithSecretsAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         _harness.Email.Configured = false;
         _user = (await _harness.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"))).Value.Created!.Value;
     }
@@ -264,7 +264,7 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
         await using var harness = await IdentityHarness.ForDatabaseAsync(
             _harness.Database,
             services => services.AddSingleton<PrismRag.Abstractions.Security.ISecretStore>(new PrismRag.Testing.Plugins.InMemorySecretStore()),
-            ("PrismRag:Identity:PublicBaseUrl", "https://rag.example.test"));
+            ("Prism:Rag:Identity:PublicBaseUrl", "https://rag.example.test"));
 
         var begun = await harness.WithScopeAsync(services => services.GetRequiredService<MfaService>().BeginTotpAsync(_user, Cancellation));
 

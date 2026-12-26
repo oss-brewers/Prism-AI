@@ -31,7 +31,7 @@ public sealed class SearchPostgresPluginTests
         var services = new ServiceCollection();
         services.AddLogging();
 
-        services.AddPrismRagPlugins(Settings(("PrismRag:Plugins:Catalogue:search.postgres:ConnectionString", "Host=localhost;Database=never_opened")), new Environment(), Catalog());
+        services.AddPrismRagPlugins(Settings(("Prism:Rag:Plugins:Catalogue:search.postgres:ConnectionString", "Host=localhost;Database=never_opened")), new Environment(), Catalog());
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<PortResolver<ISearchIndexProvider>>().Resolve();
@@ -79,8 +79,8 @@ public sealed class SearchPostgresPluginTests
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SearchPostgresPlugin.PluginId,
-            ["PrismRag:Plugins:SearchIndex:Provider"] = SearchPostgresPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SearchPostgresPlugin.PluginId,
+            ["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchPostgresPlugin.ProviderKey,
         };
         foreach (var (key, value) in more)
         {

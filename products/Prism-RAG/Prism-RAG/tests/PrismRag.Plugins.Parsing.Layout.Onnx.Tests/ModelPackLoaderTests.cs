@@ -155,7 +155,7 @@ public sealed class ModelPackLoaderTests : IDisposable
         var load = async () => await ModelPackLoader.LoadAsync(_pack.Root, "tiny", TestContext.Current.CancellationToken);
         var verification = await ModelPackLoader.VerifyAsync(_pack.Root, "tiny", TestContext.Current.CancellationToken);
 
-        await load.Should().ThrowAsync<ModelPackException>().WithMessage("*'det/model.onnx' does not have the checksum*prismrag admin models install tiny*");
+        await load.Should().ThrowAsync<ModelPackException>().WithMessage("*'det/model.onnx' does not have the checksum*prism-rag admin models install tiny*");
         verification.IsComplete.Should().BeFalse();
         verification.Files.Single(file => file.File.File == "det/model.onnx").State.Should().Be(ModelFileState.ChecksumMismatch);
     }

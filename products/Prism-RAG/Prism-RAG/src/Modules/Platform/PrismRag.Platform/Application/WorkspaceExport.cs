@@ -18,10 +18,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Application;
 
-/// <summary>The settings of workspace exports, under <c>PrismRag:Platform:Export</c>.</summary>
+/// <summary>The settings of workspace exports, under <c>Prism:Rag:Platform:Export</c>.</summary>
 internal sealed record WorkspaceExportOptions
 {
-    public const string Section = "PrismRag:Platform:Export";
+    public const string Section = "Prism:Rag:Platform:Export";
 
     /// <summary>How long an export's download works once it is ready.</summary>
     public TimeSpan DownloadLifetime { get; init; } = TimeSpan.FromHours(24);

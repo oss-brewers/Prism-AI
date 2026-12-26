@@ -9,8 +9,8 @@
 #   ./build.ps1 images                      every image, tagged with the version of the build
 #   ./build.ps1 images -Project migrator    one image
 #
-# PRISMRAG_IMAGE_PLATFORMS lists the platforms to build, separated by commas (linux-x64, linux-arm64; WP-9.7); without it,
-# PRISMRAG_IMAGE_PLATFORM or linux-x64. The first platform's image is tagged <version>, the one the Compose files and the
+# PRISM_RAG_IMAGE_PLATFORMS lists the platforms to build, separated by commas (linux-x64, linux-arm64; WP-9.7); without it,
+# PRISM_RAG_IMAGE_PLATFORM or linux-x64. The first platform's image is tagged <version>, the one the Compose files and the
 # Kubernetes manifests take; each platform's image is also tagged <version>-<arch> (amd64, arm64), and a registry joins
 # them under one multi-architecture tag when a release is published (WP-9.12). Another platform than the machine's runs
 # under the engine's emulation.
@@ -24,12 +24,12 @@ param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 Import-Module (Join-Path $PSScriptRoot '../lib/Tools.psm1') -Force
 
-$version = if ($env:PRISMRAG_VERSION) { $env:PRISMRAG_VERSION } else {
+$version = if ($env:PRISM_RAG_VERSION) { $env:PRISM_RAG_VERSION } else {
     [regex]::Match((Get-Content -Raw -LiteralPath (Join-Path $Context.SolutionRoot 'Directory.Build.props')), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
 }
 $platforms = @(
-    $(if ($env:PRISMRAG_IMAGE_PLATFORMS) { $env:PRISMRAG_IMAGE_PLATFORMS -split ',' }
-      elseif ($env:PRISMRAG_IMAGE_PLATFORM) { $env:PRISMRAG_IMAGE_PLATFORM }
+    $(if ($env:PRISM_RAG_IMAGE_PLATFORMS) { $env:PRISM_RAG_IMAGE_PLATFORMS -split ',' }
+      elseif ($env:PRISM_RAG_IMAGE_PLATFORM) { $env:PRISM_RAG_IMAGE_PLATFORM }
       else { 'linux-x64' }) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($platform in $platforms) {
     if ($platform -notin 'linux-x64', 'linux-arm64') { throw "The image platform '$platform' is not linux-x64 or linux-arm64." }

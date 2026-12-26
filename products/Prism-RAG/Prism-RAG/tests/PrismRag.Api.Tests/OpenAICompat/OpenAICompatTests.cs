@@ -73,8 +73,8 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
     {
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Models:Gateway:UsageFlushInterval"] = "00:00:00.050",
-            ["PrismRag:Plugins:Load:Enabled:6"] = PrismRag.Plugins.Nodes.NodesPlugin.PluginId,
+            ["Prism:Rag:Models:Gateway:UsageFlushInterval"] = "00:00:00.050",
+            ["Prism:Rag:Plugins:Load:Enabled:6"] = PrismRag.Plugins.Nodes.NodesPlugin.PluginId,
         };
         _host = await ApiTestHost.StartAsync(
             server,

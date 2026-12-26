@@ -20,7 +20,7 @@ namespace PrismRag.Plugins.Models.Anthropic;
 /// <summary>The Anthropic model provider, under the provider id <c>anthropic</c> (FR-MOD-017).</summary>
 public sealed class ModelsAnthropicPlugin() : PrismRagPluginBase(PluginId, "Anthropic models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.anthropic";
 
     /// <inheritdoc />

@@ -52,7 +52,7 @@ internal static class CommandTree
 {
     public static readonly Option<string?> ProfileOption = new("--profile")
     {
-        Description = "The profile to use; PRISMRAG_PROFILE, or the one last signed in with, when not given.",
+        Description = "The profile to use; PRISM_RAG_PROFILE, or the one last signed in with, when not given.",
         Recursive = true,
     };
 
@@ -117,7 +117,7 @@ internal static class CommandTree
             }
             catch (Problem problem) when (problem.ResponseStatusCode == (int)HttpStatusCode.Unauthorized)
             {
-                context.Output.Message($"{problem.Describe()}{Environment.NewLine}Sign in again: prismrag auth login{context.ProfileArgument}");
+                context.Output.Message($"{problem.Describe()}{Environment.NewLine}Sign in again: prism-rag auth login{context.ProfileArgument}");
                 return CliExitCodes.NotSignedIn;
             }
             catch (Problem problem)
@@ -182,12 +182,12 @@ internal sealed class CommandContext
         var profile = FindProfile();
         if (profile?.Server is null)
         {
-            throw new CliException($"There is no profile '{ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{ProfileArgument}", CliExitCodes.NotSignedIn);
+            throw new CliException($"There is no profile '{ProfileName}'. Sign in first: prism-rag auth login --server https://your-deployment{ProfileArgument}", CliExitCodes.NotSignedIn);
         }
 
         return profile.SignedIn
             ? profile
-            : throw new CliException($"The profile '{ProfileName}' is not signed in. Sign in: prismrag auth login{ProfileArgument}", CliExitCodes.NotSignedIn);
+            : throw new CliException($"The profile '{ProfileName}' is not signed in. Sign in: prism-rag auth login{ProfileArgument}", CliExitCodes.NotSignedIn);
     }
 
     public void Save(bool makeCurrent = false)

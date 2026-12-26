@@ -8,13 +8,13 @@ namespace PrismRag.LoadTests.Scale;
 /// million chunks on each specialised search store, 10,000 workspaces, ingestion workers autoscaled from 1 to 16.
 /// <see cref="Local"/> runs the same code at the scale one workstation holds (a million chunks a store, the 10,000
 /// workspaces of the tenancy scenario at a smaller corpus); <see cref="Smoke"/> runs every scenario in minutes. The
-/// environment variable <c>PRISMRAG_SCALE_PROFILE</c> names the profile, <c>smoke</c> when unset; the variables of
+/// environment variable <c>PRISM_RAG_SCALE_PROFILE</c> names the profile, <c>smoke</c> when unset; the variables of
 /// <see cref="FromEnvironment"/> change a profile's sizes and stores.
 /// </summary>
 public sealed record ScaleProfile
 {
     /// <summary>The variable that names the profile.</summary>
-    public const string Variable = "PRISMRAG_SCALE_PROFILE";
+    public const string Variable = "PRISM_RAG_SCALE_PROFILE";
 
     /// <summary>Every store the search and tenancy scenarios can drive.</summary>
     public static IReadOnlyList<string> KnownStores { get; } = ["postgres", "qdrant", "elasticsearch", "opensearch"];
@@ -171,23 +171,23 @@ public sealed record ScaleProfile
     /// <summary>The workspaces the tenancy scenario makes through the API, for the relational store's objects.</summary>
     public required int RelationalWorkspaces { get; init; }
 
-    /// <summary>Whether a store's collection that holds the corpus already is searched as it is (<c>PRISMRAG_SCALE_REUSE=1</c>).</summary>
+    /// <summary>Whether a store's collection that holds the corpus already is searched as it is (<c>PRISM_RAG_SCALE_REUSE=1</c>).</summary>
     public bool Reuse { get; init; }
 
-    /// <summary>Settings of the store's plugin for the run (<c>PRISMRAG_SCALE_SETTINGS</c>, such as <c>HnswM=24;Shards=4</c>).</summary>
+    /// <summary>Settings of the store's plugin for the run (<c>PRISM_RAG_SCALE_SETTINGS</c>, such as <c>HnswM=24;Shards=4</c>).</summary>
     public IReadOnlyDictionary<string, string> StoreSettings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    /// <summary>How long the run waits for a store's background indexing before it searches (<c>PRISMRAG_SCALE_SETTLE_MINUTES</c>).</summary>
+    /// <summary>How long the run waits for a store's background indexing before it searches (<c>PRISM_RAG_SCALE_SETTLE_MINUTES</c>).</summary>
     public TimeSpan SettleLimit { get; init; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>The memory limit of a store's container, in GiB (<c>PRISMRAG_SCALE_MEMORY_GB</c>).</summary>
+    /// <summary>The memory limit of a store's container, in GiB (<c>PRISM_RAG_SCALE_MEMORY_GB</c>).</summary>
     public int StoreMemoryGiB { get; init; } = 6;
 
     /// <summary>
-    /// The profile the environment names, changed by <c>PRISMRAG_SCALE_CHUNKS</c> (the search corpus's chunks),
-    /// <c>PRISMRAG_SCALE_TENANCY_CHUNKS</c>, <c>PRISMRAG_SCALE_WORKSPACES</c> (both corpora's workspaces),
-    /// <c>PRISMRAG_SCALE_STORES</c> (comma-separated), <c>PRISMRAG_SCALE_REUSE</c>, <c>PRISMRAG_SCALE_SETTINGS</c> and
-    /// <c>PRISMRAG_SCALE_MEMORY_GB</c>.
+    /// The profile the environment names, changed by <c>PRISM_RAG_SCALE_CHUNKS</c> (the search corpus's chunks),
+    /// <c>PRISM_RAG_SCALE_TENANCY_CHUNKS</c>, <c>PRISM_RAG_SCALE_WORKSPACES</c> (both corpora's workspaces),
+    /// <c>PRISM_RAG_SCALE_STORES</c> (comma-separated), <c>PRISM_RAG_SCALE_REUSE</c>, <c>PRISM_RAG_SCALE_SETTINGS</c> and
+    /// <c>PRISM_RAG_SCALE_MEMORY_GB</c>.
     /// </summary>
     public static ScaleProfile FromEnvironment() => Named(Environment.GetEnvironmentVariable(Variable)).With(Environment.GetEnvironmentVariable);
 
@@ -207,50 +207,50 @@ public sealed record ScaleProfile
     {
         ArgumentNullException.ThrowIfNull(read);
         var profile = this;
-        var workspaces = Number(read, "PRISMRAG_SCALE_WORKSPACES");
-        if (Number(read, "PRISMRAG_SCALE_CHUNKS") is not null || workspaces is not null)
+        var workspaces = Number(read, "PRISM_RAG_SCALE_WORKSPACES");
+        if (Number(read, "PRISM_RAG_SCALE_CHUNKS") is not null || workspaces is not null)
         {
-            profile = profile with { Search = profile.Search.Scaled(Number(read, "PRISMRAG_SCALE_CHUNKS") ?? profile.Search.Chunks, (int?)workspaces) };
+            profile = profile with { Search = profile.Search.Scaled(Number(read, "PRISM_RAG_SCALE_CHUNKS") ?? profile.Search.Chunks, (int?)workspaces) };
         }
 
-        if (Number(read, "PRISMRAG_SCALE_TENANCY_CHUNKS") is not null || workspaces is not null)
+        if (Number(read, "PRISM_RAG_SCALE_TENANCY_CHUNKS") is not null || workspaces is not null)
         {
-            profile = profile with { Tenancy = profile.Tenancy.Scaled(Number(read, "PRISMRAG_SCALE_TENANCY_CHUNKS") ?? profile.Tenancy.Chunks, (int?)workspaces) };
+            profile = profile with { Tenancy = profile.Tenancy.Scaled(Number(read, "PRISM_RAG_SCALE_TENANCY_CHUNKS") ?? profile.Tenancy.Chunks, (int?)workspaces) };
         }
 
-        if (read("PRISMRAG_SCALE_STORES") is { Length: > 0 } stores)
+        if (read("PRISM_RAG_SCALE_STORES") is { Length: > 0 } stores)
         {
             var list = stores.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(store => KnownStores.FirstOrDefault(known => string.Equals(known, store, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new ArgumentException($"PRISMRAG_SCALE_STORES names '{store}'; the stores are {string.Join(", ", KnownStores)}.", nameof(read)))
+                    ?? throw new ArgumentException($"PRISM_RAG_SCALE_STORES names '{store}'; the stores are {string.Join(", ", KnownStores)}.", nameof(read)))
                 .ToList();
             profile = profile with { Stores = list };
         }
 
-        if (read("PRISMRAG_SCALE_SETTINGS") is { Length: > 0 } settings)
+        if (read("PRISM_RAG_SCALE_SETTINGS") is { Length: > 0 } settings)
         {
             profile = profile with
             {
                 StoreSettings = settings.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(pair => pair.Split('=', 2, StringSplitOptions.TrimEntries))
                     .ToDictionary(
-                        pair => pair.Length == 2 && pair[0].Length > 0 ? pair[0] : throw new ArgumentException($"PRISMRAG_SCALE_SETTINGS holds '{string.Join('=', pair)}'; each setting is Name=value.", nameof(read)),
+                        pair => pair.Length == 2 && pair[0].Length > 0 ? pair[0] : throw new ArgumentException($"PRISM_RAG_SCALE_SETTINGS holds '{string.Join('=', pair)}'; each setting is Name=value.", nameof(read)),
                         pair => pair[1],
                         StringComparer.Ordinal),
             };
         }
 
-        if (Number(read, "PRISMRAG_SCALE_SETTLE_MINUTES") is { } settle)
+        if (Number(read, "PRISM_RAG_SCALE_SETTLE_MINUTES") is { } settle)
         {
             profile = profile with { SettleLimit = TimeSpan.FromMinutes(settle) };
         }
 
-        if (Number(read, "PRISMRAG_SCALE_MEMORY_GB") is { } memory)
+        if (Number(read, "PRISM_RAG_SCALE_MEMORY_GB") is { } memory)
         {
             profile = profile with { StoreMemoryGiB = (int)memory };
         }
 
-        return profile with { Reuse = read("PRISMRAG_SCALE_REUSE") is "1" or "true" or "TRUE" or "True" };
+        return profile with { Reuse = read("PRISM_RAG_SCALE_REUSE") is "1" or "true" or "TRUE" or "True" };
     }
 
     /// <summary>

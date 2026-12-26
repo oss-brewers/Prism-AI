@@ -54,7 +54,7 @@ public sealed record AgentSpec(string Name)
 public sealed class AgentFactory(ILoggerFactory? loggerFactory = null)
 {
     /// <summary>The name of the activity source an agent's runs are traced under.</summary>
-    public const string TelemetrySource = "PrismRag.Agents";
+    public const string TelemetrySource = "Prism.Rag.Agents";
 
     /// <summary>Builds the agent of a spec over a model's chat client.</summary>
     public AIAgent Create(IChatClient client, AgentSpec spec)

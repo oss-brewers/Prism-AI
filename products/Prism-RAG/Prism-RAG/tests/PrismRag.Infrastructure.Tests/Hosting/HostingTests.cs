@@ -43,7 +43,7 @@ public sealed class HostRolesTests
         var act = () => HostRoleOptions.FromConfiguration(Config.From((HostRoleOptions.Setting, "ingestion,indexing")), HostKind.Worker);
 
         var exception = act.Should().Throw<HostConfigurationException>().Which;
-        exception.Setting.Should().Be("PrismRag:Host:Roles");
+        exception.Setting.Should().Be("Prism:Rag:Host:Roles");
         exception.Message.Should().Contain("'indexing'").And.Contain("compilation").And.Contain("or all");
     }
 
@@ -237,7 +237,7 @@ public sealed class GracefulShutdownTests
 
         var act = () => shutdown.Configure(Config.From((GracefulShutdown.DrainSetting, value)));
 
-        act.Should().Throw<HostConfigurationException>().Which.Setting.Should().Be("PrismRag:Host:ShutdownDrainSeconds");
+        act.Should().Throw<HostConfigurationException>().Which.Setting.Should().Be("Prism:Rag:Host:ShutdownDrainSeconds");
         new GracefulShutdown(new FakeTimeProvider(), NullLogger<GracefulShutdown>.Instance).Configure(Config.Empty).DrainWindow.Should().Be(TimeSpan.FromSeconds(30));
     }
 

@@ -27,7 +27,7 @@ internal static class PipelineCommands
     private static Argument<string> PipelineArgument() => new("pipeline") { Description = "The pipeline's id or name." };
 
     private static Task<string> PipelineIdAsync(Api api, string named, CancellationToken cancellationToken) =>
-        api.IdOfAsync("api/v1/pipelines", named, "pipeline", "prismrag pipeline list", cancellationToken);
+        api.IdOfAsync("api/v1/pipelines", named, "pipeline", "prism-rag pipeline list", cancellationToken);
 
     private static Command List(CliEnvironment environment)
     {

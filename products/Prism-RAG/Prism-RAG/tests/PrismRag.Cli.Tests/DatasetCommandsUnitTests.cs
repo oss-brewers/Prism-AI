@@ -199,7 +199,7 @@ public sealed class DatasetCommandsUnitTests : IDisposable
         html.ExitCode.Should().Be(1);
         html.Error.Should().Contain("The request failed with 410.");
         expired.ExitCode.Should().Be(3);
-        expired.Error.Should().Contain("The request failed with 401.").And.Contain("Sign in again: prismrag auth login");
+        expired.Error.Should().Contain("The request failed with 401.").And.Contain("Sign in again: prism-rag auth login");
         File.Exists(target).Should().BeFalse("nothing is written for a refusal");
     }
 
@@ -242,6 +242,6 @@ public sealed class DatasetCommandsUnitTests : IDisposable
 
         byId.Output.Should().Contain("Handbook (ds_1)").And.Contain("template         general");
         unknown.ExitCode.Should().Be(1);
-        unknown.Error.Should().Contain("There is no dataset 'Nothing' in the current workspace; see prismrag dataset list.");
+        unknown.Error.Should().Contain("There is no dataset 'Nothing' in the current workspace; see prism-rag dataset list.");
     }
 }

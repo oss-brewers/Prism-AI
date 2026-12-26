@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Search.AzureAISearch;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:search.azure-ai-search</c> and
-/// <c>PrismRag:Plugins:SearchIndex:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:search.azure-ai-search</c> and
+/// <c>Prism:Rag:Plugins:SearchIndex:Options</c>.
 /// </summary>
 public sealed class AzureAISearchOptions : IValidatableObject
 {

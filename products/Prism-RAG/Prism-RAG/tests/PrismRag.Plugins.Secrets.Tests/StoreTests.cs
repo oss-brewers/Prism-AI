@@ -103,12 +103,12 @@ public sealed class VaultStoreTests
         services.AddLogging();
         var configuration = new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = pluginId,
-            ["PrismRag:Plugins:SecretStore:Provider"] = providerKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = pluginId,
+            ["Prism:Rag:Plugins:SecretStore:Provider"] = providerKey,
         };
         foreach (var (key, value) in settings)
         {
-            configuration[$"PrismRag:Plugins:Catalogue:{pluginId}:{key}"] = value;
+            configuration[$"Prism:Rag:Plugins:Catalogue:{pluginId}:{key}"] = value;
         }
 
         services.AddPrismRagPlugins(new ConfigurationBuilder().AddInMemoryCollection(configuration).Build(), new Environment(), PluginCatalog.FromAssemblies(plugin.Assembly));

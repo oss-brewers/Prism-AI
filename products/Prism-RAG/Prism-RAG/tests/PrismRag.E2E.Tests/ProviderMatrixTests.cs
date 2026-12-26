@@ -14,7 +14,7 @@ namespace PrismRag.E2E.Tests;
 /// The provider matrix of WP-9.6: the whole application model on each combination of {PostgreSQL, Qdrant} search, {file
 /// system, S3} storage and {PostgreSQL, NATS} queue, each passing the ingest-and-ask journey: a document uploaded through
 /// the public API is stored, parsed by the worker and found by retrieval. One combination of the new providers, with the
-/// Valkey cache, runs in every end-to-end run; the others run in the nightly matrix (<c>PRISMRAG_E2E_MATRIX=1</c>), as the
+/// Valkey cache, runs in every end-to-end run; the others run in the nightly matrix (<c>PRISM_RAG_E2E_MATRIX=1</c>), as the
 /// all-default one is the rest of the suite.
 /// </summary>
 [Trait("Category", "E2E")]
@@ -42,17 +42,17 @@ public sealed class ProviderMatrixE2E
     public async Task The_journey__stores_parses_and_finds_a_document_on_the_combination(string search, string storage, string queue)
     {
         var everyRun = (search, storage, queue) == ("postgres", "s3", "nats");
-        Assert.SkipUnless(everyRun || Environment.GetEnvironmentVariable("PRISMRAG_E2E_MATRIX") == "1", "This combination runs in the nightly provider matrix (PRISMRAG_E2E_MATRIX=1).");
+        Assert.SkipUnless(everyRun || Environment.GetEnvironmentVariable("PRISM_RAG_E2E_MATRIX") == "1", "This combination runs in the nightly provider matrix (PRISM_RAG_E2E_MATRIX=1).");
         var code = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
         var builder = await DistributedApplicationTestingBuilder.CreateAsync(
             typeof(AppHostAssembly),
             [
-                "--PrismRag:AppHost:Web=false",
-                $"--PrismRag:AppHost:Search={search}",
-                $"--PrismRag:AppHost:Storage={storage}",
-                $"--PrismRag:AppHost:Queue={queue}",
-                $"--PrismRag:AppHost:Cache={(everyRun ? "valkey" : "memory")}",
-                $"--PrismRag:AppHost:BootstrapCode={code}",
+                "--Prism:Rag:AppHost:Web=false",
+                $"--Prism:Rag:AppHost:Search={search}",
+                $"--Prism:Rag:AppHost:Storage={storage}",
+                $"--Prism:Rag:AppHost:Queue={queue}",
+                $"--Prism:Rag:AppHost:Cache={(everyRun ? "valkey" : "memory")}",
+                $"--Prism:Rag:AppHost:BootstrapCode={code}",
             ],
             Cancellation);
         await using var application = await builder.BuildAsync(Cancellation);

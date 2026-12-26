@@ -70,11 +70,11 @@ public sealed class HostConfigurationException : Exception
     public string? Setting { get; init; }
 }
 
-/// <summary>The roles of this host, read from <c>PrismRag:Host:Roles</c>.</summary>
+/// <summary>The roles of this host, read from <c>Prism:Rag:Host:Roles</c>.</summary>
 public sealed class HostRoleOptions
 {
     /// <summary>The setting the roles are read from: a list, or one text with the roles separated by commas.</summary>
-    public const string Setting = "PrismRag:Host:Roles";
+    public const string Setting = "Prism:Rag:Host:Roles";
 
     private static readonly (string Name, HostRoles Role)[] _names =
     [

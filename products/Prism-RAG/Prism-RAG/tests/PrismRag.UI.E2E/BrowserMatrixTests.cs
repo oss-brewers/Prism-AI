@@ -5,16 +5,16 @@ namespace PrismRag.UI.E2E;
 
 /// <summary>
 /// The browser matrix (NFR-COMP, WP-9.11), run at night: journeys J1 and J3 in each browser the nightly run names in
-/// <c>PRISMRAG_BROWSER_MATRIX</c>, separated by commas: <c>chromium</c>, <c>firefox</c> and <c>webkit</c> as Playwright
+/// <c>PRISM_RAG_BROWSER_MATRIX</c>, separated by commas: <c>chromium</c>, <c>firefox</c> and <c>webkit</c> as Playwright
 /// installs them; <c>chrome</c> and <c>msedge</c>, the Chromium-based browsers installed on the machine; and
 /// <c>previous-chromium</c>, <c>previous-firefox</c> and <c>previous-webkit</c>, the previous major version of an engine,
-/// from the executable that <c>PRISMRAG_BROWSER_PREVIOUS_CHROMIUM</c> (and so on) names. A browser not named is skipped.
+/// from the executable that <c>PRISM_RAG_BROWSER_PREVIOUS_CHROMIUM</c> (and so on) names. A browser not named is skipped.
 /// </summary>
 [Collection(ScreenTours.Name)]
 [Trait("Schedule", "Nightly")]
 public sealed class BrowserMatrixTests(ScreensFixture fixture)
 {
-    public const string MatrixVariable = "PRISMRAG_BROWSER_MATRIX";
+    public const string MatrixVariable = "PRISM_RAG_BROWSER_MATRIX";
 
     private static Task Expect(ILocator locator) => Assertions.Expect(locator).ToBeVisibleAsync(new() { Timeout = 30_000 });
 
@@ -27,7 +27,7 @@ public sealed class BrowserMatrixTests(ScreensFixture fixture)
         var options = new BrowserTypeLaunchOptions { Headless = true };
         if (browser.StartsWith("previous-", StringComparison.Ordinal))
         {
-            var variable = $"PRISMRAG_BROWSER_PREVIOUS_{browser["previous-".Length..].ToUpperInvariant()}";
+            var variable = $"PRISM_RAG_BROWSER_PREVIOUS_{browser["previous-".Length..].ToUpperInvariant()}";
             options.ExecutablePath = Environment.GetEnvironmentVariable(variable);
             if (string.IsNullOrEmpty(options.ExecutablePath))
             {

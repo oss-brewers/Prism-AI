@@ -6,7 +6,7 @@ using PrismRag.Abstractions.Plugins;
 namespace PrismRag.Infrastructure.Plugins;
 
 /// <summary>
-/// Which provider serves each infrastructure port, read from <c>PrismRag:Plugins:&lt;Port&gt;:Provider</c>.
+/// Which provider serves each infrastructure port, read from <c>Prism:Rag:Plugins:&lt;Port&gt;:Provider</c>.
 /// </summary>
 public sealed class PortSelectionOptions
 {

@@ -105,7 +105,7 @@ public sealed class ModelAndProviderCommandsTests : IDisposable
         noPrompt.ExitCode.Should().Be(2);
         noPrompt.Error.Should().Contain("Give a prompt");
         noDefault.ExitCode.Should().Be(2);
-        noDefault.Error.Should().Contain("The workspace has no default chat model").And.Contain("prismrag provider default set chat");
+        noDefault.Error.Should().Contain("The workspace has no default chat model").And.Contain("prism-rag provider default set chat");
     }
 
     [Fact]

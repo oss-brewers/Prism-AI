@@ -128,7 +128,7 @@ internal static class Passkeys
 /// <summary>
 /// Registers ASP.NET Core Identity's passkey handler (<see cref="PasskeyHandler{TUser}"/>, .NET 10) over the module's
 /// users: a user manager on <see cref="PasskeyUserStore"/>, and the relying party's options from the module's. The
-/// relying party is the host of <c>PrismRag:Identity:PublicBaseUrl</c> when it is set, and the request's host
+/// relying party is the host of <c>Prism:Rag:Identity:PublicBaseUrl</c> when it is set, and the request's host
 /// otherwise; a browser's origin must be that address's origin, or the request's own.
 /// </summary>
 internal static class PasskeyRegistration

@@ -44,7 +44,7 @@ public sealed class ScaleTenancyScenario
         var profile = ScaleProfile.FromEnvironment();
         if (!profile.Stores.Contains(store))
         {
-            Assert.Skip($"The {profile.Name} profile does not drive {store} (PRISMRAG_SCALE_STORES).");
+            Assert.Skip($"The {profile.Name} profile does not drive {store} (PRISM_RAG_SCALE_STORES).");
         }
 
         ScaleGuard.RequireDiskSpace();
@@ -105,10 +105,10 @@ public sealed class ScaleTenancyScenario
         var report = profile.Report("scale-tenancy-platform");
         await using var deployment = await LoadDeployments.StartAsync(LoadProfile.Smoke, cancellation);
         await using var session = await LoadSession.OpenAsync(deployment, cancellation);
-        var database = deployment is InProcessDeployment local ? local.Database : Environment.GetEnvironmentVariable("PRISMRAG_SCALE_DATABASE");
+        var database = deployment is InProcessDeployment local ? local.Database : Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_DATABASE");
         if (database is null)
         {
-            Assert.Skip("A run against a deployment needs PRISMRAG_SCALE_DATABASE, a connection string that may read its catalogue and its queue's tables.");
+            Assert.Skip("A run against a deployment needs PRISM_RAG_SCALE_DATABASE, a connection string that may read its catalogue and its queue's tables.");
         }
 
         // Workspaces through the API, as their owners make them.
@@ -307,9 +307,9 @@ public sealed class ScaleTenancyScenario
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = QueuePostgresPlugin.PluginId,
-            ["PrismRag:Plugins:JobQueue:Provider"] = QueuePostgresPlugin.ProviderKey,
-            ["PrismRag:Plugins:Catalogue:queue.postgres:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = QueuePostgresPlugin.PluginId,
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = QueuePostgresPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Catalogue:queue.postgres:ConnectionString"] = database,
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();

@@ -23,7 +23,7 @@ namespace PrismRag.Plugins.Models.Google;
 /// <summary>The Google Gemini model provider, under the provider id <c>google</c> (FR-MOD-017).</summary>
 public sealed class ModelsGooglePlugin() : PrismRagPluginBase(PluginId, "Google Gemini models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.google";
 
     /// <inheritdoc />

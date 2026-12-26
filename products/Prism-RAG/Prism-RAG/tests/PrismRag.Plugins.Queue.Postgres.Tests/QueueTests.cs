@@ -248,7 +248,7 @@ public sealed class QueuePostgresPluginTests
         var services = new ServiceCollection();
         services.AddLogging();
 
-        services.AddPrismRagPlugins(Settings(("PrismRag:Plugins:Catalogue:queue.postgres:ConnectionString", "Host=localhost;Database=never_opened")), new Environment(), Catalog());
+        services.AddPrismRagPlugins(Settings(("Prism:Rag:Plugins:Catalogue:queue.postgres:ConnectionString", "Host=localhost;Database=never_opened")), new Environment(), Catalog());
         using var provider = services.BuildServiceProvider();
 
         provider.GetRequiredService<PortResolver<IJobQueue>>().Resolve().Should().BeOfType<PostgresJobQueue>();
@@ -273,10 +273,10 @@ public sealed class QueuePostgresPluginTests
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = QueuePostgresPlugin.PluginId,
-            ["PrismRag:Plugins:JobQueue:Provider"] = QueuePostgresPlugin.ProviderKey,
-            ["PrismRag:Plugins:EventBus:Provider"] = QueuePostgresPlugin.ProviderKey,
-            ["PrismRag:Plugins:Leases:Provider"] = QueuePostgresPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = QueuePostgresPlugin.PluginId,
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = QueuePostgresPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:EventBus:Provider"] = QueuePostgresPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Leases:Provider"] = QueuePostgresPlugin.ProviderKey,
         };
         foreach (var (key, value) in more)
         {

@@ -403,14 +403,14 @@ public sealed class QueryAnalyzerGoldenTests
 
         var json = JsonSerializer.Serialize(snapshots, _json).ReplaceLineEndings("\n");
         var golden = Path.Combine(AppContext.BaseDirectory, "Golden", "queries.json");
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             var source = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Golden", "queries.json");
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
             await File.WriteAllTextAsync(source, json, TestContext.Current.CancellationToken);
         }
 
-        File.Exists(golden).Should().BeTrue("the snapshot exists; set PRISMRAG_UPDATE_GOLDEN=1 to write it");
+        File.Exists(golden).Should().BeTrue("the snapshot exists; set PRISM_RAG_UPDATE_GOLDEN=1 to write it");
         // Compared as JSON, so that the formatter's layout of the file does not matter.
         var expected = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(golden, TestContext.Current.CancellationToken));
         System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(json), expected).Should().BeTrue($"the analysis matches the snapshot; it is now{Environment.NewLine}{json}");

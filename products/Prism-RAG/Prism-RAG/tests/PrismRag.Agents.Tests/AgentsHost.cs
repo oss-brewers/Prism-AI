@@ -48,18 +48,18 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
                 Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Tools.Mcp.McpToolsPlugin).Assembly],
                 Settings = new Dictionary<string, string?>
                 {
-                    ["PrismRag:Plugins:Load:Enabled:1"] = PrismRag.Plugins.Parsing.Text.ParsingTextPlugin.PluginId,
-                    ["PrismRag:Plugins:Load:Enabled:2"] = PrismRag.Plugins.Tools.Mcp.McpToolsPlugin.PluginId,
+                    ["Prism:Rag:Plugins:Load:Enabled:1"] = PrismRag.Plugins.Parsing.Text.ParsingTextPlugin.PluginId,
+                    ["Prism:Rag:Plugins:Load:Enabled:2"] = PrismRag.Plugins.Tools.Mcp.McpToolsPlugin.PluginId,
 
                     // The MCP test server listens on loopback, which the outbound guard refuses unless the operator allows it.
-                    ["PrismRag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
+                    ["Prism:Rag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
 
                     // One stdio command is allowed, so that a stdio server can be registered; no test starts it.
-                    ["PrismRag:Agents:Mcp:AllowStdio"] = "true",
-                    ["PrismRag:Agents:Mcp:StdioCommands:0"] = "npx",
+                    ["Prism:Rag:Agents:Mcp:AllowStdio"] = "true",
+                    ["Prism:Rag:Agents:Mcp:StdioCommands:0"] = "npx",
 
                     // The Responses-style endpoint (WP-10.6) is off by default.
-                    ["PrismRag:Adapters:Responses:Enabled"] = "true",
+                    ["Prism:Rag:Adapters:Responses:Enabled"] = "true",
                 },
             },
             TestContext.Current.CancellationToken);

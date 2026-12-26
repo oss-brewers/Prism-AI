@@ -12,7 +12,7 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Reading;
 
-/// <summary>The limits of the direct reads of chunks (design document 06, section 14.1), under <c>PrismRag:Retrieval:Reading</c>.</summary>
+/// <summary>The limits of the direct reads of chunks (design document 06, section 14.1), under <c>Prism:Rag:Retrieval:Reading</c>.</summary>
 internal sealed class ChunkReadingOptions
 {
     /// <summary>The most records a regular-expression search reads when the store cannot match a pattern itself.</summary>

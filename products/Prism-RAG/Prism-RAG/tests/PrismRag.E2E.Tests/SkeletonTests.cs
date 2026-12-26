@@ -18,7 +18,7 @@ public sealed class SkeletonFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         // The development server of the web client is left out: these tests are about the back end.
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync(typeof(AppHostAssembly), ["--PrismRag:AppHost:Web=false"]);
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync(typeof(AppHostAssembly), ["--Prism:Rag:AppHost:Web=false"]);
         _application = await builder.BuildAsync();
         await _application.StartAsync().WaitAsync(_startTimeout);
 

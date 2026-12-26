@@ -180,8 +180,8 @@ public sealed class BedrockProviderPluginTests : IDisposable
 
 /// <summary>
 /// One call per capability against the real Bedrock runtime (the Live tier: run by hand or on a schedule, never in a
-/// merge). They run only when <c>PRISMRAG_LIVE_BEDROCK_ACCESS_KEY_ID</c> and <c>PRISMRAG_LIVE_BEDROCK_SECRET</c> hold an
-/// access key; <c>PRISMRAG_LIVE_BEDROCK_REGION</c> names the region, us-east-1 otherwise.
+/// merge). They run only when <c>PRISM_RAG_LIVE_BEDROCK_ACCESS_KEY_ID</c> and <c>PRISM_RAG_LIVE_BEDROCK_SECRET</c> hold an
+/// access key; <c>PRISM_RAG_LIVE_BEDROCK_REGION</c> names the region, us-east-1 otherwise.
 /// </summary>
 [Trait("Category", "Live")]
 public sealed class BedrockLiveSmokeTests : IDisposable
@@ -194,15 +194,15 @@ public sealed class BedrockLiveSmokeTests : IDisposable
 
     private async Task<(BedrockProviderPlugin Plugin, ProviderInstance Instance)> ConnectAsync()
     {
-        var id = Environment.GetEnvironmentVariable("PRISMRAG_LIVE_BEDROCK_ACCESS_KEY_ID");
-        var secret = Environment.GetEnvironmentVariable("PRISMRAG_LIVE_BEDROCK_SECRET");
-        Assert.SkipWhen(string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(secret), "PRISMRAG_LIVE_BEDROCK_ACCESS_KEY_ID and PRISMRAG_LIVE_BEDROCK_SECRET hold no access key.");
+        var id = Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_BEDROCK_ACCESS_KEY_ID");
+        var secret = Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_BEDROCK_SECRET");
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(secret), "PRISM_RAG_LIVE_BEDROCK_ACCESS_KEY_ID and PRISM_RAG_LIVE_BEDROCK_SECRET hold no access key.");
         var credential = await _secrets.StoreAsync(SecretScope.Platform, "live-bedrock", secret!, Cancellation);
         var instance = new ProviderInstance
         {
             Id = "live",
             ProviderId = BedrockProviderPlugin.ProviderId,
-            Region = Environment.GetEnvironmentVariable("PRISMRAG_LIVE_BEDROCK_REGION") ?? BedrockProviderPlugin.DefaultRegion,
+            Region = Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_BEDROCK_REGION") ?? BedrockProviderPlugin.DefaultRegion,
             Settings = new Dictionary<string, string> { [BedrockProviderPlugin.AccessKeyIdSetting] = id! },
             Credential = credential,
         };

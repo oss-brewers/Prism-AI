@@ -39,9 +39,9 @@ public sealed class SandboxHost(PostgresFixture server) : IAsyncLifetime
                 Plugins = [typeof(ContainerSandboxPlugin).Assembly, typeof(RemoteSandboxPlugin).Assembly],
                 Settings = new Dictionary<string, string?>
                 {
-                    ["PrismRag:Plugins:Load:Enabled:1"] = ContainerSandboxPlugin.PluginId,
-                    ["PrismRag:Plugins:Load:Enabled:2"] = RemoteSandboxPlugin.PluginId,
-                    ["PrismRag:Plugins:Catalogue:sandbox.remote:Languages:0"] = "script",
+                    ["Prism:Rag:Plugins:Load:Enabled:1"] = ContainerSandboxPlugin.PluginId,
+                    ["Prism:Rag:Plugins:Load:Enabled:2"] = RemoteSandboxPlugin.PluginId,
+                    ["Prism:Rag:Plugins:Catalogue:sandbox.remote:Languages:0"] = "script",
                 },
             },
             TestContext.Current.CancellationToken);

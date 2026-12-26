@@ -25,8 +25,8 @@ namespace PrismRag.LoadTests.Scale;
 /// A search store of a scale run: the plugin as a host loads it (configuration alone selects it), the store's own
 /// infrastructure objects counted, and its server: a container of the run's own, named <c>prismrag-scale-…</c> with the
 /// label <c>prismrag.test=scale</c> and the profile's memory limit, or a server of a dedicated environment the variable
-/// <c>PRISMRAG_SCALE_&lt;STORE&gt;</c> names (a connection string for PostgreSQL, whose database the migrator prepared; an
-/// address for the others; Qdrant's REST address in <c>PRISMRAG_SCALE_QDRANT_HTTP</c>).
+/// <c>PRISM_RAG_SCALE_&lt;STORE&gt;</c> names (a connection string for PostgreSQL, whose database the migrator prepared; an
+/// address for the others; Qdrant's REST address in <c>PRISM_RAG_SCALE_QDRANT_HTTP</c>).
 /// </summary>
 public abstract class ScaleStore : IAsyncDisposable
 {
@@ -86,13 +86,13 @@ public abstract class ScaleStore : IAsyncDisposable
 
             var configuration = new Dictionary<string, string?>(StringComparer.Ordinal)
             {
-                ["PrismRag:Plugins:Load:Enabled:0"] = store.PluginId,
-                ["PrismRag:Plugins:Load:Enabled:1"] = AnalysisStandardPlugin.PluginId,
-                ["PrismRag:Plugins:SearchIndex:Provider"] = store.ProviderKey,
+                ["Prism:Rag:Plugins:Load:Enabled:0"] = store.PluginId,
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = AnalysisStandardPlugin.PluginId,
+                ["Prism:Rag:Plugins:SearchIndex:Provider"] = store.ProviderKey,
             };
             foreach (var (name, value) in settings)
             {
-                configuration[$"PrismRag:Plugins:Catalogue:{store.PluginId}:{name}"] = value;
+                configuration[$"Prism:Rag:Plugins:Catalogue:{store.PluginId}:{name}"] = value;
                 store.Description["setting." + name] = name.Contains("Password", StringComparison.OrdinalIgnoreCase) || name.Contains("ConnectionString", StringComparison.Ordinal) ? "(set)" : value;
             }
 
@@ -177,7 +177,7 @@ public abstract class ScaleStore : IAsyncDisposable
     /// <summary>A container of the run: named, labelled, held to the profile's memory.</summary>
     protected static ContainerBuilder Container(string image, string name, ScaleProfile profile) => new ContainerBuilder(image)
         .WithName(name)
-        .WithLabel("prismrag.test", "scale")
+        .WithLabel("prism.rag.test", "scale")
         .WithCreateParameterModifier(parameters =>
         {
             parameters.HostConfig ??= new Docker.DotNet.Models.HostConfig();
@@ -226,10 +226,10 @@ internal sealed class PostgresScaleStore : ScaleStore
 
     protected override async Task<Dictionary<string, string>> StartServerAsync(ScaleProfile profile, CancellationToken cancellationToken)
     {
-        if (Environment.GetEnvironmentVariable("PRISMRAG_SCALE_POSTGRES") is { Length: > 0 } external)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_POSTGRES") is { Length: > 0 } external)
         {
             _owner = external;
-            Description["server"] = "PRISMRAG_SCALE_POSTGRES";
+            Description["server"] = "PRISM_RAG_SCALE_POSTGRES";
             return new Dictionary<string, string>(StringComparer.Ordinal) { ["ConnectionString"] = external };
         }
 
@@ -313,7 +313,7 @@ internal sealed class PostgresScaleStore : ScaleStore
 
         private static PostgreSqlBuilder Configure(PostgreSqlBuilder builder, string name, int memoryGiB) => builder
             .WithName(name)
-            .WithLabel("prismrag.test", "scale")
+            .WithLabel("prism.rag.test", "scale")
             .WithCommand(
                 "-c", string.Create(CultureInfo.InvariantCulture, $"shared_buffers={SharedBuffersMiB(memoryGiB)}MB"),
                 "-c", string.Create(CultureInfo.InvariantCulture, $"effective_cache_size={memoryGiB * 1024 * 3 / 4}MB"),
@@ -355,10 +355,10 @@ internal sealed class QdrantScaleStore : ScaleStore
     protected override async Task<Dictionary<string, string>> StartServerAsync(ScaleProfile profile, CancellationToken cancellationToken)
     {
         var settings = new Dictionary<string, string>(StringComparer.Ordinal) { ["Timeout"] = "00:10:00" };
-        if (Environment.GetEnvironmentVariable("PRISMRAG_SCALE_QDRANT") is { Length: > 0 } external)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_QDRANT") is { Length: > 0 } external)
         {
-            _rest = new Uri(Environment.GetEnvironmentVariable("PRISMRAG_SCALE_QDRANT_HTTP") ?? throw new InvalidOperationException("A Qdrant server of a dedicated environment needs PRISMRAG_SCALE_QDRANT_HTTP, its REST address, as well."));
-            Description["server"] = "PRISMRAG_SCALE_QDRANT";
+            _rest = new Uri(Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_QDRANT_HTTP") ?? throw new InvalidOperationException("A Qdrant server of a dedicated environment needs PRISM_RAG_SCALE_QDRANT_HTTP, its REST address, as well."));
+            Description["server"] = "PRISM_RAG_SCALE_QDRANT";
             settings["Endpoint"] = external;
             return settings;
         }
@@ -455,10 +455,10 @@ internal sealed class EngineScaleStore(string key, string pluginId, string provi
             ["RefreshOnWrite"] = "false",
             ["Timeout"] = "00:10:00",
         };
-        if (Environment.GetEnvironmentVariable("PRISMRAG_SCALE_" + key.ToUpperInvariant()) is { Length: > 0 } external)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_" + key.ToUpperInvariant()) is { Length: > 0 } external)
         {
             _rest = new Uri(external.TrimEnd('/') + "/");
-            Description["server"] = "PRISMRAG_SCALE_" + key.ToUpperInvariant();
+            Description["server"] = "PRISM_RAG_SCALE_" + key.ToUpperInvariant();
             settings.Remove("Replicas");
             settings["Endpoint"] = external;
             return settings;

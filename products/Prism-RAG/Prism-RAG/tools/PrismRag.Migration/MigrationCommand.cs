@@ -31,7 +31,7 @@ internal static class MigrationExitCodes
 internal sealed class MigrationEnvironment
 {
     /// <summary>The variable that holds an API key, when <c>--api-key-stdin</c> and <c>--email</c> are not given.</summary>
-    public const string ApiKeyVariable = "PRISMRAG_API_KEY";
+    public const string ApiKeyVariable = "PRISM_RAG_API_KEY";
 
     public required TextWriter Out { get; init; }
 

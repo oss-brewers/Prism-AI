@@ -169,9 +169,9 @@ public sealed class IngestionJobHandlerTests
     {
         await using var harness = await IngestionHarness.CreateAsync(new Dictionary<string, string?>
         {
-            ["PrismRag:Host:Roles"] = "ingestion",
-            ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "1",
-            ["PrismRag:Jobs:Queues:ingestion:VisibilityTimeout"] = "00:00:01.500",
+            ["Prism:Rag:Host:Roles"] = "ingestion",
+            ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "1",
+            ["Prism:Rag:Jobs:Queues:ingestion:VisibilityTimeout"] = "00:00:01.500",
         });
         var queue = harness.Provider.GetRequiredService<IJobQueue>();
         var worker = harness.Provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<JobWorker>().Single();

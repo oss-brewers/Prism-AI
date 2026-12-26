@@ -25,7 +25,7 @@ internal static class OpenSearchServer
     /// <summary>The address of the server, started on first use.</summary>
     public static async Task<Uri> EndpointAsync()
     {
-        if (Environment.GetEnvironmentVariable("PRISMRAG_TEST_OPENSEARCH") is { Length: > 0 } running)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_TEST_OPENSEARCH") is { Length: > 0 } running)
         {
             return new Uri(running);
         }

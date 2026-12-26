@@ -348,7 +348,7 @@ public sealed class VectorDataPluginTests
     [Fact]
     public async Task The_plugin__registers_the_store_on_the_in_memory_connector_with_a_health_check()
     {
-        await using var provider = Services(new Dictionary<string, string?> { ["PrismRag:Plugins:Catalogue:search.vectordata:Connector"] = "InMemory" }).BuildServiceProvider();
+        await using var provider = Services(new Dictionary<string, string?> { ["Prism:Rag:Plugins:Catalogue:search.vectordata:Connector"] = "InMemory" }).BuildServiceProvider();
 
         var store = provider.GetRequiredService<PortResolver<ISearchIndexProvider>>().Resolve();
         var health = provider.GetRequiredService<VectorDataHealthCheck>();
@@ -370,8 +370,8 @@ public sealed class VectorDataPluginTests
         using var mine = new InMemoryVectorStore();
         var services = Services(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Catalogue:search.vectordata:Connector"] = "Service",
-            ["PrismRag:Plugins:Catalogue:search.vectordata:ServiceKey"] = "mine",
+            ["Prism:Rag:Plugins:Catalogue:search.vectordata:Connector"] = "Service",
+            ["Prism:Rag:Plugins:Catalogue:search.vectordata:ServiceKey"] = "mine",
         });
         services.AddKeyedSingleton<VectorStore>("mine", mine);
         await using (var provider = services.BuildServiceProvider())
@@ -409,8 +409,8 @@ public sealed class VectorDataPluginTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        settings["PrismRag:Plugins:Load:Enabled:0"] = SearchVectorDataPlugin.PluginId;
-        settings["PrismRag:Plugins:SearchIndex:Provider"] = SearchVectorDataPlugin.ProviderKey;
+        settings["Prism:Rag:Plugins:Load:Enabled:0"] = SearchVectorDataPlugin.PluginId;
+        settings["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchVectorDataPlugin.ProviderKey;
         services.AddPrismRagPlugins(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), new Environment(), PluginCatalog.FromAssemblies(typeof(SearchVectorDataPlugin).Assembly));
         return services;
     }

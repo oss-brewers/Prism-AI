@@ -50,7 +50,7 @@ Describe 'Find-ReferenceClone' {
 
         New-Clone $root 'a' 'https://github.com/someone/a.git'
         New-Clone $root 'b' 'https://github.com/someone-else/b.git'
-        { Find-ReferenceClone -Root $root } | Should -Throw '*More than one clone*PRISMRAG_REFERENCE_PATH*'
+        { Find-ReferenceClone -Root $root } | Should -Throw '*More than one clone*PRISM_RAG_REFERENCE_PATH*'
     }
 
     It 'looks in each folder in turn and takes the clone from the first that holds one' {
@@ -136,9 +136,9 @@ Describe 'Get-ProvenanceExclusion' {
 
 Describe 'provenance' {
     It 'passes, saying so, when there is no clone to compare with' {
-        $saved = $env:PRISMRAG_REFERENCE_PATH
+        $saved = $env:PRISM_RAG_REFERENCE_PATH
         try {
-            $env:PRISMRAG_REFERENCE_PATH = Join-Path $TestDrive 'no-clone-here'
+            $env:PRISM_RAG_REFERENCE_PATH = Join-Path $TestDrive 'no-clone-here'
             $target = Join-Path $PSScriptRoot '../../build/targets/provenance.ps1'
             $context = @{ SolutionRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path; ArtifactsRoot = Join-Path $TestDrive 'artifacts' }
 
@@ -146,6 +146,6 @@ Describe 'provenance' {
 
             $output | Should -Match 'nothing to compare with'
         }
-        finally { $env:PRISMRAG_REFERENCE_PATH = $saved }
+        finally { $env:PRISM_RAG_REFERENCE_PATH = $saved }
     }
 }

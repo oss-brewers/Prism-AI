@@ -14,7 +14,7 @@ namespace PrismRag.Plugins.Queue.AzureServiceBus;
 /// </summary>
 public sealed class QueueAzureServiceBusPlugin() : PrismRagPluginBase(PluginId, "Azure Service Bus job queue and event bus", PortId.JobQueue, PortId.EventBus)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "queue.azure-service-bus";
 
     /// <summary>The provider key of both ports.</summary>

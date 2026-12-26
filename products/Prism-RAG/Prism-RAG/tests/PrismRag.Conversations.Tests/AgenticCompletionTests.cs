@@ -59,7 +59,7 @@ public sealed class AgenticHost(PostgresFixture server) : CompletionsHost(server
 
     protected override ApiTestHostOptions Options => new()
     {
-        Settings = ScriptedCompletions.Settings.Concat(Settings).Append(new("PrismRag:Plugins:Load:Enabled:9", RetrievalToolPlugin.PluginId)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+        Settings = ScriptedCompletions.Settings.Concat(Settings).Append(new("Prism:Rag:Plugins:Load:Enabled:9", RetrievalToolPlugin.PluginId)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
         Plugins = [.. ScriptedCompletions.Plugins, typeof(RetrievalToolPlugin).Assembly],
         Configure = builder =>
         {

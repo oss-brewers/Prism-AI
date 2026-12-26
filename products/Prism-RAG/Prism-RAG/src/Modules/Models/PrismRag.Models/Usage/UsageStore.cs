@@ -21,10 +21,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Usage;
 
-/// <summary>The usage options, under <c>PrismRag:Models:Usage</c>.</summary>
+/// <summary>The usage options, under <c>Prism:Rag:Models:Usage</c>.</summary>
 internal sealed class UsageOptions
 {
-    public const string Section = "PrismRag:Models:Usage";
+    public const string Section = "Prism:Rag:Models:Usage";
 
     /// <summary>The months of usage events kept, the current one included; the daily roll-up is kept beyond them.</summary>
     public int EventRetentionMonths { get; init; } = 13;

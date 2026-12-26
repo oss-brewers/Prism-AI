@@ -44,7 +44,7 @@ internal static class ModelCommands
         var defaults = await client.V1.DefaultModels.GetAsync(cancellationToken: cancellationToken) ?? [];
         return defaults.FirstOrDefault(item => item.Capability == capability)?.Model is { Length: > 0 } chosen
             ? chosen
-            : throw new CliException($"The workspace has no default {capability} model. Name one with --model, or choose a default: prismrag provider default set {capability} model@instance@provider{context.ProfileArgument}", CliExitCodes.Usage);
+            : throw new CliException($"The workspace has no default {capability} model. Name one with --model, or choose a default: prism-rag provider default set {capability} model@instance@provider{context.ProfileArgument}", CliExitCodes.Usage);
     }
 
     // The words given, or standard input when none are, or a prompt when a person is there.

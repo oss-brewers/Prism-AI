@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Storage.FileSystem;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:storage.filesystem</c> and
-/// <c>PrismRag:Plugins:BlobStore:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:storage.filesystem</c> and
+/// <c>Prism:Rag:Plugins:BlobStore:Options</c>.
 /// </summary>
 public sealed class FileSystemBlobOptions
 {

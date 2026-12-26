@@ -60,13 +60,13 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
             Plugins = [typeof(Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(Plugins.Chunking.ChunkingPlugin).Assembly, typeof(Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Jobs:Queues:connectors:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
+                ["Prism:Rag:Host:Roles"] = "ingestion",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Jobs:Queues:connectors:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
             },
             Configure = builder => builder.Services.AddSingleton<IDataSourceConnector>(provider => new FakeConnector(Source, provider.GetRequiredService<ISecretStore>())),
         }, cancellation);

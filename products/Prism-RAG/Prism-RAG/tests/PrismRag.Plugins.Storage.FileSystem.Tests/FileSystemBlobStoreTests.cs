@@ -316,7 +316,7 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     public void Plugin__the_host_serves_the_blob_store_from_it_and_requires_a_root()
     {
         var services = new ServiceCollection();
-        services.AddPrismRagPlugins(Settings(("PrismRag:Plugins:BlobStore:Options:Root", _directory.Path)), new Environment(), Catalog());
+        services.AddPrismRagPlugins(Settings(("Prism:Rag:Plugins:BlobStore:Options:Root", _directory.Path)), new Environment(), Catalog());
         using var provider = services.BuildServiceProvider();
         var missing = () => new ServiceCollection().AddPrismRagPlugins(Settings(), new Environment(), Catalog());
 
@@ -389,8 +389,8 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = StorageFileSystemPlugin.PluginId,
-            ["PrismRag:Plugins:BlobStore:Provider"] = StorageFileSystemPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = StorageFileSystemPlugin.PluginId,
+            ["Prism:Rag:Plugins:BlobStore:Provider"] = StorageFileSystemPlugin.ProviderKey,
         };
         foreach (var (key, value) in more)
         {

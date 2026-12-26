@@ -80,7 +80,7 @@ public sealed class CommandTreeTests
                 """, TestContext.Current.CancellationToken);
             using var cli = new CliRunner(variables: new Dictionary<string, string>
             {
-                ["PrismRag__Identity__Registration"] = "Open",
+                ["Prism__Rag__Identity__Registration"] = "Open",
                 ["PATH"] = "/usr/bin",
             })
             {
@@ -92,10 +92,10 @@ public sealed class CommandTreeTests
             result.ExitCode.Should().Be(0, result.Error);
             using var document = JsonDocument.Parse(result.Output);
             var settings = document.RootElement.EnumerateArray().ToDictionary(item => item.GetProperty("key").GetString()!, item => (Value: item.GetProperty("value").GetString(), Source: item.GetProperty("source").GetString()));
-            settings["PrismRag:Identity:Registration"].Should().Be(("Open", "environment variable PrismRag__Identity__Registration"), "an environment variable overrides the file");
+            settings["Prism:Rag:Identity:Registration"].Should().Be(("Open", "environment variable Prism__Rag__Identity__Registration"), "an environment variable overrides the file");
             settings["ConnectionStrings:prismrag"].Value.Should().Be("Host=db;Username=prismrag;Password=********");
-            settings["PrismRag:Identity:BootstrapCode"].Value.Should().Be("one-time", "a code is not named as a secret");
-            settings["PrismRag:Hosts:1"].Should().Be(("worker", "appsettings.json"));
+            settings["Prism:Rag:Identity:BootstrapCode"].Value.Should().Be("one-time", "a code is not named as a secret");
+            settings["Prism:Rag:Hosts:1"].Should().Be(("worker", "appsettings.json"));
             settings.Should().NotContainKey("PATH", "the machine's own variables are not the host's configuration");
             result.Output.Should().NotContain("hunter2");
         }
@@ -106,11 +106,11 @@ public sealed class CommandTreeTests
     }
 
     [Theory]
-    [InlineData("PrismRag:Models:OpenAI:ApiKey", "sk-live", "********")]
-    [InlineData("PrismRag:Email:Smtp:Password", "secret", "********")]
-    [InlineData("PrismRag:Secrets:Token", "t", "********")]
-    [InlineData("PrismRag:Secrets:Token", "", "")]
-    [InlineData("PrismRag:Identity:Registration", "Open", "Open")]
+    [InlineData("Prism:Rag:Models:OpenAI:ApiKey", "sk-live", "********")]
+    [InlineData("Prism:Rag:Email:Smtp:Password", "secret", "********")]
+    [InlineData("Prism:Rag:Secrets:Token", "t", "********")]
+    [InlineData("Prism:Rag:Secrets:Token", "", "")]
+    [InlineData("Prism:Rag:Identity:Registration", "Open", "Open")]
     [InlineData("ConnectionStrings:prismrag", "Host=db;PWD=x;Port=5432", "Host=db;PWD=********;Port=5432")]
     public void A_secret__is_masked(string key, string value, string shown) => ConfigurationExplainer.Masked(key, value).Should().Be(shown);
 
@@ -142,7 +142,7 @@ public sealed class CommandTreeTests
         var keys = await cli.RunAsync("key list --profile staging");
 
         status.ExitCode.Should().Be(3);
-        status.Error.Should().Contain("There is no profile 'default'").And.Contain("prismrag auth login --server");
+        status.Error.Should().Contain("There is no profile 'default'").And.Contain("prism-rag auth login --server");
         keys.ExitCode.Should().Be(3);
         keys.Error.Should().Contain("--profile staging", "the guidance repeats the profile named");
         status.Output.Should().BeEmpty("guidance goes to standard error");
@@ -215,7 +215,7 @@ public sealed class CommandTreeTests
         var result = await cli.RunAsync("key list --profile staging");
 
         result.ExitCode.Should().Be(3);
-        result.Error.Should().Be($"The profile 'staging' is not signed in. Sign in: prismrag auth login --profile staging{System.Environment.NewLine}");
+        result.Error.Should().Be($"The profile 'staging' is not signed in. Sign in: prism-rag auth login --profile staging{System.Environment.NewLine}");
     }
 
     [Fact]
@@ -268,10 +268,10 @@ public sealed class CommandTreeTests
                 var result = await cli.RunAsync("admin config explain -o json");
                 using var document = JsonDocument.Parse(result.Output);
                 var settings = document.RootElement.EnumerateArray().ToDictionary(item => item.GetProperty("key").GetString()!, item => item.GetProperty("value").GetString());
-                settings.Should().Contain(new KeyValuePair<string, string?>("PrismRag:Mode", "staging"))
-                    .And.Contain(new KeyValuePair<string, string?>("PrismRag:Limit", "5"))
-                    .And.Contain(new KeyValuePair<string, string?>("PrismRag:On", "true"))
-                    .And.Contain(new KeyValuePair<string, string?>("PrismRag:Empty", string.Empty));
+                settings.Should().Contain(new KeyValuePair<string, string?>("Prism:Rag:Mode", "staging"))
+                    .And.Contain(new KeyValuePair<string, string?>("Prism:Rag:Limit", "5"))
+                    .And.Contain(new KeyValuePair<string, string?>("Prism:Rag:On", "true"))
+                    .And.Contain(new KeyValuePair<string, string?>("Prism:Rag:Empty", string.Empty));
             }
         }
         finally
@@ -293,7 +293,7 @@ public sealed class CommandTreeTests
 
             named.ConfigurationDirectory.Should().Be(Path.Combine(Path.GetTempPath(), "prismrag-elsewhere"));
             standard.ConfigurationDirectory.Should().EndWith("prismrag");
-            standard.Variable("PRISMRAG_NO_SUCH_VARIABLE").Should().BeNull();
+            standard.Variable("PRISM_RAG_NO_SUCH_VARIABLE").Should().BeNull();
         }
         finally
         {
@@ -308,7 +308,7 @@ public sealed class CommandTreeTests
         try
         {
             Directory.CreateDirectory(Path.Combine(root, "minimal"));
-            await File.WriteAllTextAsync(Path.Combine(root, "minimal", ".env.example"), "PRISMRAG_VERSION=0.1.0\n", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(root, "minimal", ".env.example"), "PRISM_RAG_VERSION=0.1.0\n", TestContext.Current.CancellationToken);
             Directory.CreateDirectory(Path.Combine(root, "standard"));
             await File.WriteAllTextAsync(Path.Combine(root, "standard", "objectstore.env.example"), "RUSTFS_ACCESS_KEY=prismrag\n", TestContext.Current.CancellationToken);
             using var cli = new CliRunner() { WorkingDirectory = root };
@@ -322,7 +322,7 @@ public sealed class CommandTreeTests
             created.RootElement.GetProperty("created").GetArrayLength().Should().Be(6, "four secrets, the profile's .env and the object store's settings");
             Convert.FromBase64String(key).Should().HaveCount(32, "the key-encryption key is 32 bytes, base64-encoded");
             (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "bootstrap_token"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{32}$");
-            (await File.ReadAllTextAsync(Path.Combine(root, "minimal", ".env"), TestContext.Current.CancellationToken)).Should().Be("PRISMRAG_VERSION=0.1.0\n");
+            (await File.ReadAllTextAsync(Path.Combine(root, "minimal", ".env"), TestContext.Current.CancellationToken)).Should().Be("PRISM_RAG_VERSION=0.1.0\n");
             (await File.ReadAllTextAsync(Path.Combine(root, "standard", "objectstore.env"), TestContext.Current.CancellationToken)).Should().Be("RUSTFS_ACCESS_KEY=prismrag\n");
             (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "s3_secret_key"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{48}$");
             second.ExitCode.Should().Be(0);

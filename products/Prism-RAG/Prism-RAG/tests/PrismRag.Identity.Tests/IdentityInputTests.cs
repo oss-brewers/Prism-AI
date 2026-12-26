@@ -169,7 +169,7 @@ public sealed class IdentityInputHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Register__a_malformed_address_or_no_name__is_a_field_error()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
 
         var address = await identity.SendAsync(new RegisterUserCommand("not an address", Password, "Priya"));
         var name = await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, " "));
@@ -182,7 +182,7 @@ public sealed class IdentityInputHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Bootstrap__a_malformed_address_no_name_or_no_code__is_refused_and_the_code_still_works()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:BootstrapCode", "fixed-bootstrap-code"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:BootstrapCode", "fixed-bootstrap-code"));
         await identity.Services.GetRequiredService<BootstrapCode>().StartAsync(Cancellation);
 
         var address = await identity.SendAsync(new BootstrapCommand("fixed-bootstrap-code", "not an address", Password, "Admin"));
@@ -199,7 +199,7 @@ public sealed class IdentityInputHandlerTests(PostgresFixture server)
     [Fact]
     public async Task SignIn__a_malformed_address_or_no_password__fails_as_any_other_and_costs_a_verification()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
         var before = identity.Hasher.Verifications;
 
@@ -216,7 +216,7 @@ public sealed class IdentityInputHandlerTests(PostgresFixture server)
     [Fact]
     public async Task ChangePassword__without_the_current_one__is_refused()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         var user = (await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"))).Value.Created!.Value;
 
         var changed = await identity.SendAsync(new ChangePasswordCommand(user, null!, "another long passphrase"));
@@ -229,7 +229,7 @@ public sealed class IdentityInputHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Sessions__through_the_overloads_without_a_token__store_renew_read_and_end()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         var user = (await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"))).Value.Created!.Value;
         var store = identity.Services.GetRequiredService<SessionStore>();
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.UserId, user.ToString())], SessionCookie.Scheme)), SessionCookie.Scheme);
@@ -249,7 +249,7 @@ public sealed class IdentityInputHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Logins__an_external_identity__is_kept_once_per_provider_and_subject()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         var user = (await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"))).Value.Created!.Value;
 
         await identity.WithContextAsync(async context =>

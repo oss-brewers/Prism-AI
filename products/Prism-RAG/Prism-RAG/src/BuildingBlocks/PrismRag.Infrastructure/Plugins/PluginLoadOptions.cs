@@ -30,15 +30,15 @@ public sealed class PluginLoadException : Exception
     /// <summary>The plugin at fault, when one is.</summary>
     public string? PluginId { get; init; }
 
-    /// <summary>The path of the setting at fault, when one is, for example <c>PrismRag:Plugins:BlobStore:Provider</c>.</summary>
+    /// <summary>The path of the setting at fault, when one is, for example <c>Prism:Rag:Plugins:BlobStore:Provider</c>.</summary>
     public string? Setting { get; init; }
 }
 
-/// <summary>Which plugins a host loads, read from <c>PrismRag:Plugins:Load</c>.</summary>
+/// <summary>Which plugins a host loads, read from <c>Prism:Rag:Plugins:Load</c>.</summary>
 public sealed class PluginLoadOptions
 {
     /// <summary>The configuration section these options are read from.</summary>
-    public const string SectionPath = "PrismRag:Plugins:Load";
+    public const string SectionPath = "Prism:Rag:Plugins:Load";
 
     private const int Sha256HexLength = 64;
 

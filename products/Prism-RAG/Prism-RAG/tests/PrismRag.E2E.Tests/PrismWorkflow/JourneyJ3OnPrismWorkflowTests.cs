@@ -39,9 +39,9 @@ public sealed class JourneyJ3OnPrismWorkflowTests : IAsyncLifetime
             _script,
             new Dictionary<string, string?>
             {
-                ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
-                ["PrismRag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
-                ["PrismRag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
+                ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+                ["Prism:Rag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
+                ["Prism:Rag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
             },
             [typeof(NodesPlugin).Assembly, typeof(HttpToolsPlugin).Assembly]);
     }

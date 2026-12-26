@@ -9,7 +9,7 @@ namespace PrismRag.LoadTests.Scale;
 /// rate, more than one worker ingests, for the profile's time; the ingestion queue's length and its oldest job's age are
 /// read from the system status every two seconds. On a deployment the run starts itself, the run's autoscaler applies the
 /// Scale profile's rule (<see cref="AutoscalePolicy"/>, as KEDA does) to the in-process workers; on a deployment of the
-/// Scale profile (<c>PRISMRAG_SCALE_AUTOSCALER=external</c>), KEDA scales and the run counts the workers the status lists.
+/// Scale profile (<c>PRISM_RAG_SCALE_AUTOSCALER=external</c>), KEDA scales and the run counts the workers the status lists.
 /// The oldest job's age must stay within the profile's bound for the whole run, the workers must have scaled out, and every
 /// document must be ingested by the end.
 /// </summary>
@@ -23,14 +23,14 @@ public sealed class ScaleIngestionScenario
     {
         var cancellation = TestContext.Current.CancellationToken;
         var profile = ScaleProfile.FromEnvironment();
-        var rate = double.TryParse(Environment.GetEnvironmentVariable("PRISMRAG_SCALE_INGESTION_RATE"), NumberStyles.Float, CultureInfo.InvariantCulture, out var configured) ? configured : profile.IngestionRate;
-        var external = Environment.GetEnvironmentVariable("PRISMRAG_SCALE_AUTOSCALER") is "external";
+        var rate = double.TryParse(Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_INGESTION_RATE"), NumberStyles.Float, CultureInfo.InvariantCulture, out var configured) ? configured : profile.IngestionRate;
+        var external = Environment.GetEnvironmentVariable("PRISM_RAG_SCALE_AUTOSCALER") is "external";
         var report = profile.Report("scale-ingestion");
         await using var deployment = await LoadDeployments.StartAsync(LoadProfile.Smoke with { ModelEmbeddingLatency = profile.EmbeddingLatency }, cancellation);
         await using var session = await LoadSession.OpenAsync(deployment, cancellation);
         if (!external && !deployment.CanScale)
         {
-            Assert.Skip("The deployment cannot be scaled by the run: set PRISMRAG_SCALE_AUTOSCALER=external for one whose own autoscaler scales it.");
+            Assert.Skip("The deployment cannot be scaled by the run: set PRISM_RAG_SCALE_AUTOSCALER=external for one whose own autoscaler scales it.");
         }
 
         var workspace = await session.WorkspaceAsync("scale ingestion", cancellation);

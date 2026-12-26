@@ -8,7 +8,7 @@ namespace PrismRag.Deployment.Tests;
 
 /// <summary>One configuration key a host reads: its path, a <c>*</c> for each segment a deployment names (a list's index,
 /// a dictionary's key), and where in the code it is read.</summary>
-/// <param name="Key">The path, segments separated by colons, such as <c>PrismRag:Jobs:Queues:*:Concurrency</c>.</param>
+/// <param name="Key">The path, segments separated by colons, such as <c>Prism:Rag:Jobs:Queues:*:Concurrency</c>.</param>
 /// <param name="Source">The options type, plugin or class that reads it.</param>
 public sealed record CatalogueEntry(string Key, string Source)
 {
@@ -18,16 +18,16 @@ public sealed record CatalogueEntry(string Key, string Source)
     /// <summary>The properties from <see cref="Root"/> to the key's own; empty for a key that no property sets.</summary>
     public IReadOnlyList<PropertyInfo> Path { get; init; } = [];
 
-    /// <summary>The constant that names the key whole, such as the one of <c>PrismRag:Host:Roles</c>; null for any other key.</summary>
+    /// <summary>The constant that names the key whole, such as the one of <c>Prism:Rag:Host:Roles</c>; null for any other key.</summary>
     public FieldInfo? Constant { get; init; }
 }
 
 /// <summary>
 /// The options catalogue (WP-9.7, NFR-PORT-005): every configuration key the hosts read, built from their assemblies, so
 /// that it cannot fall behind the code. It holds the properties of each options type bound from a section (a type with a
-/// <c>Section</c> constant), the settings of each plugin under <c>PrismRag:Plugins:Catalogue:&lt;id&gt;</c> and under the
+/// <c>Section</c> constant), the settings of each plugin under <c>Prism:Rag:Plugins:Catalogue:&lt;id&gt;</c> and under the
 /// <c>Options</c> of each infrastructure port it implements (its manifest's <c>OptionsType</c>), each port's
-/// <c>Provider</c>, each key a constant names whole (such as <c>PrismRag:Host:Roles</c>), and the few keys read by name
+/// <c>Provider</c>, each key a constant names whole (such as <c>Prism:Rag:Host:Roles</c>), and the few keys read by name
 /// without a type, listed below with the class that reads them.
 /// </summary>
 public sealed class OptionsCatalogue
@@ -36,10 +36,10 @@ public sealed class OptionsCatalogue
     private static readonly CatalogueEntry[] _readByName =
     [
         .. new[] { "Host", "Port", "Name", "OwnerUser", "User", "PasswordFile", "Password" }
-            .Select(part => new CatalogueEntry($"PrismRag:Database:{part}", "PrismRag.Infrastructure.Hosting.DeploymentSettings")),
-        new("PrismRag:ForwardedHeaders:KnownNetworks:*", "PrismRag.Api.ProxyHeaders"),
-        new("PrismRag:ForwardedHeaders:KnownProxies:*", "PrismRag.Api.ProxyHeaders"),
-        new("PrismRag:Host:Roles:*", "PrismRag.Infrastructure.Hosting.HostRoleOptions"),
+            .Select(part => new CatalogueEntry($"Prism:Rag:Database:{part}", "PrismRag.Infrastructure.Hosting.DeploymentSettings")),
+        new("Prism:Rag:ForwardedHeaders:KnownNetworks:*", "PrismRag.Api.ProxyHeaders"),
+        new("Prism:Rag:ForwardedHeaders:KnownProxies:*", "PrismRag.Api.ProxyHeaders"),
+        new("Prism:Rag:Host:Roles:*", "PrismRag.Infrastructure.Hosting.HostRoleOptions"),
         new("ConnectionStrings:prismrag", "PrismRag.Infrastructure.Persistence.PersistenceOptions"),
         new("ASPNETCORE_HTTP_PORTS", "ASP.NET Core"),
         new("ASPNETCORE_URLS", "ASP.NET Core"),
@@ -83,7 +83,7 @@ public sealed class OptionsCatalogue
 
         foreach (var port in PortId.Infrastructure)
         {
-            Add($"PrismRag:Plugins:{port}:Provider", "PrismRag.Infrastructure.Plugins.PluginHost");
+            Add($"Prism:Rag:Plugins:{port}:Provider", "PrismRag.Infrastructure.Plugins.PluginHost");
         }
 
         foreach (var assembly in assemblies)
@@ -98,10 +98,10 @@ public sealed class OptionsCatalogue
 
                 foreach (var (key, path) in Keys(options, depth: 0))
                 {
-                    Add($"PrismRag:Plugins:Catalogue:{manifest.Id}:{key}", manifest.Id, options, path);
+                    Add($"Prism:Rag:Plugins:Catalogue:{manifest.Id}:{key}", manifest.Id, options, path);
                     foreach (var port in manifest.Implements.Where(port => port.IsInfrastructure))
                     {
-                        Add($"PrismRag:Plugins:{port}:Options:{key}", manifest.Id, options, path);
+                        Add($"Prism:Rag:Plugins:{port}:Options:{key}", manifest.Id, options, path);
                     }
                 }
             }
@@ -128,7 +128,7 @@ public sealed class OptionsCatalogue
             }
         }
 
-        // A constant that names a section (PrismRag:Database) is not a key of its own, unless it is a list as well as a value.
+        // A constant that names a section (Prism:Rag:Database) is not a key of its own, unless it is a list as well as a value.
         var sections = entries.Keys
             .Where(key => entries.Keys.Any(other => other.StartsWith(key + ":", StringComparison.OrdinalIgnoreCase) && !string.Equals(other, key + ":*", StringComparison.OrdinalIgnoreCase)))
             .ToArray();
@@ -140,7 +140,7 @@ public sealed class OptionsCatalogue
         return new OptionsCatalogue([.. entries.Values.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)]);
     }
 
-    /// <summary>The entry an environment variable sets, such as <c>PrismRag__Jobs__Queues__ingestion__Concurrency</c>; null when none does.</summary>
+    /// <summary>The entry an environment variable sets, such as <c>Prism__Rag__Jobs__Queues__ingestion__Concurrency</c>; null when none does.</summary>
     public CatalogueEntry? Find(string variable)
     {
         var segments = variable.Replace("__", ":", StringComparison.Ordinal).Split(':');

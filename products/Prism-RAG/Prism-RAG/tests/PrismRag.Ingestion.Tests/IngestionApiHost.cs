@@ -49,21 +49,21 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         var settings = new Dictionary<string, string?>();
         if (runsJobs)
         {
-            settings["PrismRag:Host:Roles"] = "ingestion";
-            settings["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2";
+            settings["Prism:Rag:Host:Roles"] = "ingestion";
+            settings["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2";
         }
 
         if (realPipeline)
         {
             // The parsers, chunkers and text analyser the hosts ship, and a short guard: longer than the transition set is kept.
-            settings["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text";
-            settings["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web";
-            settings["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office";
-            settings["PrismRag:Plugins:Load:Enabled:4"] = "parsing.pdf";
-            settings["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin";
-            settings["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard";
-            settings["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200";
-            settings["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400";
+            settings["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text";
+            settings["Prism:Rag:Plugins:Load:Enabled:2"] = "parsing.web";
+            settings["Prism:Rag:Plugins:Load:Enabled:3"] = "parsing.office";
+            settings["Prism:Rag:Plugins:Load:Enabled:4"] = "parsing.pdf";
+            settings["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin";
+            settings["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard";
+            settings["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200";
+            settings["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400";
         }
 
         foreach (var (key, value) in extra ?? new Dictionary<string, string?>())

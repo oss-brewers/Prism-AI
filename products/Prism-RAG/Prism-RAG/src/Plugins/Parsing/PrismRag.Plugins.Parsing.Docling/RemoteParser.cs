@@ -9,7 +9,7 @@ using PrismRag.Plugins.Parsing.Text;
 
 namespace PrismRag.Plugins.Parsing.Docling;
 
-/// <summary>The settings of <c>parsing.docling</c>, read from <c>PrismRag:Plugins:Catalogue:parsing.docling</c>.</summary>
+/// <summary>The settings of <c>parsing.docling</c>, read from <c>Prism:Rag:Plugins:Catalogue:parsing.docling</c>.</summary>
 public sealed class RemoteParserOptions
 {
     /// <summary>The protocol of <see cref="RemoteParser"/>'s own remote parser services.</summary>

@@ -44,10 +44,10 @@ internal static class PrismWorkflowApiHost
             all[key] = value;
         }
 
-        all["PrismRag:Plugins:Load:Enabled:9"] = PrismWorkflowPlugin.PluginId;
-        all["PrismRag:Plugins:WorkflowHost:Provider"] = PrismWorkflowPlugin.ProviderKey;
-        all["PrismRag:Plugins:WorkflowHost:Options:Replica"] = "e2e";
-        all["PrismRag:Host:Roles"] = "ingestion,runs";
+        all["Prism:Rag:Plugins:Load:Enabled:9"] = PrismWorkflowPlugin.PluginId;
+        all["Prism:Rag:Plugins:WorkflowHost:Provider"] = PrismWorkflowPlugin.ProviderKey;
+        all["Prism:Rag:Plugins:WorkflowHost:Options:Replica"] = "e2e";
+        all["Prism:Rag:Host:Roles"] = "ingestion,runs";
         var host = await ApiTestHost.StartAsync(
             server,
             new ApiTestHostOptions

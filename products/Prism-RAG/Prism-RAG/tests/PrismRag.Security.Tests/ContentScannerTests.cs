@@ -130,15 +130,15 @@ public sealed class ContentScannerTests(PostgresFixture server) : IAsyncLifetime
     {
         var settings = new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:1"] = ClamdPlugin.PluginId,
-            [$"PrismRag:Plugins:Catalogue:{ClamdPlugin.PluginId}:Host"] = "127.0.0.1",
-            [$"PrismRag:Plugins:Catalogue:{ClamdPlugin.PluginId}:Port"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            [$"PrismRag:Plugins:Catalogue:{ClamdPlugin.PluginId}:ConnectTimeout"] = "00:00:02",
-            ["PrismRag:Security:ContentScanning:Timeout"] = "00:00:03",
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = ClamdPlugin.PluginId,
+            [$"Prism:Rag:Plugins:Catalogue:{ClamdPlugin.PluginId}:Host"] = "127.0.0.1",
+            [$"Prism:Rag:Plugins:Catalogue:{ClamdPlugin.PluginId}:Port"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            [$"Prism:Rag:Plugins:Catalogue:{ClamdPlugin.PluginId}:ConnectTimeout"] = "00:00:02",
+            ["Prism:Rag:Security:ContentScanning:Timeout"] = "00:00:03",
         };
         if (failureMode is not null)
         {
-            settings["PrismRag:Security:ContentScanning:FailureMode"] = failureMode;
+            settings["Prism:Rag:Security:ContentScanning:FailureMode"] = failureMode;
         }
 
         return SecurityHost.StartAsync(server, new SecurityHostOptions { Settings = settings, Plugins = [typeof(ClamdPlugin).Assembly] });

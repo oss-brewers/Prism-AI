@@ -25,13 +25,13 @@ public sealed class RetrieveCommandTests(PostgresFixture server)
         {
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                ["Prism:Rag:Host:Roles"] = "ingestion",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
             },
             Plugins =
             [

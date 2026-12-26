@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Queue.Postgres;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:queue.postgres</c> and the <c>Options</c>
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:queue.postgres</c> and the <c>Options</c>
 /// of the job queue, event bus and lease ports.
 /// </summary>
 public sealed class QueuePostgresOptions

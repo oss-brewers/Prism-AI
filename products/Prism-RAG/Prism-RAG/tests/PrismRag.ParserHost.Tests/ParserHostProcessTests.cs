@@ -22,7 +22,7 @@ public sealed class ParserHostApplicationTests
         var toChild = new Pipe();
         var fromChild = new Pipe();
 
-        var run = ParserHostApplication.RunAsync(["--PrismRag:Plugins:Load:Enabled:0=parsing.text"], toChild.Reader.AsStream(), fromChild.Writer.AsStream(), TestContext.Current.CancellationToken);
+        var run = ParserHostApplication.RunAsync(["--Prism:Rag:Plugins:Load:Enabled:0=parsing.text"], toChild.Reader.AsStream(), fromChild.Writer.AsStream(), TestContext.Current.CancellationToken);
         var ready = ParserHostProtocol.CheckHandshake(await new ParserHostFrameReader(fromChild.Reader.AsStream()).ReadAsync(TestContext.Current.CancellationToken));
         await toChild.Writer.CompleteAsync();
 
@@ -33,7 +33,7 @@ public sealed class ParserHostApplicationTests
     [Fact]
     public async Task A_plugin_that_cannot_be_loaded__ends_the_program_with_the_configuration_exit_code()
     {
-        var code = await ParserHostApplication.RunAsync(["--PrismRag:Plugins:Load:Enabled:0=no.such.plugin"], new MemoryStream(), new MemoryStream(), TestContext.Current.CancellationToken);
+        var code = await ParserHostApplication.RunAsync(["--Prism:Rag:Plugins:Load:Enabled:0=no.such.plugin"], new MemoryStream(), new MemoryStream(), TestContext.Current.CancellationToken);
 
         code.Should().Be(ParserHostExitCodes.Configuration);
     }

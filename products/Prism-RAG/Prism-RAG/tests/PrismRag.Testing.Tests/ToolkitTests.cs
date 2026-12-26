@@ -352,7 +352,7 @@ public sealed class BuilderAndFixtureTests
         plugin.Manifest.Validate().IsValid.Should().BeTrue();
         plugin.Manifest.Id.Should().Be("testing.memory");
         plugin.Manifest.Implements.Should().Contain([PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore]);
-        InMemoryPlugin.Settings.Should().Contain("PrismRag:Plugins:Load:Enabled:0", "testing.memory");
+        InMemoryPlugin.Settings.Should().Contain("Prism:Rag:Plugins:Load:Enabled:0", "testing.memory");
         InMemoryPlugin.Settings.Where(setting => setting.Key.EndsWith(":Provider", StringComparison.Ordinal)).Should().OnlyContain(setting => setting.Value == "memory");
     }
 }

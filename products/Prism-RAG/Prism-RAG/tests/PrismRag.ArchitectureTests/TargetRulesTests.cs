@@ -13,8 +13,8 @@ public sealed class TargetRulesTests
     [MemberData(nameof(RuleIds))]
     public void Rule__finds_exactly_its_known_violations(string ruleId)
     {
-        // PRISMRAG_TARGETRULES_WRITE=1 regenerates the list from the code, once, when a rule is written.
-        if (Environment.GetEnvironmentVariable("PRISMRAG_TARGETRULES_WRITE") == "1")
+        // PRISM_RAG_TARGETRULES_WRITE=1 regenerates the list from the code, once, when a rule is written.
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_TARGETRULES_WRITE") == "1")
         {
             File.WriteAllText(KnownPath, TargetRules.WriteKnown(_tree.Value));
         }

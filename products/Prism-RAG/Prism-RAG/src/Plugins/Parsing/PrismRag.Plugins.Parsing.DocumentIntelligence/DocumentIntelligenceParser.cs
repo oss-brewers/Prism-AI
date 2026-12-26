@@ -9,7 +9,7 @@ using PrismRag.Plugins.Parsing.Text;
 
 namespace PrismRag.Plugins.Parsing.DocumentIntelligence;
 
-/// <summary>The settings of <c>parsing.document-intelligence</c>, read from <c>PrismRag:Plugins:Catalogue:parsing.document-intelligence</c>.</summary>
+/// <summary>The settings of <c>parsing.document-intelligence</c>, read from <c>Prism:Rag:Plugins:Catalogue:parsing.document-intelligence</c>.</summary>
 public sealed class DocumentIntelligenceOptions
 {
     /// <summary>The address of the service, such as <c>https://example.cognitiveservices.azure.com/</c>; the parser is unavailable without one.</summary>

@@ -29,7 +29,7 @@ public class ComposeFixture : IAsyncLifetime
     public string Project { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4))}";
 
     /// <summary>The image tag of the Prism-RAG images the profile starts with.</summary>
-    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
 
     public int Port { get; } = FreePort();
 
@@ -90,7 +90,7 @@ public class ComposeFixture : IAsyncLifetime
           prismrag:
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
         """;
 
     public virtual async ValueTask InitializeAsync()
@@ -146,10 +146,10 @@ public class ComposeFixture : IAsyncLifetime
         string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), .. Overlays.SelectMany(overlay => new[] { "-f", Path.Combine(profile, overlay) }), .. ExtraFiles.SelectMany(file => new[] { "-f", file }), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
         var settings = new Dictionary<string, string>(Settings)
         {
-            ["PRISMRAG_VERSION"] = Version,
-            ["PRISMRAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["PRISMRAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
-            ["PRISMRAG_ALLOW_PLAIN_HTTP"] = Address.Scheme == Uri.UriSchemeHttp ? "true" : "false",
+            ["PRISM_RAG_VERSION"] = Version,
+            ["PRISM_RAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["PRISM_RAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
+            ["PRISM_RAG_ALLOW_PLAIN_HTTP"] = Address.Scheme == Uri.UriSchemeHttp ? "true" : "false",
         };
         return DockerAsync(compose, settings);
     }

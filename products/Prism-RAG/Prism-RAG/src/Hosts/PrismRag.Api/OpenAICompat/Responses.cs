@@ -8,11 +8,11 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Api.OpenAICompat;
 
-/// <summary>The settings of the Responses-style endpoint (section <c>PrismRag:Adapters:Responses</c>).</summary>
+/// <summary>The settings of the Responses-style endpoint (section <c>Prism:Rag:Adapters:Responses</c>).</summary>
 internal sealed class ResponsesSettings
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Adapters:Responses";
+    public const string Section = "Prism:Rag:Adapters:Responses";
 
     /// <summary>Whether <c>POST /openai/v1/responses</c> is served; off by default (WP-10.6).</summary>
     public bool Enabled { get; set; }

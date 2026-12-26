@@ -46,16 +46,16 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
             // A small largest file, so that the tests of the limit send little; and the text analyser retrieval reads chunks with.
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office",
+                ["Prism:Rag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "parsing.web",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "parsing.office",
 
                 // The scripted server of the import tests, on the loopback address an import may otherwise not reach.
                 // The import's time limit is the product's default of a minute: at thirty seconds the scripted server, which answers
                 // at once, missed it now and then on a loaded machine (D-R1-21).
-                ["PrismRag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
-                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:01:00",
+                ["Prism:Rag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
+                ["Prism:Rag:Knowledge:UrlImport:Timeout"] = "00:01:00",
             },
             Plugins =
             [

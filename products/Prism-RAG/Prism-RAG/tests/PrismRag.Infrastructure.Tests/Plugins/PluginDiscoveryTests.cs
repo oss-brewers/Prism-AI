@@ -144,11 +144,11 @@ public sealed class PluginLoadOptionsTests
     {
         var hash = new string('a', 64);
         var options = PluginLoadOptions.FromConfiguration(Config.From(
-            ("PrismRag:Plugins:Load:Enabled:0", "search.postgres"),
-            ("PrismRag:Plugins:Load:Enabled:1", " storage.filesystem "),
-            ("PrismRag:Plugins:Load:Enabled:2", " "),
-            ("PrismRag:Plugins:Load:DynamicDirectory", "plugins"),
-            ("PrismRag:Plugins:Load:AllowList:0", hash)));
+            ("Prism:Rag:Plugins:Load:Enabled:0", "search.postgres"),
+            ("Prism:Rag:Plugins:Load:Enabled:1", " storage.filesystem "),
+            ("Prism:Rag:Plugins:Load:Enabled:2", " "),
+            ("Prism:Rag:Plugins:Load:DynamicDirectory", "plugins"),
+            ("Prism:Rag:Plugins:Load:AllowList:0", hash)));
 
         options.Enabled.Should().Equal("search.postgres", "storage.filesystem");
         options.DynamicDirectory.Should().Be("plugins");
@@ -159,7 +159,7 @@ public sealed class PluginLoadOptionsTests
     [Fact]
     public void FromConfiguration__nothing_configured__enables_nothing_and_leaves_dynamic_loading_off()
     {
-        var options = PluginLoadOptions.FromConfiguration(Config.From(("PrismRag:Plugins:Load:DynamicDirectory", "  ")));
+        var options = PluginLoadOptions.FromConfiguration(Config.From(("Prism:Rag:Plugins:Load:DynamicDirectory", "  ")));
 
         options.Enabled.Should().BeEmpty();
         options.AllowList.Should().BeEmpty();
@@ -171,12 +171,12 @@ public sealed class PluginLoadOptionsTests
     public void PluginLoadException__carries_the_plugin_and_the_setting_at_fault()
     {
         var cause = new InvalidOperationException("cause");
-        var exception = new PluginLoadException("message", cause) { PluginId = "test.blob", Setting = "PrismRag:Plugins:BlobStore:Provider" };
+        var exception = new PluginLoadException("message", cause) { PluginId = "test.blob", Setting = "Prism:Rag:Plugins:BlobStore:Provider" };
 
         exception.Message.Should().Be("message");
         exception.InnerException.Should().BeSameAs(cause);
         exception.PluginId.Should().Be("test.blob");
-        exception.Setting.Should().Be("PrismRag:Plugins:BlobStore:Provider");
+        exception.Setting.Should().Be("Prism:Rag:Plugins:BlobStore:Provider");
         new PluginLoadException().PluginId.Should().BeNull();
         new PluginLoadException("message").Setting.Should().BeNull();
     }
@@ -194,7 +194,7 @@ public sealed class PluginLoadOptionsTests
         var outcome = options.Validate();
 
         outcome.Issues.Should().HaveCount(4);
-        outcome.Issues.Select(issue => issue.Field).Should().OnlyContain(field => field.StartsWith("PrismRag:Plugins:Load:", StringComparison.Ordinal));
+        outcome.Issues.Select(issue => issue.Field).Should().OnlyContain(field => field.StartsWith("Prism:Rag:Plugins:Load:", StringComparison.Ordinal));
         outcome.Issues.Select(issue => issue.Message).Should().Contain(message => message.Contains("more than once", StringComparison.Ordinal));
     }
 }
@@ -243,7 +243,7 @@ public sealed class DynamicPluginLoaderTests : IDisposable
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
         exception.PluginId.Should().Be(PluginId);
-        exception.Setting.Should().Be("PrismRag:Plugins:Load:AllowList");
+        exception.Setting.Should().Be("Prism:Rag:Plugins:Load:AllowList");
         exception.Message.Should().Contain(_hash).And.Contain("not on the allow-list");
     }
 
@@ -256,7 +256,7 @@ public sealed class DynamicPluginLoaderTests : IDisposable
         var act = () => loader.Load(PluginId);
 
         loader.IsEnabled.Should().BeFalse();
-        act.Should().Throw<PluginLoadException>().Which.Setting.Should().Be("PrismRag:Plugins:Load:DynamicDirectory");
+        act.Should().Throw<PluginLoadException>().Which.Setting.Should().Be("Prism:Rag:Plugins:Load:DynamicDirectory");
     }
 
     [Fact]
@@ -280,10 +280,10 @@ public sealed class DynamicPluginLoaderTests : IDisposable
         Install("plugins");
         var services = new ServiceCollection();
         var configuration = Config.From(
-            ("PrismRag:Plugins:Load:Enabled:0", PluginId),
-            ("PrismRag:Plugins:Load:DynamicDirectory", "plugins"),
-            ("PrismRag:Plugins:Load:AllowList:0", _hash),
-            ("PrismRag:Plugins:Load:AllowList:1", _dependencyHash));
+            ("Prism:Rag:Plugins:Load:Enabled:0", PluginId),
+            ("Prism:Rag:Plugins:Load:DynamicDirectory", "plugins"),
+            ("Prism:Rag:Plugins:Load:AllowList:0", _hash),
+            ("Prism:Rag:Plugins:Load:AllowList:1", _dependencyHash));
 
         var registry = PluginHost.Load(
             services,
@@ -306,9 +306,9 @@ public sealed class DynamicPluginLoaderTests : IDisposable
         Install("plugins");
         var services = new ServiceCollection();
         var configuration = Config.From(
-            ("PrismRag:Plugins:Load:Enabled:0", PluginId),
-            ("PrismRag:Plugins:Load:DynamicDirectory", "plugins"),
-            ("PrismRag:Plugins:Load:AllowList:0", _hash));
+            ("Prism:Rag:Plugins:Load:Enabled:0", PluginId),
+            ("Prism:Rag:Plugins:Load:DynamicDirectory", "plugins"),
+            ("Prism:Rag:Plugins:Load:AllowList:0", _hash));
         PluginHost.Load(services, configuration, new FakeHostEnvironment { ContentRootPath = _root }, PluginCatalog.Empty, PluginLoadOptions.FromConfiguration(configuration));
         using var provider = services.BuildServiceProvider();
 
@@ -333,7 +333,7 @@ public sealed class DynamicPluginLoaderTests : IDisposable
         var refused = () => DynamicPluginLoader.EnsureAllowed(PluginId, "/plugins/fixture.dynamic/libnative.so", bytes, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { _hash });
         var allowed = () => DynamicPluginLoader.EnsureAllowed(PluginId, "/plugins/fixture.dynamic/libnative.so", bytes, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { hash.ToUpperInvariant() });
 
-        refused.Should().Throw<PluginLoadException>().WithMessage($"*libnative.so*allow-list*{hash}*").Which.Setting.Should().Be("PrismRag:Plugins:Load:AllowList");
+        refused.Should().Throw<PluginLoadException>().WithMessage($"*libnative.so*allow-list*{hash}*").Which.Setting.Should().Be("Prism:Rag:Plugins:Load:AllowList");
         allowed.Should().NotThrow();
     }
 

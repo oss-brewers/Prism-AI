@@ -570,10 +570,10 @@ public sealed class AzureAISearchPluginTests
         services.AddLogging();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SearchAzureAISearchPlugin.PluginId,
-            ["PrismRag:Plugins:SearchIndex:Provider"] = SearchAzureAISearchPlugin.ProviderKey,
-            ["PrismRag:Plugins:Catalogue:search.azure-ai-search:Endpoint"] = "https://fake.search.windows.net",
-            ["PrismRag:Plugins:Catalogue:search.azure-ai-search:ApiKey"] = string.Join('-', "test", "only"),
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SearchAzureAISearchPlugin.PluginId,
+            ["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchAzureAISearchPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Catalogue:search.azure-ai-search:Endpoint"] = "https://fake.search.windows.net",
+            ["Prism:Rag:Plugins:Catalogue:search.azure-ai-search:ApiKey"] = string.Join('-', "test", "only"),
         }).Build();
         services.AddPrismRagPlugins(configuration, new Environment(), PluginCatalog.FromAssemblies(typeof(SearchAzureAISearchPlugin).Assembly));
         services.AddHttpClient(SearchAzureAISearchPlugin.ClientName).ConfigurePrimaryHttpMessageHandler(() => service);

@@ -34,11 +34,11 @@ public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin
 public sealed class PluginEntry() : PrismRagPluginBase(PluginId, "Company.Plugin", PortId.Sandbox)
 #endif
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "company.plugin";
 #if (kind == "search-index" || kind == "blob" || kind == "queue" || kind == "sandbox")
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:&lt;Port&gt;:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:&lt;Port&gt;:Provider</c>.</summary>
     public const string ProviderKey = "plugin-key";
 #endif
 

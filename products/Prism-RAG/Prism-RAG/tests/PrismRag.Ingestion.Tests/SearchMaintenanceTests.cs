@@ -43,15 +43,15 @@ internal static class Maintenance
     {
         var settings = new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "search.qdrant",
-            ["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString(),
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "search.qdrant",
+            ["Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString(),
 
             // The integration tier runs its hosts side by side, and every one of them writes to the same Qdrant.
-            ["PrismRag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00",
+            ["Prism:Rag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00",
         };
         if (onQdrant)
         {
-            settings["PrismRag:Plugins:SearchIndex:Provider"] = Qdrant;
+            settings["Prism:Rag:Plugins:SearchIndex:Provider"] = Qdrant;
         }
 
         return await IngestionApiHost.StartAsync(

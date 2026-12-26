@@ -6,7 +6,7 @@ namespace PrismRag.E2E.Tests;
 
 /// <summary>
 /// The images of a release, for both architectures (WP-9.7), built by <c>./build.ps1 images</c> with
-/// <c>PRISMRAG_IMAGE_PLATFORMS=linux-x64,linux-arm64</c> when one of them, or its bill of materials, is missing; and a
+/// <c>PRISM_RAG_IMAGE_PLATFORMS=linux-x64,linux-arm64</c> when one of them, or its bill of materials, is missing; and a
 /// PostgreSQL of their own on a network of their own, both removed afterwards.
 /// </summary>
 public sealed class ImageFixture : IAsyncLifetime
@@ -21,7 +21,7 @@ public sealed class ImageFixture : IAsyncLifetime
     private readonly DirectoryInfo _secrets = Directory.CreateTempSubdirectory("prismrag-images-");
     private readonly List<string> _containers = [];
 
-    public string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
 
     public string Network => $"prismrag-images-{_suffix}";
 
@@ -80,8 +80,8 @@ public sealed class ImageFixture : IAsyncLifetime
     public Task<CommandResult> RunHardenedAsync(string name, string image, string architecture, params string[] options) =>
         RunAsync(name, ["--platform", $"linux/{architecture}", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
             "-v", $"{_secrets.FullName}:/run/secrets:ro",
-            "-e", "PrismRag__Database__Host=postgres", "-e", "PrismRag__Database__Name=prismrag", "-e", "PrismRag__Database__OwnerUser=prismrag_owner",
-            "-e", "PrismRag__Database__PasswordFile=/run/secrets/postgres_password", .. options, $"prismrag/{image}:{Version}-{architecture}"]);
+            "-e", "Prism__Rag__Database__Host=postgres", "-e", "Prism__Rag__Database__Name=prismrag", "-e", "Prism__Rag__Database__OwnerUser=prismrag_owner",
+            "-e", "Prism__Rag__Database__PasswordFile=/run/secrets/postgres_password", .. options, $"prismrag/{image}:{Version}-{architecture}"]);
 
     /// <summary>Runs a container of this fixture on its network; it is removed with the fixture.</summary>
     public Task<CommandResult> RunAsync(string name, params string[] arguments)
@@ -134,7 +134,7 @@ public sealed class ImageFixture : IAsyncLifetime
             start.ArgumentList.Add(argument);
         }
 
-        start.Environment["PRISMRAG_IMAGE_PLATFORMS"] = "linux-x64,linux-arm64";
+        start.Environment["PRISM_RAG_IMAGE_PLATFORMS"] = "linux-x64,linux-arm64";
         using var build = Process.Start(start) ?? throw new InvalidOperationException("pwsh did not start.");
         var output = build.StandardOutput.ReadToEndAsync();
         var error = build.StandardError.ReadToEndAsync();
@@ -235,13 +235,13 @@ public sealed class ImageTests(ImageFixture fixture)
         var migrated = await fixture.RunHardenedAsync($"migrator-{architecture}", "migrator", architecture, "--rm");
         var api = await fixture.RunHardenedAsync($"api-{architecture}", "api", architecture,
         [
-            "-d", "-e", "PrismRag__Host__Roles=api", "-e", "PrismRag__PublicUrl=http://localhost:8080",
-            "-e", "PrismRag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key", "-e", "PrismRag__Security__BootstrapTokenFile=/run/secrets/bootstrap_token",
+            "-d", "-e", "Prism__Rag__Host__Roles=api", "-e", "Prism__Rag__PublicUrl=http://localhost:8080",
+            "-e", "Prism__Rag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key", "-e", "Prism__Rag__Security__BootstrapTokenFile=/run/secrets/bootstrap_token",
             .. Plugins(),
         ]);
         var worker = await fixture.RunHardenedAsync($"worker-{architecture}", "worker", architecture,
         [
-            "-d", "-e", "PrismRag__Host__Roles=ingestion", "-e", "PrismRag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key",
+            "-d", "-e", "Prism__Rag__Host__Roles=ingestion", "-e", "Prism__Rag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key",
             .. Plugins(),
         ]);
 
@@ -284,15 +284,15 @@ public sealed class ImageTests(ImageFixture fixture)
     // The plugins a production host must be told to load: the providers of the ports it needs.
     private static string[] Plugins() =>
     [
-        "-e", "PrismRag__Plugins__Load__Enabled__0=queue.postgres", "-e", "PrismRag__Plugins__Load__Enabled__1=search.postgres",
-        "-e", "PrismRag__Plugins__Load__Enabled__2=storage.filesystem", "-e", "PrismRag__Plugins__Load__Enabled__3=secrets.dataprotection",
-        "-e", "PrismRag__Plugins__Load__Enabled__4=workflowhost.inprocess", "-e", "PrismRag__Plugins__Load__Enabled__5=analysis.standard",
-        "-e", "PrismRag__Plugins__Load__Enabled__6=parsing.text", "-e", "PrismRag__Plugins__Load__Enabled__7=chunking.builtin",
-        "-e", "PrismRag__Plugins__SearchIndex__Provider=postgres", "-e", "PrismRag__Plugins__JobQueue__Provider=postgres",
-        "-e", "PrismRag__Plugins__EventBus__Provider=postgres", "-e", "PrismRag__Plugins__Leases__Provider=postgres",
-        "-e", "PrismRag__Plugins__BlobStore__Provider=filesystem", "-e", "PrismRag__Plugins__BlobStore__Options__Root=/tmp/blobs",
-        "-e", "PrismRag__Plugins__SecretStore__Provider=dataprotection", "-e", "PrismRag__Plugins__WorkflowHost__Provider=inprocess",
-        "-e", "PrismRag__Jobs__Queues__ingestion__Concurrency=1",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__0=queue.postgres", "-e", "Prism__Rag__Plugins__Load__Enabled__1=search.postgres",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__2=storage.filesystem", "-e", "Prism__Rag__Plugins__Load__Enabled__3=secrets.dataprotection",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__4=workflowhost.inprocess", "-e", "Prism__Rag__Plugins__Load__Enabled__5=analysis.standard",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__6=parsing.text", "-e", "Prism__Rag__Plugins__Load__Enabled__7=chunking.builtin",
+        "-e", "Prism__Rag__Plugins__SearchIndex__Provider=postgres", "-e", "Prism__Rag__Plugins__JobQueue__Provider=postgres",
+        "-e", "Prism__Rag__Plugins__EventBus__Provider=postgres", "-e", "Prism__Rag__Plugins__Leases__Provider=postgres",
+        "-e", "Prism__Rag__Plugins__BlobStore__Provider=filesystem", "-e", "Prism__Rag__Plugins__BlobStore__Options__Root=/tmp/blobs",
+        "-e", "Prism__Rag__Plugins__SecretStore__Provider=dataprotection", "-e", "Prism__Rag__Plugins__WorkflowHost__Provider=inprocess",
+        "-e", "Prism__Rag__Jobs__Queues__ingestion__Concurrency=1",
     ];
 
     private static string TrivyImage()

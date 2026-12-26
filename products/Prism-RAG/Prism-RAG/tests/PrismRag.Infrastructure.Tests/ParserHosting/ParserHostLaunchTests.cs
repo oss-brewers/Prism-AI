@@ -49,11 +49,11 @@ public sealed class ParserHostLaunchTests : IDisposable
     {
         var (registry, parsers) = Registry();
         var configuration = Config.From(
-            ("PrismRag:Plugins:Load:Enabled:0", "test.isolated"),
-            ("PrismRag:Plugins:Load:DynamicDirectory", "plugins"),
-            ("PrismRag:Plugins:Load:AllowList:0", new string('a', 64)),
-            ("PrismRag:Plugins:Catalogue:test.isolated:Dpi", "200"),
-            ("PrismRag:Plugins:Catalogue:test.inprocess:Secret", "not for the child"),
+            ("Prism:Rag:Plugins:Load:Enabled:0", "test.isolated"),
+            ("Prism:Rag:Plugins:Load:DynamicDirectory", "plugins"),
+            ("Prism:Rag:Plugins:Load:AllowList:0", new string('a', 64)),
+            ("Prism:Rag:Plugins:Catalogue:test.isolated:Dpi", "200"),
+            ("Prism:Rag:Plugins:Catalogue:test.inprocess:Secret", "not for the child"),
             ("ConnectionStrings:prismrag", "Host=db;Password=secret"),
             ("Logging:LogLevel:Default", "Information"));
         var environment = new FakeHostEnvironment { EnvironmentName = "Staging", ContentRootPath = _folder };
@@ -68,14 +68,14 @@ public sealed class ParserHostLaunchTests : IDisposable
             ["DOTNET_GCHeapHardLimit"] = "0x60000000",
             ["DOTNET_gcServer"] = "0",
             ["DOTNET_ENVIRONMENT"] = "Staging",
-            ["PrismRag__ParserHost__MaximumPages"] = "300",
-            ["PrismRag__ParserHost__MaximumPixelsPerPage"] = "1000",
-            ["PrismRag__Plugins__Load__Enabled__0"] = "test.isolated",
-            ["PrismRag__Plugins__Load__Enabled__1"] = "test.layout",
-            ["PrismRag__Plugins__Load__Enabled__2"] = "test.models",
-            ["PrismRag__Plugins__Load__DynamicDirectory"] = Path.Combine(_folder, "plugins"),
-            ["PrismRag__Plugins__Load__AllowList__0"] = new string('a', 64),
-            ["PrismRag__Plugins__Catalogue__test.isolated__Dpi"] = "200",
+            ["Prism__Rag__ParserHost__MaximumPages"] = "300",
+            ["Prism__Rag__ParserHost__MaximumPixelsPerPage"] = "1000",
+            ["Prism__Rag__Plugins__Load__Enabled__0"] = "test.isolated",
+            ["Prism__Rag__Plugins__Load__Enabled__1"] = "test.layout",
+            ["Prism__Rag__Plugins__Load__Enabled__2"] = "test.models",
+            ["Prism__Rag__Plugins__Load__DynamicDirectory"] = Path.Combine(_folder, "plugins"),
+            ["Prism__Rag__Plugins__Load__AllowList__0"] = new string('a', 64),
+            ["Prism__Rag__Plugins__Catalogue__test.isolated__Dpi"] = "200",
             ["Logging__LogLevel__Default"] = "Information",
         });
     }
@@ -87,7 +87,7 @@ public sealed class ParserHostLaunchTests : IDisposable
 
         var launch = ParserHostLaunchSettings.Create(new ParserHostOptions { Plugins = ["parsing.pdf"] }, Config.From(), new FakeHostEnvironment(), registry, parsers, Location("PrismRag.ParserHost.dll"));
 
-        launch.Environment.Where(variable => variable.Key.StartsWith("PrismRag__Plugins__Load__Enabled", StringComparison.Ordinal)).Should().ContainSingle().Which.Value.Should().Be("parsing.pdf");
+        launch.Environment.Where(variable => variable.Key.StartsWith("Prism__Rag__Plugins__Load__Enabled", StringComparison.Ordinal)).Should().ContainSingle().Which.Value.Should().Be("parsing.pdf");
     }
 
     [Fact]
@@ -136,13 +136,13 @@ public sealed class ParserHostLaunchTests : IDisposable
     [Fact]
     public void The_start_information__redirects_the_streams__and_withholds_the_platform_settings_of_the_worker()
     {
-        var inherited = $"PrismRag__LaunchTest__{Guid.CreateVersion7():N}";
+        var inherited = $"Prism__Rag__LaunchTest__{Guid.CreateVersion7():N}";
         var secret = $"ConnectionStrings__launch{Guid.CreateVersion7():N}";
         Environment.SetEnvironmentVariable(inherited, "1");
         Environment.SetEnvironmentVariable(secret, "Password=secret");
         try
         {
-            var start = new ParserHostLaunch("host", ["a b", "c"], new Dictionary<string, string> { ["PrismRag__Plugins__Load__Enabled__0"] = "x" }) { WorkingDirectory = _folder }.ToStartInfo();
+            var start = new ParserHostLaunch("host", ["a b", "c"], new Dictionary<string, string> { ["Prism__Rag__Plugins__Load__Enabled__0"] = "x" }) { WorkingDirectory = _folder }.ToStartInfo();
 
             start.ArgumentList.Should().Equal("a b", "c");
             start.RedirectStandardInput.Should().BeTrue();
@@ -152,7 +152,7 @@ public sealed class ParserHostLaunchTests : IDisposable
             start.WorkingDirectory.Should().Be(_folder);
             start.StandardInputEncoding!.GetPreamble().Should().BeEmpty("a byte-order mark would break the first message");
             start.Environment.Should().NotContainKey(inherited).And.NotContainKey(secret);
-            start.Environment["PrismRag__Plugins__Load__Enabled__0"].Should().Be("x");
+            start.Environment["Prism__Rag__Plugins__Load__Enabled__0"].Should().Be("x");
         }
         finally
         {
@@ -232,7 +232,7 @@ public sealed class ParserExecutionTests
     [Fact]
     public void The_options__are_read_from_their_section__and_the_registration_is_made_once()
     {
-        using var services = Services(("PrismRag:ParserHost:PoolSize", "5"), ("PrismRag:ParserHost:TimeLimit", "00:01:00"), ("PrismRag:ParserHost:Plugins:0", "parsing.pdf"));
+        using var services = Services(("Prism:Rag:ParserHost:PoolSize", "5"), ("Prism:Rag:ParserHost:TimeLimit", "00:01:00"), ("Prism:Rag:ParserHost:Plugins:0", "parsing.pdf"));
 
         var options = services.GetRequiredService<ParserHostOptions>();
 

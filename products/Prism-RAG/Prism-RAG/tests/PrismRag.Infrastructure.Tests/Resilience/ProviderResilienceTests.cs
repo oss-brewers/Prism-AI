@@ -69,11 +69,11 @@ public sealed class ProviderResilienceTests : IDisposable
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Models:Http:RetryDelay"] = "00:00:00",
-            ["PrismRag:Models:Http:MinimumThroughput"] = "2",
-            ["PrismRag:Models:Http:FailureRatio"] = "0.5",
-            ["PrismRag:Models:Http:SamplingDuration"] = "00:00:10",
-            ["PrismRag:Models:Http:BreakDuration"] = "00:00:05",
+            ["Prism:Rag:Models:Http:RetryDelay"] = "00:00:00",
+            ["Prism:Rag:Models:Http:MinimumThroughput"] = "2",
+            ["Prism:Rag:Models:Http:FailureRatio"] = "0.5",
+            ["Prism:Rag:Models:Http:SamplingDuration"] = "00:00:10",
+            ["Prism:Rag:Models:Http:BreakDuration"] = "00:00:05",
         }.Concat(settings ?? []).GroupBy(pair => pair.Key).Select(group => group.Last())).Build();
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_time);
@@ -158,7 +158,7 @@ public sealed class ProviderResilienceTests : IDisposable
     public async Task The_breaker__opens_after_its_threshold_short_circuits__and_a_half_open_probe_that_succeeds_closes_it()
     {
         _provider.Status(HttpStatusCode.InternalServerError).Status(HttpStatusCode.InternalServerError).Status(HttpStatusCode.OK);
-        var (clients, health, services) = Build(new() { ["PrismRag:Models:Http:MaxRetries"] = "0" });
+        var (clients, health, services) = Build(new() { ["Prism:Rag:Models:Http:MaxRetries"] = "0" });
         using var _ = services;
 
         (await GetAsync(clients)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
@@ -183,7 +183,7 @@ public sealed class ProviderResilienceTests : IDisposable
     public async Task Each_instance__has_its_own_breaker()
     {
         _provider.Status(HttpStatusCode.InternalServerError).Status(HttpStatusCode.InternalServerError).Status(HttpStatusCode.OK);
-        var (clients, health, services) = Build(new() { ["PrismRag:Models:Http:MaxRetries"] = "0" });
+        var (clients, health, services) = Build(new() { ["Prism:Rag:Models:Http:MaxRetries"] = "0" });
         using var _ = services;
 
         (await GetAsync(clients)).Dispose();
@@ -203,7 +203,7 @@ public sealed class ProviderResilienceTests : IDisposable
             await release.Task;
             return new HttpResponseMessage(HttpStatusCode.OK);
         }).Status(HttpStatusCode.OK);
-        var (clients, _, services) = Build(new() { ["PrismRag:Models:Http:MaxConcurrency"] = "1", ["PrismRag:Models:Http:QueueLimit"] = "1" });
+        var (clients, _, services) = Build(new() { ["Prism:Rag:Models:Http:MaxConcurrency"] = "1", ["Prism:Rag:Models:Http:QueueLimit"] = "1" });
         using var _ = services;
 
         var first = GetAsync(clients);
@@ -227,7 +227,7 @@ public sealed class ProviderResilienceTests : IDisposable
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
-        var (clients, _, services) = Build(new() { ["PrismRag:Models:Http:TotalTimeout"] = "00:00:03", ["PrismRag:Models:Http:AttemptTimeout"] = "00:00:03", ["PrismRag:Models:Http:MaxRetries"] = "0" });
+        var (clients, _, services) = Build(new() { ["Prism:Rag:Models:Http:TotalTimeout"] = "00:00:03", ["Prism:Rag:Models:Http:AttemptTimeout"] = "00:00:03", ["Prism:Rag:Models:Http:MaxRetries"] = "0" });
         using var _ = services;
 
         var call = GetAsync(clients);

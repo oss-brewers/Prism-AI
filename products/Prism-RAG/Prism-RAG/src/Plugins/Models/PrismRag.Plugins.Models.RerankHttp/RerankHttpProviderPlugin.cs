@@ -19,7 +19,7 @@ namespace PrismRag.Plugins.Models.RerankHttp;
 /// <summary>The provider of rerank models over HTTP, under the provider id <c>rerank-http</c> (FR-MOD-017).</summary>
 public sealed class ModelsRerankHttpPlugin() : PrismRagPluginBase(PluginId, "Rerank models over HTTP", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.rerank-http";
 
     /// <inheritdoc />

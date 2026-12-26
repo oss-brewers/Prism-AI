@@ -7,7 +7,7 @@ namespace PrismRag.Deployment.Tests.Compliance;
 /// store or destination of it or works in the process, every plugin compiled into the hosts is listed under its entry,
 /// every key of the options catalogue that names an endpoint belongs to an entry (or is an address of the platform's own),
 /// every section an entry names exists, and the tables of <c>docs/operate/data-flow-inventory.md</c> are the ones the code
-/// gives. With <c>PRISMRAG_UPDATE_DOCS=1</c> the test writes the tables instead of comparing them; in the evidence pack's
+/// gives. With <c>PRISM_RAG_UPDATE_DOCS=1</c> the test writes the tables instead of comparing them; in the evidence pack's
 /// run it writes the inventory to the pack.
 /// </summary>
 public sealed class DataFlowInventoryTests
@@ -34,7 +34,7 @@ public sealed class DataFlowInventoryTests
             .Where(key => !DataFlowInventory.Inbound.Contains(key, StringComparer.OrdinalIgnoreCase) && !DataFlowInventory.Entries.Any(entry => DataFlowInventory.Claims(entry, key, _plugins)))
             .ToList();
 
-        endpoints.Should().Contain(["ConnectionStrings:prismrag", "OTEL_EXPORTER_OTLP_ENDPOINT", "PrismRag:Plugins:Catalogue:search.qdrant:Endpoint", "PrismRag:Identity:Smtp:Host"], "the endpoints are found by their names");
+        endpoints.Should().Contain(["ConnectionStrings:prismrag", "OTEL_EXPORTER_OTLP_ENDPOINT", "Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint", "Prism:Rag:Identity:Smtp:Host"], "the endpoints are found by their names");
         unclaimed.Should().BeEmpty("each of these keys names where the platform sends or keeps data: add it to an entry of the data-flow inventory, or to its inbound addresses");
     }
 
@@ -73,7 +73,7 @@ public sealed class DataFlowInventoryTests
         var (stores, destinations, categories) = DataFlowInventory.Render(flows);
         var page = File.ReadAllText(PagePath).ReplaceLineEndings("\n");
         var expected = DataFlowInventory.Replace(DataFlowInventory.Replace(DataFlowInventory.Replace(page, "stores", stores), "destinations", destinations), "categories", categories);
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_DOCS") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_DOCS") == "1")
         {
             File.WriteAllText(PagePath, expected);
             page = expected;
@@ -82,7 +82,7 @@ public sealed class DataFlowInventoryTests
         PackFiles.Write("data-flow/data-flow-inventory.json", DataFlowInventory.ToJson(flows));
         PackFiles.Write("data-flow/data-flow-inventory.md", expected);
 
-        page.Should().Be(expected, "the tables of docs/operate/data-flow-inventory.md are generated: run DataFlowInventoryTests with PRISMRAG_UPDATE_DOCS=1 to write them");
+        page.Should().Be(expected, "the tables of docs/operate/data-flow-inventory.md are generated: run DataFlowInventoryTests with PRISM_RAG_UPDATE_DOCS=1 to write them");
         stores.Should().Contain("| Search store |").And.Contain("`search.qdrant`");
         destinations.Should().Contain("| Model providers |").And.Contain("`models.openai`");
     }

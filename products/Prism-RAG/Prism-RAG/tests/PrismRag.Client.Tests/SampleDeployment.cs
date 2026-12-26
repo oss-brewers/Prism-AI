@@ -65,12 +65,12 @@ public sealed class SampleDeployment : IAsyncDisposable
             OnPort = true,
             Settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
             {
-                ["PrismRag:Host:Roles"] = "ingestion",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                ["Prism:Rag:Host:Roles"] = "ingestion",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
             },
             Plugins = [.. ScriptedCompletions.Plugins, typeof(ParsingTextPlugin).Assembly, typeof(ChunkingPlugin).Assembly],
             Configure = script.Configure,
@@ -132,8 +132,8 @@ public sealed class SampleDeployment : IAsyncDisposable
     /// <summary>The environment the samples read: the deployment's address and the program's key.</summary>
     public IReadOnlyDictionary<string, string> SampleEnvironment => new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["PRISMRAG_URL"] = Host.Address.ToString().TrimEnd('/'),
-        ["PRISMRAG_API_KEY"] = Key,
+        ["PRISM_RAG_URL"] = Host.Address.ToString().TrimEnd('/'),
+        ["PRISM_RAG_API_KEY"] = Key,
         ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "true",
         ["DOTNET_NOLOGO"] = "true",
     };

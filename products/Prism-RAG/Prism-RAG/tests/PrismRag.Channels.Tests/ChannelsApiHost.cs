@@ -63,11 +63,11 @@ public sealed class ChannelsApiHost : IAsyncLifetime
             Plugins = [.. ScriptedCompletions.Plugins, typeof(PrismRag.Plugins.Nodes.NodesPlugin).Assembly],
             Settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
             {
-                ["PrismRag:Plugins:Load:Enabled:6"] = PrismRag.Plugins.Nodes.NodesPlugin.PluginId,
-                ["PrismRag:Jobs:Queues:channels:Concurrency"] = "2",
-                ["PrismRag:Channels:Dispatch:MinimumInterval"] = "00:00:00.010",
-                ["PrismRag:Channels:Dispatch:Backoff"] = "00:00:00.010",
-                ["PrismRag:Channels:Runtime:Lease"] = "00:00:47",
+                ["Prism:Rag:Plugins:Load:Enabled:6"] = PrismRag.Plugins.Nodes.NodesPlugin.PluginId,
+                ["Prism:Rag:Jobs:Queues:channels:Concurrency"] = "2",
+                ["Prism:Rag:Channels:Dispatch:MinimumInterval"] = "00:00:00.010",
+                ["Prism:Rag:Channels:Dispatch:Backoff"] = "00:00:00.010",
+                ["Prism:Rag:Channels:Runtime:Lease"] = "00:00:47",
             },
             Configure = builder =>
             {

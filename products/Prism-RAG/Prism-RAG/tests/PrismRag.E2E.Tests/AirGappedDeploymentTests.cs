@@ -47,12 +47,12 @@ public sealed class AirGappedComposeFixture : ComposeFixture
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
         ["COMPOSE_PROFILES"] = "layout",
-        ["PRISMRAG_MODEL_BUNDLE"] = Bundle,
-        ["PRISMRAG_MODEL_PACK"] = Pack,
-        ["PRISMRAG_HTTPS_PORT"] = HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["PRISMRAG_PROXY_HTTP_PORT"] = _proxyHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["PRISMRAG_EDGE_SUBNET"] = "172.31.245.0/24",
-        ["PRISMRAG_FRONT_SUBNET"] = "172.31.246.0/24",
+        ["PRISM_RAG_MODEL_BUNDLE"] = Bundle,
+        ["PRISM_RAG_MODEL_PACK"] = Pack,
+        ["PRISM_RAG_HTTPS_PORT"] = HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["PRISM_RAG_PROXY_HTTP_PORT"] = _proxyHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["PRISM_RAG_EDGE_SUBNET"] = "172.31.245.0/24",
+        ["PRISM_RAG_FRONT_SUBNET"] = "172.31.246.0/24",
         ["SCRIPTED_ENDPOINT"] = $"host.docker.internal:{Endpoint.Port}",
     };
 
@@ -74,10 +74,10 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             depends_on:
               model-endpoint: { condition: service_healthy }
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: model-endpoint
+              Prism__Rag__Models__Http__AllowedHosts__0: model-endpoint
           worker:
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: model-endpoint
+              Prism__Rag__Models__Http__AllowedHosts__0: model-endpoint
         networks:
           models:
         """;

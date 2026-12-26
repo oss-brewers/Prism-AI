@@ -13,7 +13,7 @@ namespace PrismRag.Plugins.Nodes;
 /// <summary>The built-in nodes of agent canvases (design document 04, section 5.3): flow and data; the Agent, Categorize and Retrieval nodes; Memory read and Memory write; and the Loop, Iteration and Parallel containers.</summary>
 public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas nodes", PortId.WorkflowNode, PortId.AgentTool)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "nodes.builtin";
 
     /// <inheritdoc />

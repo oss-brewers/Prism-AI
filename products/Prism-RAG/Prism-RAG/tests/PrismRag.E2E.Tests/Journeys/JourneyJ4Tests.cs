@@ -175,22 +175,22 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
     {
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Host:Roles"] = "ingestion",
-            ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-            ["PrismRag:Jobs:Queues:webhooks:Concurrency"] = "1",
-            ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-            ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-            ["PrismRag:Plugins:Load:DynamicDirectory"] = PluginFolder,
+            ["Prism:Rag:Host:Roles"] = "ingestion",
+            ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+            ["Prism:Rag:Jobs:Queues:webhooks:Concurrency"] = "1",
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+            ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+            ["Prism:Rag:Plugins:Load:DynamicDirectory"] = PluginFolder,
 
             // The receiving server is on this machine, which a deployment's outbound calls may not reach unless allowed.
-            ["PrismRag:Http:Outbound:AllowPrivateNetworks"] = "true",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-            ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+            ["Prism:Rag:Http:Outbound:AllowPrivateNetworks"] = "true",
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+            ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
         };
         if (deployed is { } plugin)
         {
-            settings["PrismRag:Plugins:Load:Enabled:20"] = plugin.Id;
-            settings["PrismRag:Plugins:Load:AllowList:0"] = plugin.Hash;
+            settings["Prism:Rag:Plugins:Load:Enabled:20"] = plugin.Id;
+            settings["Prism:Rag:Plugins:Load:AllowList:0"] = plugin.Hash;
         }
 
         return await ApiTestHost.StartAsync(

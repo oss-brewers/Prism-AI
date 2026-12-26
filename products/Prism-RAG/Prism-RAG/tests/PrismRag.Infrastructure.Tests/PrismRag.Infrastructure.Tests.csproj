@@ -39,4 +39,8 @@
                       TargetPath="fixtures/PrismRag.Fixtures.DynamicDependency.dll" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Naming/telemetry-names.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -22,10 +22,10 @@ using SortField = PrismRag.Infrastructure.Api.SortField;
 
 namespace PrismRag.Knowledge.Application;
 
-/// <summary>The limits of uploads (FR-FILE-002), under <c>PrismRag:Knowledge:Uploads</c>.</summary>
+/// <summary>The limits of uploads (FR-FILE-002), under <c>Prism:Rag:Knowledge:Uploads</c>.</summary>
 internal sealed class UploadOptions
 {
-    public const string Section = "PrismRag:Knowledge:Uploads";
+    public const string Section = "Prism:Rag:Knowledge:Uploads";
 
     /// <summary>The largest file: 1 GiB.</summary>
     public long MaxFileBytes { get; set; } = 1L << 30;
@@ -562,10 +562,10 @@ internal sealed class BlobCollector(IServiceScopeFactory scopes, SystemScope sys
     }
 }
 
-/// <summary>When the blob collector runs and what it removes, under <c>PrismRag:Knowledge:Blobs</c>.</summary>
+/// <summary>When the blob collector runs and what it removes, under <c>Prism:Rag:Knowledge:Blobs</c>.</summary>
 internal sealed class BlobCollectorOptions
 {
-    public const string Section = "PrismRag:Knowledge:Blobs";
+    public const string Section = "Prism:Rag:Knowledge:Blobs";
 
     /// <summary>How long a blob nothing refers to is kept, so that an upload racing its last reference does not lose it.</summary>
     public TimeSpan GracePeriod { get; set; } = TimeSpan.FromHours(24);

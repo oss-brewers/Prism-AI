@@ -255,7 +255,7 @@ public sealed class RegisterUserHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Register__open__creates_the_user_and_announces_it_for_its_personal_workspace()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
 
         var result = await identity.SendAsync(new RegisterUserCommand("Priya@Example.com", "a long enough passphrase", "Priya"));
 
@@ -270,7 +270,7 @@ public sealed class RegisterUserHandlerTests(PostgresFixture server)
     [InlineData("InvitationOnly")]
     public async Task Register__not_open__is_refused(string mode)
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", mode));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", mode));
 
         var result = await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
 
@@ -281,7 +281,7 @@ public sealed class RegisterUserHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Register__a_taken_address__answers_as_for_a_new_one_and_tells_the_owner()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
 
         var again = await identity.SendAsync(new RegisterUserCommand("PRIYA@example.com", "another long passphrase", "Someone"));
@@ -295,7 +295,7 @@ public sealed class RegisterUserHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Register__a_weak_password__is_a_field_error()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
 
         var result = await identity.SendAsync(new RegisterUserCommand("priya@example.com", "short", "Priya"));
 
@@ -339,7 +339,7 @@ public sealed class SignInHandlerTests(PostgresFixture server)
     [Fact]
     public async Task SignIn__after_the_limit_of_failures__is_locked_even_with_the_right_password_until_the_lockout_ends()
     {
-        await using var identity = await HarnessWithUserAsync(("PrismRag:Identity:MaximumFailedSignIns", "3"));
+        await using var identity = await HarnessWithUserAsync(("Prism:Rag:Identity:MaximumFailedSignIns", "3"));
         for (var attempt = 0; attempt < 3; attempt++)
         {
             await identity.SendAsync(new SignInCommand("priya@example.com", "wrong"));
@@ -401,7 +401,7 @@ public sealed class SignInHandlerTests(PostgresFixture server)
 
     private async Task<IdentityHarness> HarnessWithUserAsync(params (string Key, string? Value)[] settings)
     {
-        var identity = await IdentityHarness.CreateAsync(server, [("PrismRag:Identity:Registration", "Open"), .. settings]);
+        var identity = await IdentityHarness.CreateAsync(server, [("Prism:Rag:Identity:Registration", "Open"), .. settings]);
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
         await identity.SendAsync(new ConfirmEmailCommand(identity.Email.LastToken));
         return identity;
@@ -513,7 +513,7 @@ public sealed class PasswordResetTests(PostgresFixture server)
     // The address is confirmed unless asked not to, since an installation that sends email signs in confirmed addresses only.
     private async Task<IdentityHarness> HarnessWithUserAsync(bool confirmed = true)
     {
-        var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
         if (confirmed)
         {
@@ -531,7 +531,7 @@ public sealed class BootstrapHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Bootstrap__on_an_empty_database_with_the_code__creates_the_platform_administrator_once()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:BootstrapCode", "fixed-bootstrap-code"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:BootstrapCode", "fixed-bootstrap-code"));
         await identity.Services.GetRequiredService<BootstrapCode>().StartAsync(TestContext.Current.CancellationToken);
 
         var result = await identity.SendAsync(new BootstrapCommand("fixed-bootstrap-code", "admin@example.com", "a long enough passphrase", "Admin"));
@@ -546,7 +546,7 @@ public sealed class BootstrapHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Bootstrap__with_a_wrong_code__is_refused_and_the_code_still_works()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:BootstrapCode", "fixed-bootstrap-code"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:BootstrapCode", "fixed-bootstrap-code"));
         await identity.Services.GetRequiredService<BootstrapCode>().StartAsync(TestContext.Current.CancellationToken);
 
         var wrong = await identity.SendAsync(new BootstrapCommand("guessed", "admin@example.com", "a long enough passphrase", "Admin"));
@@ -569,7 +569,7 @@ public sealed class BootstrapHandlerTests(PostgresFixture server)
     [Fact]
     public async Task Code__is_made_and_logged_only_while_no_user_exists()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         var logs = new ListLogger();
         var first = new BootstrapCode(identity.Services.GetRequiredService<IServiceScopeFactory>(), identity.Services.GetRequiredService<IdentityModuleOptions>(), logs);
         await first.StartAsync(TestContext.Current.CancellationToken);
@@ -734,8 +734,8 @@ public sealed class SessionServiceTests(PostgresFixture server)
     private async Task<IdentityHarness> HarnessWithUserAsync(bool confirmed = true, SaveGate? gate = null)
     {
         var identity = gate is null
-            ? await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"))
-            : await IdentityHarness.ForDatabaseAsync(await IdentityHarness.MigratedDatabaseAsync(server), services => services.AddSingleton<PrismRag.Infrastructure.Persistence.IModuleInterceptor<IdentityDbContext>>(gate), ("PrismRag:Identity:Registration", "Open"));
+            ? await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"))
+            : await IdentityHarness.ForDatabaseAsync(await IdentityHarness.MigratedDatabaseAsync(server), services => services.AddSingleton<PrismRag.Infrastructure.Persistence.IModuleInterceptor<IdentityDbContext>>(gate), ("Prism:Rag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
         if (confirmed)
         {
@@ -760,7 +760,7 @@ public sealed class EmailConfirmationTests(PostgresFixture server)
     [Fact]
     public async Task SignIn__with_an_unconfirmed_address__is_refused_until_the_link_of_a_new_email_confirms_it()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
 
         var early = await identity.SendAsync(new SignInCommand("priya@example.com", Password));
@@ -784,7 +784,7 @@ public sealed class EmailConfirmationTests(PostgresFixture server)
     [Fact]
     public async Task SignIn__without_email__needs_no_confirmation()
     {
-        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var identity = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
         identity.Email.Configured = false;
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
 

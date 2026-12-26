@@ -37,7 +37,7 @@ public sealed class SourceCommandsTests(PostgresFixture server)
         protocol.Add("cli/doc-2", "content of doc 2");
         await using var host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Jobs:Queues:connectors:Concurrency"] = "1" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Jobs:Queues:connectors:Concurrency"] = "1" },
             Configure = builder => builder.Services.AddSingleton<IDataSourceConnector>(provider => new FakeConnector(protocol, provider.GetRequiredService<ISecretStore>())),
         }, TestContext.Current.CancellationToken);
         using var cli = new CliRunner(host.CreateHandler);
@@ -56,7 +56,7 @@ public sealed class SourceCommandsTests(PostgresFixture server)
         Json(await cli.RunAsync("dataset create --name Synced -o json"));
         var added = await cli.RunAsync("source add fake --name Files --setting prefix=cli/ --setting incremental=false --api-key-stdin", "key-of-the-source");
         added.ExitCode.Should().Be(0, added.Error);
-        added.Output.Should().Contain("prismrag source test").And.NotContain("key-of-the-source");
+        added.Output.Should().Contain("prism-rag source test").And.NotContain("key-of-the-source");
         var source = Json(await cli.RunAsync("source list -o json")).EnumerateArray().Single();
         var id = source.GetProperty("id").GetString();
         (source.GetProperty("authMethod").GetString(), source.GetProperty("settings").GetProperty("incremental").GetBoolean()).Should().Be(("api_key", false));

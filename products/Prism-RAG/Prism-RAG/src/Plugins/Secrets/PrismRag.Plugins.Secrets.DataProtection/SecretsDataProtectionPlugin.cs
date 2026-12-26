@@ -15,10 +15,10 @@ namespace PrismRag.Plugins.Secrets.DataProtection;
 /// </summary>
 public sealed class SecretsDataProtectionPlugin() : PrismRagPluginBase(PluginId, "Data Protection secret store", PortId.SecretStore)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "secrets.dataprotection";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SecretStore:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SecretStore:Provider</c>.</summary>
     public const string ProviderKey = "dataprotection";
 
     /// <inheritdoc />

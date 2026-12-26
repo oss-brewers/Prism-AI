@@ -61,9 +61,9 @@ public sealed class AgentJourneyFixture : IAsyncLifetime
         await _server.InitializeAsync();
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
-            ["PrismRag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
-            ["PrismRag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
+            ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
+            ["Prism:Rag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
         };
         _host = await ApiTestHost.StartAsync(
             _server,

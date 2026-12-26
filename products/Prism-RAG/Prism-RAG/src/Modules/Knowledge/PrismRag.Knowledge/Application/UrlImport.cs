@@ -21,7 +21,7 @@ namespace PrismRag.Knowledge.Application;
 internal sealed class UrlImportOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Knowledge:UrlImport";
+    public const string Section = "Prism:Rag:Knowledge:UrlImport";
 
     /// <summary>How long a fetch may take, from the request to the last byte.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);

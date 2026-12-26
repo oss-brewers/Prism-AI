@@ -129,7 +129,7 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Identity:Registration"] = "Open",
+            ["Prism:Rag:Identity:Registration"] = "Open",
         });
         builder.Services.AddProblemDetails();
         builder.Services.AddPrismRagTenancy();

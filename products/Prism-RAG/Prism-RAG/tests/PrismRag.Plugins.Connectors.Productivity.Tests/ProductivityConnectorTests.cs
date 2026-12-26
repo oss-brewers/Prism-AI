@@ -403,7 +403,7 @@ public sealed class ProductivityLiveTests
     [Fact]
     public async Task GitHub__lists_a_public_repository_read_only()
     {
-        if (Environment.GetEnvironmentVariable("PRISMRAG_LIVE_GITHUB_REPOSITORY") is not { Length: > 0 } repository)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_GITHUB_REPOSITORY") is not { Length: > 0 } repository)
         {
             return;
         }

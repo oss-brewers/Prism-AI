@@ -61,7 +61,7 @@ internal sealed class IdentityApiHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Identity:Registration"] = "Open",
+            ["Prism:Rag:Identity:Registration"] = "Open",
             [RequestProtection.AllowPlainHttpSetting] = allowPlainHttp ? bool.TrueString : null,
         });
         builder.Services.AddProblemDetails();

@@ -21,17 +21,17 @@ public sealed record EvaluationProvider(string ProviderId, string ChatModel, str
     public static EvaluationProvider Scripted { get; } = new(ScriptedModelProvider.ProviderId, ScriptedModelProvider.ChatModel, ScriptedModelProvider.EmbeddingModel, ScriptedModelProvider.ValidKey);
 
     /// <summary>
-    /// The OpenAI-compatible endpoint the environment names (<c>PRISMRAG_EVAL_BASE_URL</c>, <c>PRISMRAG_EVAL_API_KEY</c>,
-    /// <c>PRISMRAG_EVAL_CHAT_MODEL</c>, <c>PRISMRAG_EVAL_EMBEDDING_MODEL</c>), or null when it names none.
+    /// The OpenAI-compatible endpoint the environment names (<c>PRISM_RAG_EVAL_BASE_URL</c>, <c>PRISM_RAG_EVAL_API_KEY</c>,
+    /// <c>PRISM_RAG_EVAL_CHAT_MODEL</c>, <c>PRISM_RAG_EVAL_EMBEDDING_MODEL</c>), or null when it names none.
     /// </summary>
     public static EvaluationProvider? FromEnvironment()
     {
-        var baseUrl = Environment.GetEnvironmentVariable("PRISMRAG_EVAL_BASE_URL");
-        var chat = Environment.GetEnvironmentVariable("PRISMRAG_EVAL_CHAT_MODEL");
-        var embedding = Environment.GetEnvironmentVariable("PRISMRAG_EVAL_EMBEDDING_MODEL");
+        var baseUrl = Environment.GetEnvironmentVariable("PRISM_RAG_EVAL_BASE_URL");
+        var chat = Environment.GetEnvironmentVariable("PRISM_RAG_EVAL_CHAT_MODEL");
+        var embedding = Environment.GetEnvironmentVariable("PRISM_RAG_EVAL_EMBEDDING_MODEL");
         return string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(chat) || string.IsNullOrWhiteSpace(embedding)
             ? null
-            : new EvaluationProvider("openai-compatible", chat, embedding, Environment.GetEnvironmentVariable("PRISMRAG_EVAL_API_KEY") ?? string.Empty, new Uri(baseUrl));
+            : new EvaluationProvider("openai-compatible", chat, embedding, Environment.GetEnvironmentVariable("PRISM_RAG_EVAL_API_KEY") ?? string.Empty, new Uri(baseUrl));
     }
 }
 
@@ -88,9 +88,9 @@ public sealed class EvaluationHost : IAsyncDisposable
         {
             qdrant = new QdrantFixture();
             await qdrant.InitializeAsync().ConfigureAwait(false);
-            stores["PrismRag:Plugins:Load:Enabled:8"] = "search.qdrant";
-            stores["PrismRag:Plugins:SearchIndex:Provider"] = SearchStores.Qdrant;
-            stores["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = qdrant.Endpoint.ToString();
+            stores["Prism:Rag:Plugins:Load:Enabled:8"] = "search.qdrant";
+            stores["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchStores.Qdrant;
+            stores["Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"] = qdrant.Endpoint.ToString();
         }
         else if (search != SearchStores.Memory && search != SearchStores.Postgres)
         {
@@ -104,21 +104,21 @@ public sealed class EvaluationHost : IAsyncDisposable
                 PostgresSearch = search == SearchStores.Postgres,
                 Settings = new Dictionary<string, string?>(stores)
                 {
-                    ["PrismRag:Host:Roles"] = "ingestion",
-                    ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "4",
-                    ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                    ["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web",
-                    ["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office",
-                    ["PrismRag:Plugins:Load:Enabled:4"] = "parsing.pdf",
-                    ["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin",
-                    ["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard",
-                    ["PrismRag:Plugins:Load:Enabled:7"] = "models.openai-compatible",
+                    ["Prism:Rag:Host:Roles"] = "ingestion",
+                    ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "4",
+                    ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                    ["Prism:Rag:Plugins:Load:Enabled:2"] = "parsing.web",
+                    ["Prism:Rag:Plugins:Load:Enabled:3"] = "parsing.office",
+                    ["Prism:Rag:Plugins:Load:Enabled:4"] = "parsing.pdf",
+                    ["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin",
+                    ["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard",
+                    ["Prism:Rag:Plugins:Load:Enabled:7"] = "models.openai-compatible",
 
                     // The CJK analyser serves the Chinese suite's dataset (WP-5.14); it serves no other language.
-                    ["PrismRag:Plugins:Load:Enabled:9"] = "analysis.cjk",
-                    ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-                    ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
-                    ["PrismRag:Models:Http:AllowPrivateNetworks"] = "true",
+                    ["Prism:Rag:Plugins:Load:Enabled:9"] = "analysis.cjk",
+                    ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                    ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                    ["Prism:Rag:Models:Http:AllowPrivateNetworks"] = "true",
                     // The run says what it found; the host's own logging is for a run that goes wrong.
                     ["Logging:LogLevel:Default"] = "Warning",
                     ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning",

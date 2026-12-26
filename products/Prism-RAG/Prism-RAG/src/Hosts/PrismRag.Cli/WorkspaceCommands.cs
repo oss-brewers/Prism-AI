@@ -99,7 +99,7 @@ internal static class WorkspaceCommands
             var profile = context.SignedInProfile();
             using var api = new DatasetCommands.Api(context.Connect(profile));
             var id = await CurrentAsync(api.Client, profile, cancellationToken);
-            var user = await api.IdOfAsync($"api/v1/workspaces/{id}/members", context.Parsed.GetValue(member)!, "member", "prismrag workspace members list", cancellationToken, nameProperty: "email", idProperty: "userId");
+            var user = await api.IdOfAsync($"api/v1/workspaces/{id}/members", context.Parsed.GetValue(member)!, "member", "prism-rag workspace members list", cancellationToken, nameProperty: "email", idProperty: "userId");
             if (!context.Parsed.GetValue(yes))
             {
                 if (!context.Environment.Interactive)
@@ -137,7 +137,7 @@ internal static class WorkspaceCommands
                   ?? workspaces.SingleOrDefault(workspace => string.Equals(workspace.Name, wanted, StringComparison.OrdinalIgnoreCase));
             if (chosen is null)
             {
-                throw new CliException($"You are not a member of a workspace '{wanted}'. See yours with: prismrag workspace list{context.ProfileArgument}");
+                throw new CliException($"You are not a member of a workspace '{wanted}'. See yours with: prism-rag workspace list{context.ProfileArgument}");
             }
 
             profile.Workspace = chosen.IsPersonal == true ? null : chosen.Id;

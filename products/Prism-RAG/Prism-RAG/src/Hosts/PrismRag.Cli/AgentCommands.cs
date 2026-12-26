@@ -36,7 +36,7 @@ internal static class AgentCommands
     private static Argument<string> AgentArgument() => new("agent") { Description = "The agent's id or name." };
 
     private static Task<string> AgentIdAsync(Api api, string named, CancellationToken cancellationToken) =>
-        api.IdOfAsync("api/v1/agents?limit=200", named, "agent", "prismrag agent list", cancellationToken);
+        api.IdOfAsync("api/v1/agents?limit=200", named, "agent", "prism-rag agent list", cancellationToken);
 
     private static Command List(CliEnvironment environment)
     {
@@ -214,7 +214,7 @@ internal static class AgentCommands
             else
             {
                 await context.Environment.Out.WriteLineAsync(cancellationToken);
-                context.Output.Message($"Run {runId}: {last?.Name}. Its trace: prismrag agent runs get {id} {runId}{context.ProfileArgument}");
+                context.Output.Message($"Run {runId}: {last?.Name}. Its trace: prism-rag agent runs get {id} {runId}{context.ProfileArgument}");
             }
 
             return last?.Kind is AgentRunEventKind.Failed or AgentRunEventKind.Cancelled ? CliExitCodes.Failed : CliExitCodes.Success;

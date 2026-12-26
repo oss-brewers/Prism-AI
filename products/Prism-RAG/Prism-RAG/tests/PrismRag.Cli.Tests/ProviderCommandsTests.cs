@@ -41,7 +41,7 @@ public sealed class ProviderCommandsTests(PostgresFixture server)
         Json(await cli.RunAsync("provider catalog -o json")).EnumerateArray().Should().Contain(provider => provider.GetProperty("id").GetString() == ScriptedModelProvider.ProviderId);
         var added = await cli.RunAsync($"provider instance add {ScriptedModelProvider.ProviderId} --name main --setting mode=echo --api-key-stdin", ScriptedModelProvider.ValidKey);
         added.ExitCode.Should().Be(0, added.Error);
-        added.Output.Should().Contain("prismrag provider instance check main").And.NotContain(ScriptedModelProvider.ValidKey);
+        added.Output.Should().Contain("prism-rag provider instance check main").And.NotContain(ScriptedModelProvider.ValidKey);
         (await cli.RunAsync("provider instance check main")).Output.Should().Contain("main answered in");
         Json(await cli.RunAsync("provider instance list -o json")).EnumerateArray().Single().GetProperty("credential").GetString().Should().NotContain(ScriptedModelProvider.ValidKey);
 
@@ -72,7 +72,7 @@ public sealed class ProviderCommandsTests(PostgresFixture server)
         (await cli.RunAsync("provider default reset chat")).ExitCode.Should().Be(0);
         var noDefault = await cli.RunAsync("model chat Hello");
         noDefault.ExitCode.Should().Be(2);
-        noDefault.Error.Should().Contain("prismrag provider default set chat");
+        noDefault.Error.Should().Contain("prism-rag provider default set chat");
         (await cli.RunAsync("provider instance remove main --yes")).Output.Should().Contain("Removed the instance main.");
         (await cli.RunAsync("provider instance check main")).Error.Should().Contain("The workspace has no provider instance 'main'");
     }

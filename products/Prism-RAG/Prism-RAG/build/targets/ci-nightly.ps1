@@ -14,11 +14,11 @@ foreach ($name in $names) {
 }
 
 # The end-to-end suite runs every combination of the provider matrix (WP-9.6) at night; a change runs one of them.
-$env:PRISMRAG_E2E_MATRIX = '1'
+$env:PRISM_RAG_E2E_MATRIX = '1'
 
 # The browser journeys run J1 and J3 in each browser of the matrix at night (BrowserMatrixTests, WP-9.11): the three
 # engines Playwright installs, and the Chromium-based browsers the runner has. A previous major version joins when
-# PRISMRAG_BROWSER_PREVIOUS_<ENGINE> names its executable.
-$env:PRISMRAG_BROWSER_MATRIX = $env:PRISMRAG_BROWSER_MATRIX ?? 'chromium,firefox,webkit,chrome,msedge'
+# PRISM_RAG_BROWSER_PREVIOUS_<ENGINE> names its executable.
+$env:PRISM_RAG_BROWSER_MATRIX = $env:PRISM_RAG_BROWSER_MATRIX ?? 'chromium,firefox,webkit,chrome,msedge'
 
 Invoke-TargetSequence -Context $Context -Steps @($names | ForEach-Object { $suites[$_] })

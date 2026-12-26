@@ -11,14 +11,14 @@ It needs Python 3.9 or later. Its dependencies are `urllib3`, `pydantic`, `pytho
 
 ## Quick start
 
-Create an API key in the web client or with `prismrag key create`, and keep it in an environment variable: never in
+Create an API key in the web client or with `prism-rag key create`, and keep it in an environment variable: never in
 the code.
 
 ```python
 import os
 import prismrag_client as prism
 
-configuration = prism.Configuration(host=os.environ["PRISMRAG_URL"], access_token=os.environ["PRISMRAG_API_KEY"])
+configuration = prism.Configuration(host=os.environ["PRISM_RAG_URL"], access_token=os.environ["PRISM_RAG_API_KEY"])
 with prism.ApiClient(configuration) as client:
     for dataset in prism.KnowledgeApi(client).list_datasets().items:
         print(dataset.id, dataset.name)

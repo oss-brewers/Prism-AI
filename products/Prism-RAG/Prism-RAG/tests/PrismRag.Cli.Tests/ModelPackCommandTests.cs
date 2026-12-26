@@ -108,7 +108,7 @@ public sealed class ModelPackCommandTests : IDisposable
         var list = await cli.RunAsync("admin models list --dir models");
 
         verify.ExitCode.Should().Be(CliExitCodes.Failed);
-        verify.Output.Should().Contain("ChecksumMismatch\trec.onnx").And.Contain("install it with 'prismrag admin models install tiny'");
+        verify.Output.Should().Contain("ChecksumMismatch\trec.onnx").And.Contain("install it with 'prism-rag admin models install tiny'");
         list.Output.Should().Contain("tiny\tincomplete").And.Contain("stray\tno manifest");
     }
 

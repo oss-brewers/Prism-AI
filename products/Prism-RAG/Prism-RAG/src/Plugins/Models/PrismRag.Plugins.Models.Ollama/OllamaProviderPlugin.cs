@@ -21,7 +21,7 @@ namespace PrismRag.Plugins.Models.Ollama;
 /// <summary>The Ollama model provider, under the provider id <c>ollama</c> (FR-MOD-017): models on a local or private model server.</summary>
 public sealed class ModelsOllamaPlugin() : PrismRagPluginBase(PluginId, "Ollama models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.ollama";
 
     /// <inheritdoc />

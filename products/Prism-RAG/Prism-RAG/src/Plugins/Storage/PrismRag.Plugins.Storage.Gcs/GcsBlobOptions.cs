@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Storage.Gcs;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:storage.gcs</c> and
-/// <c>PrismRag:Plugins:BlobStore:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:storage.gcs</c> and
+/// <c>Prism:Rag:Plugins:BlobStore:Options</c>.
 /// </summary>
 public sealed class GcsBlobOptions
 {

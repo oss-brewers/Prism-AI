@@ -36,7 +36,7 @@ spec:
                 name: prismrag-database
           env:
             # The migrator ensures the PostgreSQL search store's collections, which stay the source of a migration to another store.
-            - name: PrismRag__Plugins__SearchIndex__Provider
+            - name: Prism__Rag__Plugins__SearchIndex__Provider
               value: postgres
           resources:
             requests:

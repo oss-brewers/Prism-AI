@@ -2,7 +2,7 @@
   "$schema": "http://json.schemastore.org/template",
   "author": "Prism-RAG",
   "classifications": ["Prism-RAG", "Plugin"],
-  "identity": "PrismRag.Plugin.Template",
+  "identity": "Prism.Rag.Plugin.Template",
   "name": "Prism-RAG plugin",
   "shortName": "prismrag-plugin",
   "description": "A Prism-RAG plugin for one port, with a test project that derives the conformance kit of that port.",

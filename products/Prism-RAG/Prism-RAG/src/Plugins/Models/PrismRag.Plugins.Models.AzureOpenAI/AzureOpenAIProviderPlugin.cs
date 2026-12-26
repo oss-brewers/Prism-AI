@@ -20,7 +20,7 @@ namespace PrismRag.Plugins.Models.AzureOpenAI;
 /// <summary>The Azure OpenAI and Azure AI Foundry model provider, under the provider id <c>azure-openai</c> (FR-MOD-017).</summary>
 public sealed class ModelsAzureOpenAIPlugin() : PrismRagPluginBase(PluginId, "Azure OpenAI models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.azure-openai";
 
     /// <inheritdoc />

@@ -188,8 +188,8 @@ public sealed class SystemStatusServiceTests(PostgresFixture server)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = DegradedQueuePlugin.PluginId,
-            ["PrismRag:Plugins:JobQueue:Provider"] = DegradedQueuePlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = DegradedQueuePlugin.PluginId,
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = DegradedQueuePlugin.ProviderKey,
         }).Build();
         var database = await PlatformHarness.MigratedDatabaseAsync(server);
         await using var platform = PlatformHarness.ForDatabase(database, services =>
@@ -414,7 +414,7 @@ public sealed class PluginInventoryTests
     public void Misconfigured_plugin__shows_the_validation_error_naming_its_setting__and_a_configured_one_is_valid()
     {
         var missing = Inventory(new Dictionary<string, string?>());
-        var configured = Inventory(new Dictionary<string, string?> { [$"PrismRag:Plugins:Catalogue:{ConfiguredTestPlugin.PluginId}:Endpoint"] = "https://parser.internal" });
+        var configured = Inventory(new Dictionary<string, string?> { [$"Prism:Rag:Plugins:Catalogue:{ConfiguredTestPlugin.PluginId}:Endpoint"] = "https://parser.internal" });
 
         missing.Single(plugin => plugin.Id == ConfiguredTestPlugin.PluginId).Should().BeEquivalentTo(new
         {
@@ -424,7 +424,7 @@ public sealed class PluginInventoryTests
             Implements = new[] { "FusionStrategy" },
         });
         missing.Single(plugin => plugin.Id == ConfiguredTestPlugin.PluginId).ConfigurationErrors.Should().ContainSingle()
-            .Which.Should().Contain($"PrismRag:Plugins:Catalogue:{ConfiguredTestPlugin.PluginId}:Endpoint");
+            .Which.Should().Contain($"Prism:Rag:Plugins:Catalogue:{ConfiguredTestPlugin.PluginId}:Endpoint");
         configured.Single(plugin => plugin.Id == ConfiguredTestPlugin.PluginId).Should().BeEquivalentTo(new { Configuration = "valid", ConfigurationErrors = Array.Empty<string>() });
     }
 
@@ -433,8 +433,8 @@ public sealed class PluginInventoryTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = DegradedQueuePlugin.PluginId,
-            ["PrismRag:Plugins:JobQueue:Provider"] = DegradedQueuePlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = DegradedQueuePlugin.PluginId,
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = DegradedQueuePlugin.ProviderKey,
         }).Build();
         var services = new ServiceCollection();
         var registry = PluginHost.Load(services, configuration, new HostingEnvironment { EnvironmentName = "Test", ContentRootPath = AppContext.BaseDirectory }, PluginCatalog.FromAssemblies(typeof(DegradedQueuePlugin).Assembly), PluginLoadOptions.FromConfiguration(configuration));

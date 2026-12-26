@@ -34,8 +34,8 @@ internal static class ProviderCommands
         return named.Count switch
         {
             1 => named[0],
-            0 => throw new CliException($"The workspace has no provider instance '{wanted}'. See its instances with: prismrag provider instance list{context.ProfileArgument}"),
-            _ => throw new CliException($"Several instances are named '{wanted}'. Give the id of the one you mean, as prismrag provider instance list shows it.", CliExitCodes.Usage),
+            0 => throw new CliException($"The workspace has no provider instance '{wanted}'. See its instances with: prism-rag provider instance list{context.ProfileArgument}"),
+            _ => throw new CliException($"Several instances are named '{wanted}'. Give the id of the one you mean, as prism-rag provider instance list shows it.", CliExitCodes.Usage),
         };
     }
 
@@ -152,7 +152,7 @@ internal static class ProviderCommands
                 cancellationToken: cancellationToken);
             context.Output.Result(
                 new { id = created?.Id, provider = created?.ProviderId, name = created?.Name, credential = created?.CredentialHint },
-                $"Added the instance {created?.Name} of {created?.ProviderId} ({created?.Id}). Check it with: prismrag provider instance check {created?.Name}{context.ProfileArgument}");
+                $"Added the instance {created?.Name} of {created?.ProviderId} ({created?.Id}). Check it with: prism-rag provider instance check {created?.Name}{context.ProfileArgument}");
             return CliExitCodes.Success;
         }));
         return command;

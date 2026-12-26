@@ -33,7 +33,7 @@ internal static class LayoutFixtures
     public static string PathOf(string name) => SolutionRoot.Combine($"{Folder}/{name}");
 
     /// <summary>The models and fonts, as the layout analyser's tests find them, in <c>.layout</c> of the solution.</summary>
-    public static string Assets => Environment.GetEnvironmentVariable("PRISMRAG_LAYOUT_ASSETS") is { Length: > 0 } configured ? configured : SolutionRoot.Combine(".layout");
+    public static string Assets => Environment.GetEnvironmentVariable("PRISM_RAG_LAYOUT_ASSETS") is { Length: > 0 } configured ? configured : SolutionRoot.Combine(".layout");
 
     public static void RequireFonts()
     {

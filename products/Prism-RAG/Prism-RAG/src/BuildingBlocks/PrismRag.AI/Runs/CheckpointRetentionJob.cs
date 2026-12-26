@@ -11,7 +11,7 @@ namespace PrismRag.AI.Runs;
 public sealed record CheckpointRetentionOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Runs:CheckpointRetention";
+    public const string Section = "Prism:Rag:Runs:CheckpointRetention";
 
     /// <summary>The time between two passes.</summary>
     public TimeSpan Interval { get; init; } = TimeSpan.FromHours(1);

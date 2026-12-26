@@ -221,7 +221,7 @@ internal sealed class RetrievalPipeline
 internal sealed class RetrievalMetrics : IDisposable
 {
     /// <summary>The meter's name, and the activity source's.</summary>
-    public const string MeterName = "PrismRag.Retrieval";
+    public const string MeterName = "Prism.Rag.Retrieval";
 
     /// <summary>The source of the spans of retrievals.</summary>
     public static readonly System.Diagnostics.ActivitySource Source = new(MeterName);
@@ -236,12 +236,12 @@ internal sealed class RetrievalMetrics : IDisposable
 
     public RetrievalMetrics()
     {
-        _duration = _meter.CreateHistogram<double>("prismrag.retrieval.duration", "ms", "How long a retrieval took, from the question to the page of results.");
-        _step = _meter.CreateHistogram<double>("prismrag.retrieval.step.duration", "ms", "How long a step of the retrieval pipeline took, without the steps after it.");
-        _candidates = _meter.CreateHistogram<int>("prismrag.retrieval.candidates", "{chunk}", "How many candidates recall found.");
-        _results = _meter.CreateHistogram<int>("prismrag.retrieval.results", "{chunk}", "How many results a retrieval returned.");
-        _empty = _meter.CreateCounter<long>("prismrag.retrieval.empty", "{retrieval}", "Retrievals that returned no result.");
-        _lookups = _meter.CreateCounter<long>("prismrag.retrieval.cache.lookups", "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared or miss.");
+        _duration = _meter.CreateHistogram<double>("prism.rag.retrieval.duration", "ms", "How long a retrieval took, from the question to the page of results.");
+        _step = _meter.CreateHistogram<double>("prism.rag.retrieval.step.duration", "ms", "How long a step of the retrieval pipeline took, without the steps after it.");
+        _candidates = _meter.CreateHistogram<int>("prism.rag.retrieval.candidates", "{chunk}", "How many candidates recall found.");
+        _results = _meter.CreateHistogram<int>("prism.rag.retrieval.results", "{chunk}", "How many results a retrieval returned.");
+        _empty = _meter.CreateCounter<long>("prism.rag.retrieval.empty", "{retrieval}", "Retrievals that returned no result.");
+        _lookups = _meter.CreateCounter<long>("prism.rag.retrieval.cache.lookups", "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared or miss.");
     }
 
     public void Took(double milliseconds) => _duration.Record(milliseconds);

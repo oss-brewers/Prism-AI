@@ -12,7 +12,7 @@ namespace PrismRag.Plugins.Sdk;
 public static class PluginTelemetry
 {
     /// <summary>What every activity source and meter of a plugin starts with.</summary>
-    public const string Prefix = "PrismRag.Plugin.";
+    public const string Prefix = "Prism.Rag.Plugin.";
 
     /// <summary>The wildcard a host subscribes to, to hear every plugin.</summary>
     public const string Wildcard = Prefix + "*";

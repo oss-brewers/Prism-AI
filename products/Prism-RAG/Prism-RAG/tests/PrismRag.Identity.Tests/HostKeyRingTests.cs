@@ -109,9 +109,9 @@ public sealed class HostKeyRingTests(PostgresFixture server)
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:prismrag"] = database,
-                ["PrismRag:Identity:Registration"] = "Open",
-                ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Key",
-                ["PrismRag:Identity:DataProtection:Key"] = key,
+                ["Prism:Rag:Identity:Registration"] = "Open",
+                ["Prism:Rag:Identity:DataProtection:KeyEncryption"] = "Key",
+                ["Prism:Rag:Identity:DataProtection:Key"] = key,
             });
             builder.Services.AddProblemDetails();
             builder.Services.AddPrismRagTenancy();
@@ -189,17 +189,17 @@ public sealed class HostKeyRingSettingsTests
 
         var act = () => services.AddIdentityModule(Configuration(), new TestEnvironment("Production"));
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("The hosts' Data Protection key ring*unencrypted*PrismRag:Identity:DataProtection:KeyEncryption*");
+        act.Should().Throw<InvalidOperationException>().WithMessage("The hosts' Data Protection key ring*unencrypted*Prism:Rag:Identity:DataProtection:KeyEncryption*");
     }
 
     [Theory]
-    [InlineData("not base64!", "*PrismRag:Identity:DataProtection:Key setting is not base64*")]
-    [InlineData("AAAA", "*PrismRag:Identity:DataProtection:Key setting must be 32 bytes*")]
+    [InlineData("not base64!", "*Prism:Rag:Identity:DataProtection:Key setting is not base64*")]
+    [InlineData("AAAA", "*Prism:Rag:Identity:DataProtection:Key setting must be 32 bytes*")]
     public void Key__that_is_not_32_bytes_of_base64__is_refused_naming_the_setting(string key, string message)
     {
         var services = new ServiceCollection();
 
-        var act = () => services.AddIdentityModule(Configuration(("PrismRag:Identity:DataProtection:KeyEncryption", "Key"), ("PrismRag:Identity:DataProtection:Key", key)), new TestEnvironment("Production"));
+        var act = () => services.AddIdentityModule(Configuration(("Prism:Rag:Identity:DataProtection:KeyEncryption", "Key"), ("Prism:Rag:Identity:DataProtection:Key", key)), new TestEnvironment("Production"));
 
         act.Should().Throw<InvalidOperationException>().WithMessage(message);
     }

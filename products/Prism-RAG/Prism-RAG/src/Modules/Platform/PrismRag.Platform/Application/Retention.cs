@@ -15,10 +15,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Application;
 
-/// <summary>How often the retention job runs, under <c>PrismRag:Platform:Retention</c>.</summary>
+/// <summary>How often the retention job runs, under <c>Prism:Rag:Platform:Retention</c>.</summary>
 internal sealed record RetentionOptions
 {
-    public const string Section = "PrismRag:Platform:Retention";
+    public const string Section = "Prism:Rag:Platform:Retention";
 
     /// <summary>The time between two passes.</summary>
     public TimeSpan Interval { get; init; } = TimeSpan.FromHours(1);

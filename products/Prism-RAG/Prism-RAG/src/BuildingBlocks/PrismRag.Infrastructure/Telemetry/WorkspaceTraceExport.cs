@@ -12,11 +12,11 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Infrastructure.Telemetry;
 
-/// <summary>How the spans of the workspaces' own endpoints are sent, under <c>PrismRag:Telemetry:TraceExport</c>.</summary>
+/// <summary>How the spans of the workspaces' own endpoints are sent, under <c>Prism:Rag:Telemetry:TraceExport</c>.</summary>
 public sealed class WorkspaceTraceExportOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Telemetry:TraceExport";
+    public const string Section = "Prism:Rag:Telemetry:TraceExport";
 
     /// <summary>How long a span waits for its batch before the batch is sent.</summary>
     public TimeSpan ExportInterval { get; set; } = TimeSpan.FromSeconds(5);

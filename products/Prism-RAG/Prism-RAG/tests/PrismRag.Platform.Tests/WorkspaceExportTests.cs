@@ -29,7 +29,7 @@ public sealed class WorkspaceExportTests(PostgresFixture server) : IAsyncLifetim
     public async ValueTask InitializeAsync() => _api = await DataLifecycleApi.StartAsync(
         server,
         workers: true,
-        new Dictionary<string, string?> { ["PrismRag:Platform:Export:DownloadLifetime"] = _lifetime.ToString() },
+        new Dictionary<string, string?> { ["Prism:Rag:Platform:Export:DownloadLifetime"] = _lifetime.ToString() },
         _script);
 
     public async ValueTask DisposeAsync() => await _api.DisposeAsync();

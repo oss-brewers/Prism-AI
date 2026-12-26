@@ -182,13 +182,13 @@ public sealed class AnthropicProviderPluginTests : IDisposable
 
 /// <summary>
 /// One chat call against the real API (the Live tier: run by hand or on a schedule, never in a merge). It runs only when
-/// <c>PRISMRAG_LIVE_ANTHROPIC_API_KEY</c> holds a key, and takes the first model the account lists, or the one
-/// <c>PRISMRAG_LIVE_ANTHROPIC_MODEL</c> names.
+/// <c>PRISM_RAG_LIVE_ANTHROPIC_API_KEY</c> holds a key, and takes the first model the account lists, or the one
+/// <c>PRISM_RAG_LIVE_ANTHROPIC_MODEL</c> names.
 /// </summary>
 [Trait("Category", "Live")]
 public sealed class AnthropicLiveSmokeTests : IDisposable
 {
-    private const string KeyVariable = "PRISMRAG_LIVE_ANTHROPIC_API_KEY";
+    private const string KeyVariable = "PRISM_RAG_LIVE_ANTHROPIC_API_KEY";
 
     private readonly InMemorySecretStore _secrets = new();
 
@@ -205,7 +205,7 @@ public sealed class AnthropicLiveSmokeTests : IDisposable
         var plugin = new AnthropicProviderPlugin(_secrets);
         var instance = new ProviderInstance { Id = "live", ProviderId = AnthropicProviderPlugin.ProviderId, Credential = credential };
         var models = await plugin.ListModelsAsync(instance, Cancellation);
-        var named = Environment.GetEnvironmentVariable("PRISMRAG_LIVE_ANTHROPIC_MODEL");
+        var named = Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_ANTHROPIC_MODEL");
         var model = models.FirstOrDefault(candidate => candidate.Name == named) ?? models[0];
         using var client = plugin.CreateChatClient(instance, model);
 

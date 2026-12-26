@@ -11,10 +11,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Completions;
 
-/// <summary>The options of the completions, under <c>PrismRag:Conversations:Completions</c>.</summary>
+/// <summary>The options of the completions, under <c>Prism:Rag:Conversations:Completions</c>.</summary>
 internal sealed class CompletionOptions
 {
-    public const string Section = "PrismRag:Conversations:Completions";
+    public const string Section = "Prism:Rag:Conversations:Completions";
 
     /// <summary>How long a stream may be quiet before a heartbeat is written.</summary>
     public TimeSpan Heartbeat { get; set; } = EventStreams.DefaultHeartbeat;

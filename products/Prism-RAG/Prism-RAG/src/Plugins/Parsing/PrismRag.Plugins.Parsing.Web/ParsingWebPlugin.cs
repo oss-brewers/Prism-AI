@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Parsing.Web;
 /// <summary>The HTML and EPUB parsers.</summary>
 public sealed class ParsingWebPlugin() : PrismRagPluginBase(PluginId, "Web page and e-book parsers", PortId.DocumentParser)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "parsing.web";
 
     /// <inheritdoc />

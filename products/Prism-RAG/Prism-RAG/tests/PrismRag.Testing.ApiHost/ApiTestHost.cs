@@ -150,16 +150,16 @@ public sealed class ApiTestHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Identity:Registration"] = "Open",
-            ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
+            ["Prism:Rag:Identity:Registration"] = "Open",
+            ["Prism:Rag:Identity:BootstrapCode"] = BootstrapCode,
         });
         if (options.PostgresSearch)
         {
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["PrismRag:Plugins:Load:Enabled:20"] = "search.postgres",
-                ["PrismRag:Plugins:SearchIndex:Provider"] = "postgres",
-                ["PrismRag:Plugins:Catalogue:search.postgres:ConnectionString"] = database,
+                ["Prism:Rag:Plugins:Load:Enabled:20"] = "search.postgres",
+                ["Prism:Rag:Plugins:SearchIndex:Provider"] = "postgres",
+                ["Prism:Rag:Plugins:Catalogue:search.postgres:ConnectionString"] = database,
             });
         }
 

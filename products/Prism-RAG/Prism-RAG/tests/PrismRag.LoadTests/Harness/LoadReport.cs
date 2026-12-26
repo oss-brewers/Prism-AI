@@ -43,11 +43,11 @@ public sealed class LoadReport(string scenario, LoadProfile profile)
     /// <summary>The enforced gates that failed, each as a sentence.</summary>
     public IReadOnlyList<string> Failures => [.. _results.Where(result => result.Enforced && !result.Passed).Select(Describe)];
 
-    /// <summary>The folder reports are written to: <c>PRISMRAG_LOAD_REPORTS</c>, or <c>artifacts/perf/&lt;profile&gt;</c> of the solution.</summary>
+    /// <summary>The folder reports are written to: <c>PRISM_RAG_LOAD_REPORTS</c>, or <c>artifacts/perf/&lt;profile&gt;</c> of the solution.</summary>
     public static string Folder(LoadProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        if (Environment.GetEnvironmentVariable("PRISMRAG_LOAD_REPORTS") is { Length: > 0 } configured)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_REPORTS") is { Length: > 0 } configured)
         {
             return Path.Combine(configured, profile.Name);
         }

@@ -41,15 +41,15 @@ public sealed class CompilationApiHost : IAsyncLifetime
             Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly, typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion,compilation",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
-                ["PrismRag:Compilation:Scheduler:QuietPeriod"] = "00:00:00",
-                ["PrismRag:Compilation:Scheduler:PollInterval"] = "00:00:00.200",
+                ["Prism:Rag:Host:Roles"] = "ingestion,compilation",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
+                ["Prism:Rag:Compilation:Scheduler:QuietPeriod"] = "00:00:00",
+                ["Prism:Rag:Compilation:Scheduler:PollInterval"] = "00:00:00.200",
             },
             Configure = builder =>
             {

@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.WorkflowHost.PrismWorkflow.Composition;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:workflowhost.prismworkflow</c> and
-/// <c>PrismRag:Plugins:WorkflowHost:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:workflowhost.prismworkflow</c> and
+/// <c>Prism:Rag:Plugins:WorkflowHost:Options</c>.
 /// </summary>
 public sealed class PrismWorkflowHostOptions
 {

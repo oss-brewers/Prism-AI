@@ -16,10 +16,10 @@ namespace PrismRag.Migrator;
 internal sealed class SearchCollectionsSeed(IConfiguration configuration) : ISeed
 {
     /// <summary>The setting that selects the search store.</summary>
-    public const string ProviderSetting = "PrismRag:Plugins:SearchIndex:Provider";
+    public const string ProviderSetting = "Prism:Rag:Plugins:SearchIndex:Provider";
 
     /// <summary>The section of the search store's options.</summary>
-    public const string OptionsSection = "PrismRag:Plugins:SearchIndex:Options";
+    public const string OptionsSection = "Prism:Rag:Plugins:SearchIndex:Options";
 
     /// <inheritdoc />
     public string Name => "search-collections";

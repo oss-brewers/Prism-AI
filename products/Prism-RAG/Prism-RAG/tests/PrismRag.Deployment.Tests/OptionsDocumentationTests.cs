@@ -6,7 +6,7 @@ namespace PrismRag.Deployment.Tests;
 /// The documentation of the configuration options (WP-9.12; product E0-8): every key of the options catalogue, which is
 /// built from the hosts' code, has an entry in <c>docs/reference/options.md</c> with the values it takes, its default and a
 /// description from its documentation comment, and an option without a description fails the build. With
-/// <c>PRISMRAG_UPDATE_DOCS=1</c> the test writes the page instead of comparing it.
+/// <c>PRISM_RAG_UPDATE_DOCS=1</c> the test writes the page instead of comparing it.
 /// </summary>
 public sealed class OptionsDocumentationTests
 {
@@ -36,8 +36,8 @@ public sealed class OptionsDocumentationTests
 
         options.Select(option => option.Key).Should().Equal(OptionsCatalogue.Current.Entries.Select(entry => entry.Key));
         options.Should().OnlyContain(option => option.Values.Length > 0 && option.Default.Length > 0);
-        options.Single(option => option.Key == "PrismRag:Jobs:Queues:*:Concurrency").Values.Should().Be("a whole number");
-        options.Single(option => option.Key == "PrismRag:Database:Port").Default.Should().Be("`5432`");
+        options.Single(option => option.Key == "Prism:Rag:Jobs:Queues:*:Concurrency").Values.Should().Be("a whole number");
+        options.Single(option => option.Key == "Prism:Rag:Database:Port").Default.Should().Be("`5432`");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class OptionsDocumentationTests
     {
         var page = OptionsDocumentation.Render(OptionsDocumentation.Describe(OptionsCatalogue.Current));
         var path = PagePath();
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_DOCS") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_DOCS") == "1")
         {
             File.WriteAllText(path, page);
         }
@@ -55,8 +55,8 @@ public sealed class OptionsDocumentationTests
             page.Should().Contain($"| `{entry.Key}` |", "the reference covers {0}", entry.Key);
         }
 
-        File.Exists(path).Should().BeTrue("docs/reference/options.md is generated: run this test with PRISMRAG_UPDATE_DOCS=1 to write it");
-        File.ReadAllText(path).ReplaceLineEndings("\n").Should().Be(page, "docs/reference/options.md is generated: run this test with PRISMRAG_UPDATE_DOCS=1 to write it again");
+        File.Exists(path).Should().BeTrue("docs/reference/options.md is generated: run this test with PRISM_RAG_UPDATE_DOCS=1 to write it");
+        File.ReadAllText(path).ReplaceLineEndings("\n").Should().Be(page, "docs/reference/options.md is generated: run this test with PRISM_RAG_UPDATE_DOCS=1 to write it again");
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class OptionsDocumentationTests
 public sealed class SampleOptions
 {
     /// <summary>Its section.</summary>
-    public const string Section = "PrismRag:DocumentationSample";
+    public const string Section = "Prism:Rag:DocumentationSample";
 
     /// <summary>How many times a call is tried, the first included.</summary>
     [Range(1, 10)]

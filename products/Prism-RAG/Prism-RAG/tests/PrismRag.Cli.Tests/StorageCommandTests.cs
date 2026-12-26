@@ -29,11 +29,11 @@ public sealed class StorageCommandTests(PostgresFixture server)
                 Settings = new Dictionary<string, string?>
                 {
                     // The migration is a job of the ingestion queue.
-                    ["PrismRag:Host:Roles"] = "ingestion",
-                    ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "1",
-                    ["PrismRag:Plugins:Load:Enabled:1"] = "storage.filesystem",
-                    ["PrismRag:Plugins:Catalogue:storage.filesystem:Root"] = target.FullName,
-                    ["PrismRag:Plugins:Catalogue:storage.filesystem:FsyncOnWrite"] = "false",
+                    ["Prism:Rag:Host:Roles"] = "ingestion",
+                    ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "1",
+                    ["Prism:Rag:Plugins:Load:Enabled:1"] = "storage.filesystem",
+                    ["Prism:Rag:Plugins:Catalogue:storage.filesystem:Root"] = target.FullName,
+                    ["Prism:Rag:Plugins:Catalogue:storage.filesystem:FsyncOnWrite"] = "false",
                 },
                 Plugins = [typeof(PrismRag.Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly],
             }, TestContext.Current.CancellationToken);

@@ -347,7 +347,7 @@ public sealed class SkeletonHostTests
     [Fact]
     public async Task SystemInfo__returns_the_version_the_roles_and_the_plugins()
     {
-        await using var app = await TestApi.StartAsync(settings: [new("PrismRag:Host:Roles", "ingestion,scheduler")]);
+        await using var app = await TestApi.StartAsync(settings: [new("Prism:Rag:Host:Roles", "ingestion,scheduler")]);
 
         var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
 
@@ -406,7 +406,7 @@ public sealed class SkeletonHostTests
         var exception = (await act.Should().ThrowAsync<PluginLoadException>()).Which;
         // Which port is resolved first follows the order the modules register their start-up services in (the
         // retention job's blob purger has come first since WP-9.3), so the test asks only that a port is named.
-        exception.Setting.Should().MatchRegex("^PrismRag:Plugins:[A-Za-z]+:Provider$");
+        exception.Setting.Should().MatchRegex("^Prism:Rag:Plugins:[A-Za-z]+:Provider$");
         exception.Message.Should().Contain(exception.Setting);
     }
 

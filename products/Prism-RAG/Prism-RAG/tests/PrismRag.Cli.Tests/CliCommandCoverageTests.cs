@@ -209,7 +209,7 @@ public sealed class CliCommandCoverageTests
         (await cli.RunAsync("assistant get helper")).Output.Should().Contain("asst_1");
         var unknown = await cli.RunAsync("agent get Nobody");
         unknown.ExitCode.Should().Be(1);
-        unknown.Error.Should().Contain("There is no agent 'Nobody'").And.Contain("prismrag agent list");
+        unknown.Error.Should().Contain("There is no agent 'Nobody'").And.Contain("prism-rag agent list");
         (await cli.RunAsync("admin secrets rotate")).ExitCode.Should().Be(2, "rotating without a person asks for --yes");
         (await cli.RunAsync("admin users delete ops@example.com")).ExitCode.Should().Be(2, "deleting without a person asks for --yes");
     }
@@ -232,10 +232,10 @@ public sealed class CliCommandCoverageTests
 
     [Theory]
     [InlineData("prismrag ad", "admin")]
-    [InlineData("prismrag admin j", "jobs")]
-    [InlineData("prismrag agent runs c", "cancel")]
-    [InlineData("prismrag assistant a", "ask")]
-    [InlineData("prismrag completion p", "pwsh")]
+    [InlineData("prism-rag admin j", "jobs")]
+    [InlineData("prism-rag agent runs c", "cancel")]
+    [InlineData("prism-rag assistant a", "ask")]
+    [InlineData("prism-rag completion p", "pwsh")]
     public async Task The_suggest_directive__completes_the_word_at_the_cursor(string line, string expected)
     {
         using var output = new StringWriter();

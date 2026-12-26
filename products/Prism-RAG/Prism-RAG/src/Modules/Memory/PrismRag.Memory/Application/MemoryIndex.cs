@@ -7,11 +7,11 @@ using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
 namespace PrismRag.Memory.Application;
 
-/// <summary>The settings of the Memory module (section <c>PrismRag:Memory</c>).</summary>
+/// <summary>The settings of the Memory module (section <c>Prism:Rag:Memory</c>).</summary>
 internal sealed class MemoryOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Memory";
+    public const string Section = "Prism:Rag:Memory";
 
     /// <summary>The largest size limit a memory may have (FR-MEM-004): 5 MiB unless the operator raises it.</summary>
     public long MaximumSizeLimitBytes { get; set; } = MemoryAggregate.DefaultSizeLimitBytes;

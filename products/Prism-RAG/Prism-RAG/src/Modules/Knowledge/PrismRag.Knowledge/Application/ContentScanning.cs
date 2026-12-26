@@ -25,10 +25,10 @@ internal enum ScanFailureMode
     Open = 1,
 }
 
-/// <summary>The content scanning of uploads (FR-FILE-008), under <c>PrismRag:Security:ContentScanning</c>; it applies once a scanner plugin is enabled.</summary>
+/// <summary>The content scanning of uploads (FR-FILE-008), under <c>Prism:Rag:Security:ContentScanning</c>; it applies once a scanner plugin is enabled.</summary>
 internal sealed class ContentScanningOptions
 {
-    public const string Section = "PrismRag:Security:ContentScanning";
+    public const string Section = "Prism:Rag:Security:ContentScanning";
 
     /// <summary>What an upload meets when a scanner cannot be reached, times out or fails: <c>Closed</c> refuses it, <c>Open</c> keeps it unscanned.</summary>
     public ScanFailureMode FailureMode { get; set; } = ScanFailureMode.Closed;

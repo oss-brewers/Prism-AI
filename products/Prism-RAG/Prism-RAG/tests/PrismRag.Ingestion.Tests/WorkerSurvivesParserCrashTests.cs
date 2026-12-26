@@ -17,11 +17,11 @@ public sealed class WorkerSurvivesParserCrashTests
         using var fixture = FaultyParserInstallation.Install();
         var settings = new Dictionary<string, string?>(fixture.Settings(enabledIndex: 7))
         {
-            ["PrismRag:Jobs:Retry:BaseDelay"] = "00:00:00.200",
-            ["PrismRag:ParserHost:PoolSize"] = "1",
+            ["Prism:Rag:Jobs:Retry:BaseDelay"] = "00:00:00.200",
+            ["Prism:Rag:ParserHost:PoolSize"] = "1",
 
             // A process that does not even manage to exit under load is killed, as one that crashed would be.
-            ["PrismRag:ParserHost:TimeLimit"] = "00:00:20",
+            ["Prism:Rag:ParserHost:TimeLimit"] = "00:00:20",
         };
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, extra: settings);
         using var owner = await host.OwnerAsync();

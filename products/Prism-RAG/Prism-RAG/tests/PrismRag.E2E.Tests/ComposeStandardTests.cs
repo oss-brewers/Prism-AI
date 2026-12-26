@@ -26,7 +26,7 @@ public sealed class StandardComposeFixture : ComposeFixture
     {
         get
         {
-            var assets = Environment.GetEnvironmentVariable("PRISMRAG_LAYOUT_ASSETS") is { Length: > 0 } configured ? configured : Path.Combine(SolutionRoot(), ".layout");
+            var assets = Environment.GetEnvironmentVariable("PRISM_RAG_LAYOUT_ASSETS") is { Length: > 0 } configured ? configured : Path.Combine(SolutionRoot(), ".layout");
             var folder = Path.Combine(assets, "models", Pack);
             return File.Exists(Path.Combine(folder, "manifest.json")) ? folder : null;
         }
@@ -47,8 +47,8 @@ public sealed class StandardComposeFixture : ComposeFixture
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
         ["COMPOSE_PROFILES"] = "layout,qdrant",
-        ["PRISMRAG_SEARCH_PROVIDER"] = "qdrant",
-        ["PRISMRAG_MODEL_PACK"] = Pack,
+        ["PRISM_RAG_SEARCH_PROVIDER"] = "qdrant",
+        ["PRISM_RAG_MODEL_PACK"] = Pack,
     };
 
     protected override string TestOverride
@@ -60,11 +60,11 @@ public sealed class StandardComposeFixture : ComposeFixture
                   api:
                     extra_hosts: ["host.docker.internal:host-gateway"]
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
                   worker:
                     extra_hosts: ["host.docker.internal:host-gateway"]
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
                   qdrant:
                     ports: ["127.0.0.1:{{QdrantPort}}:6333"]
                 """;
@@ -118,8 +118,8 @@ public sealed class ComposeStandardSmokeTests(StandardComposeFixture fixture)
 
         api.GetProperty("Config").GetProperty("Image").GetString().Should().StartWith("prismrag/api:");
         worker.GetProperty("Config").GetProperty("Image").GetString().Should().StartWith("prismrag/worker:");
-        Variables(api).Should().Contain("PrismRag__Host__Roles=api").And.NotContain(variable => variable.StartsWith("PrismRag__Jobs__Queues", StringComparison.Ordinal));
-        Variables(worker).Should().Contain("PrismRag__Jobs__Queues__ingestion__Concurrency=1");
+        Variables(api).Should().Contain("Prism__Rag__Host__Roles=api").And.NotContain(variable => variable.StartsWith("Prism__Rag__Jobs__Queues", StringComparison.Ordinal));
+        Variables(worker).Should().Contain("Prism__Rag__Jobs__Queues__ingestion__Concurrency=1");
     }
 
     [Fact]

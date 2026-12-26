@@ -32,10 +32,10 @@ public sealed class RunMetricsTests
         RunMetrics.NodeEnded("instruments-probe", "completed", TimeSpan.Zero);
         listener.Start();
 
-        published.Keys.Should().BeEquivalentTo("prismrag.runs.node.duration", "prismrag.runs.ended", "prismrag.runs.duration");
-        published["prismrag.runs.node.duration"].Unit.Should().Be("s");
-        published["prismrag.runs.ended"].Unit.Should().Be("{run}");
-        published["prismrag.runs.duration"].Unit.Should().Be("s");
+        published.Keys.Should().BeEquivalentTo("prism.rag.runs.node.duration", "prism.rag.runs.ended", "prism.rag.runs.duration");
+        published["prism.rag.runs.node.duration"].Unit.Should().Be("s");
+        published["prism.rag.runs.ended"].Unit.Should().Be("{run}");
+        published["prism.rag.runs.duration"].Unit.Should().Be("s");
         published.Values.Should().OnlyContain(instrument => !string.IsNullOrWhiteSpace(instrument.Description));
     }
 
@@ -47,7 +47,7 @@ public sealed class RunMetricsTests
         RunMetrics.NodeEnded("node-probe", "failed", TimeSpan.FromMilliseconds(1500));
 
         recorder.Measurements.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new Measured("prismrag.runs.node.duration", 1.5, new Dictionary<string, string?>(StringComparer.Ordinal) { ["node_type"] = "node-probe", ["outcome"] = "failed" }));
+            new Measured("prism.rag.runs.node.duration", 1.5, new Dictionary<string, string?>(StringComparer.Ordinal) { ["node_type"] = "node-probe", ["outcome"] = "failed" }));
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public sealed class RunMetricsTests
         var tags = new Dictionary<string, string?>(StringComparer.Ordinal) { ["kind"] = "run-probe", ["status"] = "completed" };
         recorder.Measurements.Should().BeEquivalentTo(
         [
-            new Measured("prismrag.runs.ended", 1, tags),
-            new Measured("prismrag.runs.duration", 42, tags),
+            new Measured("prism.rag.runs.ended", 1, tags),
+            new Measured("prism.rag.runs.duration", 42, tags),
         ]);
     }
 
@@ -72,7 +72,7 @@ public sealed class RunMetricsTests
 
         RunMetrics.RunEnded("instant-probe", "cancelled", TimeSpan.Zero);
 
-        recorder.Measurements.Select(measured => measured.Instrument).Should().BeEquivalentTo("prismrag.runs.ended", "prismrag.runs.duration");
+        recorder.Measurements.Select(measured => measured.Instrument).Should().BeEquivalentTo("prism.rag.runs.ended", "prism.rag.runs.duration");
     }
 
     [Theory]
@@ -85,7 +85,7 @@ public sealed class RunMetricsTests
 
         RunMetrics.RunEnded(kind, "failed", seconds is { } value ? TimeSpan.FromSeconds(value) : null);
 
-        recorder.Measurements.Should().ContainSingle().Which.Instrument.Should().Be("prismrag.runs.ended");
+        recorder.Measurements.Should().ContainSingle().Which.Instrument.Should().Be("prism.rag.runs.ended");
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public sealed class RunMetricsTests
     [Fact]
     public async Task An_instrumented_workflow__traces_its_nodes__but_not_its_build__its_messages_or_its_edges()
     {
-        using var parentSource = new ActivitySource("PrismRag.AI.Tests.RunMetrics");
+        using var parentSource = new ActivitySource("Prism.Rag.AI.Tests.RunMetrics");
         var names = new ConcurrentQueue<string>();
         using var listener = new ActivityListener
         {

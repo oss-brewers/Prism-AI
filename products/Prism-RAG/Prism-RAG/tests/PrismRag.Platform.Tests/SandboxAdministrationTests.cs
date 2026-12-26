@@ -372,7 +372,7 @@ public sealed class SandboxAdministrationTests : IDisposable
 
     private SandboxAdministration Admin(string? configured = null)
     {
-        var values = new Dictionary<string, string?>(StringComparer.Ordinal) { ["PrismRag:Plugins:Load:Enabled:0"] = SandboxesPlugin.PluginId };
+        var values = new Dictionary<string, string?>(StringComparer.Ordinal) { ["Prism:Rag:Plugins:Load:Enabled:0"] = SandboxesPlugin.PluginId };
         if (configured is not null)
         {
             values[PortSelectionOptions.SettingPath(PortId.Sandbox)] = configured;

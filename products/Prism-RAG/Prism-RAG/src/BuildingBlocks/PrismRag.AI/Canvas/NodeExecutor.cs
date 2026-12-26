@@ -119,7 +119,7 @@ public sealed record NodeUsage(long InputTokens, long OutputTokens)
 public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Runs:Limits";
+    public const string Section = "Prism:Rag:Runs:Limits";
 
     /// <summary>The step limit unless a canvas or the deployment sets another.</summary>
     public const int DefaultMaximumSteps = 500;

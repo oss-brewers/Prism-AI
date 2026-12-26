@@ -60,7 +60,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (queue) (prismrag_jobs_queue_depth)",
+          "expr": "max by (queue) (prism_rag_jobs_queue_depth)",
           "legendFormat": "{{queue}}",
           "refId": "A"
         }
@@ -104,7 +104,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (queue) (prismrag_jobs_queue_age_seconds)",
+          "expr": "max by (queue) (prism_rag_jobs_queue_age_seconds)",
           "legendFormat": "{{queue}}",
           "refId": "A"
         }
@@ -148,7 +148,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (queue) (prismrag_jobs_queue_dead)",
+          "expr": "max by (queue) (prism_rag_jobs_queue_dead)",
           "legendFormat": "{{queue}}",
           "refId": "A"
         }
@@ -191,7 +191,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (job_type, outcome) (rate(prismrag_jobs_outcomes_total[$__rate_interval]))",
+          "expr": "sum by (job_type, outcome) (rate(prism_rag_jobs_outcomes_total[$__rate_interval]))",
           "legendFormat": "{{job_type}} {{outcome}}",
           "refId": "A"
         }
@@ -234,7 +234,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, job_type) (rate(prismrag_jobs_duration_seconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, job_type) (rate(prism_rag_jobs_duration_seconds_bucket[$__rate_interval])))",
           "legendFormat": "{{job_type}}",
           "refId": "A"
         }

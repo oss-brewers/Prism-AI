@@ -11,10 +11,10 @@ namespace PrismRag.Plugins.Search.Qdrant;
 /// <summary>The search store on Qdrant, under the provider key <c>qdrant</c>.</summary>
 public sealed class SearchQdrantPlugin() : PrismRagPluginBase(PluginId, "Qdrant search index", PortId.SearchIndex)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "search.qdrant";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SearchIndex:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SearchIndex:Provider</c>.</summary>
     public const string ProviderKey = "qdrant";
 
     /// <inheritdoc />

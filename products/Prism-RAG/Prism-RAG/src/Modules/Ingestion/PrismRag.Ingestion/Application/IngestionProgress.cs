@@ -122,7 +122,7 @@ internal static class IngestionSettings
 internal sealed record IngestionLogRetentionOptions
 {
     /// <summary>The configuration section these options are read from.</summary>
-    public const string Section = "PrismRag:Ingestion:LogRetention";
+    public const string Section = "Prism:Rag:Ingestion:LogRetention";
 
     /// <summary>How often the scheduler prunes the ingestion log.</summary>
     public TimeSpan Interval { get; init; } = TimeSpan.FromHours(6);

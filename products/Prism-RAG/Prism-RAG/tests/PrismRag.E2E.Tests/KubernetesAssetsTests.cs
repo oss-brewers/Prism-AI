@@ -21,7 +21,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
 
     public string Cluster { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(3))}";
 
-    public string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "0.1.0";
 
     /// <summary>The port of this machine the API's node port is published on.</summary>
     public int Port { get; } = FreePort();
@@ -99,7 +99,7 @@ public sealed class KubernetesClusterFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "s3_secret_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)));
         await MustAsync(KubectlAsync("-n", "prismrag", "create", "secret", "generic", "prismrag-secrets", "--from-file", secrets.FullName));
 
-        // The overlay as kustomize renders it, with the images of this run's version (PRISMRAG_VERSION), which kind holds.
+        // The overlay as kustomize renders it, with the images of this run's version (PRISM_RAG_VERSION), which kind holds.
         var rendered = await MustAsync(KubectlAsync("kustomize", Path.Combine(ComposeFixture.SolutionRoot(), "deploy", "kubernetes", "overlays", "local")));
         var manifests = Path.Combine(_folder.FullName, "local.yaml");
         await File.WriteAllTextAsync(manifests, System.Text.RegularExpressions.Regex.Replace(rendered.Output, @"(image: prismrag/[a-z-]+):\S+", $"$1:{Version}"));

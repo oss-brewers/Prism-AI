@@ -35,7 +35,7 @@ internal enum ExternalProviderKind
 }
 
 /// <summary>
-/// One external identity provider (FR-ID-003), under <c>PrismRag:Identity:ExternalProviders:{id}</c>. The client secret
+/// One external identity provider (FR-ID-003), under <c>Prism:Rag:Identity:ExternalProviders:{id}</c>. The client secret
 /// comes from the deployment's secret source (an environment variable or a mounted secret), never from a file in the
 /// repository; a provider without one signs in as a public client, with PKCE alone.
 /// </summary>

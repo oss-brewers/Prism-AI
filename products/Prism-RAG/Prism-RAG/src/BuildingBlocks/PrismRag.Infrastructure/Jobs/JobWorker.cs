@@ -33,7 +33,7 @@ public static class JobSettings
 
     /// <summary>
     /// How many jobs of each queue every host that serves it runs at once, by queue name, overriding the configured
-    /// concurrency (<c>PrismRag:Jobs:Queues:{queue}:Concurrency</c>); a queue not named keeps its configured value. A
+    /// concurrency (<c>Prism:Rag:Jobs:Queues:{queue}:Concurrency</c>); a queue not named keeps its configured value. A
     /// change applies on every host within seconds, to the jobs it leases next.
     /// </summary>
     public static readonly SettingKey<Dictionary<string, int>> Concurrency = new(
@@ -44,11 +44,11 @@ public static class JobSettings
         value => value.All(entry => entry.Key.Length > 0 && entry.Value is >= 1 and <= MaximumConcurrency) ? null : $"Give each queue by name a number from 1 to {MaximumConcurrency}.");
 }
 
-/// <summary>The queues a host's worker serves, read from <c>PrismRag:Jobs</c>.</summary>
+/// <summary>The queues a host's worker serves, read from <c>Prism:Rag:Jobs</c>.</summary>
 public sealed class JobWorkerOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Jobs";
+    public const string Section = "Prism:Rag:Jobs";
 
     /// <summary>The queues this host serves, by name. A host serves none unless configured.</summary>
     public Dictionary<string, JobQueueOptions> Queues { get; } = new(StringComparer.Ordinal);
@@ -73,7 +73,7 @@ public sealed class JobWorkerOptions
 public sealed class JobMetrics : IDisposable
 {
     /// <summary>The meter's name.</summary>
-    public const string MeterName = "PrismRag.Jobs";
+    public const string MeterName = "Prism.Rag.Jobs";
 
     private readonly Meter _meter = new(MeterName);
     private readonly ConcurrentDictionary<string, QueueStats> _stats = new(StringComparer.Ordinal);
@@ -83,11 +83,11 @@ public sealed class JobMetrics : IDisposable
     /// <summary>Creates the instruments.</summary>
     public JobMetrics()
     {
-        _meter.CreateObservableGauge("prismrag.jobs.queue.depth", () => _stats.Values.Select(stats => new Measurement<long>(stats.Ready, new KeyValuePair<string, object?>("queue", stats.Queue))), "{job}", "Jobs ready to be leased.");
-        _meter.CreateObservableGauge("prismrag.jobs.queue.age", () => _stats.Values.Select(stats => new Measurement<double>((stats.OldestReadyAge ?? TimeSpan.Zero).TotalSeconds, new KeyValuePair<string, object?>("queue", stats.Queue))), "s", "How long the oldest ready job has waited.");
-        _meter.CreateObservableGauge("prismrag.jobs.queue.dead", () => _stats.Values.Select(stats => new Measurement<long>(stats.DeadLettered, new KeyValuePair<string, object?>("queue", stats.Queue))), "{job}", "Jobs set aside.");
-        _duration = _meter.CreateHistogram<double>("prismrag.jobs.duration", "s", "How long a job ran.");
-        _outcomes = _meter.CreateCounter<long>("prismrag.jobs.outcomes", "{job}", "Jobs that ended, by outcome.");
+        _meter.CreateObservableGauge("prism.rag.jobs.queue.depth", () => _stats.Values.Select(stats => new Measurement<long>(stats.Ready, new KeyValuePair<string, object?>("queue", stats.Queue))), "{job}", "Jobs ready to be leased.");
+        _meter.CreateObservableGauge("prism.rag.jobs.queue.age", () => _stats.Values.Select(stats => new Measurement<double>((stats.OldestReadyAge ?? TimeSpan.Zero).TotalSeconds, new KeyValuePair<string, object?>("queue", stats.Queue))), "s", "How long the oldest ready job has waited.");
+        _meter.CreateObservableGauge("prism.rag.jobs.queue.dead", () => _stats.Values.Select(stats => new Measurement<long>(stats.DeadLettered, new KeyValuePair<string, object?>("queue", stats.Queue))), "{job}", "Jobs set aside.");
+        _duration = _meter.CreateHistogram<double>("prism.rag.jobs.duration", "s", "How long a job ran.");
+        _outcomes = _meter.CreateCounter<long>("prism.rag.jobs.outcomes", "{job}", "Jobs that ended, by outcome.");
     }
 
     private readonly ConcurrentDictionary<string, int> _limits = new(StringComparer.Ordinal);
@@ -142,7 +142,7 @@ public sealed partial class JobWorker(
     internal static readonly TimeSpan ConcurrencyRefresh = TimeSpan.FromSeconds(5);
 
     /// <summary>The name of the source of the job activities, for listeners.</summary>
-    public const string SourceName = "PrismRag.Jobs";
+    public const string SourceName = "Prism.Rag.Jobs";
 
     /// <summary>The source of the job activities.</summary>
     public static readonly ActivitySource Source = new(SourceName);
@@ -291,9 +291,9 @@ public sealed partial class JobWorker(
         var started = timeProvider.GetTimestamp();
         var maximum = retryPolicy.MaximumAttempts(envelope.JobType);
         using var activity = Source.StartActivity($"job {envelope.JobType}", ActivityKind.Consumer, envelope.Routing.GetValueOrDefault(JobRouting.TraceParent));
-        activity?.SetTag("prismrag.job.id", envelope.JobId);
-        activity?.SetTag("prismrag.job.queue", name);
-        activity?.SetTag("prismrag.job.attempt", job.Attempt);
+        activity?.SetTag("prism.rag.job.id", envelope.JobId);
+        activity?.SetTag("prism.rag.job.queue", name);
+        activity?.SetTag("prism.rag.job.attempt", job.Attempt);
         using var workspace = envelope.Workspace is { IsEmpty: false } id ? WorkspaceScope.Begin(id) : null;
         var keeper = new LeaseKeeper(this, job.Token, served.VisibilityTimeout, stoppingToken);
         JobOutcome? outcome = null;
@@ -306,7 +306,7 @@ public sealed partial class JobWorker(
         }
 
         var ended = await SettleAsync(envelope, job, maximum, outcome, leaseLost, stoppingToken.IsCancellationRequested).ConfigureAwait(false);
-        activity?.SetTag("prismrag.job.outcome", ended);
+        activity?.SetTag("prism.rag.job.outcome", ended);
         metrics.Ended(name, envelope.JobType, ended, timeProvider.GetElapsedTime(started));
     }
 
@@ -620,7 +620,7 @@ public static class JobWorkerServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the registry, the retry policy and the metrics, and the worker for the queues configured under
-    /// <c>PrismRag:Jobs:Queues</c>. A host that serves no queue, or has no job queue selected, runs no worker.
+    /// <c>Prism:Rag:Jobs:Queues</c>. A host that serves no queue, or has no job queue selected, runs no worker.
     /// </summary>
     public static IServiceCollection AddPrismRagJobs(this IServiceCollection services, IConfiguration configuration)
     {

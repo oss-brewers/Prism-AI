@@ -20,12 +20,12 @@ New-Item -ItemType Directory -Force -Path (Join-Path $output 'kubernetes') | Out
 
 Write-Step 'Checking the Compose files and the Kubernetes manifests against the options catalogue'
 $catalogue = Join-Path $output 'options-catalogue.json'
-$env:PRISMRAG_OPTIONS_CATALOGUE = $catalogue
+$env:PRISM_RAG_OPTIONS_CATALOGUE = $catalogue
 try {
     Invoke-Tool dotnet test --project (Join-Path $Context.SolutionRoot 'tests/PrismRag.Deployment.Tests/PrismRag.Deployment.Tests.csproj') --configuration $Context.Configuration
 }
 finally {
-    Remove-Item Env:PRISMRAG_OPTIONS_CATALOGUE -ErrorAction SilentlyContinue
+    Remove-Item Env:PRISM_RAG_OPTIONS_CATALOGUE -ErrorAction SilentlyContinue
 }
 Write-Host "The options catalogue: $catalogue"
 

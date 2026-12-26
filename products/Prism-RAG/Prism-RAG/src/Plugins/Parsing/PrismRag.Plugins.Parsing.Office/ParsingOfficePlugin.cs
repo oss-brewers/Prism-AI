@@ -14,7 +14,7 @@ namespace PrismRag.Plugins.Parsing.Office;
 /// </summary>
 public sealed class ParsingOfficePlugin() : PrismRagPluginBase(PluginId, "Office parsers", PortId.DocumentParser)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "parsing.office";
 
     /// <inheritdoc />

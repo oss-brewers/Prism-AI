@@ -11,7 +11,7 @@ using PrismRag.Plugins.WebSearch.Brave;
 
 namespace PrismRag.Plugins.WebSearch.Brave;
 
-/// <summary>The settings of <c>websearch.brave</c>, read from <c>PrismRag:Plugins:Catalogue:websearch.brave</c>.</summary>
+/// <summary>The settings of <c>websearch.brave</c>, read from <c>Prism:Rag:Plugins:Catalogue:websearch.brave</c>.</summary>
 public sealed class BraveOptions
 {
     /// <summary>The address of the Brave Search API.</summary>

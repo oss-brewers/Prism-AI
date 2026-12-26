@@ -19,7 +19,7 @@ namespace PrismRag.Plugins.Models.Bedrock;
 /// <summary>The Amazon Bedrock model provider, under the provider id <c>bedrock</c> (FR-MOD-017).</summary>
 public sealed class ModelsBedrockPlugin() : PrismRagPluginBase(PluginId, "Amazon Bedrock models", PortId.ModelProvider)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "models.bedrock";
 
     /// <inheritdoc />

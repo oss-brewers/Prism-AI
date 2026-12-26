@@ -31,15 +31,15 @@ public sealed class StolenDatabaseTests(PostgresFixture server) : IAsyncLifetime
         Schema = [.. SecretsSchema.Schema.Scripts.Select(script => script.Sql)],
         Settings = new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:1"] = SecretsDataProtectionPlugin.PluginId,
-            ["PrismRag:Plugins:SecretStore:Provider"] = SecretsDataProtectionPlugin.ProviderKey,
-            ["PrismRag:Plugins:SecretStore:Options:ConnectionString"] = SecurityHostOptions.DatabasePlaceholder,
-            ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = nameof(KeyEncryption.Key),
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = _keyEncryptionKey,
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = SecretsDataProtectionPlugin.PluginId,
+            ["Prism:Rag:Plugins:SecretStore:Provider"] = SecretsDataProtectionPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = SecurityHostOptions.DatabasePlaceholder,
+            ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = nameof(KeyEncryption.Key),
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _keyEncryptionKey,
 
-            // The hosts' own key ring, with the same key, as PrismRag:Security:KeyEncryptionKeyFile gives both in production.
-            ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Key",
-            ["PrismRag:Identity:DataProtection:Key"] = _keyEncryptionKey,
+            // The hosts' own key ring, with the same key, as Prism:Rag:Security:KeyEncryptionKeyFile gives both in production.
+            ["Prism:Rag:Identity:DataProtection:KeyEncryption"] = "Key",
+            ["Prism:Rag:Identity:DataProtection:Key"] = _keyEncryptionKey,
         },
     });
 

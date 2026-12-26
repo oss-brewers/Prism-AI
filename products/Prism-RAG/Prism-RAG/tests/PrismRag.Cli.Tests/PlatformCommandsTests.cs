@@ -102,7 +102,7 @@ public sealed class PlatformCommandsTests
         Json(deleted).GetProperty("deleted").GetBoolean().Should().BeTrue();
         deployment.Routes.Should().Contain("DELETE /api/v1/admin/users/usr_2");
         unknown.ExitCode.Should().Be(1);
-        unknown.Error.Should().Contain("There is no user 'nobody@example.com'").And.Contain("prismrag admin users list");
+        unknown.Error.Should().Contain("There is no user 'nobody@example.com'").And.Contain("prism-rag admin users list");
         shared.ExitCode.Should().Be(1);
         shared.Error.Should().Contain("More than one user is called 'twin@example.com'");
     }
@@ -250,7 +250,7 @@ public sealed class PlatformCommandsTests
             var entries = await EntriesAsync(target);
             entries.Keys.Should().BeEquivalentTo(["cli.json", "info.json", "status.json", "plugins.json", "settings.json", "dead-letters.json", "configuration.json"]);
             entries["status.json"].Should().Contain("Platform administrators only.");
-            entries["configuration.json"].Should().Contain("PrismRag:Mode");
+            entries["configuration.json"].Should().Contain("Prism:Rag:Mode");
 
             defaulted.ExitCode.Should().Be(0, defaulted.Error);
             defaulted.Output.Should().Contain("Wrote the diagnostics bundle").And.Contain("(7 files)");

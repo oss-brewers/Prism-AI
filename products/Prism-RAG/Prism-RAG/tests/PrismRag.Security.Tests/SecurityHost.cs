@@ -251,10 +251,10 @@ internal sealed class SecurityHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Identity:Registration"] = "Open",
-            ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
+            ["Prism:Rag:Identity:Registration"] = "Open",
+            ["Prism:Rag:Identity:BootstrapCode"] = BootstrapCode,
 
-            ["PrismRag:Adapters:Responses:Enabled"] = "true",
+            ["Prism:Rag:Adapters:Responses:Enabled"] = "true",
         });
         builder.Configuration.AddInMemoryCollection(options.Settings.ToDictionary(setting => setting.Key, setting => setting.Value?.Replace(SecurityHostOptions.DatabasePlaceholder, database, StringComparison.Ordinal)));
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));

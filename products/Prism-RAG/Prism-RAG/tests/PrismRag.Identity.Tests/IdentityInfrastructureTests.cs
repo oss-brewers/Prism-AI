@@ -30,7 +30,7 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() =>
-        _harness = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        _harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
 
     public async ValueTask DisposeAsync() => await _harness.DisposeAsync();
 
@@ -164,7 +164,7 @@ public sealed class IdentityInfrastructureTests(PostgresFixture server) : IAsync
     [Fact]
     public async Task Origin_check__with_a_public_address__accepts_only_its_origin__and_never_a_cross_origin_call()
     {
-        await using var harness = await IdentityHarness.ForDatabaseAsync(_harness.Database, ("PrismRag:Identity:PublicBaseUrl", "https://rag.example.test"));
+        await using var harness = await IdentityHarness.ForDatabaseAsync(_harness.Database, ("Prism:Rag:Identity:PublicBaseUrl", "https://rag.example.test"));
         var options = harness.Services.GetRequiredService<IOptions<IdentityPasskeyOptions>>().Value;
         var http = new DefaultHttpContext();
 

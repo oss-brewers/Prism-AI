@@ -4,18 +4,18 @@ namespace PrismRag.LoadTests.Harness;
 /// How big a run is. <see cref="Weekly"/> and <see cref="Release"/> are the plan's scale, for the scheduled pipelines on
 /// the scale profile (design 10 §9 and §10); <see cref="Smoke"/> runs every scenario in minutes on one machine, with the
 /// same code and the same gates, but for those one machine cannot show, which it reports without enforcing. The
-/// environment variable <c>PRISMRAG_LOAD_PROFILE</c> names the profile, <c>smoke</c> when unset.
+/// environment variable <c>PRISM_RAG_LOAD_PROFILE</c> names the profile, <c>smoke</c> when unset.
 /// </summary>
 public sealed record LoadProfile
 {
     /// <summary>The variable that names the profile.</summary>
-    public const string Variable = "PRISMRAG_LOAD_PROFILE";
+    public const string Variable = "PRISM_RAG_LOAD_PROFILE";
 
     /// <summary>The variable that shortens or lengthens the soak, as a time span (<c>02:00:00</c>).</summary>
-    public const string SoakVariable = "PRISMRAG_LOAD_SOAK";
+    public const string SoakVariable = "PRISM_RAG_LOAD_SOAK";
 
     /// <summary>The variable that names another single-workspace corpus: <c>r1</c> or <c>postgres-scale</c>.</summary>
-    public const string CorpusVariable = "PRISMRAG_LOAD_CORPUS";
+    public const string CorpusVariable = "PRISM_RAG_LOAD_CORPUS";
 
     private IReadOnlySet<NfrGate> _reported = new HashSet<NfrGate>();
 

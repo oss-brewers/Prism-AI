@@ -49,7 +49,7 @@ public sealed class ChunkReaderTests
     [Fact]
     public async Task The_scan_fallback__reads_no_more_than_its_budget()
     {
-        using var harness = new RetrievalHarness(SearchCapabilities.Regex, settings: new Dictionary<string, string?> { ["PrismRag:Retrieval:Reading:ScanBudget"] = "5" });
+        using var harness = new RetrievalHarness(SearchCapabilities.Regex, settings: new Dictionary<string, string?> { ["Prism:Rag:Retrieval:Reading:ScanBudget"] = "5" });
         await harness.SeedAsync([.. Enumerable.Range(0, 10).Select(index => new Seed($"c{index}", index == 8 ? "The needle." : "Hay.", Ordinal: index))]);
 
         var found = await ReadAsync(harness, reader => reader.GrepAsync(Scope(harness), "needle", Cancellation));
@@ -220,7 +220,7 @@ public sealed class ChunkReaderTests
     {
         // The slow chunk takes the pattern longer than any limit, its tries doubling with each letter. The limit leaves the
         // quick one time on a busy machine: with a millisecond it ran out of it as well (D-R1-80).
-        using var harness = new RetrievalHarness(SearchCapabilities.Regex, settings: new Dictionary<string, string?> { ["PrismRag:Retrieval:Reading:RegexTimeoutMs"] = "500" });
+        using var harness = new RetrievalHarness(SearchCapabilities.Regex, settings: new Dictionary<string, string?> { ["Prism:Rag:Retrieval:Reading:RegexTimeoutMs"] = "500" });
         await harness.SeedAsync(new Seed("slow", new string('a', 5000) + "!", Ordinal: 1), new Seed("quick", "b", Ordinal: 2));
 
         var found = await ReadAsync(harness, reader => reader.GrepAsync(Scope(harness), "^(a|aa)+$|b", Cancellation));

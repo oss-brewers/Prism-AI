@@ -265,9 +265,9 @@ public sealed class AzureOpenAIProviderPluginTests : IDisposable
 
 /// <summary>
 /// One call per capability against a real resource (the Live tier: run by hand or on a schedule, never in a merge). They
-/// run only when <c>PRISMRAG_LIVE_AZURE_OPENAI_ENDPOINT</c> and <c>PRISMRAG_LIVE_AZURE_OPENAI_API_KEY</c> are set, with
-/// the deployments named in <c>PRISMRAG_LIVE_AZURE_OPENAI_CHAT_DEPLOYMENT</c> and
-/// <c>PRISMRAG_LIVE_AZURE_OPENAI_EMBEDDING_DEPLOYMENT</c>.
+/// run only when <c>PRISM_RAG_LIVE_AZURE_OPENAI_ENDPOINT</c> and <c>PRISM_RAG_LIVE_AZURE_OPENAI_API_KEY</c> are set, with
+/// the deployments named in <c>PRISM_RAG_LIVE_AZURE_OPENAI_CHAT_DEPLOYMENT</c> and
+/// <c>PRISM_RAG_LIVE_AZURE_OPENAI_EMBEDDING_DEPLOYMENT</c>.
 /// </summary>
 [Trait("Category", "Live")]
 public sealed class AzureOpenAILiveSmokeTests : IDisposable
@@ -280,8 +280,8 @@ public sealed class AzureOpenAILiveSmokeTests : IDisposable
 
     private async Task<(AzureOpenAIProviderPlugin Plugin, ProviderInstance Instance)> ConnectAsync(string deploymentVariable)
     {
-        var endpoint = Environment.GetEnvironmentVariable("PRISMRAG_LIVE_AZURE_OPENAI_ENDPOINT");
-        var key = Environment.GetEnvironmentVariable("PRISMRAG_LIVE_AZURE_OPENAI_API_KEY");
+        var endpoint = Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_AZURE_OPENAI_ENDPOINT");
+        var key = Environment.GetEnvironmentVariable("PRISM_RAG_LIVE_AZURE_OPENAI_API_KEY");
         Assert.SkipWhen(string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(deploymentVariable)), $"The Azure OpenAI resource, its key or {deploymentVariable} is not given.");
         var credential = await _secrets.StoreAsync(SecretScope.Platform, "live-azure", key!, Cancellation);
         return (new AzureOpenAIProviderPlugin(new OpenAIConnection(_secrets)), new ProviderInstance { Id = "live", ProviderId = AzureOpenAIProviderPlugin.ProviderId, Endpoint = new Uri(endpoint!), Credential = credential });
@@ -290,7 +290,7 @@ public sealed class AzureOpenAILiveSmokeTests : IDisposable
     [Fact]
     public async Task A_chat_call__answers()
     {
-        const string Variable = "PRISMRAG_LIVE_AZURE_OPENAI_CHAT_DEPLOYMENT";
+        const string Variable = "PRISM_RAG_LIVE_AZURE_OPENAI_CHAT_DEPLOYMENT";
         var (plugin, instance) = await ConnectAsync(Variable);
         using var client = plugin.CreateChatClient(instance, new ModelDescriptor(Environment.GetEnvironmentVariable(Variable)!, ModelCapabilities.Chat));
 
@@ -302,7 +302,7 @@ public sealed class AzureOpenAILiveSmokeTests : IDisposable
     [Fact]
     public async Task An_embedding_call__answers()
     {
-        const string Variable = "PRISMRAG_LIVE_AZURE_OPENAI_EMBEDDING_DEPLOYMENT";
+        const string Variable = "PRISM_RAG_LIVE_AZURE_OPENAI_EMBEDDING_DEPLOYMENT";
         var (plugin, instance) = await ConnectAsync(Variable);
         using var generator = plugin.CreateEmbeddingGenerator(instance, new ModelDescriptor(Environment.GetEnvironmentVariable(Variable)!, ModelCapabilities.Embedding));
 

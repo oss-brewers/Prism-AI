@@ -30,7 +30,7 @@ internal enum RegistrationMode
 
 /// <summary>
 /// Who may register now (FR-ADM-001, 003): the runtime setting <c>identity.registration</c> when an administrator set
-/// it (<see cref="RegistrationSetting"/>), otherwise <c>PrismRag:Identity:Registration</c> as the host was started with.
+/// it (<see cref="RegistrationSetting"/>), otherwise <c>Prism:Rag:Identity:Registration</c> as the host was started with.
 /// A change applies on every host within seconds.
 /// </summary>
 internal sealed class RegistrationPolicy(IdentityModuleOptions options, IServiceProvider services)
@@ -67,11 +67,11 @@ internal sealed class SmtpOptions
     public string? Password { get; set; }
 }
 
-/// <summary>The settings of the identity module, read from <c>PrismRag:Identity</c>.</summary>
+/// <summary>The settings of the identity module, read from <c>Prism:Rag:Identity</c>.</summary>
 internal sealed class IdentityModuleOptions
 {
     /// <summary>The configuration section these options are read from.</summary>
-    public const string Section = "PrismRag:Identity";
+    public const string Section = "Prism:Rag:Identity";
 
     /// <summary>Who may register at start-up; the runtime setting <c>identity.registration</c> overrides it.</summary>
     public RegistrationMode Registration { get; set; } = RegistrationMode.Closed;
@@ -109,13 +109,13 @@ internal sealed class IdentityModuleOptions
     /// <summary>How the module sends email.</summary>
     public SmtpOptions Smtp { get; } = new();
 
-    /// <summary>The external identity providers (FR-ID-003), by id: <c>PrismRag:Identity:ExternalProviders:{id}</c>.</summary>
+    /// <summary>The external identity providers (FR-ID-003), by id: <c>Prism:Rag:Identity:ExternalProviders:{id}</c>.</summary>
     public Dictionary<string, ExternalProviderOptions> ExternalProviders { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The hosts' own Data Protection key ring (session cookies, anti-forgery, embed tokens, external sign-in, second
     /// factors), kept in the database and encrypted with a key-encryption key from outside it. Production refuses
-    /// <c>KeyEncryption</c> <c>None</c>; the deployment setting <c>PrismRag:Security:KeyEncryptionKeyFile</c> sets <c>Key</c>.
+    /// <c>KeyEncryption</c> <c>None</c>; the deployment setting <c>Prism:Rag:Security:KeyEncryptionKeyFile</c> sets <c>Key</c>.
     /// </summary>
     public KeyRingSettings DataProtection { get; } = new();
 }

@@ -67,8 +67,8 @@ public sealed class TemplateEndToEndTests
         completions.Speech = new ScriptedSpeechToText().Reply(new Transcript("Welcome. The release is on schedule.", "en", TimeSpan.FromSeconds(1), [new TranscriptSegment(TimeSpan.Zero, TimeSpan.FromSeconds(0.4), "Welcome."), new TranscriptSegment(TimeSpan.FromSeconds(0.4), TimeSpan.FromSeconds(1), "The release is on schedule.")]));
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure, extra: new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "parsing.email",
-            ["PrismRag:Plugins:Load:Enabled:8"] = "parsing.media",
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "parsing.email",
+            ["Prism:Rag:Plugins:Load:Enabled:8"] = "parsing.media",
         }, plugins: [typeof(PrismRag.Plugins.Parsing.Email.ParsingEmailPlugin).Assembly, typeof(PrismRag.Plugins.Parsing.Media.ParsingMediaPlugin).Assembly, .. PrismRag.Testing.ApiHost.ScriptedCompletions.Plugins]);
         using var owner = await host.OwnerAsync();
 

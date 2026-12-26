@@ -13,7 +13,7 @@ namespace PrismRag.Infrastructure.Tests.Telemetry;
 [Trait("Category", "Unit")]
 public sealed class TelemetryProcessorsTests
 {
-    private const string SourceName = "PrismRag.Tests.Telemetry";
+    private const string SourceName = "Prism.Rag.Tests.Telemetry";
 
     private static readonly ActivitySource _source = new(SourceName);
 

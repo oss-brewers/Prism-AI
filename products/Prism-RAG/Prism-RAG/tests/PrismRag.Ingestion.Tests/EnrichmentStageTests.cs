@@ -257,7 +257,7 @@ public sealed class EnrichmentEndToEndTests
     {
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, extra: new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly]);
         using var owner = await host.OwnerAsync();
         var (created, instance) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } });

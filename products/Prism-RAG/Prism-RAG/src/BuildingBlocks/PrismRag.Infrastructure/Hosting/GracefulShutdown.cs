@@ -12,7 +12,7 @@ namespace PrismRag.Infrastructure.Hosting;
 public sealed partial class GracefulShutdown(TimeProvider timeProvider, ILogger<GracefulShutdown> logger) : IHostedLifecycleService
 {
     /// <summary>The setting that holds the drain window in seconds.</summary>
-    public const string DrainSetting = "PrismRag:Host:ShutdownDrainSeconds";
+    public const string DrainSetting = "Prism:Rag:Host:ShutdownDrainSeconds";
 
     private readonly Lock _gate = new();
     private readonly List<Func<CancellationToken, Task>> _releaseHooks = [];

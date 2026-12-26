@@ -149,7 +149,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         // Step 2: the alert on queue age reads the gauge the ingestion workers emit, and its condition holds when jobs wait.
         var (metric, threshold) = QueueAgeAlert();
         var gauge = TelemetryCatalog.Instruments.Single(instrument => instrument.PrometheusName == metric);
-        gauge.Name.Should().Be("prismrag.jobs.queue.age");
+        gauge.Name.Should().Be("prism.rag.jobs.queue.age");
         await Eventually.BecomesTrueAsync(() => _metrics.Measured(gauge.Name, "queue=ingestion"), "the ingestion workers measure the queue's age", TimeSpan.FromSeconds(30), Cancellation);
         await StopAsync("prismrag-worker-ingestion");
         await UploadAsync(omar, runbook, ("escalation.txt", "Incidents of the first severity are escalated to the duty manager at once."));
@@ -271,7 +271,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             var name = (string)Map(deployment["metadata"])["name"]!;
             var container = Map(((List<object>)Map(Map(Map(deployment["spec"])["template"])["spec"])["containers"]!)[0]);
             var settings = ((List<object>)container["env"]!).Select(Map).Where(variable => variable.ContainsKey("value"))
-                .Where(variable => ((string)variable["name"]!).StartsWith("PrismRag__Host__", StringComparison.Ordinal) || ((string)variable["name"]!).StartsWith("PrismRag__Jobs__Queues__", StringComparison.Ordinal))
+                .Where(variable => ((string)variable["name"]!).StartsWith("Prism__Rag__Host__", StringComparison.Ordinal) || ((string)variable["name"]!).StartsWith("Prism__Rag__Jobs__Queues__", StringComparison.Ordinal))
                 .ToDictionary(variable => ((string)variable["name"]!).Replace("__", ":", StringComparison.Ordinal), variable => (string?)variable["value"], StringComparer.Ordinal);
             _deployments[name] = settings;
         }
@@ -312,7 +312,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             new Dictionary<string, string>
             {
                 ["ConnectionStrings__prismrag"] = _database,
-                ["PrismRag__Plugins__SearchIndex__Provider"] = "postgres",
+                ["Prism__Rag__Plugins__SearchIndex__Provider"] = "postgres",
                 ["DOTNET_ENVIRONMENT"] = "Production",
             });
         exitCode.Should().Be(0, output);
@@ -346,27 +346,27 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         string[] plugins = ["parsing.text", "chunking.builtin", "analysis.standard", NodesPlugin.PluginId, "queue.postgres", "storage.filesystem", "secrets.dataprotection", PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.PluginId];
         var settings = new Dictionary<string, string?>(_deployments[deployment], StringComparer.Ordinal)
         {
-            ["PrismRag:Plugins:JobQueue:Provider"] = "postgres",
-            ["PrismRag:Plugins:JobQueue:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:JobQueue:Options:PollInterval"] = "00:00:00.500",
-            ["PrismRag:Plugins:EventBus:Provider"] = "postgres",
-            ["PrismRag:Plugins:EventBus:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:Leases:Provider"] = "postgres",
-            ["PrismRag:Plugins:Leases:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:BlobStore:Provider"] = "filesystem",
-            ["PrismRag:Plugins:Catalogue:storage.filesystem:Root"] = Files,
-            ["PrismRag:Plugins:SecretStore:Provider"] = "dataprotection",
-            ["PrismRag:Plugins:SecretStore:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = _secretKey,
-            ["PrismRag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
-            ["PrismRag:Jobs:StatisticsInterval"] = "00:00:01",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-            ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:JobQueue:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:JobQueue:Options:PollInterval"] = "00:00:00.500",
+            ["Prism:Rag:Plugins:EventBus:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:EventBus:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:Leases:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:Leases:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:BlobStore:Provider"] = "filesystem",
+            ["Prism:Rag:Plugins:Catalogue:storage.filesystem:Root"] = Files,
+            ["Prism:Rag:Plugins:SecretStore:Provider"] = "dataprotection",
+            ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _secretKey,
+            ["Prism:Rag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
+            ["Prism:Rag:Jobs:StatisticsInterval"] = "00:00:01",
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+            ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
         };
         for (var plugin = 0; plugin < plugins.Length; plugin++)
         {
-            settings[string.Create(CultureInfo.InvariantCulture, $"PrismRag:Plugins:Load:Enabled:{plugin + 1}")] = plugins[plugin];
+            settings[string.Create(CultureInfo.InvariantCulture, $"Prism:Rag:Plugins:Load:Enabled:{plugin + 1}")] = plugins[plugin];
         }
 
         _hosts[deployment] = await ApiTestHost.StartAsync(
@@ -434,10 +434,10 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
 
     private static JsonElement Quota(JsonElement quotas, string kind) => quotas.GetProperty("quotas").EnumerateArray().Single(quota => quota.GetProperty("kind").GetString() == kind);
 
-    private static string[] Roles(Dictionary<string, string?> settings) => [.. (settings.GetValueOrDefault("PrismRag:Host:Roles") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+    private static string[] Roles(Dictionary<string, string?> settings) => [.. (settings.GetValueOrDefault("Prism:Rag:Host:Roles") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     private static Dictionary<string, int> Queues(Dictionary<string, string?> settings) =>
-        settings.Where(setting => setting.Key.StartsWith("PrismRag:Jobs:Queues:", StringComparison.Ordinal) && setting.Key.EndsWith(":Concurrency", StringComparison.Ordinal))
+        settings.Where(setting => setting.Key.StartsWith("Prism:Rag:Jobs:Queues:", StringComparison.Ordinal) && setting.Key.EndsWith(":Concurrency", StringComparison.Ordinal))
             .ToDictionary(setting => setting.Key.Split(':')[3], setting => int.Parse(setting.Value!, CultureInfo.InvariantCulture), StringComparer.Ordinal);
 
     // The ready jobs of a queue made to have waited the time given: their enqueue moved back, as if no worker had served it.

@@ -51,12 +51,12 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
         ["COMPOSE_PROFILES"] = "qdrant,s3,nats",
-        ["PRISMRAG_SEARCH_PROVIDER"] = "qdrant",
-        ["PRISMRAG_BLOB_PROVIDER"] = "s3",
-        ["PRISMRAG_QUEUE_PROVIDER"] = "nats",
-        ["PRISMRAG_WORKER_REPLICAS"] = "2",
-        ["PRISMRAG_WORKER_MEMORY"] = "1g",
-        ["PRISMRAG_INGESTION_CONCURRENCY"] = "2",
+        ["PRISM_RAG_SEARCH_PROVIDER"] = "qdrant",
+        ["PRISM_RAG_BLOB_PROVIDER"] = "s3",
+        ["PRISM_RAG_QUEUE_PROVIDER"] = "nats",
+        ["PRISM_RAG_WORKER_REPLICAS"] = "2",
+        ["PRISM_RAG_WORKER_MEMORY"] = "1g",
+        ["PRISM_RAG_INGESTION_CONCURRENCY"] = "2",
         ["POSTGRES_SHARED_BUFFERS"] = "128MB",
     };
 
@@ -86,7 +86,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
                     mem_limit: 768m
                 {{Host}}
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
                   api-2:
                     extends: { file: compose.yaml, service: api }
                     ports: !override ["{{SecondPort.ToString(CultureInfo.InvariantCulture)}}:8080"]
@@ -100,12 +100,12 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
                     mem_limit: 768m
                 {{Host}}
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
                   worker:
                 {{Host}}
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
-                      PrismRag__Jobs__Queues__ingestion__VisibilityTimeout: '00:00:20'
+                      Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
+                      Prism__Rag__Jobs__Queues__ingestion__VisibilityTimeout: '00:00:20'
                 """;
         }
     }

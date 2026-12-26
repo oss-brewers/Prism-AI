@@ -15,7 +15,7 @@ namespace PrismRag.AI.Runs;
 public sealed record CheckpointStoreOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Runs:Checkpoints";
+    public const string Section = "Prism:Rag:Runs:Checkpoints";
 
     /// <summary>The largest payload stored, after compression.</summary>
     public int MaximumPayloadBytes { get; init; } = 4 * 1024 * 1024;

@@ -78,7 +78,7 @@ internal abstract partial class EnvelopeSecretStore : ISecretStore, IDisposable
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _meter = new Meter(PluginTelemetry.SourceName(pluginId));
-        _reveals = _meter.CreateCounter<long>("prismrag.secrets.reveals", "{reveal}", "Secrets revealed.");
+        _reveals = _meter.CreateCounter<long>("prism.rag.secrets.reveals", "{reveal}", "Secrets revealed.");
     }
 
     /// <inheritdoc />

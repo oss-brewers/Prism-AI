@@ -133,15 +133,15 @@ internal sealed class ChaosDeployment : IAsyncDisposable
     {
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
-            ["PrismRag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
-            ["PrismRag:Plugins:Load:Enabled:8"] = InProcessWorkflowHostPlugin.PluginId,
-            ["PrismRag:Plugins:WorkflowHost:Provider"] = InProcessWorkflowHostPlugin.ProviderKey,
-            ["PrismRag:Plugins:WorkflowHost:Options:Replica"] = name,
-            ["PrismRag:Plugins:WorkflowHost:Options:LeaseDuration"] = _lease.ToString("c", CultureInfo.InvariantCulture),
-            ["PrismRag:Plugins:WorkflowHost:Options:PollInterval"] = TimeSpan.FromMilliseconds(200).ToString("c", CultureInfo.InvariantCulture),
-            ["PrismRag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
-            ["PrismRag:Host:Roles"] = roles,
+            ["Prism:Rag:Plugins:Load:Enabled:6"] = NodesPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = HttpToolsPlugin.PluginId,
+            ["Prism:Rag:Plugins:Load:Enabled:8"] = InProcessWorkflowHostPlugin.PluginId,
+            ["Prism:Rag:Plugins:WorkflowHost:Provider"] = InProcessWorkflowHostPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:WorkflowHost:Options:Replica"] = name,
+            ["Prism:Rag:Plugins:WorkflowHost:Options:LeaseDuration"] = _lease.ToString("c", CultureInfo.InvariantCulture),
+            ["Prism:Rag:Plugins:WorkflowHost:Options:PollInterval"] = TimeSpan.FromMilliseconds(200).ToString("c", CultureInfo.InvariantCulture),
+            ["Prism:Rag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
+            ["Prism:Rag:Host:Roles"] = roles,
         };
         var host = await ApiTestHost.StartAsync(
             _server,

@@ -146,7 +146,7 @@ internal static class AdminCommands
             context.Save(makeCurrent: true);
             context.Output.Result(
                 new { server = profile.Server, email = request.Email },
-                $"Created the platform administrator {request.Email}. Sign in: prismrag auth login --email {request.Email}{context.ProfileArgument}");
+                $"Created the platform administrator {request.Email}. Sign in: prism-rag auth login --email {request.Email}{context.ProfileArgument}");
             return CliExitCodes.Success;
         }));
         return command;
@@ -156,7 +156,7 @@ internal static class AdminCommands
     {
         var dryRun = new Option<bool>("--dry-run") { Description = "List the pending migrations of each module without applying them." };
         var connection = new Option<string?>("--connection-string") { Description = "The database; the migrator's own configuration when not given." };
-        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISMRAG_MIGRATOR, or the one beside this tool, when not given." };
+        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISM_RAG_MIGRATOR, or the one beside this tool, when not given." };
         var command = new Command("migrate", "Migrate the database of a deployment on this machine with its migrator, then report each module.") { dryRun, connection, migrator };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
@@ -210,7 +210,7 @@ internal static class AdminCommands
         {
             var profile = context.FindProfile() is { Server: not null } known
                 ? known
-                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
+                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prism-rag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
             using var api = new DatasetCommands.Api(context.Connect(profile));
             var info = await api.Client.V1.System.Info.GetAsync(cancellationToken: cancellationToken);
 

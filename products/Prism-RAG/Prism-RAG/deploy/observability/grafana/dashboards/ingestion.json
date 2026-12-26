@@ -60,7 +60,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (status) (rate(prismrag_runs_ended_total{kind=\"pipeline\"}[$__rate_interval]))",
+          "expr": "sum by (status) (rate(prism_rag_runs_ended_total{kind=\"pipeline\"}[$__rate_interval]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -103,7 +103,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(prismrag_runs_duration_seconds_bucket{kind=\"pipeline\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(prism_rag_runs_duration_seconds_bucket{kind=\"pipeline\"}[$__rate_interval])))",
           "legendFormat": "p95",
           "refId": "A"
         }
@@ -147,7 +147,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, node_type) (rate(prismrag_runs_node_duration_seconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, node_type) (rate(prism_rag_runs_node_duration_seconds_bucket[$__rate_interval])))",
           "legendFormat": "{{node_type}}",
           "refId": "A"
         }
@@ -190,7 +190,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (node_type) (rate(prismrag_runs_node_duration_seconds_count{outcome=\"failed\"}[$__rate_interval]))",
+          "expr": "sum by (node_type) (rate(prism_rag_runs_node_duration_seconds_count{outcome=\"failed\"}[$__rate_interval]))",
           "legendFormat": "{{node_type}}",
           "refId": "A"
         }
@@ -233,7 +233,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max (prismrag_jobs_queue_depth{queue=\"ingestion\"})",
+          "expr": "max (prism_rag_jobs_queue_depth{queue=\"ingestion\"})",
           "legendFormat": "ready",
           "refId": "A"
         },
@@ -242,7 +242,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max (prismrag_jobs_queue_age_seconds{queue=\"ingestion\"})",
+          "expr": "max (prism_rag_jobs_queue_age_seconds{queue=\"ingestion\"})",
           "legendFormat": "oldest (s)",
           "refId": "B"
         }

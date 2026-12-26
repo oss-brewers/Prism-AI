@@ -20,7 +20,7 @@ public static class RunsServiceCollectionExtensions
     /// host uses, the node catalogue of the registered node factories, the mapping of <see cref="RunCompleted"/>, the
     /// checkpoint retention, the run limits and options, the admission of runs, the child run coordinator, the effect
     /// ledger and the suspension expiry. The workflow host is a plugin, selected by
-    /// <c>PrismRag:Plugins:WorkflowHost:Provider</c>.
+    /// <c>Prism:Rag:Plugins:WorkflowHost:Provider</c>.
     /// </summary>
     public static IServiceCollection AddPrismRagRuns(this IServiceCollection services, IConfiguration configuration)
     {

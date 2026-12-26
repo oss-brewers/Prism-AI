@@ -32,7 +32,7 @@ internal static class CompatibilityFixtures
 /// NFR-COMP-002 (WP-9.12): every canvas schema version a release reads has exported agent and pipeline documents under
 /// <c>tests/fixtures/canvas/&lt;version&gt;</c>, and each imports, upgraded to the current version, into the canonical document
 /// recorded under <c>expected</c>; a version no release reads any more is refused with the versions it does read. With
-/// <c>PRISMRAG_UPDATE_FIXTURES=1</c> the test writes the expected documents instead of comparing them, for a release that
+/// <c>PRISM_RAG_UPDATE_FIXTURES=1</c> the test writes the expected documents instead of comparing them, for a release that
 /// adds an upgrader on purpose.
 /// </summary>
 [Trait("Category", "Unit")]
@@ -80,13 +80,13 @@ public sealed class CanvasImportCompatibilityTests
         document.Kind.Should().Be(file.StartsWith("pipeline-", StringComparison.Ordinal) ? CanvasKind.Pipeline : CanvasKind.Agent);
         CanvasSerializer.Serialize(CanvasSerializer.Deserialize(canonical)).Should().Be(canonical, "the imported document writes and reads back the same");
         var expected = CompatibilityFixtures.Folder("canvas", "expected", $"{version}-{file}");
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_FIXTURES") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_FIXTURES") == "1")
         {
             Directory.CreateDirectory(Path.GetDirectoryName(expected)!);
             File.WriteAllText(expected, canonical + "\n");
         }
 
-        File.Exists(expected).Should().BeTrue($"{expected} records what the export imports as; run this test with PRISMRAG_UPDATE_FIXTURES=1 to write it");
+        File.Exists(expected).Should().BeTrue($"{expected} records what the export imports as; run this test with PRISM_RAG_UPDATE_FIXTURES=1 to write it");
         File.ReadAllText(expected).TrimEnd('\n').Should().Be(canonical, "an export imports as it did when its version was current, unless a release changed the upgrade on purpose");
     }
 

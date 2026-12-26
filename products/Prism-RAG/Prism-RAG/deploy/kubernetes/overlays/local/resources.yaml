@@ -25,9 +25,9 @@ spec:
       containers:
         - name: worker
           env:
-            - name: PrismRag__ParserHost__PoolSize
+            - name: Prism__Rag__ParserHost__PoolSize
               value: '1'
-            - name: PrismRag__ParserHost__MemoryLimitMegabytes
+            - name: Prism__Rag__ParserHost__MemoryLimitMegabytes
               value: '1024'
           resources:
             requests:

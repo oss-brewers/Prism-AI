@@ -2,22 +2,22 @@ namespace PrismRag.Deployment.Tests;
 
 /// <summary>
 /// The options catalogue is built from the hosts' code and holds the keys a deployment sets; <c>./build.ps1 deploy-assets</c>
-/// asks for it to be written for operators (<c>PRISMRAG_OPTIONS_CATALOGUE</c>, a file to write).
+/// asks for it to be written for operators (<c>PRISM_RAG_OPTIONS_CATALOGUE</c>, a file to write).
 /// </summary>
 public sealed class OptionsCatalogueTests
 {
     [Theory]
-    [InlineData("PrismRag__Host__Roles", "PrismRag:Host:Roles")]
-    [InlineData("PrismRag__Jobs__Queues__ingestion__Concurrency", "PrismRag:Jobs:Queues:*:Concurrency")]
-    [InlineData("PrismRag__ParserHost__PoolSize", "PrismRag:ParserHost:PoolSize")]
-    [InlineData("PrismRag__Plugins__Load__Enabled__12", "PrismRag:Plugins:Load:Enabled:*")]
-    [InlineData("PrismRag__Plugins__BlobStore__Provider", "PrismRag:Plugins:BlobStore:Provider")]
-    [InlineData("PrismRag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile", "PrismRag:Plugins:Catalogue:storage.s3:SecretAccessKeyFile")]
-    [InlineData("PrismRag__Plugins__SearchIndex__Options__Endpoint", "PrismRag:Plugins:SearchIndex:Options:Endpoint")]
-    [InlineData("PrismRag__Database__PasswordFile", "PrismRag:Database:PasswordFile")]
-    [InlineData("PrismRag__Security__KeyEncryptionKeyFile", "PrismRag:Security:KeyEncryptionKeyFile")]
-    [InlineData("PrismRag__Identity__Registration", "PrismRag:Identity:Registration")]
-    [InlineData("PrismRag__ForwardedHeaders__KnownNetworks__0", "PrismRag:ForwardedHeaders:KnownNetworks:*")]
+    [InlineData("Prism__Rag__Host__Roles", "Prism:Rag:Host:Roles")]
+    [InlineData("Prism__Rag__Jobs__Queues__ingestion__Concurrency", "Prism:Rag:Jobs:Queues:*:Concurrency")]
+    [InlineData("Prism__Rag__ParserHost__PoolSize", "Prism:Rag:ParserHost:PoolSize")]
+    [InlineData("Prism__Rag__Plugins__Load__Enabled__12", "Prism:Rag:Plugins:Load:Enabled:*")]
+    [InlineData("Prism__Rag__Plugins__BlobStore__Provider", "Prism:Rag:Plugins:BlobStore:Provider")]
+    [InlineData("Prism__Rag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile", "Prism:Rag:Plugins:Catalogue:storage.s3:SecretAccessKeyFile")]
+    [InlineData("Prism__Rag__Plugins__SearchIndex__Options__Endpoint", "Prism:Rag:Plugins:SearchIndex:Options:Endpoint")]
+    [InlineData("Prism__Rag__Database__PasswordFile", "Prism:Rag:Database:PasswordFile")]
+    [InlineData("Prism__Rag__Security__KeyEncryptionKeyFile", "Prism:Rag:Security:KeyEncryptionKeyFile")]
+    [InlineData("Prism__Rag__Identity__Registration", "Prism:Rag:Identity:Registration")]
+    [InlineData("Prism__Rag__ForwardedHeaders__KnownNetworks__0", "Prism:Rag:ForwardedHeaders:KnownNetworks:*")]
     [InlineData("Sandbox__MaxConcurrent", "Sandbox:MaxConcurrent")]
     public void A_key_the_hosts_read__is_in_the_catalogue(string variable, string key)
     {
@@ -28,10 +28,10 @@ public sealed class OptionsCatalogueTests
     }
 
     [Theory]
-    [InlineData("PrismRag__Host__Rolez")]
-    [InlineData("PrismRag__Plugins__Catalogue__storage.s3__SecretKeyFile")]
-    [InlineData("PrismRag__Plugins__DocumentParser__Options__Root")]
-    [InlineData("PrismRag__Jobs__Queues__Concurrency")]
+    [InlineData("Prism__Rag__Host__Rolez")]
+    [InlineData("Prism__Rag__Plugins__Catalogue__storage.s3__SecretKeyFile")]
+    [InlineData("Prism__Rag__Plugins__DocumentParser__Options__Root")]
+    [InlineData("Prism__Rag__Jobs__Queues__Concurrency")]
     public void A_key_no_host_reads__is_not(string variable)
     {
         OptionsCatalogue.Current.Find(variable).Should().BeNull();
@@ -42,7 +42,7 @@ public sealed class OptionsCatalogueTests
     {
         var keys = OptionsCatalogue.Current.Entries.Select(entry => entry.Key).ToArray();
 
-        keys.Should().Contain(["PrismRag:Plugins:Cache:Provider", "PrismRag:Plugins:WorkflowHost:Provider", "PrismRag:Plugins:Catalogue:queue.nats:Url", "PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory"]);
+        keys.Should().Contain(["Prism:Rag:Plugins:Cache:Provider", "Prism:Rag:Plugins:WorkflowHost:Provider", "Prism:Rag:Plugins:Catalogue:queue.nats:Url", "Prism:Rag:Plugins:Catalogue:layout.onnx:ModelsDirectory"]);
         keys.Should().OnlyHaveUniqueItems();
     }
 
@@ -50,12 +50,12 @@ public sealed class OptionsCatalogueTests
     public void The_catalogue__is_written_where_the_build_asks()
     {
         var json = OptionsCatalogue.Current.ToJson();
-        if (Environment.GetEnvironmentVariable("PRISMRAG_OPTIONS_CATALOGUE") is { Length: > 0 } path)
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_OPTIONS_CATALOGUE") is { Length: > 0 } path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             File.WriteAllText(path, json);
         }
 
-        json.Should().Contain("\"PrismRag:Host:Roles\"");
+        json.Should().Contain("\"Prism:Rag:Host:Roles\"");
     }
 }

@@ -16,7 +16,7 @@ namespace PrismRag.Models.Gateway;
 internal sealed class UsageChannel : IDisposable
 {
     /// <summary>The meter of the gateway.</summary>
-    public const string MeterName = "PrismRag.Models";
+    public const string MeterName = "Prism.Rag.Models";
 
     private readonly Channel<UsageRecord> _channel;
     private readonly Meter _meter = new(MeterName);
@@ -26,7 +26,7 @@ internal sealed class UsageChannel : IDisposable
     public UsageChannel(IOptions<GatewayOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        _dropped = _meter.CreateCounter<long>("prismrag.models.usage.dropped", description: "Usage records dropped because the sink could not keep up.");
+        _dropped = _meter.CreateCounter<long>("prism.rag.models.usage.dropped", description: "Usage records dropped because the sink could not keep up.");
         _channel = Channel.CreateBounded<UsageRecord>(
             new BoundedChannelOptions(options.Value.UsageCapacity) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true },
             _ =>

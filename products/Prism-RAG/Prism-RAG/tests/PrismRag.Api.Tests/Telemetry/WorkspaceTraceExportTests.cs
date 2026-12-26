@@ -27,9 +27,9 @@ public sealed class WorkspaceTraceExportTests(PostgresFixture server) : IAsyncLi
         _host = await TelemetryHost.StartAsync(server, new Dictionary<string, string?>
         {
             // The collector runs on this machine, which the guard refuses unless the deployment allows private networks.
-            ["PrismRag:Http:Outbound:AllowPrivateNetworks"] = "true",
-            ["PrismRag:Telemetry:TraceExport:ExportInterval"] = "00:00:00.200",
-            ["PrismRag:Telemetry:TraceExport:Timeout"] = "00:00:02",
+            ["Prism:Rag:Http:Outbound:AllowPrivateNetworks"] = "true",
+            ["Prism:Rag:Telemetry:TraceExport:ExportInterval"] = "00:00:00.200",
+            ["Prism:Rag:Telemetry:TraceExport:Timeout"] = "00:00:02",
         });
     }
 

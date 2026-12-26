@@ -29,7 +29,7 @@ internal static class PlatformCommands
     private static Option<bool> Yes(string verb) => new("--yes", "-y") { Description = $"{verb} without asking; needed when no one is at the terminal." };
 
     private static Task<string> UserIdAsync(Api api, string named, CancellationToken cancellationToken) =>
-        api.IdOfAsync($"api/v1/admin/users?limit=200&search={Uri.EscapeDataString(named)}", named, "user", "prismrag admin users list", cancellationToken, nameProperty: "email");
+        api.IdOfAsync($"api/v1/admin/users?limit=200&search={Uri.EscapeDataString(named)}", named, "user", "prism-rag admin users list", cancellationToken, nameProperty: "email");
 
     // Asks a person to confirm an action that cannot be undone, or refuses without --yes when no one is there.
     private static bool Confirm(CommandContext context, bool yes, string question)
@@ -203,7 +203,7 @@ internal static class PlatformCommands
             var found = Items(all).FirstOrDefault(item => string.Equals(Text(item, "name"), wanted, StringComparison.OrdinalIgnoreCase));
             if (found.ValueKind != JsonValueKind.Object)
             {
-                throw new CliException($"There is no setting '{wanted}'; see prismrag admin settings list.");
+                throw new CliException($"There is no setting '{wanted}'; see prism-rag admin settings list.");
             }
 
             context.Output.Result(found, $"{Text(found, "name")} = {Text(found, "value") ?? $"{Text(found, "default")} (default)"}{Environment.NewLine}  {Text(found, "description")}");
@@ -365,7 +365,7 @@ internal static class PlatformCommands
         {
             var profile = context.FindProfile() is { Server: not null } known
                 ? known
-                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
+                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prism-rag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
             using var api = new Api(context.Connect(profile));
             var parts = new Dictionary<string, object?>(StringComparer.Ordinal)
             {

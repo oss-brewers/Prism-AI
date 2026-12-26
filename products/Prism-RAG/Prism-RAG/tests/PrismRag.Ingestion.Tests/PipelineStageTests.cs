@@ -436,7 +436,7 @@ public sealed class BuiltInPipelinesGoldenTests
         var compiled = new CanvasCompiler(catalog).CompileForRun(canvas, WorkspaceId.New(), new ServiceCollection().BuildServiceProvider());
         var mermaid = compiled.Workflow.ToMermaidString().ReplaceLineEndings("\n");
         var golden = Path.Combine(AppContext.BaseDirectory, "Golden", $"{template}.mmd");
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             var source = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Golden", $"{template}.mmd");
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
@@ -444,7 +444,7 @@ public sealed class BuiltInPipelinesGoldenTests
         }
 
         issues.Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty();
-        File.Exists(golden).Should().BeTrue($"the golden file of '{template}' exists; set PRISMRAG_UPDATE_GOLDEN=1 to write it");
+        File.Exists(golden).Should().BeTrue($"the golden file of '{template}' exists; set PRISM_RAG_UPDATE_GOLDEN=1 to write it");
         mermaid.Should().Be(File.ReadAllText(golden).ReplaceLineEndings("\n"));
     }
 }

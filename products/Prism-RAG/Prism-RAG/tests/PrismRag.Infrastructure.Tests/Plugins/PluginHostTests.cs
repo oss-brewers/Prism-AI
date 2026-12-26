@@ -42,7 +42,7 @@ public sealed class PluginHostTests
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
         exception.PluginId.Should().Be("test.missing");
-        exception.Setting.Should().Be("PrismRag:Plugins:Load:Enabled");
+        exception.Setting.Should().Be("Prism:Rag:Plugins:Load:Enabled");
         exception.Message.Should().Contain("'test.missing'").And.Contain("test.blob");
     }
 
@@ -110,12 +110,12 @@ public sealed class PluginHostTests
     {
         var act = () => Load(
             [OptionsPlugin()],
-            [.. TestPlugins.Enable("test.blob"), ("PrismRag:Plugins:BlobStore:Options:Parallelism", "500")]);
+            [.. TestPlugins.Enable("test.blob"), ("Prism:Rag:Plugins:BlobStore:Options:Parallelism", "500")]);
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
         exception.PluginId.Should().Be("test.blob");
-        exception.Setting.Should().StartWith("PrismRag:Plugins:BlobStore:Options:");
-        exception.Message.Should().Contain("PrismRag:Plugins:BlobStore:Options:Root").And.Contain("PrismRag:Plugins:BlobStore:Options:Parallelism");
+        exception.Setting.Should().StartWith("Prism:Rag:Plugins:BlobStore:Options:");
+        exception.Message.Should().Contain("Prism:Rag:Plugins:BlobStore:Options:Root").And.Contain("Prism:Rag:Plugins:BlobStore:Options:Parallelism");
     }
 
     [Fact]
@@ -123,10 +123,10 @@ public sealed class PluginHostTests
     {
         var act = () => Load(
             [OptionsPlugin()],
-            [.. TestPlugins.Enable("test.blob"), ("PrismRag:Plugins:BlobStore:Options:Parallelism", "many")]);
+            [.. TestPlugins.Enable("test.blob"), ("Prism:Rag:Plugins:BlobStore:Options:Parallelism", "many")]);
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
-        exception.Setting.Should().Be("PrismRag:Plugins:BlobStore:Options");
+        exception.Setting.Should().Be("Prism:Rag:Plugins:BlobStore:Options");
         exception.Message.Should().Contain("Parallelism");
     }
 
@@ -137,10 +137,10 @@ public sealed class PluginHostTests
             [OptionsPlugin()],
             [
                 .. TestPlugins.Enable("test.blob"),
-                ("PrismRag:Plugins:Catalogue:test.blob:Region", "eu"),
-                ("PrismRag:Plugins:Catalogue:test.blob:Root", "/overridden"),
-                ("PrismRag:Plugins:BlobStore:Options:Root", "/var/blobs"),
-                ("PrismRag:Plugins:BlobStore:Options:Parallelism", "8"),
+                ("Prism:Rag:Plugins:Catalogue:test.blob:Region", "eu"),
+                ("Prism:Rag:Plugins:Catalogue:test.blob:Root", "/overridden"),
+                ("Prism:Rag:Plugins:BlobStore:Options:Root", "/var/blobs"),
+                ("Prism:Rag:Plugins:BlobStore:Options:Parallelism", "8"),
             ]);
 
         using var provider = _services.BuildServiceProvider();
@@ -156,13 +156,13 @@ public sealed class PluginHostTests
         string?[] seen = [];
         var plugin = TestPlugins.Candidate(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy), builder =>
         {
-            seen = [builder.Configuration["Weight"], builder.Configuration["PrismRag:Plugins:BlobStore:Options:Root"], builder.Environment.EnvironmentName];
+            seen = [builder.Configuration["Weight"], builder.Configuration["Prism:Rag:Plugins:BlobStore:Options:Root"], builder.Environment.EnvironmentName];
             builder.AddFusionStrategy<FakeFusion>();
         });
 
         Load(
             [plugin],
-            [.. TestPlugins.Enable("test.fusion"), ("PrismRag:Plugins:Catalogue:test.fusion:Weight", "3"), ("PrismRag:Plugins:BlobStore:Options:Root", "/var/blobs")]);
+            [.. TestPlugins.Enable("test.fusion"), ("Prism:Rag:Plugins:Catalogue:test.fusion:Weight", "3"), ("Prism:Rag:Plugins:BlobStore:Options:Root", "/var/blobs")]);
 
         seen.Should().Equal("3", null, "Test");
     }
@@ -285,7 +285,7 @@ public sealed class PluginHostTests
 
         var act = () => Load([plugin], TestPlugins.Enable("test.fusion", "Not An Id"));
 
-        act.Should().Throw<PluginLoadException>().Which.Setting.Should().Be("PrismRag:Plugins:Load:Enabled");
+        act.Should().Throw<PluginLoadException>().Which.Setting.Should().Be("Prism:Rag:Plugins:Load:Enabled");
         touched.Should().BeFalse();
     }
 
@@ -330,8 +330,8 @@ public sealed class PluginHostTests
     [Fact]
     public void SettingsPathOf__points_to_the_port_options_or_to_the_catalogue_section()
     {
-        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.queue", PortId.FusionStrategy, PortId.JobQueue, PortId.EventBus)).Should().Be("PrismRag:Plugins:JobQueue:Options");
-        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy)).Should().Be("PrismRag:Plugins:Catalogue:test.fusion");
+        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.queue", PortId.FusionStrategy, PortId.JobQueue, PortId.EventBus)).Should().Be("Prism:Rag:Plugins:JobQueue:Options");
+        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy)).Should().Be("Prism:Rag:Plugins:Catalogue:test.fusion");
     }
 
     private static PortId[] CataloguePorts() =>

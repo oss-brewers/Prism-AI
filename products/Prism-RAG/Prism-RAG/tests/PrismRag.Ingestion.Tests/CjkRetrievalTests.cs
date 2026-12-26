@@ -27,13 +27,13 @@ public sealed class CjkRetrievalTests
     [InlineData("qdrant")]
     public async Task A_Chinese_query_without_spaces__matches_Chinese_content(string store)
     {
-        var settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:9"] = "analysis.cjk" };
+        var settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:9"] = "analysis.cjk" };
         if (store == "qdrant")
         {
-            settings["PrismRag:Plugins:Load:Enabled:7"] = "search.qdrant";
-            settings["PrismRag:Plugins:SearchIndex:Provider"] = "qdrant";
-            settings["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString();
-            settings["PrismRag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00";
+            settings["Prism:Rag:Plugins:Load:Enabled:7"] = "search.qdrant";
+            settings["Prism:Rag:Plugins:SearchIndex:Provider"] = "qdrant";
+            settings["Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString();
+            settings["Prism:Rag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00";
         }
 
         await using var host = await IngestionApiHost.StartAsync(

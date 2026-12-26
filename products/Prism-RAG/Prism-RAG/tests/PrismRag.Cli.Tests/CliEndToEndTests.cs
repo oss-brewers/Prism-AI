@@ -38,7 +38,7 @@ public sealed class CliEndToEndTests(PostgresFixture server)
 
         var bootstrap = await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Operator --password-stdin", ApiTestHost.Password);
         bootstrap.ExitCode.Should().Be(0, bootstrap.Error);
-        bootstrap.Output.Should().Contain("prismrag auth login --email operator@example.com");
+        bootstrap.Output.Should().Contain("prism-rag auth login --email operator@example.com");
 
         // The bootstrap left the server in the profile, so login needs only the address and the password.
         var login = await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password);

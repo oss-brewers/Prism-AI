@@ -17,7 +17,7 @@ public sealed class PersonalWorkspaceTests(PostgresFixture server)
     [Fact]
     public async Task Registration__gives_the_new_user_one_personal_workspace_owned_by_them()
     {
-        await using var harness = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await using var harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "Open"));
 
         var registered = await harness.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
         await harness.DeliverEventsAsync();
@@ -29,7 +29,7 @@ public sealed class PersonalWorkspaceTests(PostgresFixture server)
     [Fact]
     public async Task Bootstrap__gives_the_administrator_a_personal_workspace_too()
     {
-        await using var harness = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:BootstrapCode", "the-code"));
+        await using var harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:BootstrapCode", "the-code"));
         await harness.Services.GetRequiredService<BootstrapCode>().StartAsync(TestContext.Current.CancellationToken);
 
         var admin = await harness.SendAsync(new BootstrapCommand("the-code", "admin@example.com", "a long enough passphrase", "Admin"));
@@ -83,7 +83,7 @@ public sealed class InvitationFlowTests(PostgresFixture server)
     [Fact]
     public async Task Invite__without_email__hands_the_link_to_the_inviter()
     {
-        await using var harness = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:PublicBaseUrl", "https://rag.example.com"));
+        await using var harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:PublicBaseUrl", "https://rag.example.com"));
         harness.Email.Configured = false;
         var (owner, workspace) = await harness.TeamAsync();
 
@@ -223,7 +223,7 @@ public sealed class InvitationFlowTests(PostgresFixture server)
     [Fact]
     public async Task Registration__by_invitation_only__admits_the_invited_address_with_its_token()
     {
-        await using var harness = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "InvitationOnly"));
+        await using var harness = await IdentityHarness.CreateAsync(server, ("Prism:Rag:Identity:Registration", "InvitationOnly"));
         var (owner, workspace) = await harness.TeamAsync();
         await harness.SendAsync(new InviteMemberCommand(owner, workspace, "sam@example.com", null));
         var token = harness.Email.LastToken;

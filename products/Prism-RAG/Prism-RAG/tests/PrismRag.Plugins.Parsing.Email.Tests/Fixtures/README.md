@@ -11,4 +11,4 @@
 | `poi-simple.msg` | `hsmf/simple_test_msg.msg` |
 | `poi-attachment-pdf.msg` | `hsmf/attachment_msg_pdf.msg` |
 
-Each file has its golden parsed document beside it (`.parsed.json`), written with `PRISMRAG_UPDATE_GOLDEN=1` and reviewed.
+Each file has its golden parsed document beside it (`.parsed.json`), written with `PRISM_RAG_UPDATE_GOLDEN=1` and reviewed.

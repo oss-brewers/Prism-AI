@@ -11,10 +11,10 @@ namespace PrismRag.Plugins.Search.Postgres;
 /// <summary>The search store on PostgreSQL, under the provider key <c>postgres</c>.</summary>
 public sealed class SearchPostgresPlugin() : PrismRagPluginBase(PluginId, "PostgreSQL search index", PortId.SearchIndex)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "search.postgres";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SearchIndex:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SearchIndex:Provider</c>.</summary>
     public const string ProviderKey = "postgres";
 
     /// <inheritdoc />

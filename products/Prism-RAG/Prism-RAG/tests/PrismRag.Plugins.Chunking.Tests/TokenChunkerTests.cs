@@ -280,12 +280,12 @@ public sealed class TokenChunkerGoldenTests
         var actual = JsonSerializer.Serialize(chunks, _json).ReplaceLineEndings("\n") + "\n";
 
         var golden = path.Replace(".parsed.json", ".chunks.json", StringComparison.Ordinal);
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             await File.WriteAllTextAsync(golden, actual, TestContext.Current.CancellationToken);
         }
 
-        File.Exists(golden).Should().BeTrue($"{fixture} has a golden chunk file; write it with PRISMRAG_UPDATE_GOLDEN=1 and review it");
+        File.Exists(golden).Should().BeTrue($"{fixture} has a golden chunk file; write it with PRISM_RAG_UPDATE_GOLDEN=1 and review it");
 
         // The formatter may lay the file out its own way; what counts is the JSON, read and written again alike.
         Canonical(actual).Should().Be(Canonical(await File.ReadAllTextAsync(golden, TestContext.Current.CancellationToken)), $"{fixture} chunks to its golden chunks");

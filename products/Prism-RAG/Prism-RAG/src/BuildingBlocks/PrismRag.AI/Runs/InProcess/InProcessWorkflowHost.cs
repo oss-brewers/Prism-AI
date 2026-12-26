@@ -17,7 +17,7 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.AI.Runs.InProcess;
 
-/// <summary>How one replica of the built-in workflow host behaves: the plugin's settings, under <c>PrismRag:Plugins:WorkflowHost:Options</c>.</summary>
+/// <summary>How one replica of the built-in workflow host behaves: the plugin's settings, under <c>Prism:Rag:Plugins:WorkflowHost:Options</c>.</summary>
 public sealed record InProcessWorkflowHostOptions
 {
     /// <summary>The name of the replica, unique among the replicas; the machine and the process unless set.</summary>
@@ -592,8 +592,8 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
                 {
                     // The segment continues the trace of what started the run, on whichever replica executes it.
                     using var activity = RunMetrics.Source.StartActivity($"run {SnakeKind(row.Kind)}", System.Diagnostics.ActivityKind.Internal, row.TraceParent);
-                    activity?.SetTag("prismrag.run.id", run.ToString());
-                    activity?.SetTag("prismrag.run.resumed", resume);
+                    activity?.SetTag("prism.run.id", run.ToString());
+                    activity?.SetTag("prism.rag.run.resumed", resume);
                     var failed = await RunSegmentAsync(run, workspace, row, resume, segment.Token).ConfigureAwait(false);
                     var (cancelled, pending) = await AfterSegmentAsync(run, segment.Token).ConfigureAwait(false);
                     (outcome, closing) = cancelled ? (HostRunStatus.Cancelled, new HostEventData(HostEventKinds.RunCancelled, null, HostEventMapping.Empty))

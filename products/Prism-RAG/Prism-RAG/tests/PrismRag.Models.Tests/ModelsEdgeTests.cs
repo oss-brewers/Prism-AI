@@ -72,7 +72,7 @@ public sealed class ModelsOptionsValidatorTests
         valid.Succeeded.Should().BeTrue();
         invalid.Failed.Should().BeTrue();
         invalid.Failures.Should().HaveCount(2);
-        invalid.FailureMessage.Should().Contain("PrismRag:Models:PlatformDefaults:telepathy names no capability").And.Contain("'gpt-4o', which is not a model reference");
+        invalid.FailureMessage.Should().Contain("Prism:Rag:Models:PlatformDefaults:telepathy names no capability").And.Contain("'gpt-4o', which is not a model reference");
     }
 }
 

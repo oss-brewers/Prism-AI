@@ -9,13 +9,13 @@ namespace PrismRag.Cli;
 internal sealed class CliEnvironment
 {
     /// <summary>The variable that names another folder for the profiles.</summary>
-    public const string ConfigurationDirectoryVariable = "PRISMRAG_CONFIG_DIR";
+    public const string ConfigurationDirectoryVariable = "PRISM_RAG_CONFIG_DIR";
 
     /// <summary>The variable that names the profile to use when <c>--profile</c> does not.</summary>
-    public const string ProfileVariable = "PRISMRAG_PROFILE";
+    public const string ProfileVariable = "PRISM_RAG_PROFILE";
 
     /// <summary>The variable that names the migrator executable for <c>admin migrate</c>.</summary>
-    public const string MigratorVariable = "PRISMRAG_MIGRATOR";
+    public const string MigratorVariable = "PRISM_RAG_MIGRATOR";
 
     public required TextWriter Out { get; init; }
 
@@ -57,7 +57,7 @@ internal sealed class CliEnvironment
             In = Console.In,
             ConfigurationDirectory = variables.TryGetValue(ConfigurationDirectoryVariable, out var configured) && configured.Length > 0
                 ? configured
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "prismrag"),
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "prism-rag"),
             Variables = variables,
             Interactive = !Console.IsInputRedirected && !Console.IsOutputRedirected,
         };

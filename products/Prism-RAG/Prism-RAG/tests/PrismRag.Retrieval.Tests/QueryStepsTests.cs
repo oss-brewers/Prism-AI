@@ -561,7 +561,7 @@ public sealed class RerankRankingTests
     [Fact]
     public async Task A_rerank_model_that_takes_too_long_or_fails__leaves_the_hybrid_ranking_with_a_note()
     {
-        using var slow = await HarnessAsync(new FunctionReranker(_ => 1, TimeSpan.FromSeconds(5)), new Dictionary<string, string?> { ["PrismRag:Retrieval:Ranking:RerankTimeout"] = "00:00:00.100" });
+        using var slow = await HarnessAsync(new FunctionReranker(_ => 1, TimeSpan.FromSeconds(5)), new Dictionary<string, string?> { ["Prism:Rag:Retrieval:Ranking:RerankTimeout"] = "00:00:00.100" });
         using var failing = await HarnessAsync(new FunctionReranker(_ => 1, failure: new TransientPortException("down")));
         using var none = new RetrievalHarness();
         await none.SeedAsync(new Seed("a", "solar panels"));

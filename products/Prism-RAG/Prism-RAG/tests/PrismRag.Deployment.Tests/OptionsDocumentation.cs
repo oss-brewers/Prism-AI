@@ -27,17 +27,17 @@ public static partial class OptionsDocumentation
     /// <summary>The documentation of the keys read by name, which no property or constant describes.</summary>
     private static readonly Dictionary<string, (string Values, string Default, string Description)> _byName = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["ConnectionStrings:prismrag"] = ("a connection string", "none", "The PostgreSQL database, as an Npgsql connection string. Without it, the hosts build it from `PrismRag:Database`."),
-        ["PrismRag:Database:Host"] = ("a host name", "none", "The PostgreSQL server; with it, the connection string is built from the `PrismRag:Database` keys and the password file."),
-        ["PrismRag:Database:Port"] = ("a whole number, 1 to 65535", "`5432`", "The port of the PostgreSQL server."),
-        ["PrismRag:Database:Name"] = ("text", "`prismrag`", "The database."),
-        ["PrismRag:Database:OwnerUser"] = ("text", "none", "The login that owns the schema, which the migrator uses; the hosts use it too when `User` is not set."),
-        ["PrismRag:Database:User"] = ("text", "the owner", "The login the API host and the worker connect as; a member of the role `prismrag_app`."),
-        ["PrismRag:Database:PasswordFile"] = ("a file path", "none", "A file holding the login's password, such as a container secret."),
-        ["PrismRag:Database:Password"] = ("text", "none", "The login's password; prefer `PasswordFile`."),
-        ["PrismRag:ForwardedHeaders:KnownNetworks:*"] = ("a list of networks in CIDR notation", "none", "The networks of the reverse proxies whose `X-Forwarded-*` headers the API host trusts."),
-        ["PrismRag:ForwardedHeaders:KnownProxies:*"] = ("a list of IP addresses", "none", "The reverse proxies whose `X-Forwarded-*` headers the API host trusts."),
-        ["PrismRag:Host:Roles:*"] = ("a list of roles, or `all`", "the host's own roles", "The roles a host runs, such as `api`, `ingestion` or `scheduler`."),
+        ["ConnectionStrings:prismrag"] = ("a connection string", "none", "The PostgreSQL database, as an Npgsql connection string. Without it, the hosts build it from `Prism:Rag:Database`."),
+        ["Prism:Rag:Database:Host"] = ("a host name", "none", "The PostgreSQL server; with it, the connection string is built from the `Prism:Rag:Database` keys and the password file."),
+        ["Prism:Rag:Database:Port"] = ("a whole number, 1 to 65535", "`5432`", "The port of the PostgreSQL server."),
+        ["Prism:Rag:Database:Name"] = ("text", "`prismrag`", "The database."),
+        ["Prism:Rag:Database:OwnerUser"] = ("text", "none", "The login that owns the schema, which the migrator uses; the hosts use it too when `User` is not set."),
+        ["Prism:Rag:Database:User"] = ("text", "the owner", "The login the API host and the worker connect as; a member of the role `prismrag_app`."),
+        ["Prism:Rag:Database:PasswordFile"] = ("a file path", "none", "A file holding the login's password, such as a container secret."),
+        ["Prism:Rag:Database:Password"] = ("text", "none", "The login's password; prefer `PasswordFile`."),
+        ["Prism:Rag:ForwardedHeaders:KnownNetworks:*"] = ("a list of networks in CIDR notation", "none", "The networks of the reverse proxies whose `X-Forwarded-*` headers the API host trusts."),
+        ["Prism:Rag:ForwardedHeaders:KnownProxies:*"] = ("a list of IP addresses", "none", "The reverse proxies whose `X-Forwarded-*` headers the API host trusts."),
+        ["Prism:Rag:Host:Roles:*"] = ("a list of roles, or `all`", "the host's own roles", "The roles a host runs, such as `api`, `ingestion` or `scheduler`."),
         ["ASPNETCORE_HTTP_PORTS"] = ("a list of ports, separated by semicolons", "`8080` in the images", "The ports the host listens on, on every address."),
         ["ASPNETCORE_URLS"] = ("a list of URLs, separated by semicolons", "none", "The addresses the host listens on; overrides `ASPNETCORE_HTTP_PORTS`."),
         ["ASPNETCORE_ENVIRONMENT"] = ("`Development`, `Production` or another name", "`Production`", "The environment of the API host; `Development` relaxes checks meant for production."),
@@ -72,10 +72,10 @@ public static partial class OptionsDocumentation
         page.Append("## In short\n\n");
         page.Append("Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, ");
         page.Append("its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon ");
-        page.Append("(`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: ");
+        page.Append("(`Prism__Rag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: ");
         page.Append("a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see ");
-        page.Append("[Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, ");
-        page.Append("for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column ");
+        page.Append("[Configuration](../operate/configuration.md). A plugin's options are given under `Prism:Rag:Plugins:Catalogue:<plugin id>`, or, ");
+        page.Append("for the plugin that provides an infrastructure port, under `Prism:Rag:Plugins:<port>:Options`. A dash in the default column ");
         page.Append("marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.\n\n");
         page.Append(string.Create(CultureInfo.InvariantCulture, $"{options.Count} keys.\n"));
         foreach (var group in options.GroupBy(option => Section(option.Key)))
@@ -351,6 +351,6 @@ public static partial class OptionsDocumentation
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
 
-    [GeneratedRegex("^PrismRag:Plugins:([^:]+):Provider$")]
+    [GeneratedRegex("^Prism:Rag:Plugins:([^:]+):Provider$")]
     private static partial Regex ProviderKey();
 }

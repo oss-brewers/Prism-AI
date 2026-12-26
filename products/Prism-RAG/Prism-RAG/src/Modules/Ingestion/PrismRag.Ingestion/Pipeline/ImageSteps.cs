@@ -78,10 +78,10 @@ internal sealed class IngestionPageImages(IPageRenderer renderer, SourceFileInfo
     }
 }
 
-/// <summary>The limits on the images of one ingestion run (FR-ING-013), read from <c>PrismRag:Ingestion:Images</c>.</summary>
+/// <summary>The limits on the images of one ingestion run (FR-ING-013), read from <c>Prism:Rag:Ingestion:Images</c>.</summary>
 internal sealed record ImageLimits
 {
-    public const string Section = "PrismRag:Ingestion:Images";
+    public const string Section = "Prism:Rag:Ingestion:Images";
 
     /// <summary>The images a run keeps.</summary>
     public int MaximumImages { get; init; } = 1024;

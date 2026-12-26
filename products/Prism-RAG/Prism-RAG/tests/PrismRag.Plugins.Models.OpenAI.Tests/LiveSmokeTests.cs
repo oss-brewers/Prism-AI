@@ -8,12 +8,12 @@ namespace PrismRag.Plugins.Models.OpenAI.Tests;
 
 /// <summary>
 /// One chat and one embedding call against the real OpenAI API (the Live tier: run by hand or on a schedule, never in a
-/// merge). They run only when <c>PRISMRAG_LIVE_OPENAI_API_KEY</c> holds a key.
+/// merge). They run only when <c>PRISM_RAG_LIVE_OPENAI_API_KEY</c> holds a key.
 /// </summary>
 [Trait("Category", "Live")]
 public sealed class LiveSmokeTests : IDisposable
 {
-    private const string KeyVariable = "PRISMRAG_LIVE_OPENAI_API_KEY";
+    private const string KeyVariable = "PRISM_RAG_LIVE_OPENAI_API_KEY";
 
     private readonly InMemorySecretStore _secrets = new();
 

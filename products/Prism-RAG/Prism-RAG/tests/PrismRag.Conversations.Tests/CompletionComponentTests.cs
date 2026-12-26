@@ -359,7 +359,7 @@ public sealed class CompletionServiceTests : IClassFixture<CompletionsHost>, IDi
         var activities = new List<Activity>();
         using var listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name is "PrismRag.Conversations" or "PrismRag.Agents",
+            ShouldListenTo = source => source.Name is "Prism.Rag.Conversations" or "Prism.Rag.Agents",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
             ActivityStopped = activity => { lock (activities) { activities.Add(activity); } },
         };
@@ -377,8 +377,8 @@ public sealed class CompletionServiceTests : IClassFixture<CompletionsHost>, IDi
             seen = [.. activities];
         }
 
-        var turn = seen.Should().ContainSingle(activity => activity.OperationName == "chat.completion" && activity.GetTagItem("prismrag.assistant") as string == assistant).Subject;
-        seen.Where(activity => activity.Source.Name == "PrismRag.Agents" && activity.TraceId == turn.TraceId).Should().NotBeEmpty("the agent's run is inside the turn's trace");
+        var turn = seen.Should().ContainSingle(activity => activity.OperationName == "chat.completion" && activity.GetTagItem("prism.rag.assistant") as string == assistant).Subject;
+        seen.Where(activity => activity.Source.Name == "Prism.Rag.Agents" && activity.TraceId == turn.TraceId).Should().NotBeEmpty("the agent's run is inside the turn's trace");
     }
 
     private static string Sent(ScriptedChatClient client)
@@ -608,8 +608,8 @@ public sealed class CompletionEndpointHost(PostgresFixture server) : Completions
 {
     protected override IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?>
     {
-        ["PrismRag:Conversations:Completions:Heartbeat"] = "00:00:00.050",
-        ["PrismRag:Conversations:Completions:DisconnectGrace"] = "00:00:00.200",
+        ["Prism:Rag:Conversations:Completions:Heartbeat"] = "00:00:00.050",
+        ["Prism:Rag:Conversations:Completions:DisconnectGrace"] = "00:00:00.200",
     };
 }
 

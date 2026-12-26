@@ -16,10 +16,10 @@ namespace PrismRag.Plugins.Search.OpenSearch;
 /// <summary>The search store on OpenSearch, under the provider key <c>opensearch</c>.</summary>
 public sealed class SearchOpenSearchPlugin() : PrismRagPluginBase(PluginId, "OpenSearch search index", PortId.SearchIndex)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "search.opensearch";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SearchIndex:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SearchIndex:Provider</c>.</summary>
     public const string ProviderKey = "opensearch";
 
     /// <summary>The name of the plugin's HTTP client.</summary>

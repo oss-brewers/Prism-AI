@@ -11,7 +11,7 @@ using PrismRag.Plugins.WebSearch.SearXng;
 
 namespace PrismRag.Plugins.WebSearch.SearXng;
 
-/// <summary>The settings of <c>websearch.searxng</c>, read from <c>PrismRag:Plugins:Catalogue:websearch.searxng</c>.</summary>
+/// <summary>The settings of <c>websearch.searxng</c>, read from <c>Prism:Rag:Plugins:Catalogue:websearch.searxng</c>.</summary>
 public sealed class SearXngOptions
 {
     /// <summary>The address of the SearXNG instance; searches fail until it is set.</summary>
@@ -57,7 +57,7 @@ public sealed class SearXngProvider(IHttpClientFactory clients, SearXngOptions o
     public async Task<IReadOnlyList<WebResult>> SearchAsync(WebSearchRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var endpoint = options.Endpoint ?? throw new PermanentPortException("No SearXNG instance is configured: set PrismRag:Plugins:Catalogue:websearch.searxng:Endpoint.");
+        var endpoint = options.Endpoint ?? throw new PermanentPortException("No SearXNG instance is configured: set Prism:Rag:Plugins:Catalogue:websearch.searxng:Endpoint.");
         var query = $"search?format=json&q={Uri.EscapeDataString(request.Query)}" + (request.Language is { Length: > 0 } language ? $"&language={Uri.EscapeDataString(language)}" : string.Empty);
         var client = clients.CreateClient(ClientName);
         client.Timeout = options.Timeout;

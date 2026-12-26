@@ -24,16 +24,16 @@ namespace PrismRag.Plugins.WorkflowHost.PrismWorkflow.Composition;
 
 /// <summary>
 /// Prism Workflow as the workflow host, under the provider key <c>prismworkflow</c> (ADR-028, WP-6.18). Prism Workflow's runtime is
-/// built only when the setting <c>PrismRag:Plugins:WorkflowHost:Provider</c> selects it, in a container of its own,
+/// built only when the setting <c>Prism:Rag:Plugins:WorkflowHost:Provider</c> selects it, in a container of its own,
 /// without its HTTP interface unless <see cref="PrismWorkflowHostOptions.InstanceInterface"/> maps it read only (<see cref="PrismWorkflowInstanceInterface"/>); its dispatcher and approval sweeper run only on hosts with the <c>runs</c> role. Its
 /// stores are in the schema <c>prism_workflow</c> of the platform's database, and it uses the platform's checkpoint store.
 /// </summary>
 public sealed class PrismWorkflowPlugin() : PrismRagPluginBase(PluginId, "Prism Workflow host", PortId.WorkflowHost, PortId.ProtocolAdapter)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "workflowhost.prismworkflow";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:WorkflowHost:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:WorkflowHost:Provider</c>.</summary>
     public const string ProviderKey = "prismworkflow";
 
     /// <inheritdoc />
@@ -63,7 +63,7 @@ public sealed class PrismWorkflowPlugin() : PrismRagPluginBase(PluginId, "Prism 
         var connectionString = string.IsNullOrWhiteSpace(options.ConnectionString) ? persistence?.ConnectionString : options.ConnectionString;
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException("The Prism Workflow host needs a database: set PrismRag:Plugins:WorkflowHost:Options:ConnectionString, or the platform's connection string.");
+            throw new InvalidOperationException("The Prism Workflow host needs a database: set Prism:Rag:Plugins:WorkflowHost:Options:ConnectionString, or the platform's connection string.");
         }
 
         var clock = services.GetRequiredService<TimeProvider>();

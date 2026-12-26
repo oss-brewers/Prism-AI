@@ -4,8 +4,8 @@ using PrismRag.Plugins.Search.Engines;
 namespace PrismRag.Plugins.Search.Elasticsearch;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:search.elasticsearch</c> and
-/// <c>PrismRag:Plugins:SearchIndex:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:search.elasticsearch</c> and
+/// <c>Prism:Rag:Plugins:SearchIndex:Options</c>.
 /// </summary>
 public sealed class ElasticsearchSearchOptions : ISearchEngineOptions, IValidatableObject
 {

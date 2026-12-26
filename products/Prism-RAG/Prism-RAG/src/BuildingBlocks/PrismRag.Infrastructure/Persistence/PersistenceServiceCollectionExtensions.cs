@@ -16,7 +16,7 @@ public sealed class PersistenceOptions
     public const string ConnectionStringName = "prismrag";
 
     /// <summary>The setting that chooses the relational provider: <c>Postgres</c>, the default and only value.</summary>
-    public const string ProviderSetting = "PrismRag:Database:Provider";
+    public const string ProviderSetting = "Prism:Rag:Database:Provider";
 
     /// <summary>The connection string of the database.</summary>
     public required string ConnectionString { get; init; }

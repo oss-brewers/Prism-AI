@@ -232,7 +232,7 @@ public sealed class AnalyzerRegistryTests
         var services = new ServiceCollection();
         services.AddLogging();
         var settings = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:0"] = AnalysisStandardPlugin.PluginId })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:0"] = AnalysisStandardPlugin.PluginId })
             .Build();
 
         services.AddPrismRagPlugins(settings, new Environment(), PluginCatalog.FromAssemblies(typeof(AnalysisStandardPlugin).Assembly));

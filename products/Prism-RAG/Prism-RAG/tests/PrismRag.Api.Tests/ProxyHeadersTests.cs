@@ -20,7 +20,7 @@ public sealed class ProxyHeadersTests
     [Fact]
     public async Task A_request_from_the_proxys_network__takes_its_scheme_and_client_from_the_headers__and_another_does_not()
     {
-        await using var app = await StartAsync(("PrismRag:ForwardedHeaders:KnownNetworks:0", "172.31.250.0/24"));
+        await using var app = await StartAsync(("Prism:Rag:ForwardedHeaders:KnownNetworks:0", "172.31.250.0/24"));
         var server = app.GetTestServer();
 
         var proxied = await SendAsync(server, "172.31.250.5");
@@ -33,7 +33,7 @@ public sealed class ProxyHeadersTests
     [Fact]
     public async Task A_known_proxy_by_address__is_trusted_as_its_network_would_be()
     {
-        await using var app = await StartAsync(("PrismRag:ForwardedHeaders:KnownProxies:0", "172.31.250.5"));
+        await using var app = await StartAsync(("Prism:Rag:ForwardedHeaders:KnownProxies:0", "172.31.250.5"));
 
         (await SendAsync(app.GetTestServer(), "172.31.250.5")).Should().Be("https|203.0.113.9");
         (await SendAsync(app.GetTestServer(), "172.31.250.6")).Should().Be("http|172.31.250.6");
@@ -43,11 +43,11 @@ public sealed class ProxyHeadersTests
     public void Without_a_proxy_or_network__the_headers_are_not_read__and_a_malformed_one_is_refused_by_its_setting()
     {
         ProxyHeaders.IsConfigured(new ConfigurationBuilder().Build()).Should().BeFalse();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection([new("PrismRag:ForwardedHeaders:KnownNetworks:0", "not a network")]).Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection([new("Prism:Rag:ForwardedHeaders:KnownNetworks:0", "not a network")]).Build();
 
         var act = () => ProxyHeaders.Configure(new ServiceCollection(), configuration);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*PrismRag:ForwardedHeaders:KnownNetworks*not a network*");
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Prism:Rag:ForwardedHeaders:KnownNetworks*not a network*");
     }
 
     private static async Task<WebApplication> StartAsync(params (string Key, string Value)[] settings)

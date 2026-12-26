@@ -196,7 +196,7 @@ public sealed class SchemaGuardTests(PostgresFixture server)
             var environment = new Dictionary<string, string>(HostEnvironment(database))
             {
                 ["ASPNETCORE_URLS"] = string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}"),
-                ["PrismRag__Plugins__BlobStore__Options__Root"] = blobs.FullName,
+                ["Prism__Rag__Plugins__BlobStore__Options__Root"] = blobs.FullName,
             };
 
             await using var program = BuiltProgram.Start("PrismRag.Worker", environment);
@@ -257,10 +257,10 @@ public sealed class SchemaGuardTests(PostgresFixture server)
         ["ASPNETCORE_ENVIRONMENT"] = "Development",
         ["ASPNETCORE_URLS"] = "http://127.0.0.1:0",
         ["ConnectionStrings__prismrag"] = database,
-        ["PrismRag__Plugins__JobQueue__Options__ConnectionString"] = database,
-        ["PrismRag__Plugins__SecretStore__Options__ConnectionString"] = database,
-        ["PrismRag__Plugins__SearchIndex__Options__ConnectionString"] = database,
-        ["PrismRag__Plugins__BlobStore__Options__Root"] = Path.Combine(Path.GetTempPath(), "prismrag-guard-unused"),
+        ["Prism__Rag__Plugins__JobQueue__Options__ConnectionString"] = database,
+        ["Prism__Rag__Plugins__SecretStore__Options__ConnectionString"] = database,
+        ["Prism__Rag__Plugins__SearchIndex__Options__ConnectionString"] = database,
+        ["Prism__Rag__Plugins__BlobStore__Options__Root"] = Path.Combine(Path.GetTempPath(), "prismrag-guard-unused"),
     };
 
     // A database the migrator of this build prepared, then raised to a version a later release's migrator records.

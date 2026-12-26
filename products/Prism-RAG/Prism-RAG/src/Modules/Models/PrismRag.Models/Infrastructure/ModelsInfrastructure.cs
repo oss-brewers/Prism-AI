@@ -102,14 +102,14 @@ internal sealed class ModelGroupConfiguration : IEntityTypeConfiguration<ModelGr
     }
 }
 
-/// <summary>The models' options, under <c>PrismRag:Models</c>.</summary>
+/// <summary>The models' options, under <c>Prism:Rag:Models</c>.</summary>
 internal sealed class ModelsOptions
 {
-    public const string Section = "PrismRag:Models";
+    public const string Section = "Prism:Rag:Models";
 
     /// <summary>
     /// The default models a new workspace starts with (FR-MOD-010), by capability, each a reference such as
-    /// <c>PrismRag:Models:PlatformDefaults:chat = gpt-4o@main@openai</c>.
+    /// <c>Prism:Rag:Models:PlatformDefaults:chat = gpt-4o@main@openai</c>.
     /// </summary>
     public Dictionary<string, string> PlatformDefaults { get; init; } = new(StringComparer.Ordinal);
 }

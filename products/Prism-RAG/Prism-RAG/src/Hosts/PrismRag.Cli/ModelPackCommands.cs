@@ -5,12 +5,12 @@ namespace PrismRag.Cli;
 
 /// <summary>
 /// <c>admin models install|list|verify</c> (WP-5.2, design document 05, section 6.3): the layout model packs in a models folder
-/// of this machine, which the parser host of a deployment reads (<c>PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory</c>).
+/// of this machine, which the parser host of a deployment reads (<c>Prism:Rag:Plugins:Catalogue:layout.onnx:ModelsDirectory</c>).
 /// </summary>
 internal static class ModelPackCommands
 {
     /// <summary>The variable that names the models folder when <c>--dir</c> is not given.</summary>
-    public const string DirectoryVariable = "PRISMRAG_MODELS_DIR";
+    public const string DirectoryVariable = "PRISM_RAG_MODELS_DIR";
 
     public static Command Build(CliEnvironment environment)
     {
@@ -108,7 +108,7 @@ internal static class ModelPackCommands
 
             context.Output.Result(
                 new { pack = verification.Manifest.Id, complete = verification.IsComplete, files = verification.Files.Select(file => new { file = file.File.File, state = file.State.ToString() }) },
-                string.Join(Environment.NewLine, verification.Files.Select(file => $"{file.State}\t{file.File.File}").Append(verification.IsComplete ? $"The pack {verification.Manifest.Id} is complete." : $"The pack {verification.Manifest.Id} is not complete: install it with 'prismrag admin models install {verification.Manifest.Id}'.")));
+                string.Join(Environment.NewLine, verification.Files.Select(file => $"{file.State}\t{file.File.File}").Append(verification.IsComplete ? $"The pack {verification.Manifest.Id} is complete." : $"The pack {verification.Manifest.Id} is not complete: install it with 'prism-rag admin models install {verification.Manifest.Id}'.")));
             return verification.IsComplete ? CliExitCodes.Success : CliExitCodes.Failed;
         }));
         return command;

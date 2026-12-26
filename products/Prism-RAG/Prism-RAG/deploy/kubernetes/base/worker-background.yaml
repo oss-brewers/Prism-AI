@@ -70,17 +70,17 @@ spec:
           env:
             - name: ASPNETCORE_HTTP_PORTS
               value: '8080'
-            - name: PrismRag__Host__Roles
+            - name: Prism__Rag__Host__Roles
               value: compilation,sync,runs,channels,scheduler
-            - name: PrismRag__Jobs__Queues__conversations__Concurrency
+            - name: Prism__Rag__Jobs__Queues__conversations__Concurrency
               value: '4'
-            - name: PrismRag__Jobs__Queues__memory__Concurrency
+            - name: Prism__Rag__Jobs__Queues__memory__Concurrency
               value: '2'
-            - name: PrismRag__Jobs__Queues__connectors__Concurrency
+            - name: Prism__Rag__Jobs__Queues__connectors__Concurrency
               value: '5'
-            - name: PrismRag__Jobs__Queues__channels__Concurrency
+            - name: Prism__Rag__Jobs__Queues__channels__Concurrency
               value: '4'
-            - name: PrismRag__Jobs__Queues__webhooks__Concurrency
+            - name: Prism__Rag__Jobs__Queues__webhooks__Concurrency
               value: '4'
           ports:
             - name: health

@@ -534,10 +534,10 @@ internal sealed partial class ChannelMessageJobHandler(
     private static partial void LogFailed(ILogger logger, Guid channel, string reason);
 }
 
-/// <summary>How the dispatcher sends, under <c>PrismRag:Channels:Dispatch</c>.</summary>
+/// <summary>How the dispatcher sends, under <c>Prism:Rag:Channels:Dispatch</c>.</summary>
 internal sealed class ChannelDispatchOptions
 {
-    public const string Section = "PrismRag:Channels:Dispatch";
+    public const string Section = "Prism:Rag:Channels:Dispatch";
 
     /// <summary>The shortest time between two messages of one channel.</summary>
     public TimeSpan MinimumInterval { get; set; } = TimeSpan.FromMilliseconds(250);
@@ -661,10 +661,10 @@ internal sealed partial class ChannelDispatcher(IOptions<ChannelDispatchOptions>
     private static partial Regex EmphasisPattern();
 }
 
-/// <summary>How the runtime keeps connections, under <c>PrismRag:Channels:Runtime</c>.</summary>
+/// <summary>How the runtime keeps connections, under <c>Prism:Rag:Channels:Runtime</c>.</summary>
 internal sealed class ChannelRuntimeOptions
 {
-    public const string Section = "PrismRag:Channels:Runtime";
+    public const string Section = "Prism:Rag:Channels:Runtime";
 
     /// <summary>How often the enabled channels are reconciled with the connections held.</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(10);

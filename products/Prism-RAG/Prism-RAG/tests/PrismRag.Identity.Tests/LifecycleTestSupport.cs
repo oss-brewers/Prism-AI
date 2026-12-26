@@ -38,12 +38,12 @@ internal sealed class LifecycleApi : IAsyncDisposable
         var values = new Dictionary<string, string?>(settings ?? new Dictionary<string, string?>());
         if (workers)
         {
-            values["PrismRag:Host:Roles"] = "ingestion";
-            values["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2";
-            values["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text";
-            values["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin";
-            values["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100";
-            values["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050";
+            values["Prism:Rag:Host:Roles"] = "ingestion";
+            values["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2";
+            values["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text";
+            values["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin";
+            values["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100";
+            values["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050";
         }
 
         return new LifecycleApi(await ApiTestHost.StartAsync(

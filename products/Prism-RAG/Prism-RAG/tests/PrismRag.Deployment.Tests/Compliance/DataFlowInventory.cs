@@ -80,14 +80,14 @@ public static partial class DataFlowInventory
     /// <summary>The stores and destinations.</summary>
     public static IReadOnlyList<DataFlowEntry> Entries { get; } =
     [
-        new("PostgreSQL: accounts", true, "Accounts, memberships, sessions, second factors; hashes of passwords, API keys, embed tokens and session keys", [DataCategory.Accounts], [], ["ConnectionStrings:prismrag", "PrismRag:Database"], null, "Operator",
+        new("PostgreSQL: accounts", true, "Accounts, memberships, sessions, second factors; hashes of passwords, API keys, embed tokens and session keys", [DataCategory.Accounts], [], ["ConnectionStrings:prismrag", "Prism:Rag:Database"], null, "Operator",
             "Hashes only (SHA-256 for keys, tokens and session keys; Argon2id for passwords); row-level security by workspace", "Account and workspace deletion jobs (FR-ID-042)"),
         new("PostgreSQL: workspace content", true, "Datasets, documents' metadata, chunks' overrides, assistants, conversations, agents, pipelines and their runs and checkpoints, memories, compiled artifacts", [DataCategory.Content, DataCategory.Derived], [PortId.WorkflowHost], ["ConnectionStrings:prismrag"], null, "Operator",
             "Row-level security by workspace and application query filters", "With the resource, its workspace, or the retention job (FR-ADM-012); checked by the deletion check (NFR-PRIV-003)"),
         new("PostgreSQL: audit trail", true, "Security-relevant actions with actor, workspace, target, outcome and client address (`audit_events`)", [DataCategory.Audit], [], ["ConnectionStrings:prismrag"], null, "Operator",
             "Append-only and hash-chained (NFR-SEC-016); platform administrators read, export and verify it", "Never by the application; whole months beyond the audit retention are dropped (FR-ADM-012)"),
-        new("PostgreSQL: usage", true, "Usage records: tokens, pages, storage, by workspace, user and model", [DataCategory.Operational], [PortId.UsageSink], ["PrismRag:Models:Usage"], null, "Operator",
-            "Row-level security by workspace", "After `PrismRag:Models:Usage:EventRetentionMonths`; with the workspace"),
+        new("PostgreSQL: usage", true, "Usage records: tokens, pages, storage, by workspace, user and model", [DataCategory.Operational], [PortId.UsageSink], ["Prism:Rag:Models:Usage"], null, "Operator",
+            "Row-level security by workspace", "After `Prism:Rag:Models:Usage:EventRetentionMonths`; with the workspace"),
         new("Blob store", true, "Original files, previews, stage results, document images, run files, exports, quarantined uploads", [DataCategory.Content, DataCategory.Derived], [PortId.BlobStore], [], null, "Operator",
             "Under the workspace's prefix `ws/{workspace}/`; quarantined uploads under `ws/{workspace}/quarantine/`, never served", "With the document or the workspace (by prefix); unreferenced blobs after the grace period; quarantined uploads after their retention"),
         new("Search store", true, "Chunks with their text, vectors and access lists", [DataCategory.Content, DataCategory.Derived], [PortId.SearchIndex], [], null, "Operator",
@@ -98,20 +98,20 @@ public static partial class DataFlowInventory
             "Keyed by workspace; in each host's memory unless a cache is configured", "By expiry, and with the workspace"),
         new("Queue, bus and leases", true, "Jobs, events and leases between hosts", [DataCategory.Operational], [PortId.JobQueue, PortId.EventBus, PortId.Leases], [], null, "Operator",
             "Messages carry ids, not content, except job payloads of the same deployment", "When processed; dead letters until redriven or discarded"),
-        new("Model providers", false, "Prompts, retrieved passages, documents for vision parsing, images and audio for description and transcription; after the redaction hook when it is on", [DataCategory.Content], [PortId.ModelProvider], ["PrismRag:Models:Http", "PrismRag:Models:PlatformDefaults"], "Provider instances (Settings → Models)", "Workspace administrators (provider instances); operator (platform models)"),
-        new("Remote parsers and converters", false, "The documents they parse or convert", [DataCategory.Content], [], ["PrismRag:Plugins:Catalogue:parsing.docling", "PrismRag:Plugins:Catalogue:parsing.document-intelligence", "PrismRag:Plugins:Catalogue:parsing.office:ConverterEndpoint"], null, "Operator"),
+        new("Model providers", false, "Prompts, retrieved passages, documents for vision parsing, images and audio for description and transcription; after the redaction hook when it is on", [DataCategory.Content], [PortId.ModelProvider], ["Prism:Rag:Models:Http", "Prism:Rag:Models:PlatformDefaults"], "Provider instances (Settings → Models)", "Workspace administrators (provider instances); operator (platform models)"),
+        new("Remote parsers and converters", false, "The documents they parse or convert", [DataCategory.Content], [], ["Prism:Rag:Plugins:Catalogue:parsing.docling", "Prism:Rag:Plugins:Catalogue:parsing.document-intelligence", "Prism:Rag:Plugins:Catalogue:parsing.office:ConverterEndpoint"], null, "Operator"),
         new("Content scanning daemon", false, "Each upload's content, before it is kept", [DataCategory.Content], [PortId.ContentScanner], [], null, "Operator"),
         new("Code sandbox", false, "Code and its inputs", [DataCategory.Content], [PortId.Sandbox], [], "The sandbox page of the administration", "Operator"),
         new("Connector sources", false, "Requests for the source's files and permissions, with the source's credentials", [DataCategory.Secrets], [PortId.Connector], [], "Data sources of a workspace", "Workspace administrators"),
         new("Channel platforms", false, "Answers to the channel's users, with the channel's credentials", [DataCategory.Content, DataCategory.Secrets], [PortId.Channel], [], "Channels of a workspace", "Workspace administrators"),
         new("Web search providers", false, "Search queries", [DataCategory.Content], [PortId.WebSearch], [], "Tool settings of an agent", "Operator and workspace editors"),
-        new("Agent tools, workflow nodes and MCP servers", false, "What an agent or workflow sends: HTTP requests, SQL statements, email, web fetches, scholarly searches, MCP calls", [DataCategory.Content, DataCategory.Secrets], [PortId.AgentTool, PortId.WorkflowNode], ["PrismRag:Http:Outbound", "PrismRag:Agents:Mcp"], "Agent and workflow definitions, tool credentials, MCP servers", "Workspace editors (definitions); operator (allow-list)"),
-        new("URL import", false, "A request for the URL", [DataCategory.Content], [], ["PrismRag:Knowledge:UrlImport"], null, "The user who imports"),
+        new("Agent tools, workflow nodes and MCP servers", false, "What an agent or workflow sends: HTTP requests, SQL statements, email, web fetches, scholarly searches, MCP calls", [DataCategory.Content, DataCategory.Secrets], [PortId.AgentTool, PortId.WorkflowNode], ["Prism:Rag:Http:Outbound", "Prism:Rag:Agents:Mcp"], "Agent and workflow definitions, tool credentials, MCP servers", "Workspace editors (definitions); operator (allow-list)"),
+        new("URL import", false, "A request for the URL", [DataCategory.Content], [], ["Prism:Rag:Knowledge:UrlImport"], null, "The user who imports"),
         new("Outbound webhooks", false, "Event payloads: ids and states, not document text", [DataCategory.Operational], [], [], "Webhook subscriptions of a workspace", "Workspace administrators"),
-        new("Email (SMTP)", false, "Invitations, password reset and confirmation messages", [DataCategory.Accounts], [], ["PrismRag:Identity:Smtp"], null, "Operator"),
-        new("External sign-in providers", false, "The OpenID Connect flow", [DataCategory.Accounts], [], ["PrismRag:Identity:ExternalProviders"], null, "Operator"),
-        new("Telemetry collector (OTLP)", false, "Traces, metrics and logs; without content unless a deployment and a workspace opt in (NFR-PRIV-002)", [DataCategory.Operational], [], ["OTEL_EXPORTER_OTLP_ENDPOINT", "PrismRag:Telemetry:OtlpEndpoint"], null, "Operator"),
-        new("A workspace's own trace export", false, "That workspace's generative-AI spans", [DataCategory.Operational], [], ["PrismRag:Telemetry:TraceExport"], "The runtime setting `telemetry.trace_export`", "Workspace owners and admins"),
+        new("Email (SMTP)", false, "Invitations, password reset and confirmation messages", [DataCategory.Accounts], [], ["Prism:Rag:Identity:Smtp"], null, "Operator"),
+        new("External sign-in providers", false, "The OpenID Connect flow", [DataCategory.Accounts], [], ["Prism:Rag:Identity:ExternalProviders"], null, "Operator"),
+        new("Telemetry collector (OTLP)", false, "Traces, metrics and logs; without content unless a deployment and a workspace opt in (NFR-PRIV-002)", [DataCategory.Operational], [], ["OTEL_EXPORTER_OTLP_ENDPOINT", "Prism:Rag:Telemetry:OtlpEndpoint"], null, "Operator"),
+        new("A workspace's own trace export", false, "That workspace's generative-AI spans", [DataCategory.Operational], [], ["Prism:Rag:Telemetry:TraceExport"], "The runtime setting `telemetry.trace_export`", "Workspace owners and admins"),
     ];
 
     /// <summary>
@@ -123,7 +123,7 @@ public static partial class DataFlowInventory
         [PortId.DocumentParser, PortId.LayoutAnalyzer, PortId.Chunker, PortId.Enricher, PortId.KnowledgeCompiler, PortId.TextAnalyzer, PortId.RetrievalStep, PortId.FusionStrategy, PortId.ContextProvider, PortId.ProtocolAdapter];
 
     /// <summary>Keys that name an address of the platform's own, where it is reached, not where it sends.</summary>
-    public static IReadOnlyList<string> Inbound { get; } = ["ASPNETCORE_URLS", "PrismRag:PublicUrl", "PrismRag:Identity:PublicBaseUrl"];
+    public static IReadOnlyList<string> Inbound { get; } = ["ASPNETCORE_URLS", "Prism:Rag:PublicUrl", "Prism:Rag:Identity:PublicBaseUrl"];
 
     /// <summary>Every port of the contract.</summary>
     public static IReadOnlyList<PortId> AllPorts { get; } =
@@ -155,8 +155,8 @@ public static partial class DataFlowInventory
             return true;
         }
 
-        return entry.Ports.Any(port => Under(key, $"PrismRag:Plugins:{port}")
-            || plugins.Any(plugin => plugin.Implements.Contains(port) && Under(key, $"PrismRag:Plugins:Catalogue:{plugin.Id}")));
+        return entry.Ports.Any(port => Under(key, $"Prism:Rag:Plugins:{port}")
+            || plugins.Any(plugin => plugin.Implements.Contains(port) && Under(key, $"Prism:Rag:Plugins:Catalogue:{plugin.Id}")));
     }
 
     /// <summary>Each entry with its plugins and the keys of the catalogue that name its endpoints.</summary>
@@ -167,11 +167,11 @@ public static partial class DataFlowInventory
         var endpoints = catalogue.Entries.Where(IsEndpoint).Select(entry => entry.Key).ToList();
         return [.. Entries.Select(entry =>
         {
-            var implementing = plugins.Where(plugin => plugin.Implements.Any(entry.Ports.Contains) || entry.Prefixes.Any(prefix => Under($"PrismRag:Plugins:Catalogue:{plugin.Id}", prefix) || Under(prefix, $"PrismRag:Plugins:Catalogue:{plugin.Id}"))).Select(plugin => plugin.Id).ToList();
+            var implementing = plugins.Where(plugin => plugin.Implements.Any(entry.Ports.Contains) || entry.Prefixes.Any(prefix => Under($"Prism:Rag:Plugins:Catalogue:{plugin.Id}", prefix) || Under(prefix, $"Prism:Rag:Plugins:Catalogue:{plugin.Id}"))).Select(plugin => plugin.Id).ToList();
             var sections = entry.Prefixes
-                .Concat(entry.Ports.Where(port => port.IsInfrastructure).Select(port => $"PrismRag:Plugins:{port}"))
+                .Concat(entry.Ports.Where(port => port.IsInfrastructure).Select(port => $"Prism:Rag:Plugins:{port}"))
                 .Concat(entry.Ports.Any(port => !port.IsInfrastructure)
-                    ? implementing.Select(id => $"PrismRag:Plugins:Catalogue:{id}").Where(section => catalogue.Entries.Any(key => Under(key.Key, section)))
+                    ? implementing.Select(id => $"Prism:Rag:Plugins:Catalogue:{id}").Where(section => catalogue.Entries.Any(key => Under(key.Key, section)))
                     : [])
                 .Distinct(StringComparer.Ordinal)
                 .ToList();

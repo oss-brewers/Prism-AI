@@ -16,11 +16,11 @@ using PrismRag.Abstractions.Models;
 
 namespace PrismRag.Infrastructure.Resilience;
 
-/// <summary>The resilience of the model providers' HTTP clients, under <c>PrismRag:Models:Http</c> (design document 07, section 9).</summary>
+/// <summary>The resilience of the model providers' HTTP clients, under <c>Prism:Rag:Models:Http</c> (design document 07, section 9).</summary>
 public sealed class ProviderHttpOptions
 {
     /// <summary>The section of the options.</summary>
-    public const string Section = "PrismRag:Models:Http";
+    public const string Section = "Prism:Rag:Models:Http";
 
     /// <summary>How long a call may take with its retries, until the answer's headers arrive.</summary>
     public TimeSpan TotalTimeout { get; init; } = TimeSpan.FromSeconds(180);
@@ -235,7 +235,7 @@ public sealed class ProviderHealthTracker : IDisposable
     {
         _timeProvider = timeProvider;
         _meter.CreateObservableGauge(
-            "prismrag.provider.circuit.open",
+            "prism.rag.provider.circuit.open",
             () => _instances.Values.Select(health => new System.Diagnostics.Metrics.Measurement<int>(
                 health.State == ProviderCircuitState.Open ? 1 : 0,
                 new KeyValuePair<string, object?>("provider_instance", health.Instance),
@@ -291,9 +291,9 @@ public sealed class ProviderHealthCheck(ProviderHealthTracker tracker) : IHealth
 public sealed class ProviderHttpClients(IHttpMessageHandlerFactory handlers) : IProviderHttpClientFactory
 {
     /// <summary>The name of the client the pipelines belong to.</summary>
-    public const string ClientName = "prismrag.models.provider";
+    public const string ClientName = "prism.rag.models.provider";
 
-    private static readonly HttpRequestOptionsKey<string> _instanceKey = new("prismrag.provider_instance");
+    private static readonly HttpRequestOptionsKey<string> _instanceKey = new("prism.rag.provider_instance");
 
     /// <summary>The instance a request is tagged with, which chooses its pipeline.</summary>
     public static string InstanceOf(HttpRequestMessage request)

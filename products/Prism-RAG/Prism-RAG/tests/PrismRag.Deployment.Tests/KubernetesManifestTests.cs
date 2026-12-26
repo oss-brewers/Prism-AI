@@ -133,7 +133,7 @@ public sealed partial class KubernetesManifestTests
         // KEDA's operator connects with this host from its own namespace, where a bare service name does not resolve (D-R1-43).
         var database = KubernetesManifests.In(overlay).Single(document => document.Kind == "ConfigMap" && document.Name == "prismrag-database");
 
-        Node.Text(database.Content, "data", "PrismRag__Database__Host").Should().Contain(".", "a bare service name resolves only inside its own namespace");
+        Node.Text(database.Content, "data", "Prism__Rag__Database__Host").Should().Contain(".", "a bare service name resolves only inside its own namespace");
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed partial class KubernetesManifestTests
         // Production refuses to start a host whose key rings (the secret store's and the hosts' own, D-R1-01) would be stored
         // unencrypted, so every API and worker container reads the key's file from the secret prismrag-secrets.
         var settings = KubernetesManifests.In("base")
-            .Where(document => document.Kind == "ConfigMap" && ((Dictionary<object, object?>?)Node.Path(document.Content, "data"))?.GetValueOrDefault("PrismRag__Security__KeyEncryptionKeyFile") as string == "/run/secrets/key_encryption_key")
+            .Where(document => document.Kind == "ConfigMap" && ((Dictionary<object, object?>?)Node.Path(document.Content, "data"))?.GetValueOrDefault("Prism__Rag__Security__KeyEncryptionKeyFile") as string == "/run/secrets/key_encryption_key")
             .Select(document => document.Name)
             .ToHashSet();
         var problems = new List<string>();
@@ -177,7 +177,7 @@ public sealed partial class KubernetesManifestTests
             {
                 if (!Node.List(container, "envFrom").Any(source => settings.Contains(Node.Text(source, "configMapRef", "name"))))
                 {
-                    problems.Add($"{deployment.Name}: not given PrismRag__Security__KeyEncryptionKeyFile");
+                    problems.Add($"{deployment.Name}: not given Prism__Rag__Security__KeyEncryptionKeyFile");
                 }
 
                 if (!Node.List(container, "volumeMounts").Any(mount => secretVolumes.Contains(Node.Text(mount, "name")) && Node.Text(mount, "mountPath") == "/run/secrets"))

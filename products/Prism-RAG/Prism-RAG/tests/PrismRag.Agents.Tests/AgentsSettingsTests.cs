@@ -23,38 +23,38 @@ public sealed class AgentsSettingsTests
     }
 
     [Theory]
-    [InlineData("PrismRag:Agents:HistoryTokenBudget", "-1")]
-    [InlineData("PrismRag:Agents:AttachmentLifetime", "00:00:00")]
-    [InlineData("PrismRag:Agents:MaximumAttachmentBytes", "0")]
-    [InlineData("PrismRag:Agents:RetentionInterval", "00:00:00")]
+    [InlineData("Prism:Rag:Agents:HistoryTokenBudget", "-1")]
+    [InlineData("Prism:Rag:Agents:AttachmentLifetime", "00:00:00")]
+    [InlineData("Prism:Rag:Agents:MaximumAttachmentBytes", "0")]
+    [InlineData("Prism:Rag:Agents:RetentionInterval", "00:00:00")]
     public void A_module_setting_out_of_range__is_refused(string key, string value)
     {
         using var services = Services(key, value);
 
         var read = () => services.GetRequiredService<IOptions<AgentsOptions>>().Value;
 
-        read.Should().Throw<OptionsValidationException>().WithMessage("*PrismRag:Agents*");
+        read.Should().Throw<OptionsValidationException>().WithMessage("*Prism:Rag:Agents*");
     }
 
     [Theory]
-    [InlineData("PrismRag:Agents:Schedules:PollInterval", "00:00:00")]
-    [InlineData("PrismRag:Agents:Schedules:PollInterval", "00:02:00")]
-    [InlineData("PrismRag:Agents:Schedules:Grace", "00:00:01")]
-    [InlineData("PrismRag:Agents:Schedules:Lease", "00:00:00")]
-    [InlineData("PrismRag:Agents:Schedules:Batch", "0")]
+    [InlineData("Prism:Rag:Agents:Schedules:PollInterval", "00:00:00")]
+    [InlineData("Prism:Rag:Agents:Schedules:PollInterval", "00:02:00")]
+    [InlineData("Prism:Rag:Agents:Schedules:Grace", "00:00:01")]
+    [InlineData("Prism:Rag:Agents:Schedules:Lease", "00:00:00")]
+    [InlineData("Prism:Rag:Agents:Schedules:Batch", "0")]
     public void A_schedule_runner_setting_out_of_range__is_refused(string key, string value)
     {
         using var services = Services(key, value);
 
         var read = () => services.GetRequiredService<IOptions<ScheduleRunnerOptions>>().Value;
 
-        read.Should().Throw<OptionsValidationException>().WithMessage("*PrismRag:Agents:Schedules*");
+        read.Should().Throw<OptionsValidationException>().WithMessage("*Prism:Rag:Agents:Schedules*");
     }
 
     [Fact]
     public void The_defaults__are_in_range()
     {
-        using var services = Services("PrismRag:Agents:HistoryTokenBudget", "0");
+        using var services = Services("Prism:Rag:Agents:HistoryTokenBudget", "0");
 
         services.GetRequiredService<IOptions<AgentsOptions>>().Value.HistoryTokenBudget.Should().Be(0);
         services.GetRequiredService<IOptions<ScheduleRunnerOptions>>().Value.Batch.Should().BePositive();

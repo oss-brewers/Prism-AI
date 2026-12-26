@@ -1,7 +1,7 @@
 # The documentation site (WP-9.12): every page of docs/ rendered to HTML in artifacts/docs-site, with the API description
 # beside it, for the release pipeline to publish. The Markdown is rendered by PowerShell's own ConvertFrom-Markdown, so the
 # site needs no tool of its own. A link to another page of docs/ points at its HTML page; a link out of docs/ (to the
-# specifications or the source) points at the file on GitHub, at PRISMRAG_DOCS_SOURCE_URL (by default the repository at
+# specifications or the source) points at the file on GitHub, at PRISM_RAG_DOCS_SOURCE_URL (by default the repository at
 # the commit being built). A link that resolves to nothing fails the build, as release-check's does.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -10,8 +10,8 @@ $docs = Join-Path $Context.SolutionRoot 'docs'
 $repository = Split-Path -Parent $Context.SolutionRoot
 $site = Join-Path $Context.ArtifactsRoot 'docs-site'
 $commit = (& git -C $repository rev-parse HEAD 2>$null)
-$source = if ($env:PRISMRAG_DOCS_SOURCE_URL) { $env:PRISMRAG_DOCS_SOURCE_URL.TrimEnd('/') } else { "https://github.com/oss-brewers/Prism-RAG/blob/$(if ($commit) { $commit } else { 'master' })" }
-$version = if ($env:PRISMRAG_VERSION) { $env:PRISMRAG_VERSION } else {
+$source = if ($env:PRISM_RAG_DOCS_SOURCE_URL) { $env:PRISM_RAG_DOCS_SOURCE_URL.TrimEnd('/') } else { "https://github.com/oss-brewers/Prism-RAG/blob/$(if ($commit) { $commit } else { 'master' })" }
+$version = if ($env:PRISM_RAG_VERSION) { $env:PRISM_RAG_VERSION } else {
     [regex]::Match((Get-Content -Raw -LiteralPath (Join-Path $Context.SolutionRoot 'Directory.Build.props')), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
 }
 

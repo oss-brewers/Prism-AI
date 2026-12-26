@@ -73,7 +73,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
         {
             Plugins = [Type.GetType("PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin, PrismRag.Plugins.Analysis.Standard", throwOnError: true)!.Assembly],
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:10"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:10"] = "analysis.standard" },
         });
         _alice = await _host.SignUpAsync("alice");
         _bob = await _host.SignUpAsync("bob");

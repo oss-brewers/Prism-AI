@@ -72,8 +72,8 @@ public sealed class ModelsHost(PostgresFixture server) : IAsyncLifetime
         {
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Models:PlatformDefaults:chat"] = PlatformChatDefault,
-                ["PrismRag:Models:Gateway:UsageFlushInterval"] = "00:00:00.050",
+                ["Prism:Rag:Models:PlatformDefaults:chat"] = PlatformChatDefault,
+                ["Prism:Rag:Models:Gateway:UsageFlushInterval"] = "00:00:00.050",
             },
             Configure = builder =>
             {

@@ -31,7 +31,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
     // With the standard text analyser, which retrieval needs, as a deployment has it.
     public async ValueTask InitializeAsync() => _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
     {
-        Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+        Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
         Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
     });
 

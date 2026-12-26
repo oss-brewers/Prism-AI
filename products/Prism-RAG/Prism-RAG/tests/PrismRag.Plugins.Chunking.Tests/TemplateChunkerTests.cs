@@ -504,13 +504,13 @@ public sealed class TemplateGoldenTests
         var actual = JsonSerializer.Serialize(chunks, _json).ReplaceLineEndings("\n") + "\n";
 
         var golden = SolutionRoot.Combine($"{Root}/Templates/{template}/{fixture.Replace(".parsed.json", ".chunks.json", StringComparison.Ordinal)}");
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             Directory.CreateDirectory(Path.GetDirectoryName(golden)!);
             await File.WriteAllTextAsync(golden, actual, TestContext.Current.CancellationToken);
         }
 
-        File.Exists(golden).Should().BeTrue($"{template}/{fixture} has a golden chunk file; write it with PRISMRAG_UPDATE_GOLDEN=1 and review it");
+        File.Exists(golden).Should().BeTrue($"{template}/{fixture} has a golden chunk file; write it with PRISM_RAG_UPDATE_GOLDEN=1 and review it");
         Canonical(actual).Should().Be(Canonical(await File.ReadAllTextAsync(golden, TestContext.Current.CancellationToken)), $"{template}/{fixture} chunks to its golden chunks");
     }
 

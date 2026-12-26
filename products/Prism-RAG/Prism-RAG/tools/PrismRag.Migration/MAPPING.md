@@ -32,7 +32,7 @@ An export is a folder:
 `manifest.json`:
 
 ```json
-{ "format": "prismrag.migration.export", "mappingVersion": 1, "sourceSchema": "free text", "exportedAt": "free text" }
+{ "format": "prism.rag.migration.export", "mappingVersion": 1, "sourceSchema": "free text", "exportedAt": "free text" }
 ```
 
 ### Making an export

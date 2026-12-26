@@ -16,8 +16,8 @@ public enum KeyEncryption
 }
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:secrets.dataprotection</c> and
-/// <c>PrismRag:Plugins:SecretStore:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:secrets.dataprotection</c> and
+/// <c>Prism:Rag:Plugins:SecretStore:Options</c>.
 /// </summary>
 public sealed class DataProtectionSecretsOptions
 {

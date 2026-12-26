@@ -59,7 +59,7 @@ public static partial class Compose
     public static IReadOnlyDictionary<string, string> OperatorValues { get; } = new Dictionary<string, string>
     {
         ["DEV_POSTGRES_PASSWORD"] = "placeholder-not-a-credential",
-        ["PRISMRAG_MODEL_BUNDLE"] = "/srv/prismrag/model-bundle",
+        ["PRISM_RAG_MODEL_BUNDLE"] = "/srv/prismrag/model-bundle",
     };
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<(int ExitCode, string Output)>>> _resolved = new(StringComparer.Ordinal);

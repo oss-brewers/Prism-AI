@@ -122,7 +122,7 @@ public sealed partial class ComposeFilesTests
             .Where(service => !IsOneOff(service.Value) && service.Value.GetProperty("image").GetString() is { } image && (image.Contains("/api:", StringComparison.Ordinal) || image.Contains("/worker:", StringComparison.Ordinal)))
             .ToArray();
         var without = hosts
-            .Where(service => !Environment(service.Value).Contains(("PrismRag__Security__KeyEncryptionKeyFile", "/run/secrets/key_encryption_key"))
+            .Where(service => !Environment(service.Value).Contains(("Prism__Rag__Security__KeyEncryptionKeyFile", "/run/secrets/key_encryption_key"))
                 || !service.Value.TryGetProperty("secrets", out var secrets)
                 || !secrets.EnumerateArray().Any(secret => (secret.ValueKind == JsonValueKind.String ? secret.GetString() : secret.GetProperty("source").GetString()) == "key_encryption_key"))
             .Select(service => service.Name)
@@ -240,7 +240,7 @@ public sealed partial class ComposeFilesTests
         SkipWithoutDocker();
         var configuration = ComposeConfiguration.Named(name);
         var resolved = await Compose.ResolvedAsync(configuration);
-        var version = Compose.Example(configuration.Folder).GetValueOrDefault("PRISMRAG_VERSION");
+        var version = Compose.Example(configuration.Folder).GetValueOrDefault("PRISM_RAG_VERSION");
 
         var images = Services(resolved).Select(service => (service.Name, Image: service.Value.GetProperty("image").GetString()!)).ToArray();
         var ours = images.Where(image => image.Image.StartsWith("prismrag/", StringComparison.Ordinal)).ToArray();
@@ -250,7 +250,7 @@ public sealed partial class ComposeFilesTests
             .Select(image => $"{image.Name}: {image.Image}")
             .ToArray();
 
-        ours.Should().OnlyContain(image => image.Image.EndsWith($":{version}", StringComparison.Ordinal), "every Prism-RAG image is the release's (PRISMRAG_VERSION)");
+        ours.Should().OnlyContain(image => image.Image.EndsWith($":{version}", StringComparison.Ordinal), "every Prism-RAG image is the release's (PRISM_RAG_VERSION)");
         floating.Should().BeEmpty("a third-party image is pinned by a version tag, and by digest for a release (rule 6)");
     }
 
@@ -266,7 +266,7 @@ public sealed partial class ComposeFilesTests
                 foreach (Match image in ImageLine().Matches(Compose.Text(folder, file)))
                 {
                     var value = image.Groups["value"].Value;
-                    if (value.Contains("PRISMRAG_IMAGE_PREFIX", StringComparison.Ordinal))
+                    if (value.Contains("PRISM_RAG_IMAGE_PREFIX", StringComparison.Ordinal))
                     {
                         continue;
                     }

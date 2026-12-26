@@ -40,29 +40,29 @@ public sealed class FullStandardComposeFixture : ComposeFixture
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
         ["COMPOSE_PROFILES"] = "s3,valkey,nats,sandbox,observability,ollama",
-        ["PRISMRAG_BLOB_PROVIDER"] = "s3",
-        ["PRISMRAG_QUEUE_PROVIDER"] = "nats",
-        ["PRISMRAG_CACHE_PROVIDER"] = "redis",
-        ["PRISMRAG_LEASE_PROVIDER"] = "redis",
-        ["PRISMRAG_SANDBOX_PROVIDER"] = "remote",
+        ["PRISM_RAG_BLOB_PROVIDER"] = "s3",
+        ["PRISM_RAG_QUEUE_PROVIDER"] = "nats",
+        ["PRISM_RAG_CACHE_PROVIDER"] = "redis",
+        ["PRISM_RAG_LEASE_PROVIDER"] = "redis",
+        ["PRISM_RAG_SANDBOX_PROVIDER"] = "remote",
         ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://otel-collector:4317",
-        ["PRISMRAG_HTTPS_PORT"] = HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["PRISMRAG_PROXY_HTTP_PORT"] = _proxyHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["PRISM_RAG_HTTPS_PORT"] = HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["PRISM_RAG_PROXY_HTTP_PORT"] = _proxyHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
         ["DASHBOARD_PORT"] = DashboardPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["PRISMRAG_EDGE_SUBNET"] = "172.31.247.0/24",
+        ["PRISM_RAG_EDGE_SUBNET"] = "172.31.247.0/24",
     };
 
     protected override string TestOverride => """
         services:
           api:
-            ports: ["${PRISMRAG_HTTP_PORT}:8080"]
+            ports: ["${PRISM_RAG_HTTP_PORT}:8080"]
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
           worker:
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+              Prism__Rag__Models__Http__AllowedHosts__0: host.docker.internal
         """;
 }
 

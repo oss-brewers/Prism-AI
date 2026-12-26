@@ -25,7 +25,7 @@ public static class McpTransports
 public sealed class McpOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Agents:Mcp";
+    public const string Section = "Prism:Rag:Agents:Mcp";
 
     /// <summary>Whether a workspace may register a server the host starts as a process; off by default.</summary>
     public bool AllowStdio { get; set; }

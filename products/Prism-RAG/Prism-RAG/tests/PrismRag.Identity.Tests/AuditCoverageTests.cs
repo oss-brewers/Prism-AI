@@ -25,7 +25,7 @@ public sealed class AuditCoverageTests(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        const string Provider = "PrismRag:Identity:ExternalProviders:corp";
+        const string Provider = "Prism:Rag:Identity:ExternalProviders:corp";
         _api = await LifecycleApi.StartAsync(
             server,
             workers: false,

@@ -26,7 +26,7 @@ public sealed class UnindexedDimensionTests(PostgresFixture server)
         await using var host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
             PostgresSearch = true,
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, Cancellation);
         using (var anonymous = Connect(host))

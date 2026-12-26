@@ -129,7 +129,7 @@ public sealed class AgentAndPipelineCommandsTests : IDisposable
 
         result.ExitCode.Should().Be(0, result.Error);
         result.Output.Should().StartWith("Your order ships today.");
-        result.Error.Should().Contain("node.started begin").And.Contain("tool.started search").And.Contain("Run run_1: run.completed. Its trace: prismrag agent runs get agt_1 run_1");
+        result.Error.Should().Contain("node.started begin").And.Contain("tool.started search").And.Contain("Run run_1: run.completed. Its trace: prism-rag agent runs get agt_1 run_1");
         using var sent = JsonDocument.Parse(deployment.Requests.Last().Body);
         sent.RootElement.GetProperty("query").GetString().Should().Be("Where is my order?");
     }
@@ -225,7 +225,7 @@ public sealed class AgentAndPipelineCommandsTests : IDisposable
         refused.ExitCode.Should().Be(2);
         deleted.Output.Should().Contain("Deleted the pipeline pl_2.");
         unknown.ExitCode.Should().Be(1);
-        unknown.Error.Should().Contain("There is no pipeline 'Nothing' here; see prismrag pipeline list.");
+        unknown.Error.Should().Contain("There is no pipeline 'Nothing' here; see prism-rag pipeline list.");
     }
 
     [Fact]

@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Parsing.Layout.Onnx;
 /// <summary>The layout analyser on a model pack of ONNX models.</summary>
 public sealed class LayoutOnnxPlugin() : PrismRagPluginBase(PluginId, "Layout analyser (ONNX model pack)", PortId.LayoutAnalyzer)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "layout.onnx";
 
     /// <inheritdoc />

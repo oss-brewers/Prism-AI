@@ -40,7 +40,7 @@ internal sealed class BatchingEmbeddingGenerator(IEmbeddingGenerator<string, Emb
     : DelegatingEmbeddingGenerator<string, Embedding<float>>(inner)
 {
     /// <summary>The property of an embedding whose input was longer than the model takes in one request.</summary>
-    public const string OversizeProperty = "prismrag.oversize_input";
+    public const string OversizeProperty = "prism.rag.oversize_input";
 
     public override async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -182,7 +182,7 @@ internal sealed record PipelineSpec(WorkspaceId Workspace, Guid Instance, IReadO
 internal sealed class ChatClientPipelineBuilder(IEnumerable<IRedactor> redactors, RateLimiterRegistry budgets, IOptions<GatewayOptions> options, ILoggerFactory loggers, TimeProvider timeProvider)
 {
     /// <summary>The source of the gateway's spans; the hosts listen to <c>PrismRag.*</c>.</summary>
-    public const string ActivitySourceName = "PrismRag.Models";
+    public const string ActivitySourceName = "Prism.Rag.Models";
 
     private readonly IRedactor? _redactor = redactors.LastOrDefault();
 

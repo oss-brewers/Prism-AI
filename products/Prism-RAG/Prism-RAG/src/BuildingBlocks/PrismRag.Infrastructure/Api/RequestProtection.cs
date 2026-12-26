@@ -40,7 +40,7 @@ public static class RequestProtection
     /// machine only, such as the Minimal profile's quick start at <c>http://localhost:8080</c>. Never for one reached
     /// over a network: put TLS in front of it instead.
     /// </summary>
-    public const string AllowPlainHttpSetting = "PrismRag:Security:AllowPlainHttp";
+    public const string AllowPlainHttpSetting = "Prism:Rag:Security:AllowPlainHttp";
 
     /// <summary>Whether credentials may travel over plain HTTP: in development, or where <see cref="AllowPlainHttpSetting"/> says so.</summary>
     public static bool AllowsPlainHttp(IConfiguration configuration, IHostEnvironment environment)

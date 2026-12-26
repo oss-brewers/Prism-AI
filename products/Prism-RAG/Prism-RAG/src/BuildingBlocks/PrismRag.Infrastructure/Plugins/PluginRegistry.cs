@@ -6,7 +6,7 @@ namespace PrismRag.Infrastructure.Plugins;
 /// <summary>Whether a plugin that is present was loaded.</summary>
 public enum PluginStatus
 {
-    /// <summary>Present in the host but not listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>Present in the host but not listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     Disabled = 0,
 
     /// <summary>Loaded: its registrations are in the container.</summary>

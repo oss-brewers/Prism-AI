@@ -29,7 +29,7 @@ public sealed class NodesHost(PostgresFixture server) : IAsyncLifetime
             new ApiTestHostOptions
             {
                 Plugins = [typeof(NodesPlugin).Assembly],
-                Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = NodesPlugin.PluginId },
+                Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = NodesPlugin.PluginId },
             },
             TestContext.Current.CancellationToken);
         using (var anonymous = Connect())

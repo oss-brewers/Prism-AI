@@ -9,10 +9,10 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Compilation.Application;
 
-/// <summary>How the dataset scheduler compiles (design document 05, section 13.1), under <c>PrismRag:Compilation:Scheduler</c>.</summary>
+/// <summary>How the dataset scheduler compiles (design document 05, section 13.1), under <c>Prism:Rag:Compilation:Scheduler</c>.</summary>
 internal sealed class CompilationSchedulerOptions
 {
-    public const string Section = "PrismRag:Compilation:Scheduler";
+    public const string Section = "Prism:Rag:Compilation:Scheduler";
 
     /// <summary>How long a dataset and kind must go without a change before it is compiled, so that a burst is one run.</summary>
     public TimeSpan QuietPeriod { get; set; } = TimeSpan.FromSeconds(60);

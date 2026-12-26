@@ -17,7 +17,7 @@ namespace PrismRag.Knowledge.Application;
 internal sealed class TransitionSetOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Knowledge:TransitionSet";
+    public const string Section = "Prism:Rag:Knowledge:TransitionSet";
 
     /// <summary>How long a transition set is kept before it is read again; the indexer's guard delay is longer.</summary>
     public TimeSpan CacheLifetime { get; set; } = TimeSpan.FromSeconds(2);

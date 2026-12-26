@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Analysis.Cjk;
 /// <summary>The CJK text analyser, which serves Chinese, Japanese and Korean; the standard analyser serves every other language.</summary>
 public sealed class AnalysisCjkPlugin() : PrismRagPluginBase(PluginId, "CJK text analyser", PortId.TextAnalyzer)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "analysis.cjk";
 
     /// <inheritdoc />

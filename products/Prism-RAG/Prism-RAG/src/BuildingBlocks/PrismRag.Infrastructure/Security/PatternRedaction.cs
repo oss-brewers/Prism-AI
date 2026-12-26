@@ -9,13 +9,13 @@ using PrismRag.Abstractions.Security;
 namespace PrismRag.Infrastructure.Security;
 
 /// <summary>
-/// The redaction hook (NFR-PRIV-005, design document 07, section 7.2), under <c>PrismRag:Redaction</c>: off by default; once
+/// The redaction hook (NFR-PRIV-005, design document 07, section 7.2), under <c>Prism:Rag:Redaction</c>: off by default; once
 /// on, the configured patterns are masked in what is sent to a model and, unless switched off, in what is logged.
 /// </summary>
 public sealed class RedactionOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string Section = "PrismRag:Redaction";
+    public const string Section = "Prism:Rag:Redaction";
 
     /// <summary>Whether the redactor is on. Off by default: nothing is masked.</summary>
     public bool Enabled { get; set; }
@@ -224,7 +224,7 @@ public sealed partial class PatternRedactor : IRedactor
 public static class RedactionServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="PatternRedactor"/> as the deployment's <see cref="IRedactor"/> when <c>PrismRag:Redaction:Enabled</c>
+    /// Registers <see cref="PatternRedactor"/> as the deployment's <see cref="IRedactor"/> when <c>Prism:Rag:Redaction:Enabled</c>
     /// is true; a set or a pattern that is wrong stops the host at start-up, naming its key. A redactor a test or a plugin
     /// registered before stays.
     /// </summary>

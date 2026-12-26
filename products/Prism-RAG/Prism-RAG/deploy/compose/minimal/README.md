@@ -17,13 +17,13 @@ docker compose -f deploy/compose/minimal/compose.yaml up -d --wait
 
 The settings are in `.env` (from `.env.example`, which says what each is); the secrets are the files under `../secrets/`, never variables: `postgres_password`, `key_encryption_key` (back it up: the stored secrets cannot be read without it) and `bootstrap_token`, the one-time code of the first administrator.
 
-The application runs as a user other than root on a read-only file system, with every capability dropped. `PRISMRAG_ALLOW_PLAIN_HTTP=true` in `.env.example` lets people sign in over plain HTTP, for `http://localhost` only; for a deployment reached over a network, set it to `false` and put TLS in front of it.
+The application runs as a user other than root on a read-only file system, with every capability dropped. `PRISM_RAG_ALLOW_PLAIN_HTTP=true` in `.env.example` lets people sign in over plain HTTP, for `http://localhost` only; for a deployment reached over a network, set it to `false` and put TLS in front of it.
 
 | To | Run |
 |---|---|
 | See each service | `docker compose -f deploy/compose/minimal/compose.yaml ps` |
 | Read the application's log | `docker compose -f deploy/compose/minimal/compose.yaml logs -f prismrag` |
-| Upgrade | Build or pull the new images, set `PRISMRAG_VERSION`, then `up -d --wait`: the migrator runs first |
+| Upgrade | Build or pull the new images, set `PRISM_RAG_VERSION`, then `up -d --wait`: the migrator runs first |
 | Back up | The database (`pg_dump` in the `postgres` container), the `blobs` volume, and `../secrets/key_encryption_key` |
 | Stop, keeping the data | `docker compose -f deploy/compose/minimal/compose.yaml down` |
 | Remove everything | `docker compose -f deploy/compose/minimal/compose.yaml down -v` |

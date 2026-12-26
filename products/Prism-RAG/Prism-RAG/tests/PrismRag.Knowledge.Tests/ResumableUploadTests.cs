@@ -190,10 +190,10 @@ public sealed class StreamingUploadMemoryTests(PostgresFixture server)
             Plugins = [typeof(Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Plugins:Load:Enabled:1"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.PluginId,
-                ["PrismRag:Plugins:BlobStore:Provider"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.ProviderKey,
-                ["PrismRag:Plugins:BlobStore:Options:Root"] = root.FullName,
-                ["PrismRag:Plugins:BlobStore:Options:FsyncOnWrite"] = "false",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.PluginId,
+                ["Prism:Rag:Plugins:BlobStore:Provider"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.ProviderKey,
+                ["Prism:Rag:Plugins:BlobStore:Options:Root"] = root.FullName,
+                ["Prism:Rag:Plugins:BlobStore:Options:FsyncOnWrite"] = "false",
             },
         }, Cancellation);
         try

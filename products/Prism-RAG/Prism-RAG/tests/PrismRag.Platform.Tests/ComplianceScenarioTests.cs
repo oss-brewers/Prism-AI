@@ -20,7 +20,7 @@ namespace PrismRag.Platform.Tests;
 /// must hold each of the scenario's actions with its actor, workspace and outcome, no secret, and a hash chain that an
 /// auditor can verify from the export alone (and that breaks where a copy is changed); and the deletion check of the
 /// administration (<c>DeletionCompletenessChecker</c>) must find nothing left of the document and the workspace. In the
-/// pack's run (<c>PRISMRAG_EVIDENCE_DIR</c>) the export, the verification and the deletion reports are written to the pack.
+/// pack's run (<c>PRISM_RAG_EVIDENCE_DIR</c>) the export, the verification and the deletion reports are written to the pack.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(PlatformDatabaseCollection.Name)]

@@ -31,7 +31,7 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
         await Eventually.BecomesTrueAsync(() => _host.Capture.Trace(trace).Any(IsChat), "the chat span of the turn", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         var spans = _host.Capture.Trace(trace);
         spans.Should().Contain(span => span.Kind == ActivityKind.Server, "the request starts the trace");
-        spans.Should().Contain(span => span.Source.Name == "PrismRag.Retrieval" && span.DisplayName == "retrieve");
+        spans.Should().Contain(span => span.Source.Name == "Prism.Rag.Retrieval" && span.DisplayName == "retrieve");
         spans.Should().Contain(span => Operation(span) == "embeddings", "the question is embedded for retrieval");
         var chat = spans.First(IsChat);
         chat.Source.Name.Should().Be(TelemetryCatalog.ModelsMeter);
@@ -56,14 +56,14 @@ public sealed class TraceShapeTests(PostgresFixture server) : IAsyncLifetime
         (await _host.SettledAsync(owner)).Should().OnlyContain(status => status == "succeeded");
 
         await Eventually.BecomesTrueAsync(
-            () => _host.Capture.Trace(trace).Any(span => span.Source.Name == "PrismRag.Jobs") && _host.Capture.Trace(trace).Any(span => Operation(span) == "embeddings"),
+            () => _host.Capture.Trace(trace).Any(span => span.Source.Name == "Prism.Rag.Jobs") && _host.Capture.Trace(trace).Any(span => Operation(span) == "embeddings"),
             "the ingestion's job and embedding spans in the upload's trace",
             TimeSpan.FromSeconds(30),
             TestContext.Current.CancellationToken);
         var spans = _host.Capture.Trace(trace);
         spans.Should().Contain(span => span.Kind == ActivityKind.Server, "the upload starts the trace");
-        spans.Where(span => span.Source.Name == "PrismRag.Jobs").Should().OnlyContain(span => span.Kind == ActivityKind.Consumer);
-        spans.Should().Contain(span => span.Source.Name == "PrismRag.Runs", "the run, executed apart from the job that started it, continues the trace");
+        spans.Where(span => span.Source.Name == "Prism.Rag.Jobs").Should().OnlyContain(span => span.Kind == ActivityKind.Consumer);
+        spans.Should().Contain(span => span.Source.Name == "Prism.Rag.Runs", "the run, executed apart from the job that started it, continues the trace");
         var embeddings = spans.First(span => Operation(span) == "embeddings");
         embeddings.GetTagItem("gen_ai.request.model").Should().Be("scripted-embed");
         embeddings.GetTagItem(TelemetryAttributes.Workspace).Should().Be(_host.Team);

@@ -233,7 +233,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (provider_instance) (prismrag_provider_circuit_open)",
+          "expr": "max by (provider_instance) (prism_rag_provider_circuit_open)",
           "legendFormat": "{{provider_instance}}",
           "refId": "A"
         }
@@ -277,7 +277,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (increase(prismrag_models_usage_dropped_total[$__rate_interval]))",
+          "expr": "sum (increase(prism_rag_models_usage_dropped_total[$__rate_interval]))",
           "legendFormat": "dropped",
           "refId": "A"
         }

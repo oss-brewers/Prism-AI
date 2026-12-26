@@ -39,7 +39,7 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
     {
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
         using (var anonymous = Connect())

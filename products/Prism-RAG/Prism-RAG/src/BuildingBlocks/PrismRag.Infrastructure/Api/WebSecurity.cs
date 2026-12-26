@@ -11,12 +11,12 @@ namespace PrismRag.Infrastructure.Api;
 
 /// <summary>
 /// The security headers every response of the API host carries (WP-9.10, threats T7 and T8 of design document 07,
-/// section 5), under <c>PrismRag:Security:Headers</c>.
+/// section 5), under <c>Prism:Rag:Security:Headers</c>.
 /// </summary>
 public sealed class SecurityHeadersOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string Section = "PrismRag:Security:Headers";
+    public const string Section = "Prism:Rag:Security:Headers";
 
     /// <summary>
     /// How long a browser keeps to HTTPS for the host after a response over HTTPS, in days (<c>Strict-Transport-Security</c>,
@@ -32,14 +32,14 @@ public sealed class SecurityHeadersOptions
 }
 
 /// <summary>
-/// The cross-origin policy of the API (NFR-SEC-015: deny by default), under <c>PrismRag:Security:Cors</c>. With no origin
+/// The cross-origin policy of the API (NFR-SEC-015: deny by default), under <c>Prism:Rag:Security:Cors</c>. With no origin
 /// listed, no response says another origin may read it. A listed origin may call the API with a key or a token in the
 /// <c>Authorization</c> header, never with the session cookie: credentials are not allowed across origins.
 /// </summary>
 public sealed class CrossOriginOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string Section = "PrismRag:Security:Cors";
+    public const string Section = "Prism:Rag:Security:Cors";
 
     /// <summary>The origins, such as <c>https://portal.example.com</c>, whose pages may call the API with a key; none by default.</summary>
     public IList<string> AllowedOrigins { get; } = [];

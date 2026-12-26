@@ -385,12 +385,12 @@ public sealed class TitleChunkerGoldenTests
         var actual = JsonSerializer.Serialize(chunks, _json).ReplaceLineEndings("\n") + "\n";
 
         var golden = path.Replace(".parsed.json", $".title-{mode}.chunks.json", StringComparison.Ordinal);
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             await File.WriteAllTextAsync(golden, actual, TestContext.Current.CancellationToken);
         }
 
-        File.Exists(golden).Should().BeTrue($"{fixture} has a golden chunk file for the {mode} mode; write it with PRISMRAG_UPDATE_GOLDEN=1 and review it");
+        File.Exists(golden).Should().BeTrue($"{fixture} has a golden chunk file for the {mode} mode; write it with PRISM_RAG_UPDATE_GOLDEN=1 and review it");
         Canonical(actual).Should().Be(Canonical(await File.ReadAllTextAsync(golden, TestContext.Current.CancellationToken)), $"{fixture} chunks to its golden chunks in the {mode} mode");
     }
 

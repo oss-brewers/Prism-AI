@@ -402,8 +402,8 @@ internal sealed class IngestionHarness : IAsyncDisposable
         var values = new Dictionary<string, string?>(InMemoryPlugin.Settings, StringComparer.Ordinal)
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Ingestion:Cancellation:CheckInterval"] = "00:00:00.200",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00",
+            ["Prism:Rag:Ingestion:Cancellation:CheckInterval"] = "00:00:00.200",
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00",
         };
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {

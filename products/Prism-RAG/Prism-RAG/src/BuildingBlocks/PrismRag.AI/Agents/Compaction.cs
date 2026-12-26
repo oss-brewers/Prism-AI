@@ -52,7 +52,7 @@ public static class CompactionSelector
     public const string ContextExceededCode = "agent.context_exceeded";
 
     /// <summary>The key the compaction provider keeps its state under, distinct from every other provider's.</summary>
-    public const string StateKey = "prismrag.compaction";
+    public const string StateKey = "prism.rag.compaction";
 
     /// <summary>The tokens the automatic strategy compacts down to, for a window and the tokens kept for the answer.</summary>
     public static int Threshold(int contextWindow, int maxOutputTokens) =>

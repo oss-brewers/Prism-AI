@@ -33,9 +33,9 @@ public sealed class FairnessTests
         var settings = new Dictionary<string, string?>(InMemoryPlugin.Settings, StringComparer.Ordinal)
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Plugins:Load:Enabled:1"] = "queue.postgres",
-            ["PrismRag:Plugins:JobQueue:Provider"] = "postgres",
-            ["PrismRag:Plugins:JobQueue:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = "queue.postgres",
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:JobQueue:Options:ConnectionString"] = database,
         };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
