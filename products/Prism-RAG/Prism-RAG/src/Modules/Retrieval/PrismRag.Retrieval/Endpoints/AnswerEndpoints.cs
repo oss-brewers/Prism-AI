@@ -61,7 +61,7 @@ internal sealed class AnswerEndpointModule : IEndpointModule
         {
             // The stream goes out as it is written: no layer may hold it back.
             context.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-            await EventStreams.WriteAsync(context, Wire(events, context.RequestAborted), null, context.RequestAborted).ConfigureAwait(false);
+            await EventStreams.WriteAsync(context, WireAsync(events, context.RequestAborted), null, context.RequestAborted).ConfigureAwait(false);
             return Results.Empty;
         }
 
@@ -88,6 +88,7 @@ internal sealed class AnswerEndpointModule : IEndpointModule
                     {
                         Strategy = strategy ?? "hybrid",
                         Reasoning = reasoning.Length > 0 ? reasoning.ToString() : null,
+                        Unsupported = completed.Unsupported,
                     });
             }
         }
@@ -96,7 +97,7 @@ internal sealed class AnswerEndpointModule : IEndpointModule
     }
 
     /// <summary>An answer's events as they go on the wire (L10, section 4).</summary>
-    internal static async IAsyncEnumerable<ServerSentEvent> Wire(IAsyncEnumerable<AnswerEvent> events, [EnumeratorCancellation] CancellationToken cancellationToken)
+    internal static async IAsyncEnumerable<ServerSentEvent> WireAsync(IAsyncEnumerable<AnswerEvent> events, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var item in events.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
@@ -107,8 +108,9 @@ internal sealed class AnswerEndpointModule : IEndpointModule
                 AnswerContentDelta delta => ("content.delta", new { text = delta.Text }),
                 AnswerReasoningDelta thought => ("reasoning.delta", new { text = thought.Text }),
                 AnswerCitations cited => ("citations", new { citations = cited.Answer.Citations }),
+                AnswerRevised revised => ("answer.revised", new { text = revised.Text, citations = revised.Citations, removed = revised.Removed }),
                 AnswerUsage used => ("usage", new { inputTokens = used.InputTokens, outputTokens = used.OutputTokens }),
-                AnswerCompleted completed => ("answer.completed", new { text = completed.Text, citations = completed.Citations, sources = completed.Sources, unsupported = Array.Empty<object>(), completeness = completed.Completeness, finishReason = completed.FinishReason }),
+                AnswerCompleted completed => ("answer.completed", new { text = completed.Text, citations = completed.Citations, sources = completed.Sources, unsupported = completed.Unsupported, completeness = completed.Completeness, finishReason = completed.FinishReason }),
                 AnswerFailed failed => ("error", ProblemMapping.ToProblemDetails(failed.Error)),
                 _ => null,
             };

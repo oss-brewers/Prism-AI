@@ -56,6 +56,12 @@ public sealed record AnswerSettings
     /// <c>inline</c> as <c>[n]</c> markers at the spans' ends as well, or <c>none</c>.
     /// </summary>
     public string CitationMode { get; init; } = AnswerCitationModes.Structured;
+
+    /// <summary>
+    /// The answer check (L08, section 9): <c>off</c>, <c>on</c> (a sentence graded unsupported is regenerated once, then
+    /// removed), or <c>strict</c> (one graded partly supported as well).
+    /// </summary>
+    public string Check { get; init; } = "off";
 }
 
 /// <summary>The ways an answer carries its citations.</summary>
@@ -111,6 +117,17 @@ public sealed record AnswerContentDelta(string Text) : AnswerEvent;
 /// <param name="Answer">The cited answer.</param>
 public sealed record AnswerCitations(CitedAnswer Answer) : AnswerEvent;
 
+/// <summary>A sentence the answer check removed, with why.</summary>
+/// <param name="Text">The sentence.</param>
+/// <param name="Reason">Why: <c>unsupported</c> or <c>partly supported</c>.</param>
+public sealed record UnsupportedSentence(string Text, string Reason);
+
+/// <summary>The answer check revised the answer: a client that showed the stream replaces what it showed.</summary>
+/// <param name="Text">The revised answer.</param>
+/// <param name="Citations">Its citations.</param>
+/// <param name="Removed">The sentences removed.</param>
+public sealed record AnswerRevised(string Text, IReadOnlyList<CitationSpan> Citations, IReadOnlyList<UnsupportedSentence> Removed) : AnswerEvent;
+
 /// <summary>The tokens the model read and wrote.</summary>
 /// <param name="InputTokens">Read.</param>
 /// <param name="OutputTokens">Written.</param>
@@ -129,6 +146,9 @@ public sealed record AnswerCompleted(string Text, string FinishReason) : AnswerE
 
     /// <summary>Whether the retrieval it rests on was complete.</summary>
     public Completeness Completeness { get; init; } = Completeness.Complete;
+
+    /// <summary>The sentences the answer check removed.</summary>
+    public IReadOnlyList<UnsupportedSentence> Unsupported { get; init; } = [];
 }
 
 /// <summary>The answer failed; nothing of it stands.</summary>
@@ -200,6 +220,9 @@ public sealed record AnswerResponse(string Text, IReadOnlyList<CitationSpan> Cit
 
     /// <summary>The model's reasoning, when it gave any.</summary>
     public string? Reasoning { get; init; }
+
+    /// <summary>The sentences the answer check removed.</summary>
+    public IReadOnlyList<UnsupportedSentence> Unsupported { get; init; } = [];
 }
 
 /// <summary>A source of <c>POST /citations:attribute</c>: a passage handle, or text the caller obtained elsewhere.</summary>

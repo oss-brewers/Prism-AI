@@ -1229,6 +1229,7 @@
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Plugins.Storage.Gcs": "[0.1.0, )",
           "PrismRag.Plugins.Storage.S3": "[0.1.0, )",
+          "PrismRag.Plugins.Strategies": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.Brave": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
@@ -1691,6 +1692,12 @@
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.strategies": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.websearch.brave": {
         "type": "Project",
         "dependencies": {
@@ -1711,7 +1718,8 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )",
-          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
+          "PrismRag.Retrieval.Contracts": "[0.1.0, )",
+          "PrismRag.Templates.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.retrieval.contracts": {
@@ -1801,6 +1809,7 @@
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Plugins.Storage.Gcs": "[0.1.0, )",
           "PrismRag.Plugins.Storage.S3": "[0.1.0, )",
+          "PrismRag.Plugins.Strategies": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.Brave": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",

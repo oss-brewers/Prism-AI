@@ -274,6 +274,9 @@ public static class ModelFeatures
     /// <summary>Generating an answer from passages.</summary>
     public const string AnswersGenerate = "answers.generate";
 
+    /// <summary>The answer check: whether each sentence of an answer is supported by its sources (C5.3).</summary>
+    public const string AnswersCheck = "answers.check";
+
     /// <summary>Extracting memory items from messages.</summary>
     public const string MemoryExtract = "memory.extract";
 
@@ -312,7 +315,7 @@ public static class ModelFeatures
     public static IReadOnlyList<string> All { get; } =
     [
         IngestionEmbed, IngestionVision, RetrievalRewrite, RetrievalExpand, RetrievalFilter, RetrievalRerank, RetrievalEmbed,
-        RetrievalSql, RetrievalTags, AnswersCite, AnswersGenerate, MemoryExtract, MemoryEmbed, KnowledgeEmbeddingCheck,
+        RetrievalSql, RetrievalTags, AnswersCite, AnswersGenerate, AnswersCheck, MemoryExtract, MemoryEmbed, KnowledgeEmbeddingCheck,
         IngestionTranscribe, IngestionOcr, CompilationEmbed,
     ];
 

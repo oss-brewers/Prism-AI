@@ -1137,6 +1137,12 @@
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.strategies": {
+        "type": "Project",
+        "dependencies": {
+          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.websearch.brave": {
         "type": "Project",
         "dependencies": {

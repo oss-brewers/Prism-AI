@@ -197,6 +197,21 @@ public sealed record RankedChunk(
 
     /// <summary>A signed handle of the passage, which a host sends back to cite or read it again (L08, section 7).</summary>
     public string? Ref { get; init; }
+
+    /// <summary>How a grading strategy, such as <c>corrective</c>, graded the passage; null when it was not graded.</summary>
+    public ChunkGrade? Grade { get; init; }
+}
+
+/// <summary>How a passage was graded for a question (L08, section 5).</summary>
+/// <param name="Grade"><c>relevant</c>, <c>partial</c> or <c>irrelevant</c>.</param>
+/// <param name="Score">How well it helps, from 0 to 1.</param>
+public sealed record ChunkGrade(string Grade, double Score)
+{
+    /// <summary>The sentences of a partial passage that help, by index from 0.</summary>
+    public IReadOnlyList<int> Sentences { get; init; } = [];
+
+    /// <summary>True when no model graded it, and its retrieval relevance stands in for the score.</summary>
+    public bool Ungraded { get; init; }
 }
 
 /// <summary>What the results of one document add up to.</summary>

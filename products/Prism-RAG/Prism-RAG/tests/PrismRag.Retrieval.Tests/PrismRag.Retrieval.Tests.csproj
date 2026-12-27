@@ -23,6 +23,7 @@
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <!-- The reference computations of TCK-SEARCH, which the fusions must agree with. -->
     <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../../src/Plugins/Retrieval/PrismRag.Plugins.Strategies/PrismRag.Plugins.Strategies.csproj" />
     <!-- The in-memory search store with capability masks and the hash embedding model, for the pipeline (WP-4.3). -->
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
     <!-- The API host on a test server, for the component tests of the route (WP-4.4). -->

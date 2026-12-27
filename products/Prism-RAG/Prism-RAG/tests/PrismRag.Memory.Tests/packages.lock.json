@@ -1223,6 +1223,7 @@
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Plugins.Storage.Gcs": "[0.1.0, )",
           "PrismRag.Plugins.Storage.S3": "[0.1.0, )",
+          "PrismRag.Plugins.Strategies": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.Brave": "[0.1.0, )",
           "PrismRag.Plugins.WebSearch.SearXng": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
@@ -1669,6 +1670,12 @@
         "type": "Project",
         "dependencies": {
           "AWSSDK.S3": "[4.1.2, )",
+          "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.strategies": {
+        "type": "Project",
+        "dependencies": {
           "PrismAI.RAG.Plugins.Sdk": "[0.1.0, )"
         }
       },

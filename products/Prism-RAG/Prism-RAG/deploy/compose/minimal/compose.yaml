@@ -94,6 +94,7 @@ services:
       Prism__Rag__Plugins__Load__Enabled__22: connector.notion
       Prism__Rag__Plugins__Load__Enabled__23: connector.github
       Prism__Rag__Plugins__Load__Enabled__24: functions.builtin
+      Prism__Rag__Plugins__Load__Enabled__25: strategies.builtin
       Prism__Rag__Plugins__JobQueue__Provider: postgres
       Prism__Rag__Plugins__EventBus__Provider: postgres
       Prism__Rag__Plugins__Leases__Provider: postgres

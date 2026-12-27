@@ -2046,6 +2046,19 @@ PrismRag.Abstractions.Plugins.PortId.Value.init -> void
 PrismRag.Abstractions.Plugins.PrismRagPluginAttribute
 PrismRag.Abstractions.Plugins.PrismRagPluginAttribute.PluginType.get -> System.Type!
 PrismRag.Abstractions.Plugins.PrismRagPluginAttribute.PrismRagPluginAttribute(System.Type! pluginType) -> void
+PrismRag.Abstractions.Retrieval.ChunkGrade
+PrismRag.Abstractions.Retrieval.ChunkGrade.<Clone>$() -> PrismRag.Abstractions.Retrieval.ChunkGrade!
+PrismRag.Abstractions.Retrieval.ChunkGrade.ChunkGrade(string! Grade, double Score) -> void
+PrismRag.Abstractions.Retrieval.ChunkGrade.Deconstruct(out string! Grade, out double Score) -> void
+PrismRag.Abstractions.Retrieval.ChunkGrade.Equals(PrismRag.Abstractions.Retrieval.ChunkGrade? other) -> bool
+PrismRag.Abstractions.Retrieval.ChunkGrade.Grade.get -> string!
+PrismRag.Abstractions.Retrieval.ChunkGrade.Grade.init -> void
+PrismRag.Abstractions.Retrieval.ChunkGrade.Score.get -> double
+PrismRag.Abstractions.Retrieval.ChunkGrade.Score.init -> void
+PrismRag.Abstractions.Retrieval.ChunkGrade.Sentences.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Abstractions.Retrieval.ChunkGrade.Sentences.init -> void
+PrismRag.Abstractions.Retrieval.ChunkGrade.Ungraded.get -> bool
+PrismRag.Abstractions.Retrieval.ChunkGrade.Ungraded.init -> void
 PrismRag.Abstractions.Retrieval.Completeness
 PrismRag.Abstractions.Retrieval.Completeness.<Clone>$() -> PrismRag.Abstractions.Retrieval.Completeness!
 PrismRag.Abstractions.Retrieval.Completeness.Bound.get -> string?
@@ -2171,6 +2184,8 @@ PrismRag.Abstractions.Retrieval.RankedChunk.DocumentName.init -> void
 PrismRag.Abstractions.Retrieval.RankedChunk.Equals(PrismRag.Abstractions.Retrieval.RankedChunk? other) -> bool
 PrismRag.Abstractions.Retrieval.RankedChunk.FeatureBoost.get -> double
 PrismRag.Abstractions.Retrieval.RankedChunk.FeatureBoost.init -> void
+PrismRag.Abstractions.Retrieval.RankedChunk.Grade.get -> PrismRag.Abstractions.Retrieval.ChunkGrade?
+PrismRag.Abstractions.Retrieval.RankedChunk.Grade.init -> void
 PrismRag.Abstractions.Retrieval.RankedChunk.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Abstractions.Retrieval.RankedChunk.HeadingPath.init -> void
 PrismRag.Abstractions.Retrieval.RankedChunk.HighlightedText.get -> string?
@@ -3094,6 +3109,7 @@ const PrismRag.Abstractions.Hosting.KnowledgeAuditRecord.Success = "success" -> 
 const PrismRag.Abstractions.Models.ModelErrorCodes.CapabilityMissing = "model.capability_missing" -> string!
 const PrismRag.Abstractions.Models.ModelErrorCodes.NotConfigured = "model.not_configured" -> string!
 const PrismRag.Abstractions.Models.ModelErrorCodes.TargetInvalid = "model.reference_invalid" -> string!
+const PrismRag.Abstractions.Models.ModelFeatures.AnswersCheck = "answers.check" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.AnswersCite = "answers.cite" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.AnswersGenerate = "answers.generate" -> string!
 const PrismRag.Abstractions.Models.ModelFeatures.CompilationEmbed = "compilation.embed" -> string!
@@ -3533,6 +3549,9 @@ override PrismRag.Abstractions.Plugins.PluginManifest.GetHashCode() -> int
 override PrismRag.Abstractions.Plugins.PluginManifest.ToString() -> string!
 override PrismRag.Abstractions.Plugins.PortId.GetHashCode() -> int
 override PrismRag.Abstractions.Plugins.PortId.ToString() -> string!
+override PrismRag.Abstractions.Retrieval.ChunkGrade.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Retrieval.ChunkGrade.GetHashCode() -> int
+override PrismRag.Abstractions.Retrieval.ChunkGrade.ToString() -> string!
 override PrismRag.Abstractions.Retrieval.Completeness.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Retrieval.Completeness.GetHashCode() -> int
 override PrismRag.Abstractions.Retrieval.Completeness.ToString() -> string!
@@ -4099,6 +4118,8 @@ static PrismRag.Abstractions.Plugins.PortId.UsageSink.get -> PrismRag.Abstractio
 static PrismRag.Abstractions.Plugins.PortId.WebSearch.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.operator !=(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
 static PrismRag.Abstractions.Plugins.PortId.operator ==(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
+static PrismRag.Abstractions.Retrieval.ChunkGrade.operator !=(PrismRag.Abstractions.Retrieval.ChunkGrade? left, PrismRag.Abstractions.Retrieval.ChunkGrade? right) -> bool
+static PrismRag.Abstractions.Retrieval.ChunkGrade.operator ==(PrismRag.Abstractions.Retrieval.ChunkGrade? left, PrismRag.Abstractions.Retrieval.ChunkGrade? right) -> bool
 static PrismRag.Abstractions.Retrieval.Completeness.Complete.get -> PrismRag.Abstractions.Retrieval.Completeness!
 static PrismRag.Abstractions.Retrieval.Completeness.StoppedAt(string! bound) -> PrismRag.Abstractions.Retrieval.Completeness!
 static PrismRag.Abstractions.Retrieval.Completeness.operator !=(PrismRag.Abstractions.Retrieval.Completeness? left, PrismRag.Abstractions.Retrieval.Completeness? right) -> bool

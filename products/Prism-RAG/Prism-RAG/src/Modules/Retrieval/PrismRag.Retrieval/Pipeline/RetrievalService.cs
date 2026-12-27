@@ -104,7 +104,7 @@ internal sealed class RetrievalService(
         var refs = services.GetService<IPassageRefs>();
         response = response with
         {
-            Chunks = refs is null ? chunks : [.. chunks.Select(chunk => chunk with { Ref = refs.Issue(new PassageRef(current, chunk.Dataset, chunk.Document, chunk.Id)) })],
+            Chunks = refs is null ? chunks : [.. chunks.Select(chunk => chunk.Dataset.IsEmpty ? chunk : chunk with { Ref = refs.Issue(new PassageRef(current, chunk.Dataset, chunk.Document, chunk.Id)) })],
             Strategy = retrieval.Strategy,
             Identity = new RetrievalIdentity(JsonNamingPolicy.CamelCase.ConvertName(principal.Kind.ToString()), principal.Subject, service.AccessApplied),
             EmbeddingModel = response.EmbeddingModel ?? service.EmbeddingModel,
