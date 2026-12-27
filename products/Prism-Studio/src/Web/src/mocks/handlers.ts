@@ -1075,6 +1075,22 @@ for (const served of servedByT11_4) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+/** Routes T4.2 serves (workspaces, members, invitations, the operator's): their behaviours stay as they were while pending, as doubles for the
+ *  tests and dev:mock; a route without a behaviour of its own keeps the answer by its path's shape. */
+const servedByT4_2 = [
+  'GET /api/v1/workspaces', 'POST /api/v1/workspaces', 'GET /api/v1/workspaces/{workspace}', 'PATCH /api/v1/workspaces/{workspace}',
+  'GET /api/v1/workspaces/{workspace}/members', 'PATCH /api/v1/workspaces/{workspace}/members/{member}', 'DELETE /api/v1/workspaces/{workspace}/members/{member}',
+  'GET /api/v1/workspaces/{workspace}/invitations', 'POST /api/v1/workspaces/{workspace}/invitations', 'DELETE /api/v1/workspaces/{workspace}/invitations/{invitation}',
+  'POST /api/v1/workspaces/{workspace}/provisioning:retry', 'GET /api/v1/admin/workspaces', 'DELETE /api/v1/admin/workspaces/{workspace}',
+  'POST /api/v1/admin/workspaces/{workspace}:suspend', 'POST /api/v1/admin/workspaces/{workspace}:resume', 'GET /api/v1/admin/policy',
+] as const;
+for (const served of servedByT4_2) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T4.2' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 /** The identity routes T4.1 serves: their behaviours stay in `identity` as doubles for the tests and dev:mock, for every key that is no
  *  longer a pending route. */
 const pendingKeys = new Set(pendingRoutes.map((r) => `${r.method} ${r.path}`));

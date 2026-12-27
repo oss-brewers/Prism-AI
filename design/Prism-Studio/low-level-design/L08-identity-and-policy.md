@@ -258,6 +258,7 @@ Written through `IAgentPlane.WriteAuditAsync`, or to `audit_outbox` when the des
 | `studio.signin`, `studio.signin.failed`, `studio.signout` | `user` | method, address |
 | `studio.mfa.added`, `studio.mfa.removed` | `user` | kind |
 | `studio.member.added`, `.removed`, `.role_changed` | `user` | from, to |
+| `studio.invitation.sent`, `.revoked` | `invitation` | role |
 | `studio.grant.added`, `.removed` | The resource | principal, role |
 | `studio.key.created`, `.revoked` | `api_key` | prefix, scope |
 | `studio.workspace.created`, `.suspended`, `.resumed`, `.deleted`, `.exported` | `workspace` | each component's report |

@@ -47,6 +47,19 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/audit:verify"] = (null, "reads only: whether the audit chain is intact"),
         [$"POST {Ws}/audit:export"] = (null, "copies records the audit trail already holds into a file for its administrators; it changes no record"),
 
+        // Workspaces, members and invitations (T4.2).
+        ["POST /api/v1/workspaces"] = (null, "the saga records studio.workspace.created when the components have the workspace"),
+        [$"PATCH {Ws}"] = (null, "the workspace's name"),
+        [$"POST {Ws}/provisioning:retry"] = (null, "asks the saga to try again now; it changes no state"),
+        [$"PATCH {Ws}/members/{{member}}"] = ("studio.member.role_changed", null),
+        [$"DELETE {Ws}/members/{{member}}"] = ("studio.member.removed", null),
+        [$"POST {Ws}/invitations"] = ("studio.invitation.sent", null),
+        [$"DELETE {Ws}/invitations/{{invitation}}"] = ("studio.invitation.revoked", null),
+        ["POST /api/v1/invitations:accept"] = ("studio.member.added", null),
+        ["DELETE /api/v1/admin/workspaces/{workspace}"] = ("studio.workspace.deleted", null),
+        ["POST /api/v1/admin/workspaces/{workspace}:suspend"] = ("studio.workspace.suspended", null),
+        ["POST /api/v1/admin/workspaces/{workspace}:resume"] = ("studio.workspace.resumed", null),
+
         // The Identity module (T4.1): a person's account belongs to no workspace, so its records go to the system chain (IdentityEndpointSecurity).
         ["POST /api/v1/auth/sign-in"] = ("studio.signin", null),
         ["POST /api/v1/auth/mfa"] = ("studio.signin", null),

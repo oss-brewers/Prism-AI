@@ -2372,3 +2372,5 @@ static readonly Prism.Studio.Telemetry.StudioTelemetry.Meter -> System.Diagnosti
 static readonly Prism.Studio.Telemetry.StudioTelemetry.Planes -> System.Diagnostics.ActivitySource!
 static readonly Prism.Studio.Telemetry.StudioTelemetry.Publishing -> System.Diagnostics.ActivitySource!
 static readonly Prism.Studio.Telemetry.StudioTelemetry.Runtime -> System.Diagnostics.ActivitySource!
+const Prism.Studio.StudioErrors.InvitationInvalid = "studio.invitation.invalid" -> string!
+const Prism.Studio.StudioErrors.WorkspaceLastOwner = "studio.workspace.last_owner" -> string!

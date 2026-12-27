@@ -33,14 +33,17 @@ function Workspaces() {
   const styles = useStyles();
   const client = useQueryClient();
   const notify = useNotify();
-  const list = useQuery({ queryKey: key(outsideWorkspace, 'workspaces', 'admin'), queryFn: async ({ signal }) => (await api.GET('/api/v1/admin/workspaces', { signal, params: { query: { limit: 200 } } })).data! });
+  const list = useQuery({ queryKey: key(outsideWorkspace, 'workspaces', 'admin'), queryFn: async ({ signal }) => {
+    const page = (await api.GET('/api/v1/admin/workspaces', { signal, params: { query: { limit: 200 } } })).data!;
+    return { ...page, items: page.items.map((w): AdminWorkspace => ({ ...w, members: Number(w.members) })) };
+  } });
   const [acting, setActing] = useState<{ kind: 'suspend' | 'delete'; ws: AdminWorkspace } | null>(null);
   const act = useMutation({
     mutationFn: async ({ kind, ws }: { kind: 'suspend' | 'resume' | 'delete'; ws: AdminWorkspace }) => {
       const path = { params: { path: { workspace: ws.slug } } };
       if (kind === 'suspend') await api.POST('/api/v1/admin/workspaces/{workspace}:suspend', { ...path, body: {} });
-      else if (kind === 'resume') await api.POST('/api/v1/admin/workspaces/{workspace}:resume', { ...path, body: {} });
-      else await api.DELETE('/api/v1/admin/workspaces/{workspace}', { ...path, body: {} });
+      else if (kind === 'resume') await api.POST('/api/v1/admin/workspaces/{workspace}:resume', path);
+      else await api.DELETE('/api/v1/admin/workspaces/{workspace}', path);
       return { kind, ws };
     },
     onSuccess: ({ kind, ws }) => { void client.invalidateQueries({ queryKey: key(outsideWorkspace, 'workspaces') }); notify.success(t(`admin.done.${kind}`, { name: ws.name })); },

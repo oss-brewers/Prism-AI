@@ -63,3 +63,26 @@ public interface IUserWorkspaces
     /// <summary>The workspaces the user is a member of.</summary>
     ValueTask<IReadOnlyList<UserWorkspace>> ListAsync(Guid user, CancellationToken cancellationToken);
 }
+
+/// <summary>A person as other modules show them.</summary>
+/// <param name="Id">The user.</param>
+/// <param name="Name">Their name.</param>
+/// <param name="Email">Their address.</param>
+public sealed record DirectoryPerson(Guid Id, string Name, string Email);
+
+/// <summary>The people of the deployment, as the Identity module knows them, for the modules that show a person by id (T4.2).</summary>
+public interface IUserDirectory
+{
+    /// <summary>The people among the ids given who exist and are not deleted.</summary>
+    ValueTask<IReadOnlyDictionary<Guid, DirectoryPerson>> FindAsync(IReadOnlyCollection<Guid> users, CancellationToken cancellationToken);
+
+    /// <summary>The person with an address, if any.</summary>
+    ValueTask<DirectoryPerson?> FindByEmailAsync(string email, CancellationToken cancellationToken);
+}
+
+/// <summary>Sends the email of an invitation to a workspace, in the inviter's language, with the link that accepts it (T4.2).</summary>
+public interface IInvitationMail
+{
+    /// <summary>Sends it; nothing when the deployment sends no email.</summary>
+    Task SendAsync(string email, string workspaceName, string role, string token, int days, CancellationToken cancellationToken);
+}

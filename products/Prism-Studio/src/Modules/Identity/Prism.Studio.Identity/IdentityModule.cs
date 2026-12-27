@@ -38,6 +38,8 @@ public static class IdentityModule
         services.AddSingleton<RegistrationPolicy>();
         services.TryAddSingleton<Contracts.IRegistrationInvitations, NoInvitations>();
         services.TryAddSingleton<Contracts.IUserWorkspaces, NoUserWorkspaces>();
+        services.AddScoped<Contracts.IUserDirectory, UserDirectory>();
+        services.AddSingleton<Contracts.IInvitationMail, InvitationMail>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<IdentityDbContext>();
         services.AddPrismStudioDispatching();

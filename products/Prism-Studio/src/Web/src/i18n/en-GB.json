@@ -145,6 +145,8 @@
     "lastOperator": "Studio must keep an active operator. Make someone else one first.",
     "userNotFound": "This account doesn't exist.",
     "workspaceNotActive": "This workspace is {{state}}.",
+    "workspaceLastOwner": "A workspace keeps an owner: make another member an owner first.",
+    "invitationInvalid": "This invitation has expired, was revoked or was already used. Ask for a new one.",
     "notFound": "This doesn't exist, or you can't see it.",
     "validation": "Some fields need your attention.",
     "idempotencyMismatch": "This was already submitted with different values. Reload and try again.",

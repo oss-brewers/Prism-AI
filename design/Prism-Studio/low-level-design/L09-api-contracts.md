@@ -270,6 +270,18 @@ The answer is the event stream of section 4, whose first event is `run.started` 
 
 `GET /me/sessions` lists `{ id, current, agent, address, createdAt, lastSeenAt }`; `DELETE /me/sessions/{session}` ends one and `DELETE /me/sessions` every one, this one too. `POST /me/mfa/totp` answers `{ "secret", "uri" }` and `POST /me/mfa/totp:confirm` with `{ "code" }` answers `{ "recoveryCodes" }` for a first second factor. `POST /me/passkeys/options` gives a registration's options and `POST /me/passkeys` with `{ "name", "attestation" }` answers the passkey, with `recoveryCodes` when it is the first second factor.
 
+### 3.9 Workspaces, members and invitations
+
+`GET /workspaces` lists the workspaces of the person signed in, `{ "items": [ { "id": "acme", "slug": "acme", "name": "Acme", "state": "active", "role": "builder" } ] }`, the role being the strongest of their own and their directory groups'. `POST /workspaces` with `{ "slug", "name" }` answers 202 with the creation's operation, followed through `GET /workspaces/{workspace}/provisioning`; the person is its owner. A taken address is `studio.validation` with 422 and the error `{ "field": "slug", "code": "taken" }`; a malformed one is `studio.validation` with 400. Where the deployment does not let people create workspaces (`Me.canCreateWorkspaces` false), it is `studio.auth.forbidden`.
+
+`GET /workspaces/{workspace}` answers the workspace as above; `PATCH` with `{ "name" }` renames it (an administrator or the owner). A workspace being provisioned answers this route, its provisioning and `POST /provisioning:retry` only; a suspended one answers reads by an administrator or the owner; any other request is `studio.workspace.not_active`. A person who is not a member is answered 404, as if the workspace did not exist.
+
+`GET /members` lists `{ id, person: { id, name, email }, role, groups, joinedAt }`, `groups` naming the directory groups that give the person a role here. `PATCH /members/{member}` with `{ "role" }` changes a role (an administrator, below owner; only the owner makes or unmakes an owner) and `DELETE /members/{member}` removes a member, or lets the caller leave. A change that would leave no owner is `studio.workspace.last_owner`; a member through a group only is taken out of the group in the directory.
+
+`POST /invitations` with `{ "emails": [ … ], "role": "viewer" | "builder" | "admin" }` answers 201 with the invitations, `{ id, email, role, invitedBy, invitedAt, expiresAt }`, each sent by email with a token that only its hash is kept of; an address invited again gets a new invitation in place of the old, and a member's address is refused. `GET /invitations` lists the pending ones and `DELETE /invitations/{invitation}` revokes one. `POST /api/v1/invitations:accept` with `{ "token" }`, by the person signed in with the invited address, makes them a member with the invitation's role and answers the workspace; a used, revoked or expired token is `studio.invitation.invalid`. Under invitation-only registration, `POST /auth/register` with `invitationToken` admits that address.
+
+The operator's routes need `Me.isOperator`: `GET /admin/workspaces` lists `{ slug, name, state, owners, members }` for every workspace; `POST /admin/workspaces/{workspace}:suspend` (`{ "reason"? }`) and `:resume` answer the workspace; `DELETE /admin/workspaces/{workspace}` answers 202 with the deletion's operation; `GET /admin/policy` answers the deployment's policy.
+
 ## 4. Events of a run
 
 Every stream of a run carries these. `id` is `<sequence>.<index>` (L07, section 4.3) and is absent for a transient event.
@@ -345,6 +357,8 @@ A draft's test run uses the same stream. The overlay needs nothing else.
 | `studio.auth.registration_closed`, `studio.auth.email_unconfirmed`, `studio.auth.token_invalid`, `studio.auth.second_factor_expired`, `studio.auth.external_provider_unknown`, `studio.auth.external_state_invalid`, `studio.auth.external_email_unverified`, `studio.auth.external_failed`, `studio.auth.bootstrap_unavailable`, `studio.auth.bootstrap_code_invalid` | 400, 401, 403, 409 | The Identity module's refusals of sign-in, registration, its emailed links, external sign-in and the bootstrap (T4.1) |
 | `studio.mfa.code_invalid`, `studio.mfa.not_started`, `studio.mfa.not_enrolled`, `studio.mfa.passkey_invalid`, `studio.mfa.passkey_not_found`, `studio.user.email_taken`, `studio.user.password_mismatch`, `studio.user.last_platform_admin`, `studio.user.not_found` | 400, 404, 409 | A second factor's setup and an account's (T4.1) |
 | `studio.workspace.not_active` | 409 | Provisioning, suspended or being deleted |
+| `studio.workspace.last_owner` | 409 | The change would leave the workspace without an owner (section 3.9) |
+| `studio.invitation.invalid` | 422 | The invitation's token has expired, was revoked or was already used (section 3.9) |
 | `studio.not_found` | 404 | Also for a resource the caller may not see |
 | `studio.design.draft_changed` | 409 | Section 2.1 |
 | `studio.design.locked` | 423 | Another person holds the lock and the request did not take it over |

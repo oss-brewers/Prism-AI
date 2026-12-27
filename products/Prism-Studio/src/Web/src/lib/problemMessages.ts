@@ -51,6 +51,8 @@ export const problemMessages: Readonly<Record<string, ProblemMessage>> = {
   'studio.user.last_platform_admin': { text: 'problem.lastOperator', step: 'none' },
   'studio.user.not_found': { text: 'problem.userNotFound', step: 'none' },
   'studio.workspace.not_active': { text: 'problem.workspaceNotActive', step: 'none' },
+  'studio.workspace.last_owner': { text: 'problem.workspaceLastOwner', step: 'none' },
+  'studio.invitation.invalid': { text: 'problem.invitationInvalid', step: 'none' },
   'studio.not_found': { text: 'problem.notFound', step: 'none' },
   'studio.validation': { text: 'problem.validation', step: 'fixFields' },
   'studio.idempotency.mismatch': { text: 'problem.idempotencyMismatch', step: 'reload' },

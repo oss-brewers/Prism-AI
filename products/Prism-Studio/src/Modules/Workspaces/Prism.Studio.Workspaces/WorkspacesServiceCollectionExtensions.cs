@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Infrastructure.Api;
@@ -33,6 +34,17 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, Lifecycle.ProvisioningHealth>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Operations.IOperationSource, Lifecycle.WorkspaceOperationSource>());
         services.AddEndpointModule<LifecycleEndpoints>();
+
+        // Workspaces, members, invitations and the operator's routes (T4.2). The reader answers the Identity module's contracts, registered
+        // before its defaults (which it adds with TryAdd).
+        services.TryAddSingleton(sp => sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?.GetSection(Members.WorkspaceSettings.Section)
+            .Get<Members.WorkspaceSettings>() ?? new Members.WorkspaceSettings());
+        services.TryAddSingleton<Members.MembershipReader>();
+        services.Replace(ServiceDescriptor.Singleton<Identity.Contracts.IUserWorkspaces>(sp => sp.GetRequiredService<Members.MembershipReader>()));
+        services.Replace(ServiceDescriptor.Singleton<Identity.Contracts.IRegistrationInvitations>(sp => sp.GetRequiredService<Members.MembershipReader>()));
+        services.TryAddScoped<Members.MemberService>();
+        services.TryAddScoped<Members.AdminWorkspaces>();
+        services.AddEndpointModule<Members.WorkspaceEndpoints>();
 
         // Keys, embed tokens, secrets and service tokens (T4.7).
         services.AddPrismStudioServiceTokens(tokens);

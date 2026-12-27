@@ -582,35 +582,6 @@ type Rename = { name?: string; description?: string };
 
 export interface pendingPaths {
   // Identity and workspaces (design 08, section 2.1)
-  /** A navigation, not a call: the browser goes to the identity provider and comes back signed in. */
-  '/api/v1/workspaces': {
-    parameters: Params<never>;
-    get: Read<Params<never, PageQuery>, Page<Workspace>>;
-    post: Write<Params<never>, { slug: string; name: string }, Operation, 202>;
-  };
-  '/api/v1/workspaces/{workspace}': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Workspace>;
-    patch: Write<Params<Ws>, Rename, Workspace>;
-  };
-  '/api/v1/workspaces/{workspace}/members': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws, PageQuery>, Page<Member>>;
-  };
-  '/api/v1/workspaces/{workspace}/members/{member}': {
-    parameters: Params<Ws & { member: string }>;
-    patch: Write<Params<Ws & { member: string }>, { role?: string; groups?: string[] }, Member>;
-    delete: Act<Params<Ws & { member: string }>>;
-  };
-  '/api/v1/workspaces/{workspace}/invitations': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws>, Page<Invitation>>;
-    post: Write<Params<Ws>, { emails: string[]; role: string }, Page<Invitation>, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/invitations/{invitation}': {
-    parameters: Params<Ws & { invitation: string }>;
-    delete: Act<Params<Ws & { invitation: string }>>;
-  };
   '/api/v1/workspaces/{workspace}/groups': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<Group>>;
@@ -621,7 +592,6 @@ export interface pendingPaths {
     patch: Write<Params<Ws & { group: string }>, { role?: string | null; members?: string[] }, Group>;
     delete: Act<Params<Ws & { group: string }>>;
   };
-  '/api/v1/workspaces/{workspace}/provisioning:retry': { parameters: Params<Ws>; post: Act<Params<Ws>> };
   '/api/v1/workspaces/{workspace}/grants': {
     parameters: Params<Ws>;
     get: Read<Params<Ws>, Page<Item>>;
@@ -918,11 +888,6 @@ export interface pendingPaths {
     get: Read<Params<Ws>, Page<Item>>;
     post: Write<Params<Ws>, { url: string; events: string[] }, Item, 201>;
   };
-  '/api/v1/admin/workspaces': { parameters: Params<never>; get: Read<Params<never, PageQuery>, Page<AdminWorkspace>> };
-  '/api/v1/admin/workspaces/{workspace}': { parameters: Params<Ws>; delete: Write<Params<Ws>, Record<string, never>, Operation, 202> };
-  '/api/v1/admin/workspaces/{workspace}:suspend': { parameters: Params<Ws>; post: Write<Params<Ws>, { reason?: string }, AdminWorkspace> };
-  '/api/v1/admin/workspaces/{workspace}:resume': { parameters: Params<Ws>; post: Write<Params<Ws>, Record<string, never>, AdminWorkspace> };
-  '/api/v1/admin/policy': { parameters: Params<never>; get: Read<Params<never>, Record<string, unknown>> };
   '/api/v1/admin/usage': { parameters: Params<never>; get: Read<Params<never, { from?: string; to?: string }>, Page<UsageSum>> };
 }
 
@@ -940,21 +905,10 @@ export interface PendingRoute {
 }
 
 export const pendingRoutes = [
-  { method: 'GET', path: '/api/v1/workspaces', servedBy: 'T4.2' },
-  { method: 'POST', path: '/api/v1/workspaces', servedBy: 'T4.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}', servedBy: 'T4.2' },
-  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}', servedBy: 'T4.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/members', servedBy: 'T4.2' },
-  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/members/{member}', servedBy: 'T4.2' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/members/{member}', servedBy: 'T4.2' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/invitations', servedBy: 'T4.2' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/invitations', servedBy: 'T4.2' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/invitations/{invitation}', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/groups', servedBy: 'T4.3' },
   { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/groups/{group}', servedBy: 'T4.3' },
   { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/groups/{group}', servedBy: 'T4.3' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/provisioning:retry', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/grants', servedBy: 'T4.3' },
   { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/grants/{grant}', servedBy: 'T4.3' },
@@ -1046,12 +1000,7 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/webhook-subscriptions', servedBy: 'T9.4' },
-  { method: 'GET', path: '/api/v1/admin/workspaces', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/admin/usage', servedBy: 'T11.3' },
-  { method: 'DELETE', path: '/api/v1/admin/workspaces/{workspace}', servedBy: 'T4.2' },
-  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:suspend', servedBy: 'T4.2' },
-  { method: 'POST', path: '/api/v1/admin/workspaces/{workspace}:resume', servedBy: 'T4.2' },
-  { method: 'GET', path: '/api/v1/admin/policy', servedBy: 'T4.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', servedBy: 'T11.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', servedBy: 'T11.5' },
 ] as const satisfies readonly PendingRoute[];

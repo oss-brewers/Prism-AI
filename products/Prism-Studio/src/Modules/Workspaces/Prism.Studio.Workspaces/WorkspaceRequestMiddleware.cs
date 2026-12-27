@@ -1,7 +1,13 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Prism.Studio.Identity.Contracts;
+using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Kernel;
 using Prism.Studio.Telemetry;
 
@@ -9,7 +15,7 @@ namespace Prism.Studio.Workspaces;
 
 /// <summary>The workspace of a request (L08, section 2): the path <c>/api/v1/workspaces/{workspace}/…</c> names it, never a header. A development
 /// key (T3.5, until T4.7) names its caller, whose workspace must be the path's. Otherwise, in single mode the principal is the implicit owner of
-/// the one workspace; in multi mode it comes from sign-in (T4.1), and until then a request is refused as unauthenticated. The scope is open for
+/// the one workspace; in multi mode it is the person signed in, a member of the workspace (T4.2), whose session also carries the forgery token on a change. The scope is open for
 /// the rest of the request.</summary>
 public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenancyOptions tenancy, DevelopmentKeys keys, ILogger<WorkspaceRequestMiddleware> logger)
 {
@@ -109,7 +115,92 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
             return;
         }
 
-        await RefuseAsync(context, StudioErrors.Create(StudioErrors.AuthRequired, "Sign in to use a workspace."));
+        // A person signed in (T4.2): a member of the workspace, directly or through a directory group, in a state that admits the request.
+        if (SessionUserOf(context) is not { } person || context.RequestServices.GetService(typeof(Members.MembershipReader)) is not Members.MembershipReader memberships)
+        {
+            await RefuseAsync(context, StudioErrors.Create(StudioErrors.AuthRequired, "Sign in to use a workspace."));
+            return;
+        }
+
+        if (await ProtectAsync(context) is { } refused)
+        {
+            await RefuseAsync(context, refused);
+            return;
+        }
+
+        if (await memberships.OfAsync(person, workspace, context.RequestAborted) is not { } membership)
+        {
+            await RefuseAsync(context, StudioErrors.Create(StudioErrors.NotFound, "There is no such workspace."));
+            return;
+        }
+
+        if (Admits(membership, context.Request.Method, path[(Prefix.Length + slug.Length)..].TrimStart('/')) is { } closed)
+        {
+            await RefuseAsync(context, closed);
+            return;
+        }
+
+        using (WorkspaceContext.Begin(Members.SessionPrincipals.For(workspace, person), membership.Role))
+        {
+            await next(context);
+        }
+    }
+
+    /// <summary>The person a session names; null for no session, or for another credential (a provisioning token reaches no workspace).</summary>
+    public static Guid? SessionUserOf(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var user = context.User;
+        return user.Identity?.IsAuthenticated == true && user.HasClaim(IdentityClaimTypes.Credential, CredentialKinds.Session)
+            && Kernel.Ids.UserId.TryParse(user.FindFirst(IdentityClaimTypes.UserId)?.Value, out var person) ? person.Value : null;
+    }
+
+    /// <summary>Whether a workspace's state admits a request (L08, section 2, step 3): an active one every request; a provisioning one the
+    /// reading of itself and of its provisioning, and asking it to try again; a suspended one reads by an administrator or the owner; one being
+    /// deleted the reading of its provisioning.</summary>
+    public static Error? Admits(Members.Membership membership, string method, string rest)
+    {
+        ArgumentNullException.ThrowIfNull(membership);
+        var reads = HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
+        var provisioning = rest.StartsWith("provisioning", StringComparison.Ordinal);
+        var admitted = membership.State switch
+        {
+            "active" => true,
+            "provisioning" => (reads && rest.Length == 0) || provisioning,
+            "suspended" => reads && membership.Role.IsAtLeast(WorkspaceRole.Admin),
+            "deleting" => reads && provisioning,
+            _ => false,
+        };
+        return admitted ? null : StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace is {membership.State}.");
+    }
+
+    // A session rides on cookies: a state-changing request needs HTTPS outside development and the forgery token (design 07, section 2).
+    private static async Task<Error?> ProtectAsync(HttpContext context)
+    {
+        var method = context.Request.Method;
+        if (HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method))
+        {
+            return null;
+        }
+
+        if (!context.Request.IsHttps && !RequestProtection.AllowsPlainHttp(context.RequestServices.GetRequiredService<IConfiguration>(), context.RequestServices.GetRequiredService<IHostEnvironment>()))
+        {
+            return new Error(RequestProtectionCodes.HttpsRequired, "Use HTTPS: credentials are not accepted over plain HTTP.", ErrorKind.Validation);
+        }
+
+        if (context.RequestServices.GetService<IAntiforgery>() is { } antiforgery)
+        {
+            try
+            {
+                await antiforgery.ValidateRequestAsync(context);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                return new Error(RequestProtectionCodes.AntiforgeryFailed, $"Send the forgery token of the readable cookie prism-studio-csrf in the {RequestProtection.AntiforgeryHeader} header.", ErrorKind.Validation);
+            }
+        }
+
+        return null;
     }
 
     private static string? BearerOf(HttpRequest request) =>

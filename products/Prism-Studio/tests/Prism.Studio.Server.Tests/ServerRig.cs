@@ -60,7 +60,8 @@ public sealed class ServerRig : IAsyncDisposable
     /// <summary>The identifier of an app of acme, by its slug.</summary>
     public async Task<Guid> AppIdAsync(string slug) => (await App.Services.GetRequiredService<IAppStore>().FindBySlugAsync(Acme, slug, CancellationToken.None))!.Id;
 
-    public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null, bool ephemeralKeys = false)
+    public static WebApplication Build(string connection, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null, bool ephemeralKeys = false,
+        Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -118,23 +119,35 @@ public sealed class ServerRig : IAsyncDisposable
         services.AddPrismStudioServer();
         services.AddPrismStudioOperate();
         services.AddPrismStudioCatalogue();
+        builder.Configuration["Prism:Studio:Identity:Registration"] = "Open";
         services.AddIdentityModule(builder.Configuration, builder.Environment);
         if (ephemeralKeys)
         {
             // Without a database (the API description's test), the key ring the cookie scheme reads is kept in memory.
             Microsoft.AspNetCore.DataProtection.DataProtectionBuilderExtensions.UseEphemeralDataProtectionProvider(services.AddDataProtection());
         }
+        configure?.Invoke(services);
         var app = builder.Build();
         app.UsePrismStudioProblems();
+
+        // As the host: sign-in before the workspace of a request (T4.2). The test server gives a request no address, which the sign-in throttle
+        // counts by.
+        app.Use((context, next) =>
+        {
+            context.Connection.RemoteIpAddress ??= System.Net.IPAddress.Parse("203.0.113.10");
+            return next(context);
+        });
+        app.UseAuthentication();
         app.UsePrismStudioWorkspaces();
         app.MapPrismStudioServer();
         return app;
     }
 
-    public static async Task<ServerRig> CreateAsync(PostgreSqlFixture postgres, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null)
+    public static async Task<ServerRig> CreateAsync(PostgreSqlFixture postgres, StreamLimits? limits = null, Workspaces.Policy.DeploymentPolicy? policy = null,
+        Action<IServiceCollection>? configure = null)
     {
         var (owner, connection) = await postgres.CreateMigratedDatabaseAsync();
-        var app = Build(connection, limits, policy);
+        var app = Build(connection, limits, policy, configure: configure);
         await app.StartAsync();
         var rig = new ServerRig(app, owner);
         await rig.WorkspaceAsync("active");
