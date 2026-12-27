@@ -594,17 +594,6 @@ export interface pendingPaths {
   };
 
   // Design (design 08, section 2.2)
-  '/api/v1/workspaces/{workspace}/solutions': {
-    parameters: Params<Ws>;
-    get: Read<Params<Ws, PageQuery>, Page<Solution>>;
-    post: Write<Params<Ws>, { slug?: string; name: string; description?: string }, Solution, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}': {
-    parameters: Params<Ws & { solution: string }>;
-    get: Read<Params<Ws & { solution: string }>, Solution>;
-    patch: Write<Params<Ws & { solution: string }>, Rename, Solution>;
-    delete: Act<Params<Ws & { solution: string }>>;
-  };
   '/api/v1/workspaces/{workspace}/solutions:from-template': {
     parameters: Params<Ws>;
     post: Write<Params<Ws>, { template: string; name: string }, Solution, 201>;
@@ -617,38 +606,6 @@ export interface pendingPaths {
   '/api/v1/workspaces/{workspace}/solutions:import': {
     parameters: Params<Ws>;
     post: Write<Params<Ws>, { blob: string }, Operation, 202>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs': {
-    parameters: Params<Ws & { solution: string }>;
-    get: Read<Params<Ws & { solution: string }, PageQuery>, Page<Design>>;
-    post: Write<Params<Ws & { solution: string }>, { slug?: string; name: string; kind: DesignKind }, Design, 201>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    get: Read<Params<Ws & { solution: string; design: string }>, Design>;
-    patch: Write<Params<Ws & { solution: string; design: string }>, Rename, Design>;
-    delete: Act<Params<Ws & { solution: string; design: string }>>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    get: Read<Params<Ws & { solution: string; design: string }>, Draft>;
-    put: Write<Params<Ws & { solution: string; design: string }>, { baseHash: string; document: DesignDocument }, DraftSaved>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Write<Params<Ws & { solution: string; design: string }>, { baseHash?: string; document?: DesignDocument }, ValidationResult>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Write<Params<Ws & { solution: string; design: string }>, { takeOver?: boolean }, NonNullable<Draft['lock']>>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    post: Act<Params<Ws & { solution: string; design: string }>>;
-  };
-  '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history': {
-    parameters: Params<Ws & { solution: string; design: string }>;
-    get: Read<Params<Ws & { solution: string; design: string }, PageQuery>, Page<DraftSaved & { updatedBy: Person }>>;
   };
   '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish': {
     parameters: Params<Ws & { solution: string; design: string }>;
@@ -886,26 +843,10 @@ export const pendingRoutes = [
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample', servedBy: 'T10.3' },
   { method: 'PUT', path: '/api/v1/workspaces/{workspace}/retention', servedBy: 'T11.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/policy:preview', servedBy: 'T9.3' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions', servedBy: 'T5.6' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}', servedBy: 'T5.6' },
-  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/solutions/{solution}', servedBy: 'T5.6' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/solutions/{solution}', servedBy: 'T5.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:from-template', servedBy: 'T12.2' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/gallery', servedBy: 'T12.2' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}:export', servedBy: 'T12.1' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions:import', servedBy: 'T12.1' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs', servedBy: 'T5.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs', servedBy: 'T5.6' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', servedBy: 'T5.6' },
-  { method: 'PATCH', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', servedBy: 'T5.6' },
-  { method: 'DELETE', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', servedBy: 'T5.6' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', servedBy: 'T5.6' },
-  { method: 'PUT', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', servedBy: 'T5.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate', servedBy: 'T5.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock', servedBy: 'T5.6' },
-  { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock', servedBy: 'T5.6' },
-  { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history', servedBy: 'T5.6' },
   { method: 'POST', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish', servedBy: 'T6.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions', servedBy: 'T6.5' },
   { method: 'GET', path: '/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}', servedBy: 'T6.5' },

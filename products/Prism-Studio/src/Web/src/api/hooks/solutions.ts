@@ -3,26 +3,33 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
+import { asDesign, asSolution } from '@/api/designs';
 import type { Design, DesignKind, Solution } from '@/api/pending';
 
 export function useSolutions(workspace: string) {
   return useQuery({
     queryKey: key(workspace, 'solutions', 'list'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions', { signal, params: { path: { workspace }, query: { limit: 200 } } })).data!,
+    queryFn: async ({ signal }) => {
+      const page = (await api.GET('/api/v1/workspaces/{workspace}/solutions', { signal, params: { path: { workspace }, query: { limit: 200 } } })).data!;
+      return { ...page, items: page.items.map(asSolution) };
+    },
   });
 }
 
 export function useSolution(workspace: string, solution: string) {
   return useQuery({
     queryKey: key(workspace, 'solutions', 'item', solution),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}', { signal, params: { path: { workspace, solution } } })).data!,
+    queryFn: async ({ signal }) => asSolution((await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}', { signal, params: { path: { workspace, solution } } })).data!),
   });
 }
 
 export function useDesigns(workspace: string, solution: string) {
   return useQuery({
     queryKey: key(workspace, 'designs', 'list', solution),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution }, query: { limit: 200 } } })).data!,
+    queryFn: async ({ signal }) => {
+      const page = (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution }, query: { limit: 200 } } })).data!;
+      return { ...page, items: page.items.map(asDesign) };
+    },
   });
 }
 
@@ -31,7 +38,10 @@ export function useAllDesigns(workspace: string, solutions: readonly Solution[] 
   return useQueries({
     queries: (solutions ?? []).slice(0, 50).map((s) => ({
       queryKey: key(workspace, 'designs', 'list', s.slug),
-      queryFn: async ({ signal }: { signal: AbortSignal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution: s.slug }, query: { limit: 200 } } })).data!,
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const page = (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs', { signal, params: { path: { workspace, solution: s.slug }, query: { limit: 200 } } })).data!;
+        return { ...page, items: page.items.map(asDesign) };
+      },
     })),
     combine: (results) => ({
       designs: results.flatMap((r) => r.data?.items ?? []) as Design[],

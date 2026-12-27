@@ -12,7 +12,7 @@ describe('the mock server', () => {
     const { pattern } = compile('/api/v1/workspaces/{workspace}/solutions/{solution}:export');
     expect(pattern.exec('/api/v1/workspaces/default/solutions/support:export')?.slice(1)).toEqual(['default', 'support']);
     expect(match('POST', '/api/v1/workspaces/default/solutions:import')?.route.path).toBe('/api/v1/workspaces/{workspace}/solutions:import');
-    expect(match('GET', '/api/v1/workspaces/default/solutions/support')?.params).toEqual({ workspace: 'default', solution: 'support' });
+    expect(match('GET', '/api/v1/workspaces/default/solutions/support/designs/helper/versions')?.params).toEqual({ workspace: 'default', solution: 'support', design: 'helper' });
   });
 
   it('lists, pages, creates, changes and deletes from the seed', async () => {
@@ -41,7 +41,7 @@ describe('the mock server', () => {
     const saved = await api.PUT('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', {
       params: { path }, body: { baseHash: draft.data!.documentHash, document: draft.data!.document },
     });
-    expect(saved.data!.revision).toBe(draft.data!.revision + 1);
+    expect(Number(saved.data!.revision)).toBe(Number(draft.data!.revision) + 1);
 
     const stale = await api.PUT('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', {
       params: { path }, body: { baseHash: draft.data!.documentHash, document: draft.data!.document },

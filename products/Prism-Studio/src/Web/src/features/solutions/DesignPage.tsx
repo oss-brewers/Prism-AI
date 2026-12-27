@@ -10,6 +10,7 @@ import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import { useDesigns, useGallery, useModels, useSolution } from '@/api/hooks/solutions';
 import { isApiError } from '@/api/problems';
+import { asDesign } from '@/api/designs';
 import { fromServer } from '@/canvas/catalogue';
 import { CanvasEditor } from '@/canvas/CanvasEditor';
 import type { CanvasDocument } from '@/canvas/document';
@@ -70,7 +71,7 @@ export default function DesignPage() {
   const addRecent = usePreferences((s) => s.addRecent);
   const item = useQuery({
     queryKey: key(ws, 'designs', 'item', solution, design),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', { signal, params: { path: { workspace: ws, solution, design } } })).data!,
+    queryFn: async ({ signal }) => asDesign((await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}', { signal, params: { path: { workspace: ws, solution, design } } })).data!),
   });
   const draft = useQuery({
     queryKey: key(ws, 'drafts', solution, design),
@@ -129,7 +130,7 @@ export default function DesignPage() {
             params: { path: { workspace: ws, solution, design } }, body: { baseHash, document: document as never },
           })).data!;
           void client.invalidateQueries({ queryKey: key(ws, 'designs', 'list', solution) });
-          return { documentHash: saved.documentHash, revision: saved.revision };
+          return { documentHash: saved.documentHash, revision: Number(saved.revision) };
         }}
         header={({ status, label }) => (
           <PageHeader title={item.data.name} breadcrumbs={crumbs}

@@ -14,3 +14,10 @@ adapting package moves it into place.
 ## Received (Prism-RAG C3.3, 2026-12-27)
 
 Moved by `git mv` from `products/Prism-RAG/Prism-RAG`. `Received/PrismRag.Agents`: the authoring half of the Agents module: the module's registration and options, agents with their canvas, versions, publishing, templates (with the twelve embedded agent templates), import and export, and the data lifecycle; the domain of agents; the agent and publishing routes; and the module's persistence (`AgentsInfrastructure.cs`, the one context of the whole module, which the Apps and Catalogue parts used too). Their project, lock and public-API files were not moved: a moved project file would fail this tree's rule that every project is in `Prism.Studio.slnx`, and the adapting package writes its own. Namespaces are as they were. Nothing here is compiled (`Received/**`).
+
+## Switched on by T5.6 (2026-12-27)
+
+The module is written on Studio's own patterns (Npgsql through `StudioDataSource`, row-level security, `IPermissionService`), and takes the
+moved code's shapes: a draft with its revision and lock, saved as it is edited, and the autosave route. The moved code, which is Prism-RAG's
+EF Core persistence of agents, stays in `Received/` for T9.1, which reconciles it (its agents, versions, publishing, templates, import and
+export) with the solutions and designs of `Designs/`. Its twelve agent templates are T12.2's gallery.

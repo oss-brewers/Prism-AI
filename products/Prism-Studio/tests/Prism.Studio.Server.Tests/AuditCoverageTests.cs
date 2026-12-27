@@ -99,6 +99,16 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["DELETE /api/v1/scim/v2/Groups/{id}"] = ("studio.identity.scim.group_delete", null),
         ["POST /api/v1/admin/scim/tokens"] = ("studio.identity.admin.scim_token_create", null),
         ["DELETE /api/v1/admin/scim/tokens/{tokenId}"] = ("studio.identity.admin.scim_token_revoke", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions"] = ("studio.solution.created", null),
+        ["PATCH /api/v1/workspaces/{workspace}/solutions/{solution}"] = ("studio.solution.renamed", null),
+        ["DELETE /api/v1/workspaces/{workspace}/solutions/{solution}"] = ("studio.solution.deleted", null),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs"] = ("studio.design.created", null),
+        ["PATCH /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}"] = (null, "a design's own name and description; what it does is recorded at publication"),
+        ["DELETE /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}"] = ("studio.design.deleted", null),
+        ["PUT /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft"] = (null, "a draft's save, kept in its history; what is published is recorded"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate"] = (null, "a check, whose findings are kept beside the draft"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock"] = (null, "a lock of editing, told to the draft's events"),
+        ["POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock"] = (null, "a lock of editing, told to the draft's events"),
     };
 
     [Fact]

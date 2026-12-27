@@ -1,0 +1,135 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Kernel.Paging;
+
+namespace Prism.Studio.Design.Designs;
+
+/// <summary>The routes of solutions, designs and drafts (T5.6; L09, sections 2.1, 2.2 and 5).</summary>
+public sealed class DesignEndpoints : IEndpointModule
+{
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    /// <inheritdoc />
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        var solutions = endpoints.MapWorkspaceGroup("solutions", "Design");
+        solutions.MapGet("/", async (SolutionService service, string? cursor, int? limit, CancellationToken ct) => (await service.ListSolutionsAsync(cursor, Math.Clamp(limit ?? 50, 1, 200), ct)).ToHttpResult())
+            .WithName("ListSolutions").WithSummary("The solutions the caller may read, by slug.").Produces<Page<SolutionView>>();
+        solutions.MapPost("/", async (SolutionService service, [FromBody] SolutionBody? body, CancellationToken ct) => Created(await service.CreateSolutionAsync(body, ct)))
+            .WithName("CreateSolution").WithSummary("Creates a solution, owned by the caller.").Produces<SolutionView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden);
+        solutions.MapGet("/{solution}", async (SolutionService service, string solution, CancellationToken ct) => (await service.GetSolutionAsync(solution, ct)).ToHttpResult())
+            .WithName("GetSolution").WithSummary("A solution.").Produces<SolutionView>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapPatch("/{solution}", async (SolutionService service, string solution, [FromBody] RenameBody? body, CancellationToken ct) => (await service.RenameSolutionAsync(solution, body, ct)).ToHttpResult())
+            .WithName("RenameSolution").WithSummary("Renames a solution, or changes its description.").Produces<SolutionView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapDelete("/{solution}", async (SolutionService service, string solution, CancellationToken ct) => NoContent(await service.DeleteSolutionAsync(solution, ct)))
+            .WithName("DeleteSolution").WithSummary("Deletes a solution and its designs.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        solutions.MapGet("/{solution}/designs", async (SolutionService service, string solution, string? cursor, int? limit, CancellationToken ct) => (await service.ListDesignsAsync(solution, ct)).ToHttpResult())
+            .WithName("ListDesigns").WithSummary("The designs of a solution the caller may read.").Produces<Page<DesignView>>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapPost("/{solution}/designs", async (SolutionService service, string solution, [FromBody] DesignBody? body, CancellationToken ct) => Created(await service.CreateDesignAsync(solution, body, ct)))
+            .WithName("CreateDesign").WithSummary("Creates a design of a kind, with the empty document of its kind as its draft.").Produces<DesignView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest);
+        solutions.MapGet("/{solution}/designs/{design}", async (SolutionService service, string solution, string design, CancellationToken ct) => (await service.GetDesignAsync(solution, design, ct)).ToHttpResult())
+            .WithName("GetDesign").WithSummary("A design.").Produces<DesignView>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapPatch("/{solution}/designs/{design}", async (SolutionService service, string solution, string design, [FromBody] RenameBody? body, CancellationToken ct) => (await service.RenameDesignAsync(solution, design, body, ct)).ToHttpResult())
+            .WithName("RenameDesign").WithSummary("Renames a design, or changes its description.").Produces<DesignView>().ProducesProblem(StatusCodes.Status400BadRequest);
+        solutions.MapDelete("/{solution}/designs/{design}", async (SolutionService service, string solution, string design, CancellationToken ct) => NoContent(await service.DeleteDesignAsync(solution, design, ct)))
+            .WithName("DeleteDesign").WithSummary("Deletes a design.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        solutions.MapGet("/{solution}/designs/{design}/draft", async (DraftService drafts, string solution, string design, CancellationToken ct) => (await drafts.GetAsync(solution, design, ct)).ToHttpResult())
+            .WithName("GetDraft").WithSummary("A design's draft, with its lock and the server's last findings for its hash.").Produces<DraftView>().ProducesProblem(StatusCodes.Status404NotFound);
+        solutions.MapPut("/{solution}/designs/{design}/draft", SaveAsync)
+            .WithName("SaveDraft").WithSummary("Saves a draft against the hash it was based on; a conflict answers the current draft.")
+            .Produces<DraftSavedView>().ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status413PayloadTooLarge).ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status423Locked);
+        solutions.MapPost("/{solution}/designs/{design}/draft:validate", async (DraftService drafts, string solution, string design, [FromBody] ValidateBody? body, CancellationToken ct) => (await drafts.ValidateAsync(solution, design, body, ct)).ToHttpResult())
+            .WithName("ValidateDraft").WithSummary("Validates the saved draft (passes 1 to 6), keeping the findings for its hash, or a document sent, without saving it.").Produces<ValidationResultView>().ProducesProblem(StatusCodes.Status409Conflict);
+        solutions.MapPost("/{solution}/designs/{design}/draft:lock", async (DraftService drafts, string solution, string design, [FromBody] LockBody? body, CancellationToken ct) => (await drafts.LockAsync(solution, design, body, ct)).ToHttpResult())
+            .WithName("LockDraft").WithSummary("Takes or renews the draft's lock; an administrator may take it over.").Produces<DraftLockView>().ProducesProblem(StatusCodes.Status423Locked);
+        solutions.MapPost("/{solution}/designs/{design}/draft:unlock", async (DraftService drafts, string solution, string design, CancellationToken ct) => NoContent(await drafts.UnlockAsync(solution, design, ct)))
+            .WithName("UnlockDraft").WithSummary("Releases the draft's lock.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status423Locked);
+        solutions.MapGet("/{solution}/designs/{design}/draft/history", async (DraftService drafts, string solution, string design, int? limit, CancellationToken ct) => (await drafts.HistoryAsync(solution, design, limit ?? 50, ct)).ToHttpResult())
+            .WithName("DraftHistory").WithSummary("The draft's history: a save a minute, for 30 days.").Produces<Page<DraftHistoryView>>();
+        solutions.MapGet("/{solution}/designs/{design}/draft/events", EventsAsync)
+            .WithName("DraftEvents").WithSummary("The draft's saves and locks, as server-sent events, for a person who has the canvas open read-only.").Produces(StatusCodes.Status200OK, contentType: "text/event-stream");
+    }
+
+    private static async Task<IResult> SaveAsync(DraftService drafts, string solution, string design, [FromBody] DraftBody? body, HttpContext http, CancellationToken ct)
+    {
+        var outcome = await drafts.SaveAsync(solution, design, body, ct);
+        if (outcome.Saved is { } saved)
+        {
+            return Results.Ok(saved);
+        }
+
+        if (outcome.Current is { } current)
+        {
+            var problem = ProblemMapping.ToProblemDetails(outcome.Error!);
+            problem.Extensions["current"] = current;
+            return Results.Json(problem, Web, "application/problem+json", problem.Status);
+        }
+
+        return outcome.Error!.ToProblem();
+    }
+
+    private static async Task EventsAsync(DraftService drafts, DraftEvents events, string solution, string design, HttpContext http, CancellationToken ct)
+    {
+        var found = await drafts.StreamableAsync(solution, design, ct);
+        if (!found.IsSuccess)
+        {
+            await found.Error.ToProblem().ExecuteAsync(http);
+            return;
+        }
+
+        var response = http.Response;
+        response.ContentType = "text/event-stream";
+        response.Headers.CacheControl = "no-cache, no-transform";
+        response.Headers["X-Accel-Buffering"] = "no";
+        http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+        var (reader, subscription) = events.Subscribe(found.Value);
+        using (subscription)
+        {
+            await response.WriteAsync(": open\n\n", ct);
+            await response.Body.FlushAsync(ct);
+            try
+            {
+                while (await reader.WaitToReadAsync(ct))
+                {
+                    while (reader.TryRead(out var item))
+                    {
+                        await response.WriteAsync($"event: {item.Type}\ndata: {JsonSerializer.Serialize(item.Data, Web)}\n\n", ct);
+                        await response.Body.FlushAsync(ct);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // The person closed the canvas.
+            }
+        }
+    }
+
+    private static IResult Created<T>(Result<T> result) => result.IsSuccess ? Results.Json(result.Value, Web, statusCode: StatusCodes.Status201Created) : result.Error.ToProblem();
+
+    private static IResult NoContent(Result<bool> result) => result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
+}
+
+/// <summary>Registers the Design module.</summary>
+public static class DesignServiceCollectionExtensions
+{
+    /// <summary>Adds the Design module's services and routes: solutions, designs and drafts (T5.6).</summary>
+    public static IServiceCollection AddPrismStudioDesign(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddScoped<SolutionService>();
+        services.TryAddScoped<DraftService>();
+        services.TryAddSingleton<DraftEvents>();
+        services.AddEndpointModule<DesignEndpoints>();
+        return services;
+    }
+}

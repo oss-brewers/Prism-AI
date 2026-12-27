@@ -9,6 +9,7 @@ using Prism.Gateway;
 using Prism.Gateway.Diagnostics;
 using Prism.Studio.Apps;
 using Prism.Studio.Catalogue;
+using Prism.Studio.Design.Designs;
 using Prism.Studio.Identity;
 using Prism.Studio.Infrastructure.Http;
 using Prism.Studio.Operate;
@@ -82,6 +83,7 @@ public static class StudioHostComposition
                 services.AddPrismStudioServer();
                 services.AddPrismStudioOperate();
                 services.AddPrismStudioCatalogue();
+                services.AddPrismStudioDesign();
 
                 // People sign in to the parts that serve them (L08, section 1; T4.1): sessions, second factors, external sign-in and SCIM.
                 services.AddIdentityModule(builder.Configuration, builder.Environment);

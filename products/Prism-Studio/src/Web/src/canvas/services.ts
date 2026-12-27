@@ -2,6 +2,7 @@
 // approvals a test raises, the published versions, publication, and setting a version live in the apps that use the design. The page makes
 // one for its design; a canvas without one (a test of the editor alone) shows no Test, Versions or Publish.
 import { createContext, useContext } from 'react';
+import { asValidation } from '@/api/designs';
 import { api, buildRequest, upload } from '@/api/client';
 import type { App, ChatTurn, DraftSample, Operation, Publication, ValidationResult, Version } from '@/api/pending';
 import type { CanvasDocument } from './document';
@@ -47,9 +48,9 @@ export function designService(workspace: string, solution: string, design: strin
     decide: async (inboxId, decision) => {
       await api.POST('/api/v1/workspaces/{workspace}/inbox/{id}/decision', { params: { path: { workspace, id: inboxId } }, body: { decision } });
     },
-    validate: async (draftHash) => (await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate', {
+    validate: async (draftHash) => asValidation((await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate', {
       params: { path }, body: { baseHash: draftHash },
-    })).data!,
+    })).data!),
     versions: async () => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions', { params: { path, query: { limit: 100 } } })).data!.items,
     version: async (number) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}', {
       params: { path: { ...path, number } },

@@ -262,6 +262,8 @@ Written through `IAgentPlane.WriteAuditAsync`, or to `audit_outbox` when the des
 | `studio.invitation.sent`, `.revoked` | `invitation` | role |
 | `studio.grant.added`, `.removed` | The resource | principal, role |
 | `studio.group.added`, `.changed`, `.removed` | `group` | name, role; from, to |
+| `studio.solution.created`, `.renamed`, `.deleted` | `solution` | slug; name |
+| `studio.design.created`, `.deleted` | `design` | slug |
 | `studio.key.created`, `.revoked` | `api_key` | prefix, scope |
 | `studio.workspace.created`, `.suspended`, `.resumed`, `.deleted`, `.exported` | `workspace` | each component's report |
 | `studio.policy.changed` | `workspace` | version, a JSON Patch of the policy |

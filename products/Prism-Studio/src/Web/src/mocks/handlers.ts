@@ -1104,6 +1104,32 @@ for (const served of servedByT4_3) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// T5.6 serves solutions, designs and drafts; the mock keeps answering them in mock mode.
+const servedByT5_6 = [
+  'GET /api/v1/workspaces/{workspace}/solutions',
+  'POST /api/v1/workspaces/{workspace}/solutions',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}',
+  'PATCH /api/v1/workspaces/{workspace}/solutions/{solution}',
+  'DELETE /api/v1/workspaces/{workspace}/solutions/{solution}',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}',
+  'PATCH /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}',
+  'DELETE /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft',
+  'PUT /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock',
+  'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history',
+] as const;
+for (const served of servedByT5_6) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy: 'T5.6' } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T5.3 serves the node catalogue and the capabilities; the mock keeps answering them in mock mode, from tests/fixtures/canvas.
 const servedByT5_3 = ['GET /api/v1/workspaces/{workspace}/catalog/nodes', 'GET /api/v1/workspaces/{workspace}/catalog/capabilities'] as const;
 for (const served of servedByT5_3) {

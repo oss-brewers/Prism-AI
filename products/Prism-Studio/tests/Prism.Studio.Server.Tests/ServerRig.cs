@@ -14,6 +14,7 @@ using Prism.Studio.Apps.Stores;
 using Prism.Studio.Apps.Streams;
 using Prism.Studio.Artefacts;
 using Prism.Studio.Catalogue;
+using Prism.Studio.Design.Designs;
 using Prism.Studio.Identity;
 using Prism.Studio.Kernel;
 using Prism.Studio.Operate;
@@ -47,6 +48,17 @@ public sealed class ServerRig : IAsyncDisposable
     }
 
     public WebApplication App { get; }
+
+    /// <summary>The application role's connection to the rig's database.</summary>
+    public string Connection { get; private init; } = string.Empty;
+
+    /// <summary>A new host on the same database, as after the first was killed: what was acknowledged must be read back (T5.6).</summary>
+    public async Task<ServerRig> ReopenAsync()
+    {
+        var app = Build(Connection, null, null, configure: null);
+        await app.StartAsync();
+        return new ServerRig(app, Owner) { Connection = Connection };
+    }
 
     public string Owner { get; }
 
@@ -119,6 +131,7 @@ public sealed class ServerRig : IAsyncDisposable
         services.AddPrismStudioServer();
         services.AddPrismStudioOperate();
         services.AddPrismStudioCatalogue();
+        services.AddPrismStudioDesign();
         builder.Configuration["Prism:Studio:Identity:Registration"] = "Open";
         services.AddIdentityModule(builder.Configuration, builder.Environment);
         if (ephemeralKeys)
@@ -149,7 +162,7 @@ public sealed class ServerRig : IAsyncDisposable
         var (owner, connection) = await postgres.CreateMigratedDatabaseAsync();
         var app = Build(connection, limits, policy, configure: configure);
         await app.StartAsync();
-        var rig = new ServerRig(app, owner);
+        var rig = new ServerRig(app, owner) { Connection = connection };
         await rig.WorkspaceAsync("active");
         foreach (var (slug, agent, access) in new[] { ("plain", "support--plain", AppAccess.Members), ("triage", "support--triage", AppAccess.Members),
                      ("refunds", "support--refunds", AppAccess.Members), ("keyed", "support--plain", AppAccess.Key) })
