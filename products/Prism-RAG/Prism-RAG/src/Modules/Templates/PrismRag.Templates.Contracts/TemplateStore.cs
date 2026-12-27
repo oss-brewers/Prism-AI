@@ -219,3 +219,14 @@ public sealed record TemplatePublished(WorkspaceId Workspace, Guid Template, str
     /// <inheritdoc />
     public static string EventType => "templates.published";
 }
+
+/// <summary>A document to validate without saving it (L10, section 2).</summary>
+/// <param name="Document">The document.</param>
+/// <param name="Stage"><c>draft</c> or <c>publish</c>; publish when absent.</param>
+public sealed record ValidateTemplateRequest(JsonElement Document, string? Stage = null);
+
+/// <summary>What validating a document found.</summary>
+/// <param name="Findings">The findings.</param>
+/// <param name="Identity">Its identity, <c>sha256:…</c>, when it has no error.</param>
+/// <param name="Resolved">The resolved document, when it could be resolved.</param>
+public sealed record ValidateTemplateResponse(IReadOnlyList<TemplateFinding> Findings, string? Identity, JsonElement? Resolved);

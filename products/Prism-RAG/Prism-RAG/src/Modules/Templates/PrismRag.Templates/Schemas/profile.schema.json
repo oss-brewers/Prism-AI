@@ -69,8 +69,7 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 300
-      },
-      "minItems": 1
+      }
     },
     "ontology": {
       "type": "string",
@@ -108,9 +107,7 @@
   },
   "required": [
     "template",
-    "kind",
-    "ingestion",
-    "retrieval"
+    "kind"
   ],
   "additionalProperties": true
 }

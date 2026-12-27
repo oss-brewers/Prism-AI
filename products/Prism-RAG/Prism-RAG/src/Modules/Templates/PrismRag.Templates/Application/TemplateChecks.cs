@@ -15,7 +15,7 @@ namespace PrismRag.Templates.Application;
 internal static class TemplateChecks
 {
     /// <summary>The findings of the form pass for a document a route names by kind and name.</summary>
-    public static List<TemplateFinding> Form(TemplateKind kind, string name, JsonObject document)
+    public static List<TemplateFinding> Form(TemplateKind kind, string? name, JsonObject document, bool checkName = true)
     {
         var findings = new List<TemplateFinding>();
         var head = new TemplateDocument(document);
@@ -36,12 +36,12 @@ internal static class TemplateChecks
             findings.Add(Error("TPL-103", string.Empty, $"A template is at most {TemplateReader.MaxBytes / 1024} KB and nests at most {TemplateReader.MaxDepth} deep."));
         }
 
-        if (head.Name is { } own && !string.Equals(own, name, StringComparison.Ordinal))
+        if (checkName && head.Name is { } own && name is not null && !string.Equals(own, name, StringComparison.Ordinal))
         {
             findings.Add(Error("TPL-104", "/name", $"The document's name '{own}' is not the name its route gives, '{name}'.", "Remove \"name\", or give the route's."));
         }
 
-        if (!Template.IsTenantName(name))
+        if (checkName && !Template.IsTenantName(name))
         {
             findings.Add(Error("TPL-104", "/name", "A template's name is lower-case words joined by hyphens, at most 64 characters, and does not start with 'builtin/'."));
         }

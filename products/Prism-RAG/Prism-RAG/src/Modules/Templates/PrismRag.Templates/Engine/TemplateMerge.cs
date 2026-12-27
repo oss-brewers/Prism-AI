@@ -101,6 +101,7 @@ internal static class TemplateMerge
 
         JsonNode? node = child;
         var written = string.Empty;
+        var whole = false;
         foreach (var raw in pointer.TrimStart('/').Split('/'))
         {
             var token = raw.Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal);
@@ -111,9 +112,18 @@ internal static class TemplateMerge
                 continue;
             }
 
-            // The child stops here. If what it wrote at this point is a whole value (not an object merged member by
-            // member), the fault lies in it; otherwise the member came from the parent.
-            return node is JsonObject || written.Length == 0 ? (child.ContainsKey("extends") ? "/extends" : pointer) : written;
+            // A list replaces the parent's whole, so everything in a list the child wrote is the child's.
+            if (node is JsonArray list && int.TryParse(token, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index) && index < list.Count && list[index] is { } item)
+            {
+                node = item;
+                written += "/" + raw;
+                whole = true;
+                continue;
+            }
+
+            // The child stops here. If what it wrote at this point is a whole value (a list, an item of one, or a value
+            // rather than an object merged member by member), the fault lies in it; otherwise the member came from the parent.
+            return (node is JsonObject && !whole) || written.Length == 0 ? (child.ContainsKey("extends") ? "/extends" : pointer) : written;
         }
 
         return pointer;

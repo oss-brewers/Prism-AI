@@ -138,8 +138,7 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_.-]*@[1-9][0-9]*$",
         "description": "A function reference id@version"
-      },
-      "maxItems": 16
+      }
     },
     "validate": {
       "type": "array",
@@ -167,8 +166,7 @@
       "properties": {
         "rounds": {
           "type": "integer",
-          "minimum": 0,
-          "maximum": 5
+          "minimum": 0
         },
         "maxOutputTokens": {
           "type": "integer",

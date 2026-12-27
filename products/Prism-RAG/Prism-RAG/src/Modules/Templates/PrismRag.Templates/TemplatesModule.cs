@@ -29,8 +29,23 @@ public static class TemplatesModule
         services.AddModuleDbContext<TemplatesDbContext>();
         services.AddPrismRagEndpointSecurity();
         services.TryAddSingleton<ResolvedTemplateCache>();
+        services.TryAddSingleton<IFunctionCatalogue, EmptyFunctionCatalogue>();
+        services.TryAddSingleton<ISkillLibrary, EmptySkillLibrary>();
+        services.TryAddSingleton<IStrategyCatalogue, DefaultStrategyCatalogue>();
+        services.TryAddSingleton(provider => new HostCapabilities(
+            SkillScripts: false,
+            AgenticRetriever: false,
+            WebSearch: provider.GetService<PrismRag.Abstractions.Retrieval.IWebSearchProvider>() is not null));
+        services.AddScoped<TemplateResolver>();
+        services.AddScoped<ITemplateResolver>(provider => provider.GetRequiredService<TemplateResolver>());
+        services.AddScoped<PluginDescriptors>();
+        services.AddScoped<TemplateValidator>();
+        services.AddScoped<TemplateCatalogue>();
         services.AddScoped<TemplateService>();
-        services.AddScoped<ITemplateResolver>(provider => provider.GetRequiredService<TemplateService>());
+        foreach (var rule in typeof(ITemplateRule).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false } && typeof(ITemplateRule).IsAssignableFrom(type)))
+        {
+            services.AddScoped(typeof(ITemplateRule), rule);
+        }
         services.AddSingleton<IIntegrationEventMapper, TemplatesEventMapper>();
         services.AddEndpointModule<TemplateEndpointModule>();
         return services;

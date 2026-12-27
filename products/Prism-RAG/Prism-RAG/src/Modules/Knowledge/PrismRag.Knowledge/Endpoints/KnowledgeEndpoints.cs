@@ -137,7 +137,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind).Audited("document.delete", "document", DocumentRefResolver.RouteValue);
         var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
         catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
-        catalog.MapGet("/templates", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListCatalogTemplates").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalog.MapGet("/parsing-modes", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListParsingModes").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
 

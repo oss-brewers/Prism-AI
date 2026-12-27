@@ -58,77 +58,17 @@ internal sealed class ResolvedTemplateCache
 /// with resolution and identity, retirement, restoration, the current version, resolution of references and usage.
 /// Publication checks form and inheritance here; C4.3's validator adds the other passes.
 /// </summary>
-internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeContext caller, ResolvedTemplateCache cache, TimeProvider clock) : ITemplateResolver
+internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeContext caller, ResolvedTemplateCache cache, TemplateValidator validator, TimeProvider clock)
 {
     public const string IdentityPrefix = "sha256:";
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
-    public static Error NotFound { get; } = Error.NotFound(TemplateErrorCodes.NotFound, "No template of that kind and name, or no such version, that you can read.");
+    public static Error NotFound => TemplateResolver.NotFound;
 
-    public static Error RetiredForNewPin { get; } = Error.Conflict(TemplateErrorCodes.Retired, "That version is retired: what already pins it keeps it, but it cannot be pinned anew.");
+    public static Error RetiredForNewPin => TemplateResolver.RetiredForNewPin;
 
     private string Subject => caller.Principal?.Subject ?? caller.User?.ToString() ?? "system";
-
-    /// <inheritdoc />
-    public async Task<Result<ResolvedTemplate>> ResolveAsync(TemplateKind kind, string reference, bool forNewPin, CancellationToken cancellationToken)
-    {
-        if (!TemplateReference.TryParse(reference, out var parsed))
-        {
-            return Error.Validation(TemplateErrorCodes.NotFound, $"'{reference}' is not a template reference: name, name@3, name@sha256:<hash> or builtin/name@1.");
-        }
-
-        if (parsed.IsBuiltIn)
-        {
-            var builtIn = cache.BuiltIn.FirstOrDefault(template => template.Kind == kind && template.Name == TemplateReference.BuiltInPrefix + parsed.Name
-                && (parsed.Version is { } number ? template.Version == number : template.Identity == parsed.Identity));
-            return builtIn is null ? NotFound : builtIn;
-        }
-
-        var wire = kind.ToWire();
-        var template = await context.Templates.AsNoTracking().SingleOrDefaultAsync(row => row.Kind == wire && row.Name == parsed.Name, cancellationToken).ConfigureAwait(false);
-        if (template is null)
-        {
-            return NotFound;
-        }
-
-        var versions = context.Versions.AsNoTracking().Where(row => row.TemplateId == template.Id);
-        var version = parsed.Identity is { } identity
-            ? await versions.OrderByDescending(row => row.Number).FirstOrDefaultAsync(row => row.Identity == identity, cancellationToken).ConfigureAwait(false)
-            : (parsed.Version ?? template.CurrentVersion) is { } wanted
-                ? await versions.SingleOrDefaultAsync(row => row.Number == wanted, cancellationToken).ConfigureAwait(false)
-                : null;
-        if (version is null)
-        {
-            return NotFound;
-        }
-
-        if (forNewPin && version.IsRetired)
-        {
-            return RetiredForNewPin;
-        }
-
-        return cache.GetOrAdd(version.Id, () => Resolved(kind, template.Name, version));
-    }
-
-    /// <inheritdoc />
-    public async Task<Result<ResolvedTemplate>> GetAsync(TemplateVersionId id, CancellationToken cancellationToken)
-    {
-        if (cache.TryGet(id.Value, out var known))
-        {
-            return known;
-        }
-
-        var version = await context.Versions.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id.Value, cancellationToken).ConfigureAwait(false);
-        if (version is null)
-        {
-            return NotFound;
-        }
-
-        var template = await context.Templates.AsNoTracking().SingleAsync(row => row.Id == version.TemplateId, cancellationToken).ConfigureAwait(false);
-        TemplateKinds.TryParse(template.Kind, out var kind);
-        return cache.GetOrAdd(version.Id, () => Resolved(kind, template.Name, version));
-    }
 
     public async Task<IReadOnlyList<TemplateSummaryResponse>> ListAsync(TemplateKind? kind, string? search, CancellationToken cancellationToken)
     {
@@ -222,17 +162,13 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
             return Invalid([TemplateChecks.Error("TPL-101", string.Empty, "A template is a JSON object.")]);
         }
 
-        var findings = TemplateChecks.Form(kind, name, document);
-        if (findings.Any(finding => finding.Code == "TPL-104" && finding.Pointer == "/name" && !Template.IsTenantName(name)))
+        if (!Template.IsTenantName(name))
         {
             // A template the name cannot be stored under is not saved at all.
-            return Invalid(findings);
+            return Invalid([.. TemplateChecks.Form(kind, name, document).Where(finding => finding.Code == "TPL-104")]);
         }
 
-        if (findings.All(finding => finding.Severity != FindingSeverity.Error))
-        {
-            findings.AddRange((await ResolveDocumentAsync(kind, document, forNewPin: false, cancellationToken).ConfigureAwait(false)).Findings);
-        }
+        var findings = (await validator.ValidateAsync(kind, name, document, ValidationStage.Draft, cancellationToken).ConfigureAwait(false)).Findings;
 
         var now = clock.GetUtcNow();
         var template = await FindAsync(kind, name, track: true, cancellationToken).ConfigureAwait(false);
@@ -286,18 +222,12 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
         }
 
         var source = (JsonObject)JsonNode.Parse(template.Draft)!;
-        var findings = TemplateChecks.Form(kind, name, source);
-        var resolution = findings.Any(finding => finding.Severity == FindingSeverity.Error)
-            ? new Resolution(null, [], EmptyRefsNode())
-            : await ResolveDocumentAsync(kind, source, forNewPin: true, cancellationToken).ConfigureAwait(false);
-        findings.AddRange(resolution.Findings);
-        if (findings.Any(finding => finding.Severity == FindingSeverity.Error) || resolution.Resolved is not { } resolved)
+        var report = await validator.ValidateAsync(kind, name, source, ValidationStage.Publish, cancellationToken).ConfigureAwait(false);
+        var findings = report.Findings;
+        if (findings.Any(finding => finding.Severity == FindingSeverity.Error) || report.Resolved is not { } resolved || report.Identity is not { } identity)
         {
             return Invalid(findings);
         }
-
-        resolved["name"] = name;
-        var identity = TemplateCanonical.Identity(resolved);
         var latest = template.LatestVersion is { } number
             ? await context.Versions.AsNoTracking().SingleAsync(row => row.TemplateId == template.Id && row.Number == number, cancellationToken).ConfigureAwait(false)
             : null;
@@ -306,7 +236,7 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
             return ToPublish(template, latest, unchanged: true, findings);
         }
 
-        var version = template.Publish(Guid.CreateVersion7(), identity, resolved.ToJsonString(), template.Draft, resolution.Refs.ToJsonString(), request.Notes, Subject, clock.GetUtcNow());
+        var version = template.Publish(Guid.CreateVersion7(), identity, resolved.ToJsonString(), template.Draft, report.Refs.ToJsonString(), request.Notes, Subject, clock.GetUtcNow());
         context.Versions.Add(version);
         try
         {
@@ -376,55 +306,6 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
         return new TemplateUsageResponse(usage);
     }
 
-    /// <summary>
-    /// Resolves a document as written (L04, section 3): its parent merged in and the parent's reference pinned. The checks
-    /// of pass 2 (<c>TPL-201</c> to <c>TPL-203</c>) are findings; at the draft stage an unresolvable parent is a warning.
-    /// </summary>
-    internal async Task<Resolution> ResolveDocumentAsync(TemplateKind kind, JsonObject source, bool forNewPin, CancellationToken cancellationToken)
-    {
-        var refs = EmptyRefsNode();
-        var own = (JsonObject)source.DeepClone();
-        var head = new TemplateDocument(source);
-        if (head.Extends is not { } extends)
-        {
-            return new Resolution(own, [], refs);
-        }
-
-        own.Remove("extends");
-        if (!TemplateReference.TryParse(extends, out var parentReference))
-        {
-            return new Resolution(null, [TemplateChecks.Error("TPL-201", "/extends", $"'{extends}' is not a template reference.", "Write name, name@3, name@sha256:<hash> or builtin/name@1.")], refs);
-        }
-
-        if (!parentReference.IsBuiltIn && head.Name is { } self && parentReference.Name == self)
-        {
-            return new Resolution(null, [TemplateChecks.Error("TPL-203", "/extends", "A template cannot extend itself.")], refs);
-        }
-
-        var parent = await ResolveAsync(kind, extends, forNewPin, cancellationToken).ConfigureAwait(false);
-        if (parent.IsFailure)
-        {
-            // TPL-202: a parent of another kind is not found under this kind; say so when it exists under another.
-            foreach (var other in TemplateKinds.All.Where(other => other != kind))
-            {
-                if ((await ResolveAsync(other, extends, forNewPin: false, cancellationToken).ConfigureAwait(false)).IsSuccess)
-                {
-                    return new Resolution(null, [TemplateChecks.Error("TPL-202", "/extends", $"'{extends}' is a template of the kind '{other.ToWire()}', not '{kind.ToWire()}'.")], refs);
-                }
-            }
-
-            var message = parent.Error.Code == TemplateErrorCodes.Retired ? $"'{extends}' is retired and cannot be extended anew." : $"'{extends}' names no published template of this kind that you can read.";
-            var finding = forNewPin ? TemplateChecks.Error("TPL-201", "/extends", message) : TemplateChecks.Warning("TPL-201", "/extends", message, "Publish the parent first, or name a built-in template.");
-            return new Resolution(null, [finding], refs);
-        }
-
-        var resolvedParent = (JsonObject)JsonNode.Parse(parent.Value.Document.GetRawText())!;
-        var merged = TemplateMerge.Merge(kind, resolvedParent, own);
-        var pinned = parentReference.PinnedTo(parent.Value.Identity).ToString();
-        ((JsonArray)refs["templates"]!).Add(pinned);
-        return new Resolution(merged, [], refs);
-    }
-
     private async Task<Result<TemplateResponse>> ChangeVersionAsync(TemplateKind kind, string name, int number, Func<Template, TemplateVersion, Result> change, CancellationToken cancellationToken)
     {
         var template = await FindAsync(kind, name, track: true, cancellationToken).ConfigureAwait(false);
@@ -456,9 +337,6 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
         return await rows.SingleOrDefaultAsync(row => row.Kind == wire && row.Name == name, cancellationToken).ConfigureAwait(false);
     }
 
-    private static ResolvedTemplate Resolved(TemplateKind kind, string name, TemplateVersion version) =>
-        new(new TemplateVersionId(version.Id), kind, name, version.Number, version.Identity, JsonSerializer.Deserialize<JsonElement>(version.Document));
-
     private static TemplateVersionResponse ToResponse(Template template, TemplateVersion version, bool source) =>
         new(version.Id.ToString(), template.Kind, template.Name, version.Number, IdentityPrefix + version.Identity, version.State,
             JsonSerializer.Deserialize<JsonElement>(source ? version.Source : version.Document), JsonSerializer.Deserialize<JsonElement>(version.Refs),
@@ -467,7 +345,7 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
     private static PublishResponse ToPublish(Template template, TemplateVersion version, bool unchanged, IReadOnlyList<TemplateFinding> findings) =>
         new(template.Name, template.Kind, version.Number, IdentityPrefix + version.Identity, unchanged, JsonSerializer.Deserialize<JsonElement>(version.Refs), version.PublishedAt, version.PublishedBy, findings);
 
-    private static Error Invalid(IReadOnlyList<TemplateFinding> findings) =>
+    internal static Error Invalid(IReadOnlyList<TemplateFinding> findings) =>
         Error.Unprocessable(TemplateErrorCodes.Invalid, findings.FirstOrDefault(finding => finding.Severity == FindingSeverity.Error)?.Message ?? "The template is not valid.")
             .WithMetadata("findings", findings);
 
@@ -476,7 +354,7 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
             .WithMetadata("draftHash", hash)
             .WithMetadata("draft", draft is null ? null : JsonSerializer.Deserialize<JsonElement>(draft));
 
-    private static JsonObject EmptyRefsNode() => new()
+    internal static JsonObject EmptyRefsNode() => new()
     {
         ["templates"] = new JsonArray(),
         ["skills"] = new JsonArray(),
@@ -490,6 +368,3 @@ internal sealed class TemplateService(TemplatesDbContext context, IKnowledgeCont
     private static IEnumerable<string> TemplateRefs(string refs) =>
         JsonNode.Parse(refs) is JsonObject node && node["templates"] is JsonArray templates ? templates.Select(entry => entry?.GetValue<string>() ?? string.Empty) : [];
 }
-
-/// <summary>A document resolved for publication: the merged form, the findings of resolution, and what it pinned.</summary>
-internal sealed record Resolution(JsonObject? Resolved, IReadOnlyList<TemplateFinding> Findings, JsonObject Refs);

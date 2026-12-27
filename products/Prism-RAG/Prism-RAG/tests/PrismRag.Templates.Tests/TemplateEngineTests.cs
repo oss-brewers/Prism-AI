@@ -109,7 +109,8 @@ public sealed class TemplateMergeTests
         var child = (JsonObject)JsonNode.Parse("""{"extends":"builtin/general@1","stages":{"chunk":{"chunkSize":0},"enrich":[{"enricher":"x"}]}}""")!;
 
         Assert.Equal("/stages/chunk/chunkSize", TemplateMerge.MapPointer(child, "/stages/chunk/chunkSize"));
-        Assert.Equal("/stages/enrich", TemplateMerge.MapPointer(child, "/stages/enrich/0/model"));
+        Assert.Equal("/stages/enrich/0", TemplateMerge.MapPointer(child, "/stages/enrich/0/model"));
+        Assert.Equal("/stages/enrich/0/enricher", TemplateMerge.MapPointer(child, "/stages/enrich/0/enricher"));
         Assert.Equal("/extends", TemplateMerge.MapPointer(child, "/stages/parse/parser"));
     }
 

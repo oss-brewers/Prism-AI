@@ -1288,7 +1288,8 @@
           "PrismRag.Knowledge": "[0.1.0, )",
           "PrismRag.Memory": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
-          "PrismRag.Retrieval": "[0.1.0, )"
+          "PrismRag.Retrieval": "[0.1.0, )",
+          "PrismRag.Templates": "[0.1.0, )"
         }
       },
       "prismrag.ingestion": {
@@ -1707,6 +1708,7 @@
       "prismrag.templates.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismAI.RAG.Abstractions": "[0.1.0, )",
           "PrismAI.RAG.SharedKernel": "[0.1.0, )"
         }
       },

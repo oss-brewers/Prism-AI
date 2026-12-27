@@ -51,6 +51,22 @@ internal sealed class TemplateEndpointModule : IEndpointModule
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.retire");
         templates.MapPost("/{kind}/{name}:restore", RestoreAsync).WithName("RestoreTemplateVersion").WithSummary("Restores a retired version.")
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.restore");
+        var actions = endpoints.MapGroup("/api/v1").WithTags("Templates").Protected();
+        actions.MapPost("/templates:validate", ValidateAsync).WithName("ValidateTemplate").WithSummary("Validates a document without saving it, and gives its findings, identity and resolved form.")
+            .Produces<ValidateTemplateResponse>().RequirePermission(Permission.Read, ReadScope);
+
+        var catalogue = endpoints.MapApiGroup("catalog", "Catalogue").Protected();
+        catalogue.MapGet("/chunkers", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Chunkers)).WithName("ListChunkers").WithSummary("The loaded chunkers, with the schema of their options.")
+            .Produces<IReadOnlyList<ChunkerCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/enrichers", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Enrichers)).WithName("ListEnrichers").WithSummary("The loaded enrichers, with the schema of their options.")
+            .Produces<IReadOnlyList<EnricherCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/compilers", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Compilers)).WithName("ListCompilers").WithSummary("The loaded compilers, with the schema of their options.")
+            .Produces<IReadOnlyList<CompilerCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/templates", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Kinds)).WithName("ListTemplateKinds").WithSummary("The template kinds with their JSON Schemas, and the built-in templates.")
+            .Produces<TemplateKindsCatalogue>().RequirePermission(Permission.Read, ReadScope);
+        catalogue.MapGet("/capabilities", (TemplateCatalogue c, HttpContext h) => Tagged(c, h, c.Capabilities)).WithName("ListCapabilities").WithSummary("The strategies, functions and host capabilities templates may name.")
+            .Produces<CapabilitiesCatalogue>().RequirePermission(Permission.Read, ReadScope);
+
         templates.MapPost("/{kind}/{name}:set-current", SetCurrentAsync).WithName("SetCurrentTemplateVersion").WithSummary("Makes a version the one a reference without a version resolves to.")
             .Produces<TemplateResponse>().RequirePermission(Permission.Edit, WriteScope).Audited("template.set_current");
     }
@@ -163,6 +179,43 @@ internal sealed class TemplateEndpointModule : IEndpointModule
         TemplateKinds.TryParse(kind, out var parsed)
             ? (await templates.SetCurrentAsync(parsed, name, request.Version, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
             : TemplateService.NotFound.ToProblem();
+
+    private static async Task<IResult> ValidateAsync(ValidateTemplateRequest request, TemplateValidator validator, HttpContext context)
+    {
+        if (request.Document.ValueKind != JsonValueKind.Object || JsonNode.Parse(request.Document.GetRawText()) is not JsonObject document)
+        {
+            return Error.Validation("validation.invalid", "The document is a JSON object.").ToProblem();
+        }
+
+        var stage = request.Stage switch
+        {
+            null or "publish" => ValidationStage.Publish,
+            "draft" => ValidationStage.Draft,
+            _ => (ValidationStage?)null,
+        };
+        if (stage is null)
+        {
+            return Error.Validation("validation.invalid", "The stage is 'draft' or 'publish'.").ToProblem();
+        }
+
+        var head = new TemplateDocument(document);
+        if (head.Kind is not { } kind)
+        {
+            return Results.Ok(new ValidateTemplateResponse([TemplateChecks.Error("TPL-101", "/kind", $"The kind is one of {string.Join(", ", TemplateKinds.All.Select(k => k.ToWire()))}.")], null, null));
+        }
+
+        var report = await validator.ValidateAsync(kind, name: null, document, stage.Value, context.RequestAborted).ConfigureAwait(false);
+        return Results.Ok(new ValidateTemplateResponse(report.Findings, report.Identity is null ? null : TemplateService.IdentityPrefix + report.Identity,
+            report.Resolved is null ? null : JsonSerializer.SerializeToElement(report.Resolved)));
+    }
+
+    // A catalogue answer with its entity tag; 304 when the client's copy still holds.
+    private static IResult Tagged<T>(TemplateCatalogue catalogue, HttpContext context, Func<T> answer)
+    {
+        var tag = catalogue.Tag();
+        context.Response.Headers.ETag = tag;
+        return context.Request.Headers.IfNoneMatch.Any(value => value == tag) ? Results.StatusCode(StatusCodes.Status304NotModified) : Results.Ok(answer());
+    }
 
     private static bool WantsYaml(HttpContext context) =>
         context.Request.Headers.Accept.Any(value => value is not null && value.Contains(Yaml, StringComparison.OrdinalIgnoreCase));

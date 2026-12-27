@@ -17,7 +17,7 @@ public sealed class TemplateCatalogTests
         await using var host = await IngestionApiHost.StartAsync();
         using var owner = await host.OwnerAsync();
 
-        var (status, body) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/catalog/templates");
+        var (status, body) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/catalog/parsing-modes");
 
         status.Should().Be(HttpStatusCode.OK, body.ToString());
         var templates = body.EnumerateArray().ToList();
