@@ -15,20 +15,23 @@ namespace PrismRag.Retrieval.Tests;
 [Trait("Category", "Unit")]
 public sealed class GraphLocalTests
 {
-    private static readonly DatasetId _dataset = DatasetId.New();
+    internal static readonly DatasetId _dataset = DatasetId.New();
 
-    private static RankedChunk Chunk(string id, double relevance = 0.5) =>
+    internal static RankedChunk Chunk(string id, double relevance = 0.5) =>
         new(id, "text", $"Text of {id}.", null, DocumentId.New(), "Handbook", _dataset, [1], null, null, [], null, null, relevance, relevance, relevance, 0);
 
     // Answers entity searches with the entity records given, read-backs with the chunks they name, and other runs with the plain result.
-    private sealed class Pipeline(IReadOnlyList<RankedChunk> entities, IReadOnlyList<RankedChunk> plain) : IRetrievalPipeline
+    // Community searches are answered with the reports given, at the level given only.
+    internal sealed class Pipeline(IReadOnlyList<RankedChunk> entities, IReadOnlyList<RankedChunk> plain, IReadOnlyList<RankedChunk>? communities = null, long communityLevel = 1) : IRetrievalPipeline
     {
         public List<PipelineRequest> Requests { get; } = [];
 
         public Task<Result<PipelineResult>> RunAsync(PipelineRequest request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
-            IReadOnlyList<RankedChunk> chunks = request.Settings?.Kinds is [CompiledRecords.Entity]
+            IReadOnlyList<RankedChunk> chunks = request.Settings?.Kinds is [CompiledRecords.Community]
+                ? request.ExtraFilter is EqualsFilter { Field: IndexFields.Level } level && level.Value.Value is long asked && asked == communityLevel ? communities ?? [] : []
+                : request.Settings?.Kinds is [CompiledRecords.Entity]
                 ? entities
                 : request.ExtraFilter is InFilter { Field: IndexFields.ChunkId } wanted
                     ? [.. wanted.Values.Select(value => value.Value as string).Where(id => id is not null && _known.Contains(id)).Select(id => Chunk(id!, 0.6))]
@@ -39,7 +42,7 @@ public sealed class GraphLocalTests
         private static readonly string[] _known = ["leave-policy", "manager-approval", "carry-over", "payroll"];
     }
 
-    private sealed class Navigation(bool compiled = true) : INavigationService
+    internal sealed class Navigation(bool compiled = true) : INavigationService
     {
         public Task<bool> HasArtifactsAsync(IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken) => Task.FromResult(compiled);
 
@@ -66,17 +69,17 @@ public sealed class GraphLocalTests
                 : []);
     }
 
-    private sealed class Services(INavigationService? navigation) : IServiceProvider
+    internal sealed class Services(INavigationService? navigation) : IServiceProvider
     {
         public object? GetService(Type serviceType) => serviceType == typeof(INavigationService) ? navigation : null;
     }
 
-    private sealed class NoModels : IStrategyModels
+    internal sealed class NoModels : IStrategyModels
     {
         public ValueTask<IChatClient> ChatAsync(string feature, string? target, CancellationToken cancellationToken) => throw new InvalidOperationException("The graph strategy calls no model in local mode.");
     }
 
-    private static StrategyContext Context(IRetrievalPipeline pipeline, INavigationService? navigation, object? settings = null, int topN = 5)
+    internal static StrategyContext Context(IRetrievalPipeline pipeline, INavigationService? navigation, object? settings = null, int topN = 5, IStrategyModels? models = null)
     {
         var request = new RetrievalRequest("Who approves annual leave?", [_dataset]);
         return new StrategyContext
@@ -87,14 +90,14 @@ public sealed class GraphLocalTests
             Deadline = DateTimeOffset.UtcNow.AddMinutes(1),
             Budget = new StrategyBudget(8, 50_000),
             Pipeline = pipeline,
-            Models = new NoModels(),
+            Models = models ?? new NoModels(),
             Services = new Services(navigation),
         };
     }
 
-    private static readonly IReadOnlyList<RankedChunk> _entityRecords = [Chunk("entity/annual-leave@" + _dataset, 0.9)];
+    internal static readonly IReadOnlyList<RankedChunk> _entityRecords = [Chunk("entity/annual-leave@" + _dataset, 0.9)];
 
-    private static readonly IReadOnlyList<RankedChunk> _plain = [Chunk("payroll", 0.8), Chunk("travel", 0.7), Chunk("leave-policy", 0.65), Chunk("expenses", 0.6), Chunk("canteen", 0.5), Chunk("parking", 0.4)];
+    internal static readonly IReadOnlyList<RankedChunk> _plain = [Chunk("payroll", 0.8), Chunk("travel", 0.7), Chunk("leave-policy", 0.65), Chunk("expenses", 0.6), Chunk("canteen", 0.5), Chunk("parking", 0.4)];
 
     [Fact]
     public async Task Entities_the_question_names__bring_the_passages_of_their_relations__marked_as_through_an_entity()
@@ -181,5 +184,138 @@ public sealed class GraphLocalTests
         var faults = await PrismRag.Conformance.StrategyKit.RunAsync(new GraphStrategy(), TestContext.Current.CancellationToken);
 
         faults.Should().BeEmpty();
+    }
+}
+
+/// <summary>The graph strategy in global and mixed modes (C5.6, <c>GraphGlobalTests</c>; L08, section 4).</summary>
+[Trait("Category", "Unit")]
+public sealed class GraphGlobalTests
+{
+    private static RankedChunk Report(string key, string title, string text) =>
+        GraphLocalTests.Chunk($"{key}@{GraphLocalTests._dataset}", 0.5) with { Kind = CompiledRecords.Community, DocumentName = title, Text = text };
+
+    private static readonly IReadOnlyList<RankedChunk> _reports =
+    [
+        Report("community/1/leave", "Leave and approvals", "Managers approve annual leave."),
+        Report("community/1/canteen", "Canteen", "The canteen opens at noon."),
+        Report("community/1/payroll", "Payroll", "Pay is monthly."),
+    ];
+
+    // Rates each report in the prompt by its title: leave reports matter, others hardly; counts its calls and can run out of budget.
+    private sealed class MapModels(int budget = int.MaxValue) : IStrategyModels
+    {
+        private int _calls;
+
+        public List<string> Features { get; } = [];
+
+        public ValueTask<IChatClient> ChatAsync(string feature, string? target, CancellationToken cancellationToken)
+        {
+            lock (Features)
+            {
+                Features.Add(feature);
+            }
+
+            return Interlocked.Increment(ref _calls) > budget ? throw new StrategyBudgetExhaustedException() : ValueTask.FromResult<IChatClient>(new Chat());
+        }
+
+        private sealed class Chat : IChatClient
+        {
+            public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+            {
+                var prompt = messages.Last().Text;
+                var reports = prompt.Split("<report n=\"", StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(part =>
+                {
+                    var n = int.Parse(part[..part.IndexOf('"', StringComparison.Ordinal)], System.Globalization.CultureInfo.InvariantCulture);
+                    var leave = part.Contains("Leave", StringComparison.Ordinal);
+                    return new
+                    {
+                        n,
+                        rating = leave ? 0.9 : 0.1,
+                        points = leave
+                            ? new object[] { new { text = "Managers approve leave.", rating = 0.9 }, new { text = "Approval comes before booking.", rating = 0.6 } }
+                            : [new { text = "Something unrelated.", rating = 0.1 }],
+                    };
+                });
+                return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, JsonSerializer.Serialize(new { reports }))));
+            }
+
+            public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+            public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_corpus_wide_question__is_answered_by_points_with_their_community__best_first__above_the_threshold()
+    {
+        var pipeline = new GraphLocalTests.Pipeline([], GraphLocalTests._plain, _reports);
+        var models = new MapModels();
+
+        var response = (await new GraphStrategy().RetrieveAsync(GraphLocalTests.Context(pipeline, new GraphLocalTests.Navigation(), new { mode = "global", mapBatch = 2 }, models: models), TestContext.Current.CancellationToken)).Value;
+
+        response.Chunks.Select(chunk => chunk.Text).Should().Equal("Managers approve leave.", "Approval comes before booking.");
+        response.Chunks.Should().OnlyContain(chunk => chunk.Via == "community" && chunk.ViaRelation == "Leave and approvals" && chunk.Kind == CompiledRecords.Community);
+        response.Chunks[0].Id.Should().StartWith("community/1/leave@");
+        response.Completeness.Should().Be(Completeness.Complete);
+        models.Features.Should().HaveCount(2, "three reports in batches of two").And.OnlyContain(feature => feature == "graph.map");
+        pipeline.Requests[0].Settings!.Kinds.Should().Equal(CompiledRecords.Community);
+    }
+
+    [Fact]
+    public async Task The_map_s_budget__ends_it_as_partial()
+    {
+        var pipeline = new GraphLocalTests.Pipeline([], GraphLocalTests._plain, _reports);
+
+        var response = (await new GraphStrategy().RetrieveAsync(GraphLocalTests.Context(pipeline, new GraphLocalTests.Navigation(), new { mode = "global", mapBatch = 1 }, models: new MapModels(budget: 1)), TestContext.Current.CancellationToken)).Value;
+
+        response.Completeness.Should().Be(Completeness.StoppedAt("budget"));
+    }
+
+    [Fact]
+    public async Task Without_reports_at_the_level__level_0_is_read__and_without_any__it_answers_as_hybrid()
+    {
+        var atZero = new GraphLocalTests.Pipeline([], GraphLocalTests._plain, _reports, communityLevel: 0);
+        var none = new GraphLocalTests.Pipeline([], GraphLocalTests._plain);
+
+        var fromZero = (await new GraphStrategy().RetrieveAsync(GraphLocalTests.Context(atZero, new GraphLocalTests.Navigation(), new { mode = "global" }, models: new MapModels()), TestContext.Current.CancellationToken)).Value;
+        var hybrid = (await new GraphStrategy().RetrieveAsync(GraphLocalTests.Context(none, new GraphLocalTests.Navigation(), new { mode = "global" }, models: new MapModels()), TestContext.Current.CancellationToken)).Value;
+
+        fromZero.Chunks.Should().NotBeEmpty();
+        hybrid.Chunks.Select(chunk => chunk.Id).Should().Equal(GraphLocalTests._plain.Select(chunk => chunk.Id));
+        hybrid.Completeness.Should().Be(Completeness.StoppedAt("requirements"));
+    }
+
+    [Fact]
+    public async Task Mixed__adds_the_points_after_the_local_passages_only_when_the_entities_are_few_or_weak()
+    {
+        var weak = new GraphLocalTests.Pipeline([], GraphLocalTests._plain, _reports);
+        var strong = new GraphLocalTests.Pipeline([.. Enumerable.Range(0, 8).Select(i => GraphLocalTests.Chunk($"entity/e{i}@{GraphLocalTests._dataset}", 0.9))], GraphLocalTests._plain, _reports);
+        var models = new MapModels();
+
+        var withPoints = (await new GraphStrategy().RetrieveAsync(GraphLocalTests.Context(weak, new GraphLocalTests.Navigation(), new { mode = "mixed" }, models: models), TestContext.Current.CancellationToken)).Value;
+        var without = (await new GraphStrategy().RetrieveAsync(GraphLocalTests.Context(strong, new GraphLocalTests.Navigation(), new { mode = "mixed" }, models: new GraphLocalTests.NoModels()), TestContext.Current.CancellationToken)).Value;
+
+        withPoints.Chunks.TakeLast(2).Should().OnlyContain(chunk => chunk.Via == "community");
+        withPoints.Chunks.SkipLast(2).Should().NotBeEmpty().And.OnlyContain(chunk => chunk.Via != "community");
+        without.Chunks.Should().NotContain(chunk => chunk.Via == "community");
+    }
+
+    [Theory]
+    [InlineData("""{"reports":[{"n":1,"rating":0.8,"points":[{"text":"A."},{"text":"B.","rating":0.2}]}]}""", 2)]
+    [InlineData("""{"reports":[{"n":3,"rating":0.8,"points":[{"text":"Out of range."}]}]}""", 0)]
+    [InlineData("not json", 0)]
+    public void The_map_answer__is_read_by_report__each_point_with_its_rating_or_its_report_s(string answer, int points)
+    {
+        var parsed = GraphStrategy.ParseMap(answer, 2).ToList();
+
+        parsed.Should().HaveCount(points);
+        if (points == 2)
+        {
+            parsed.Select(point => point.Rating).Should().Equal(0.8, 0.2);
+        }
     }
 }

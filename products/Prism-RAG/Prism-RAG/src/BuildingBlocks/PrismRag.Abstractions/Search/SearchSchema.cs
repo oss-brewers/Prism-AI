@@ -228,6 +228,9 @@ public static class IndexFields
 
     /// <summary>The documents a compiled record rests on, whose access decides who may read it (L07, section 4; C5.4).</summary>
     public const string SourceDocuments = "source_documents";
+
+    /// <summary>A community record's level, 0 the finest (L07, section 3.4; C5.6).</summary>
+    public const string Level = "level";
 }
 
 /// <summary>
@@ -605,6 +608,7 @@ public static class ChunkCollection
         FieldSpec.Keyword(IndexFields.AclPrincipals, isArray: true),
         FieldSpec.Keyword(IndexFields.EntityType),
         FieldSpec.Keyword(IndexFields.SourceDocuments, isArray: true),
+        FieldSpec.Integer(IndexFields.Level),
         FieldSpec.DenseVector(IndexFields.Vector, dimensions),
     ]);
 }

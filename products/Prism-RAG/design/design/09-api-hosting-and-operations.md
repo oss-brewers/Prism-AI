@@ -40,7 +40,7 @@ Unchanged: resource-oriented routes; RFC 9457 problem details with a stable code
 | Skills (new) | `skills` (list, search), `skills/{name}/versions`, `skills/{name}/versions/{version}`, `…/files/{path}` |
 | Catalogue | `catalog/parsers`, `/templates` (exist); `/chunkers`, `/enrichers`, `/compilers`, `/functions`, `/strategies`, `/capabilities` (new) |
 | Compilation | `datasets/{id}/compilation/status`, `artifacts`, `artifacts:regenerate`, `navigation`, `navigation/{node}/children`, `documents/{doc}/structure`, `documents/{doc}/claims` |
-| Graph | `datasets/{id}/artifacts/graph` (exists); `datasets/{id}/graph/entities`, `/entities/{key}/neighbours`, `/communities`, `/communities/{key}` (new) |
+| Graph | `datasets/{id}/artifacts/graph` (exists); `datasets/{id}/graph/entities`, `/entities/{key}/neighbours`, `/communities`, `/community?key=` (C5.6; the key holds slashes) |
 | Retrieval | `retrieval` (changed: template and strategy), `retrieval/comparison`; `answers` (new, stream), `citations:attribute` (new) |
 | Tools (new as routes) | `tools/grep-chunks`, `tools/search-keyword-chunks`, `tools/search-semantic-chunks`, `tools/read-chunks`, `tools/search-metadata`, `tools/navigate-tree`, `tools/navigate-structure`, `tools/graph-neighbours` |
 | Evaluation | `datasets/{id}/evaluation-sets`, `…/runs`, `…/comparison`, `saved-queries` |

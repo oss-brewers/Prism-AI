@@ -13,7 +13,6 @@ using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Analysis;
-using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Ranking;
 using PrismRag.SharedKernel;
 

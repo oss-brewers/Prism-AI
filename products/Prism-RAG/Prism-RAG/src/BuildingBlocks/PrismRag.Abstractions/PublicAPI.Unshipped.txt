@@ -406,6 +406,15 @@ PrismRag.Abstractions.Documents.CodeBlock.Deconstruct(out string! CodeLanguage, 
 PrismRag.Abstractions.Documents.CodeBlock.Equals(PrismRag.Abstractions.Documents.CodeBlock? other) -> bool
 PrismRag.Abstractions.Documents.CodeBlock.Text.get -> string!
 PrismRag.Abstractions.Documents.CodeBlock.Text.init -> void
+PrismRag.Abstractions.Documents.CommunityFinding
+PrismRag.Abstractions.Documents.CommunityFinding.<Clone>$() -> PrismRag.Abstractions.Documents.CommunityFinding!
+PrismRag.Abstractions.Documents.CommunityFinding.CommunityFinding(string! Text, System.Collections.Generic.IReadOnlyList<string!>! Entities) -> void
+PrismRag.Abstractions.Documents.CommunityFinding.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<string!>! Entities) -> void
+PrismRag.Abstractions.Documents.CommunityFinding.Entities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.CommunityFinding.Entities.init -> void
+PrismRag.Abstractions.Documents.CommunityFinding.Equals(PrismRag.Abstractions.Documents.CommunityFinding? other) -> bool
+PrismRag.Abstractions.Documents.CommunityFinding.Text.get -> string!
+PrismRag.Abstractions.Documents.CommunityFinding.Text.init -> void
 PrismRag.Abstractions.Documents.CompilationContext
 PrismRag.Abstractions.Documents.CompilationContext.CompilationContext() -> void
 PrismRag.Abstractions.Documents.CompilationOutcome
@@ -590,6 +599,35 @@ PrismRag.Abstractions.Documents.FormulaBlock.Latex.get -> string!
 PrismRag.Abstractions.Documents.FormulaBlock.Latex.init -> void
 PrismRag.Abstractions.Documents.FormulaBlock.Text.get -> string?
 PrismRag.Abstractions.Documents.FormulaBlock.Text.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity
+PrismRag.Abstractions.Documents.GraphCommunity.<Clone>$() -> PrismRag.Abstractions.Documents.GraphCommunity!
+PrismRag.Abstractions.Documents.GraphCommunity.Children.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.GraphCommunity.Children.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Documents.GraphCommunity.Dataset.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out string! Key, out int Level, out string! Title, out string! Summary, out double Rating) -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Equals(PrismRag.Abstractions.Documents.GraphCommunity? other) -> bool
+PrismRag.Abstractions.Documents.GraphCommunity.Fallback.get -> bool
+PrismRag.Abstractions.Documents.GraphCommunity.Fallback.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.CommunityFinding!>!
+PrismRag.Abstractions.Documents.GraphCommunity.Findings.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.GraphCommunity(PrismRag.SharedKernel.Ids.DatasetId Dataset, string! Key, int Level, string! Title, string! Summary, double Rating) -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Key.get -> string!
+PrismRag.Abstractions.Documents.GraphCommunity.Key.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Level.get -> int
+PrismRag.Abstractions.Documents.GraphCommunity.Level.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Members.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.GraphCommunity.Members.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Parent.get -> string?
+PrismRag.Abstractions.Documents.GraphCommunity.Parent.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Rating.get -> double
+PrismRag.Abstractions.Documents.GraphCommunity.Rating.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.SourceDocuments.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
+PrismRag.Abstractions.Documents.GraphCommunity.SourceDocuments.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Summary.get -> string!
+PrismRag.Abstractions.Documents.GraphCommunity.Summary.init -> void
+PrismRag.Abstractions.Documents.GraphCommunity.Title.get -> string!
+PrismRag.Abstractions.Documents.GraphCommunity.Title.init -> void
 PrismRag.Abstractions.Documents.GraphEntity
 PrismRag.Abstractions.Documents.GraphEntity.<Clone>$() -> PrismRag.Abstractions.Documents.GraphEntity!
 PrismRag.Abstractions.Documents.GraphEntity.Aliases.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -680,6 +718,8 @@ PrismRag.Abstractions.Documents.ILayoutAnalyzer
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.AnalyzeAsync(PrismRag.Abstractions.Documents.PageImage! page, PrismRag.Abstractions.Documents.LayoutOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.PageLayout!>!
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor!
 PrismRag.Abstractions.Documents.INavigationService
+PrismRag.Abstractions.Documents.INavigationService.CommunitiesAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, int? level, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphCommunity!>!>!
+PrismRag.Abstractions.Documents.INavigationService.CommunityAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.GraphCommunity?>!
 PrismRag.Abstractions.Documents.INavigationService.EntitiesAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, string? query, System.Collections.Generic.IReadOnlyList<string!>? keys, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphEntity!>!>!
 PrismRag.Abstractions.Documents.INavigationService.HasArtifactsAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 PrismRag.Abstractions.Documents.INavigationService.NeighboursAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, string! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.GraphNeighbourhood!>!>!
@@ -3159,6 +3199,7 @@ const PrismRag.Abstractions.Connectors.SourcePrincipals.Anyone = "anyone" -> str
 const PrismRag.Abstractions.Connectors.SourcePrincipals.DomainPrefix = "domain:" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.GroupPrefix = "group:" -> string!
 const PrismRag.Abstractions.Connectors.SourcePrincipals.UserPrefix = "user:" -> string!
+const PrismRag.Abstractions.Documents.CompiledRecords.Community = "community" -> string!
 const PrismRag.Abstractions.Documents.CompiledRecords.Descriptions = "descriptions" -> string!
 const PrismRag.Abstractions.Documents.CompiledRecords.Entity = "entity" -> string!
 const PrismRag.Abstractions.Documents.CompiledRecords.Field = "record" -> string!
@@ -3233,6 +3274,7 @@ const PrismRag.Abstractions.Search.IndexFields.IsManual = "is_manual" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Keywords = "keywords" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Kind = "kind" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Language = "lang" -> string!
+const PrismRag.Abstractions.Search.IndexFields.Level = "level" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Metadata = "metadata" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Ordinal = "ordinal" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Pages = "pages" -> string!
@@ -3329,6 +3371,9 @@ override PrismRag.Abstractions.Documents.CodeBlock.<Clone>$() -> PrismRag.Abstra
 override PrismRag.Abstractions.Documents.CodeBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CodeBlock.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.CodeBlock.ToString() -> string!
+override PrismRag.Abstractions.Documents.CommunityFinding.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.CommunityFinding.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.CommunityFinding.ToString() -> string!
 override PrismRag.Abstractions.Documents.CompilationOutcome.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.CompilationOutcome.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.CompilationOutcome.ToString() -> string!
@@ -3370,6 +3415,9 @@ override PrismRag.Abstractions.Documents.FormulaBlock.<Clone>$() -> PrismRag.Abs
 override PrismRag.Abstractions.Documents.FormulaBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.FormulaBlock.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.FormulaBlock.ToString() -> string!
+override PrismRag.Abstractions.Documents.GraphCommunity.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.GraphCommunity.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.GraphCommunity.ToString() -> string!
 override PrismRag.Abstractions.Documents.GraphEntity.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.GraphEntity.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.GraphEntity.ToString() -> string!
@@ -3941,6 +3989,8 @@ static PrismRag.Abstractions.Documents.ClaimLine.operator !=(PrismRag.Abstractio
 static PrismRag.Abstractions.Documents.ClaimLine.operator ==(PrismRag.Abstractions.Documents.ClaimLine? left, PrismRag.Abstractions.Documents.ClaimLine? right) -> bool
 static PrismRag.Abstractions.Documents.CodeBlock.operator !=(PrismRag.Abstractions.Documents.CodeBlock? left, PrismRag.Abstractions.Documents.CodeBlock? right) -> bool
 static PrismRag.Abstractions.Documents.CodeBlock.operator ==(PrismRag.Abstractions.Documents.CodeBlock? left, PrismRag.Abstractions.Documents.CodeBlock? right) -> bool
+static PrismRag.Abstractions.Documents.CommunityFinding.operator !=(PrismRag.Abstractions.Documents.CommunityFinding? left, PrismRag.Abstractions.Documents.CommunityFinding? right) -> bool
+static PrismRag.Abstractions.Documents.CommunityFinding.operator ==(PrismRag.Abstractions.Documents.CommunityFinding? left, PrismRag.Abstractions.Documents.CommunityFinding? right) -> bool
 static PrismRag.Abstractions.Documents.CompilationOutcome.operator !=(PrismRag.Abstractions.Documents.CompilationOutcome? left, PrismRag.Abstractions.Documents.CompilationOutcome? right) -> bool
 static PrismRag.Abstractions.Documents.CompilationOutcome.operator ==(PrismRag.Abstractions.Documents.CompilationOutcome? left, PrismRag.Abstractions.Documents.CompilationOutcome? right) -> bool
 static PrismRag.Abstractions.Documents.CompilationPlan.operator !=(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
@@ -3967,6 +4017,8 @@ static PrismRag.Abstractions.Documents.FigureBlock.operator !=(PrismRag.Abstract
 static PrismRag.Abstractions.Documents.FigureBlock.operator ==(PrismRag.Abstractions.Documents.FigureBlock? left, PrismRag.Abstractions.Documents.FigureBlock? right) -> bool
 static PrismRag.Abstractions.Documents.FormulaBlock.operator !=(PrismRag.Abstractions.Documents.FormulaBlock? left, PrismRag.Abstractions.Documents.FormulaBlock? right) -> bool
 static PrismRag.Abstractions.Documents.FormulaBlock.operator ==(PrismRag.Abstractions.Documents.FormulaBlock? left, PrismRag.Abstractions.Documents.FormulaBlock? right) -> bool
+static PrismRag.Abstractions.Documents.GraphCommunity.operator !=(PrismRag.Abstractions.Documents.GraphCommunity? left, PrismRag.Abstractions.Documents.GraphCommunity? right) -> bool
+static PrismRag.Abstractions.Documents.GraphCommunity.operator ==(PrismRag.Abstractions.Documents.GraphCommunity? left, PrismRag.Abstractions.Documents.GraphCommunity? right) -> bool
 static PrismRag.Abstractions.Documents.GraphEntity.operator !=(PrismRag.Abstractions.Documents.GraphEntity? left, PrismRag.Abstractions.Documents.GraphEntity? right) -> bool
 static PrismRag.Abstractions.Documents.GraphEntity.operator ==(PrismRag.Abstractions.Documents.GraphEntity? left, PrismRag.Abstractions.Documents.GraphEntity? right) -> bool
 static PrismRag.Abstractions.Documents.GraphNeighbourhood.operator !=(PrismRag.Abstractions.Documents.GraphNeighbourhood? left, PrismRag.Abstractions.Documents.GraphNeighbourhood? right) -> bool

@@ -130,28 +130,35 @@ Written through `IChunkIndexer` with the compile generation. Deleted entities' r
 
 ### 3.4 Communities
 
+Communities are built at the end of the graph run, when the graph template's `communities` option is given (C5.6). They are artifacts of the `graph` kind under keys `community/<level>/<hash>`, so they need no scheduling of their own and always see the graph the run just wrote. Without the option, a run deletes the communities of an earlier one. The option ships off in the built-in templates until the evaluation of C5.9 says whether global retrieval earns its cost.
+
 ```
-Compile(dataset, plan):                                     // runs after 'graph' in the same template: the scheduler orders kinds by their declared dependencies
+Compile(dataset, plan):                                     // the end of the graph run, after its entities and relations
     G = the dataset's entities and edges, edge weight = relation weight
     changed = entities touched by the graph run since the last communities run
     if no previous run, or |changed| > 20 % of |entities|:
         levels = Leiden(G, resolution schedule for `levels` levels, seed = hash(dataset id))       // level 0 finest
     else:
-        levels = previous levels, with the communities that hold a changed entity (and their ancestors) dissolved,
-                 and Leiden run on the subgraph they induce, at each level
+        level 0 = the previous level-0 communities that hold no changed entity (and whose members all remain),
+                  and Leiden run on the subgraph of the other entities
+        levels above = found again from level 0, by aggregation                                      // so ancestors follow
     for each level, for each community c:
-        key = ids.hash(level, sorted member keys)
-        if artifacts has (dataset, 'community', key): keep it                                    // members unchanged: report unchanged
+        key = 'community/' + level + '/' + hash(level, sorted member keys)
+        if artifacts has key, and its report is not the fallback: keep it, unwritten              // members unchanged: report unchanged
         else: Report(c)
     delete community artifacts and records whose key is no longer present
-    write edges: community -> member (relation 'contains'); community -> parent (relation 'part_of')
+    write edges, on every run: community -> member entity at level 0, community -> child above it (relation 'contains');
+                               child -> parent (relation 'part_of')
+    // a community's parent is not stored in it: it is the community whose children name it
 
 Report(c):
-    if level 0:  input = members' summaries, the relations among them by weight, and their strongest claims, within maxInputTokens
+    if level 0:  input = members' names, types and descriptions, then the relations among them by weight, within maxInputTokens
     else:        input = the reports of c's children
     if reports written at this level in this run >= maxReports: report = Fallback(c)             // no model: title from the highest-degree entity, summary from member summaries
-    else: one structured call (feature compilation.communities.report, skill builtin/community-report):
-             { title, summary, findings: [ { text, entities: [keys] } ], rating: 0..10 }
+    else: one call with the graph run's chat model, the prompt of skill builtin/community-report, repaired once:
+             { title, summary, findings: [ { statement, sources: [numbers of the lines it cites] } ], rating: 0..10 }
+             each finding is stored with the keys of the entities its numbers name; a report without a title or a summary,
+             even repaired, is the fallback
     artifact body = report; sources = union of members' sources; source_documents = union of members'
 ```
 
@@ -159,11 +166,13 @@ Report(c):
 |---|---|---|
 | `levels` | 3 | Levels of the hierarchy |
 | `minSize` | 3 | A community smaller than this is merged into its nearest neighbour |
-| `report.maxTokens` | 400 | Output for one report |
-| `report.maxInputTokens` | 6,000 | Input for one report |
+| `findings` | 5 | Findings of one report at most |
+| `maxInputTokens` | 6,000 | Input for one report |
 | `maxReports` | 200 for a level in one run | The rest get the fallback, and are reported by later runs, most important first by member count |
 
-A community's record: `kind = community`, `level`, `title`, `text` = the summary and findings, `source_documents`, access by documents (section 4), and the embedding of title and summary.
+A community's record: `kind = community`, `level`, `title`, `text` = the summary and findings, `summary`, `source_documents`, access by documents (section 4), and the embedding of title and summary. Like an entity record, a search leaves it out unless it names the kind. A community is shown only to a caller who may read every document it rests on: unlike an entity's, its report cannot be rebuilt without one of them. The navigation service reads them through `CommunitiesAsync` (by level, best rated first) and `CommunityAsync` (by key, with its parent and children), routed as `GET datasets/{id}/graph/communities` and `GET datasets/{id}/graph/community?key=`.
+
+Leiden is implemented in the compilation plugin (`Leiden`), not taken from a library: local moving by modularity gain; a refinement that splits each community into its connected parts; communities smaller than `minSize` merged into the neighbour they are most joined to; aggregation for the next level. Nodes are visited in the order of a hash of the seed and their key, and ties go to the lower community.
 
 Determinism: with a fixed seed and a fixed graph, the Leiden implementation gives the same partition. A test holds that two runs on one graph give equal keys.
 

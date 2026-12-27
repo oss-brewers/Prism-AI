@@ -68,7 +68,8 @@ public sealed class GraphCompiler : IKnowledgeCompiler
               "batch":{"type":"integer","minimum":1,"maximum":100,"default":10,"title":"Chunks per call"},
               "prompt":{"type":"string","maxLength":{{{{CompilerCalls.MaximumPromptLength}}}},"description":"The extraction prompt, with {{ entities }}, {{ relations }}, {{ passages }} and {{ rules }}"},
               "globalRules":{"type":"string"},
-              "ontology":{"type":"string","maxLength":300,"title":"Ontology","description":"An ontology template's reference: the graph holds only its entity types and the relations it allows"}
+              "ontology":{"type":"string","maxLength":300,"title":"Ontology","description":"An ontology template's reference: the graph holds only its entity types and the relations it allows"},
+              "communities":{{{{Communities.OptionsSchema}}}}
             },"additionalProperties":false}
             """)),
     };
@@ -156,6 +157,10 @@ public sealed class GraphCompiler : IKnowledgeCompiler
             }
         }
 
+        var forCommunities = new List<CommunityEntity>(entities.Count);
+        var storedEntities = stored.Where(artifact => artifact.Key.StartsWith("entity/", StringComparison.Ordinal)).ToDictionary(artifact => artifact.Key, StringComparer.Ordinal);
+        var touched = changed.Concat(removed).ToHashSet(StringComparer.Ordinal);
+        var changedEntities = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entity in entities)
         {
             var names = entity.Aliases.Append(entity.Name).Select(EntityResolver.Normalise).ToHashSet(StringComparer.Ordinal);
@@ -172,6 +177,16 @@ public sealed class GraphCompiler : IKnowledgeCompiler
 
             var sourcesByDocument = entity.Sources.GroupBy(chunk => documentOf.GetValueOrDefault(chunk, "unknown"), StringComparer.Ordinal)
                 .OrderBy(group => group.Key, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
+            var sourceDocuments = sourcesByDocument.Keys.Where(document => document != "unknown").ToList();
+            forCommunities.Add(new CommunityEntity(entity.Key, entity.Name, entity.Type, entity.Description, entity.Sources, sourceDocuments));
+
+            // An entity is changed for the communities when it is new, or when a document compiled again or removed was among its sources.
+            if (!storedEntities.TryGetValue(entity.Key, out var before) || sourceDocuments.Any(touched.Contains)
+                || (before.Fields.GetValueOrDefault(CompiledRecords.SourceDocuments) ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Any(touched.Contains))
+            {
+                changedEntities.Add(entity.Key);
+            }
+
             await context.WriteArtifactAsync(new CompiledArtifact
             {
                 Key = entity.Key,
@@ -182,7 +197,7 @@ public sealed class GraphCompiler : IKnowledgeCompiler
                 {
                     ["type"] = entity.Type,
                     ["aliases"] = string.Join("; ", entity.Aliases),
-                    [CompiledRecords.SourceDocuments] = string.Join(',', sourcesByDocument.Keys.Where(document => document != "unknown")),
+                    [CompiledRecords.SourceDocuments] = string.Join(',', sourceDocuments),
                     [CompiledRecords.Descriptions] = JsonSerializer.Serialize(descriptions),
                     [CompiledRecords.SourcesByDocument] = JsonSerializer.Serialize(sourcesByDocument),
                 },
@@ -194,6 +209,7 @@ public sealed class GraphCompiler : IKnowledgeCompiler
         var current = entities.Select(entity => entity.Key).ToHashSet(StringComparer.Ordinal);
         foreach (var gone in stored.Where(artifact => artifact.Key.StartsWith("entity/", StringComparison.Ordinal) && !current.Contains(artifact.Key)))
         {
+            changedEntities.Add(gone.Key);
             await context.DeleteArtifactAsync(gone.Key, cancellationToken).ConfigureAwait(false);
         }
 
@@ -222,9 +238,26 @@ public sealed class GraphCompiler : IKnowledgeCompiler
             edges[key] = (count + 1, sources);
         }
 
+        var writtenEdges = new List<CompiledEdge>(edges.Count);
         foreach (var ((from, to, type), (count, sources)) in edges.OrderBy(edge => edge.Key.From, StringComparer.Ordinal).ThenBy(edge => edge.Key.To, StringComparer.Ordinal).ThenBy(edge => edge.Key.Relation, StringComparer.Ordinal))
         {
-            await context.WriteEdgeAsync(new CompiledEdge { From = from, To = to, Relation = type, Weight = count, SourceChunkIds = sources }, cancellationToken).ConfigureAwait(false);
+            var edge = new CompiledEdge { From = from, To = to, Relation = type, Weight = count, SourceChunkIds = sources };
+            writtenEdges.Add(edge);
+            await context.WriteEdgeAsync(edge, cancellationToken).ConfigureAwait(false);
+        }
+
+        // The communities, when the template asks for them (C5.6); without the option, those of an earlier run go.
+        if (context.Settings is { ValueKind: JsonValueKind.Object } given && given.TryGetProperty("communities", out var communities) && communities.ValueKind == JsonValueKind.Object
+            && !(communities.TryGetProperty("enabled", out var enabled) && enabled.ValueKind == JsonValueKind.False))
+        {
+            written += await Communities.BuildAsync(context, communities, forCommunities, writtenEdges, changedEntities, stored, warnings, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            foreach (var gone in stored.Where(artifact => artifact.Key.StartsWith(Communities.Prefix, StringComparison.Ordinal)))
+            {
+                await context.DeleteArtifactAsync(gone.Key, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         return new CompilationOutcome(written, 0, warnings);

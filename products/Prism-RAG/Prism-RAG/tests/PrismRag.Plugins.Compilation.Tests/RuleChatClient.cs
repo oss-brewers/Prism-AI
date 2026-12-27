@@ -26,6 +26,9 @@ internal sealed class RuleChatClient : IChatClient
     /// <summary>When set, the topic prompt is answered with text that is not JSON.</summary>
     public bool BreaksTopics { get; init; }
 
+    /// <summary>When set, a community report prompt is answered with text that is not JSON.</summary>
+    public bool BreaksReports { get; init; }
+
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         var prompt = messages.Last(message => message.Role == ChatRole.User).Text;
@@ -71,6 +74,19 @@ internal sealed class RuleChatClient : IChatClient
 
     private string Answer(string prompt)
     {
+        if (prompt.StartsWith("You write the report of a community", StringComparison.Ordinal))
+        {
+            // A report titled after the first numbered line, with one finding that cites it.
+            if (BreaksReports)
+            {
+                return "I cannot write that report.";
+            }
+
+            var first = prompt.Split('\n').FirstOrDefault(line => line.StartsWith("1. ", StringComparison.Ordinal))?[3..] ?? "nothing";
+            var name = first.Split(new[] { " (", ":" }, 2, StringSplitOptions.None)[0];
+            return JsonSerializer.Serialize(new { title = $"Group of {name}", summary = $"Entities around {name}.", findings = new[] { new { statement = $"{name} is central.", sources = new[] { 1 } } }, rating = 6 });
+        }
+
         var passages = Passages(prompt);
         if (prompt.StartsWith("List the atomic claims", StringComparison.Ordinal))
         {

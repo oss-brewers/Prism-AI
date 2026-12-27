@@ -97,4 +97,23 @@ public sealed class CompiledAccessTests
 
         visible.Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task A_community_resting_on_a_document_the_caller_may_not_read__is_not_shown__as_it_cannot_be_rebuilt()
+    {
+        static Artifact Community(string key, params DocumentId[] documents) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            DatasetId = DatasetId.New(),
+            Kind = ArtifactKinds.Graph,
+            Slug = key,
+            Title = "Suppliers",
+            Body = JsonSerializer.Serialize(new { body = "Acme and others.", fields = new Dictionary<string, string> { ["level"] = "0", [CompiledRecords.SourceDocuments] = string.Join(',', documents.Select(document => document.ToString())) } }),
+            Sources = "[]",
+        };
+
+        var visible = await new CompiledAccess(new Directory(_restricted)).VisibleAsync([Community("community/0/open", _open), Community("community/0/mixed", _open, _restricted)], TestContext.Current.CancellationToken);
+
+        visible.Select(entry => entry.Row.Slug).Should().Equal("community/0/open");
+    }
 }

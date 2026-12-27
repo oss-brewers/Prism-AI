@@ -289,7 +289,7 @@ public sealed class HybridStrategyConformance
     }
 }
 
-/// <summary>Entity records in a search (C5.4): left out unless named, and kept only for a caller who may read all they rest on.</summary>
+/// <summary>Entity records (C5.4) and community records (C5.6) in a search: left out unless named, and kept only for a caller who may read all they rest on.</summary>
 [Trait("Category", "Unit")]
 public sealed class EntityRecordSearchTests
 {
@@ -309,7 +309,9 @@ public sealed class EntityRecordSearchTests
         await harness.SeedAsync(
             new Seed("leave", "Annual leave for Acme staff is twenty-five days."),
             new Seed("acme", "Acme is the supplier of steel and annual leave rules.", Kind: "entity") { SourceDocuments = [_open] },
-            new Seed("secret", "Acme secret project annual leave codename.", Kind: "entity") { SourceDocuments = [_open, _restricted] });
+            new Seed("secret", "Acme secret project annual leave codename.", Kind: "entity") { SourceDocuments = [_open, _restricted] },
+            new Seed("suppliers", "Acme and the other suppliers of annual leave rules.", Kind: "community") { SourceDocuments = [_open] },
+            new Seed("projects", "Acme secret projects and annual leave.", Kind: "community") { SourceDocuments = [_restricted] });
         var response = (await harness.RetrieveAsync("Acme annual leave", request => request with { Settings = request.Settings with { SimilarityThreshold = 0, Kinds = kinds } })).Value;
         return [.. response.Chunks.Select(chunk => chunk.Id)];
     }
@@ -325,5 +327,13 @@ public sealed class EntityRecordSearchTests
     {
         (await FoundAsync(["entity"])).Should().BeEquivalentTo("acme", "secret");
         (await FoundAsync(["entity"], _restricted)).Should().Equal("acme");
+    }
+
+    [Fact]
+    public async Task Community_records__come_only_to_a_search_that_names_them__and_not_one_resting_on_a_document_the_caller_may_not_read()
+    {
+        (await FoundAsync(["text", "entity"])).Should().NotContain(["suppliers", "projects"]);
+        (await FoundAsync(["community"])).Should().BeEquivalentTo("suppliers", "projects");
+        (await FoundAsync(["community"], _restricted)).Should().Equal("suppliers");
     }
 }

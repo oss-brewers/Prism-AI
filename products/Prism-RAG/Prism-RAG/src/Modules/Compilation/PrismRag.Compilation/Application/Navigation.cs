@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Compilation.Contracts;
+using PrismRag.Compilation.Domain;
 using PrismRag.Compilation.Infrastructure;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -18,6 +19,8 @@ internal sealed class NavigationService(CompilationDbContext context, IDatasetCa
 {
     /// <summary>The kinds whose artifacts are a document's structure.</summary>
     public static IReadOnlyList<string> StructureKinds { get; } = [ArtifactKinds.PageIndex, ArtifactKinds.Tree];
+
+    private static readonly System.Text.Json.JsonSerializerOptions _web = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     /// <summary>The most claims a structure gives.</summary>
     public const int MaximumClaims = 20;
@@ -170,6 +173,85 @@ internal sealed class NavigationService(CompilationDbContext context, IDatasetCa
             .Select(scored => Entity(scored.Entry.Row, scored.Entry.Compiled))];
     }
 
+    public async Task<IReadOnlyList<GraphCommunity>> CommunitiesAsync(IReadOnlyList<DatasetId> requested, int? level, int limit, CancellationToken cancellationToken)
+    {
+        var readable = await ReadableAsync(requested, cancellationToken).ConfigureAwait(false);
+        if (readable.Count == 0)
+        {
+            return [];
+        }
+
+        var prefix = level is { } at ? $"community/{at.ToString(System.Globalization.CultureInfo.InvariantCulture)}/" : "community/";
+        var rows = await context.Artifacts.AsNoTracking()
+            .Where(artifact => readable.Contains(artifact.DatasetId) && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith(prefix))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        // A community that rests on a document the caller may not read is left out (L07, section 4).
+        var visible = await access.VisibleAsync(rows, cancellationToken).ConfigureAwait(false);
+        var parents = ParentsOf(visible.Select(entry => entry.Compiled));
+        return [.. visible.Select(entry => Community(entry.Row, entry.Compiled, parents))
+            .OrderByDescending(community => community.Rating).ThenByDescending(community => community.Members.Count).ThenBy(community => community.Key, StringComparer.Ordinal)
+            .Take(Math.Clamp(limit, 1, 500))];
+    }
+
+    public async Task<GraphCommunity?> CommunityAsync(DatasetId dataset, string key, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if ((await ReadableAsync([dataset], cancellationToken).ConfigureAwait(false)).Count == 0)
+        {
+            return null;
+        }
+
+        var rows = await context.Artifacts.AsNoTracking()
+            .Where(artifact => artifact.DatasetId == dataset && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("community/"))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var visible = await access.VisibleAsync(rows.Where(row => row.Slug == key), cancellationToken).ConfigureAwait(false);
+        if (visible is not [var found])
+        {
+            return null;
+        }
+
+        var parents = ParentsOf(rows.Select(ArtifactStore.ToCompiled));
+        return Community(found.Row, found.Compiled, parents);
+    }
+
+    // The parent of each community: the community of the level above whose children name it.
+    private static Dictionary<string, string> ParentsOf(IEnumerable<CompiledArtifact> communities)
+    {
+        var parents = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var community in communities)
+        {
+            foreach (var child in CommunityFields.List(community, "children"))
+            {
+                parents.TryAdd(child, community.Key);
+            }
+        }
+
+        return parents;
+    }
+
+    private static GraphCommunity Community(Artifact row, CompiledArtifact compiled, Dictionary<string, string> parents)
+    {
+        var findings = compiled.Fields.GetValueOrDefault("findings") is { Length: > 0 } json
+            ? System.Text.Json.JsonSerializer.Deserialize<List<CommunityFinding>>(json, _web) ?? []
+            : [];
+        return new GraphCommunity(
+            row.DatasetId,
+            row.Slug,
+            CommunityFields.Level(compiled),
+            row.Title,
+            compiled.Fields.GetValueOrDefault("summary") ?? compiled.Body,
+            double.TryParse(compiled.Fields.GetValueOrDefault("rating"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rating) ? rating : 0)
+        {
+            Findings = findings,
+            Members = CommunityFields.List(compiled, "members"),
+            Children = CommunityFields.List(compiled, "children"),
+            Parent = parents.GetValueOrDefault(row.Slug),
+            SourceDocuments = CompiledAccess.SourcesOf(row, compiled),
+            Fallback = compiled.Fields.GetValueOrDefault("fallback") == "true",
+        };
+    }
+
     public async Task<IReadOnlyList<GraphRelation>> RelationsAsync(DatasetId dataset, string key, int depth, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -265,5 +347,31 @@ internal sealed class NavigationService(CompilationDbContext context, IDatasetCa
     {
         using var json = System.Text.Json.JsonDocument.Parse(body);
         return json.RootElement.TryGetProperty("body", out var text) && text.ValueKind == System.Text.Json.JsonValueKind.String ? text.GetString()! : string.Empty;
+    }
+}
+
+/// <summary>The fields of a community artifact as the graph compiler writes them (C5.6).</summary>
+internal static class CommunityFields
+{
+    /// <summary>The community's level, or -1.</summary>
+    public static int Level(CompiledArtifact community) =>
+        int.TryParse(community.Fields.GetValueOrDefault("level"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var level) ? level : -1;
+
+    /// <summary>A list field, <c>members</c> or <c>children</c>, held as a JSON array of keys.</summary>
+    public static IReadOnlyList<string> List(CompiledArtifact community, string field)
+    {
+        if (community.Fields.GetValueOrDefault(field) is not { Length: > 0 } json)
+        {
+            return [];
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<string>>(json) ?? [];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [];
+        }
     }
 }

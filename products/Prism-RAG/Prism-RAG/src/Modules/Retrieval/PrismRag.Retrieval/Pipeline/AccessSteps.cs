@@ -77,7 +77,7 @@ internal sealed class AclFilterStep(DocumentAccessFilter access, ISearchIndexPro
 }
 
 /// <summary>
-/// Step 690 (L07, section 4; C5.4): a graph's entity records are left out of a search that does not name their kind, and
+/// Step 690 (L07, section 4; C5.4, C5.6): a graph's entity and community records are left out of a search that does not name their kind, and
 /// compiled records that rest on several documents, such as entities, carry their source documents: such a record is kept
 /// only for a caller who may read every one of them, since a record's text cannot be cut to what they may read, which
 /// navigation does instead. The check is made once for the request's candidates.
@@ -93,9 +93,12 @@ internal sealed class CompiledAccessStep(IServiceProvider services) : IBuiltInRe
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
         var run = RetrievalRun.Of(context);
-        if (run.Settings.Kinds is not { } kinds || !kinds.Contains(CompiledRecords.Entity, StringComparer.Ordinal))
+        // The graph's own records, entities (C5.4) and communities (C5.6), come only to a search that names their kind.
+        var named = run.Settings.Kinds ?? [];
+        var hidden = new[] { CompiledRecords.Entity, CompiledRecords.Community }.Where(kind => !named.Contains(kind, StringComparer.Ordinal)).ToList();
+        if (hidden.Count > 0)
         {
-            var entities = context.Candidates.Where(hit => RecordFields.Text(hit.Record.Fields.GetValueOrDefault(IndexFields.Kind)) == CompiledRecords.Entity).ToHashSet();
+            var entities = context.Candidates.Where(hit => RecordFields.Text(hit.Record.Fields.GetValueOrDefault(IndexFields.Kind)) is { } kind && hidden.Contains(kind, StringComparer.Ordinal)).ToHashSet();
             if (entities.Count > 0)
             {
                 var others = context.Candidates.Where(hit => !entities.Contains(hit)).ToList();

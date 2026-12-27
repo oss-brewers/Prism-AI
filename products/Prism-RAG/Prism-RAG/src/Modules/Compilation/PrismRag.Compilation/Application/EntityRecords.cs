@@ -9,8 +9,10 @@ namespace PrismRag.Compilation.Application;
 /// <summary>
 /// The index records of a dataset's graph entities (L07, section 3.3; C5.4): one record of kind <c>entity</c> for each
 /// entity a graph compilation wrote, with its name, type, merged description, aliases and the documents it rests on, and
-/// the embedding of name, type and description; the records of entities it removed are deleted. A search leaves the kind
-/// out unless it names it, and retrieval shows an entity record only to a caller who may read every document it rests on.
+/// the embedding of name, type and description; the records of entities it removed are deleted. The same for the graph's
+/// communities (C5.6): one record of kind <c>community</c> for each community written, with its level, title, summary and
+/// findings, and the embedding of title and summary. A search leaves both kinds out unless it names them, and retrieval shows
+/// such a record only to a caller who may read every document it rests on.
 /// </summary>
 internal static class EntityRecords
 {
@@ -31,8 +33,8 @@ internal static class EntityRecords
         IReadOnlyCollection<string> deleted,
         CancellationToken cancellationToken)
     {
-        var entities = written.Where(artifact => artifact.Key.StartsWith("entity/", StringComparison.Ordinal)).ToList();
-        var removed = deleted.Where(key => key.StartsWith("entity/", StringComparison.Ordinal)).ToList();
+        var entities = written.Where(IsRecord).ToList();
+        var removed = deleted.Where(key => KindOf(key) is not null).ToList();
         if ((entities.Count == 0 && removed.Count == 0) || (await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false)) is not [var found])
         {
             return 0;
@@ -44,7 +46,7 @@ internal static class EntityRecords
         var scope = new IndexScope(workspace, [dataset]);
         if (removed.Count > 0)
         {
-            await index.DeleteAsync(scope, Filter.And(Filter.Eq(IndexFields.Kind, CompiledRecords.Entity), Filter.In(IndexFields.ChunkId, [.. removed.Select(key => (FilterValue)key)])), cancellationToken).ConfigureAwait(false);
+            await index.DeleteAsync(scope, Filter.And(Filter.In(IndexFields.Kind, CompiledRecords.Entity, CompiledRecords.Community), Filter.In(IndexFields.ChunkId, [.. removed.Select(key => (FilterValue)key)])), cancellationToken).ConfigureAwait(false);
         }
 
         if (entities.Count == 0 || embeddings is null)
@@ -52,7 +54,9 @@ internal static class EntityRecords
             return 0;
         }
 
-        var texts = entities.Select(entity => $"{entity.Title} ({entity.Fields.GetValueOrDefault("type")}): {entity.Body}").ToList();
+        var texts = entities.Select(entity => KindOf(entity.Key) == CompiledRecords.Community
+            ? $"{entity.Title}: {entity.Fields.GetValueOrDefault("summary") ?? entity.Body}"
+            : $"{entity.Title} ({entity.Fields.GetValueOrDefault("type")}): {entity.Body}").ToList();
         var vectors = await embeddings.GenerateAsync(texts, cancellationToken: cancellationToken).ConfigureAwait(false);
         var records = entities.Select((entity, position) => new IndexRecord
         {
@@ -61,7 +65,7 @@ internal static class EntityRecords
             Dataset = dataset,
             Document = null,
             Generation = 0,
-            Fields = new Dictionary<string, object?>(StringComparer.Ordinal)
+            Fields = KindOf(entity.Key) == CompiledRecords.Community ? CommunityFields(entity) : new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 [IndexFields.Kind] = CompiledRecords.Entity,
                 [IndexFields.ChunkId] = entity.Key,
@@ -77,4 +81,24 @@ internal static class EntityRecords
         await index.UpsertAsync(records, cancellationToken).ConfigureAwait(false);
         return records.Count;
     }
+
+    /// <summary>The kind of record an artifact's key gives: <c>entity</c>, <c>community</c>, or null.</summary>
+    public static string? KindOf(string key) =>
+        key.StartsWith("entity/", StringComparison.Ordinal) ? CompiledRecords.Entity
+        : key.StartsWith("community/", StringComparison.Ordinal) ? CompiledRecords.Community
+        : null;
+
+    private static bool IsRecord(CompiledArtifact artifact) => KindOf(artifact.Key) is not null;
+
+    private static Dictionary<string, object?> CommunityFields(CompiledArtifact community) => new(StringComparer.Ordinal)
+    {
+        [IndexFields.Kind] = CompiledRecords.Community,
+        [IndexFields.ChunkId] = community.Key,
+        [IndexFields.Title] = community.Title,
+        [IndexFields.Text] = community.Body,
+        [IndexFields.Summary] = community.Fields.GetValueOrDefault("summary") ?? string.Empty,
+        [IndexFields.Level] = long.TryParse(community.Fields.GetValueOrDefault("level"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var level) ? level : 0L,
+        [IndexFields.SourceDocuments] = (community.Fields.GetValueOrDefault(CompiledRecords.SourceDocuments) ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries),
+        [IndexFields.Available] = true,
+    };
 }

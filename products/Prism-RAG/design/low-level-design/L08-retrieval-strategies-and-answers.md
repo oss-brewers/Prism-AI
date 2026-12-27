@@ -106,20 +106,21 @@ Local(c):
   response.Graph = { entities: R, with their descriptions as rebuilt for the caller, relations: the ones used }
 ```
 
-The same entities and relations are offered to an agent as the tool `graph_neighbours` of the retrieval toolset (section 7): the entities a query names, with their relations to a depth of 1 or 2, at most 10 for each. Until communities arrive (C5.6), `global` and `mixed` run `Local`.
+The same entities and relations are offered to an agent as the tool `graph_neighbours` of the retrieval toolset (section 7): the entities a query names, with their relations to a depth of 1 or 2, at most 10 for each. Global mode needs community records (section 3.4 of L07); requirements are declared by strategy, not by mode, so `graph` declares `Graph` and global mode checks for communities at run time.
 
 ```
 Global(c):
   C = c.Pipeline.RunAsync({ question, kinds: [community], extraFilter: level = L, settings: topN = communities, no rerank })
-      if C is empty: note "no communities"; return Hybrid(c)
+      if C is empty and L > 0: C = the same at level 0                       // a small graph has one level only
+      if C is empty: note "no communities"; return Hybrid(c), partial at requirements
   points = []
   for each batch of mapBatch reports of C, in parallel, while budget and deadline allow:
-      answer = structured call (feature retrieval.graph.map): for each report, a rating 0..1 of its relevance to the question,
-               and up to 5 points that bear on it, each with the entity keys it rests on
+      answer = structured call (feature retrieval.strategy.graph.map): for each report, a rating 0..1 of its relevance to
+               the question, and up to 5 points that bear on it, each with its own rating (else the report's)
       points += the points with rating >= pointThreshold
   order points by rating; keep while within maxTokens
-  result = each point as a passage: kind 'community', text = the point, via 'community',
-           source = the community (title, level), secondary sources = the source documents of the entities the point names
+  result = each point as a passage: kind 'community', text = the point, via 'community', viaRelation = the community's
+           title, id = the community record's id + '#n'; the passage keeps the record's fields, its source documents among them
   if the budget or deadline ended the map early: completeness = Partial("budget")
 ```
 

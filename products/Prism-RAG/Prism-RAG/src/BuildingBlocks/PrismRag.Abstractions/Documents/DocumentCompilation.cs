@@ -47,6 +47,9 @@ public static class CompiledRecords
     /// <summary>The kind of an entity record of a dataset's graph (C5.4), which a search leaves out unless it names it.</summary>
     public const string Entity = "entity";
 
+    /// <summary>The kind of a community record of a dataset's graph (C5.6), which a search leaves out unless it names it.</summary>
+    public const string Community = "community";
+
     /// <summary>The field of an entity artifact that lists the documents it rests on, separated by commas.</summary>
     public const string SourceDocuments = "source_documents";
 
@@ -95,6 +98,39 @@ public sealed record DocumentStructure(DatasetId Dataset, DocumentId Document, I
 /// <param name="NeighbourChunkIds">The source chunks of the entities it is related to, strongest relation first.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record GraphNeighbourhood(DatasetId Dataset, string Entity, IReadOnlyList<string> NeighbourChunkIds);
+
+/// <summary>A community of a dataset's graph: entities found together, with its report (L07, section 3.4; C5.6).</summary>
+/// <param name="Dataset">Its dataset.</param>
+/// <param name="Key">Its key, <c>community/&lt;level&gt;/&lt;hash&gt;</c>.</param>
+/// <param name="Level">Its level, 0 the finest.</param>
+/// <param name="Title">Its report's title.</param>
+/// <param name="Summary">Its report's summary.</param>
+/// <param name="Rating">How much it matters to the whole collection, from 0 to 10.</param>
+public sealed record GraphCommunity(DatasetId Dataset, string Key, int Level, string Title, string Summary, double Rating)
+{
+    /// <summary>Its report's findings, each with the keys of the entities it rests on.</summary>
+    public IReadOnlyList<CommunityFinding> Findings { get; init; } = [];
+
+    /// <summary>The keys of the entities it holds.</summary>
+    public IReadOnlyList<string> Members { get; init; } = [];
+
+    /// <summary>The keys of the communities of the level below that it joins.</summary>
+    public IReadOnlyList<string> Children { get; init; } = [];
+
+    /// <summary>The key of the community of the level above that joins it, if any.</summary>
+    public string? Parent { get; init; }
+
+    /// <summary>The documents it rests on.</summary>
+    public IReadOnlyList<DocumentId> SourceDocuments { get; init; } = [];
+
+    /// <summary>Whether its report is the fallback written without a model, which a later run replaces.</summary>
+    public bool Fallback { get; init; }
+}
+
+/// <summary>A finding of a community's report.</summary>
+/// <param name="Text">The statement.</param>
+/// <param name="Entities">The keys of the entities it rests on.</param>
+public sealed record CommunityFinding(string Text, IReadOnlyList<string> Entities);
 
 /// <summary>An entity of a dataset's graph as the caller may see it (L07, section 6; C5.4).</summary>
 /// <param name="Dataset">Its dataset.</param>
@@ -177,4 +213,19 @@ public interface INavigationService
     /// <param name="cancellationToken">Cancels the read.</param>
     Task<IReadOnlyList<GraphRelation>> RelationsAsync(DatasetId dataset, string key, int depth, int limit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<GraphRelation>>([]);
+
+    /// <summary>The communities of the datasets' graphs at a level, the most highly rated first, that rest only on documents the caller may read (C5.6).</summary>
+    /// <param name="datasets">The datasets.</param>
+    /// <param name="level">The level, 0 the finest; null for every level.</param>
+    /// <param name="limit">The most to give.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<IReadOnlyList<GraphCommunity>> CommunitiesAsync(IReadOnlyList<DatasetId> datasets, int? level, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<GraphCommunity>>([]);
+
+    /// <summary>A community of a dataset's graph by its key, with its parent and children; null when there is none the caller may see (C5.6).</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="key">The community's key.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<GraphCommunity?> CommunityAsync(DatasetId dataset, string key, CancellationToken cancellationToken) =>
+        Task.FromResult<GraphCommunity?>(null);
 }

@@ -195,7 +195,8 @@ With `"stream": false` the answer is `answer.completed`'s data, with `usage` bes
 | Route | Shape |
 |---|---|
 | `GET /datasets/{id}/graph/entities?q=&type=&cursor=` | `{ "items": [ { "key", "name", "type", "description", "sourceDocuments", "degree" } ] }`, each rebuilt for the caller |
-| `GET /datasets/{id}/graph/communities?level=&entity=` | `{ "items": [ { "key", "level", "title", "summary", "rating", "members", "parent" } ] }` |
+| `GET /datasets/{id}/graph/communities?level=&limit=` | `[ { "dataset", "key", "level", "title", "summary", "rating", "findings": [ { "text", "entities" } ], "members", "children", "parent", "sourceDocuments", "fallback" } ]`, best rated first, only those resting on documents the caller may read (C5.6) |
+| `GET /datasets/{id}/graph/community?key=` | One community of the shape above; `404` when there is none the caller may see. The key holds slashes, so it is a query parameter |
 | `DELETE /memories/users/{subject}` | `{ "memories": [ { "id", "name", "messages": 41, "items": 9 } ], "total": { "messages": 41, "items": 9 } }` |
 | `GET /whoami` | `{ "tenant", "kind", "subject", "groups", "permissions", "datasetScope" }` |
 | `POST /api-keys` | `{ "name", "permissions": […], "datasetScope"?: […], "expiresAt"? }` → the key with `"value": "prk_…"`, shown this once |
