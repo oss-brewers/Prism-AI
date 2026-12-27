@@ -54,6 +54,12 @@ public sealed record ExtractionRequest(string Template, IReadOnlyList<Extraction
 
     /// <summary>The content's language, when known.</summary>
     public string? Language { get; init; }
+
+    /// <summary>The values of the skill's placeholders, such as <c>{{ type }}</c>, written into its instructions (L06, section 5.3).</summary>
+    public IReadOnlyDictionary<string, string>? Placeholders { get; init; }
+
+    /// <summary>The model to run it on in place of the template's, such as a memory's own chat model.</summary>
+    public string? Model { get; init; }
 }
 
 /// <summary>An item an extraction gives, with the sources it came from.</summary>

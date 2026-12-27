@@ -247,6 +247,12 @@ public sealed class KitCompilationContext(
     /// <inheritdoc />
     public override IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => Embeddings;
 
+    /// <summary>The extraction handed to the compiler; none by default, and the compiler then asks its own prompts.</summary>
+    public ICompilerExtraction? Extractions { get; init; }
+
+    /// <inheritdoc />
+    public override ICompilerExtraction? Extraction => Extractions;
+
     /// <inheritdoc />
     public override IProgress<StageProgress> Progress { get; } = new Progress<StageProgress>();
 

@@ -78,6 +78,12 @@ internal sealed class CompileContext(
     /// <summary>The dataset's embedding model, when it could be reached.</summary>
     public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
 
+    /// <summary>The extraction templates' runner, for the compilers' map steps (C4.8).</summary>
+    public ICompilerExtraction? Extractions { get; init; }
+
+    /// <inheritdoc />
+    public override ICompilerExtraction? Extraction => Extractions;
+
     public override IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => Embeddings;
 
     public override IProgress<StageProgress> Progress { get; } = new Progress<StageProgress>();
@@ -232,6 +238,7 @@ internal sealed class DocumentCompilation(
     CompilationCache cache,
     IModelResolver models,
     IDatasetCatalog datasets,
+    IServiceProvider services,
     TimeProvider clock) : IDocumentCompilation
 {
     public async Task<Result<DocumentCompilationOutcome>> CompileAsync(DocumentCompilationRequest request, CancellationToken cancellationToken)
@@ -276,7 +283,7 @@ internal sealed class DocumentCompilation(
             context.Runs.Add(run);
             var (chat, model) = await CompilationModels.ResolveAsync(models, request.ChatModel, template.Kind, cancellationToken).ConfigureAwait(false);
             using var embeddings = await CompilationModels.EmbeddingsAsync(models, datasets, request.Dataset, template.Kind, cancellationToken).ConfigureAwait(false);
-            var compiling = new CompileContext(request.Workspace, request.Dataset, request.Document, CompileContext.SettingsOf(template), chat, token => StreamAsync(request.Chunks, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(request.Dataset, template.Kind, request.Document, token) };
+            var compiling = new CompileContext(request.Workspace, request.Dataset, request.Document, CompileContext.SettingsOf(template), chat, token => StreamAsync(request.Chunks, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(request.Dataset, template.Kind, request.Document, token), Extractions = TemplateCompilerExtraction.For(services, request.Document) };
             try
             {
                 var outcome = await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
@@ -368,6 +375,7 @@ internal sealed class CompileRunner(
     IChunkStore chunks,
     IDocumentLifecycle documents,
     IDatasetCatalog datasets,
+    IServiceProvider services,
     TimeProvider clock)
 {
     /// <summary>The most chunks one document's compilation reads.</summary>
@@ -444,7 +452,7 @@ internal sealed class CompileRunner(
                 // A document-scope kind regenerated in the background: each document on its own.
                 foreach (var document in changed)
                 {
-                    var compiling = new CompileContext(claim.Workspace, claim.Dataset, document, CompileContext.SettingsOf(template), chat, token => ReadAsync([document], claim.Dataset, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, document, token) };
+                    var compiling = new CompileContext(claim.Workspace, claim.Dataset, document, CompileContext.SettingsOf(template), chat, token => ReadAsync([document], claim.Dataset, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, document, token), Extractions = TemplateCompilerExtraction.For(services, document) };
                     var outcome = await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
                     var (written, unchanged) = await artifacts.ReplaceAsync(claim.Workspace, claim.Dataset, document, claim.Kind, compiling.Written, compiling.Deleted, 0, regenerate, regenerate ? BacklogReasons.Manual : BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
                     counters["written"] += written;
@@ -459,7 +467,7 @@ internal sealed class CompileRunner(
             else
             {
                 var plan = new CompilationPlan(changed, removed) { Regenerate = regenerate };
-                var compiling = new CompileContext(claim.Workspace, claim.Dataset, null, CompileContext.SettingsOf(template), chat, token => ReadAsync(changed, claim.Dataset, token), cache, compiler.Descriptor.Id, model, plan) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, null, token) };
+                var compiling = new CompileContext(claim.Workspace, claim.Dataset, null, CompileContext.SettingsOf(template), chat, token => ReadAsync(changed, claim.Dataset, token), cache, compiler.Descriptor.Id, model, plan) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, null, token), Extractions = TemplateCompilerExtraction.For(services, null) };
                 await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
                 var (written, unchanged) = await artifacts.ReplaceAsync(claim.Workspace, claim.Dataset, null, claim.Kind, compiling.Written, compiling.Deleted, 0, regenerate, regenerate ? BacklogReasons.Manual : BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
                 counters["written"] = written;
@@ -537,4 +545,27 @@ internal sealed class CompileRunner(
     };
 
     private static ChunkKind KindOf(string kind) => Kinds.GetValueOrDefault(kind, ChunkKind.Text);
+}
+
+/// <summary>
+/// The compilers' access to extraction templates (C4.8): the chunks given as sources, the items returned with their
+/// sources. A template that cannot run gives null, and the compiler asks its own prompt.
+/// </summary>
+internal sealed class TemplateCompilerExtraction(PrismRag.Templates.Contracts.IExtractionService service, DocumentId? document) : ICompilerExtraction
+{
+    /// <summary>The extraction for a compilation, or null in a host without the extraction service.</summary>
+    public static ICompilerExtraction? For(IServiceProvider services, DocumentId? document) =>
+        services.GetService(typeof(PrismRag.Templates.Contracts.IExtractionService)) is PrismRag.Templates.Contracts.IExtractionService service ? new TemplateCompilerExtraction(service, document) : null;
+
+    public async Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        var sources = chunks.Where(chunk => (chunk.IndexText ?? chunk.Text).Trim().Length > 0)
+            .Select(chunk => new PrismRag.Templates.Contracts.ExtractionSource(chunk.Id, chunk.IndexText ?? chunk.Text) { Pages = chunk.Pages, HeadingPath = chunk.HeadingPath })
+            .ToList();
+        var outcome = await service.ExtractAsync(new PrismRag.Templates.Contracts.ExtractionRequest(template, sources) { ResourceId = document?.ToString(), Placeholders = placeholders }, cancellationToken).ConfigureAwait(false);
+        return outcome.IsFailure
+            ? null
+            : [.. outcome.Value.Items.Select(item => new CompilerExtractionItem(JsonSerializer.SerializeToElement(item.Value), item.Sources))];
+    }
 }

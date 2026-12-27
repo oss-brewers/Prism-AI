@@ -36,6 +36,7 @@ public sealed class MemoryApiHost : IAsyncLifetime
         var cancellation = TestContext.Current.CancellationToken;
         Script.Features.Add("agent");
         Script.Features.Add(Application.MemoryExtractionJobHandler.Feature);
+        Script.Features.Add(PrismRag.Abstractions.Models.ModelFeatures.Extract("builtin/memory-items"));
         var server = await MemoryServer.ServerAsync();
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {

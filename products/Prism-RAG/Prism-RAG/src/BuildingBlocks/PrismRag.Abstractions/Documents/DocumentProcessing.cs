@@ -683,6 +683,13 @@ public sealed record CompiledArtifact
 /// </summary>
 public abstract class CompilationContext
 {
+    /// <summary>
+    /// Runs an extraction template over chunks for the compiler (L06, section 1; C4.8): the graph compiler's map step runs
+    /// <c>builtin/entities-and-relations</c>, the timeline compiler <c>builtin/timeline-events</c>. Null where the host gives
+    /// no extraction service, and the compiler then asks its own prompt.
+    /// </summary>
+    public virtual ICompilerExtraction? Extraction => null;
+
     /// <summary>The workspace.</summary>
     public abstract WorkspaceId Workspace { get; }
 
@@ -811,3 +818,19 @@ public interface ITextAnalyzer
     /// <param name="language">An ISO 639 code such as <c>de</c> or <c>pt-BR</c>; <c>auto</c> or null to detect the language of each text.</param>
     ITextAnalyzer ForLanguage(string? language) => this;
 }
+
+/// <summary>Runs an extraction template over chunks, for a compiler (C4.8).</summary>
+public interface ICompilerExtraction
+{
+    /// <summary>The items the template gives for the chunks, or null when it cannot run.</summary>
+    /// <param name="template">The extraction template's reference.</param>
+    /// <param name="chunks">The chunks, in order.</param>
+    /// <param name="placeholders">The values of the skill's placeholders, such as <c>entities</c>.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, CancellationToken cancellationToken);
+}
+
+/// <summary>An item an extraction gave a compiler, with the chunks it came from.</summary>
+/// <param name="Value">The item.</param>
+/// <param name="Sources">The identifiers of the chunks.</param>
+public sealed record CompilerExtractionItem(JsonElement Value, IReadOnlyList<string> Sources);

@@ -15,6 +15,9 @@ namespace PrismRag.Plugins.Compilation;
 /// </summary>
 public sealed class TreeCompiler : IKnowledgeCompiler
 {
+    /// <summary>The extraction template the claims run where the host gives extraction (C4.8).</summary>
+    public const string ClaimsTemplate = "builtin/claims@1";
+
     /// <summary>The code of the warning for a claim whose quote is not in its passage.</summary>
     public const string UnsupportedClaimWarning = "compilation.claim-unsupported";
 
@@ -150,52 +153,93 @@ public sealed class TreeCompiler : IKnowledgeCompiler
         if (CompilerCalls.Flag(settings, "claims"))
         {
             var claimPrompt = CompilerCalls.Prompt(settings, "claimPrompt", ClaimPrompts.Claims);
+
+            // A prompt of the dataset's own wins over the extraction template, which runs where the host gives one (C4.8).
+            var extraction = CompilerCalls.Text(settings, "claimPrompt") is null ? context.Extraction : null;
             foreach (var group in leafGroups)
             {
-                written += await ClaimsAsync(context, chat, claimPrompt, group, warnings, cancellationToken).ConfigureAwait(false);
+                var proposed = extraction is null
+                    ? await AskClaimsAsync(context, chat, claimPrompt, group, cancellationToken).ConfigureAwait(false)
+                    : await ExtractClaimsAsync(context, extraction, [.. group.Select(leaf => chunks[order[leaf.Sources[0]]])], cancellationToken).ConfigureAwait(false);
+                written += await ClaimsAsync(context, proposed, group, warnings, cancellationToken).ConfigureAwait(false);
             }
         }
 
         return new CompilationOutcome(written, 0, warnings);
     }
 
-    // The claims of one group of chunks: a claim whose quote is not word for word in its passage is dropped with a warning.
-    private static async Task<int> ClaimsAsync(CompilationContext context, Microsoft.Extensions.AI.IChatClient chat, string prompt, IReadOnlyList<Node> group, List<StageWarning> warnings, CancellationToken cancellationToken)
+    // A claim as the model proposed it: the passages (by position in the group) it may rest on.
+    private sealed record Proposed(string Statement, string Quote, IReadOnlyList<int> Passages);
+
+    // The claims of one group through the compiler's prompt; null when the answer holds no list of claims.
+    private static async Task<IReadOnlyList<Proposed>?> AskClaimsAsync(CompilationContext context, Microsoft.Extensions.AI.IChatClient chat, string prompt, IReadOnlyList<Node> group, CancellationToken cancellationToken)
     {
         var rendered = CompilerCalls.Render(prompt, context, new Dictionary<string, string>(StringComparer.Ordinal) { ["passages"] = CompilerCalls.Passages(group.Select(leaf => leaf.Text)) });
         var answer = await CompilerCalls.AskJsonAsync(context, chat, rendered, cancellationToken).ConfigureAwait(false);
         if (answer is not { } json || !json.TryGetProperty("claims", out var claims) || claims.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        return [.. claims.EnumerateArray().Select(claim =>
+        {
+            var passage = claim.ValueKind == JsonValueKind.Object && claim.TryGetProperty("passage", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var number) ? number : 0;
+            return new Proposed(Text(claim, "statement"), Text(claim, "quote"), passage >= 1 && passage <= group.Count ? [passage - 1] : []);
+        })];
+    }
+
+    // The claims of one group through builtin/claims@1: each claim may rest on the chunks the run names as its sources.
+    private static async Task<IReadOnlyList<Proposed>?> ExtractClaimsAsync(CompilationContext context, ICompilerExtraction extraction, IReadOnlyList<Chunk> group, CancellationToken cancellationToken)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["rules"] = CompilerCalls.Text(context.Settings, "globalRules") ?? string.Empty };
+        if (await extraction.ExtractAsync(ClaimsTemplate, group, values, cancellationToken).ConfigureAwait(false) is not { } items)
+        {
+            return null;
+        }
+
+        var position = group.Select((chunk, index) => (chunk.Id, index)).ToDictionary(entry => entry.Id, entry => entry.index, StringComparer.Ordinal);
+        return [.. items.Select(item => new Proposed(Text(item.Value, "statement"), Text(item.Value, "quote"),
+            [.. item.Sources.Where(position.ContainsKey).Select(id => position[id])]))];
+    }
+
+    // Writes the claims of one group: a claim whose quote is not word for word in a passage it may rest on is dropped with a warning.
+    private static async Task<int> ClaimsAsync(CompilationContext context, IReadOnlyList<Proposed>? proposed, IReadOnlyList<Node> group, List<StageWarning> warnings, CancellationToken cancellationToken)
+    {
+        if (proposed is null)
         {
             warnings.Add(new StageWarning(CompilerCalls.MalformedWarning, "The model gave no list of claims for a group of passages."));
             return 0;
         }
 
         var written = 0;
-        foreach (var claim in claims.EnumerateArray())
+        foreach (var claim in proposed)
         {
-            var statement = claim.ValueKind == JsonValueKind.Object && claim.TryGetProperty("statement", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()!.Trim() : string.Empty;
-            var quote = claim.ValueKind == JsonValueKind.Object && claim.TryGetProperty("quote", out var q) && q.ValueKind == JsonValueKind.String ? q.GetString()!.Trim() : string.Empty;
-            var passage = claim.ValueKind == JsonValueKind.Object && claim.TryGetProperty("passage", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var number) ? number : 0;
-            if (statement.Length == 0 || quote.Length == 0 || passage < 1 || passage > group.Count || !Normalised(group[passage - 1].Text).Contains(Normalised(quote), StringComparison.Ordinal))
+            var passage = claim.Statement.Length == 0 || claim.Quote.Length == 0
+                ? -1
+                : claim.Passages.FirstOrDefault(index => Normalised(group[index].Text).Contains(Normalised(claim.Quote), StringComparison.Ordinal), -1);
+            if (passage < 0)
             {
-                warnings.Add(new StageWarning(UnsupportedClaimWarning, $"A claim was dropped: its quote is not word for word in the passage it names ({Truncate(statement)})."));
+                warnings.Add(new StageWarning(UnsupportedClaimWarning, $"A claim was dropped: its quote is not word for word in the passage it names ({Truncate(claim.Statement)})."));
                 continue;
             }
 
-            var chunk = group[passage - 1].Sources[0];
+            var chunk = group[passage].Sources[0];
             await context.WriteArtifactAsync(new CompiledArtifact
             {
-                Key = "claim/" + CompilerCalls.KeyOf(chunk + "|" + statement),
-                Title = Truncate(statement),
-                Body = statement,
+                Key = "claim/" + CompilerCalls.KeyOf(chunk + "|" + claim.Statement),
+                Title = Truncate(claim.Statement),
+                Body = claim.Statement,
                 SourceChunkIds = [chunk],
-                Fields = new Dictionary<string, string>(StringComparer.Ordinal) { [CompiledRecords.Field] = "claim", ["quote"] = quote, ["chunk_id"] = chunk },
+                Fields = new Dictionary<string, string>(StringComparer.Ordinal) { [CompiledRecords.Field] = "claim", ["quote"] = claim.Quote, ["chunk_id"] = chunk },
             }, cancellationToken).ConfigureAwait(false);
             written++;
         }
 
         return written;
     }
+
+    private static string Text(JsonElement item, string name) =>
+        item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : string.Empty;
 
     private static string Normalised(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 

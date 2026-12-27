@@ -39,7 +39,8 @@ internal static class ArchitectureRules
         ["Retrieval"] = ["Knowledge"],
         ["Ingestion"] = ["Knowledge", "Templates"],
         ["Knowledge"] = ["Templates"],
-        ["Compilation"] = ["Knowledge"],
+        ["Compilation"] = ["Knowledge", "Templates"],
+        ["Memory"] = ["Templates"],
         ["Connectors"] = ["Knowledge", "Ingestion"],
     };
 

@@ -55,6 +55,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
             ? (await skills.BuildPromptAsync(skill, SkillBudget, cancellationToken).ConfigureAwait(false))?.Prompt
               ?? throw new InvalidOperationException($"The skill '{skill}' of '{template.Name}' cannot be read.")
             : template.Instructions ?? string.Empty;
+        instructions = Fill(instructions, request.Placeholders);
         var tally = new Tally();
         var warnings = new List<ExtractionWarning>();
         var items = new List<ExtractionItem>();
@@ -204,6 +205,26 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
         return messages;
     }
 
+    /// <summary>
+    /// The instructions with their placeholders filled: those the caller gives, and the sources' placeholders
+    /// (<c>passages</c>, <c>chunks</c>, <c>messages</c>), which point at the sources given after the instructions.
+    /// </summary>
+    internal static string Fill(string instructions, IReadOnlyDictionary<string, string>? values)
+    {
+        var filled = instructions;
+        foreach (var (name, value) in values ?? new Dictionary<string, string>())
+        {
+            filled = filled.Replace("{{ " + name + " }}", value, StringComparison.Ordinal).Replace("{{" + name + "}}", value, StringComparison.Ordinal);
+        }
+
+        foreach (var sources in new[] { "passages", "chunks", "messages" })
+        {
+            filled = filled.Replace("{{ " + sources + " }}", "(the sources given below)", StringComparison.Ordinal).Replace("{{" + sources + "}}", "(the sources given below)", StringComparison.Ordinal);
+        }
+
+        return filled;
+    }
+
     /// <summary>The JSON of an answer, read leniently: a code fence or text around the object is ignored.</summary>
     internal static JsonObject? Parse(string? text)
     {
@@ -260,7 +281,7 @@ internal sealed class ExtractionRunner(ITemplateResolver templates, ISkillLibrar
 
         var schema = template.Schema;
         var messages = Messages(template, instructions, schema, selected, request, toolList);
-        var client = await models.ChatAsync(new ModelUse(ModelFeatures.Extract(template.Name), request.ResourceId) { Lane = ModelLane.Background }, template.Model, cancellationToken).ConfigureAwait(false);
+        var client = await models.ChatAsync(new ModelUse(ModelFeatures.Extract(template.Name), request.ResourceId) { Lane = ModelLane.Background }, request.Model ?? template.Model, cancellationToken).ConfigureAwait(false);
         var answer = await CallAsync(client, template, schema, messages, toolList, context, tally, warnings, cancellationToken).ConfigureAwait(false);
         var result = Parse(answer);
         var findings = result is null ? ["The answer is not a JSON object."] : await ProcessAsync(template, result, context, warnings, cancellationToken).ConfigureAwait(false);

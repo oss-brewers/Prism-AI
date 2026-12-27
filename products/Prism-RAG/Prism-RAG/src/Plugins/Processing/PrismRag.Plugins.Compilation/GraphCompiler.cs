@@ -36,6 +36,9 @@ public static class GraphPrompts
 /// </summary>
 public sealed class GraphCompiler : IKnowledgeCompiler
 {
+    /// <summary>The extraction template the map step runs where the host gives extraction (C4.8).</summary>
+    public const string EntitiesTemplate = "builtin/entities-and-relations@1";
+
     /// <summary>The code of the warning for a relation whose end is not an entity.</summary>
     public const string UnresolvedRelationWarning = "compilation.relation-unresolved";
 
@@ -103,9 +106,12 @@ public sealed class GraphCompiler : IKnowledgeCompiler
             var chat = CompilerCalls.Chat(context, "graph");
             var batch = CompilerCalls.Number(context.Settings, "batch", 10, 1, 100);
             var prompt = CompilerCalls.Prompt(context.Settings, "prompt", GraphPrompts.Extract);
+
+            // A prompt of the dataset's own wins over the extraction template, which runs where the host gives one.
+            var extraction = CompilerCalls.Text(context.Settings, "prompt") is null ? context.Extraction : null;
             foreach (var (document, documentChunks) in byDocument.Where(entry => changed.Contains(entry.Key)).OrderBy(entry => entry.Key, StringComparer.Ordinal))
             {
-                var contribution = await ExtractAsync(context, chat, prompt, documentChunks, batch, entityTypes, relationTypes, warnings, cancellationToken).ConfigureAwait(false);
+                var contribution = await ExtractAsync(context, chat, prompt, extraction, documentChunks, batch, entityTypes, relationTypes, warnings, cancellationToken).ConfigureAwait(false);
                 contributions[document] = contribution;
                 await context.WriteArtifactAsync(new CompiledArtifact
                 {
@@ -215,7 +221,7 @@ public sealed class GraphCompiler : IKnowledgeCompiler
 
     private static string TypeName(string line) => line.Split(':', 2)[0].Split(" (", 2)[0].Trim();
 
-    private static async Task<Contribution> ExtractAsync(CompilationContext context, Microsoft.Extensions.AI.IChatClient chat, string prompt, List<Chunk> chunks, int batch, IReadOnlyList<string> entityTypes, IReadOnlyList<string> relationTypes, List<StageWarning> warnings, CancellationToken cancellationToken)
+    private static async Task<Contribution> ExtractAsync(CompilationContext context, Microsoft.Extensions.AI.IChatClient chat, string prompt, ICompilerExtraction? extraction, List<Chunk> chunks, int batch, IReadOnlyList<string> entityTypes, IReadOnlyList<string> relationTypes, List<StageWarning> warnings, CancellationToken cancellationToken)
     {
         var allowedEntities = entityTypes.Select(TypeName).ToDictionary(type => EntityResolver.Normalise(type), type => type, StringComparer.Ordinal);
         var allowedRelations = relationTypes.Select(TypeName).ToDictionary(type => EntityResolver.Normalise(type), type => type, StringComparer.Ordinal);
@@ -223,35 +229,56 @@ public sealed class GraphCompiler : IKnowledgeCompiler
         var relations = new List<ContributedRelation>();
         foreach (var part in chunks.Chunk(batch))
         {
-            var rendered = CompilerCalls.Render(prompt, context, new Dictionary<string, string>(StringComparer.Ordinal)
+            var values = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["entities"] = string.Join('\n', entityTypes.Select(type => "- " + type)),
                 ["relations"] = relationTypes.Count == 0 ? "- any relation the passages state, named in a few words joined by underscores" : string.Join('\n', relationTypes.Select(type => "- " + type)),
-                ["passages"] = CompilerCalls.Passages(part.Select(CompilerCalls.TextOf)),
-            });
-            var answer = await CompilerCalls.AskJsonAsync(context, chat, rendered, cancellationToken).ConfigureAwait(false);
-            if (answer is not { } json)
+            };
+            var answers = new List<(JsonElement Json, IReadOnlyList<string> Sources)>();
+            if (extraction is not null)
+            {
+                // The extraction template (C4.8): one item for the group, its sources the group's chunks.
+                values["rules"] = CompilerCalls.Text(context.Settings, "globalRules") ?? string.Empty;
+                var items = await extraction.ExtractAsync(EntitiesTemplate, part, values, cancellationToken).ConfigureAwait(false);
+                answers.AddRange((items ?? []).Select(item => (item.Value, item.Sources)));
+            }
+            else
+            {
+                values["passages"] = CompilerCalls.Passages(part.Select(CompilerCalls.TextOf));
+                var rendered = CompilerCalls.Render(prompt, context, values);
+                if (await CompilerCalls.AskJsonAsync(context, chat, rendered, cancellationToken).ConfigureAwait(false) is { } json)
+                {
+                    answers.Add((json, []));
+                }
+            }
+
+            if (answers.Count == 0)
             {
                 warnings.Add(new StageWarning(CompilerCalls.MalformedWarning, "The model gave no entities for a group of passages."));
                 continue;
             }
 
-            foreach (var item in Items(json, "entities"))
+            foreach (var (json, sources) in answers)
             {
-                if (Passage(item, part) is { } chunk && Text(item, "name") is { Length: > 0 } entityName
-                    && allowedEntities.TryGetValue(EntityResolver.Normalise(Text(item, "type")), out var type))
+                foreach (var item in Items(json, "entities"))
                 {
-                    entities.Add(new ContributedEntity(entityName, type, Text(item, "description"), [chunk]));
+                    if (Cited(item, part, sources) is { Count: > 0 } cited && Text(item, "name") is { Length: > 0 } entityName
+                        && allowedEntities.TryGetValue(EntityResolver.Normalise(Text(item, "type")), out var type))
+                    {
+                        entities.Add(new ContributedEntity(entityName, type, Text(item, "description"), cited));
+                    }
                 }
-            }
 
-            foreach (var item in Items(json, "relations"))
-            {
-                var relation = Text(item, "type");
-                var known = allowedRelations.Count == 0 ? relation.Trim().Replace(' ', '_') : allowedRelations.GetValueOrDefault(EntityResolver.Normalise(relation));
-                if (Passage(item, part) is { } chunk && known is { Length: > 0 } && Text(item, "from") is { Length: > 0 } from && Text(item, "to") is { Length: > 0 } to)
+                foreach (var item in Items(json, "relations"))
                 {
-                    relations.Add(new ContributedRelation(from, to, known, Text(item, "description"), [chunk]));
+                    var relation = Text(item, "type");
+                    var known = allowedRelations.Count == 0 ? relation.Trim().Replace(' ', '_') : allowedRelations.GetValueOrDefault(EntityResolver.Normalise(relation));
+                    var from = Text(item, "from") is { Length: > 0 } written ? written : Text(item, "source");
+                    var to = Text(item, "to") is { Length: > 0 } ended ? ended : Text(item, "target");
+                    if (Cited(item, part, sources) is { Count: > 0 } cited && known is { Length: > 0 } && from.Length > 0 && to.Length > 0)
+                    {
+                        relations.Add(new ContributedRelation(from, to, known, Text(item, "description"), cited));
+                    }
                 }
             }
         }
@@ -267,6 +294,18 @@ public sealed class GraphCompiler : IKnowledgeCompiler
 
     private static string? Passage(JsonElement item, Chunk[] part) =>
         item.TryGetProperty("passage", out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && number >= 1 && number <= part.Length ? part[number - 1].Id : null;
+
+    // The chunks an entity or relation came from: the passage it names, the chunk it names, or else the item's sources.
+    private static List<string> Cited(JsonElement item, Chunk[] part, IReadOnlyList<string> sources)
+    {
+        if (Passage(item, part) is { } passage)
+        {
+            return [passage];
+        }
+
+        var chunk = Text(item, "chunk");
+        return chunk.Length > 0 && part.Any(candidate => candidate.Id == chunk) ? [chunk] : [.. sources];
+    }
 
     /// <summary>A document's contribution to the graph, kept as its own artifact.</summary>
     internal sealed record Contribution(IReadOnlyList<ContributedEntity> Entities, IReadOnlyList<ContributedRelation> Relations);
